@@ -8,7 +8,8 @@
    A parameter is taken as its schema's type: text and an id borrowed, any
    other value owned, and one that may be null an [Option] of that. One a
    caller need not give is an [Option] of how it is taken, an object a caller
-   may leave out whole taken as its record. A callback is a borrowed [FnMut]
+   may leave out whole taken as its record. A thing the caller made is borrowed,
+   as the SDK's type of it. A callback is a borrowed [FnMut]
    of a borrowed value, [Send], since the method's future holds it across
    its awaits.
 
@@ -40,10 +41,17 @@ let wrappers =
     ("Delegation", [ "crate"; "namespaces" ]);
     ("Upload", [ "crate"; "transport" ]);
     ("Claims", [ "crate"; "claims" ]);
+    ("Worker", [ "crate"; "claims" ]);
     ("Typed", [ "crate"; "bus" ]);
     ("BusFrames", [ "crate"; "event_bus" ]);
     ("XynologError", [ "crate"; "errors" ]);
   ]
+
+(* The SDK's type of a thing its caller hands a method. *)
+let handed =
+  Methods.handed_type ~sdk:"Rust" (function
+    | "worker" -> Some "Worker"
+    | _ -> None)
 
 let ty name = R.Named ([ name ], [])
 let generic name args = R.Named ([ name ], args)
@@ -112,7 +120,7 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
     | Signal, _ -> result (R.Tuple_of [])
     | Cache, _ -> generic "Cached" [ returned m ]
     | Stream, _ -> generic "Running" [ returned m; ty "XynologError" ]
-    | Delegation, _ -> generic "Delegation" [ returned m ]
+    | Delegation, _ -> ty "Delegation"
     | Upload, _ -> generic "Upload" [ returned m ]
     | Claims, _ -> ty "Claims"
     | Events, _ -> generic "Typed" [ ty (observed m); ty "BusFrames" ]
@@ -123,6 +131,7 @@ let file ~kinds ~held (spec : Spec.t) (methods : M.method_ list) =
       match p.taken with
       | Value v -> taken (held_at ~what v)
       | Spread { owner; _ } -> ty owner
+      | Handed { handed = thing; _ } -> R.Ref (None, ty (handed thing))
       | Callback { calls; returns } ->
           R.Mut_ref
             (R.Dyn

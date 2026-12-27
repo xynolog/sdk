@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer and an announcement tells (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's params there without their `context`. */
+/** A job as the dispatcher holds it, and as everybody is given it: stored, answered, listed and announced alike, so that one `metadata.revision` is one job. Its `status` decides what else it says. What a job that yields a resource is to make it from, its `context`, is never in it: it stands beside the job where the queue stores it, in a JobRecord, and where whoever holds it is given it (`job:take-ok`, `job:claimed`). */
 @Generated
 @Serializable(with = JobSerializer::class)
 public sealed interface Job
@@ -19,7 +19,7 @@ internal object JobSerializer : SignatureUnionSerializer<Job>(
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("status", "metadata", "params"),
-                allowed = listOf("status", "metadata", "params"),
+                allowed = listOf("status", "metadata", "params", "lastAttempt"),
                 fixed = listOf("status" to listOf(Literal.Text("pending"))),
                 values = null,
             ),
@@ -27,8 +27,8 @@ internal object JobSerializer : SignatureUnionSerializer<Job>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("status", "metadata", "params", "startedAt", "progress"),
-                allowed = listOf("status", "metadata", "params", "startedAt", "progress", "cancelRequestedBy"),
+                required = listOf("status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "heardAt"),
+                allowed = listOf("status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "heardAt", "worker", "cancelRequested", "lastAttempt"),
                 fixed = listOf("status" to listOf(Literal.Text("running"))),
                 values = null,
             ),
@@ -36,8 +36,8 @@ internal object JobSerializer : SignatureUnionSerializer<Job>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("status", "metadata", "params", "startedAt", "completedAt", "result"),
-                allowed = listOf("status", "metadata", "params", "startedAt", "completedAt", "result"),
+                required = listOf("status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt"),
+                allowed = listOf("status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt", "cancelRequested", "made", "result"),
                 fixed = listOf("status" to listOf(Literal.Text("complete"))),
                 values = null,
             ),
@@ -46,7 +46,7 @@ internal object JobSerializer : SignatureUnionSerializer<Job>(
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("status", "metadata", "params", "completedAt", "error"),
-                allowed = listOf("status", "metadata", "params", "startedAt", "completedAt", "error", "failureClass"),
+                allowed = listOf("status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt", "cancelRequested", "made", "error", "failureClass"),
                 fixed = listOf("status" to listOf(Literal.Text("failed")), "failureClass" to listOf(Literal.Text("transient"), Literal.Text("deterministic"), Literal.Text("withheld"))),
                 values = null,
             ),
@@ -54,8 +54,8 @@ internal object JobSerializer : SignatureUnionSerializer<Job>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("status", "metadata", "params", "completedAt"),
-                allowed = listOf("status", "metadata", "params", "startedAt", "completedAt", "cancelledBy"),
+                required = listOf("status", "metadata", "params", "completedAt", "cancelRequested"),
+                allowed = listOf("status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt", "cancelRequested", "made"),
                 fixed = listOf("status" to listOf(Literal.Text("cancelled"))),
                 values = null,
             ),

@@ -72,32 +72,34 @@ import xynolog.types.GetResourceByTokenResponse
 import xynolog.types.InferenceLimitsRequest
 import xynolog.types.InferenceLimitsResult
 import xynolog.types.JobAnnouncement
+import xynolog.types.JobAppendCommand
+import xynolog.types.JobAppendOk
 import xynolog.types.JobAskCommand
-import xynolog.types.JobAssignCommand
-import xynolog.types.JobCancelCommand
 import xynolog.types.JobCancelRequest
 import xynolog.types.JobCancelResult
 import xynolog.types.JobCheckpointCommand
 import xynolog.types.JobClaimCommand
 import xynolog.types.JobClaimedResult
-import xynolog.types.JobCompleteCommand
-import xynolog.types.JobConclusion
 import xynolog.types.JobCreateCommand
 import xynolog.types.JobCreatedResult
-import xynolog.types.JobFailCommand
 import xynolog.types.JobListRequest
 import xynolog.types.JobListResult
-import xynolog.types.JobQueuedEvent
+import xynolog.types.JobRegisterWorkersCommand
+import xynolog.types.JobRegisterWorkersResult
 import xynolog.types.JobReportProgressCommand
-import xynolog.types.JobStartCommand
+import xynolog.types.JobSettleCommand
+import xynolog.types.JobSettleResult
 import xynolog.types.JobStatusRequest
 import xynolog.types.JobStatusResult
+import xynolog.types.JobTakeCommand
+import xynolog.types.JobTakeResult
+import xynolog.types.JobWorkersRequest
+import xynolog.types.JobWorkersResult
 import xynolog.types.MarkArchiveCommand
 import xynolog.types.MarkCommitCommand
 import xynolog.types.MarkCommitOk
 import xynolog.types.MarkCreateOk
 import xynolog.types.MarkCreateRequest
-import xynolog.types.MarkDelegateTimeoutEvent
 import xynolog.types.MarkDeleteCommand
 import xynolog.types.MarkDeleteOk
 import xynolog.types.MarkNameConversationCommand
@@ -340,9 +342,6 @@ public object Channels {
 
     @JvmField
     public val MARK_SUBMIT: Channel<MarkSubmitEvent> = Channel("mark:submit", MarkSubmitEvent.serializer())
-
-    @JvmField
-    public val MARK_DELEGATE_TIMEOUT: Channel<MarkDelegateTimeoutEvent> = Channel("mark:delegate-timeout", MarkDelegateTimeoutEvent.serializer())
 
     @JvmField
     public val MARK_CREATE_ERROR: Channel<ResourceErrorEvent> = Channel("mark:create-error", ResourceErrorEvent.serializer())
@@ -624,10 +623,13 @@ public object Channels {
     public val BECKON_SPARKLE: Channel<BeckonSparkleEvent> = Channel("beckon:sparkle", BeckonSparkleEvent.serializer())
 
     @JvmField
-    public val JOB_STARTED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:started", StoredEventResponse.serializer())
+    public val JOB_ASSIGNED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:assigned", StoredEventResponse.serializer())
 
     @JvmField
-    public val JOB_ASSIGNED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:assigned", StoredEventResponse.serializer())
+    public val JOB_CANCEL_ACCEPTED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:cancel-accepted", StoredEventResponse.serializer())
+
+    @JvmField
+    public val JOB_RELEASED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:released", StoredEventResponse.serializer())
 
     @JvmField
     public val JOB_COMPLETED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:completed", StoredEventResponse.serializer())
@@ -639,46 +641,22 @@ public object Channels {
     public val JOB_CANCELLED: ScopedChannel<StoredEventResponse> = ScopedChannel("job:cancelled", StoredEventResponse.serializer())
 
     @JvmField
-    public val JOB_START: Channel<JobStartCommand> = Channel("job:start", JobStartCommand.serializer())
+    public val JOB_APPEND: Channel<JobAppendCommand> = Channel("job:append", JobAppendCommand.serializer())
 
     @JvmField
-    public val JOB_ASSIGN: Channel<JobAssignCommand> = Channel("job:assign", JobAssignCommand.serializer())
+    public val JOB_APPEND_OK: Channel<JobAppendOk> = Channel("job:append-ok", JobAppendOk.serializer())
+
+    @JvmField
+    public val JOB_APPEND_FAILED: Channel<CommandError> = Channel("job:append-failed", CommandError.serializer())
 
     @JvmField
     public val JOB_REPORT_PROGRESS: Channel<JobReportProgressCommand> = Channel("job:report-progress", JobReportProgressCommand.serializer())
 
     @JvmField
-    public val JOB_COMPLETE: Channel<JobCompleteCommand> = Channel("job:complete", JobCompleteCommand.serializer())
-
-    @JvmField
-    public val JOB_FAIL: Channel<JobFailCommand> = Channel("job:fail", JobFailCommand.serializer())
-
-    @JvmField
     public val JOB_CHECKPOINT: Channel<JobCheckpointCommand> = Channel("job:checkpoint", JobCheckpointCommand.serializer())
 
     @JvmField
-    public val JOB_QUEUED: Channel<JobQueuedEvent> = Channel("job:queued", JobQueuedEvent.serializer())
-
-    @JvmField
-    public val JOB_CANCEL_REQUESTED: Channel<JobCancelRequest> = Channel("job:cancel-requested", JobCancelRequest.serializer())
-
-    @JvmField
-    public val JOB_CANCEL: Channel<JobCancelCommand> = Channel("job:cancel", JobCancelCommand.serializer())
-
-    @JvmField
-    public val JOB_CONCLUDE: Channel<JobConclusion> = Channel("job:conclude", JobConclusion.serializer())
-
-    @JvmField
     public val JOB_ANNOUNCE: Channel<JobAnnouncement> = Channel("job:announce", JobAnnouncement.serializer())
-
-    @JvmField
-    public val JOB_LIMITS_REQUESTED: Channel<InferenceLimitsRequest> = Channel("job:limits-requested", InferenceLimitsRequest.serializer())
-
-    @JvmField
-    public val JOB_LIMITS_RESULT: Channel<InferenceLimitsResult> = Channel("job:limits-result", InferenceLimitsResult.serializer())
-
-    @JvmField
-    public val JOB_LIMITS_FAILED: Channel<CommandError> = Channel("job:limits-failed", CommandError.serializer())
 
     @JvmField
     public val JOB_STATUS_REQUESTED: Channel<JobStatusRequest> = Channel("job:status-requested", JobStatusRequest.serializer())
@@ -693,7 +671,22 @@ public object Channels {
     public val JOB_ASK: Channel<JobAskCommand> = Channel("job:ask", JobAskCommand.serializer())
 
     @JvmField
+    public val JOB_TAKE: Channel<JobTakeCommand> = Channel("job:take", JobTakeCommand.serializer())
+
+    @JvmField
     public val JOB_CLAIM: Channel<JobClaimCommand> = Channel("job:claim", JobClaimCommand.serializer())
+
+    @JvmField
+    public val JOB_SETTLE: Channel<JobSettleCommand> = Channel("job:settle", JobSettleCommand.serializer())
+
+    @JvmField
+    public val JOB_CANCEL_REQUESTED: Channel<JobCancelRequest> = Channel("job:cancel-requested", JobCancelRequest.serializer())
+
+    @JvmField
+    public val JOB_REGISTER_WORKERS: Channel<JobRegisterWorkersCommand> = Channel("job:register-workers", JobRegisterWorkersCommand.serializer())
+
+    @JvmField
+    public val JOB_WORKERS_REQUESTED: Channel<JobWorkersRequest> = Channel("job:workers-requested", JobWorkersRequest.serializer())
 
     @JvmField
     public val JOB_STATUS_RESULT: Channel<JobStatusResult> = Channel("job:status-result", JobStatusResult.serializer())
@@ -720,16 +713,40 @@ public object Channels {
     public val JOB_ASK_FAILED: Channel<CommandError> = Channel("job:ask-failed", CommandError.serializer())
 
     @JvmField
+    public val JOB_TAKE_OK: Channel<JobTakeResult> = Channel("job:take-ok", JobTakeResult.serializer())
+
+    @JvmField
+    public val JOB_TAKE_FAILED: Channel<CommandError> = Channel("job:take-failed", CommandError.serializer())
+
+    @JvmField
     public val JOB_CLAIMED: Channel<JobClaimedResult> = Channel("job:claimed", JobClaimedResult.serializer())
 
     @JvmField
     public val JOB_CLAIM_FAILED: Channel<CommandError> = Channel("job:claim-failed", CommandError.serializer())
 
     @JvmField
-    public val JOB_CANCEL_OK: Channel<Response<JobCancelResult>> = Channel("job:cancel-ok", Response.serializer(JobCancelResult.serializer()))
+    public val JOB_SETTLE_OK: Channel<JobSettleResult> = Channel("job:settle-ok", JobSettleResult.serializer())
+
+    @JvmField
+    public val JOB_SETTLE_FAILED: Channel<CommandError> = Channel("job:settle-failed", CommandError.serializer())
+
+    @JvmField
+    public val JOB_CANCEL_OK: Channel<JobCancelResult> = Channel("job:cancel-ok", JobCancelResult.serializer())
 
     @JvmField
     public val JOB_CANCEL_FAILED: Channel<CommandError> = Channel("job:cancel-failed", CommandError.serializer())
+
+    @JvmField
+    public val JOB_REGISTER_WORKERS_OK: Channel<JobRegisterWorkersResult> = Channel("job:register-workers-ok", JobRegisterWorkersResult.serializer())
+
+    @JvmField
+    public val JOB_REGISTER_WORKERS_FAILED: Channel<CommandError> = Channel("job:register-workers-failed", CommandError.serializer())
+
+    @JvmField
+    public val JOB_WORKERS_RESULT: Channel<JobWorkersResult> = Channel("job:workers-result", JobWorkersResult.serializer())
+
+    @JvmField
+    public val JOB_WORKERS_FAILED: Channel<CommandError> = Channel("job:workers-failed", CommandError.serializer())
 
     @JvmField
     public val CONVERSATION_RUN_STARTED: Channel<StoredEventResponse> = Channel("conversation:run-started", StoredEventResponse.serializer())
@@ -833,18 +850,18 @@ public object Channels {
 
 /** Every channel's name, in the registry's order. */
 @Generated
-public val CHANNEL_NAMES: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "yield:create", "yield:clone-persist", "yield:update", "yield:clone", "yield:clone-token-requested", "yield:clone-resource-requested", "yield:clone-create", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "mark:create-request", "mark:delete", "mark:update-body", "mark:archive", "mark:unarchive", "mark:update-entity-types", "mark:create-ok", "mark:create-failed", "mark:commit", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "mark:body-update-failed", "mark:requested", "mark:submit", "mark:delegate-timeout", "mark:create-error", "mark:delete-error", "bind:body-error", "frame:entity-type-added", "frame:tag-schema-added", "frame:add-entity-type", "frame:add-tag-schema", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "principal:profiled", "principal:profile", "bind:initiate", "bind:update-body", "bind:body-updated", "bind:body-update-failed", "match:search-requested", "match:search-results", "match:search-failed", "match:resources-requested", "match:resources-result", "match:resources-failed", "match:limits-requested", "match:limits-result", "match:limits-failed", "gather:requested", "gather:complete", "gather:failed", "gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "gather:summary-requested", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-requested", "gather:limits-result", "gather:limits-failed", "browse:resource-requested", "browse:resource-result", "browse:resource-failed", "browse:resources-requested", "browse:resources-result", "browse:resources-failed", "browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "browse:events-requested", "browse:events-result", "browse:events-failed", "browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-requested", "browse:engines-result", "browse:engines-failed", "browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "browse:kb-requested", "browse:kb-result", "browse:kb-failed", "browse:directory-requested", "browse:directory-result", "browse:directory-failed", "browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "browse:entity-type-clicked", "panel:toggle", "panel:open", "panel:close", "shell:sidebar-toggle", "tabs:close", "tabs:reorder", "nav:link-clicked", "nav:push", "nav:external", "beckon:hover", "beckon:focus", "beckon:sparkle", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "job:start", "job:assign", "job:report-progress", "job:complete", "job:fail", "job:checkpoint", "job:queued", "job:cancel-requested", "job:cancel", "job:conclude", "job:announce", "job:limits-requested", "job:limits-result", "job:limits-failed", "job:status-requested", "job:list-requested", "job:create", "job:ask", "job:claim", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended", "conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "weave:applied", "smelt:settled", "weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "settings:theme-changed", "settings:line-numbers-toggled", "settings:locale-changed", "settings:hover-delay-changed", "bus:resume-gap", "session:joined", "session:left")
+public val CHANNEL_NAMES: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "yield:create", "yield:clone-persist", "yield:update", "yield:clone", "yield:clone-token-requested", "yield:clone-resource-requested", "yield:clone-create", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "mark:create-request", "mark:delete", "mark:update-body", "mark:archive", "mark:unarchive", "mark:update-entity-types", "mark:create-ok", "mark:create-failed", "mark:commit", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "mark:body-update-failed", "mark:requested", "mark:submit", "mark:create-error", "mark:delete-error", "bind:body-error", "frame:entity-type-added", "frame:tag-schema-added", "frame:add-entity-type", "frame:add-tag-schema", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "principal:profiled", "principal:profile", "bind:initiate", "bind:update-body", "bind:body-updated", "bind:body-update-failed", "match:search-requested", "match:search-results", "match:search-failed", "match:resources-requested", "match:resources-result", "match:resources-failed", "match:limits-requested", "match:limits-result", "match:limits-failed", "gather:requested", "gather:complete", "gather:failed", "gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "gather:summary-requested", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-requested", "gather:limits-result", "gather:limits-failed", "browse:resource-requested", "browse:resource-result", "browse:resource-failed", "browse:resources-requested", "browse:resources-result", "browse:resources-failed", "browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "browse:events-requested", "browse:events-result", "browse:events-failed", "browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-requested", "browse:engines-result", "browse:engines-failed", "browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "browse:kb-requested", "browse:kb-result", "browse:kb-failed", "browse:directory-requested", "browse:directory-result", "browse:directory-failed", "browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "browse:entity-type-clicked", "panel:toggle", "panel:open", "panel:close", "shell:sidebar-toggle", "tabs:close", "tabs:reorder", "nav:link-clicked", "nav:push", "nav:external", "beckon:hover", "beckon:focus", "beckon:sparkle", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled", "job:append", "job:append-ok", "job:append-failed", "job:report-progress", "job:checkpoint", "job:announce", "job:status-requested", "job:list-requested", "job:create", "job:ask", "job:take", "job:claim", "job:settle", "job:cancel-requested", "job:register-workers", "job:workers-requested", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:take-ok", "job:take-failed", "job:claimed", "job:claim-failed", "job:settle-ok", "job:settle-failed", "job:cancel-ok", "job:cancel-failed", "job:register-workers-ok", "job:register-workers-failed", "job:workers-result", "job:workers-failed", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended", "conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "weave:applied", "smelt:settled", "weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "settings:theme-changed", "settings:line-numbers-toggled", "settings:locale-changed", "settings:hover-delay-changed", "bus:resume-gap", "session:joined", "session:left")
 
 /** What a full client gives its transport to name on no scope: the channels every client hears, and every operation's reply channels. */
 @Generated
-public val BRIDGED_CHANNELS: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "job:limits-result", "job:limits-failed", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined", "session:left")
+public val BRIDGED_CHANNELS: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:append-ok", "job:append-failed", "job:announce", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:take-ok", "job:take-failed", "job:claimed", "job:claim-failed", "job:settle-ok", "job:settle-failed", "job:cancel-ok", "job:cancel-failed", "job:register-workers-ok", "job:register-workers-failed", "job:workers-result", "job:workers-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined", "session:left")
 
 /** The channels a resource's scope carries. */
 @Generated
-public val RESOURCE_SCOPED_CHANNELS: List<String> = listOf("yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled")
+public val RESOURCE_SCOPED_CHANNELS: List<String> = listOf("yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled")
 
 /** The type of every event of the record. */
-internal val PERSISTED: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended")
+internal val PERSISTED: List<String> = listOf("yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended")
 
 /** The facts of a channel: what Protocol's bus registry states of it, how it is delivered, and the stamps its payload declares. */
 @Generated
@@ -867,7 +884,7 @@ public data class ChannelFacts(
     public val instrument: Boolean,
     /** Absent exactly when the channel never crosses the wire. */
     public val delivery: ChannelDelivery?,
-    /** The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given. */
+    /** The stamp a gateway puts on a payload (`_userId`), where its payload's schema declares it. Elsewhere it is the bus's, not the payload's, and is left out of what a reader is given. */
     public val stamps: List<String>,
 )
 
@@ -1095,7 +1112,7 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         mayEmit = MayEmit.Anyone,
         instrument = true,
         delivery = ChannelDelivery.Passing,
-        stamps = listOf("_roles", "_userId"),
+        stamps = listOf("_userId"),
     ),
     "yield:clone-persist" to ChannelFacts(
         shape = ChannelShape.Schema("YieldClonePersistCommand"),
@@ -1551,7 +1568,7 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         mayEmit = MayEmit.Anyone,
         instrument = true,
         delivery = ChannelDelivery.Passing,
-        stamps = listOf("_roles", "_userId"),
+        stamps = listOf("_userId"),
     ),
     "mark:commit-ok" to ChannelFacts(
         shape = ChannelShape.Schema("MarkCommitOk"),
@@ -1736,18 +1753,6 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
     "mark:submit" to ChannelFacts(
         shape = ChannelShape.Schema("MarkSubmitEvent"),
         validate = "MarkSubmitEvent",
-        kind = null,
-        audience = null,
-        effect = null,
-        inProcess = true,
-        mayEmit = MayEmit.Nobody,
-        instrument = false,
-        delivery = null,
-        stamps = emptyList(),
-    ),
-    "mark:delegate-timeout" to ChannelFacts(
-        shape = ChannelShape.Schema("MarkDelegateTimeoutEvent"),
-        validate = null,
         kind = null,
         audience = null,
         effect = null,
@@ -2873,8 +2878,8 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         delivery = ChannelDelivery.Passing,
         stamps = emptyList(),
     ),
-    "job:started" to ChannelFacts(
-        shape = ChannelShape.StoredEvent(payload = "JobStartedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+    "job:assigned" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobAssignedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
         validate = null,
         kind = ChannelKind.Event,
         audience = ChannelAudience.Scoped,
@@ -2885,8 +2890,20 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         delivery = ChannelDelivery.Positioned,
         stamps = emptyList(),
     ),
-    "job:assigned" to ChannelFacts(
-        shape = ChannelShape.StoredEvent(payload = "JobAssignedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+    "job:cancel-accepted" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobCancelAcceptedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
+        validate = null,
+        kind = ChannelKind.Event,
+        audience = ChannelAudience.Scoped,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Positioned,
+        stamps = emptyList(),
+    ),
+    "job:released" to ChannelFacts(
+        shape = ChannelShape.StoredEvent(payload = "JobReleasedPayload", enriched = false, stream = RecordStream(RecordStreamKind.Resource, "/resourceId")),
         validate = null,
         kind = ChannelKind.Event,
         audience = ChannelAudience.Scoped,
@@ -2933,23 +2950,11 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         delivery = ChannelDelivery.Positioned,
         stamps = emptyList(),
     ),
-    "job:start" to ChannelFacts(
-        shape = ChannelShape.Schema("JobStartCommand"),
-        validate = "JobStartCommand",
-        kind = ChannelKind.Command,
-        audience = ChannelAudience.Declared,
-        effect = ChannelEffect.Writes,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
-        instrument = true,
-        delivery = ChannelDelivery.Passing,
-        stamps = listOf("_userId"),
-    ),
-    "job:assign" to ChannelFacts(
-        shape = ChannelShape.Schema("JobAssignCommand"),
-        validate = "JobAssignCommand",
-        kind = ChannelKind.Command,
-        audience = ChannelAudience.Declared,
+    "job:append" to ChannelFacts(
+        shape = ChannelShape.Schema("JobAppendCommand"),
+        validate = "JobAppendCommand",
+        kind = null,
+        audience = null,
         effect = ChannelEffect.Writes,
         inProcess = false,
         mayEmit = MayEmit.Role("xynolog-service"),
@@ -2957,39 +2962,39 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         delivery = ChannelDelivery.Passing,
         stamps = listOf("_userId"),
     ),
+    "job:append-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("JobAppendOk"),
+        validate = "JobAppendOk",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:append-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
     "job:report-progress" to ChannelFacts(
         shape = ChannelShape.Schema("JobReportProgressCommand"),
         validate = "JobReportProgressCommand",
-        kind = ChannelKind.Event,
-        audience = ChannelAudience.Everyone,
-        effect = null,
+        kind = ChannelKind.Command,
+        audience = ChannelAudience.Declared,
+        effect = ChannelEffect.Writes,
         inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
+        mayEmit = MayEmit.Anyone,
         instrument = false,
-        delivery = ChannelDelivery.Passing,
-        stamps = listOf("_userId"),
-    ),
-    "job:complete" to ChannelFacts(
-        shape = ChannelShape.Schema("JobCompleteCommand"),
-        validate = "JobCompleteCommand",
-        kind = ChannelKind.Event,
-        audience = ChannelAudience.Everyone,
-        effect = null,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
-        instrument = true,
-        delivery = ChannelDelivery.Passing,
-        stamps = listOf("_userId"),
-    ),
-    "job:fail" to ChannelFacts(
-        shape = ChannelShape.Schema("JobFailCommand"),
-        validate = "JobFailCommand",
-        kind = ChannelKind.Event,
-        audience = ChannelAudience.Everyone,
-        effect = null,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
-        instrument = true,
         delivery = ChannelDelivery.Passing,
         stamps = listOf("_userId"),
     ),
@@ -3000,55 +3005,7 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         audience = ChannelAudience.Declared,
         effect = ChannelEffect.Writes,
         inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
-        instrument = false,
-        delivery = ChannelDelivery.Passing,
-        stamps = listOf("_userId"),
-    ),
-    "job:queued" to ChannelFacts(
-        shape = ChannelShape.Schema("JobQueuedEvent"),
-        validate = "JobQueuedEvent",
-        kind = ChannelKind.Event,
-        audience = ChannelAudience.Declared,
-        effect = null,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-service"),
-        instrument = false,
-        delivery = ChannelDelivery.Passing,
-        stamps = emptyList(),
-    ),
-    "job:cancel-requested" to ChannelFacts(
-        shape = ChannelShape.Schema("JobCancelRequest"),
-        validate = "JobCancelRequest",
-        kind = null,
-        audience = null,
-        effect = ChannelEffect.Writes,
-        inProcess = false,
         mayEmit = MayEmit.Anyone,
-        instrument = false,
-        delivery = ChannelDelivery.Passing,
-        stamps = listOf("_userId"),
-    ),
-    "job:cancel" to ChannelFacts(
-        shape = ChannelShape.Schema("JobCancelCommand"),
-        validate = "JobCancelCommand",
-        kind = ChannelKind.Command,
-        audience = ChannelAudience.Declared,
-        effect = ChannelEffect.Writes,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
-        instrument = false,
-        delivery = ChannelDelivery.Passing,
-        stamps = listOf("_userId"),
-    ),
-    "job:conclude" to ChannelFacts(
-        shape = ChannelShape.Schema("JobConclusion"),
-        validate = "JobConclusion",
-        kind = ChannelKind.Event,
-        audience = ChannelAudience.Everyone,
-        effect = null,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-service"),
         instrument = false,
         delivery = ChannelDelivery.Passing,
         stamps = listOf("_userId"),
@@ -3064,42 +3021,6 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         instrument = false,
         delivery = ChannelDelivery.Passing,
         stamps = listOf("_userId"),
-    ),
-    "job:limits-requested" to ChannelFacts(
-        shape = ChannelShape.Schema("InferenceLimitsRequest"),
-        validate = "InferenceLimitsRequest",
-        kind = null,
-        audience = null,
-        effect = ChannelEffect.Reads,
-        inProcess = false,
-        mayEmit = MayEmit.Anyone,
-        instrument = false,
-        delivery = ChannelDelivery.Passing,
-        stamps = emptyList(),
-    ),
-    "job:limits-result" to ChannelFacts(
-        shape = ChannelShape.Schema("InferenceLimitsResult"),
-        validate = "InferenceLimitsResult",
-        kind = null,
-        audience = null,
-        effect = null,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
-        instrument = false,
-        delivery = ChannelDelivery.Correlated,
-        stamps = emptyList(),
-    ),
-    "job:limits-failed" to ChannelFacts(
-        shape = ChannelShape.Schema("CommandError"),
-        validate = null,
-        kind = null,
-        audience = null,
-        effect = null,
-        inProcess = false,
-        mayEmit = MayEmit.Role("xynolog-worker"),
-        instrument = false,
-        delivery = ChannelDelivery.Correlated,
-        stamps = emptyList(),
     ),
     "job:status-requested" to ChannelFacts(
         shape = ChannelShape.Schema("JobStatusRequest"),
@@ -3135,7 +3056,7 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         mayEmit = MayEmit.Anyone,
         instrument = false,
         delivery = ChannelDelivery.Passing,
-        stamps = listOf("_roles", "_userId"),
+        stamps = listOf("_userId"),
     ),
     "job:ask" to ChannelFacts(
         shape = ChannelShape.Schema("JobAskCommand"),
@@ -3147,7 +3068,19 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         mayEmit = MayEmit.Role("xynolog-service"),
         instrument = false,
         delivery = ChannelDelivery.Passing,
-        stamps = listOf("_roles", "_userId"),
+        stamps = listOf("_userId"),
+    ),
+    "job:take" to ChannelFacts(
+        shape = ChannelShape.Schema("JobTakeCommand"),
+        validate = "JobTakeCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
     ),
     "job:claim" to ChannelFacts(
         shape = ChannelShape.Schema("JobClaimCommand"),
@@ -3157,9 +3090,57 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         effect = ChannelEffect.Writes,
         inProcess = false,
         mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:settle" to ChannelFacts(
+        shape = ChannelShape.Schema("JobSettleCommand"),
+        validate = "JobSettleCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:cancel-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCancelRequest"),
+        validate = "JobCancelRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = true,
+        delivery = ChannelDelivery.Passing,
+        stamps = listOf("_userId"),
+    ),
+    "job:register-workers" to ChannelFacts(
+        shape = ChannelShape.Schema("JobRegisterWorkersCommand"),
+        validate = "JobRegisterWorkersCommand",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Writes,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
         instrument = false,
         delivery = ChannelDelivery.Passing,
-        stamps = listOf("_roles", "_userId"),
+        stamps = listOf("_userId"),
+    ),
+    "job:workers-requested" to ChannelFacts(
+        shape = ChannelShape.Schema("JobWorkersRequest"),
+        validate = "JobWorkersRequest",
+        kind = null,
+        audience = null,
+        effect = ChannelEffect.Reads,
+        inProcess = false,
+        mayEmit = MayEmit.Anyone,
+        instrument = false,
+        delivery = ChannelDelivery.Passing,
+        stamps = emptyList(),
     ),
     "job:status-result" to ChannelFacts(
         shape = ChannelShape.Schema("JobStatusResult"),
@@ -3257,9 +3238,33 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         delivery = ChannelDelivery.Correlated,
         stamps = emptyList(),
     ),
+    "job:take-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("JobTakeResult"),
+        validate = "JobTakeResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:take-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
     "job:claimed" to ChannelFacts(
         shape = ChannelShape.Schema("JobClaimedResult"),
-        validate = null,
+        validate = "JobClaimedResult",
         kind = null,
         audience = null,
         effect = null,
@@ -3281,9 +3286,33 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
         delivery = ChannelDelivery.Correlated,
         stamps = emptyList(),
     ),
-    "job:cancel-ok" to ChannelFacts(
-        shape = ChannelShape.Envelope("JobCancelResult"),
+    "job:settle-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("JobSettleResult"),
+        validate = "JobSettleResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:settle-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
         validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:cancel-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("JobCancelResult"),
+        validate = "JobCancelResult",
         kind = null,
         audience = null,
         effect = null,
@@ -3296,6 +3325,54 @@ public val CHANNEL_FACTS: Map<String, ChannelFacts> = mapOf(
     "job:cancel-failed" to ChannelFacts(
         shape = ChannelShape.Schema("CommandError"),
         validate = "CommandError",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:register-workers-ok" to ChannelFacts(
+        shape = ChannelShape.Schema("JobRegisterWorkersResult"),
+        validate = "JobRegisterWorkersResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:register-workers-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:workers-result" to ChannelFacts(
+        shape = ChannelShape.Schema("JobWorkersResult"),
+        validate = "JobWorkersResult",
+        kind = null,
+        audience = null,
+        effect = null,
+        inProcess = false,
+        mayEmit = MayEmit.Role("xynolog-service"),
+        instrument = false,
+        delivery = ChannelDelivery.Correlated,
+        stamps = emptyList(),
+    ),
+    "job:workers-failed" to ChannelFacts(
+        shape = ChannelShape.Schema("CommandError"),
+        validate = null,
         kind = null,
         audience = null,
         effect = null,

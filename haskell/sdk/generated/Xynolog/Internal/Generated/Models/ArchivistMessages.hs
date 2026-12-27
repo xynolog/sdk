@@ -115,18 +115,18 @@ instance FromJSON ArchivistMessagesUnsentItem where parseJSON = withObject "Arch
 
 instance ToJSON ArchivistMessagesUnsentItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (archivistMessagesUnsentItemName value))], [("situation", toJSON (archivistMessagesUnsentItemSituation value))], [("message", toJSON (archivistMessagesUnsentItemMessage value))]]))
 
-data CommandErrorCode = CommandErrorCodePeerUnavailable | CommandErrorCodeNotFound | CommandErrorCodeUnauthorized | CommandErrorCodeNonePending deriving (Eq, Show)
+data CommandErrorCode = CommandErrorCodePeerUnavailable | CommandErrorCodeNotFound | CommandErrorCodeNotRegistered | CommandErrorCodeNonePending deriving (Eq, Show)
 
-instance FromJSON CommandErrorCode where parseJSON = \value -> if value == String "peer-unavailable" then pure CommandErrorCodePeerUnavailable else if value == String "not-found" then pure CommandErrorCodeNotFound else if value == String "unauthorized" then pure CommandErrorCodeUnauthorized else if value == String "none-pending" then pure CommandErrorCodeNonePending else fail "unknown enumeration member"
+instance FromJSON CommandErrorCode where parseJSON = \value -> if value == String "peer-unavailable" then pure CommandErrorCodePeerUnavailable else if value == String "not-found" then pure CommandErrorCodeNotFound else if value == String "not-registered" then pure CommandErrorCodeNotRegistered else if value == String "none-pending" then pure CommandErrorCodeNonePending else fail "unknown enumeration member"
 
 instance ToJSON CommandErrorCode where
   toJSON CommandErrorCodePeerUnavailable = String "peer-unavailable"
   toJSON CommandErrorCodeNotFound = String "not-found"
-  toJSON CommandErrorCodeUnauthorized = String "unauthorized"
+  toJSON CommandErrorCodeNotRegistered = String "not-registered"
   toJSON CommandErrorCodeNonePending = String "none-pending"
 
 commandErrorCodeText :: CommandErrorCode -> Text
 commandErrorCodeText CommandErrorCodePeerUnavailable = "peer-unavailable"
 commandErrorCodeText CommandErrorCodeNotFound = "not-found"
-commandErrorCodeText CommandErrorCodeUnauthorized = "unauthorized"
+commandErrorCodeText CommandErrorCodeNotRegistered = "not-registered"
 commandErrorCodeText CommandErrorCodeNonePending = "none-pending"

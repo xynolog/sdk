@@ -43,13 +43,17 @@ __all__ = [
     "GATHER_REQUESTED",
     "GATHER_RESOURCE_REQUESTED",
     "GATHER_SUMMARY_REQUESTED",
+    "JOB_APPEND",
     "JOB_ASK",
     "JOB_CANCEL_REQUESTED",
     "JOB_CLAIM",
     "JOB_CREATE",
-    "JOB_LIMITS_REQUESTED",
     "JOB_LIST_REQUESTED",
+    "JOB_REGISTER_WORKERS",
+    "JOB_SETTLE",
     "JOB_STATUS_REQUESTED",
+    "JOB_TAKE",
+    "JOB_WORKERS_REQUESTED",
     "MARK_ARCHIVE",
     "MARK_COMMIT",
     "MARK_CREATE_REQUEST",
@@ -238,10 +242,24 @@ JOB_LIST_REQUESTED: Final = Operation(
     reply_names=(),
     failure_names=(),
 )
-JOB_LIMITS_REQUESTED: Final = Operation(
-    request=channels.JOB_LIMITS_REQUESTED,
-    result=channels.JOB_LIMITS_RESULT,
-    failure=channels.JOB_LIMITS_FAILED,
+JOB_TAKE: Final = Operation(
+    request=channels.JOB_TAKE,
+    result=channels.JOB_TAKE_OK,
+    failure=channels.JOB_TAKE_FAILED,
+    reply_names=(),
+    failure_names=(),
+)
+JOB_CLAIM: Final = Operation(
+    request=channels.JOB_CLAIM,
+    result=channels.JOB_CLAIMED,
+    failure=channels.JOB_CLAIM_FAILED,
+    reply_names=(),
+    failure_names=(),
+)
+JOB_SETTLE: Final = Operation(
+    request=channels.JOB_SETTLE,
+    result=channels.JOB_SETTLE_OK,
+    failure=channels.JOB_SETTLE_FAILED,
     reply_names=(),
     failure_names=(),
 )
@@ -252,10 +270,24 @@ JOB_CANCEL_REQUESTED: Final = Operation(
     reply_names=(),
     failure_names=(),
 )
-JOB_CLAIM: Final = Operation(
-    request=channels.JOB_CLAIM,
-    result=channels.JOB_CLAIMED,
-    failure=channels.JOB_CLAIM_FAILED,
+JOB_REGISTER_WORKERS: Final = Operation(
+    request=channels.JOB_REGISTER_WORKERS,
+    result=channels.JOB_REGISTER_WORKERS_OK,
+    failure=channels.JOB_REGISTER_WORKERS_FAILED,
+    reply_names=(),
+    failure_names=(),
+)
+JOB_WORKERS_REQUESTED: Final = Operation(
+    request=channels.JOB_WORKERS_REQUESTED,
+    result=channels.JOB_WORKERS_RESULT,
+    failure=channels.JOB_WORKERS_FAILED,
+    reply_names=(),
+    failure_names=(),
+)
+JOB_APPEND: Final = Operation(
+    request=channels.JOB_APPEND,
+    result=channels.JOB_APPEND_OK,
+    failure=channels.JOB_APPEND_FAILED,
     reply_names=(),
     failure_names=(),
 )
@@ -441,9 +473,13 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
         "job:ask": JOB_ASK,
         "job:status-requested": JOB_STATUS_REQUESTED,
         "job:list-requested": JOB_LIST_REQUESTED,
-        "job:limits-requested": JOB_LIMITS_REQUESTED,
-        "job:cancel-requested": JOB_CANCEL_REQUESTED,
+        "job:take": JOB_TAKE,
         "job:claim": JOB_CLAIM,
+        "job:settle": JOB_SETTLE,
+        "job:cancel-requested": JOB_CANCEL_REQUESTED,
+        "job:register-workers": JOB_REGISTER_WORKERS,
+        "job:workers-requested": JOB_WORKERS_REQUESTED,
+        "job:append": JOB_APPEND,
         "conversation:start-run": CONVERSATION_START_RUN,
         "conversation:call-tools": CONVERSATION_CALL_TOOLS,
         "conversation:return-tool": CONVERSATION_RETURN_TOOL,
@@ -473,6 +509,5 @@ OPERATIONS: Final[Mapping[str, AnyOperation]] = MappingProxyType(
 # such service, each named `<flow>:limits-requested`. A new key holder's joins by being registered.
 LIMITS_OPERATIONS: Final = (
     GATHER_LIMITS_REQUESTED,
-    JOB_LIMITS_REQUESTED,
     MATCH_LIMITS_REQUESTED,
 )

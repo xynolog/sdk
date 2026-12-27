@@ -41,7 +41,7 @@ let bus_codes =
     bus ~docs:"The peer refused." "bus.rejected";
     bus ~docs:"Not there." ~wire:E.Not_found "bus.not-found";
     bus ~docs:"No peer." ~wire:E.Peer_unavailable "bus.peer-unavailable";
-    bus ~docs:"Not allowed." ~wire:E.Unauthorized "bus.unauthorized";
+    bus ~docs:"No such worker." ~wire:E.Not_registered "bus.not-registered";
     bus ~docs:"Nothing waits." ~wire:E.None_pending "bus.none-pending";
   ]
 
@@ -139,7 +139,7 @@ let rules =
           [
             ("not-found", "bus.not-found");
             ("peer-unavailable", "bus.peer-unavailable");
-            ("unauthorized", "bus.unauthorized");
+            ("not-registered", "bus.not-registered");
             ("none-pending", "bus.none-pending");
           ]
           (List.map
@@ -181,7 +181,7 @@ let rules =
             "BusRequestErrorCodeRejected";
             "BusRequestErrorCodeNotFound";
             "BusRequestErrorCodePeerUnavailable";
-            "BusRequestErrorCodeUnauthorized";
+            "BusRequestErrorCodeNotRegistered";
             "BusRequestErrorCodeNonePending";
           ]
           (List.map (fun (c : Error_codes.Table.code) -> c.go) t.bus.codes));
@@ -363,8 +363,8 @@ const (
 ~BusRequestErrorCodeNotFound BusRequestErrorCode = "bus.not-found"
 ~// No peer.
 ~BusRequestErrorCodePeerUnavailable BusRequestErrorCode = "bus.peer-unavailable"
-~// Not allowed.
-~BusRequestErrorCodeUnauthorized BusRequestErrorCode = "bus.unauthorized"
+~// No such worker.
+~BusRequestErrorCodeNotRegistered BusRequestErrorCode = "bus.not-registered"
 ~// Nothing waits.
 ~BusRequestErrorCodeNonePending BusRequestErrorCode = "bus.none-pending"
 )
@@ -384,8 +384,8 @@ func BusRequestErrorCodeOfWire(code *CommandErrorCode) BusRequestErrorCode {
 ~~return BusRequestErrorCodeNotFound
 ~case CommandErrorCodePeerUnavailable:
 ~~return BusRequestErrorCodePeerUnavailable
-~case CommandErrorCodeUnauthorized:
-~~return BusRequestErrorCodeUnauthorized
+~case CommandErrorCodeNotRegistered:
+~~return BusRequestErrorCodeNotRegistered
 ~case CommandErrorCodeNonePending:
 ~~return BusRequestErrorCodeNonePending
 ~default:
@@ -402,8 +402,8 @@ func (c BusRequestErrorCode) Wire() (code CommandErrorCode, ok bool) {
 ~~return CommandErrorCodeNotFound, true
 ~case BusRequestErrorCodePeerUnavailable:
 ~~return CommandErrorCodePeerUnavailable, true
-~case BusRequestErrorCodeUnauthorized:
-~~return CommandErrorCodeUnauthorized, true
+~case BusRequestErrorCodeNotRegistered:
+~~return CommandErrorCodeNotRegistered, true
 ~case BusRequestErrorCodeNonePending:
 ~~return CommandErrorCodeNonePending, true
 ~default:
@@ -549,7 +549,7 @@ var CodeVocabularies = map[string][]string{
 ~~"bus.rejected",
 ~~"bus.not-found",
 ~~"bus.peer-unavailable",
-~~"bus.unauthorized",
+~~"bus.not-registered",
 ~~"bus.none-pending",
 ~},
 ~"transport": {
@@ -631,8 +631,8 @@ type BusRequestErrorCode = Literal[
     "bus.not-found",
     # No peer.
     "bus.peer-unavailable",
-    # Not allowed.
-    "bus.unauthorized",
+    # No such worker.
+    "bus.not-registered",
     # Nothing waits.
     "bus.none-pending",
 ]
@@ -642,13 +642,13 @@ BUS_REQUEST_ERROR_CODES: Final[tuple[BusRequestErrorCode, ...]] = (
     "bus.rejected",
     "bus.not-found",
     "bus.peer-unavailable",
-    "bus.unauthorized",
+    "bus.not-registered",
     "bus.none-pending",
 )
 
 
 def bus_request_code_for_wire_code(
-    code: Literal["not-found", "peer-unavailable", "unauthorized", "none-pending"] | None,
+    code: Literal["not-found", "peer-unavailable", "not-registered", "none-pending"] | None,
 ) -> BusRequestErrorCode:
     """The bus code a failure's own code (`CommandError.code`) becomes.
 
@@ -660,8 +660,8 @@ def bus_request_code_for_wire_code(
             return "bus.not-found"
         case "peer-unavailable":
             return "bus.peer-unavailable"
-        case "unauthorized":
-            return "bus.unauthorized"
+        case "not-registered":
+            return "bus.not-registered"
         case "none-pending":
             return "bus.none-pending"
         case None:
@@ -813,8 +813,8 @@ export type BusRequestErrorCode =
   | 'bus.not-found'
   /** No peer. */
   | 'bus.peer-unavailable'
-  /** Not allowed. */
-  | 'bus.unauthorized'
+  /** No such worker. */
+  | 'bus.not-registered'
   /** Nothing waits. */
   | 'bus.none-pending';
 
@@ -822,7 +822,7 @@ export type BusRequestErrorCode =
 export const busRequestCodeByWireCode = {
   'not-found': 'bus.not-found',
   'peer-unavailable': 'bus.peer-unavailable',
-  'unauthorized': 'bus.unauthorized',
+  'not-registered': 'bus.not-registered',
   'none-pending': 'bus.none-pending',
 } as const;
 
@@ -908,7 +908,7 @@ export const codeVocabularies: ReadonlyMap<string, readonly string[]> = new Map(
       'bus.rejected',
       'bus.not-found',
       'bus.peer-unavailable',
-      'bus.unauthorized',
+      'bus.not-registered',
       'bus.none-pending',
     ],
   ],

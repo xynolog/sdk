@@ -86,7 +86,6 @@ data Channel (scope :: Scope) payload where
   MarkBodyUpdateFailed :: Channel 'Global Types.CommandError
   MarkRequested :: Channel 'Global Types.MarkRequestedEvent
   MarkSubmit :: Channel 'Global Types.MarkSubmitEvent
-  MarkDelegateTimeout :: Channel 'Global Types.MarkDelegateTimeoutEvent
   MarkCreateError :: Channel 'Global Types.ResourceErrorEvent
   MarkDeleteError :: Channel 'Global Types.ResourceErrorEvent
   BindBodyError :: Channel 'Global Types.ResourceErrorEvent
@@ -180,30 +179,28 @@ data Channel (scope :: Scope) payload where
   BeckonHover :: Channel 'Global Types.BeckonHoverEvent
   BeckonFocus :: Channel 'Global Types.BeckonFocusEvent
   BeckonSparkle :: Channel 'Global Types.BeckonSparkleEvent
-  JobStarted :: Channel 'Scoped Types.StoredEventResponse
   JobAssigned :: Channel 'Scoped Types.StoredEventResponse
+  JobCancelAccepted :: Channel 'Scoped Types.StoredEventResponse
+  JobReleased :: Channel 'Scoped Types.StoredEventResponse
   JobCompleted :: Channel 'Scoped Types.StoredEventResponse
   JobFailed :: Channel 'Scoped Types.StoredEventResponse
   JobCancelled :: Channel 'Scoped Types.StoredEventResponse
-  JobStart :: Channel 'Global Types.JobStartCommand
-  JobAssign :: Channel 'Global Types.JobAssignCommand
+  JobAppend :: Channel 'Global Types.JobAppendCommand
+  JobAppendOk :: Channel 'Global Types.JobAppendOk
+  JobAppendFailed :: Channel 'Global Types.CommandError
   JobReportProgress :: Channel 'Global Types.JobReportProgressCommand
-  JobComplete :: Channel 'Global Types.JobCompleteCommand
-  JobFail :: Channel 'Global Types.JobFailCommand
   JobCheckpoint :: Channel 'Global Types.JobCheckpointCommand
-  JobQueued :: Channel 'Global Types.JobQueuedEvent
-  JobCancelRequested :: Channel 'Global Types.JobCancelRequest
-  JobCancel :: Channel 'Global Types.JobCancelCommand
-  JobConclude :: Channel 'Global Types.JobConclusion
   JobAnnounce :: Channel 'Global Types.JobAnnouncement
-  JobLimitsRequested :: Channel 'Global Types.InferenceLimitsRequest
-  JobLimitsResult :: Channel 'Global Types.InferenceLimitsResult
-  JobLimitsFailed :: Channel 'Global Types.CommandError
   JobStatusRequested :: Channel 'Global Types.JobStatusRequest
   JobListRequested :: Channel 'Global Types.JobListRequest
   JobCreate :: Channel 'Global Types.JobCreateCommand
   JobAsk :: Channel 'Global Types.JobAskCommand
+  JobTake :: Channel 'Global Types.JobTakeCommand
   JobClaim :: Channel 'Global Types.JobClaimCommand
+  JobSettle :: Channel 'Global Types.JobSettleCommand
+  JobCancelRequested :: Channel 'Global Types.JobCancelRequest
+  JobRegisterWorkers :: Channel 'Global Types.JobRegisterWorkersCommand
+  JobWorkersRequested :: Channel 'Global Types.JobWorkersRequest
   JobStatusResult :: Channel 'Global Types.JobStatusResult
   JobStatusFailed :: Channel 'Global Types.CommandError
   JobListResult :: Channel 'Global Types.JobListResult
@@ -212,10 +209,18 @@ data Channel (scope :: Scope) payload where
   JobCreateFailed :: Channel 'Global Types.CommandError
   JobAskOk :: Channel 'Global Types.JobCreatedResult
   JobAskFailed :: Channel 'Global Types.CommandError
+  JobTakeOk :: Channel 'Global Types.JobTakeResult
+  JobTakeFailed :: Channel 'Global Types.CommandError
   JobClaimed :: Channel 'Global Types.JobClaimedResult
   JobClaimFailed :: Channel 'Global Types.CommandError
-  JobCancelOk :: Channel 'Global Types.JobCancelResultBusEnvelope
+  JobSettleOk :: Channel 'Global Types.JobSettleResult
+  JobSettleFailed :: Channel 'Global Types.CommandError
+  JobCancelOk :: Channel 'Global Types.JobCancelResult
   JobCancelFailed :: Channel 'Global Types.CommandError
+  JobRegisterWorkersOk :: Channel 'Global Types.JobRegisterWorkersResult
+  JobRegisterWorkersFailed :: Channel 'Global Types.CommandError
+  JobWorkersResult :: Channel 'Global Types.JobWorkersResult
+  JobWorkersFailed :: Channel 'Global Types.CommandError
   ConversationRunStarted :: Channel 'Global Types.StoredEventResponse
   ConversationToolsCalled :: Channel 'Global Types.StoredEventResponse
   ConversationToolReturned :: Channel 'Global Types.StoredEventResponse
@@ -317,7 +322,6 @@ channelName MarkNameConversationFailed = "mark:name-conversation-failed"
 channelName MarkBodyUpdateFailed = "mark:body-update-failed"
 channelName MarkRequested = "mark:requested"
 channelName MarkSubmit = "mark:submit"
-channelName MarkDelegateTimeout = "mark:delegate-timeout"
 channelName MarkCreateError = "mark:create-error"
 channelName MarkDeleteError = "mark:delete-error"
 channelName BindBodyError = "bind:body-error"
@@ -411,30 +415,28 @@ channelName NavExternal = "nav:external"
 channelName BeckonHover = "beckon:hover"
 channelName BeckonFocus = "beckon:focus"
 channelName BeckonSparkle = "beckon:sparkle"
-channelName JobStarted = "job:started"
 channelName JobAssigned = "job:assigned"
+channelName JobCancelAccepted = "job:cancel-accepted"
+channelName JobReleased = "job:released"
 channelName JobCompleted = "job:completed"
 channelName JobFailed = "job:failed"
 channelName JobCancelled = "job:cancelled"
-channelName JobStart = "job:start"
-channelName JobAssign = "job:assign"
+channelName JobAppend = "job:append"
+channelName JobAppendOk = "job:append-ok"
+channelName JobAppendFailed = "job:append-failed"
 channelName JobReportProgress = "job:report-progress"
-channelName JobComplete = "job:complete"
-channelName JobFail = "job:fail"
 channelName JobCheckpoint = "job:checkpoint"
-channelName JobQueued = "job:queued"
-channelName JobCancelRequested = "job:cancel-requested"
-channelName JobCancel = "job:cancel"
-channelName JobConclude = "job:conclude"
 channelName JobAnnounce = "job:announce"
-channelName JobLimitsRequested = "job:limits-requested"
-channelName JobLimitsResult = "job:limits-result"
-channelName JobLimitsFailed = "job:limits-failed"
 channelName JobStatusRequested = "job:status-requested"
 channelName JobListRequested = "job:list-requested"
 channelName JobCreate = "job:create"
 channelName JobAsk = "job:ask"
+channelName JobTake = "job:take"
 channelName JobClaim = "job:claim"
+channelName JobSettle = "job:settle"
+channelName JobCancelRequested = "job:cancel-requested"
+channelName JobRegisterWorkers = "job:register-workers"
+channelName JobWorkersRequested = "job:workers-requested"
 channelName JobStatusResult = "job:status-result"
 channelName JobStatusFailed = "job:status-failed"
 channelName JobListResult = "job:list-result"
@@ -443,10 +445,18 @@ channelName JobCreated = "job:created"
 channelName JobCreateFailed = "job:create-failed"
 channelName JobAskOk = "job:ask-ok"
 channelName JobAskFailed = "job:ask-failed"
+channelName JobTakeOk = "job:take-ok"
+channelName JobTakeFailed = "job:take-failed"
 channelName JobClaimed = "job:claimed"
 channelName JobClaimFailed = "job:claim-failed"
+channelName JobSettleOk = "job:settle-ok"
+channelName JobSettleFailed = "job:settle-failed"
 channelName JobCancelOk = "job:cancel-ok"
 channelName JobCancelFailed = "job:cancel-failed"
+channelName JobRegisterWorkersOk = "job:register-workers-ok"
+channelName JobRegisterWorkersFailed = "job:register-workers-failed"
+channelName JobWorkersResult = "job:workers-result"
+channelName JobWorkersFailed = "job:workers-failed"
 channelName ConversationRunStarted = "conversation:run-started"
 channelName ConversationToolsCalled = "conversation:tools-called"
 channelName ConversationToolReturned = "conversation:tool-returned"
@@ -477,19 +487,19 @@ channelName SessionJoined = "session:joined"
 channelName SessionLeft = "session:left"
 
 channelNames :: [Text]
-channelNames = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "yield:create", "yield:clone-persist", "yield:update", "yield:clone", "yield:clone-token-requested", "yield:clone-resource-requested", "yield:clone-create", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "mark:create-request", "mark:delete", "mark:update-body", "mark:archive", "mark:unarchive", "mark:update-entity-types", "mark:create-ok", "mark:create-failed", "mark:commit", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "mark:body-update-failed", "mark:requested", "mark:submit", "mark:delegate-timeout", "mark:create-error", "mark:delete-error", "bind:body-error", "frame:entity-type-added", "frame:tag-schema-added", "frame:add-entity-type", "frame:add-tag-schema", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "principal:profiled", "principal:profile", "bind:initiate", "bind:update-body", "bind:body-updated", "bind:body-update-failed", "match:search-requested", "match:search-results", "match:search-failed", "match:resources-requested", "match:resources-result", "match:resources-failed", "match:limits-requested", "match:limits-result", "match:limits-failed", "gather:requested", "gather:complete", "gather:failed", "gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "gather:summary-requested", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-requested", "gather:limits-result", "gather:limits-failed", "browse:resource-requested", "browse:resource-result", "browse:resource-failed", "browse:resources-requested", "browse:resources-result", "browse:resources-failed", "browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "browse:events-requested", "browse:events-result", "browse:events-failed", "browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-requested", "browse:engines-result", "browse:engines-failed", "browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "browse:kb-requested", "browse:kb-result", "browse:kb-failed", "browse:directory-requested", "browse:directory-result", "browse:directory-failed", "browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "browse:entity-type-clicked", "panel:toggle", "panel:open", "panel:close", "shell:sidebar-toggle", "tabs:close", "tabs:reorder", "nav:link-clicked", "nav:push", "nav:external", "beckon:hover", "beckon:focus", "beckon:sparkle", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "job:start", "job:assign", "job:report-progress", "job:complete", "job:fail", "job:checkpoint", "job:queued", "job:cancel-requested", "job:cancel", "job:conclude", "job:announce", "job:limits-requested", "job:limits-result", "job:limits-failed", "job:status-requested", "job:list-requested", "job:create", "job:ask", "job:claim", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended", "conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "weave:applied", "smelt:settled", "weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "settings:theme-changed", "settings:line-numbers-toggled", "settings:locale-changed", "settings:hover-delay-changed", "bus:resume-gap", "session:joined", "session:left"]
+channelNames = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "yield:create", "yield:clone-persist", "yield:update", "yield:clone", "yield:clone-token-requested", "yield:clone-resource-requested", "yield:clone-create", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "mark:create-request", "mark:delete", "mark:update-body", "mark:archive", "mark:unarchive", "mark:update-entity-types", "mark:create-ok", "mark:create-failed", "mark:commit", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "mark:body-update-failed", "mark:requested", "mark:submit", "mark:create-error", "mark:delete-error", "bind:body-error", "frame:entity-type-added", "frame:tag-schema-added", "frame:add-entity-type", "frame:add-tag-schema", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "principal:profiled", "principal:profile", "bind:initiate", "bind:update-body", "bind:body-updated", "bind:body-update-failed", "match:search-requested", "match:search-results", "match:search-failed", "match:resources-requested", "match:resources-result", "match:resources-failed", "match:limits-requested", "match:limits-result", "match:limits-failed", "gather:requested", "gather:complete", "gather:failed", "gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "gather:summary-requested", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-requested", "gather:limits-result", "gather:limits-failed", "browse:resource-requested", "browse:resource-result", "browse:resource-failed", "browse:resources-requested", "browse:resources-result", "browse:resources-failed", "browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "browse:events-requested", "browse:events-result", "browse:events-failed", "browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-requested", "browse:engines-result", "browse:engines-failed", "browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "browse:kb-requested", "browse:kb-result", "browse:kb-failed", "browse:directory-requested", "browse:directory-result", "browse:directory-failed", "browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "browse:entity-type-clicked", "panel:toggle", "panel:open", "panel:close", "shell:sidebar-toggle", "tabs:close", "tabs:reorder", "nav:link-clicked", "nav:push", "nav:external", "beckon:hover", "beckon:focus", "beckon:sparkle", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled", "job:append", "job:append-ok", "job:append-failed", "job:report-progress", "job:checkpoint", "job:announce", "job:status-requested", "job:list-requested", "job:create", "job:ask", "job:take", "job:claim", "job:settle", "job:cancel-requested", "job:register-workers", "job:workers-requested", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:take-ok", "job:take-failed", "job:claimed", "job:claim-failed", "job:settle-ok", "job:settle-failed", "job:cancel-ok", "job:cancel-failed", "job:register-workers-ok", "job:register-workers-failed", "job:workers-result", "job:workers-failed", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended", "conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "weave:applied", "smelt:settled", "weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "settings:theme-changed", "settings:line-numbers-toggled", "settings:locale-changed", "settings:hover-delay-changed", "bus:resume-gap", "session:joined", "session:left"]
 
 -- | The global channels a full client subscribes to: the replies to its requests, and what every client is told.
 globalChannels :: [Text]
-globalChannels = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "job:limits-result", "job:limits-failed", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined", "session:left"]
+globalChannels = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:append-ok", "job:append-failed", "job:announce", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:take-ok", "job:take-failed", "job:claimed", "job:claim-failed", "job:settle-ok", "job:settle-failed", "job:cancel-ok", "job:cancel-failed", "job:register-workers-ok", "job:register-workers-failed", "job:workers-result", "job:workers-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined", "session:left"]
 
 -- | The channels a subscriber hears by holding their resource's scope.
 scopedChannels :: [Text]
-scopedChannels = ["yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled"]
+scopedChannels = ["yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled"]
 
 -- | The types of the events of the record.
 persistedEventTypes :: [Text]
-persistedEventTypes = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended"]
+persistedEventTypes = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended"]
 
 encodePayload :: Channel scope payload -> payload -> Value
 encodePayload YieldCreated = toJSON
@@ -554,7 +564,6 @@ encodePayload MarkNameConversationFailed = toJSON
 encodePayload MarkBodyUpdateFailed = toJSON
 encodePayload MarkRequested = toJSON
 encodePayload MarkSubmit = toJSON
-encodePayload MarkDelegateTimeout = toJSON
 encodePayload MarkCreateError = toJSON
 encodePayload MarkDeleteError = toJSON
 encodePayload BindBodyError = toJSON
@@ -648,30 +657,28 @@ encodePayload NavExternal = toJSON
 encodePayload BeckonHover = toJSON
 encodePayload BeckonFocus = toJSON
 encodePayload BeckonSparkle = toJSON
-encodePayload JobStarted = toJSON
 encodePayload JobAssigned = toJSON
+encodePayload JobCancelAccepted = toJSON
+encodePayload JobReleased = toJSON
 encodePayload JobCompleted = toJSON
 encodePayload JobFailed = toJSON
 encodePayload JobCancelled = toJSON
-encodePayload JobStart = toJSON
-encodePayload JobAssign = toJSON
+encodePayload JobAppend = toJSON
+encodePayload JobAppendOk = toJSON
+encodePayload JobAppendFailed = toJSON
 encodePayload JobReportProgress = toJSON
-encodePayload JobComplete = toJSON
-encodePayload JobFail = toJSON
 encodePayload JobCheckpoint = toJSON
-encodePayload JobQueued = toJSON
-encodePayload JobCancelRequested = toJSON
-encodePayload JobCancel = toJSON
-encodePayload JobConclude = toJSON
 encodePayload JobAnnounce = toJSON
-encodePayload JobLimitsRequested = toJSON
-encodePayload JobLimitsResult = toJSON
-encodePayload JobLimitsFailed = toJSON
 encodePayload JobStatusRequested = toJSON
 encodePayload JobListRequested = toJSON
 encodePayload JobCreate = toJSON
 encodePayload JobAsk = toJSON
+encodePayload JobTake = toJSON
 encodePayload JobClaim = toJSON
+encodePayload JobSettle = toJSON
+encodePayload JobCancelRequested = toJSON
+encodePayload JobRegisterWorkers = toJSON
+encodePayload JobWorkersRequested = toJSON
 encodePayload JobStatusResult = toJSON
 encodePayload JobStatusFailed = toJSON
 encodePayload JobListResult = toJSON
@@ -680,10 +687,18 @@ encodePayload JobCreated = toJSON
 encodePayload JobCreateFailed = toJSON
 encodePayload JobAskOk = toJSON
 encodePayload JobAskFailed = toJSON
+encodePayload JobTakeOk = toJSON
+encodePayload JobTakeFailed = toJSON
 encodePayload JobClaimed = toJSON
 encodePayload JobClaimFailed = toJSON
+encodePayload JobSettleOk = toJSON
+encodePayload JobSettleFailed = toJSON
 encodePayload JobCancelOk = toJSON
 encodePayload JobCancelFailed = toJSON
+encodePayload JobRegisterWorkersOk = toJSON
+encodePayload JobRegisterWorkersFailed = toJSON
+encodePayload JobWorkersResult = toJSON
+encodePayload JobWorkersFailed = toJSON
 encodePayload ConversationRunStarted = toJSON
 encodePayload ConversationToolsCalled = toJSON
 encodePayload ConversationToolReturned = toJSON
@@ -776,7 +791,6 @@ decodePayload MarkNameConversationFailed = parseEither parseJSON . Required.chan
 decodePayload MarkBodyUpdateFailed = parseEither parseJSON . Required.channelValue (channelName MarkBodyUpdateFailed)
 decodePayload MarkRequested = parseEither parseJSON . Required.channelValue (channelName MarkRequested)
 decodePayload MarkSubmit = parseEither parseJSON . Required.channelValue (channelName MarkSubmit)
-decodePayload MarkDelegateTimeout = parseEither parseJSON . Required.channelValue (channelName MarkDelegateTimeout)
 decodePayload MarkCreateError = parseEither parseJSON . Required.channelValue (channelName MarkCreateError)
 decodePayload MarkDeleteError = parseEither parseJSON . Required.channelValue (channelName MarkDeleteError)
 decodePayload BindBodyError = parseEither parseJSON . Required.channelValue (channelName BindBodyError)
@@ -870,30 +884,28 @@ decodePayload NavExternal = parseEither parseJSON . Required.channelValue (chann
 decodePayload BeckonHover = parseEither parseJSON . Required.channelValue (channelName BeckonHover)
 decodePayload BeckonFocus = parseEither parseJSON . Required.channelValue (channelName BeckonFocus)
 decodePayload BeckonSparkle = parseEither parseJSON . Required.channelValue (channelName BeckonSparkle)
-decodePayload JobStarted = parseEither parseJSON . Required.channelValue (channelName JobStarted)
 decodePayload JobAssigned = parseEither parseJSON . Required.channelValue (channelName JobAssigned)
+decodePayload JobCancelAccepted = parseEither parseJSON . Required.channelValue (channelName JobCancelAccepted)
+decodePayload JobReleased = parseEither parseJSON . Required.channelValue (channelName JobReleased)
 decodePayload JobCompleted = parseEither parseJSON . Required.channelValue (channelName JobCompleted)
 decodePayload JobFailed = parseEither parseJSON . Required.channelValue (channelName JobFailed)
 decodePayload JobCancelled = parseEither parseJSON . Required.channelValue (channelName JobCancelled)
-decodePayload JobStart = parseEither parseJSON . Required.channelValue (channelName JobStart)
-decodePayload JobAssign = parseEither parseJSON . Required.channelValue (channelName JobAssign)
+decodePayload JobAppend = parseEither parseJSON . Required.channelValue (channelName JobAppend)
+decodePayload JobAppendOk = parseEither parseJSON . Required.channelValue (channelName JobAppendOk)
+decodePayload JobAppendFailed = parseEither parseJSON . Required.channelValue (channelName JobAppendFailed)
 decodePayload JobReportProgress = parseEither parseJSON . Required.channelValue (channelName JobReportProgress)
-decodePayload JobComplete = parseEither parseJSON . Required.channelValue (channelName JobComplete)
-decodePayload JobFail = parseEither parseJSON . Required.channelValue (channelName JobFail)
 decodePayload JobCheckpoint = parseEither parseJSON . Required.channelValue (channelName JobCheckpoint)
-decodePayload JobQueued = parseEither parseJSON . Required.channelValue (channelName JobQueued)
-decodePayload JobCancelRequested = parseEither parseJSON . Required.channelValue (channelName JobCancelRequested)
-decodePayload JobCancel = parseEither parseJSON . Required.channelValue (channelName JobCancel)
-decodePayload JobConclude = parseEither parseJSON . Required.channelValue (channelName JobConclude)
 decodePayload JobAnnounce = parseEither parseJSON . Required.channelValue (channelName JobAnnounce)
-decodePayload JobLimitsRequested = parseEither parseJSON . Required.channelValue (channelName JobLimitsRequested)
-decodePayload JobLimitsResult = parseEither parseJSON . Required.channelValue (channelName JobLimitsResult)
-decodePayload JobLimitsFailed = parseEither parseJSON . Required.channelValue (channelName JobLimitsFailed)
 decodePayload JobStatusRequested = parseEither parseJSON . Required.channelValue (channelName JobStatusRequested)
 decodePayload JobListRequested = parseEither parseJSON . Required.channelValue (channelName JobListRequested)
 decodePayload JobCreate = parseEither parseJSON . Required.channelValue (channelName JobCreate)
 decodePayload JobAsk = parseEither parseJSON . Required.channelValue (channelName JobAsk)
+decodePayload JobTake = parseEither parseJSON . Required.channelValue (channelName JobTake)
 decodePayload JobClaim = parseEither parseJSON . Required.channelValue (channelName JobClaim)
+decodePayload JobSettle = parseEither parseJSON . Required.channelValue (channelName JobSettle)
+decodePayload JobCancelRequested = parseEither parseJSON . Required.channelValue (channelName JobCancelRequested)
+decodePayload JobRegisterWorkers = parseEither parseJSON . Required.channelValue (channelName JobRegisterWorkers)
+decodePayload JobWorkersRequested = parseEither parseJSON . Required.channelValue (channelName JobWorkersRequested)
 decodePayload JobStatusResult = parseEither parseJSON . Required.channelValue (channelName JobStatusResult)
 decodePayload JobStatusFailed = parseEither parseJSON . Required.channelValue (channelName JobStatusFailed)
 decodePayload JobListResult = parseEither parseJSON . Required.channelValue (channelName JobListResult)
@@ -902,10 +914,18 @@ decodePayload JobCreated = parseEither parseJSON . Required.channelValue (channe
 decodePayload JobCreateFailed = parseEither parseJSON . Required.channelValue (channelName JobCreateFailed)
 decodePayload JobAskOk = parseEither parseJSON . Required.channelValue (channelName JobAskOk)
 decodePayload JobAskFailed = parseEither parseJSON . Required.channelValue (channelName JobAskFailed)
+decodePayload JobTakeOk = parseEither parseJSON . Required.channelValue (channelName JobTakeOk)
+decodePayload JobTakeFailed = parseEither parseJSON . Required.channelValue (channelName JobTakeFailed)
 decodePayload JobClaimed = parseEither parseJSON . Required.channelValue (channelName JobClaimed)
 decodePayload JobClaimFailed = parseEither parseJSON . Required.channelValue (channelName JobClaimFailed)
+decodePayload JobSettleOk = parseEither parseJSON . Required.channelValue (channelName JobSettleOk)
+decodePayload JobSettleFailed = parseEither parseJSON . Required.channelValue (channelName JobSettleFailed)
 decodePayload JobCancelOk = parseEither parseJSON . Required.channelValue (channelName JobCancelOk)
 decodePayload JobCancelFailed = parseEither parseJSON . Required.channelValue (channelName JobCancelFailed)
+decodePayload JobRegisterWorkersOk = parseEither parseJSON . Required.channelValue (channelName JobRegisterWorkersOk)
+decodePayload JobRegisterWorkersFailed = parseEither parseJSON . Required.channelValue (channelName JobRegisterWorkersFailed)
+decodePayload JobWorkersResult = parseEither parseJSON . Required.channelValue (channelName JobWorkersResult)
+decodePayload JobWorkersFailed = parseEither parseJSON . Required.channelValue (channelName JobWorkersFailed)
 decodePayload ConversationRunStarted = parseEither parseJSON . Required.channelValue (channelName ConversationRunStarted)
 decodePayload ConversationToolsCalled = parseEither parseJSON . Required.channelValue (channelName ConversationToolsCalled)
 decodePayload ConversationToolReturned = parseEither parseJSON . Required.channelValue (channelName ConversationToolReturned)
@@ -960,9 +980,13 @@ data Operation input output failure where
   JobAskOperation :: Operation Types.JobAskCommand Types.JobCreatedResult Types.CommandError
   JobStatusRequestedOperation :: Operation Types.JobStatusRequest Types.JobStatusResult Types.CommandError
   JobListRequestedOperation :: Operation Types.JobListRequest Types.JobListResult Types.CommandError
-  JobLimitsRequestedOperation :: Operation Types.InferenceLimitsRequest Types.InferenceLimitsResult Types.CommandError
-  JobCancelRequestedOperation :: Operation Types.JobCancelRequest Types.JobCancelResultBusEnvelope Types.CommandError
+  JobTakeOperation :: Operation Types.JobTakeCommand Types.JobTakeResult Types.CommandError
   JobClaimOperation :: Operation Types.JobClaimCommand Types.JobClaimedResult Types.CommandError
+  JobSettleOperation :: Operation Types.JobSettleCommand Types.JobSettleResult Types.CommandError
+  JobCancelRequestedOperation :: Operation Types.JobCancelRequest Types.JobCancelResult Types.CommandError
+  JobRegisterWorkersOperation :: Operation Types.JobRegisterWorkersCommand Types.JobRegisterWorkersResult Types.CommandError
+  JobWorkersRequestedOperation :: Operation Types.JobWorkersRequest Types.JobWorkersResult Types.CommandError
+  JobAppendOperation :: Operation Types.JobAppendCommand Types.JobAppendOk Types.CommandError
   ConversationStartRunOperation :: Operation Types.ConversationStartRunCommand Types.EmptyBusPayload Types.CommandError
   ConversationCallToolsOperation :: Operation Types.ConversationCallToolsCommand Types.EmptyBusPayload Types.CommandError
   ConversationReturnToolOperation :: Operation Types.ConversationReturnToolCommand Types.EmptyBusPayload Types.CommandError
@@ -990,10 +1014,10 @@ data SomeOperation where
   SomeOperation :: Operation input output failure -> SomeOperation
 
 allOperations :: [SomeOperation]
-allOperations = [SomeOperation BindUpdateBodyOperation, SomeOperation BrowseResourceRequestedOperation, SomeOperation BrowseResourcesRequestedOperation, SomeOperation BrowseAnnotationRequestedOperation, SomeOperation BrowseAnnotationHistoryRequestedOperation, SomeOperation BrowseEventsRequestedOperation, SomeOperation BrowseEntityTypesRequestedOperation, SomeOperation BrowseTagSchemasRequestedOperation, SomeOperation BrowseEnginesRequestedOperation, SomeOperation BrowseProfilesRequestedOperation, SomeOperation BrowseKbRequestedOperation, SomeOperation BrowseDirectoryRequestedOperation, SomeOperation BrowseConversationsRequestedOperation, SomeOperation FrameAddEntityTypeOperation, SomeOperation FrameAddTagSchemaOperation, SomeOperation GatherRequestedOperation, SomeOperation GatherResourceRequestedOperation, SomeOperation GatherSummaryRequestedOperation, SomeOperation GatherReferencedByRequestedOperation, SomeOperation GatherLimitsRequestedOperation, SomeOperation JobCreateOperation, SomeOperation JobAskOperation, SomeOperation JobStatusRequestedOperation, SomeOperation JobListRequestedOperation, SomeOperation JobLimitsRequestedOperation, SomeOperation JobCancelRequestedOperation, SomeOperation JobClaimOperation, SomeOperation ConversationStartRunOperation, SomeOperation ConversationCallToolsOperation, SomeOperation ConversationReturnToolOperation, SomeOperation ConversationEndRunOperation, SomeOperation MarkCreateRequestOperation, SomeOperation MarkCommitOperation, SomeOperation MarkDeleteOperation, SomeOperation MarkArchiveOperation, SomeOperation MarkUnarchiveOperation, SomeOperation MarkUpdateEntityTypesOperation, SomeOperation MarkNameConversationOperation, SomeOperation MatchSearchRequestedOperation, SomeOperation MatchResourcesRequestedOperation, SomeOperation MatchLimitsRequestedOperation, SomeOperation WeaveRebuildOperation, SomeOperation YieldCreateOperation, SomeOperation YieldClonePersistOperation, SomeOperation YieldUpdateOperation, SomeOperation YieldCloneCreateOperation, SomeOperation YieldCloneResourceRequestedOperation, SomeOperation YieldCloneTokenRequestedOperation, SomeOperation YieldAddTurnOperation]
+allOperations = [SomeOperation BindUpdateBodyOperation, SomeOperation BrowseResourceRequestedOperation, SomeOperation BrowseResourcesRequestedOperation, SomeOperation BrowseAnnotationRequestedOperation, SomeOperation BrowseAnnotationHistoryRequestedOperation, SomeOperation BrowseEventsRequestedOperation, SomeOperation BrowseEntityTypesRequestedOperation, SomeOperation BrowseTagSchemasRequestedOperation, SomeOperation BrowseEnginesRequestedOperation, SomeOperation BrowseProfilesRequestedOperation, SomeOperation BrowseKbRequestedOperation, SomeOperation BrowseDirectoryRequestedOperation, SomeOperation BrowseConversationsRequestedOperation, SomeOperation FrameAddEntityTypeOperation, SomeOperation FrameAddTagSchemaOperation, SomeOperation GatherRequestedOperation, SomeOperation GatherResourceRequestedOperation, SomeOperation GatherSummaryRequestedOperation, SomeOperation GatherReferencedByRequestedOperation, SomeOperation GatherLimitsRequestedOperation, SomeOperation JobCreateOperation, SomeOperation JobAskOperation, SomeOperation JobStatusRequestedOperation, SomeOperation JobListRequestedOperation, SomeOperation JobTakeOperation, SomeOperation JobClaimOperation, SomeOperation JobSettleOperation, SomeOperation JobCancelRequestedOperation, SomeOperation JobRegisterWorkersOperation, SomeOperation JobWorkersRequestedOperation, SomeOperation JobAppendOperation, SomeOperation ConversationStartRunOperation, SomeOperation ConversationCallToolsOperation, SomeOperation ConversationReturnToolOperation, SomeOperation ConversationEndRunOperation, SomeOperation MarkCreateRequestOperation, SomeOperation MarkCommitOperation, SomeOperation MarkDeleteOperation, SomeOperation MarkArchiveOperation, SomeOperation MarkUnarchiveOperation, SomeOperation MarkUpdateEntityTypesOperation, SomeOperation MarkNameConversationOperation, SomeOperation MatchSearchRequestedOperation, SomeOperation MatchResourcesRequestedOperation, SomeOperation MatchLimitsRequestedOperation, SomeOperation WeaveRebuildOperation, SomeOperation YieldCreateOperation, SomeOperation YieldClonePersistOperation, SomeOperation YieldUpdateOperation, SomeOperation YieldCloneCreateOperation, SomeOperation YieldCloneResourceRequestedOperation, SomeOperation YieldCloneTokenRequestedOperation, SomeOperation YieldAddTurnOperation]
 
 limitsOperations :: [Operation Types.InferenceLimitsRequest Types.InferenceLimitsResult Types.CommandError]
-limitsOperations = [GatherLimitsRequestedOperation, JobLimitsRequestedOperation, MatchLimitsRequestedOperation]
+limitsOperations = [GatherLimitsRequestedOperation, MatchLimitsRequestedOperation]
 
 operationChannels :: Operation input output failure -> (Channel 'Global input, Channel 'Global output, Channel 'Global failure)
 operationChannels BindUpdateBodyOperation = (BindUpdateBody, BindBodyUpdated, BindBodyUpdateFailed)
@@ -1020,9 +1044,13 @@ operationChannels JobCreateOperation = (JobCreate, JobCreated, JobCreateFailed)
 operationChannels JobAskOperation = (JobAsk, JobAskOk, JobAskFailed)
 operationChannels JobStatusRequestedOperation = (JobStatusRequested, JobStatusResult, JobStatusFailed)
 operationChannels JobListRequestedOperation = (JobListRequested, JobListResult, JobListFailed)
-operationChannels JobLimitsRequestedOperation = (JobLimitsRequested, JobLimitsResult, JobLimitsFailed)
-operationChannels JobCancelRequestedOperation = (JobCancelRequested, JobCancelOk, JobCancelFailed)
+operationChannels JobTakeOperation = (JobTake, JobTakeOk, JobTakeFailed)
 operationChannels JobClaimOperation = (JobClaim, JobClaimed, JobClaimFailed)
+operationChannels JobSettleOperation = (JobSettle, JobSettleOk, JobSettleFailed)
+operationChannels JobCancelRequestedOperation = (JobCancelRequested, JobCancelOk, JobCancelFailed)
+operationChannels JobRegisterWorkersOperation = (JobRegisterWorkers, JobRegisterWorkersOk, JobRegisterWorkersFailed)
+operationChannels JobWorkersRequestedOperation = (JobWorkersRequested, JobWorkersResult, JobWorkersFailed)
+operationChannels JobAppendOperation = (JobAppend, JobAppendOk, JobAppendFailed)
 operationChannels ConversationStartRunOperation = (ConversationStartRun, ConversationStartRunOk, ConversationStartRunFailed)
 operationChannels ConversationCallToolsOperation = (ConversationCallTools, ConversationCallToolsOk, ConversationCallToolsFailed)
 operationChannels ConversationReturnToolOperation = (ConversationReturnTool, ConversationReturnToolOk, ConversationReturnToolFailed)
@@ -1072,9 +1100,13 @@ operationReplyNames JobCreateOperation = []
 operationReplyNames JobAskOperation = []
 operationReplyNames JobStatusRequestedOperation = []
 operationReplyNames JobListRequestedOperation = []
-operationReplyNames JobLimitsRequestedOperation = []
-operationReplyNames JobCancelRequestedOperation = []
+operationReplyNames JobTakeOperation = []
 operationReplyNames JobClaimOperation = []
+operationReplyNames JobSettleOperation = []
+operationReplyNames JobCancelRequestedOperation = []
+operationReplyNames JobRegisterWorkersOperation = []
+operationReplyNames JobWorkersRequestedOperation = []
+operationReplyNames JobAppendOperation = []
 operationReplyNames ConversationStartRunOperation = []
 operationReplyNames ConversationCallToolsOperation = []
 operationReplyNames ConversationReturnToolOperation = []
@@ -1124,9 +1156,13 @@ operationFailureNames JobCreateOperation = []
 operationFailureNames JobAskOperation = []
 operationFailureNames JobStatusRequestedOperation = []
 operationFailureNames JobListRequestedOperation = []
-operationFailureNames JobLimitsRequestedOperation = []
-operationFailureNames JobCancelRequestedOperation = []
+operationFailureNames JobTakeOperation = []
 operationFailureNames JobClaimOperation = []
+operationFailureNames JobSettleOperation = []
+operationFailureNames JobCancelRequestedOperation = []
+operationFailureNames JobRegisterWorkersOperation = []
+operationFailureNames JobWorkersRequestedOperation = []
+operationFailureNames JobAppendOperation = []
 operationFailureNames ConversationStartRunOperation = []
 operationFailureNames ConversationCallToolsOperation = []
 operationFailureNames ConversationReturnToolOperation = []

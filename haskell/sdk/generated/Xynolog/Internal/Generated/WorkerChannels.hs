@@ -6,7 +6,7 @@ import Data.Text (Text)
 import Xynolog.Channels
 
 jobClaimChannels :: [Text]
-jobClaimChannels = [channelName JobClaimed, channelName JobClaimFailed, channelName JobQueued, channelName JobCancelRequested]
+jobClaimChannels = [channelName JobRegisterWorkersOk, channelName JobRegisterWorkersFailed, channelName JobClaimed, channelName JobClaimFailed, channelName JobSettleOk, channelName JobSettleFailed, channelName JobStatusResult, channelName JobStatusFailed, channelName JobAnnounce]
 
 jobCommitChannels :: [Text]
 jobCommitChannels = [channelName MarkCommitOk, channelName MarkCommitFailed]

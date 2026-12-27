@@ -164,22 +164,6 @@ let way_part part =
   && (match part.[0] with 'a' .. 'z' | 'A' .. 'Z' | '_' -> true | _ -> false)
   && all (function '0' .. '9' | '_' -> true | c -> letter c) part
 
-(* A fragment naming members one within another: "/properties/a/properties/b"
-   is [a; b]. *)
-let members_of fragment =
-  let rec go = function
-    | [] -> Some []
-    | "properties" :: name :: rest
-      when name <> ""
-           && all (function '0' .. '9' -> true | c -> letter c) name ->
-        Option.map (fun names -> name :: names) (go rest)
-    | _ -> None
-  in
-  match String.split_on_char '/' fragment with
-  | [ "" ] -> Some []
-  | "" :: parts -> go parts
-  | _ -> None
-
 (* What each of [shape]'s parts states its member [name] as: its own, and
    each its allOf's parts state. *)
 let rec stated shapes (shape : Shape.shape) name =
@@ -242,7 +226,7 @@ let derive context (table : T.t) =
         refuse "which is no component";
         None
     | Some (component, _, schema) -> (
-        match members_of fragment with
+        match Pointer.members fragment with
         | None ->
             refuse
               "which is neither a component nor a member within one, named \

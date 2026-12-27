@@ -7,12 +7,14 @@ module Xynolog.Internal.Generated.Models.PutAnchoredTextRequest (PutAnchoredText
 import Data.Text (Text)
 import Xynolog.Internal.Generated.Models.ByteSource
 import Xynolog.Internal.Generated.Models.Instrument
+import Xynolog.Internal.Generated.Models.JobAttempt
 import Xynolog.Internal.Generated.Models.JobId
 
 data PutAnchoredTextRequest = PutAnchoredTextRequest
   { putAnchoredTextRequestFile :: ByteSource,
     putAnchoredTextRequestInstrument :: Maybe [Instrument],
     putAnchoredTextRequestJobId :: Maybe JobId,
+    putAnchoredTextRequestAttempt :: Maybe JobAttempt,
     putAnchoredTextRequestContentChecksum :: Text,
     putAnchoredTextRequestReplaces :: Maybe Text,
     putAnchoredTextRequestLanguage :: Maybe Text

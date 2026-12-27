@@ -108,6 +108,34 @@ export type Image = components['schemas']['Image'];
 export const Image = heldKind<Image, string>();
 
 /**
+ * One time that somebody took a job, counted from 1 by the dispatcher. It is
+ * open from when they took it until they gave the job back or said how it
+ * ended. A job that is taken again is in a new attempt, whoever takes it.
+ */
+export type JobAttempt = components['schemas']['JobAttempt'];
+
+/** `value` held as the type `JobAttempt`, unchecked: a value is held to its schema where it is read. */
+export const JobAttempt = heldKind<JobAttempt, number>();
+
+/**
+ * What went wrong with a job, in words, for whoever asked for it. A client that
+ * has more to say cuts it to this.
+ */
+export type JobError = components['schemas']['JobError'];
+
+/** `value` held as the type `JobError`, unchecked: a value is held to its schema where it is read. */
+export const JobError = heldKind<JobError, string>();
+
+/**
+ * The id of one worker of an account, which its program makes when it starts,
+ * anew each time. A worker is its account and its id together.
+ */
+export type JobWorkerId = components['schemas']['JobWorkerId'];
+
+/** `value` held as the type `JobWorkerId`, unchecked: a value is held to its schema where it is read. */
+export const JobWorkerId = heldKind<JobWorkerId, string>();
+
+/**
  * Where a knowledge base's stream was: for each scope, a resource's id, the id
  * of the last recorded event delivered on it.
  */

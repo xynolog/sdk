@@ -58,6 +58,20 @@ public enum class JobsTurnCasesStatus(
     Cancelled("cancelled"),
 }
 
+/** `asked_of` of the model of JobsTurnCases. */
+@Generated
+@Serializable
+public enum class JobsTurnCasesAskedOf(
+    /** The value as the wire spells it. */
+    public val value: String,
+) {
+    @SerialName("claimant")
+    Claimant("claimant"),
+
+    @SerialName("another")
+    Another("another"),
+}
+
 /** `queue_item` of the model of JobsTurnCases. */
 @Generated
 @Serializable
@@ -69,11 +83,15 @@ public data class JobsTurnCasesQueueItem(
     public val status: JobsTurnCasesStatus,
     public val created: String,
     public val rule: Boolean? = null,
+    public val askedOf: JobsTurnCasesAskedOf? = null,
+    public val byHand: Boolean? = null,
+    public val makes: String? = null,
     public val replaces: Boolean? = null,
     public val stopAsked: Boolean? = null,
 ) {
     init {
         require(rule == null || rule == true) { "JobsTurnCasesQueueItem states rule as true" }
+        require(byHand == null || byHand == true) { "JobsTurnCasesQueueItem states byHand as true" }
         require(replaces == null || replaces == true) { "JobsTurnCasesQueueItem states replaces as true" }
         require(stopAsked == null || stopAsked == true) { "JobsTurnCasesQueueItem states stopAsked as true" }
     }

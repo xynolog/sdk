@@ -18,7 +18,7 @@ public data class WorkerMessages(
     public val boot: kotlin.collections.List<WorkerMessagesBootItem>,
     /** How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields. */
     public val job: WorkerMessagesJob,
-    /** Each error a job is failed with that is the worker's own: the `error` of its `job:fail`. */
+    /** Each error a job is failed with that is the worker's own: the `error` of its `job:settle`. */
     public val errors: kotlin.collections.List<WorkerMessagesErrorsItem>,
     /** Each refusal of the factory that makes an engine's client, which a service's refusal to start carries as its `{refused}`. */
     public val factory: kotlin.collections.List<WorkerMessagesFactoryItem>,

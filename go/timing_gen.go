@@ -31,12 +31,13 @@ type ClientTiming struct {
 	// end. Each refetch is a request the session's principal pays for, and
 	// another principal's bulk write invalidates an observed key once per event.
 	InvalidationWindow time.Duration
-	// JobAskAgain is jobAskAgainMs: How long a client waits before it asks again
-	// about its jobs, after an ask that failed and may yet be answered (`follow`
+	// JobAskAgain is jobAskAgainMs: How long a client waits before it asks the
+	// queue again, after a request that failed and may yet be answered (`follow`
 	// in definitions/tables/retry/rules.ml): a job's follower for the job's
-	// status, and one that follows every job for the list of them. A client is
-	// told of every change of a job, and asks on no other clock
-	// (contract/JOBS.md § Following a job).
+	// status, one that follows every job for the list of them, and one that
+	// takes jobs to claim, to say who works there or to end an attempt. A client
+	// is told of every change of a job, and asks on no other clock
+	// (contract/JOBS.md § Following a job, contract/WORKER-CONTRACT.md).
 	JobAskAgain time.Duration
 }
 

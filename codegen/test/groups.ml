@@ -67,7 +67,7 @@ let registry ~request : R.t =
       {
         doc = prose;
         anyone = [ request ];
-        roles = [ { role = "xynolog-worker"; channels = [ "demo:happened" ] } ];
+        roles = [ { role = "demo-role"; channels = [ "demo:happened" ] } ];
         nobody = [];
         replies = "xynolog-service";
       };
@@ -87,7 +87,6 @@ let registry ~request : R.t =
       {
         meaning = "The members of a payload the gateway writes.";
         emitter = "_userId";
-        roles = "_roles";
       };
   }
 
@@ -387,11 +386,7 @@ let derivations =
                  [
                    ( "DemoEvent",
                      Author.schema
-                       ~properties:
-                         [
-                           ("_userId", Author.schema ());
-                           ("name", Author.schema ());
-                         ]
+                       ~properties:[ ("name", Author.schema ()) ]
                        ~all_of:
                          [
                            Author.schema
@@ -403,19 +398,14 @@ let derivations =
                        () );
                    ( "Stamped",
                      Author.schema
-                       ~properties:
-                         [
-                           ("_roles", Author.schema ());
-                           ("_userId", Author.schema ());
-                         ]
+                       ~properties:[ ("_userId", Author.schema ()) ]
                        () );
                  ])
             base
         with
         | Ok bus ->
             Alcotest.(check (list string))
-              "stamps" [ "_roles"; "_userId" ]
-              (bus.channel "demo:happened").stamps
+              "stamps" [ "_userId" ] (bus.channel "demo:happened").stamps
         | Error errors -> Alcotest.fail (String.concat "\n" errors));
     case "a union whose members declare different stamps"
       (refuses
@@ -678,10 +668,10 @@ module Census = struct
          channel takes none is prose for the registry's reader. *)
       trace = { meaning = _; field = _ };
       (* One member of every frame a relay carries, of no channel. *)
-      stamps = { meaning = _; emitter = _; roles = _ };
-    (* One pair of member names the gateway writes on every emit, of no
-         channel; the stamps a channel's payload declares are the record's,
-         derived of its component schema. *)
+      stamps = { meaning = _; emitter = _ };
+    (* One member name the gateway writes on every emit, of no channel; the
+         stamps a channel's payload declares are the record's, derived of its
+         component schema. *)
     } =
       bus.registry
     in
@@ -894,7 +884,7 @@ let every =
         roles =
           [
             {
-              role = "xynolog-worker";
+              role = "demo-role";
               channels =
                 [
                   "demo:happened";
@@ -1218,14 +1208,14 @@ let census =
             ("demo:limits-requested", "anyone");
             ("demo:limits-result", "role xynolog-service");
             ("demo:limits-failed", "role xynolog-service");
-            ("demo:happened", "role xynolog-worker");
+            ("demo:happened", "role demo-role");
             ("demo:internal", "nobody");
             ("demo:work-requested", "anyone");
-            ("demo:work-result", "role xynolog-worker");
-            ("demo:work-failed", "role xynolog-worker");
+            ("demo:work-result", "role demo-role");
+            ("demo:work-failed", "role demo-role");
             ("demo:directed", "anyone");
-            ("demo:recorded", "role xynolog-worker");
-            ("demo:noted", "role xynolog-worker");
+            ("demo:recorded", "role demo-role");
+            ("demo:noted", "role demo-role");
             ("demo:told", "nobody");
             ("demo:signalled", "nobody");
             ("demo:emptied", "nobody");
@@ -1373,13 +1363,13 @@ let names =
     case "Go names and Python constants" (fun () ->
         Alcotest.(check (list string))
           "Go"
-          [ "MarkDelegateTimeout"; "JobQueued" ]
-          (List.map Bus.Go.name [ "mark:delegate-timeout"; "job:queued" ]);
+          [ "JobRegisterWorkers"; "JobAnnounce" ]
+          (List.map Bus.Go.name [ "job:register-workers"; "job:announce" ]);
         Alcotest.(check (list string))
           "Python"
-          [ "MARK_DELEGATE_TIMEOUT"; "EMIT_RETRY"; "A_B_" ]
+          [ "JOB_REGISTER_WORKERS"; "EMIT_RETRY"; "A_B_" ]
           (List.map Bus.Python.constant
-             [ "mark:delegate-timeout"; "emitRetry"; "a--b?" ]));
+             [ "job:register-workers"; "emitRetry"; "a--b?" ]));
   ]
 
 let text =

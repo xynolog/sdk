@@ -5,8 +5,8 @@ namespace Xynolog.Jobs;
 
 public static partial class WorkerRules
 {
-    /// <summary>The channels a stream names for client/surface.json's jobClaimChannels: the replies of job:claim, then job:queued and job:cancel-requested.</summary>
-    public static readonly IReadOnlyList<string> JobClaimChannels = ["job:claimed", "job:claim-failed", "job:queued", "job:cancel-requested"];
+    /// <summary>The channels a stream names for client/surface.json's jobClaimChannels: the replies of job:register-workers, job:claim, job:settle and job:status-requested, then job:announce.</summary>
+    public static readonly IReadOnlyList<string> JobClaimChannels = ["job:register-workers-ok", "job:register-workers-failed", "job:claimed", "job:claim-failed", "job:settle-ok", "job:settle-failed", "job:status-result", "job:status-failed", "job:announce"];
     /// <summary>The channels a stream names for client/surface.json's jobCommitChannels: the replies of mark:commit.</summary>
     public static readonly IReadOnlyList<string> JobCommitChannels = ["mark:commit-ok", "mark:commit-failed"];
 }

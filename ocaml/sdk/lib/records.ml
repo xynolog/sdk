@@ -37,38 +37,6 @@ module Pending_authorization_issuer = struct
         ]
 end
 
-module Job_event_refused_data = struct
-  type t = {
-    channel : string;
-    member : string;
-    reason : Enums.Frame_refusal_reason.t;
-  }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* channel = required string "channel" members in
-        let* member = required string "member" members in
-        let* reason =
-          required (enum Enums.Frame_refusal_reason.of_string) "reason" members
-        in
-        Ok { channel; member; reason }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("channel", Some (json_string value.channel));
-          ("member", Some (json_string value.member));
-          ( "reason",
-            Some ((json_enum Enums.Frame_refusal_reason.to_string) value.reason)
-          );
-        ]
-end
-
 module Connection_identity = struct
   type t = {
     did : Identifiers.Kb_did.t;
@@ -282,7 +250,6 @@ end
 
 module Claim_options = struct
   type t = {
-    accepts : [ `JobFilter ] Models.t list;
     job_claim_timeout_ms : int option;
     held_job_stall_ms : int option;
     held_job_stall_check_ms : int option;
@@ -294,9 +261,6 @@ module Claim_options = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* accepts =
-          required (list (model Models.job_filter)) "accepts" members
-        in
         let* job_claim_timeout_ms = optional int "jobClaimTimeoutMs" members in
         let* held_job_stall_ms = optional int "heldJobStallMs" members in
         let* held_job_stall_check_ms =
@@ -308,7 +272,6 @@ module Claim_options = struct
         let* mark_commit_again_ms = optional int "markCommitAgainMs" members in
         Ok
           {
-            accepts;
             job_claim_timeout_ms;
             held_job_stall_ms;
             held_job_stall_check_ms;
@@ -322,7 +285,6 @@ module Claim_options = struct
     fun value ->
       write
         [
-          ("accepts", Some ((json_list json_model) value.accepts));
           ("jobClaimTimeoutMs", Option.map json_int value.job_claim_timeout_ms);
           ("heldJobStallMs", Option.map json_int value.held_job_stall_ms);
           ( "heldJobStallCheckMs",
@@ -440,7 +402,6 @@ end
 module Engine_with_limits = struct
   type t = {
     engine : [ `Engine ] Models.t;
-    jobs : [ `JobFilter ] Models.t list option;
     limits : [ `InferenceLimits ] Models.t option;
   }
 
@@ -449,11 +410,10 @@ module Engine_with_limits = struct
     function
     | `Assoc members ->
         let* engine = required (model Models.engine) "engine" members in
-        let* jobs = optional (list (model Models.job_filter)) "jobs" members in
         let* limits =
           optional (model Models.inference_limits) "limits" members
         in
-        Ok { engine; jobs; limits }
+        Ok { engine; limits }
     | _ -> malformed ""
 
   let to_json : t -> Yojson.Safe.t =
@@ -462,7 +422,6 @@ module Engine_with_limits = struct
       write
         [
           ("engine", Some (json_model value.engine));
-          ("jobs", Option.map (json_list json_model) value.jobs);
           ("limits", Option.map json_model value.limits);
         ]
 end
@@ -586,74 +545,6 @@ module Gather_resource_options = struct
           ("includeSummary", Option.map json_bool value.include_summary);
           ( "excludeEntityTypes",
             Option.map (json_list json_string) value.exclude_entity_types );
-        ]
-end
-
-module Held_job_record = struct
-  type t = {
-    job_id : Identifiers.Job_id.t;
-    job_type : Enums.Job_type.t;
-    resource_id : Identifiers.Resource_id.t;
-    params : [ `JobParams ] Models.t;
-    completed_units : string list;
-    unit_cursors : (string * [ `UnitCursor ] Models.t) list;
-    retry_count : int;
-    max_retries : int;
-  }
-
-  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
-    let open Table_codec in
-    function
-    | `Assoc members ->
-        let* job_id =
-          required (identifier Identifiers.Job_id.of_string) "jobId" members
-        in
-        let* job_type =
-          required (enum Enums.Job_type.of_string) "jobType" members
-        in
-        let* resource_id =
-          required
-            (identifier Identifiers.Resource_id.of_string)
-            "resourceId" members
-        in
-        let* params = required (model Models.job_params) "params" members in
-        let* completed_units =
-          required (list string) "completedUnits" members
-        in
-        let* unit_cursors =
-          required (assoc (model Models.unit_cursor)) "unitCursors" members
-        in
-        let* retry_count = required int "retryCount" members in
-        let* max_retries = required int "maxRetries" members in
-        Ok
-          {
-            job_id;
-            job_type;
-            resource_id;
-            params;
-            completed_units;
-            unit_cursors;
-            retry_count;
-            max_retries;
-          }
-    | _ -> malformed ""
-
-  let to_json : t -> Yojson.Safe.t =
-    let open Table_codec in
-    fun value ->
-      write
-        [
-          ("jobId", Some ((json_id Identifiers.Job_id.to_string) value.job_id));
-          ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-          ( "resourceId",
-            Some ((json_id Identifiers.Resource_id.to_string) value.resource_id)
-          );
-          ("params", Some (json_model value.params));
-          ( "completedUnits",
-            Some ((json_list json_string) value.completed_units) );
-          ("unitCursors", Some ((json_map json_model) value.unit_cursors));
-          ("retryCount", Some (json_int value.retry_count));
-          ("maxRetries", Some (json_int value.max_retries));
         ]
 end
 
@@ -1508,6 +1399,42 @@ module Image = struct
     fun (Image value) -> json_string value
 end
 
+module Job_attempt = struct
+  type t = Job_attempt of int
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Job_attempt value) (int "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Job_attempt value) -> json_int value
+end
+
+module Job_error = struct
+  type t = Job_error of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Job_error value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Job_error value) -> json_string value
+end
+
+module Job_worker_id = struct
+  type t = Job_worker_id of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Job_worker_id value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Job_worker_id value) -> json_string value
+end
+
 module Memory_limit = struct
   type t = Memory_limit of string
 
@@ -1799,82 +1726,122 @@ module Engines_with_limits = struct
       (json_list Engine_with_limits.to_json) value
 end
 
-module Job_event = struct
-  type 'c t =
-    | Created of { data : [ `JobCreatedResultResponse ] Models.t }
-    | Progress of { data : [ `JobProgress ] Models.t }
-    | Failed of { data : [ `JobFailCommand ] Models.t }
-    | Refused of { data : Job_event_refused_data.t }
-    | Complete of { data : 'c }
+module Held_job_record = struct
+  type t = {
+    job_id : Identifiers.Job_id.t;
+    job_type : Enums.Job_type.t;
+    resource_id : Identifiers.Resource_id.t;
+    params : [ `JobParams ] Models.t;
+    attempt : Job_attempt.t;
+    completed_units : string list;
+    unit_cursors : (string * [ `UnitCursor ] Models.t) list;
+    retry_count : int;
+    max_retries : int;
+  }
 
-  let of_json :
-      (Yojson.Safe.t -> ('c, Fault.t) result) ->
-      Yojson.Safe.t ->
-      ('c t, Fault.t) result =
-   fun read_c ->
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
-    | `Assoc members -> (
-        let* tag = required string "kind" members in
-        match tag with
-        | "created" ->
-            let* data =
-              required (model Models.job_created_result_response) "data" members
-            in
-            Ok (Created { data })
-        | "progress" ->
-            let* data = required (model Models.job_progress) "data" members in
-            Ok (Progress { data })
-        | "failed" ->
-            let* data =
-              required (model Models.job_fail_command) "data" members
-            in
-            Ok (Failed { data })
-        | "refused" ->
-            let* data =
-              required (record Job_event_refused_data.of_json) "data" members
-            in
-            Ok (Refused { data })
-        | "complete" ->
-            let* data = required (record read_c) "data" members in
-            Ok (Complete { data })
-        | _ -> malformed "kind")
+    | `Assoc members ->
+        let* job_id =
+          required (identifier Identifiers.Job_id.of_string) "jobId" members
+        in
+        let* job_type =
+          required (enum Enums.Job_type.of_string) "jobType" members
+        in
+        let* resource_id =
+          required
+            (identifier Identifiers.Resource_id.of_string)
+            "resourceId" members
+        in
+        let* params = required (model Models.job_params) "params" members in
+        let* attempt =
+          required (record Job_attempt.of_json) "attempt" members
+        in
+        let* completed_units =
+          required (list string) "completedUnits" members
+        in
+        let* unit_cursors =
+          required (assoc (model Models.unit_cursor)) "unitCursors" members
+        in
+        let* retry_count = required int "retryCount" members in
+        let* max_retries = required int "maxRetries" members in
+        Ok
+          {
+            job_id;
+            job_type;
+            resource_id;
+            params;
+            attempt;
+            completed_units;
+            unit_cursors;
+            retry_count;
+            max_retries;
+          }
     | _ -> malformed ""
 
-  let to_json : ('c -> Yojson.Safe.t) -> 'c t -> Yojson.Safe.t =
-   fun write_c ->
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ("jobId", Some ((json_id Identifiers.Job_id.to_string) value.job_id));
+          ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+          ( "resourceId",
+            Some ((json_id Identifiers.Resource_id.to_string) value.resource_id)
+          );
+          ("params", Some (json_model value.params));
+          ("attempt", Some (Job_attempt.to_json value.attempt));
+          ( "completedUnits",
+            Some ((json_list json_string) value.completed_units) );
+          ("unitCursors", Some ((json_map json_model) value.unit_cursors));
+          ("retryCount", Some (json_int value.retry_count));
+          ("maxRetries", Some (json_int value.max_retries));
+        ]
+end
+
+module Mark_annotation_request = struct
+  type t = {
+    motivation : Enums.Motivation.t;
+    target : [ `AnnotationTarget ] Models.t;
+    body : [ `AnnotationBodies ] Models.t option;
+    job_id : Identifiers.Job_id.t option;
+    attempt : Job_attempt.t option;
+  }
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
     let open Table_codec in
     function
-    | Created value ->
-        write
-          [
-            ("kind", Some (json_string "created"));
-            ("data", Some (json_model value.data));
-          ]
-    | Progress value ->
-        write
-          [
-            ("kind", Some (json_string "progress"));
-            ("data", Some (json_model value.data));
-          ]
-    | Failed value ->
-        write
-          [
-            ("kind", Some (json_string "failed"));
-            ("data", Some (json_model value.data));
-          ]
-    | Refused value ->
-        write
-          [
-            ("kind", Some (json_string "refused"));
-            ("data", Some (Job_event_refused_data.to_json value.data));
-          ]
-    | Complete value ->
-        write
-          [
-            ("kind", Some (json_string "complete"));
-            ("data", Some (write_c value.data));
-          ]
+    | `Assoc members ->
+        let* motivation =
+          required (enum Enums.Motivation.of_string) "motivation" members
+        in
+        let* target =
+          required (model Models.annotation_target) "target" members
+        in
+        let* body = optional (model Models.annotation_bodies) "body" members in
+        let* job_id =
+          optional (identifier Identifiers.Job_id.of_string) "jobId" members
+        in
+        let* attempt =
+          optional (record Job_attempt.of_json) "attempt" members
+        in
+        Ok { motivation; target; body; job_id; attempt }
+    | _ -> malformed ""
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun value ->
+      write
+        [
+          ( "motivation",
+            Some ((json_enum Enums.Motivation.to_string) value.motivation) );
+          ("target", Some (json_model value.target));
+          ("body", Option.map json_model value.body);
+          ( "jobId",
+            Option.map (json_id Identifiers.Job_id.to_string) value.job_id );
+          ("attempt", Option.map Job_attempt.to_json value.attempt);
+        ]
 end
 
 module Put_anchored_text_request = struct
@@ -1882,6 +1849,7 @@ module Put_anchored_text_request = struct
     file : Byte_source.t;
     instrument : [ `Instrument ] Models.t list option;
     job_id : Identifiers.Job_id.t option;
+    attempt : Job_attempt.t option;
     content_checksum : string;
     replaces : string option;
     language : string option;
@@ -2020,6 +1988,7 @@ module Put_binary_request = struct
     originated_from : [ `ResourceOrigin ] Models.t option;
     instrument : [ `Instrument ] Models.t list option;
     job_id : Identifiers.Job_id.t option;
+    attempt : Job_attempt.t option;
     is_draft : bool option;
     clone_token : string option;
     archive_original : bool option;
@@ -2217,17 +2186,17 @@ module Bind_initiate_command = struct
 end
 
 module Browse_profiles_request = struct
-  type t = { dids : string list }
+  type t = { dids : string list option }
 
   let project fields =
     let reader = start fields in
-    { dids = required reader (list string) "dids" }
+    { dids = maybe reader (list string) "dids" }
 
   let of_model (model : [ `BrowseProfilesRequest ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write [ ("dids", Some ((json_list json_string) value.dids)) ]
+    write [ ("dids", Option.map (json_list json_string) value.dids) ]
 
   let to_model value =
     Models.decode Models.browse_profiles_request
@@ -2774,18 +2743,18 @@ end
 
 module Command_error = struct
   module Code = struct
-    type t = Peer_unavailable | Not_found | Unauthorized | None_pending
+    type t = Peer_unavailable | Not_found | Not_registered | None_pending
 
     let to_string = function
       | Peer_unavailable -> "peer-unavailable"
       | Not_found -> "not-found"
-      | Unauthorized -> "unauthorized"
+      | Not_registered -> "not-registered"
       | None_pending -> "none-pending"
 
     let of_string = function
       | "peer-unavailable" -> Some Peer_unavailable
       | "not-found" -> Some Not_found
-      | "unauthorized" -> Some Unauthorized
+      | "not-registered" -> Some Not_registered
       | "none-pending" -> Some None_pending
       | _ -> None
   end
@@ -3473,97 +3442,6 @@ module Graph_citer = struct
     Models.decode Models.graph_citer (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_cancel_request = struct
-  type t = { field_user_id : string option; job_id : string }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      job_id = required reader string "jobId";
-    }
-
-  let of_model (model : [ `JobCancelRequest ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("jobId", Some (json_string value.job_id));
-      ]
-
-  let to_model value =
-    Models.decode Models.job_cancel_request
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_completed_payload = struct
-  type t = {
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    attempt : int option;
-    annotation_id : string option;
-    total_steps : int option;
-    found_count : int option;
-    result_resource_id : string option;
-    annotation_uri : string option;
-    result : (string * Yojson.Raw.t) list option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      attempt = maybe reader int "attempt";
-      annotation_id = maybe reader string "annotationId";
-      total_steps = maybe reader int "totalSteps";
-      found_count = maybe reader int "foundCount";
-      result_resource_id = maybe reader string "resultResourceId";
-      annotation_uri = maybe reader string "annotationUri";
-      result = maybe reader (map raw) "result";
-    }
-
-  let of_model (model : [ `JobCompletedPayload ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("attempt", Option.map json_int value.attempt);
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("totalSteps", Option.map json_int value.total_steps);
-        ("foundCount", Option.map json_int value.found_count);
-        ("resultResourceId", Option.map json_string value.result_resource_id);
-        ("annotationUri", Option.map json_string value.annotation_uri);
-        ("result", Option.map (json_map json_raw) value.result);
-      ]
-
-  let to_model value =
-    Models.decode Models.job_completed_payload
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_created_result_response = struct
-  type t = { job_id : string }
-
-  let project fields =
-    let reader = start fields in
-    { job_id = required reader string "jobId" }
-
-  let of_model (model : [ `JobCreatedResultResponse ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) = write [ ("jobId", Some (json_string value.job_id)) ]
-
-  let to_model value =
-    Models.decode Models.job_created_result_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Unit_cursor = struct
   type t = { next : int; size : int; found : int; emitted : int; errors : int }
 
@@ -3643,104 +3521,12 @@ module Job_declined = struct
     Models.decode Models.job_declined (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_failed_payload = struct
-  type t = {
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    attempt : int option;
-    annotation_id : string option;
-    error : string;
-    failure_class : Enums.Failure_class.t option;
-    will_retry : bool option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      attempt = maybe reader int "attempt";
-      annotation_id = maybe reader string "annotationId";
-      error = required reader string "error";
-      failure_class =
-        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
-      will_retry = maybe reader bool "willRetry";
-    }
-
-  let of_model (model : [ `JobFailedPayload ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("attempt", Option.map json_int value.attempt);
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("error", Some (json_string value.error));
-        ( "failureClass",
-          Option.map
-            (json_enum Enums.Failure_class.to_string)
-            value.failure_class );
-        ("willRetry", Option.map json_bool value.will_retry);
-      ]
-
-  let to_model value =
-    Models.decode Models.job_failed_payload
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_cancelled_payload = struct
-  type t = {
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    requester : string;
-    rule : Enums.Job_rule.t option;
-    cancelled_by : string option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      requester = required reader string "requester";
-      rule = maybe reader (enum Enums.Job_rule.of_string) "rule";
-      cancelled_by = maybe reader string "cancelledBy";
-    }
-
-  let of_model (model : [ `JobCancelledPayload ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("requester", Some (json_string value.requester));
-        ("rule", Option.map (json_enum Enums.Job_rule.to_string) value.rule);
-        ("cancelledBy", Option.map json_string value.cancelled_by);
-      ]
-
-  let to_model value =
-    Models.decode Models.job_cancelled_payload
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Yield_job_done = struct
-  type t = {
-    resource_id : string;
-    resource_name : string;
-    truncated : bool;
-    citations : int;
-    citations_dropped : int;
-  }
+  type t = { truncated : bool; citations : int; citations_dropped : int }
 
   let project fields =
     let reader = start fields in
     {
-      resource_id = required reader string "resourceId";
-      resource_name = required reader string "resourceName";
       truncated = required reader bool "truncated";
       citations = required reader int "citations";
       citations_dropped = required reader int "citationsDropped";
@@ -3752,8 +3538,6 @@ module Yield_job_done = struct
   let to_json (value : t) =
     write
       [
-        ("resourceId", Some (json_string value.resource_id));
-        ("resourceName", Some (json_string value.resource_name));
         ("truncated", Some (json_bool value.truncated));
         ("citations", Some (json_int value.citations));
         ("citationsDropped", Some (json_int value.citations_dropped));
@@ -4077,125 +3861,9 @@ module Job_progress_loading = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Cancelled_job_conclusion = struct
-  module Outcome = struct
-    type t = Cancelled
-
-    let to_string = function Cancelled -> "cancelled"
-    let of_string = function "cancelled" -> Some Cancelled | _ -> None
-  end
-
-  type t = {
-    field_user_id : string option;
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    resource_id : string;
-    outcome : Outcome.t;
-    requester : string;
-    rule : Enums.Job_rule.t option;
-    cancelled_by : string option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      resource_id = required reader string "resourceId";
-      outcome = required reader (enum Outcome.of_string) "outcome";
-      requester = required reader string "requester";
-      rule = maybe reader (enum Enums.Job_rule.of_string) "rule";
-      cancelled_by = maybe reader string "cancelledBy";
-    }
-
-  let of_model (model : [ `CancelledJobConclusion ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("resourceId", Some (json_string value.resource_id));
-        ("outcome", Some ((json_enum Outcome.to_string) value.outcome));
-        ("requester", Some (json_string value.requester));
-        ("rule", Option.map (json_enum Enums.Job_rule.to_string) value.rule);
-        ("cancelledBy", Option.map json_string value.cancelled_by);
-      ]
-
-  let to_model value =
-    Models.decode Models.cancelled_job_conclusion
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Failed_job_conclusion = struct
-  module Outcome = struct
-    type t = Failed
-
-    let to_string = function Failed -> "failed"
-    let of_string = function "failed" -> Some Failed | _ -> None
-  end
-
-  type t = {
-    field_user_id : string option;
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    resource_id : string;
-    outcome : Outcome.t;
-    requester : string;
-    attempt : int;
-    error : string;
-    failure_class : Enums.Failure_class.t;
-    will_retry : bool;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      resource_id = required reader string "resourceId";
-      outcome = required reader (enum Outcome.of_string) "outcome";
-      requester = required reader string "requester";
-      attempt = required reader int "attempt";
-      error = required reader string "error";
-      failure_class =
-        required reader (enum Enums.Failure_class.of_string) "failureClass";
-      will_retry = required reader bool "willRetry";
-    }
-
-  let of_model (model : [ `FailedJobConclusion ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("resourceId", Some (json_string value.resource_id));
-        ("outcome", Some ((json_enum Outcome.to_string) value.outcome));
-        ("requester", Some (json_string value.requester));
-        ("attempt", Some (json_int value.attempt));
-        ("error", Some (json_string value.error));
-        ( "failureClass",
-          Some ((json_enum Enums.Failure_class.to_string) value.failure_class)
-        );
-        ("willRetry", Some (json_bool value.will_retry));
-      ]
-
-  let to_model value =
-    Models.decode Models.failed_job_conclusion
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Mark_job_done = struct
   type t = {
     found : int;
-    persisted : int;
     errors : int option;
     by_category : (string * int) list option;
     under_reported_pieces : int option;
@@ -4206,7 +3874,6 @@ module Mark_job_done = struct
     let reader = start fields in
     {
       found = required reader int "found";
-      persisted = required reader int "persisted";
       errors = maybe reader int "errors";
       by_category = maybe reader (map int) "byCategory";
       under_reported_pieces = maybe reader int "underReportedPieces";
@@ -4220,7 +3887,6 @@ module Mark_job_done = struct
     write
       [
         ("found", Some (json_int value.found));
-        ("persisted", Some (json_int value.persisted));
         ("errors", Option.map json_int value.errors);
         ("byCategory", Option.map (json_map json_int) value.by_category);
         ("underReportedPieces", Option.map json_int value.under_reported_pieces);
@@ -4231,129 +3897,153 @@ module Mark_job_done = struct
     Models.decode Models.mark_job_done (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_assign_command = struct
+module Job_held = struct
   type t = {
-    field_user_id : string option;
     job_id : string;
-    job_type : Enums.Job_type.t;
-    yields : Enums.Job_yield.t option;
-    resource_id : string;
-    holder : string;
-    requester : string;
-    rule : Enums.Job_rule.t option;
+    worker : Job_worker_id.t;
+    attempt : Job_attempt.t;
   }
 
   let project fields =
     let reader = start fields in
     {
-      field_user_id = maybe reader string "_userId";
       job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
-      resource_id = required reader string "resourceId";
-      holder = required reader string "holder";
-      requester = required reader string "requester";
-      rule = maybe reader (enum Enums.Job_rule.of_string) "rule";
+      worker = required reader (tabled Job_worker_id.of_json) "worker";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
     }
 
-  let of_model (model : [ `JobAssignCommand ] Models.t) =
+  let of_model (model : [ `JobHeld ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
-        ("_userId", Option.map json_string value.field_user_id);
         ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
-        ("resourceId", Some (json_string value.resource_id));
-        ("holder", Some (json_string value.holder));
-        ("requester", Some (json_string value.requester));
-        ("rule", Option.map (json_enum Enums.Job_rule.to_string) value.rule);
+        ("worker", Some ((json_tabled Job_worker_id.to_json) value.worker));
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
       ]
 
   let to_model value =
-    Models.decode Models.job_assign_command
+    Models.decode Models.job_held (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_last_attempt = struct
+  type t = {
+    attempt : Job_attempt.t;
+    holder : string;
+    ended_at : string;
+    error : Job_error.t option;
+    failure_class : Enums.Failure_class.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
+      ended_at = required reader string "endedAt";
+      error = maybe reader (tabled Job_error.of_json) "error";
+      failure_class =
+        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
+    }
+
+  let of_model (model : [ `JobLastAttempt ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
+        ("endedAt", Some (json_string value.ended_at));
+        ("error", Option.map (json_tabled Job_error.to_json) value.error);
+        ( "failureClass",
+          Option.map
+            (json_enum Enums.Failure_class.to_string)
+            value.failure_class );
+      ]
+
+  let to_model value =
+    Models.decode Models.job_last_attempt (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_stop_requested = struct
+  type t = { by : string; at : string }
+
+  let project fields =
+    let reader = start fields in
+    { by = required reader string "by"; at = required reader string "at" }
+
+  let of_model (model : [ `JobStopRequested ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("by", Some (json_string value.by)); ("at", Some (json_string value.at));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_stop_requested
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_started_payload = struct
-  type t = {
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    yields : Enums.Job_yield.t option;
-    annotation_id : string option;
-    total_steps : int option;
-  }
+module Annotations_made = struct
+  type t = { annotations : int }
 
   let project fields =
     let reader = start fields in
-    {
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
-      annotation_id = maybe reader string "annotationId";
-      total_steps = maybe reader int "totalSteps";
-    }
+    { annotations = required reader int "annotations" }
 
-  let of_model (model : [ `JobStartedPayload ] Models.t) =
+  let of_model (model : [ `AnnotationsMade ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
-    write
-      [
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("totalSteps", Option.map json_int value.total_steps);
-      ]
+    write [ ("annotations", Some (json_int value.annotations)) ]
 
   let to_model value =
-    Models.decode Models.job_started_payload
-      (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.annotations_made (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_assigned_payload = struct
-  type t = {
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    yields : Enums.Job_yield.t option;
-    resource_id : string;
-    holder : string;
-    requester : string;
-    rule : Enums.Job_rule.t option;
-  }
+module Resource_made = struct
+  type t = { resource_id : string; resource_name : string }
 
   let project fields =
     let reader = start fields in
     {
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
       resource_id = required reader string "resourceId";
-      holder = required reader string "holder";
-      requester = required reader string "requester";
-      rule = maybe reader (enum Enums.Job_rule.of_string) "rule";
+      resource_name = required reader string "resourceName";
     }
 
-  let of_model (model : [ `JobAssignedPayload ] Models.t) =
+  let of_model (model : [ `ResourceMade ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
         ("resourceId", Some (json_string value.resource_id));
-        ("holder", Some (json_string value.holder));
-        ("requester", Some (json_string value.requester));
-        ("rule", Option.map (json_enum Enums.Job_rule.to_string) value.rule);
+        ("resourceName", Some (json_string value.resource_name));
       ]
 
   let to_model value =
-    Models.decode Models.job_assigned_payload
+    Models.decode Models.resource_made (Yojson.Raw.to_string (to_json value))
+end
+
+module Anchored_text_made = struct
+  type t = { anchored_text : string }
+
+  let project fields =
+    let reader = start fields in
+    { anchored_text = required reader string "anchoredText" }
+
+  let of_model (model : [ `AnchoredTextMade ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("anchoredText", Some (json_string value.anchored_text)) ]
+
+  let to_model value =
+    Models.decode Models.anchored_text_made
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -4587,18 +4277,18 @@ end
 
 module Match_search_failed = struct
   module Code = struct
-    type t = Peer_unavailable | Not_found | Unauthorized | None_pending
+    type t = Peer_unavailable | Not_found | Not_registered | None_pending
 
     let to_string = function
       | Peer_unavailable -> "peer-unavailable"
       | Not_found -> "not-found"
-      | Unauthorized -> "unauthorized"
+      | Not_registered -> "not-registered"
       | None_pending -> "none-pending"
 
     let of_string = function
       | "peer-unavailable" -> Some Peer_unavailable
       | "not-found" -> Some Not_found
-      | "unauthorized" -> Some Unauthorized
+      | "not-registered" -> Some Not_registered
       | "none-pending" -> Some None_pending
       | _ -> None
   end
@@ -4839,6 +4529,7 @@ module Anchored_text_fields = struct
     content_checksum : string;
     replaces : string option;
     job_id : string option;
+    attempt : string option;
     language : string option;
     instrument : string option;
   }
@@ -4851,6 +4542,7 @@ module Anchored_text_fields = struct
       content_checksum = required reader string "contentChecksum";
       replaces = maybe reader string "replaces";
       job_id = maybe reader string "jobId";
+      attempt = maybe reader string "attempt";
       language = maybe reader string "language";
       instrument = maybe reader string "instrument";
     }
@@ -4866,6 +4558,7 @@ module Anchored_text_fields = struct
         ("contentChecksum", Some (json_string value.content_checksum));
         ("replaces", Option.map json_string value.replaces);
         ("jobId", Option.map json_string value.job_id);
+        ("attempt", Option.map json_string value.attempt);
         ("language", Option.map json_string value.language);
         ("instrument", Option.map json_string value.instrument);
       ]
@@ -4945,6 +4638,7 @@ module Anchored_text_upload = struct
     content_checksum : string;
     replaces : string option;
     job_id : string option;
+    attempt : string option;
     language : string option;
     instrument : string option;
     file : Binary.t;
@@ -4958,6 +4652,7 @@ module Anchored_text_upload = struct
       content_checksum = required reader string "contentChecksum";
       replaces = maybe reader string "replaces";
       job_id = maybe reader string "jobId";
+      attempt = maybe reader string "attempt";
       language = maybe reader string "language";
       instrument = maybe reader string "instrument";
       file = required reader (tabled Binary.of_json) "file";
@@ -4974,6 +4669,7 @@ module Anchored_text_upload = struct
         ("contentChecksum", Some (json_string value.content_checksum));
         ("replaces", Option.map json_string value.replaces);
         ("jobId", Option.map json_string value.job_id);
+        ("attempt", Option.map json_string value.attempt);
         ("language", Option.map json_string value.language);
         ("instrument", Option.map json_string value.instrument);
         ("file", Some ((json_tabled Binary.to_json) value.file));
@@ -5702,6 +5398,7 @@ module Resource_upload = struct
     originated_from : string option;
     instrument : string option;
     job_id : string option;
+    attempt : string option;
     is_draft : string option;
     clone_token : string option;
     archive_original : string option;
@@ -5725,6 +5422,7 @@ module Resource_upload = struct
       originated_from = maybe reader string "originatedFrom";
       instrument = maybe reader string "instrument";
       job_id = maybe reader string "jobId";
+      attempt = maybe reader string "attempt";
       is_draft = maybe reader string "isDraft";
       clone_token = maybe reader string "cloneToken";
       archive_original = maybe reader string "archiveOriginal";
@@ -5754,6 +5452,7 @@ module Resource_upload = struct
         ("originatedFrom", Option.map json_string value.originated_from);
         ("instrument", Option.map json_string value.instrument);
         ("jobId", Option.map json_string value.job_id);
+        ("attempt", Option.map json_string value.attempt);
         ("isDraft", Option.map json_string value.is_draft);
         ("cloneToken", Option.map json_string value.clone_token);
         ("archiveOriginal", Option.map json_string value.archive_original);
@@ -6375,18 +6074,18 @@ end
 
 module Gather_failed = struct
   module Code = struct
-    type t = Peer_unavailable | Not_found | Unauthorized | None_pending
+    type t = Peer_unavailable | Not_found | Not_registered | None_pending
 
     let to_string = function
       | Peer_unavailable -> "peer-unavailable"
       | Not_found -> "not-found"
-      | Unauthorized -> "unauthorized"
+      | Not_registered -> "not-registered"
       | None_pending -> "none-pending"
 
     let of_string = function
       | "peer-unavailable" -> Some Peer_unavailable
       | "not-found" -> Some Not_found
-      | "unauthorized" -> Some Unauthorized
+      | "not-registered" -> Some Not_registered
       | "none-pending" -> Some None_pending
       | _ -> None
   end
@@ -6425,18 +6124,18 @@ end
 
 module Gather_resource_failed = struct
   module Code = struct
-    type t = Peer_unavailable | Not_found | Unauthorized | None_pending
+    type t = Peer_unavailable | Not_found | Not_registered | None_pending
 
     let to_string = function
       | Peer_unavailable -> "peer-unavailable"
       | Not_found -> "not-found"
-      | Unauthorized -> "unauthorized"
+      | Not_registered -> "not-registered"
       | None_pending -> "none-pending"
 
     let of_string = function
       | "peer-unavailable" -> Some Peer_unavailable
       | "not-found" -> Some Not_found
-      | "unauthorized" -> Some Unauthorized
+      | "not-registered" -> Some Not_registered
       | "none-pending" -> Some None_pending
       | _ -> None
   end
@@ -6476,18 +6175,18 @@ end
 
 module Browse_directory_failed = struct
   module Code = struct
-    type t = Peer_unavailable | Not_found | Unauthorized | None_pending
+    type t = Peer_unavailable | Not_found | Not_registered | None_pending
 
     let to_string = function
       | Peer_unavailable -> "peer-unavailable"
       | Not_found -> "not-found"
-      | Unauthorized -> "unauthorized"
+      | Not_registered -> "not-registered"
       | None_pending -> "none-pending"
 
     let of_string = function
       | "peer-unavailable" -> Some Peer_unavailable
       | "not-found" -> Some Not_found
-      | "unauthorized" -> Some Unauthorized
+      | "not-registered" -> Some Not_registered
       | "none-pending" -> Some None_pending
       | _ -> None
   end
@@ -6525,33 +6224,6 @@ module Browse_directory_failed = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Mark_delegate_timeout_event = struct
-  type t = { resource_id : string; motivation : Enums.Motivation.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      resource_id = required reader string "resourceId";
-      motivation =
-        required reader (enum Enums.Motivation.of_string) "motivation";
-    }
-
-  let of_model (model : [ `MarkDelegateTimeoutEvent ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("resourceId", Some (json_string value.resource_id));
-        ( "motivation",
-          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_delegate_timeout_event
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Resource_error_event = struct
   type t = { resource_id : string; message : string }
 
@@ -6574,24 +6246,6 @@ module Resource_error_event = struct
 
   let to_model value =
     Models.decode Models.resource_error_event
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_cancel_result = struct
-  type t = { cancelled : bool }
-
-  let project fields =
-    let reader = start fields in
-    { cancelled = required reader bool "cancelled" }
-
-  let of_model (model : [ `JobCancelResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write [ ("cancelled", Some (json_bool value.cancelled)) ]
-
-  let to_model value =
-    Models.decode Models.job_cancel_result
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -9139,49 +8793,6 @@ module Instrument_settings_value = struct
     | Text value -> json_string value
 end
 
-module Mark_job_filter_params = struct
-  type t = { motivation : Enums.Motivation.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      motivation =
-        required reader (enum Enums.Motivation.of_string) "motivation";
-    }
-
-  let to_json (value : t) =
-    write
-      [
-        ( "motivation",
-          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
-      ]
-end
-
-module Yield_job_filter_params = struct
-  type t = {
-    yields : Enums.Job_yield.t;
-    media_type : Enums.Derived_text_media_type.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      yields = required reader (enum Enums.Job_yield.of_string) "yields";
-      media_type =
-        maybe reader (enum Enums.Derived_text_media_type.of_string) "mediaType";
-    }
-
-  let to_json (value : t) =
-    write
-      [
-        ("yields", Some ((json_enum Enums.Job_yield.to_string) value.yields));
-        ( "mediaType",
-          Option.map
-            (json_enum Enums.Derived_text_media_type.to_string)
-            value.media_type );
-      ]
-end
-
 module Resource_descriptor_context_item = struct
   type t = Text of string | Object of (string * Yojson.Raw.t) list
 
@@ -9549,38 +9160,46 @@ module Job_progress_completed_items_item_under_reported = struct
       ]
 end
 
-module Job_progress_request_params_item = struct
-  module Label = struct
-    type t = Entity_types | Instructions | Tone | Density
-
-    let to_string = function
-      | Entity_types -> "entity-types"
-      | Instructions -> "instructions"
-      | Tone -> "tone"
-      | Density -> "density"
-
-    let of_string = function
-      | "entity-types" -> Some Entity_types
-      | "instructions" -> Some Instructions
-      | "tone" -> Some Tone
-      | "density" -> Some Density
-      | _ -> None
-  end
-
-  type t = { label : Label.t; value : string }
+module Mark_job_filter_params = struct
+  type t = { motivation : Enums.Motivation.t }
 
   let project fields =
     let reader = start fields in
     {
-      label = required reader (enum Label.of_string) "label";
-      value = required reader string "value";
+      motivation =
+        required reader (enum Enums.Motivation.of_string) "motivation";
     }
 
   let to_json (value : t) =
     write
       [
-        ("label", Some ((json_enum Label.to_string) value.label));
-        ("value", Some (json_string value.value));
+        ( "motivation",
+          Some ((json_enum Enums.Motivation.to_string) value.motivation) );
+      ]
+end
+
+module Yield_job_filter_params = struct
+  type t = {
+    yields : Enums.Job_yield.t;
+    media_type : Enums.Derived_text_media_type.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      yields = required reader (enum Enums.Job_yield.of_string) "yields";
+      media_type =
+        maybe reader (enum Enums.Derived_text_media_type.of_string) "mediaType";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("yields", Some ((json_enum Enums.Job_yield.to_string) value.yields));
+        ( "mediaType",
+          Option.map
+            (json_enum Enums.Derived_text_media_type.to_string)
+            value.media_type );
       ]
 end
 
@@ -10697,8 +10316,7 @@ end
 
 module Dispatcher_config_timing = struct
   type t = {
-    tick_ms : int;
-    stale_running_ms : int;
+    ask_again_ms : int;
     ack_wait_ms : int;
     retention_ms : int;
     retention_sweep_ms : int;
@@ -10709,8 +10327,7 @@ module Dispatcher_config_timing = struct
   let project fields =
     let reader = start fields in
     {
-      tick_ms = required reader int "tickMs";
-      stale_running_ms = required reader int "staleRunningMs";
+      ask_again_ms = required reader int "askAgainMs";
       ack_wait_ms = required reader int "ackWaitMs";
       retention_ms = required reader int "retentionMs";
       retention_sweep_ms = required reader int "retentionSweepMs";
@@ -10721,8 +10338,7 @@ module Dispatcher_config_timing = struct
   let to_json (value : t) =
     write
       [
-        ("tickMs", Some (json_int value.tick_ms));
-        ("staleRunningMs", Some (json_int value.stale_running_ms));
+        ("askAgainMs", Some (json_int value.ask_again_ms));
         ("ackWaitMs", Some (json_int value.ack_wait_ms));
         ("retentionMs", Some (json_int value.retention_ms));
         ("retentionSweepMs", Some (json_int value.retention_sweep_ms));
@@ -10734,18 +10350,18 @@ end
 
 module Errors_codes_bus_request_codes_item = struct
   module Wire = struct
-    type t = Peer_unavailable | Not_found | Unauthorized | None_pending
+    type t = Peer_unavailable | Not_found | Not_registered | None_pending
 
     let to_string = function
       | Peer_unavailable -> "peer-unavailable"
       | Not_found -> "not-found"
-      | Unauthorized -> "unauthorized"
+      | Not_registered -> "not-registered"
       | None_pending -> "none-pending"
 
     let of_string = function
       | "peer-unavailable" -> Some Peer_unavailable
       | "not-found" -> Some Not_found
-      | "unauthorized" -> Some Unauthorized
+      | "not-registered" -> Some Not_registered
       | "none-pending" -> Some None_pending
       | _ -> None
   end
@@ -12154,6 +11770,23 @@ module Bus_subscribe_request = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Engine_entry = struct
+  type t = { engine : Engine.t }
+
+  let project fields =
+    let reader = start fields in
+    { engine = required reader (record Engine.project) "engine" }
+
+  let of_model (model : [ `EngineEntry ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("engine", Some (Engine.to_json value.engine)) ]
+
+  let to_model value =
+    Models.decode Models.engine_entry (Yojson.Raw.to_string (to_json value))
+end
+
 module Contextual_summary_response = struct
   type t = {
     summary : string;
@@ -12402,80 +12035,11 @@ module Engine_limits = struct
     Models.decode Models.engine_limits (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_cancel_command = struct
-  type t = {
-    field_user_id : string option;
-    resource_id : string;
-    job_id : string;
-    job_type : Enums.Job_type.t;
-    annotation_id : string option;
-    completed_units : string list option;
-    unit_cursors : (string * Unit_cursor.t) list option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      resource_id = required reader string "resourceId";
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      annotation_id = maybe reader string "annotationId";
-      completed_units = maybe reader (list string) "completedUnits";
-      unit_cursors =
-        maybe reader (map (record Unit_cursor.project)) "unitCursors";
-    }
-
-  let of_model (model : [ `JobCancelCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("resourceId", Some (json_string value.resource_id));
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("annotationId", Option.map json_string value.annotation_id);
-        ( "completedUnits",
-          Option.map (json_list json_string) value.completed_units );
-        ( "unitCursors",
-          Option.map (json_map Unit_cursor.to_json) value.unit_cursors );
-      ]
-
-  let to_model value =
-    Models.decode Models.job_cancel_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_created_result = struct
-  type t = { response : Job_created_result_response.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      response =
-        required reader (record Job_created_result_response.project) "response";
-    }
-
-  let of_model (model : [ `JobCreatedResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("response", Some (Job_created_result_response.to_json value.response));
-      ]
-
-  let to_model value =
-    Models.decode Models.job_created_result
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Job_checkpoint_command = struct
   type t = {
     field_user_id : string option;
     job_id : string;
+    attempt : Job_attempt.t;
     completed_units : string list;
     unit_cursors : (string * Unit_cursor.t) list option;
   }
@@ -12485,6 +12049,7 @@ module Job_checkpoint_command = struct
     {
       field_user_id = maybe reader string "_userId";
       job_id = required reader string "jobId";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
       completed_units = required reader (list string) "completedUnits";
       unit_cursors =
         maybe reader (map (record Unit_cursor.project)) "unitCursors";
@@ -12498,6 +12063,7 @@ module Job_checkpoint_command = struct
       [
         ("_userId", Option.map json_string value.field_user_id);
         ("jobId", Some (json_string value.job_id));
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
         ("completedUnits", Some ((json_list json_string) value.completed_units));
         ( "unitCursors",
           Option.map (json_map Unit_cursor.to_json) value.unit_cursors );
@@ -12821,6 +12387,7 @@ module Job_metadata = struct
     type_ : Enums.Job_type.t;
     user_id : string;
     rule : Enums.Job_rule.t option;
+    asked_of : string option;
     created : string;
     revision : int;
     retry_count : int;
@@ -12836,6 +12403,7 @@ module Job_metadata = struct
       type_ = required reader (enum Enums.Job_type.of_string) "type";
       user_id = required reader string "userId";
       rule = maybe reader (enum Enums.Job_rule.of_string) "rule";
+      asked_of = maybe reader string "askedOf";
       created = required reader string "created";
       revision = required reader int "revision";
       retry_count = required reader int "retryCount";
@@ -12855,6 +12423,7 @@ module Job_metadata = struct
         ("type", Some ((json_enum Enums.Job_type.to_string) value.type_));
         ("userId", Some (json_string value.user_id));
         ("rule", Option.map (json_enum Enums.Job_rule.to_string) value.rule);
+        ("askedOf", Option.map json_string value.asked_of);
         ("created", Some (json_string value.created));
         ("revision", Some (json_int value.revision));
         ("retryCount", Some (json_int value.retry_count));
@@ -14701,17 +14270,6 @@ module Selector = struct
     Models.decode Models.selector (Yojson.Raw.to_string (to_json value))
 end
 
-module Browse_profiles_result_response = struct
-  type t = { profiles : (string * Profile.t) list }
-
-  let project fields =
-    let reader = start fields in
-    { profiles = required reader (map (record Profile.project)) "profiles" }
-
-  let to_json (value : t) =
-    write [ ("profiles", Some ((json_map Profile.to_json) value.profiles)) ]
-end
-
 module Resource_descriptor_context = struct
   type t =
     | Text of string
@@ -14911,6 +14469,291 @@ module Annotation_reference_target = struct
         ( "selector",
           Some (Annotation_reference_target_selector.to_json value.selector) );
       ]
+end
+
+module Job_made = struct
+  type t =
+    | AnnotationsMade of Annotations_made.t
+    | ResourceMade of Resource_made.t
+    | AnchoredTextMade of Anchored_text_made.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "annotations" ];
+          allowed = Some [ "annotations" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "resourceId"; "resourceName" ];
+          allowed = Some [ "resourceId"; "resourceName" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "anchoredText" ];
+          allowed = Some [ "anchoredText" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> AnnotationsMade ((record Annotations_made.project) value)
+    | 1 -> ResourceMade ((record Resource_made.project) value)
+    | 2 -> AnchoredTextMade ((record Anchored_text_made.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `JobMade ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | AnnotationsMade value -> Annotations_made.to_json value
+    | ResourceMade value -> Resource_made.to_json value
+    | AnchoredTextMade value -> Anchored_text_made.to_json value
+
+  let to_model value =
+    Models.decode Models.job_made (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_result = struct
+  type t =
+    | MarkJobDone of Mark_job_done.t
+    | YieldJobDone of Yield_job_done.t
+    | AnchoredTextJobDone of Anchored_text_job_done.t
+    | JobDeclined of Job_declined.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "found" ];
+          allowed =
+            Some
+              [
+                "found";
+                "errors";
+                "byCategory";
+                "underReportedPieces";
+                "uncheckedPieces";
+              ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "truncated"; "citations"; "citationsDropped" ];
+          allowed = Some [ "truncated"; "citations"; "citationsDropped" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "anchoredText" ];
+          allowed = Some [ "anchoredText"; "contentChecksum" ];
+          fixed =
+            [
+              ( "anchoredText",
+                [
+                  Text_value "added";
+                  Text_value "other-media-type";
+                  Text_value "already-there";
+                  Text_value "content-unrecorded";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "declined"; "reason" ];
+          allowed = Some [ "declined"; "reason"; "contentChecksum" ];
+          fixed =
+            [
+              ("declined", [ Boolean_value true ]);
+              ( "reason",
+                [
+                  Text_value "no-text-layer";
+                  Text_value "encrypted";
+                  Text_value "corrupt";
+                  Text_value "too-large";
+                  Text_value "empty";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> MarkJobDone ((record Mark_job_done.project) value)
+    | 1 -> YieldJobDone ((record Yield_job_done.project) value)
+    | 2 -> AnchoredTextJobDone ((record Anchored_text_job_done.project) value)
+    | 3 -> JobDeclined ((record Job_declined.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `JobResult ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | MarkJobDone value -> Mark_job_done.to_json value
+    | YieldJobDone value -> Yield_job_done.to_json value
+    | AnchoredTextJobDone value -> Anchored_text_job_done.to_json value
+    | JobDeclined value -> Job_declined.to_json value
+
+  let to_model value =
+    Models.decode Models.job_result (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_job_params = struct
+  type t =
+    | HighlightingJobParams of Highlighting_job_params.t
+    | CommentingJobParams of Commenting_job_params.t
+    | AssessingJobParams of Assessing_job_params.t
+    | LinkingJobParams of Linking_job_params.t
+    | TaggingJobParams of Tagging_job_params.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "motivation" ];
+          allowed =
+            Some [ "motivation"; "instructions"; "density"; "sourceLanguage" ];
+          fixed = [ ("motivation", [ Text_value "highlighting" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "motivation" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "instructions";
+                "tone";
+                "density";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed =
+            [
+              ("motivation", [ Text_value "commenting" ]);
+              ( "tone",
+                [
+                  Text_value "scholarly";
+                  Text_value "explanatory";
+                  Text_value "conversational";
+                  Text_value "technical";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "motivation" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "instructions";
+                "tone";
+                "density";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed =
+            [
+              ("motivation", [ Text_value "assessing" ]);
+              ( "tone",
+                [
+                  Text_value "analytical";
+                  Text_value "critical";
+                  Text_value "balanced";
+                  Text_value "constructive";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "motivation"; "entityTypes" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "entityTypes";
+                "includeDescriptiveReferences";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed = [ ("motivation", [ Text_value "linking" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "motivation"; "schemaId"; "categories" ];
+          allowed =
+            Some
+              [
+                "motivation";
+                "schemaId";
+                "categories";
+                "language";
+                "sourceLanguage";
+              ];
+          fixed = [ ("motivation", [ Text_value "tagging" ]) ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 ->
+        HighlightingJobParams ((record Highlighting_job_params.project) value)
+    | 1 -> CommentingJobParams ((record Commenting_job_params.project) value)
+    | 2 -> AssessingJobParams ((record Assessing_job_params.project) value)
+    | 3 -> LinkingJobParams ((record Linking_job_params.project) value)
+    | 4 -> TaggingJobParams ((record Tagging_job_params.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `MarkJobParams ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | HighlightingJobParams value -> Highlighting_job_params.to_json value
+    | CommentingJobParams value -> Commenting_job_params.to_json value
+    | AssessingJobParams value -> Assessing_job_params.to_json value
+    | LinkingJobParams value -> Linking_job_params.to_json value
+    | TaggingJobParams value -> Tagging_job_params.to_json value
+
+  let to_model value =
+    Models.decode Models.mark_job_params (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_progress_message = struct
@@ -15122,250 +14965,15 @@ module Job_progress_completed_items_item = struct
       ]
 end
 
-module Job_result = struct
-  type t =
-    | MarkJobDone of Mark_job_done.t
-    | YieldJobDone of Yield_job_done.t
-    | AnchoredTextJobDone of Anchored_text_job_done.t
-    | JobDeclined of Job_declined.t
+module Job_register_workers_result_response = struct
+  type t = { held : Job_held.t list }
 
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "found"; "persisted" ];
-          allowed =
-            Some
-              [
-                "found";
-                "persisted";
-                "errors";
-                "byCategory";
-                "underReportedPieces";
-                "uncheckedPieces";
-              ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required =
-            [
-              "resourceId";
-              "resourceName";
-              "truncated";
-              "citations";
-              "citationsDropped";
-            ];
-          allowed =
-            Some
-              [
-                "resourceId";
-                "resourceName";
-                "truncated";
-                "citations";
-                "citationsDropped";
-              ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "anchoredText" ];
-          allowed = Some [ "anchoredText"; "contentChecksum" ];
-          fixed =
-            [
-              ( "anchoredText",
-                [
-                  Text_value "added";
-                  Text_value "other-media-type";
-                  Text_value "already-there";
-                  Text_value "content-unrecorded";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "declined"; "reason" ];
-          allowed = Some [ "declined"; "reason"; "contentChecksum" ];
-          fixed =
-            [
-              ("declined", [ Boolean_value true ]);
-              ( "reason",
-                [
-                  Text_value "no-text-layer";
-                  Text_value "encrypted";
-                  Text_value "corrupt";
-                  Text_value "too-large";
-                  Text_value "empty";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-    ]
+  let project fields =
+    let reader = start fields in
+    { held = required reader (list (record Job_held.project)) "held" }
 
-  let read value =
-    match member members value with
-    | 0 -> MarkJobDone ((record Mark_job_done.project) value)
-    | 1 -> YieldJobDone ((record Yield_job_done.project) value)
-    | 2 -> AnchoredTextJobDone ((record Anchored_text_job_done.project) value)
-    | 3 -> JobDeclined ((record Job_declined.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `JobResult ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | MarkJobDone value -> Mark_job_done.to_json value
-    | YieldJobDone value -> Yield_job_done.to_json value
-    | AnchoredTextJobDone value -> Anchored_text_job_done.to_json value
-    | JobDeclined value -> Job_declined.to_json value
-
-  let to_model value =
-    Models.decode Models.job_result (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_job_params = struct
-  type t =
-    | HighlightingJobParams of Highlighting_job_params.t
-    | CommentingJobParams of Commenting_job_params.t
-    | AssessingJobParams of Assessing_job_params.t
-    | LinkingJobParams of Linking_job_params.t
-    | TaggingJobParams of Tagging_job_params.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "motivation" ];
-          allowed =
-            Some [ "motivation"; "instructions"; "density"; "sourceLanguage" ];
-          fixed = [ ("motivation", [ Text_value "highlighting" ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "motivation" ];
-          allowed =
-            Some
-              [
-                "motivation";
-                "instructions";
-                "tone";
-                "density";
-                "language";
-                "sourceLanguage";
-              ];
-          fixed =
-            [
-              ("motivation", [ Text_value "commenting" ]);
-              ( "tone",
-                [
-                  Text_value "scholarly";
-                  Text_value "explanatory";
-                  Text_value "conversational";
-                  Text_value "technical";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "motivation" ];
-          allowed =
-            Some
-              [
-                "motivation";
-                "instructions";
-                "tone";
-                "density";
-                "language";
-                "sourceLanguage";
-              ];
-          fixed =
-            [
-              ("motivation", [ Text_value "assessing" ]);
-              ( "tone",
-                [
-                  Text_value "analytical";
-                  Text_value "critical";
-                  Text_value "balanced";
-                  Text_value "constructive";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "motivation"; "entityTypes" ];
-          allowed =
-            Some
-              [
-                "motivation";
-                "entityTypes";
-                "includeDescriptiveReferences";
-                "language";
-                "sourceLanguage";
-              ];
-          fixed = [ ("motivation", [ Text_value "linking" ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "motivation"; "schemaId"; "categories" ];
-          allowed =
-            Some
-              [
-                "motivation";
-                "schemaId";
-                "categories";
-                "language";
-                "sourceLanguage";
-              ];
-          fixed = [ ("motivation", [ Text_value "tagging" ]) ];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 ->
-        HighlightingJobParams ((record Highlighting_job_params.project) value)
-    | 1 -> CommentingJobParams ((record Commenting_job_params.project) value)
-    | 2 -> AssessingJobParams ((record Assessing_job_params.project) value)
-    | 3 -> LinkingJobParams ((record Linking_job_params.project) value)
-    | 4 -> TaggingJobParams ((record Tagging_job_params.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `MarkJobParams ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | HighlightingJobParams value -> Highlighting_job_params.to_json value
-    | CommentingJobParams value -> Commenting_job_params.to_json value
-    | AssessingJobParams value -> Assessing_job_params.to_json value
-    | LinkingJobParams value -> Linking_job_params.to_json value
-    | TaggingJobParams value -> Tagging_job_params.to_json value
-
-  let to_model value =
-    Models.decode Models.mark_job_params (Yojson.Raw.to_string (to_json value))
+  let to_json (value : t) =
+    write [ ("held", Some ((json_list Job_held.to_json) value.held)) ]
 end
 
 module Kb_endpoint = struct
@@ -15411,282 +15019,6 @@ module Kb_endpoint = struct
 
   let to_model value =
     Models.decode Models.kb_endpoint (Yojson.Raw.to_string (to_json value))
-end
-
-module Yield_job_request = struct
-  type t =
-    | GenerationJobRequest of Generation_job_request.t
-    | AnchoredTextJobParams of Anchored_text_job_params.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "yields"; "title"; "storageUri" ];
-          allowed = None;
-          fixed =
-            [
-              ("yields", [ Text_value "resource" ]);
-              ( "outputMediaType",
-                [
-                  Text_value "text/plain";
-                  Text_value "text/markdown";
-                  Text_value "text/html";
-                  Text_value "text/css";
-                  Text_value "text/csv";
-                  Text_value "text/xml";
-                  Text_value "application/json";
-                  Text_value "application/xml";
-                  Text_value "application/yaml";
-                  Text_value "application/x-yaml";
-                  Text_value "application/pdf";
-                  Text_value "application/msword";
-                  Text_value
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-                  Text_value "application/vnd.ms-excel";
-                  Text_value
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-                  Text_value "application/vnd.ms-powerpoint";
-                  Text_value
-                    "application/vnd.openxmlformats-officedocument.presentationml.presentation";
-                  Text_value "application/zip";
-                  Text_value "application/gzip";
-                  Text_value "application/x-tar";
-                  Text_value "application/x-7z-compressed";
-                  Text_value "application/octet-stream";
-                  Text_value "application/wasm";
-                  Text_value "image/png";
-                  Text_value "image/jpeg";
-                  Text_value "image/gif";
-                  Text_value "image/webp";
-                  Text_value "image/svg+xml";
-                  Text_value "image/bmp";
-                  Text_value "image/tiff";
-                  Text_value "image/x-icon";
-                  Text_value "application/vnd.apple.drawing";
-                  Text_value "application/vnd.xynolog.anchored-text+json";
-                  Text_value "video/mp4";
-                  Text_value "video/mpeg";
-                  Text_value "video/webm";
-                  Text_value "video/ogg";
-                  Text_value "video/quicktime";
-                  Text_value "video/x-msvideo";
-                  Text_value "audio/mpeg";
-                  Text_value "audio/wav";
-                  Text_value "audio/ogg";
-                  Text_value "audio/webm";
-                  Text_value "audio/aac";
-                  Text_value "audio/flac";
-                  Text_value "audio/mp4";
-                  Text_value "text/javascript";
-                  Text_value "application/javascript";
-                  Text_value "text/x-typescript";
-                  Text_value "application/typescript";
-                  Text_value "text/x-python";
-                  Text_value "text/x-java";
-                  Text_value "text/x-c";
-                  Text_value "text/x-c++";
-                  Text_value "text/x-csharp";
-                  Text_value "text/x-go";
-                  Text_value "text/x-rust";
-                  Text_value "text/x-ruby";
-                  Text_value "text/x-php";
-                  Text_value "text/x-swift";
-                  Text_value "text/x-kotlin";
-                  Text_value "text/x-shell";
-                  Text_value "font/woff";
-                  Text_value "font/woff2";
-                  Text_value "font/ttf";
-                  Text_value "font/otf";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "yields"; "mediaType" ];
-          allowed = Some [ "yields"; "mediaType"; "replaces" ];
-          fixed =
-            [
-              ("yields", [ Text_value "anchored-text" ]);
-              ("mediaType", [ Text_value "application/pdf" ]);
-            ];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> GenerationJobRequest ((record Generation_job_request.project) value)
-    | 1 ->
-        AnchoredTextJobParams ((record Anchored_text_job_params.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `YieldJobRequest ] Models.t) =
-    read (Models.json model)
-
-  let to_json = function
-    | GenerationJobRequest value -> Generation_job_request.to_json value
-    | AnchoredTextJobParams value -> Anchored_text_job_params.to_json value
-
-  let to_model value =
-    Models.decode Models.yield_job_request
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_job_result = struct
-  type t = MarkJobDone of Mark_job_done.t | JobDeclined of Job_declined.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "found"; "persisted" ];
-          allowed =
-            Some
-              [
-                "found";
-                "persisted";
-                "errors";
-                "byCategory";
-                "underReportedPieces";
-                "uncheckedPieces";
-              ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "declined"; "reason" ];
-          allowed = Some [ "declined"; "reason"; "contentChecksum" ];
-          fixed =
-            [
-              ("declined", [ Boolean_value true ]);
-              ( "reason",
-                [
-                  Text_value "no-text-layer";
-                  Text_value "encrypted";
-                  Text_value "corrupt";
-                  Text_value "too-large";
-                  Text_value "empty";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> MarkJobDone ((record Mark_job_done.project) value)
-    | 1 -> JobDeclined ((record Job_declined.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `MarkJobResult ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | MarkJobDone value -> Mark_job_done.to_json value
-    | JobDeclined value -> Job_declined.to_json value
-
-  let to_model value =
-    Models.decode Models.mark_job_result (Yojson.Raw.to_string (to_json value))
-end
-
-module Yield_job_result = struct
-  type t =
-    | YieldJobDone of Yield_job_done.t
-    | AnchoredTextJobDone of Anchored_text_job_done.t
-    | JobDeclined of Job_declined.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required =
-            [
-              "resourceId";
-              "resourceName";
-              "truncated";
-              "citations";
-              "citationsDropped";
-            ];
-          allowed =
-            Some
-              [
-                "resourceId";
-                "resourceName";
-                "truncated";
-                "citations";
-                "citationsDropped";
-              ];
-          fixed = [];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "anchoredText" ];
-          allowed = Some [ "anchoredText"; "contentChecksum" ];
-          fixed =
-            [
-              ( "anchoredText",
-                [
-                  Text_value "added";
-                  Text_value "other-media-type";
-                  Text_value "already-there";
-                  Text_value "content-unrecorded";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "declined"; "reason" ];
-          allowed = Some [ "declined"; "reason"; "contentChecksum" ];
-          fixed =
-            [
-              ("declined", [ Boolean_value true ]);
-              ( "reason",
-                [
-                  Text_value "no-text-layer";
-                  Text_value "encrypted";
-                  Text_value "corrupt";
-                  Text_value "too-large";
-                  Text_value "empty";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> YieldJobDone ((record Yield_job_done.project) value)
-    | 1 -> AnchoredTextJobDone ((record Anchored_text_job_done.project) value)
-    | 2 -> JobDeclined ((record Job_declined.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `YieldJobResult ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | YieldJobDone value -> Yield_job_done.to_json value
-    | AnchoredTextJobDone value -> Anchored_text_job_done.to_json value
-    | JobDeclined value -> Job_declined.to_json value
-
-  let to_model value =
-    Models.decode Models.yield_job_result (Yojson.Raw.to_string (to_json value))
 end
 
 module Archivist_engines_jobs_mark = struct
@@ -17109,24 +16441,93 @@ module Weaver_health_reconcile = struct
       ]
 end
 
-module Job_conclusion = struct
+module Yield_job_request = struct
   type t =
-    | CancelledJobConclusion of Cancelled_job_conclusion.t
-    | FailedJobConclusion of Failed_job_conclusion.t
+    | GenerationJobRequest of Generation_job_request.t
+    | AnchoredTextJobParams of Anchored_text_job_params.t
 
   let members =
     [
       [
         {
           kind = Object_kind;
-          required =
-            [ "jobId"; "jobType"; "resourceId"; "outcome"; "requester" ];
+          required = [ "yields"; "title"; "storageUri" ];
           allowed = None;
           fixed =
             [
-              ("jobType", [ Text_value "mark"; Text_value "yield" ]);
-              ("outcome", [ Text_value "cancelled" ]);
-              ("rule", [ Text_value "resource-text" ]);
+              ("yields", [ Text_value "resource" ]);
+              ( "outputMediaType",
+                [
+                  Text_value "text/plain";
+                  Text_value "text/markdown";
+                  Text_value "text/html";
+                  Text_value "text/css";
+                  Text_value "text/csv";
+                  Text_value "text/xml";
+                  Text_value "application/json";
+                  Text_value "application/xml";
+                  Text_value "application/yaml";
+                  Text_value "application/x-yaml";
+                  Text_value "application/pdf";
+                  Text_value "application/msword";
+                  Text_value
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                  Text_value "application/vnd.ms-excel";
+                  Text_value
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                  Text_value "application/vnd.ms-powerpoint";
+                  Text_value
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+                  Text_value "application/zip";
+                  Text_value "application/gzip";
+                  Text_value "application/x-tar";
+                  Text_value "application/x-7z-compressed";
+                  Text_value "application/octet-stream";
+                  Text_value "application/wasm";
+                  Text_value "image/png";
+                  Text_value "image/jpeg";
+                  Text_value "image/gif";
+                  Text_value "image/webp";
+                  Text_value "image/svg+xml";
+                  Text_value "image/bmp";
+                  Text_value "image/tiff";
+                  Text_value "image/x-icon";
+                  Text_value "application/vnd.apple.drawing";
+                  Text_value "application/vnd.xynolog.anchored-text+json";
+                  Text_value "video/mp4";
+                  Text_value "video/mpeg";
+                  Text_value "video/webm";
+                  Text_value "video/ogg";
+                  Text_value "video/quicktime";
+                  Text_value "video/x-msvideo";
+                  Text_value "audio/mpeg";
+                  Text_value "audio/wav";
+                  Text_value "audio/ogg";
+                  Text_value "audio/webm";
+                  Text_value "audio/aac";
+                  Text_value "audio/flac";
+                  Text_value "audio/mp4";
+                  Text_value "text/javascript";
+                  Text_value "application/javascript";
+                  Text_value "text/x-typescript";
+                  Text_value "application/typescript";
+                  Text_value "text/x-python";
+                  Text_value "text/x-java";
+                  Text_value "text/x-c";
+                  Text_value "text/x-c++";
+                  Text_value "text/x-csharp";
+                  Text_value "text/x-go";
+                  Text_value "text/x-rust";
+                  Text_value "text/x-ruby";
+                  Text_value "text/x-php";
+                  Text_value "text/x-swift";
+                  Text_value "text/x-kotlin";
+                  Text_value "text/x-shell";
+                  Text_value "font/woff";
+                  Text_value "font/woff2";
+                  Text_value "font/ttf";
+                  Text_value "font/otf";
+                ] );
             ];
           values = None;
         };
@@ -17134,28 +16535,74 @@ module Job_conclusion = struct
       [
         {
           kind = Object_kind;
-          required =
-            [
-              "jobId";
-              "jobType";
-              "resourceId";
-              "outcome";
-              "requester";
-              "attempt";
-              "error";
-              "failureClass";
-              "willRetry";
-            ];
-          allowed = None;
+          required = [ "yields"; "mediaType" ];
+          allowed = Some [ "yields"; "mediaType"; "replaces" ];
           fixed =
             [
-              ("jobType", [ Text_value "mark"; Text_value "yield" ]);
-              ("outcome", [ Text_value "failed" ]);
-              ( "failureClass",
+              ("yields", [ Text_value "anchored-text" ]);
+              ("mediaType", [ Text_value "application/pdf" ]);
+            ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> GenerationJobRequest ((record Generation_job_request.project) value)
+    | 1 ->
+        AnchoredTextJobParams ((record Anchored_text_job_params.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `YieldJobRequest ] Models.t) =
+    read (Models.json model)
+
+  let to_json = function
+    | GenerationJobRequest value -> Generation_job_request.to_json value
+    | AnchoredTextJobParams value -> Anchored_text_job_params.to_json value
+
+  let to_model value =
+    Models.decode Models.yield_job_request
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_job_result = struct
+  type t = MarkJobDone of Mark_job_done.t | JobDeclined of Job_declined.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "found" ];
+          allowed =
+            Some
+              [
+                "found";
+                "errors";
+                "byCategory";
+                "underReportedPieces";
+                "uncheckedPieces";
+              ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "declined"; "reason" ];
+          allowed = Some [ "declined"; "reason"; "contentChecksum" ];
+          fixed =
+            [
+              ("declined", [ Boolean_value true ]);
+              ( "reason",
                 [
-                  Text_value "transient";
-                  Text_value "deterministic";
-                  Text_value "withheld";
+                  Text_value "no-text-layer";
+                  Text_value "encrypted";
+                  Text_value "corrupt";
+                  Text_value "too-large";
+                  Text_value "empty";
                 ] );
             ];
           values = None;
@@ -17165,19 +16612,93 @@ module Job_conclusion = struct
 
   let read value =
     match member members value with
-    | 0 ->
-        CancelledJobConclusion ((record Cancelled_job_conclusion.project) value)
-    | 1 -> FailedJobConclusion ((record Failed_job_conclusion.project) value)
+    | 0 -> MarkJobDone ((record Mark_job_done.project) value)
+    | 1 -> JobDeclined ((record Job_declined.project) value)
     | _ -> assert false
 
-  let of_model (model : [ `JobConclusion ] Models.t) = read (Models.json model)
+  let of_model (model : [ `MarkJobResult ] Models.t) = read (Models.json model)
 
   let to_json = function
-    | CancelledJobConclusion value -> Cancelled_job_conclusion.to_json value
-    | FailedJobConclusion value -> Failed_job_conclusion.to_json value
+    | MarkJobDone value -> Mark_job_done.to_json value
+    | JobDeclined value -> Job_declined.to_json value
 
   let to_model value =
-    Models.decode Models.job_conclusion (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.mark_job_result (Yojson.Raw.to_string (to_json value))
+end
+
+module Yield_job_result = struct
+  type t =
+    | YieldJobDone of Yield_job_done.t
+    | AnchoredTextJobDone of Anchored_text_job_done.t
+    | JobDeclined of Job_declined.t
+
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "truncated"; "citations"; "citationsDropped" ];
+          allowed = Some [ "truncated"; "citations"; "citationsDropped" ];
+          fixed = [];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "anchoredText" ];
+          allowed = Some [ "anchoredText"; "contentChecksum" ];
+          fixed =
+            [
+              ( "anchoredText",
+                [
+                  Text_value "added";
+                  Text_value "other-media-type";
+                  Text_value "already-there";
+                  Text_value "content-unrecorded";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "declined"; "reason" ];
+          allowed = Some [ "declined"; "reason"; "contentChecksum" ];
+          fixed =
+            [
+              ("declined", [ Boolean_value true ]);
+              ( "reason",
+                [
+                  Text_value "no-text-layer";
+                  Text_value "encrypted";
+                  Text_value "corrupt";
+                  Text_value "too-large";
+                  Text_value "empty";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+    ]
+
+  let read value =
+    match member members value with
+    | 0 -> YieldJobDone ((record Yield_job_done.project) value)
+    | 1 -> AnchoredTextJobDone ((record Anchored_text_job_done.project) value)
+    | 2 -> JobDeclined ((record Job_declined.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `YieldJobResult ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | YieldJobDone value -> Yield_job_done.to_json value
+    | AnchoredTextJobDone value -> Anchored_text_job_done.to_json value
+    | JobDeclined value -> Job_declined.to_json value
+
+  let to_model value =
+    Models.decode Models.yield_job_result (Yojson.Raw.to_string (to_json value))
 end
 
 module Conformance_driver_line_failed = struct
@@ -17338,33 +16859,6 @@ module Attributed_event = struct
     Models.decode Models.attributed_event (Yojson.Raw.to_string (to_json value))
 end
 
-module Browse_profiles_result = struct
-  type t = { response : Browse_profiles_result_response.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      response =
-        required reader
-          (record Browse_profiles_result_response.project)
-          "response";
-    }
-
-  let of_model (model : [ `BrowseProfilesResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "response",
-          Some (Browse_profiles_result_response.to_json value.response) );
-      ]
-
-  let to_model value =
-    Models.decode Models.browse_profiles_result
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Browse_directory_result_response = struct
   type t = { path : string; entries : Directory_entry.t list }
 
@@ -17478,20 +16972,11 @@ module Get_tag_schemas_response = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_fail_command = struct
+module Job_cancel_request = struct
   type t = {
     field_user_id : string option;
     instrument : Instrument.t list option;
-    resource_id : string;
     job_id : string;
-    job_type : Enums.Job_type.t;
-    attempt : int option;
-    annotation_id : string option;
-    error : string;
-    completed_units : string list option;
-    unit_cursors : (string * Unit_cursor.t) list option;
-    failure_class : Enums.Failure_class.t option;
-    will_retry : bool option;
   }
 
   let project fields =
@@ -17499,21 +16984,10 @@ module Job_fail_command = struct
     {
       field_user_id = maybe reader string "_userId";
       instrument = maybe reader (list (record Instrument.project)) "instrument";
-      resource_id = required reader string "resourceId";
       job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      attempt = maybe reader int "attempt";
-      annotation_id = maybe reader string "annotationId";
-      error = required reader string "error";
-      completed_units = maybe reader (list string) "completedUnits";
-      unit_cursors =
-        maybe reader (map (record Unit_cursor.project)) "unitCursors";
-      failure_class =
-        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
-      will_retry = maybe reader bool "willRetry";
     }
 
-  let of_model (model : [ `JobFailCommand ] Models.t) =
+  let of_model (model : [ `JobCancelRequest ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
@@ -17522,32 +16996,219 @@ module Job_fail_command = struct
         ("_userId", Option.map json_string value.field_user_id);
         ( "instrument",
           Option.map (json_list Instrument.to_json) value.instrument );
-        ("resourceId", Some (json_string value.resource_id));
+        ("jobId", Some (json_string value.job_id));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_cancel_request
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_claim_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    worker : Job_worker_id.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      worker = required reader (tabled Job_worker_id.of_json) "worker";
+    }
+
+  let of_model (model : [ `JobClaimCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("worker", Some ((json_tabled Job_worker_id.to_json) value.worker));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_claim_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_completed_payload = struct
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
+    annotation_id : string option;
+    instrument : Instrument.t list option;
+    attempt : Job_attempt.t;
+    holder : string;
+    made : Job_made.t option;
+    result : Job_result.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
+      annotation_id = maybe reader string "annotationId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
+      made = maybe reader Job_made.read "made";
+      result = maybe reader Job_result.read "result";
+    }
+
+  let of_model (model : [ `JobCompletedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
         ("jobId", Some (json_string value.job_id));
         ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("attempt", Option.map json_int value.attempt);
+        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
         ("annotationId", Option.map json_string value.annotation_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
+        ("made", Option.map Job_made.to_json value.made);
+        ("result", Option.map Job_result.to_json value.result);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_completed_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_failed_payload = struct
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
+    annotation_id : string option;
+    instrument : Instrument.t list option;
+    attempt : Job_attempt.t;
+    holder : string;
+    error : string;
+    failure_class : Enums.Failure_class.t option;
+    will_retry : bool;
+    made : Job_made.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
+      annotation_id = maybe reader string "annotationId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
+      error = required reader string "error";
+      failure_class =
+        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
+      will_retry = required reader bool "willRetry";
+      made = maybe reader Job_made.read "made";
+    }
+
+  let of_model (model : [ `JobFailedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
+        ("annotationId", Option.map json_string value.annotation_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
         ("error", Some (json_string value.error));
-        ( "completedUnits",
-          Option.map (json_list json_string) value.completed_units );
-        ( "unitCursors",
-          Option.map (json_map Unit_cursor.to_json) value.unit_cursors );
         ( "failureClass",
           Option.map
             (json_enum Enums.Failure_class.to_string)
             value.failure_class );
-        ("willRetry", Option.map json_bool value.will_retry);
+        ("willRetry", Some (json_bool value.will_retry));
+        ("made", Option.map Job_made.to_json value.made);
       ]
 
   let to_model value =
-    Models.decode Models.job_fail_command (Yojson.Raw.to_string (to_json value))
+    Models.decode Models.job_failed_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_cancelled_payload = struct
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
+    annotation_id : string option;
+    instrument : Instrument.t list option;
+    attempt : Job_attempt.t option;
+    holder : string option;
+    requester : string;
+    rule : Enums.Job_rule.t option;
+    asked_of : string option;
+    cancel_requested_by : string;
+    made : Job_made.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
+      annotation_id = maybe reader string "annotationId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      attempt = maybe reader (tabled Job_attempt.of_json) "attempt";
+      holder = maybe reader string "holder";
+      requester = required reader string "requester";
+      rule = maybe reader (enum Enums.Job_rule.of_string) "rule";
+      asked_of = maybe reader string "askedOf";
+      cancel_requested_by = required reader string "cancelRequestedBy";
+      made = maybe reader Job_made.read "made";
+    }
+
+  let of_model (model : [ `JobCancelledPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
+        ("annotationId", Option.map json_string value.annotation_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("attempt", Option.map (json_tabled Job_attempt.to_json) value.attempt);
+        ("holder", Option.map json_string value.holder);
+        ("requester", Some (json_string value.requester));
+        ("rule", Option.map (json_enum Enums.Job_rule.to_string) value.rule);
+        ("askedOf", Option.map json_string value.asked_of);
+        ("cancelRequestedBy", Some (json_string value.cancel_requested_by));
+        ("made", Option.map Job_made.to_json value.made);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_cancelled_payload
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_progress = struct
   type t = {
     percentage : float;
     message : Job_progress_message.t option;
-    annotation_id : string option;
     current : Job_progress_current.t option;
     processed : int option;
     total : int option;
@@ -17555,7 +17216,6 @@ module Job_progress = struct
     entities_expected : int option;
     entities_emitted : int option;
     completed_items : Job_progress_completed_items_item.t list option;
-    request_params : Job_progress_request_params_item.t list option;
   }
 
   let project fields =
@@ -17563,7 +17223,6 @@ module Job_progress = struct
     {
       percentage = required reader float "percentage";
       message = maybe reader Job_progress_message.read "message";
-      annotation_id = maybe reader string "annotationId";
       current = maybe reader (record Job_progress_current.project) "current";
       processed = maybe reader int "processed";
       total = maybe reader int "total";
@@ -17574,10 +17233,6 @@ module Job_progress = struct
         maybe reader
           (list (record Job_progress_completed_items_item.project))
           "completedItems";
-      request_params =
-        maybe reader
-          (list (record Job_progress_request_params_item.project))
-          "requestParams";
     }
 
   let of_model (model : [ `JobProgress ] Models.t) =
@@ -17588,7 +17243,6 @@ module Job_progress = struct
       [
         ("percentage", Some (json_float value.percentage));
         ("message", Option.map Job_progress_message.to_json value.message);
-        ("annotationId", Option.map json_string value.annotation_id);
         ("current", Option.map Job_progress_current.to_json value.current);
         ("processed", Option.map json_int value.processed);
         ("total", Option.map json_int value.total);
@@ -17599,26 +17253,171 @@ module Job_progress = struct
           Option.map
             (json_list Job_progress_completed_items_item.to_json)
             value.completed_items );
-        ( "requestParams",
-          Option.map
-            (json_list Job_progress_request_params_item.to_json)
-            value.request_params );
       ]
 
   let to_model value =
     Models.decode Models.job_progress (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_start_command = struct
+module Job_assigned_payload = struct
   type t = {
-    field_user_id : string option;
-    instrument : Instrument.t list option;
-    resource_id : string;
     job_id : string;
     job_type : Enums.Job_type.t;
     yields : Enums.Job_yield.t option;
     annotation_id : string option;
-    attempt : int option;
+    instrument : Instrument.t list option;
+    attempt : Job_attempt.t;
+    holder : string;
+    requester : string;
+    rule : Enums.Job_rule.t option;
+    asked_of : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
+      annotation_id = maybe reader string "annotationId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
+      requester = required reader string "requester";
+      rule = maybe reader (enum Enums.Job_rule.of_string) "rule";
+      asked_of = maybe reader string "askedOf";
+    }
+
+  let of_model (model : [ `JobAssignedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
+        ("annotationId", Option.map json_string value.annotation_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
+        ("requester", Some (json_string value.requester));
+        ("rule", Option.map (json_enum Enums.Job_rule.to_string) value.rule);
+        ("askedOf", Option.map json_string value.asked_of);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_assigned_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_cancel_accepted_payload = struct
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
+    annotation_id : string option;
+    instrument : Instrument.t list option;
+    attempt : Job_attempt.t;
+    holder : string;
+    cancel_requested_by : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
+      annotation_id = maybe reader string "annotationId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
+      cancel_requested_by = required reader string "cancelRequestedBy";
+    }
+
+  let of_model (model : [ `JobCancelAcceptedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
+        ("annotationId", Option.map json_string value.annotation_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
+        ("cancelRequestedBy", Some (json_string value.cancel_requested_by));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_cancel_accepted_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_released_payload = struct
+  type t = {
+    job_id : string;
+    job_type : Enums.Job_type.t;
+    yields : Enums.Job_yield.t option;
+    annotation_id : string option;
+    instrument : Instrument.t list option;
+    attempt : Job_attempt.t;
+    holder : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_id = required reader string "jobId";
+      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
+      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
+      annotation_id = maybe reader string "annotationId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
+    }
+
+  let of_model (model : [ `JobReleasedPayload ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobId", Some (json_string value.job_id));
+        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
+        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
+        ("annotationId", Option.map json_string value.annotation_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_released_payload
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Completed_job_settle_command = struct
+  module Outcome = struct
+    type t = Completed
+
+    let to_string = function Completed -> "completed"
+    let of_string = function "completed" -> Some Completed | _ -> None
+  end
+
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    job_id : string;
+    attempt : Job_attempt.t;
+    outcome : Outcome.t;
+    result : Job_result.t option;
   }
 
   let project fields =
@@ -17626,15 +17425,13 @@ module Job_start_command = struct
     {
       field_user_id = maybe reader string "_userId";
       instrument = maybe reader (list (record Instrument.project)) "instrument";
-      resource_id = required reader string "resourceId";
       job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      yields = maybe reader (enum Enums.Job_yield.of_string) "yields";
-      annotation_id = maybe reader string "annotationId";
-      attempt = maybe reader int "attempt";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      outcome = required reader (enum Outcome.of_string) "outcome";
+      result = maybe reader Job_result.read "result";
     }
 
-  let of_model (model : [ `JobStartCommand ] Models.t) =
+  let of_model (model : [ `CompletedJobSettleCommand ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
@@ -17643,16 +17440,231 @@ module Job_start_command = struct
         ("_userId", Option.map json_string value.field_user_id);
         ( "instrument",
           Option.map (json_list Instrument.to_json) value.instrument );
-        ("resourceId", Some (json_string value.resource_id));
         ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("yields", Option.map (json_enum Enums.Job_yield.to_string) value.yields);
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("attempt", Option.map json_int value.attempt);
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("outcome", Some ((json_enum Outcome.to_string) value.outcome));
+        ("result", Option.map Job_result.to_json value.result);
       ]
 
   let to_model value =
-    Models.decode Models.job_start_command
+    Models.decode Models.completed_job_settle_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Failed_job_settle_command = struct
+  module Outcome = struct
+    type t = Failed
+
+    let to_string = function Failed -> "failed"
+    let of_string = function "failed" -> Some Failed | _ -> None
+  end
+
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    job_id : string;
+    attempt : Job_attempt.t;
+    outcome : Outcome.t;
+    error : Job_error.t;
+    failure_class : Enums.Failure_class.t option;
+    completed_units : string list option;
+    unit_cursors : (string * Unit_cursor.t) list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      job_id = required reader string "jobId";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      outcome = required reader (enum Outcome.of_string) "outcome";
+      error = required reader (tabled Job_error.of_json) "error";
+      failure_class =
+        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
+      completed_units = maybe reader (list string) "completedUnits";
+      unit_cursors =
+        maybe reader (map (record Unit_cursor.project)) "unitCursors";
+    }
+
+  let of_model (model : [ `FailedJobSettleCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("jobId", Some (json_string value.job_id));
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("outcome", Some ((json_enum Outcome.to_string) value.outcome));
+        ("error", Some ((json_tabled Job_error.to_json) value.error));
+        ( "failureClass",
+          Option.map
+            (json_enum Enums.Failure_class.to_string)
+            value.failure_class );
+        ( "completedUnits",
+          Option.map (json_list json_string) value.completed_units );
+        ( "unitCursors",
+          Option.map (json_map Unit_cursor.to_json) value.unit_cursors );
+      ]
+
+  let to_model value =
+    Models.decode Models.failed_job_settle_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_register_workers_result = struct
+  type t = { response : Job_register_workers_result_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader
+          (record Job_register_workers_result_response.project)
+          "response";
+    }
+
+  let of_model (model : [ `JobRegisterWorkersResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "response",
+          Some (Job_register_workers_result_response.to_json value.response) );
+      ]
+
+  let to_model value =
+    Models.decode Models.job_register_workers_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_take_command = struct
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    job_id : string;
+    last_attempt : int;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      job_id = required reader string "jobId";
+      last_attempt = required reader int "lastAttempt";
+    }
+
+  let of_model (model : [ `JobTakeCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("jobId", Some (json_string value.job_id));
+        ("lastAttempt", Some (json_int value.last_attempt));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_take_command (Yojson.Raw.to_string (to_json value))
+end
+
+module Mark_job_description = struct
+  module Job_type = struct
+    type t = Mark
+
+    let to_string = function Mark -> "mark"
+    let of_string = function "mark" -> Some Mark | _ -> None
+  end
+
+  type t = {
+    job_type : Job_type.t;
+    resource_id : string;
+    params : Mark_job_params.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job_type = required reader (enum Job_type.of_string) "jobType";
+      resource_id = required reader string "resourceId";
+      params = required reader Mark_job_params.read "params";
+    }
+
+  let of_model (model : [ `MarkJobDescription ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
+        ("resourceId", Some (json_string value.resource_id));
+        ("params", Some (Mark_job_params.to_json value.params));
+      ]
+
+  let to_model value =
+    Models.decode Models.mark_job_description
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Released_job_settle_command = struct
+  module Outcome = struct
+    type t = Released
+
+    let to_string = function Released -> "released"
+    let of_string = function "released" -> Some Released | _ -> None
+  end
+
+  type t = {
+    field_user_id : string option;
+    instrument : Instrument.t list option;
+    job_id : string;
+    attempt : Job_attempt.t;
+    outcome : Outcome.t;
+    completed_units : string list option;
+    unit_cursors : (string * Unit_cursor.t) list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      instrument = maybe reader (list (record Instrument.project)) "instrument";
+      job_id = required reader string "jobId";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      outcome = required reader (enum Outcome.of_string) "outcome";
+      completed_units = maybe reader (list string) "completedUnits";
+      unit_cursors =
+        maybe reader (map (record Unit_cursor.project)) "unitCursors";
+    }
+
+  let of_model (model : [ `ReleasedJobSettleCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ( "instrument",
+          Option.map (json_list Instrument.to_json) value.instrument );
+        ("jobId", Some (json_string value.job_id));
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("outcome", Some ((json_enum Outcome.to_string) value.outcome));
+        ( "completedUnits",
+          Option.map (json_list json_string) value.completed_units );
+        ( "unitCursors",
+          Option.map (json_map Unit_cursor.to_json) value.unit_cursors );
+      ]
+
+  let to_model value =
+    Models.decode Models.released_job_settle_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -18131,9 +18143,9 @@ end
 module Yield_create_command = struct
   type t = {
     field_user_id : string option;
-    field_roles : string list option;
     instrument : Instrument.t list option;
     job_id : string option;
+    attempt : Job_attempt.t option;
     name : string;
     storage_uri : string;
     content_checksum : string;
@@ -18151,9 +18163,9 @@ module Yield_create_command = struct
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
-      field_roles = maybe reader (list string) "_roles";
       instrument = maybe reader (list (record Instrument.project)) "instrument";
       job_id = maybe reader string "jobId";
+      attempt = maybe reader (tabled Job_attempt.of_json) "attempt";
       name = required reader string "name";
       storage_uri = required reader string "storageUri";
       content_checksum = required reader string "contentChecksum";
@@ -18178,10 +18190,10 @@ module Yield_create_command = struct
     write
       [
         ("_userId", Option.map json_string value.field_user_id);
-        ("_roles", Option.map (json_list json_string) value.field_roles);
         ( "instrument",
           Option.map (json_list Instrument.to_json) value.instrument );
         ("jobId", Option.map json_string value.job_id);
+        ("attempt", Option.map (json_tabled Job_attempt.to_json) value.attempt);
         ("name", Some (json_string value.name));
         ("storageUri", Some (json_string value.storage_uri));
         ("contentChecksum", Some (json_string value.content_checksum));
@@ -18331,243 +18343,6 @@ module Job_params = struct
 
   let to_model value =
     Models.decode Models.job_params (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_job_create_command = struct
-  module Job_type = struct
-    type t = Mark
-
-    let to_string = function Mark -> "mark"
-    let of_string = function "mark" -> Some Mark | _ -> None
-  end
-
-  type t = {
-    field_user_id : string option;
-    field_roles : string list option;
-    job_type : Job_type.t;
-    resource_id : string;
-    params : Mark_job_params.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      field_roles = maybe reader (list string) "_roles";
-      job_type = required reader (enum Job_type.of_string) "jobType";
-      resource_id = required reader string "resourceId";
-      params = required reader Mark_job_params.read "params";
-    }
-
-  let of_model (model : [ `MarkJobCreateCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("_roles", Option.map (json_list json_string) value.field_roles);
-        ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
-        ("resourceId", Some (json_string value.resource_id));
-        ("params", Some (Mark_job_params.to_json value.params));
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_job_create_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_job_queued_event = struct
-  module Job_type = struct
-    type t = Mark
-
-    let to_string = function Mark -> "mark"
-    let of_string = function "mark" -> Some Mark | _ -> None
-  end
-
-  type t = {
-    job_id : string;
-    job_type : Job_type.t;
-    resource_id : string;
-    user_id : string;
-    params : Mark_job_params.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Job_type.of_string) "jobType";
-      resource_id = required reader string "resourceId";
-      user_id = required reader string "userId";
-      params = required reader Mark_job_params.read "params";
-    }
-
-  let of_model (model : [ `MarkJobQueuedEvent ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
-        ("resourceId", Some (json_string value.resource_id));
-        ("userId", Some (json_string value.user_id));
-        ("params", Some (Mark_job_params.to_json value.params));
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_job_queued_event
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Yield_job_queued_event = struct
-  module Job_type = struct
-    type t = Yield
-
-    let to_string = function Yield -> "yield"
-    let of_string = function "yield" -> Some Yield | _ -> None
-  end
-
-  type t = {
-    job_id : string;
-    job_type : Job_type.t;
-    resource_id : string;
-    user_id : string;
-    params : Yield_job_request.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Job_type.of_string) "jobType";
-      resource_id = required reader string "resourceId";
-      user_id = required reader string "userId";
-      params = required reader Yield_job_request.read "params";
-    }
-
-  let of_model (model : [ `YieldJobQueuedEvent ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
-        ("resourceId", Some (json_string value.resource_id));
-        ("userId", Some (json_string value.user_id));
-        ("params", Some (Yield_job_request.to_json value.params));
-      ]
-
-  let to_model value =
-    Models.decode Models.yield_job_queued_event
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Mark_job_complete_command = struct
-  module Job_type = struct
-    type t = Mark
-
-    let to_string = function Mark -> "mark"
-    let of_string = function "mark" -> Some Mark | _ -> None
-  end
-
-  type t = {
-    field_user_id : string option;
-    instrument : Instrument.t list option;
-    resource_id : string;
-    job_id : string;
-    job_type : Job_type.t;
-    attempt : int option;
-    result : Mark_job_result.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      instrument = maybe reader (list (record Instrument.project)) "instrument";
-      resource_id = required reader string "resourceId";
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Job_type.of_string) "jobType";
-      attempt = maybe reader int "attempt";
-      result = maybe reader Mark_job_result.read "result";
-    }
-
-  let of_model (model : [ `MarkJobCompleteCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ( "instrument",
-          Option.map (json_list Instrument.to_json) value.instrument );
-        ("resourceId", Some (json_string value.resource_id));
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
-        ("attempt", Option.map json_int value.attempt);
-        ("result", Option.map Mark_job_result.to_json value.result);
-      ]
-
-  let to_model value =
-    Models.decode Models.mark_job_complete_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Yield_job_complete_command = struct
-  module Job_type = struct
-    type t = Yield
-
-    let to_string = function Yield -> "yield"
-    let of_string = function "yield" -> Some Yield | _ -> None
-  end
-
-  type t = {
-    field_user_id : string option;
-    instrument : Instrument.t list option;
-    resource_id : string;
-    job_id : string;
-    job_type : Job_type.t;
-    attempt : int option;
-    annotation_id : string option;
-    result : Yield_job_result.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      field_user_id = maybe reader string "_userId";
-      instrument = maybe reader (list (record Instrument.project)) "instrument";
-      resource_id = required reader string "resourceId";
-      job_id = required reader string "jobId";
-      job_type = required reader (enum Job_type.of_string) "jobType";
-      attempt = maybe reader int "attempt";
-      annotation_id = maybe reader string "annotationId";
-      result = maybe reader Yield_job_result.read "result";
-    }
-
-  let of_model (model : [ `YieldJobCompleteCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("_userId", Option.map json_string value.field_user_id);
-        ( "instrument",
-          Option.map (json_list Instrument.to_json) value.instrument );
-        ("resourceId", Some (json_string value.resource_id));
-        ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
-        ("attempt", Option.map json_int value.attempt);
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("result", Option.map Yield_job_result.to_json value.result);
-      ]
-
-  let to_model value =
-    Models.decode Models.yield_job_complete_command
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Tag_schemas_projection = struct
@@ -19628,6 +19403,39 @@ module One_or_more_agents = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Browse_engines_result_response = struct
+  type t = { engines : Engine_entry.t list }
+
+  let project fields =
+    let reader = start fields in
+    { engines = required reader (list (record Engine_entry.project)) "engines" }
+
+  let to_json (value : t) =
+    write [ ("engines", Some ((json_list Engine_entry.to_json) value.engines)) ]
+end
+
+module Browse_profiles_result_response = struct
+  type t = { profiles : Agent.t list }
+
+  let project fields =
+    let reader = start fields in
+    { profiles = required reader (list Agent.read) "profiles" }
+
+  let to_json (value : t) =
+    write [ ("profiles", Some ((json_list Agent.to_json) value.profiles)) ]
+end
+
+module Inference_limits_result_response = struct
+  type t = { limits : Engine_limits.t list }
+
+  let project fields =
+    let reader = start fields in
+    { limits = required reader (list (record Engine_limits.project)) "limits" }
+
+  let to_json (value : t) =
+    write [ ("limits", Some ((json_list Engine_limits.to_json) value.limits)) ]
+end
+
 module Job_filter = struct
   type t =
     | MarkJobFilter of Mark_job_filter.t
@@ -19669,125 +19477,6 @@ module Job_filter = struct
 
   let to_model value =
     Models.decode Models.job_filter (Yojson.Raw.to_string (to_json value))
-end
-
-module Inference_limits_result_response = struct
-  type t = { limits : Engine_limits.t list }
-
-  let project fields =
-    let reader = start fields in
-    { limits = required reader (list (record Engine_limits.project)) "limits" }
-
-  let to_json (value : t) =
-    write [ ("limits", Some ((json_list Engine_limits.to_json) value.limits)) ]
-end
-
-module Job_stored_result = struct
-  type t = JobResult of Job_result.t | Empty of (string * Yojson.Raw.t) list
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "found"; "persisted" ];
-          allowed =
-            Some
-              [
-                "found";
-                "persisted";
-                "errors";
-                "byCategory";
-                "underReportedPieces";
-                "uncheckedPieces";
-              ];
-          fixed = [];
-          values = None;
-        };
-        {
-          kind = Object_kind;
-          required =
-            [
-              "resourceId";
-              "resourceName";
-              "truncated";
-              "citations";
-              "citationsDropped";
-            ];
-          allowed =
-            Some
-              [
-                "resourceId";
-                "resourceName";
-                "truncated";
-                "citations";
-                "citationsDropped";
-              ];
-          fixed = [];
-          values = None;
-        };
-        {
-          kind = Object_kind;
-          required = [ "anchoredText" ];
-          allowed = Some [ "anchoredText"; "contentChecksum" ];
-          fixed =
-            [
-              ( "anchoredText",
-                [
-                  Text_value "added";
-                  Text_value "other-media-type";
-                  Text_value "already-there";
-                  Text_value "content-unrecorded";
-                ] );
-            ];
-          values = None;
-        };
-        {
-          kind = Object_kind;
-          required = [ "declined"; "reason" ];
-          allowed = Some [ "declined"; "reason"; "contentChecksum" ];
-          fixed =
-            [
-              ("declined", [ Boolean_value true ]);
-              ( "reason",
-                [
-                  Text_value "no-text-layer";
-                  Text_value "encrypted";
-                  Text_value "corrupt";
-                  Text_value "too-large";
-                  Text_value "empty";
-                ] );
-            ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [];
-          allowed = Some [];
-          fixed = [];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> JobResult (Job_result.read value)
-    | 1 -> Empty ((map raw) value)
-    | _ -> assert false
-
-  let of_model (model : [ `JobStoredResult ] Models.t) =
-    read (Models.json model)
-
-  let to_json = function
-    | JobResult value -> Job_result.to_json value
-    | Empty value -> (json_map json_raw) value
-
-  let to_model value =
-    Models.decode Models.job_stored_result
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Archivist_engines_jobs = struct
@@ -21233,6 +20922,60 @@ module Annotation_target = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Browse_engines_result = struct
+  type t = { response : Browse_engines_result_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader
+          (record Browse_engines_result_response.project)
+          "response";
+    }
+
+  let of_model (model : [ `BrowseEnginesResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "response",
+          Some (Browse_engines_result_response.to_json value.response) );
+      ]
+
+  let to_model value =
+    Models.decode Models.browse_engines_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Browse_profiles_result = struct
+  type t = { response : Browse_profiles_result_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader
+          (record Browse_profiles_result_response.project)
+          "response";
+    }
+
+  let of_model (model : [ `BrowseProfilesResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "response",
+          Some (Browse_profiles_result_response.to_json value.response) );
+      ]
+
+  let to_model value =
+    Models.decode Models.browse_profiles_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Browse_directory_result = struct
   type t = { response : Browse_directory_result_response.t }
 
@@ -21280,30 +21023,6 @@ module Browse_tag_schemas_result = struct
   let to_model value =
     Models.decode Models.browse_tag_schemas_result
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Engine_entry = struct
-  type t = { engine : Engine.t; jobs : Job_filter.t list option }
-
-  let project fields =
-    let reader = start fields in
-    {
-      engine = required reader (record Engine.project) "engine";
-      jobs = maybe reader (list Job_filter.read) "jobs";
-    }
-
-  let of_model (model : [ `EngineEntry ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("engine", Some (Engine.to_json value.engine));
-        ("jobs", Option.map (json_list Job_filter.to_json) value.jobs);
-      ]
-
-  let to_model value =
-    Models.decode Models.engine_entry (Yojson.Raw.to_string (to_json value))
 end
 
 module Get_annotation_history_response = struct
@@ -21398,60 +21117,21 @@ module Inference_limits_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_claim_command = struct
-  type t = {
-    accepts : Job_filter.t list;
-    field_user_id : string option;
-    field_roles : string list option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      accepts = required reader (list Job_filter.read) "accepts";
-      field_user_id = maybe reader string "_userId";
-      field_roles = maybe reader (list string) "_roles";
-    }
-
-  let of_model (model : [ `JobClaimCommand ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("accepts", Some ((json_list Job_filter.to_json) value.accepts));
-        ("_userId", Option.map json_string value.field_user_id);
-        ("_roles", Option.map (json_list json_string) value.field_roles);
-      ]
-
-  let to_model value =
-    Models.decode Models.job_claim_command
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Job_report_progress_command = struct
   type t = {
     field_user_id : string option;
-    resource_id : string;
     job_id : string;
-    job_type : Enums.Job_type.t;
-    attempt : int option;
-    annotation_id : string option;
-    percentage : float;
-    progress : Job_progress.t option;
+    attempt : Job_attempt.t;
+    progress : Job_progress.t;
   }
 
   let project fields =
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
-      resource_id = required reader string "resourceId";
       job_id = required reader string "jobId";
-      job_type = required reader (enum Enums.Job_type.of_string) "jobType";
-      attempt = maybe reader int "attempt";
-      annotation_id = maybe reader string "annotationId";
-      percentage = required reader float "percentage";
-      progress = maybe reader (record Job_progress.project) "progress";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      progress = required reader (record Job_progress.project) "progress";
     }
 
   let of_model (model : [ `JobReportProgressCommand ] Models.t) =
@@ -21461,17 +21141,274 @@ module Job_report_progress_command = struct
     write
       [
         ("_userId", Option.map json_string value.field_user_id);
-        ("resourceId", Some (json_string value.resource_id));
         ("jobId", Some (json_string value.job_id));
-        ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
-        ("attempt", Option.map json_int value.attempt);
-        ("annotationId", Option.map json_string value.annotation_id);
-        ("percentage", Some (json_float value.percentage));
-        ("progress", Option.map Job_progress.to_json value.progress);
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("progress", Some (Job_progress.to_json value.progress));
       ]
 
   let to_model value =
     Models.decode Models.job_report_progress_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_worker = struct
+  type t = {
+    id : Job_worker_id.t option;
+    accepts : Job_filter.t list;
+    engine : Engine.t option;
+    limits : Inference_limits.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      id = maybe reader (tabled Job_worker_id.of_json) "id";
+      accepts = required reader (list Job_filter.read) "accepts";
+      engine = maybe reader (record Engine.project) "engine";
+      limits = maybe reader (record Inference_limits.project) "limits";
+    }
+
+  let of_model (model : [ `JobWorker ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("id", Option.map (json_tabled Job_worker_id.to_json) value.id);
+        ("accepts", Some ((json_list Job_filter.to_json) value.accepts));
+        ("engine", Option.map Engine.to_json value.engine);
+        ("limits", Option.map Inference_limits.to_json value.limits);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_worker (Yojson.Raw.to_string (to_json value))
+end
+
+module Assigned_job_append = struct
+  module Type_ = struct
+    type t = Job_assigned
+
+    let to_string = function Job_assigned -> "job:assigned"
+    let of_string = function "job:assigned" -> Some Job_assigned | _ -> None
+  end
+
+  type t = { type_ : Type_.t; payload : Job_assigned_payload.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      type_ = required reader (enum Type_.of_string) "type";
+      payload = required reader (record Job_assigned_payload.project) "payload";
+    }
+
+  let of_model (model : [ `AssignedJobAppend ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("payload", Some (Job_assigned_payload.to_json value.payload));
+      ]
+
+  let to_model value =
+    Models.decode Models.assigned_job_append
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Cancel_accepted_job_append = struct
+  module Type_ = struct
+    type t = Job_cancel_accepted
+
+    let to_string = function Job_cancel_accepted -> "job:cancel-accepted"
+
+    let of_string = function
+      | "job:cancel-accepted" -> Some Job_cancel_accepted
+      | _ -> None
+  end
+
+  type t = { type_ : Type_.t; payload : Job_cancel_accepted_payload.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      type_ = required reader (enum Type_.of_string) "type";
+      payload =
+        required reader (record Job_cancel_accepted_payload.project) "payload";
+    }
+
+  let of_model (model : [ `CancelAcceptedJobAppend ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("payload", Some (Job_cancel_accepted_payload.to_json value.payload));
+      ]
+
+  let to_model value =
+    Models.decode Models.cancel_accepted_job_append
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Released_job_append = struct
+  module Type_ = struct
+    type t = Job_released
+
+    let to_string = function Job_released -> "job:released"
+    let of_string = function "job:released" -> Some Job_released | _ -> None
+  end
+
+  type t = { type_ : Type_.t; payload : Job_released_payload.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      type_ = required reader (enum Type_.of_string) "type";
+      payload = required reader (record Job_released_payload.project) "payload";
+    }
+
+  let of_model (model : [ `ReleasedJobAppend ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("payload", Some (Job_released_payload.to_json value.payload));
+      ]
+
+  let to_model value =
+    Models.decode Models.released_job_append
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Completed_job_append = struct
+  module Type_ = struct
+    type t = Job_completed
+
+    let to_string = function Job_completed -> "job:completed"
+    let of_string = function "job:completed" -> Some Job_completed | _ -> None
+  end
+
+  type t = { type_ : Type_.t; payload : Job_completed_payload.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      type_ = required reader (enum Type_.of_string) "type";
+      payload = required reader (record Job_completed_payload.project) "payload";
+    }
+
+  let of_model (model : [ `CompletedJobAppend ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("payload", Some (Job_completed_payload.to_json value.payload));
+      ]
+
+  let to_model value =
+    Models.decode Models.completed_job_append
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Failed_job_append = struct
+  module Type_ = struct
+    type t = Job_failed
+
+    let to_string = function Job_failed -> "job:failed"
+    let of_string = function "job:failed" -> Some Job_failed | _ -> None
+  end
+
+  type t = { type_ : Type_.t; payload : Job_failed_payload.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      type_ = required reader (enum Type_.of_string) "type";
+      payload = required reader (record Job_failed_payload.project) "payload";
+    }
+
+  let of_model (model : [ `FailedJobAppend ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("payload", Some (Job_failed_payload.to_json value.payload));
+      ]
+
+  let to_model value =
+    Models.decode Models.failed_job_append
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Cancelled_job_append = struct
+  module Type_ = struct
+    type t = Job_cancelled
+
+    let to_string = function Job_cancelled -> "job:cancelled"
+    let of_string = function "job:cancelled" -> Some Job_cancelled | _ -> None
+  end
+
+  type t = { type_ : Type_.t; payload : Job_cancelled_payload.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      type_ = required reader (enum Type_.of_string) "type";
+      payload = required reader (record Job_cancelled_payload.project) "payload";
+    }
+
+  let of_model (model : [ `CancelledJobAppend ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("type", Some ((json_enum Type_.to_string) value.type_));
+        ("payload", Some (Job_cancelled_payload.to_json value.payload));
+      ]
+
+  let to_model value =
+    Models.decode Models.cancelled_job_append
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_append_ok_response = struct
+  type t = {
+    count : int;
+    events : Stored_event_response.t list;
+    made : Job_made.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      count = required reader int "count";
+      events =
+        required reader (list (record Stored_event_response.project)) "events";
+      made = maybe reader Job_made.read "made";
+    }
+
+  let of_model (model : [ `JobAppendOkResponse ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("count", Some (json_int value.count));
+        ("events", Some ((json_list Stored_event_response.to_json) value.events));
+        ("made", Option.map Job_made.to_json value.made);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_append_ok_response
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -21727,6 +21664,7 @@ module Job_pending = struct
     status : Status.t;
     metadata : Job_metadata.t;
     params : Job_params.t;
+    last_attempt : Job_last_attempt.t option;
   }
 
   let project fields =
@@ -21735,6 +21673,8 @@ module Job_pending = struct
       status = required reader (enum Status.of_string) "status";
       metadata = required reader (record Job_metadata.project) "metadata";
       params = required reader (record Job_params.project) "params";
+      last_attempt =
+        maybe reader (record Job_last_attempt.project) "lastAttempt";
     }
 
   let of_model (model : [ `JobPending ] Models.t) =
@@ -21746,155 +21686,11 @@ module Job_pending = struct
         ("status", Some ((json_enum Status.to_string) value.status));
         ("metadata", Some (Job_metadata.to_json value.metadata));
         ("params", Some (Job_params.to_json value.params));
+        ("lastAttempt", Option.map Job_last_attempt.to_json value.last_attempt);
       ]
 
   let to_model value =
     Models.decode Models.job_pending (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_complete = struct
-  module Status = struct
-    type t = Complete
-
-    let to_string = function Complete -> "complete"
-    let of_string = function "complete" -> Some Complete | _ -> None
-  end
-
-  type t = {
-    status : Status.t;
-    metadata : Job_metadata.t;
-    params : Job_params.t;
-    started_at : string;
-    completed_at : string;
-    result : Job_stored_result.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      status = required reader (enum Status.of_string) "status";
-      metadata = required reader (record Job_metadata.project) "metadata";
-      params = required reader (record Job_params.project) "params";
-      started_at = required reader string "startedAt";
-      completed_at = required reader string "completedAt";
-      result = required reader Job_stored_result.read "result";
-    }
-
-  let of_model (model : [ `JobComplete ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("status", Some ((json_enum Status.to_string) value.status));
-        ("metadata", Some (Job_metadata.to_json value.metadata));
-        ("params", Some (Job_params.to_json value.params));
-        ("startedAt", Some (json_string value.started_at));
-        ("completedAt", Some (json_string value.completed_at));
-        ("result", Some (Job_stored_result.to_json value.result));
-      ]
-
-  let to_model value =
-    Models.decode Models.job_complete (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_failed = struct
-  module Status = struct
-    type t = Failed
-
-    let to_string = function Failed -> "failed"
-    let of_string = function "failed" -> Some Failed | _ -> None
-  end
-
-  type t = {
-    status : Status.t;
-    metadata : Job_metadata.t;
-    params : Job_params.t;
-    started_at : string option;
-    completed_at : string;
-    error : string;
-    failure_class : Enums.Failure_class.t option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      status = required reader (enum Status.of_string) "status";
-      metadata = required reader (record Job_metadata.project) "metadata";
-      params = required reader (record Job_params.project) "params";
-      started_at = maybe reader string "startedAt";
-      completed_at = required reader string "completedAt";
-      error = required reader string "error";
-      failure_class =
-        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
-    }
-
-  let of_model (model : [ `JobFailed ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("status", Some ((json_enum Status.to_string) value.status));
-        ("metadata", Some (Job_metadata.to_json value.metadata));
-        ("params", Some (Job_params.to_json value.params));
-        ("startedAt", Option.map json_string value.started_at);
-        ("completedAt", Some (json_string value.completed_at));
-        ("error", Some (json_string value.error));
-        ( "failureClass",
-          Option.map
-            (json_enum Enums.Failure_class.to_string)
-            value.failure_class );
-      ]
-
-  let to_model value =
-    Models.decode Models.job_failed (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_cancelled = struct
-  module Status = struct
-    type t = Cancelled
-
-    let to_string = function Cancelled -> "cancelled"
-    let of_string = function "cancelled" -> Some Cancelled | _ -> None
-  end
-
-  type t = {
-    status : Status.t;
-    metadata : Job_metadata.t;
-    params : Job_params.t;
-    started_at : string option;
-    completed_at : string;
-    cancelled_by : string option;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      status = required reader (enum Status.of_string) "status";
-      metadata = required reader (record Job_metadata.project) "metadata";
-      params = required reader (record Job_params.project) "params";
-      started_at = maybe reader string "startedAt";
-      completed_at = required reader string "completedAt";
-      cancelled_by = maybe reader string "cancelledBy";
-    }
-
-  let of_model (model : [ `JobCancelled ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("status", Some ((json_enum Status.to_string) value.status));
-        ("metadata", Some (Job_metadata.to_json value.metadata));
-        ("params", Some (Job_params.to_json value.params));
-        ("startedAt", Option.map json_string value.started_at);
-        ("completedAt", Some (json_string value.completed_at));
-        ("cancelledBy", Option.map json_string value.cancelled_by);
-      ]
-
-  let to_model value =
-    Models.decode Models.job_cancelled (Yojson.Raw.to_string (to_json value))
 end
 
 module Archivist_engines = struct
@@ -23460,28 +23256,73 @@ module Worker_pool_spec = struct
       ]
 end
 
-module Job_complete_command = struct
+module Job_settle_command = struct
   type t =
-    | MarkJobCompleteCommand of Mark_job_complete_command.t
-    | YieldJobCompleteCommand of Yield_job_complete_command.t
+    | CompletedJobSettleCommand of Completed_job_settle_command.t
+    | FailedJobSettleCommand of Failed_job_settle_command.t
+    | ReleasedJobSettleCommand of Released_job_settle_command.t
 
   let members =
     [
       [
         {
           kind = Object_kind;
-          required = [ "resourceId"; "jobId"; "jobType" ];
-          allowed = None;
-          fixed = [ ("jobType", [ Text_value "mark" ]) ];
+          required = [ "jobId"; "attempt"; "outcome" ];
+          allowed =
+            Some
+              [
+                "_userId"; "instrument"; "jobId"; "attempt"; "outcome"; "result";
+              ];
+          fixed = [ ("outcome", [ Text_value "completed" ]) ];
           values = None;
         };
       ];
       [
         {
           kind = Object_kind;
-          required = [ "resourceId"; "jobId"; "jobType" ];
-          allowed = None;
-          fixed = [ ("jobType", [ Text_value "yield" ]) ];
+          required = [ "jobId"; "attempt"; "outcome"; "error" ];
+          allowed =
+            Some
+              [
+                "_userId";
+                "instrument";
+                "jobId";
+                "attempt";
+                "outcome";
+                "error";
+                "failureClass";
+                "completedUnits";
+                "unitCursors";
+              ];
+          fixed =
+            [
+              ("outcome", [ Text_value "failed" ]);
+              ( "failureClass",
+                [
+                  Text_value "transient";
+                  Text_value "deterministic";
+                  Text_value "withheld";
+                ] );
+            ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "jobId"; "attempt"; "outcome" ];
+          allowed =
+            Some
+              [
+                "_userId";
+                "instrument";
+                "jobId";
+                "attempt";
+                "outcome";
+                "completedUnits";
+                "unitCursors";
+              ];
+          fixed = [ ("outcome", [ Text_value "released" ]) ];
           values = None;
         };
       ];
@@ -23490,66 +23331,29 @@ module Job_complete_command = struct
   let read value =
     match member members value with
     | 0 ->
-        MarkJobCompleteCommand
-          ((record Mark_job_complete_command.project) value)
+        CompletedJobSettleCommand
+          ((record Completed_job_settle_command.project) value)
     | 1 ->
-        YieldJobCompleteCommand
-          ((record Yield_job_complete_command.project) value)
+        FailedJobSettleCommand
+          ((record Failed_job_settle_command.project) value)
+    | 2 ->
+        ReleasedJobSettleCommand
+          ((record Released_job_settle_command.project) value)
     | _ -> assert false
 
-  let of_model (model : [ `JobCompleteCommand ] Models.t) =
+  let of_model (model : [ `JobSettleCommand ] Models.t) =
     read (Models.json model)
 
   let to_json = function
-    | MarkJobCompleteCommand value -> Mark_job_complete_command.to_json value
-    | YieldJobCompleteCommand value -> Yield_job_complete_command.to_json value
+    | CompletedJobSettleCommand value ->
+        Completed_job_settle_command.to_json value
+    | FailedJobSettleCommand value -> Failed_job_settle_command.to_json value
+    | ReleasedJobSettleCommand value ->
+        Released_job_settle_command.to_json value
 
   let to_model value =
-    Models.decode Models.job_complete_command
+    Models.decode Models.job_settle_command
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_queued_event = struct
-  type t =
-    | MarkJobQueuedEvent of Mark_job_queued_event.t
-    | YieldJobQueuedEvent of Yield_job_queued_event.t
-
-  let members =
-    [
-      [
-        {
-          kind = Object_kind;
-          required = [ "jobId"; "jobType"; "resourceId"; "userId"; "params" ];
-          allowed = None;
-          fixed = [ ("jobType", [ Text_value "mark" ]) ];
-          values = None;
-        };
-      ];
-      [
-        {
-          kind = Object_kind;
-          required = [ "jobId"; "jobType"; "resourceId"; "userId"; "params" ];
-          allowed = None;
-          fixed = [ ("jobType", [ Text_value "yield" ]) ];
-          values = None;
-        };
-      ];
-    ]
-
-  let read value =
-    match member members value with
-    | 0 -> MarkJobQueuedEvent ((record Mark_job_queued_event.project) value)
-    | 1 -> YieldJobQueuedEvent ((record Yield_job_queued_event.project) value)
-    | _ -> assert false
-
-  let of_model (model : [ `JobQueuedEvent ] Models.t) = read (Models.json model)
-
-  let to_json = function
-    | MarkJobQueuedEvent value -> Mark_job_queued_event.to_json value
-    | YieldJobQueuedEvent value -> Yield_job_queued_event.to_json value
-
-  let to_model value =
-    Models.decode Models.job_queued_event (Yojson.Raw.to_string (to_json value))
 end
 
 module Conformance_driver_line_emission_emission = struct
@@ -23659,6 +23463,91 @@ module Get_referenced_by_response = struct
   let to_model value =
     Models.decode Models.get_referenced_by_response
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_register_workers_command = struct
+  type t = {
+    field_user_id : string option;
+    client : string;
+    number : int;
+    workers : Job_worker.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      client = required reader string "client";
+      number = required reader int "number";
+      workers = required reader (list (record Job_worker.project)) "workers";
+    }
+
+  let of_model (model : [ `JobRegisterWorkersCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("client", Some (json_string value.client));
+        ("number", Some (json_int value.number));
+        ("workers", Some ((json_list Job_worker.to_json) value.workers));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_register_workers_command
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_workers_of_account = struct
+  type t = {
+    account : string;
+    registered_at : string;
+    workers : Job_worker.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      account = required reader string "account";
+      registered_at = required reader string "registeredAt";
+      workers = required reader (list (record Job_worker.project)) "workers";
+    }
+
+  let of_model (model : [ `JobWorkersOfAccount ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("account", Some (json_string value.account));
+        ("registeredAt", Some (json_string value.registered_at));
+        ("workers", Some ((json_list Job_worker.to_json) value.workers));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_workers_of_account
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_append_ok = struct
+  type t = { response : Job_append_ok_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader (record Job_append_ok_response.project) "response";
+    }
+
+  let of_model (model : [ `JobAppendOk ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job_append_ok_response.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_append_ok (Yojson.Raw.to_string (to_json value))
 end
 
 module Resource_descriptor = struct
@@ -23942,9 +23831,14 @@ module Job_running = struct
     status : Status.t;
     metadata : Job_metadata.t;
     params : Job_params.t;
+    attempt : Job_attempt.t;
+    holder : string;
     started_at : string;
     progress : Job_stored_progress.t;
-    cancel_requested_by : string option;
+    heard_at : string;
+    worker : Job_worker_id.t option;
+    cancel_requested : Job_stop_requested.t option;
+    last_attempt : Job_last_attempt.t option;
   }
 
   let project fields =
@@ -23953,9 +23847,16 @@ module Job_running = struct
       status = required reader (enum Status.of_string) "status";
       metadata = required reader (record Job_metadata.project) "metadata";
       params = required reader (record Job_params.project) "params";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
       started_at = required reader string "startedAt";
       progress = required reader Job_stored_progress.read "progress";
-      cancel_requested_by = maybe reader string "cancelRequestedBy";
+      heard_at = required reader string "heardAt";
+      worker = maybe reader (tabled Job_worker_id.of_json) "worker";
+      cancel_requested =
+        maybe reader (record Job_stop_requested.project) "cancelRequested";
+      last_attempt =
+        maybe reader (record Job_last_attempt.project) "lastAttempt";
     }
 
   let of_model (model : [ `JobRunning ] Models.t) =
@@ -23967,13 +23868,212 @@ module Job_running = struct
         ("status", Some ((json_enum Status.to_string) value.status));
         ("metadata", Some (Job_metadata.to_json value.metadata));
         ("params", Some (Job_params.to_json value.params));
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
         ("startedAt", Some (json_string value.started_at));
         ("progress", Some (Job_stored_progress.to_json value.progress));
-        ("cancelRequestedBy", Option.map json_string value.cancel_requested_by);
+        ("heardAt", Some (json_string value.heard_at));
+        ("worker", Option.map (json_tabled Job_worker_id.to_json) value.worker);
+        ( "cancelRequested",
+          Option.map Job_stop_requested.to_json value.cancel_requested );
+        ("lastAttempt", Option.map Job_last_attempt.to_json value.last_attempt);
       ]
 
   let to_model value =
     Models.decode Models.job_running (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_complete = struct
+  module Status = struct
+    type t = Complete
+
+    let to_string = function Complete -> "complete"
+    let of_string = function "complete" -> Some Complete | _ -> None
+  end
+
+  type t = {
+    status : Status.t;
+    metadata : Job_metadata.t;
+    params : Job_params.t;
+    attempt : Job_attempt.t;
+    holder : string;
+    started_at : string;
+    progress : Job_stored_progress.t;
+    completed_at : string;
+    cancel_requested : Job_stop_requested.t option;
+    made : Job_made.t option;
+    result : Job_result.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      status = required reader (enum Status.of_string) "status";
+      metadata = required reader (record Job_metadata.project) "metadata";
+      params = required reader (record Job_params.project) "params";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
+      holder = required reader string "holder";
+      started_at = required reader string "startedAt";
+      progress = required reader Job_stored_progress.read "progress";
+      completed_at = required reader string "completedAt";
+      cancel_requested =
+        maybe reader (record Job_stop_requested.project) "cancelRequested";
+      made = maybe reader Job_made.read "made";
+      result = maybe reader Job_result.read "result";
+    }
+
+  let of_model (model : [ `JobComplete ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("status", Some ((json_enum Status.to_string) value.status));
+        ("metadata", Some (Job_metadata.to_json value.metadata));
+        ("params", Some (Job_params.to_json value.params));
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
+        ("holder", Some (json_string value.holder));
+        ("startedAt", Some (json_string value.started_at));
+        ("progress", Some (Job_stored_progress.to_json value.progress));
+        ("completedAt", Some (json_string value.completed_at));
+        ( "cancelRequested",
+          Option.map Job_stop_requested.to_json value.cancel_requested );
+        ("made", Option.map Job_made.to_json value.made);
+        ("result", Option.map Job_result.to_json value.result);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_complete (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_failed = struct
+  module Status = struct
+    type t = Failed
+
+    let to_string = function Failed -> "failed"
+    let of_string = function "failed" -> Some Failed | _ -> None
+  end
+
+  type t = {
+    status : Status.t;
+    metadata : Job_metadata.t;
+    params : Job_params.t;
+    attempt : Job_attempt.t option;
+    holder : string option;
+    started_at : string option;
+    progress : Job_stored_progress.t option;
+    completed_at : string;
+    cancel_requested : Job_stop_requested.t option;
+    made : Job_made.t option;
+    error : Job_error.t;
+    failure_class : Enums.Failure_class.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      status = required reader (enum Status.of_string) "status";
+      metadata = required reader (record Job_metadata.project) "metadata";
+      params = required reader (record Job_params.project) "params";
+      attempt = maybe reader (tabled Job_attempt.of_json) "attempt";
+      holder = maybe reader string "holder";
+      started_at = maybe reader string "startedAt";
+      progress = maybe reader Job_stored_progress.read "progress";
+      completed_at = required reader string "completedAt";
+      cancel_requested =
+        maybe reader (record Job_stop_requested.project) "cancelRequested";
+      made = maybe reader Job_made.read "made";
+      error = required reader (tabled Job_error.of_json) "error";
+      failure_class =
+        maybe reader (enum Enums.Failure_class.of_string) "failureClass";
+    }
+
+  let of_model (model : [ `JobFailed ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("status", Some ((json_enum Status.to_string) value.status));
+        ("metadata", Some (Job_metadata.to_json value.metadata));
+        ("params", Some (Job_params.to_json value.params));
+        ("attempt", Option.map (json_tabled Job_attempt.to_json) value.attempt);
+        ("holder", Option.map json_string value.holder);
+        ("startedAt", Option.map json_string value.started_at);
+        ("progress", Option.map Job_stored_progress.to_json value.progress);
+        ("completedAt", Some (json_string value.completed_at));
+        ( "cancelRequested",
+          Option.map Job_stop_requested.to_json value.cancel_requested );
+        ("made", Option.map Job_made.to_json value.made);
+        ("error", Some ((json_tabled Job_error.to_json) value.error));
+        ( "failureClass",
+          Option.map
+            (json_enum Enums.Failure_class.to_string)
+            value.failure_class );
+      ]
+
+  let to_model value =
+    Models.decode Models.job_failed (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_cancelled = struct
+  module Status = struct
+    type t = Cancelled
+
+    let to_string = function Cancelled -> "cancelled"
+    let of_string = function "cancelled" -> Some Cancelled | _ -> None
+  end
+
+  type t = {
+    status : Status.t;
+    metadata : Job_metadata.t;
+    params : Job_params.t;
+    attempt : Job_attempt.t option;
+    holder : string option;
+    started_at : string option;
+    progress : Job_stored_progress.t option;
+    completed_at : string;
+    cancel_requested : Job_stop_requested.t;
+    made : Job_made.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      status = required reader (enum Status.of_string) "status";
+      metadata = required reader (record Job_metadata.project) "metadata";
+      params = required reader (record Job_params.project) "params";
+      attempt = maybe reader (tabled Job_attempt.of_json) "attempt";
+      holder = maybe reader string "holder";
+      started_at = maybe reader string "startedAt";
+      progress = maybe reader Job_stored_progress.read "progress";
+      completed_at = required reader string "completedAt";
+      cancel_requested =
+        required reader (record Job_stop_requested.project) "cancelRequested";
+      made = maybe reader Job_made.read "made";
+    }
+
+  let of_model (model : [ `JobCancelled ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("status", Some ((json_enum Status.to_string) value.status));
+        ("metadata", Some (Job_metadata.to_json value.metadata));
+        ("params", Some (Job_params.to_json value.params));
+        ("attempt", Option.map (json_tabled Job_attempt.to_json) value.attempt);
+        ("holder", Option.map json_string value.holder);
+        ("startedAt", Option.map json_string value.started_at);
+        ("progress", Option.map Job_stored_progress.to_json value.progress);
+        ("completedAt", Some (json_string value.completed_at));
+        ( "cancelRequested",
+          Some (Job_stop_requested.to_json value.cancel_requested) );
+        ("made", Option.map Job_made.to_json value.made);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_cancelled (Yojson.Raw.to_string (to_json value))
 end
 
 module Browse_conversations_result = struct
@@ -24560,15 +24660,97 @@ module Annotation_body = struct
     Models.decode Models.annotation_body (Yojson.Raw.to_string (to_json value))
 end
 
-module Browse_engines_result_response = struct
-  type t = { engines : Engine_entry.t list }
+module Job_append_event = struct
+  type t =
+    | AssignedJobAppend of Assigned_job_append.t
+    | CancelAcceptedJobAppend of Cancel_accepted_job_append.t
+    | ReleasedJobAppend of Released_job_append.t
+    | CompletedJobAppend of Completed_job_append.t
+    | FailedJobAppend of Failed_job_append.t
+    | CancelledJobAppend of Cancelled_job_append.t
 
-  let project fields =
-    let reader = start fields in
-    { engines = required reader (list (record Engine_entry.project)) "engines" }
+  let members =
+    [
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "payload" ];
+          allowed = Some [ "type"; "payload" ];
+          fixed = [ ("type", [ Text_value "job:assigned" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "payload" ];
+          allowed = Some [ "type"; "payload" ];
+          fixed = [ ("type", [ Text_value "job:cancel-accepted" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "payload" ];
+          allowed = Some [ "type"; "payload" ];
+          fixed = [ ("type", [ Text_value "job:released" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "payload" ];
+          allowed = Some [ "type"; "payload" ];
+          fixed = [ ("type", [ Text_value "job:completed" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "payload" ];
+          allowed = Some [ "type"; "payload" ];
+          fixed = [ ("type", [ Text_value "job:failed" ]) ];
+          values = None;
+        };
+      ];
+      [
+        {
+          kind = Object_kind;
+          required = [ "type"; "payload" ];
+          allowed = Some [ "type"; "payload" ];
+          fixed = [ ("type", [ Text_value "job:cancelled" ]) ];
+          values = None;
+        };
+      ];
+    ]
 
-  let to_json (value : t) =
-    write [ ("engines", Some ((json_list Engine_entry.to_json) value.engines)) ]
+  let read value =
+    match member members value with
+    | 0 -> AssignedJobAppend ((record Assigned_job_append.project) value)
+    | 1 ->
+        CancelAcceptedJobAppend
+          ((record Cancel_accepted_job_append.project) value)
+    | 2 -> ReleasedJobAppend ((record Released_job_append.project) value)
+    | 3 -> CompletedJobAppend ((record Completed_job_append.project) value)
+    | 4 -> FailedJobAppend ((record Failed_job_append.project) value)
+    | 5 -> CancelledJobAppend ((record Cancelled_job_append.project) value)
+    | _ -> assert false
+
+  let of_model (model : [ `JobAppendEvent ] Models.t) = read (Models.json model)
+
+  let to_json = function
+    | AssignedJobAppend value -> Assigned_job_append.to_json value
+    | CancelAcceptedJobAppend value -> Cancel_accepted_job_append.to_json value
+    | ReleasedJobAppend value -> Released_job_append.to_json value
+    | CompletedJobAppend value -> Completed_job_append.to_json value
+    | FailedJobAppend value -> Failed_job_append.to_json value
+    | CancelledJobAppend value -> Cancelled_job_append.to_json value
+
+  let to_model value =
+    Models.decode Models.job_append_event (Yojson.Raw.to_string (to_json value))
 end
 
 module
@@ -24904,33 +25086,6 @@ module Body_operation_replace = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Browse_engines_result = struct
-  type t = { response : Browse_engines_result_response.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      response =
-        required reader
-          (record Browse_engines_result_response.project)
-          "response";
-    }
-
-  let of_model (model : [ `BrowseEnginesResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "response",
-          Some (Browse_engines_result_response.to_json value.response) );
-      ]
-
-  let to_model value =
-    Models.decode Models.browse_engines_result
-      (Yojson.Raw.to_string (to_json value))
-end
-
 module Clone_resource_with_token_response = struct
   type t = {
     token : string;
@@ -25008,6 +25163,70 @@ module Get_resource_by_token_response = struct
 
   let to_model value =
     Models.decode Models.get_resource_by_token_response
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_workers_record = struct
+  type t = { said : Job_workers_of_account.t; client : string; number : int }
+
+  let project fields =
+    let reader = start fields in
+    {
+      said = required reader (record Job_workers_of_account.project) "said";
+      client = required reader string "client";
+      number = required reader int "number";
+    }
+
+  let of_model (model : [ `JobWorkersRecord ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("said", Some (Job_workers_of_account.to_json value.said));
+        ("client", Some (json_string value.client));
+        ("number", Some (json_int value.number));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_workers_record
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_append_command = struct
+  type t = {
+    field_user_id : string option;
+    resource_id : string;
+    job_id : string;
+    after : int;
+    event : Job_append_event.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      resource_id = required reader string "resourceId";
+      job_id = required reader string "jobId";
+      after = required reader int "after";
+      event = maybe reader Job_append_event.read "event";
+    }
+
+  let of_model (model : [ `JobAppendCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("resourceId", Some (json_string value.resource_id));
+        ("jobId", Some (json_string value.job_id));
+        ("after", Some (json_int value.after));
+        ("event", Option.map Job_append_event.to_json value.event);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_append_command
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -25120,24 +25339,6 @@ module Match_resources_response = struct
 
   let to_model value =
     Models.decode Models.match_resources_response
-      (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_claimed_result = struct
-  type t = { response : Job_running.t }
-
-  let project fields =
-    let reader = start fields in
-    { response = required reader (record Job_running.project) "response" }
-
-  let of_model (model : [ `JobClaimedResult ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write [ ("response", Some (Job_running.to_json value.response)) ]
-
-  let to_model value =
-    Models.decode Models.job_claimed_result
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -25459,7 +25660,7 @@ module Job = struct
         {
           kind = Object_kind;
           required = [ "status"; "metadata"; "params" ];
-          allowed = Some [ "status"; "metadata"; "params" ];
+          allowed = Some [ "status"; "metadata"; "params"; "lastAttempt" ];
           fixed = [ ("status", [ Text_value "pending" ]) ];
           values = None;
         };
@@ -25467,16 +25668,31 @@ module Job = struct
       [
         {
           kind = Object_kind;
-          required = [ "status"; "metadata"; "params"; "startedAt"; "progress" ];
+          required =
+            [
+              "status";
+              "metadata";
+              "params";
+              "attempt";
+              "holder";
+              "startedAt";
+              "progress";
+              "heardAt";
+            ];
           allowed =
             Some
               [
                 "status";
                 "metadata";
                 "params";
+                "attempt";
+                "holder";
                 "startedAt";
                 "progress";
-                "cancelRequestedBy";
+                "heardAt";
+                "worker";
+                "cancelRequested";
+                "lastAttempt";
               ];
           fixed = [ ("status", [ Text_value "running" ]) ];
           values = None;
@@ -25490,9 +25706,11 @@ module Job = struct
               "status";
               "metadata";
               "params";
+              "attempt";
+              "holder";
               "startedAt";
+              "progress";
               "completedAt";
-              "result";
             ];
           allowed =
             Some
@@ -25500,8 +25718,13 @@ module Job = struct
                 "status";
                 "metadata";
                 "params";
+                "attempt";
+                "holder";
                 "startedAt";
+                "progress";
                 "completedAt";
+                "cancelRequested";
+                "made";
                 "result";
               ];
           fixed = [ ("status", [ Text_value "complete" ]) ];
@@ -25518,8 +25741,13 @@ module Job = struct
                 "status";
                 "metadata";
                 "params";
+                "attempt";
+                "holder";
                 "startedAt";
+                "progress";
                 "completedAt";
+                "cancelRequested";
+                "made";
                 "error";
                 "failureClass";
               ];
@@ -25539,16 +25767,21 @@ module Job = struct
       [
         {
           kind = Object_kind;
-          required = [ "status"; "metadata"; "params"; "completedAt" ];
+          required =
+            [ "status"; "metadata"; "params"; "completedAt"; "cancelRequested" ];
           allowed =
             Some
               [
                 "status";
                 "metadata";
                 "params";
+                "attempt";
+                "holder";
                 "startedAt";
+                "progress";
                 "completedAt";
-                "cancelledBy";
+                "cancelRequested";
+                "made";
               ];
           fixed = [ ("status", [ Text_value "cancelled" ]) ];
           values = None;
@@ -25576,6 +25809,26 @@ module Job = struct
 
   let to_model value =
     Models.decode Models.job (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_workers_result_response = struct
+  type t = { accounts : Job_workers_of_account.t list }
+
+  let project fields =
+    let reader = start fields in
+    {
+      accounts =
+        required reader
+          (list (record Job_workers_of_account.project))
+          "accounts";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ( "accounts",
+          Some ((json_list Job_workers_of_account.to_json) value.accounts) );
+      ]
 end
 
 module Client_option_defaults_defaults_item_schema_reference = struct
@@ -25855,6 +26108,24 @@ module Create_annotation_request = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_created_result = struct
+  type t = { response : Job.t }
+
+  let project fields =
+    let reader = start fields in
+    { response = required reader Job.read "response" }
+
+  let of_model (model : [ `JobCreatedResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_created_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Job_announcement = struct
   type t = {
     field_user_id : string option;
@@ -25883,6 +26154,54 @@ module Job_announcement = struct
 
   let to_model value =
     Models.decode Models.job_announcement (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_reply = struct
+  type t = { accepted : bool; job : Job.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      accepted = required reader bool "accepted";
+      job = required reader Job.read "job";
+    }
+
+  let of_model (model : [ `JobReply ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("accepted", Some (json_bool value.accepted));
+        ("job", Some (Job.to_json value.job));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_reply (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_workers_result = struct
+  type t = { response : Job_workers_result_response.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      response =
+        required reader (record Job_workers_result_response.project) "response";
+    }
+
+  let of_model (model : [ `JobWorkersResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("response", Some (Job_workers_result_response.to_json value.response));
+      ]
+
+  let to_model value =
+    Models.decode Models.job_workers_result
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_list_response = struct
@@ -25993,30 +26312,6 @@ module Match_resources_result = struct
   let to_model value =
     Models.decode Models.match_resources_result
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Job_record = struct
-  type t = { job : Job.t; last_progress_at : string }
-
-  let project fields =
-    let reader = start fields in
-    {
-      job = required reader Job.read "job";
-      last_progress_at = required reader string "lastProgressAt";
-    }
-
-  let of_model (model : [ `JobRecord ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("job", Some (Job.to_json value.job));
-        ("lastProgressAt", Some (json_string value.last_progress_at));
-      ]
-
-  let to_model value =
-    Models.decode Models.job_record (Yojson.Raw.to_string (to_json value))
 end
 
 module Worker_config = struct
@@ -26254,13 +26549,18 @@ module Mcp_tools_tools_item = struct
 end
 
 module Annotation_added_payload = struct
-  type t = { annotation : Annotation.t; content_checksum : string option }
+  type t = {
+    annotation : Annotation.t;
+    content_checksum : string option;
+    job_id : string option;
+  }
 
   let project fields =
     let reader = start fields in
     {
       annotation = required reader (record Annotation.project) "annotation";
       content_checksum = maybe reader string "contentChecksum";
+      job_id = maybe reader string "jobId";
     }
 
   let of_model (model : [ `AnnotationAddedPayload ] Models.t) =
@@ -26271,6 +26571,7 @@ module Annotation_added_payload = struct
       [
         ("annotation", Some (Annotation.to_json value.annotation));
         ("contentChecksum", Option.map json_string value.content_checksum);
+        ("jobId", Option.map json_string value.job_id);
       ]
 
   let to_model value =
@@ -26504,6 +26805,24 @@ module Graph_annotation_node = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_settle_result = struct
+  type t = { response : Job_reply.t }
+
+  let project fields =
+    let reader = start fields in
+    { response = required reader (record Job_reply.project) "response" }
+
+  let of_model (model : [ `JobSettleResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job_reply.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_settle_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Job_list_result = struct
   type t = { response : Job_list_response.t }
 
@@ -26524,9 +26843,9 @@ end
 module Mark_commit_command = struct
   type t = {
     field_user_id : string option;
-    field_roles : string list option;
     instrument : Instrument.t list option;
     job_id : string option;
+    attempt : Job_attempt.t option;
     resource_id : string;
     annotations : Annotation.t list;
   }
@@ -26535,9 +26854,9 @@ module Mark_commit_command = struct
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
-      field_roles = maybe reader (list string) "_roles";
       instrument = maybe reader (list (record Instrument.project)) "instrument";
       job_id = maybe reader string "jobId";
+      attempt = maybe reader (tabled Job_attempt.of_json) "attempt";
       resource_id = required reader string "resourceId";
       annotations =
         required reader (list (record Annotation.project)) "annotations";
@@ -26550,10 +26869,10 @@ module Mark_commit_command = struct
     write
       [
         ("_userId", Option.map json_string value.field_user_id);
-        ("_roles", Option.map (json_list json_string) value.field_roles);
         ( "instrument",
           Option.map (json_list Instrument.to_json) value.instrument );
         ("jobId", Option.map json_string value.job_id);
+        ("attempt", Option.map (json_tabled Job_attempt.to_json) value.attempt);
         ("resourceId", Some (json_string value.resource_id));
         ("annotations", Some ((json_list Annotation.to_json) value.annotations));
       ]
@@ -26568,6 +26887,8 @@ module Mark_create_request = struct
     resource_id : string;
     request : Create_annotation_request.t;
     instrument : Instrument.t list option;
+    job_id : string option;
+    attempt : Job_attempt.t option;
   }
 
   let project fields =
@@ -26577,6 +26898,8 @@ module Mark_create_request = struct
       request =
         required reader (record Create_annotation_request.project) "request";
       instrument = maybe reader (list (record Instrument.project)) "instrument";
+      job_id = maybe reader string "jobId";
+      attempt = maybe reader (tabled Job_attempt.of_json) "attempt";
     }
 
   let of_model (model : [ `MarkCreateRequest ] Models.t) =
@@ -26589,6 +26912,8 @@ module Mark_create_request = struct
         ("request", Some (Create_annotation_request.to_json value.request));
         ( "instrument",
           Option.map (json_list Instrument.to_json) value.instrument );
+        ("jobId", Option.map json_string value.job_id);
+        ("attempt", Option.map (json_tabled Job_attempt.to_json) value.attempt);
       ]
 
   let to_model value =
@@ -26689,6 +27014,24 @@ module Resource_annotations = struct
 
   let to_model value =
     Models.decode Models.resource_annotations
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_cancel_result = struct
+  type t = { response : Job_reply.t }
+
+  let project fields =
+    let reader = start fields in
+    { response = required reader (record Job_reply.project) "response" }
+
+  let of_model (model : [ `JobCancelResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job_reply.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_cancel_result
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -27191,6 +27534,63 @@ module Generation_job_params = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_claim_reply = struct
+  type t = { job : Job_running.t; context : Gathered_context.t option }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job = required reader (record Job_running.project) "job";
+      context = maybe reader (record Gathered_context.project) "context";
+    }
+
+  let of_model (model : [ `JobClaimReply ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("job", Some (Job_running.to_json value.job));
+        ("context", Option.map Gathered_context.to_json value.context);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_claim_reply (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_take_reply = struct
+  type t = {
+    accepted : bool;
+    job : Job.t;
+    context : Gathered_context.t option;
+    made : Job_made.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      accepted = required reader bool "accepted";
+      job = required reader Job.read "job";
+      context = maybe reader (record Gathered_context.project) "context";
+      made = maybe reader Job_made.read "made";
+    }
+
+  let of_model (model : [ `JobTakeReply ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("accepted", Some (json_bool value.accepted));
+        ("job", Some (Job.to_json value.job));
+        ("context", Option.map Gathered_context.to_json value.context);
+        ("made", Option.map Job_made.to_json value.made);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_take_reply (Yojson.Raw.to_string (to_json value))
+end
+
 module Match_search_request = struct
   type t = {
     resource_id : string;
@@ -27225,6 +27625,74 @@ module Match_search_request = struct
 
   let to_model value =
     Models.decode Models.match_search_request
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_record = struct
+  type t = {
+    job : Job.t;
+    context : Gathered_context.t option;
+    events : int;
+    made : Job_made.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      job = required reader Job.read "job";
+      context = maybe reader (record Gathered_context.project) "context";
+      events = required reader int "events";
+      made = maybe reader Job_made.read "made";
+    }
+
+  let of_model (model : [ `JobRecord ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("job", Some (Job.to_json value.job));
+        ("context", Option.map Gathered_context.to_json value.context);
+        ("events", Some (json_int value.events));
+        ("made", Option.map Job_made.to_json value.made);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_record (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_take_result = struct
+  type t = { response : Job_take_reply.t }
+
+  let project fields =
+    let reader = start fields in
+    { response = required reader (record Job_take_reply.project) "response" }
+
+  let of_model (model : [ `JobTakeResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job_take_reply.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_take_result (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_claimed_result = struct
+  type t = { response : Job_claim_reply.t }
+
+  let project fields =
+    let reader = start fields in
+    { response = required reader (record Job_claim_reply.project) "response" }
+
+  let of_model (model : [ `JobClaimedResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write [ ("response", Some (Job_claim_reply.to_json value.response)) ]
+
+  let to_model value =
+    Models.decode Models.job_claimed_result
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -27351,7 +27819,7 @@ module Yield_job_params = struct
     Models.decode Models.yield_job_params (Yojson.Raw.to_string (to_json value))
 end
 
-module Yield_job_create_command = struct
+module Yield_job_description = struct
   module Job_type = struct
     type t = Yield
 
@@ -27360,8 +27828,6 @@ module Yield_job_create_command = struct
   end
 
   type t = {
-    field_user_id : string option;
-    field_roles : string list option;
     job_type : Job_type.t;
     resource_id : string option;
     params : Yield_job_params.t;
@@ -27370,28 +27836,24 @@ module Yield_job_create_command = struct
   let project fields =
     let reader = start fields in
     {
-      field_user_id = maybe reader string "_userId";
-      field_roles = maybe reader (list string) "_roles";
       job_type = required reader (enum Job_type.of_string) "jobType";
       resource_id = maybe reader string "resourceId";
       params = required reader Yield_job_params.read "params";
     }
 
-  let of_model (model : [ `YieldJobCreateCommand ] Models.t) =
+  let of_model (model : [ `YieldJobDescription ] Models.t) =
     project (fields_of (Models.json model))
 
   let to_json (value : t) =
     write
       [
-        ("_userId", Option.map json_string value.field_user_id);
-        ("_roles", Option.map (json_list json_string) value.field_roles);
         ("jobType", Some ((json_enum Job_type.to_string) value.job_type));
         ("resourceId", Option.map json_string value.resource_id);
         ("params", Some (Yield_job_params.to_json value.params));
       ]
 
   let to_model value =
-    Models.decode Models.yield_job_create_command
+    Models.decode Models.yield_job_description
       (Yojson.Raw.to_string (to_json value))
 end
 
@@ -27608,6 +28070,7 @@ module Conformance_held_job = struct
     job_type : Enums.Job_type.t;
     resource_id : string;
     params : Job_params.t;
+    attempt : Job_attempt.t;
     completed_units : string list;
     unit_cursors : (string * Unit_cursor.t) list;
     retry_count : int;
@@ -27622,6 +28085,7 @@ module Conformance_held_job = struct
       job_type = required reader (enum Enums.Job_type.of_string) "jobType";
       resource_id = required reader string "resourceId";
       params = required reader (record Job_params.project) "params";
+      attempt = required reader (tabled Job_attempt.of_json) "attempt";
       completed_units = required reader (list string) "completedUnits";
       unit_cursors =
         required reader (map (record Unit_cursor.project)) "unitCursors";
@@ -27641,6 +28105,7 @@ module Conformance_held_job = struct
         ("jobType", Some ((json_enum Enums.Job_type.to_string) value.job_type));
         ("resourceId", Some (json_string value.resource_id));
         ("params", Some (Job_params.to_json value.params));
+        ("attempt", Some ((json_tabled Job_attempt.to_json) value.attempt));
         ("completedUnits", Some ((json_list json_string) value.completed_units));
         ("unitCursors", Some ((json_map Unit_cursor.to_json) value.unit_cursors));
         ("retryCount", Some (json_int value.retry_count));
@@ -27654,10 +28119,10 @@ module Conformance_held_job = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
-module Job_create_command = struct
+module Job_description = struct
   type t =
-    | MarkJobCreateCommand of Mark_job_create_command.t
-    | YieldJobCreateCommand of Yield_job_create_command.t
+    | MarkJobDescription of Mark_job_description.t
+    | YieldJobDescription of Yield_job_description.t
 
   let members =
     [
@@ -27665,8 +28130,7 @@ module Job_create_command = struct
         {
           kind = Object_kind;
           required = [ "jobType"; "resourceId"; "params" ];
-          allowed =
-            Some [ "_userId"; "_roles"; "jobType"; "resourceId"; "params" ];
+          allowed = Some [ "jobType"; "resourceId"; "params" ];
           fixed = [ ("jobType", [ Text_value "mark" ]) ];
           values = None;
         };
@@ -27675,8 +28139,7 @@ module Job_create_command = struct
         {
           kind = Object_kind;
           required = [ "jobType"; "params" ];
-          allowed =
-            Some [ "_userId"; "_roles"; "jobType"; "resourceId"; "params" ];
+          allowed = Some [ "jobType"; "resourceId"; "params" ];
           fixed = [ ("jobType", [ Text_value "yield" ]) ];
           values = None;
         };
@@ -27685,17 +28148,48 @@ module Job_create_command = struct
 
   let read value =
     match member members value with
-    | 0 -> MarkJobCreateCommand ((record Mark_job_create_command.project) value)
-    | 1 ->
-        YieldJobCreateCommand ((record Yield_job_create_command.project) value)
+    | 0 -> MarkJobDescription ((record Mark_job_description.project) value)
+    | 1 -> YieldJobDescription ((record Yield_job_description.project) value)
     | _ -> assert false
 
-  let of_model (model : [ `JobCreateCommand ] Models.t) =
-    read (Models.json model)
+  let of_model (model : [ `JobDescription ] Models.t) = read (Models.json model)
 
   let to_json = function
-    | MarkJobCreateCommand value -> Mark_job_create_command.to_json value
-    | YieldJobCreateCommand value -> Yield_job_create_command.to_json value
+    | MarkJobDescription value -> Mark_job_description.to_json value
+    | YieldJobDescription value -> Yield_job_description.to_json value
+
+  let to_model value =
+    Models.decode Models.job_description (Yojson.Raw.to_string (to_json value))
+end
+
+module Job_create_command = struct
+  type t = {
+    field_user_id : string option;
+    key : string;
+    asked_of : string option;
+    job : Job_description.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      field_user_id = maybe reader string "_userId";
+      key = required reader string "key";
+      asked_of = maybe reader string "askedOf";
+      job = required reader Job_description.read "job";
+    }
+
+  let of_model (model : [ `JobCreateCommand ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("_userId", Option.map json_string value.field_user_id);
+        ("key", Some (json_string value.key));
+        ("askedOf", Option.map json_string value.asked_of);
+        ("job", Some (Job_description.to_json value.job));
+      ]
 
   let to_model value =
     Models.decode Models.job_create_command
@@ -27705,22 +28199,20 @@ end
 module Job_ask_command = struct
   type t = {
     field_user_id : string option;
-    field_roles : string list option;
     job_id : string;
     requester : string;
     rule : Enums.Job_rule.t;
-    job : Job_create_command.t;
+    job : Job_description.t;
   }
 
   let project fields =
     let reader = start fields in
     {
       field_user_id = maybe reader string "_userId";
-      field_roles = maybe reader (list string) "_roles";
       job_id = required reader string "jobId";
       requester = required reader string "requester";
       rule = required reader (enum Enums.Job_rule.of_string) "rule";
-      job = required reader Job_create_command.read "job";
+      job = required reader Job_description.read "job";
     }
 
   let of_model (model : [ `JobAskCommand ] Models.t) =
@@ -27730,11 +28222,10 @@ module Job_ask_command = struct
     write
       [
         ("_userId", Option.map json_string value.field_user_id);
-        ("_roles", Option.map (json_list json_string) value.field_roles);
         ("jobId", Some (json_string value.job_id));
         ("requester", Some (json_string value.requester));
         ("rule", Some ((json_enum Enums.Job_rule.to_string) value.rule));
-        ("job", Some (Job_create_command.to_json value.job));
+        ("job", Some (Job_description.to_json value.job));
       ]
 
   let to_model value =

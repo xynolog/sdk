@@ -206,10 +206,9 @@ module Channel = struct
   let delivery = "Absent exactly when the channel never crosses the wire."
 
   let stamps (registry : R.t) =
-    "The stamps a gateway puts on a payload (`" ^ registry.stamps.emitter
-    ^ "`, `" ^ registry.stamps.roles
-    ^ "`) that its payload's schema declares. Any other is the bus's, not the \
-       payload's. It is left out of what a reader is given."
+    "The stamp a gateway puts on a payload (`" ^ registry.stamps.emitter
+    ^ "`), where its payload's schema declares it. Elsewhere it is the bus's, \
+       not the payload's, and is left out of what a reader is given."
 end
 
 module Stored_event = struct

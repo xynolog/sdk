@@ -8,9 +8,8 @@ namespace Xynolog.Types;
 public sealed record JobAskCommand
 {
     [global::Xynolog.Serialization.Wire("_userId")] public global::Xynolog.Identifiers.UserId? UserId { get; init; }
-    [global::Xynolog.Serialization.Wire("_roles")] public global::System.Collections.Generic.IReadOnlyList<string>? Roles { get; init; }
     [global::Xynolog.Serialization.Wire("jobId")] public required global::Xynolog.Identifiers.JobId JobId { get; init; }
     [global::Xynolog.Serialization.Wire("requester")] public required global::Xynolog.Identifiers.UserId Requester { get; init; }
     [global::Xynolog.Serialization.Wire("rule")] public required global::Xynolog.Types.JobRule Rule { get; init; }
-    [global::Xynolog.Serialization.Wire("job")] public required global::Xynolog.Types.JobCreateCommand Job { get; init; }
+    [global::Xynolog.Serialization.Wire("job")] public required global::Xynolog.Types.JobDescription Job { get; init; }
 }

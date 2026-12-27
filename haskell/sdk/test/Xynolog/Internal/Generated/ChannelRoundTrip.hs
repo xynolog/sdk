@@ -75,7 +75,6 @@ roundTripChannel name value = case name of
   "mark:body-update-failed" -> encodePayload MarkBodyUpdateFailed <$> decodePayload MarkBodyUpdateFailed value
   "mark:requested" -> encodePayload MarkRequested <$> decodePayload MarkRequested value
   "mark:submit" -> encodePayload MarkSubmit <$> decodePayload MarkSubmit value
-  "mark:delegate-timeout" -> encodePayload MarkDelegateTimeout <$> decodePayload MarkDelegateTimeout value
   "mark:create-error" -> encodePayload MarkCreateError <$> decodePayload MarkCreateError value
   "mark:delete-error" -> encodePayload MarkDeleteError <$> decodePayload MarkDeleteError value
   "bind:body-error" -> encodePayload BindBodyError <$> decodePayload BindBodyError value
@@ -169,30 +168,28 @@ roundTripChannel name value = case name of
   "beckon:hover" -> encodePayload BeckonHover <$> decodePayload BeckonHover value
   "beckon:focus" -> encodePayload BeckonFocus <$> decodePayload BeckonFocus value
   "beckon:sparkle" -> encodePayload BeckonSparkle <$> decodePayload BeckonSparkle value
-  "job:started" -> encodePayload JobStarted <$> decodePayload JobStarted value
   "job:assigned" -> encodePayload JobAssigned <$> decodePayload JobAssigned value
+  "job:cancel-accepted" -> encodePayload JobCancelAccepted <$> decodePayload JobCancelAccepted value
+  "job:released" -> encodePayload JobReleased <$> decodePayload JobReleased value
   "job:completed" -> encodePayload JobCompleted <$> decodePayload JobCompleted value
   "job:failed" -> encodePayload JobFailed <$> decodePayload JobFailed value
   "job:cancelled" -> encodePayload JobCancelled <$> decodePayload JobCancelled value
-  "job:start" -> encodePayload JobStart <$> decodePayload JobStart value
-  "job:assign" -> encodePayload JobAssign <$> decodePayload JobAssign value
+  "job:append" -> encodePayload JobAppend <$> decodePayload JobAppend value
+  "job:append-ok" -> encodePayload JobAppendOk <$> decodePayload JobAppendOk value
+  "job:append-failed" -> encodePayload JobAppendFailed <$> decodePayload JobAppendFailed value
   "job:report-progress" -> encodePayload JobReportProgress <$> decodePayload JobReportProgress value
-  "job:complete" -> encodePayload JobComplete <$> decodePayload JobComplete value
-  "job:fail" -> encodePayload JobFail <$> decodePayload JobFail value
   "job:checkpoint" -> encodePayload JobCheckpoint <$> decodePayload JobCheckpoint value
-  "job:queued" -> encodePayload JobQueued <$> decodePayload JobQueued value
-  "job:cancel-requested" -> encodePayload JobCancelRequested <$> decodePayload JobCancelRequested value
-  "job:cancel" -> encodePayload JobCancel <$> decodePayload JobCancel value
-  "job:conclude" -> encodePayload JobConclude <$> decodePayload JobConclude value
   "job:announce" -> encodePayload JobAnnounce <$> decodePayload JobAnnounce value
-  "job:limits-requested" -> encodePayload JobLimitsRequested <$> decodePayload JobLimitsRequested value
-  "job:limits-result" -> encodePayload JobLimitsResult <$> decodePayload JobLimitsResult value
-  "job:limits-failed" -> encodePayload JobLimitsFailed <$> decodePayload JobLimitsFailed value
   "job:status-requested" -> encodePayload JobStatusRequested <$> decodePayload JobStatusRequested value
   "job:list-requested" -> encodePayload JobListRequested <$> decodePayload JobListRequested value
   "job:create" -> encodePayload JobCreate <$> decodePayload JobCreate value
   "job:ask" -> encodePayload JobAsk <$> decodePayload JobAsk value
+  "job:take" -> encodePayload JobTake <$> decodePayload JobTake value
   "job:claim" -> encodePayload JobClaim <$> decodePayload JobClaim value
+  "job:settle" -> encodePayload JobSettle <$> decodePayload JobSettle value
+  "job:cancel-requested" -> encodePayload JobCancelRequested <$> decodePayload JobCancelRequested value
+  "job:register-workers" -> encodePayload JobRegisterWorkers <$> decodePayload JobRegisterWorkers value
+  "job:workers-requested" -> encodePayload JobWorkersRequested <$> decodePayload JobWorkersRequested value
   "job:status-result" -> encodePayload JobStatusResult <$> decodePayload JobStatusResult value
   "job:status-failed" -> encodePayload JobStatusFailed <$> decodePayload JobStatusFailed value
   "job:list-result" -> encodePayload JobListResult <$> decodePayload JobListResult value
@@ -201,10 +198,18 @@ roundTripChannel name value = case name of
   "job:create-failed" -> encodePayload JobCreateFailed <$> decodePayload JobCreateFailed value
   "job:ask-ok" -> encodePayload JobAskOk <$> decodePayload JobAskOk value
   "job:ask-failed" -> encodePayload JobAskFailed <$> decodePayload JobAskFailed value
+  "job:take-ok" -> encodePayload JobTakeOk <$> decodePayload JobTakeOk value
+  "job:take-failed" -> encodePayload JobTakeFailed <$> decodePayload JobTakeFailed value
   "job:claimed" -> encodePayload JobClaimed <$> decodePayload JobClaimed value
   "job:claim-failed" -> encodePayload JobClaimFailed <$> decodePayload JobClaimFailed value
+  "job:settle-ok" -> encodePayload JobSettleOk <$> decodePayload JobSettleOk value
+  "job:settle-failed" -> encodePayload JobSettleFailed <$> decodePayload JobSettleFailed value
   "job:cancel-ok" -> encodePayload JobCancelOk <$> decodePayload JobCancelOk value
   "job:cancel-failed" -> encodePayload JobCancelFailed <$> decodePayload JobCancelFailed value
+  "job:register-workers-ok" -> encodePayload JobRegisterWorkersOk <$> decodePayload JobRegisterWorkersOk value
+  "job:register-workers-failed" -> encodePayload JobRegisterWorkersFailed <$> decodePayload JobRegisterWorkersFailed value
+  "job:workers-result" -> encodePayload JobWorkersResult <$> decodePayload JobWorkersResult value
+  "job:workers-failed" -> encodePayload JobWorkersFailed <$> decodePayload JobWorkersFailed value
   "conversation:run-started" -> encodePayload ConversationRunStarted <$> decodePayload ConversationRunStarted value
   "conversation:tools-called" -> encodePayload ConversationToolsCalled <$> decodePayload ConversationToolsCalled value
   "conversation:tool-returned" -> encodePayload ConversationToolReturned <$> decodePayload ConversationToolReturned value

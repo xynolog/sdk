@@ -24,9 +24,11 @@ public data class AnchoredTextUpload(
     public val contentChecksum: String,
     /** The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now. */
     public val replaces: String? = null,
-    /** The job this text is added for: one that yields it, or the one that made the resource. The knowledge base records it, holds the upload to that job, and refuses a worker-role upload that cites none. Absent for a person's own. */
+    /** The job this text is made for: one that yields it, or the one that made the resource. The knowledge base takes it from the job's holder alone. Absent when the uploader adds it on their own account. */
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
+    /** The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. In decimal digits. */
+    public val attempt: String? = null,
     /** IETF BCP 47 language tag (e.g., en, es-ES). */
     public val language: String? = null,
     /** What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own. */
@@ -41,6 +43,7 @@ public data class AnchoredTextUpload(
     ) {
         private var replaces: String? = null
         private var jobId: JobId? = null
+        private var attempt: String? = null
         private var language: String? = null
         private var instrument: String? = null
 
@@ -49,10 +52,11 @@ public data class AnchoredTextUpload(
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
 
+        public fun attempt(attempt: String?): Builder = apply { this.attempt = attempt }
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun instrument(instrument: String?): Builder = apply { this.instrument = instrument }
 
-        public fun build(): AnchoredTextUpload = AnchoredTextUpload(contentChecksum = contentChecksum, replaces = replaces, jobId = jobId, language = language, instrument = instrument, file = file)
+        public fun build(): AnchoredTextUpload = AnchoredTextUpload(contentChecksum = contentChecksum, replaces = replaces, jobId = jobId, attempt = attempt, language = language, instrument = instrument, file = file)
     }
 
     public companion object {

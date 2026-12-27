@@ -101,7 +101,6 @@ let registry ?said events : R.t =
       {
         meaning = "The members of a payload the gateway writes.";
         emitter = "_userId";
-        roles = "_roles";
       };
   }
 

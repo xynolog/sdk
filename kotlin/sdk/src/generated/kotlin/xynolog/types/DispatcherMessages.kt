@@ -16,7 +16,7 @@ public data class DispatcherMessages(
     public val comment: String,
     /** Each refusal the dispatcher makes itself, on the operation's failure channel. */
     public val refusals: kotlin.collections.List<DispatcherMessagesRefusalsItem>,
-    /** Each error the dispatcher writes into a job on its own, as a `job:fail` would. */
+    /** Each error the dispatcher ends a job with in words of its own. */
     public val errors: kotlin.collections.List<DispatcherMessagesErrorsItem>,
 ) {
     /** How Java makes a `DispatcherMessages`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

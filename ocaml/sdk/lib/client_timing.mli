@@ -15,10 +15,7 @@ val device_poll_floor_ms : int
 val save_debounce_ms : int
 val max_stored_bytes_count : int
 val errors_kept_for_first_reader_count : int
-val generation_stall_floor_ms : int
-val generation_stall_per_token_ms : int
-val generation_stall_assumed_tokens_count : int
-val delegate_silence_ms : int
+val generation_tokens_count : int
 val job_claim_timeout_ms : int
 val held_job_stall_ms : int
 val held_job_stall_check_ms : int

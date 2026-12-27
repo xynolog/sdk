@@ -8,6 +8,5 @@ namespace Xynolog.Types;
 public sealed record EngineWithLimits
 {
     [global::Xynolog.Serialization.Wire("engine")] public required global::Xynolog.Types.Engine Engine { get; init; }
-    [global::Xynolog.Serialization.Wire("jobs")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.JobFilter>? Jobs { get; init; }
     [global::Xynolog.Serialization.Wire("limits")] public global::Xynolog.Types.InferenceLimits? Limits { get; init; }
 }

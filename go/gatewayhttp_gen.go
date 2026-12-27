@@ -159,6 +159,7 @@ const (
 	resourceUploadFieldOriginatedFrom       = "originatedFrom"
 	resourceUploadFieldInstrument           = "instrument"
 	resourceUploadFieldJobId                = "jobId"
+	resourceUploadFieldAttempt              = "attempt"
 	resourceUploadFieldIsDraft              = "isDraft"
 	resourceUploadFieldCloneToken           = "cloneToken"
 	resourceUploadFieldArchiveOriginal      = "archiveOriginal"
@@ -181,6 +182,7 @@ var resourceUploadFields = []uploadField{
 	{name: resourceUploadFieldOriginatedFrom, required: false},
 	{name: resourceUploadFieldInstrument, required: false},
 	{name: resourceUploadFieldJobId, required: false},
+	{name: resourceUploadFieldAttempt, required: false},
 	{name: resourceUploadFieldIsDraft, required: false},
 	{name: resourceUploadFieldCloneToken, required: false},
 	{name: resourceUploadFieldArchiveOriginal, required: false},
@@ -214,6 +216,7 @@ const (
 	anchoredTextUploadFieldContentChecksum = "contentChecksum"
 	anchoredTextUploadFieldReplaces        = "replaces"
 	anchoredTextUploadFieldJobId           = "jobId"
+	anchoredTextUploadFieldAttempt         = "attempt"
 	anchoredTextUploadFieldLanguage        = "language"
 	anchoredTextUploadFieldInstrument      = "instrument"
 	anchoredTextUploadFieldFile            = "file"
@@ -227,6 +230,7 @@ var anchoredTextUploadFields = []uploadField{
 	{name: anchoredTextUploadFieldContentChecksum, required: true},
 	{name: anchoredTextUploadFieldReplaces, required: false},
 	{name: anchoredTextUploadFieldJobId, required: false},
+	{name: anchoredTextUploadFieldAttempt, required: false},
 	{name: anchoredTextUploadFieldLanguage, required: false},
 	{name: anchoredTextUploadFieldInstrument, required: false},
 	{name: anchoredTextUploadFieldFile, required: true},

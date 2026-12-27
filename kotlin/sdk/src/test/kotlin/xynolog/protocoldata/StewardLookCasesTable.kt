@@ -82,12 +82,16 @@ public enum class StewardLookCasesAbout(
 public data class StewardLookCasesQueueItem(
     public val job: String,
     public val status: StewardLookCasesStatus,
+    public val byName: Boolean? = null,
+    public val byHand: Boolean? = null,
     public val stopAsked: Boolean? = null,
     public val completedAt: String? = null,
     public val failureClass: StewardLookCasesFailureClass? = null,
     public val about: StewardLookCasesAbout? = null,
 ) {
     init {
+        require(byName == null || byName == true) { "StewardLookCasesQueueItem states byName as true" }
+        require(byHand == null || byHand == true) { "StewardLookCasesQueueItem states byHand as true" }
         require(stopAsked == null || stopAsked == true) { "StewardLookCasesQueueItem states stopAsked as true" }
     }
 }
@@ -101,6 +105,9 @@ public enum class StewardLookCasesEvent(
 ) {
     @SerialName("job:assigned")
     JobAssigned("job:assigned"),
+
+    @SerialName("job:released")
+    JobReleased("job:released"),
 
     @SerialName("job:completed")
     JobCompleted("job:completed"),

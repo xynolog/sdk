@@ -12,6 +12,7 @@ public sealed record AnchoredTextUpload
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("replaces")] public string? Replaces { get; init; }
     [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public string? Attempt { get; init; }
     [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
     [global::Xynolog.Serialization.Wire("instrument")] public string? Instrument { get; init; }
     [global::Xynolog.Serialization.Wire("file")] public required global::Xynolog.Types.Binary File { get; init; }

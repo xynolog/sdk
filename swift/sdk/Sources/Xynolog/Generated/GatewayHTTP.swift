@@ -187,6 +187,7 @@ public enum ResourceUploadField: String, Sendable, CaseIterable {
   case originatedFrom
   case instrument
   case jobId
+  case attempt
   case isDraft
   case cloneToken
   case archiveOriginal
@@ -209,6 +210,7 @@ public enum AnchoredTextUploadField: String, Sendable, CaseIterable {
   case contentChecksum
   case replaces
   case jobId
+  case attempt
   case language
   case instrument
   case file

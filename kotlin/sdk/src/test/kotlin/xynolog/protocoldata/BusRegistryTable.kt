@@ -525,7 +525,6 @@ public data class BusRegistryTrace(
 public data class BusRegistryStamps(
     public val meaning: String,
     public val emitter: String,
-    public val roles: String,
 )
 
 /** The table, as its schema's model states it. */

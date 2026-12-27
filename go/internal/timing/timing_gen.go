@@ -110,46 +110,25 @@ const MaxStoredBytesCount = 2097152
 // otherwise keep everything it says until it ends.
 const ErrorsKeptForFirstReaderCount = 100
 
-// GenerationStallFloor is generationStallFloorMs: The shortest a client
-// waits, with a generation it follows running and saying nothing, before it
-// asks for the job to be cancelled and gives up on it. The time a job waits
-// for a worker is not counted. A floor, so a job that says nothing at all
-// once it runs is caught whatever its size.
-const GenerationStallFloor = 120000 * time.Millisecond
-
-// GenerationStallPerToken is generationStallPerTokenMs: How long a followed
-// generation that runs may be silent for each token it was asked for. A
-// generation says nothing while its model writes, so the wait grows with the
-// length of what was asked: four thousand tokens allow five minutes. The
-// floor applies below it.
-const GenerationStallPerToken = 75 * time.Millisecond
-
-// GenerationStallAssumedTokensCount is generationStallAssumedTokensCount: The
-// length assumed of a generation whose request states no `maxTokens`: the
-// worker's own ceiling for one. At this length the floor decides the wait.
-const GenerationStallAssumedTokensCount = 500
-
-// DelegateSilence is delegateSilenceMs: How long a delegated job a client's
-// state is following may say nothing before that state says the job has gone
-// quiet (`mark:delegate-timeout`). Not a deadline on the job: the job goes
-// on, the state keeps following it, and a completion that arrives later still
-// ends it. Above `inferenceHeartbeatMs`, so reaching it means silence and not
-// a long call.
-const DelegateSilence = 180000 * time.Millisecond
+// GenerationTokensCount is generationTokensCount: The length of a generation
+// whose request states no `maxTokens`: what its worker asks of its model
+// (contract/WORKER-SERVICE.md Y2).
+const GenerationTokensCount = 500
 
 // JobClaimTimeout is jobClaimTimeoutMs: How long a party that takes jobs
-// waits for the answer to one claim (`job:claim`), from the call and its emit
-// included, as `busRequestTimeoutMs` is for any request. A claim is answered
-// at once, with a job or with nothing pending; one still unanswered here is
-// given up and reported as a refusal, and the party asks again at its next
-// idle moment.
+// waits for the queue's answer: to a claim (`job:claim`), to what it says of
+// its workers (`job:register-workers`) and to the end of an attempt
+// (`job:settle`). It is from the call, its emit included, as
+// `busRequestTimeoutMs` is for any request. The dispatcher answers sooner,
+// also where the record does not answer it. One still unanswered here is
+// given up, and made again after `jobAskAgainMs`.
 const JobClaimTimeout = 10000 * time.Millisecond
 
 // HeldJobStall is heldJobStallMs: How long a held job may show no activity
-// (its claim, a progress report, its settle) before whoever holds it calls it
-// stalled. Not a limit on how long a job runs: one that keeps reporting is
-// never stalled. The dispatcher's own sweep of running jobs is the backstop
-// for a holder too wedged to notice.
+// (its claim, a progress report, a checkpoint, a commit) before the program
+// that holds it calls it stalled. Not a limit on how long a job runs: one
+// that keeps reporting is never stalled. It is a program's watch over its own
+// work: the dispatcher has none.
 const HeldJobStall = 900000 * time.Millisecond
 
 // HeldJobStallCheck is heldJobStallCheckMs: How often a party that holds a
@@ -210,9 +189,9 @@ const InferenceTimeout = 600000 * time.Millisecond
 // generation (WORKER-SERVICE.md F9), while a commit of a job's annotations
 // awaits the record's answer (F16), and while a file is read for its text
 // (W11, Y15). A text that is one piece crosses no boundary between pieces, so
-// a job on it would otherwise say nothing from its first asking to its last,
-// and whoever follows it would take minutes of silence for a job that died
-// (`delegateSilenceMs`, `heldJobStallMs`).
+// a job on it would otherwise say nothing from its first asking to its last:
+// whoever follows it would not see that anybody is at work, and its own
+// worker would take it for a job that stalled (`heldJobStallMs`).
 const InferenceHeartbeat = 15000 * time.Millisecond
 
 // HoverDelay is hoverDelayMs: How long a pointer rests on an annotation
@@ -232,10 +211,10 @@ const ChecksAtOnceCount = 4
 
 // InferenceLimitsTimeout is inferenceLimitsTimeoutMs: How long a service
 // asked for its engines' limits waits for what a provider says of one
-// (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by
-// then is left out of the answer, so that one provider that is slow or gone
-// does not keep back what the others said. Whoever asks is choosing a model,
-// and is told of the rest at once.
+// (LIBRARIAN.md § Limits). An engine not heard of by then is left out of the
+// answer, so that one provider that is slow or gone does not keep back what
+// the others said. Whoever asks is choosing a model, and is told of the rest
+// at once.
 const InferenceLimitsTimeout = 1500 * time.Millisecond
 
 // InferenceSchemaTimeout is inferenceSchemaTimeoutMs: How long a Librarian

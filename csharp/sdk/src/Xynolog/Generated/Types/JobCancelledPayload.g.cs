@@ -9,7 +9,14 @@ public sealed record JobCancelledPayload
 {
     [global::Xynolog.Serialization.Wire("jobId")] public required global::Xynolog.Identifiers.JobId JobId { get; init; }
     [global::Xynolog.Serialization.Wire("jobType")] public required global::Xynolog.Types.JobType JobType { get; init; }
+    [global::Xynolog.Serialization.Wire("yields")] public global::Xynolog.Types.JobYield? Yields { get; init; }
+    [global::Xynolog.Serialization.Wire("annotationId")] public global::Xynolog.Identifiers.AnnotationId? AnnotationId { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public global::Xynolog.Types.JobAttempt? Attempt { get; init; }
+    [global::Xynolog.Serialization.Wire("holder")] public global::Xynolog.Identifiers.UserId? Holder { get; init; }
     [global::Xynolog.Serialization.Wire("requester")] public required global::Xynolog.Identifiers.UserId Requester { get; init; }
     [global::Xynolog.Serialization.Wire("rule")] public global::Xynolog.Types.JobRule? Rule { get; init; }
-    [global::Xynolog.Serialization.Wire("cancelledBy")] public global::Xynolog.Identifiers.UserId? CancelledBy { get; init; }
+    [global::Xynolog.Serialization.Wire("askedOf")] public global::Xynolog.Identifiers.UserId? AskedOf { get; init; }
+    [global::Xynolog.Serialization.Wire("cancelRequestedBy")] public required global::Xynolog.Identifiers.UserId CancelRequestedBy { get; init; }
+    [global::Xynolog.Serialization.Wire("made")] public global::Xynolog.Types.JobMade? Made { get; init; }
 }

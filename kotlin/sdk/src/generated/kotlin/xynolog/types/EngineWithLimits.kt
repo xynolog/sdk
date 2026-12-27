@@ -11,21 +11,17 @@ import xynolog.Generated
 @Serializable
 public data class EngineWithLimits(
     public val engine: Engine,
-    /** The jobs the knowledge base's Inference document has this engine used for, as a claim names them. Absent for an engine only Librarian actors ask. */
-    public val jobs: kotlin.collections.List<JobFilter>? = null,
     public val limits: InferenceLimits? = null,
 ) {
     /** How Java makes a `EngineWithLimits`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val engine: Engine,
     ) {
-        private var jobs: kotlin.collections.List<JobFilter>? = null
         private var limits: InferenceLimits? = null
 
-        public fun jobs(jobs: kotlin.collections.List<JobFilter>?): Builder = apply { this.jobs = jobs }
         public fun limits(limits: InferenceLimits?): Builder = apply { this.limits = limits }
 
-        public fun build(): EngineWithLimits = EngineWithLimits(engine = engine, jobs = jobs, limits = limits)
+        public fun build(): EngineWithLimits = EngineWithLimits(engine = engine, limits = limits)
     }
 
     public companion object {

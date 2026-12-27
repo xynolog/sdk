@@ -22,10 +22,7 @@ internal object Timings {
     const val SAVE_DEBOUNCE_MS: Long = 50
     const val MAX_STORED_BYTES_COUNT: Long = 2097152
     const val ERRORS_KEPT_FOR_FIRST_READER_COUNT: Long = 100
-    const val GENERATION_STALL_FLOOR_MS: Long = 120000
-    const val GENERATION_STALL_PER_TOKEN_MS: Long = 75
-    const val GENERATION_STALL_ASSUMED_TOKENS_COUNT: Long = 500
-    const val DELEGATE_SILENCE_MS: Long = 180000
+    const val GENERATION_TOKENS_COUNT: Long = 500
     const val JOB_CLAIM_TIMEOUT_MS: Long = 10000
     const val HELD_JOB_STALL_MS: Long = 900000
     const val HELD_JOB_STALL_CHECK_MS: Long = 60000
@@ -50,7 +47,7 @@ public data class ClientTiming @JvmOverloads constructor(
     public val busRequestTimeoutMs: Long = 30000,
     /** How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event. */
     public val invalidationWindowMs: Long = 1000,
-    /** How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job). */
+    /** How long a client waits before it asks the queue again, after a request that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, one that follows every job for the list of them, and one that takes jobs to claim, to say who works there or to end an attempt. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job, contract/WORKER-CONTRACT.md). */
     public val jobAskAgainMs: Long = 5000,
 )
 

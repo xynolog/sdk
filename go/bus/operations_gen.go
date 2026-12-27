@@ -37,9 +37,13 @@ var (
 	JobAsk                           = Operation[api.JobAskCommand, api.JobCreatedResult, api.CommandError]{"job:ask", "job:ask-ok", "job:ask-failed"}
 	JobStatusRequested               = Operation[api.JobStatusRequest, api.JobStatusResult, api.CommandError]{"job:status-requested", "job:status-result", "job:status-failed"}
 	JobListRequested                 = Operation[api.JobListRequest, api.JobListResult, api.CommandError]{"job:list-requested", "job:list-result", "job:list-failed"}
-	JobLimitsRequested               = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"job:limits-requested", "job:limits-result", "job:limits-failed"}
-	JobCancelRequested               = Operation[api.JobCancelRequest, Response[api.JobCancelResult], api.CommandError]{"job:cancel-requested", "job:cancel-ok", "job:cancel-failed"}
+	JobTake                          = Operation[api.JobTakeCommand, api.JobTakeResult, api.CommandError]{"job:take", "job:take-ok", "job:take-failed"}
 	JobClaim                         = Operation[api.JobClaimCommand, api.JobClaimedResult, api.CommandError]{"job:claim", "job:claimed", "job:claim-failed"}
+	JobSettle                        = Operation[api.JobSettleCommand, api.JobSettleResult, api.CommandError]{"job:settle", "job:settle-ok", "job:settle-failed"}
+	JobCancelRequested               = Operation[api.JobCancelRequest, api.JobCancelResult, api.CommandError]{"job:cancel-requested", "job:cancel-ok", "job:cancel-failed"}
+	JobRegisterWorkers               = Operation[api.JobRegisterWorkersCommand, api.JobRegisterWorkersResult, api.CommandError]{"job:register-workers", "job:register-workers-ok", "job:register-workers-failed"}
+	JobWorkersRequested              = Operation[api.JobWorkersRequest, api.JobWorkersResult, api.CommandError]{"job:workers-requested", "job:workers-result", "job:workers-failed"}
+	JobAppend                        = Operation[api.JobAppendCommand, api.JobAppendOk, api.CommandError]{"job:append", "job:append-ok", "job:append-failed"}
 	ConversationStartRun             = Operation[api.ConversationStartRunCommand, Empty, api.CommandError]{"conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed"}
 	ConversationCallTools            = Operation[api.ConversationCallToolsCommand, Empty, api.CommandError]{"conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed"}
 	ConversationReturnTool           = Operation[api.ConversationReturnToolCommand, Empty, api.CommandError]{"conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed"}
@@ -74,12 +78,11 @@ var (
 // <flow>:limits-requested. A new key holder's joins by being registered.
 var LimitsOperations = []Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{
 	GatherLimitsRequested,
-	JobLimitsRequested,
 	MatchLimitsRequested,
 }
 
 // Operations is each operation's replies, by the name of its request
-// channel: for a request named at run time. 49 operations.
+// channel: for a request named at run time. 53 operations.
 var Operations = map[Channel]Replies{
 	"bind:update-body":                    {Result: "bind:body-updated", Failure: "bind:body-update-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"browse:resource-requested":           {Result: "browse:resource-result", Failure: "browse:resource-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
@@ -105,9 +108,13 @@ var Operations = map[Channel]Replies{
 	"job:ask":                             {Result: "job:ask-ok", Failure: "job:ask-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:status-requested":                {Result: "job:status-result", Failure: "job:status-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:list-requested":                  {Result: "job:list-result", Failure: "job:list-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
-	"job:limits-requested":                {Result: "job:limits-result", Failure: "job:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
-	"job:cancel-requested":                {Result: "job:cancel-ok", Failure: "job:cancel-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:take":                            {Result: "job:take-ok", Failure: "job:take-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:claim":                           {Result: "job:claimed", Failure: "job:claim-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:settle":                          {Result: "job:settle-ok", Failure: "job:settle-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:cancel-requested":                {Result: "job:cancel-ok", Failure: "job:cancel-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:register-workers":                {Result: "job:register-workers-ok", Failure: "job:register-workers-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:workers-requested":               {Result: "job:workers-result", Failure: "job:workers-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:append":                          {Result: "job:append-ok", Failure: "job:append-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"conversation:start-run":              {Result: "conversation:start-run-ok", Failure: "conversation:start-run-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"conversation:call-tools":             {Result: "conversation:call-tools-ok", Failure: "conversation:call-tools-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"conversation:return-tool":            {Result: "conversation:return-tool-ok", Failure: "conversation:return-tool-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},

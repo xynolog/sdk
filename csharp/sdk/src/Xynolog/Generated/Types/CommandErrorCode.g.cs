@@ -9,6 +9,6 @@ public enum CommandErrorCode
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("peer-unavailable")] PeerUnavailable,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("not-found")] NotFound,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unauthorized")] Unauthorized,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("not-registered")] NotRegistered,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("none-pending")] NonePending,
 }

@@ -27,10 +27,10 @@ let () =
     (Model.code Model.Peer_unavailable);
   Alcotest.check Alcotest.bool "Bus_request of_code" true
     (Model.of_code "bus.peer-unavailable" = Some Model.Peer_unavailable);
-  Alcotest.check Alcotest.string "Bus_request code" "bus.unauthorized"
-    (Model.code Model.Unauthorized);
+  Alcotest.check Alcotest.string "Bus_request code" "bus.not-registered"
+    (Model.code Model.Not_registered);
   Alcotest.check Alcotest.bool "Bus_request of_code" true
-    (Model.of_code "bus.unauthorized" = Some Model.Unauthorized);
+    (Model.of_code "bus.not-registered" = Some Model.Not_registered);
   Alcotest.check Alcotest.string "Bus_request code" "bus.none-pending"
     (Model.code Model.None_pending);
   Alcotest.check Alcotest.bool "Bus_request of_code" true
@@ -85,10 +85,6 @@ let () =
     (Model.code Model.Cancelled);
   Alcotest.check Alcotest.bool "Job of_code" true
     (Model.of_code "job.cancelled" = Some Model.Cancelled);
-  Alcotest.check Alcotest.string "Job code" "job.stalled"
-    (Model.code Model.Stalled);
-  Alcotest.check Alcotest.bool "Job of_code" true
-    (Model.of_code "job.stalled" = Some Model.Stalled);
   Alcotest.check Alcotest.bool "Job of_code of no code" true
     (Model.of_code "" = None);
   let module Model = Xynolog.Error_codes.Session in
@@ -328,10 +324,6 @@ let () =
   Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
     (Model.of_code "job.cancelled"
     = Some (`Job Xynolog.Error_codes.Job.Cancelled));
-  Alcotest.check Alcotest.string "Delegation_failure_code code" "job.stalled"
-    (Model.code (`Job Xynolog.Error_codes.Job.Stalled));
-  Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
-    (Model.of_code "job.stalled" = Some (`Job Xynolog.Error_codes.Job.Stalled));
   Alcotest.check Alcotest.string "Delegation_failure_code code" "bus.timeout"
     (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Timeout));
   Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
@@ -365,11 +357,11 @@ let () =
     (Model.of_code "bus.peer-unavailable"
     = Some (`Bus_request Xynolog.Error_codes.Bus_request.Peer_unavailable));
   Alcotest.check Alcotest.string "Delegation_failure_code code"
-    "bus.unauthorized"
-    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+    "bus.not-registered"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Not_registered));
   Alcotest.check Alcotest.bool "Delegation_failure_code of_code" true
-    (Model.of_code "bus.unauthorized"
-    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+    (Model.of_code "bus.not-registered"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Not_registered));
   Alcotest.check Alcotest.string "Delegation_failure_code code"
     "bus.none-pending"
     (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.None_pending));
@@ -455,11 +447,12 @@ let () =
   Alcotest.check Alcotest.bool "Request_failure_code of_code" true
     (Model.of_code "bus.peer-unavailable"
     = Some (`Bus_request Xynolog.Error_codes.Bus_request.Peer_unavailable));
-  Alcotest.check Alcotest.string "Request_failure_code code" "bus.unauthorized"
-    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+  Alcotest.check Alcotest.string "Request_failure_code code"
+    "bus.not-registered"
+    (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.Not_registered));
   Alcotest.check Alcotest.bool "Request_failure_code of_code" true
-    (Model.of_code "bus.unauthorized"
-    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Unauthorized));
+    (Model.of_code "bus.not-registered"
+    = Some (`Bus_request Xynolog.Error_codes.Bus_request.Not_registered));
   Alcotest.check Alcotest.string "Request_failure_code code" "bus.none-pending"
     (Model.code (`Bus_request Xynolog.Error_codes.Bus_request.None_pending));
   Alcotest.check Alcotest.bool "Request_failure_code of_code" true

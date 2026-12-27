@@ -26,8 +26,9 @@ from surface_arguments import (
     given,
     maybe,
     member,
+    worker,
 )
-from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, ResourceId, RunId, TurnId
+from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, ResourceId, RunId, TurnId, UserId
 from xynolog.types import (
     AnchorRect,
     AnchoredTextJobParams,
@@ -35,13 +36,17 @@ from xynolog.types import (
     BindBodyOperation,
     BindInitiateCommand,
     BrowseDirectoryRequestSort,
-    ClaimOptions,
-    CreateAnnotationRequest,
     CreateFromTokenOptions,
     GatheredContext,
     GenerationJobParams,
     Instrument,
+    Job,
+    JobDescription,
     JobListRequest,
+    JobResult,
+    JobRunning,
+    JobWorker,
+    MarkAnnotationRequest,
     MarkJobParams,
     MarkSubmitEvent,
     MatchSearchRequest,
@@ -51,6 +56,7 @@ from xynolog.types import (
     TagSchema,
     ToolCall,
     ToolCallOutcome,
+    UnitCursor,
 )
 
 ANCHORED_TEXT_JOB_PARAMS: Final = TypeAdapter[AnchoredTextJobParams](AnchoredTextJobParams)
@@ -62,21 +68,27 @@ BIND_INITIATE_COMMAND: Final = TypeAdapter[BindInitiateCommand](BindInitiateComm
 BOOL: Final = TypeAdapter[bool](bool)
 BROWSE_DIRECTORY_REQUEST_SORT: Final = TypeAdapter[BrowseDirectoryRequestSort](BrowseDirectoryRequestSort)
 CALL_ID: Final = TypeAdapter[CallId](CallId)
-CLAIM_OPTIONS: Final = TypeAdapter[ClaimOptions](ClaimOptions)
 CONVERSATION_ID: Final = TypeAdapter[ConversationId](ConversationId)
-CREATE_ANNOTATION_REQUEST: Final = TypeAdapter[CreateAnnotationRequest](CreateAnnotationRequest)
 CREATE_FROM_TOKEN_OPTIONS: Final = TypeAdapter[CreateFromTokenOptions](CreateFromTokenOptions)
+DICT_OF_STR_UNIT_CURSOR: Final = TypeAdapter[dict[str, UnitCursor]](dict[str, UnitCursor])
 GATHERED_CONTEXT: Final = TypeAdapter[GatheredContext](GatheredContext)
 GENERATION_JOB_PARAMS: Final = TypeAdapter[GenerationJobParams](GenerationJobParams)
 INT: Final = TypeAdapter[int](int)
+JOB: Final = TypeAdapter[Job](Job)
+JOB_DESCRIPTION: Final = TypeAdapter[JobDescription](JobDescription)
 JOB_ID: Final = TypeAdapter[JobId](JobId)
 JOB_LIST_REQUEST: Final = TypeAdapter[JobListRequest](JobListRequest)
+JOB_RESULT: Final = TypeAdapter[JobResult](JobResult)
+JOB_RUNNING: Final = TypeAdapter[JobRunning](JobRunning)
+JOB_WORKER: Final = TypeAdapter[JobWorker](JobWorker)
 LIST_OF_BIND_BODY_OPERATION: Final = TypeAdapter[list[BindBodyOperation]](list[BindBodyOperation])
 LIST_OF_CONVERSATION_ID: Final = TypeAdapter[list[ConversationId]](list[ConversationId])
 LIST_OF_INSTRUMENT: Final = TypeAdapter[list[Instrument]](list[Instrument])
 LIST_OF_RESOURCE_ID: Final = TypeAdapter[list[ResourceId]](list[ResourceId])
 LIST_OF_STR: Final = TypeAdapter[list[str]](list[str])
 LIST_OF_TOOL_CALL: Final = TypeAdapter[list[ToolCall]](list[ToolCall])
+LIST_OF_USER_ID: Final = TypeAdapter[list[UserId]](list[UserId])
+MARK_ANNOTATION_REQUEST: Final = TypeAdapter[MarkAnnotationRequest](MarkAnnotationRequest)
 MARK_JOB_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
 MARK_SUBMIT_EVENT: Final = TypeAdapter[MarkSubmitEvent](MarkSubmitEvent)
 MATCH_SEARCH_REQUEST: Final = TypeAdapter[MatchSearchRequest](MatchSearchRequest)
@@ -89,6 +101,7 @@ STR: Final = TypeAdapter[str](str)
 TAG_SCHEMA: Final = TypeAdapter[TagSchema](TagSchema)
 TOOL_CALL_OUTCOME: Final = TypeAdapter[ToolCallOutcome](ToolCallOutcome)
 TURN_ID: Final = TypeAdapter[TurnId](TurnId)
+USER_ID: Final = TypeAdapter[UserId](UserId)
 
 
 def frame_add_entity_type(client: Client, args: Args) -> Awaitable[object] | None:
@@ -163,6 +176,10 @@ def browse_engines(client: Client, args: Args) -> Awaitable[object] | None:
     return fresh(client.browse.engines())
 
 
+def browse_profiles(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.browse.profiles(dids=maybe(args, "dids", LIST_OF_USER_ID))
+
+
 def browse_events(client: Client, args: Args) -> Awaitable[object] | None:
     return fresh(client.browse.events(resource_id=given(args, "resourceId", RESOURCE_ID)))
 
@@ -224,7 +241,7 @@ def browse_resource_viewed(client: Client, args: Args) -> Awaitable[object] | No
 
 def mark_annotation(client: Client, args: Args) -> Awaitable[object] | None:
     return client.mark.annotation(
-        input=given(args, "input", CREATE_ANNOTATION_REQUEST), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT)
+        input=given(args, "input", MARK_ANNOTATION_REQUEST), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT)
     )
 
 
@@ -264,7 +281,11 @@ def mark_name_conversation(client: Client, args: Args) -> Awaitable[object] | No
 
 
 def mark_delegate(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.mark.delegate(resource_id=given(args, "resourceId", RESOURCE_ID), params=given(args, "params", MARK_JOB_PARAMS))
+    return client.mark.delegate(
+        resource_id=given(args, "resourceId", RESOURCE_ID),
+        params=given(args, "params", MARK_JOB_PARAMS),
+        asked_of=maybe(args, "askedOf", USER_ID),
+    )
 
 
 def mark_request(client: Client, args: Args) -> Awaitable[object] | None:
@@ -404,14 +425,14 @@ def yield_given_text(client: Client, args: Args) -> Awaitable[object] | None:
 
 
 def yield_delegate(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.yield_.delegate(
-        params=given(args, "params", GENERATION_JOB_PARAMS), stall_deadline_ms=maybe(args, "stallDeadlineMs", INT)
-    )
+    return client.yield_.delegate(params=given(args, "params", GENERATION_JOB_PARAMS), asked_of=maybe(args, "askedOf", USER_ID))
 
 
 def yield_delegate_anchored_text(client: Client, args: Args) -> Awaitable[object] | None:
     return client.yield_.delegate_anchored_text(
-        resource_id=given(args, "resourceId", RESOURCE_ID), params=given(args, "params", ANCHORED_TEXT_JOB_PARAMS)
+        resource_id=given(args, "resourceId", RESOURCE_ID),
+        params=given(args, "params", ANCHORED_TEXT_JOB_PARAMS),
+        asked_of=maybe(args, "askedOf", USER_ID),
     )
 
 
@@ -460,26 +481,6 @@ def beckon_sparkle(client: Client, args: Args) -> Awaitable[object] | None:
     return None
 
 
-def job_queued(client: Client) -> Awaitable[JsonObject]:
-    return first_payload(client.job.queued())
-
-
-def job_progress(client: Client) -> Awaitable[JsonObject]:
-    return first_payload(client.job.progress())
-
-
-def job_complete(client: Client) -> Awaitable[JsonObject]:
-    return first_payload(client.job.complete())
-
-
-def job_fail(client: Client) -> Awaitable[JsonObject]:
-    return first_payload(client.job.fail())
-
-
-def job_conclude(client: Client) -> Awaitable[JsonObject]:
-    return first_payload(client.job.conclude())
-
-
 def job_announce(client: Client) -> Awaitable[JsonObject]:
     return first_payload(client.job.announce())
 
@@ -492,12 +493,50 @@ def job_list(client: Client, args: Args) -> Awaitable[object] | None:
     return client.job.list(page=given(args, "page", JOB_LIST_REQUEST))
 
 
+def job_create(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.job.create(job=given(args, "job", JOB_DESCRIPTION), asked_of=maybe(args, "askedOf", USER_ID))
+
+
+def job_take(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.job.take(job=given(args, "job", JOB), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT))
+
+
+def job_complete(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.job.complete(
+        job=given(args, "job", JOB_RUNNING),
+        result=maybe(args, "result", JOB_RESULT),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
+def job_release(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.job.release(
+        job=given(args, "job", JOB_RUNNING),
+        completed_units=member(args, "reached", "completedUnits", LIST_OF_STR),
+        unit_cursors=member(args, "reached", "unitCursors", DICT_OF_STR_UNIT_CURSOR),
+        instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT),
+    )
+
+
 def job_cancel(client: Client, args: Args) -> Awaitable[object] | None:
-    return client.job.cancel(job_id=given(args, "jobId", JOB_ID))
+    return client.job.cancel(job_id=given(args, "jobId", JOB_ID), instrument=maybe(args, "instrument", LIST_OF_INSTRUMENT))
+
+
+def job_workers(client: Client, args: Args) -> Awaitable[object] | None:
+    return client.job.workers()
 
 
 def job_claim(client: Client, args: Args) -> Awaitable[object] | None:
-    return anext(client.job.claim(options=given(args, "options", CLAIM_OPTIONS)))
+    return anext(
+        client.job.claim(
+            worker=worker(args, "worker", JOB_WORKER),
+            job_claim_timeout_ms=member(args, "options", "jobClaimTimeoutMs", INT),
+            held_job_stall_ms=member(args, "options", "heldJobStallMs", INT),
+            held_job_stall_check_ms=member(args, "options", "heldJobStallCheckMs", INT),
+            mark_commit_timeout_ms=member(args, "options", "markCommitTimeoutMs", INT),
+            mark_commit_again_ms=member(args, "options", "markCommitAgainMs", INT),
+        )
+    )
 
 
 def conversation_start_run(client: Client, args: Args) -> Awaitable[object] | None:
@@ -577,6 +616,7 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("browse", "entityTypes"): browse_entity_types,
     ("browse", "tagSchemas"): browse_tag_schemas,
     ("browse", "engines"): browse_engines,
+    ("browse", "profiles"): browse_profiles,
     ("browse", "events"): browse_events,
     ("browse", "resourceContent"): browse_resource_content,
     ("browse", "resourceGraph"): browse_resource_graph,
@@ -629,7 +669,12 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
     ("beckon", "sparkle"): beckon_sparkle,
     ("job", "status"): job_status,
     ("job", "list"): job_list,
+    ("job", "create"): job_create,
+    ("job", "take"): job_take,
+    ("job", "complete"): job_complete,
+    ("job", "release"): job_release,
     ("job", "cancel"): job_cancel,
+    ("job", "workers"): job_workers,
     ("job", "claim"): job_claim,
     ("conversation", "startRun"): conversation_start_run,
     ("conversation", "callTools"): conversation_call_tools,
@@ -643,10 +688,5 @@ CALLS: Final[dict[tuple[str, str], Callable[[Client, Args], Awaitable[object] | 
 }
 
 EVENTS: Final[dict[tuple[str, str], Callable[[Client], Awaitable[JsonObject]]]] = {
-    ("job", "queued"): job_queued,
-    ("job", "progress"): job_progress,
-    ("job", "complete"): job_complete,
-    ("job", "fail"): job_fail,
-    ("job", "conclude"): job_conclude,
     ("job", "announce"): job_announce,
 }

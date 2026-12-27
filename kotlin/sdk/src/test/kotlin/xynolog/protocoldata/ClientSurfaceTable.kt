@@ -518,6 +518,15 @@ public data class ClientSurfaceValue(
     public val refused: ClientSurfaceReference? = null,
 )
 
+/** `handed` of the model of ClientSurface. */
+@Generated
+@Serializable
+public data class ClientSurfaceHanded(
+    public val parameter: String,
+    public val handed: String,
+    public val schema: ClientSurfaceSchema,
+)
+
 /** `callback` of the model of ClientSurface. */
 @Generated
 @Serializable
@@ -536,6 +545,12 @@ public sealed interface ClientSurfaceParametersItem {
     @Serializable(with = ClientSurfaceParametersItem.Value.Serializer::class)
     public data class Value(public val value: ClientSurfaceValue) : ClientSurfaceParametersItem {
         internal object Serializer : WrapperSerializer<ClientSurfaceParametersItem.Value, ClientSurfaceValue>(ClientSurfaceParametersItem.Value::class, ClientSurfaceValue.serializer(), { ClientSurfaceParametersItem.Value(it) }, ClientSurfaceParametersItem.Value::value)
+    }
+
+    /** The case Handed: its payload, as `value`. */
+    @Serializable(with = ClientSurfaceParametersItem.Handed.Serializer::class)
+    public data class Handed(public val value: ClientSurfaceHanded) : ClientSurfaceParametersItem {
+        internal object Serializer : WrapperSerializer<ClientSurfaceParametersItem.Handed, ClientSurfaceHanded>(ClientSurfaceParametersItem.Handed::class, ClientSurfaceHanded.serializer(), { ClientSurfaceParametersItem.Handed(it) }, ClientSurfaceParametersItem.Handed::value)
     }
 
     /** The case Callback: its payload, as `value`. */
@@ -560,6 +575,15 @@ internal object ClientSurfaceParametersItemSerializer : SignatureUnionSerializer
         listOf(
             Signature(
                 kind = Kind.OBJECT,
+                required = listOf("parameter", "handed", "schema"),
+                allowed = listOf("parameter", "handed", "schema"),
+                fixed = emptyList(),
+                values = null,
+            ),
+        ),
+        listOf(
+            Signature(
+                kind = Kind.OBJECT,
                 required = listOf("parameter", "calls", "returns", "required"),
                 allowed = listOf("parameter", "calls", "required", "returns"),
                 fixed = emptyList(),
@@ -570,6 +594,7 @@ internal object ClientSurfaceParametersItemSerializer : SignatureUnionSerializer
     variants = {
         listOf(
             ClientSurfaceParametersItem.Value.serializer(),
+            ClientSurfaceParametersItem.Handed.serializer(),
             ClientSurfaceParametersItem.Callback.serializer(),
         )
     },
@@ -740,10 +765,10 @@ public data class ClientSurfaceCancels(
     }
 }
 
-/** `handed` of the model of ClientSurface. */
+/** `returns_handed` of the model of ClientSurface. */
 @Generated
 @Serializable
-public data class ClientSurfaceHanded(
+public data class ClientSurfaceReturnsHanded(
     public val handed: String,
 )
 
@@ -799,8 +824,8 @@ public sealed interface ClientSurfaceReturns {
 
     /** The case Handed: its payload, as `value`. */
     @Serializable(with = ClientSurfaceReturns.Handed.Serializer::class)
-    public data class Handed(public val value: ClientSurfaceHanded) : ClientSurfaceReturns {
-        internal object Serializer : WrapperSerializer<ClientSurfaceReturns.Handed, ClientSurfaceHanded>(ClientSurfaceReturns.Handed::class, ClientSurfaceHanded.serializer(), { ClientSurfaceReturns.Handed(it) }, ClientSurfaceReturns.Handed::value)
+    public data class Handed(public val value: ClientSurfaceReturnsHanded) : ClientSurfaceReturns {
+        internal object Serializer : WrapperSerializer<ClientSurfaceReturns.Handed, ClientSurfaceReturnsHanded>(ClientSurfaceReturns.Handed::class, ClientSurfaceReturnsHanded.serializer(), { ClientSurfaceReturns.Handed(it) }, ClientSurfaceReturns.Handed::value)
     }
 
     /** The case Function: its payload, as `value`. */

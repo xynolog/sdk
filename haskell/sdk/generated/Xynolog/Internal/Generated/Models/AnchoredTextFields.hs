@@ -17,14 +17,15 @@ data AnchoredTextFields = AnchoredTextFields
     anchoredTextFieldsContentChecksum :: Text,
     anchoredTextFieldsReplaces :: Maybe Text,
     anchoredTextFieldsJobId :: Maybe JobId,
+    anchoredTextFieldsAttempt :: Maybe Text,
     anchoredTextFieldsLanguage :: Maybe Text,
     anchoredTextFieldsInstrument :: Maybe Text
   }
   deriving (Eq, Show)
 
-instance FromJSON AnchoredTextFields where parseJSON = checked "AnchoredTextFields" $ withObject "AnchoredTextFields" (\fields -> AnchoredTextFields <$> (fields .: "format") <*> (fields .: "rel") <*> (fields .: "contentChecksum") <*> optional fields "replaces" <*> optional fields "jobId" <*> optional fields "language" <*> optional fields "instrument")
+instance FromJSON AnchoredTextFields where parseJSON = checked "AnchoredTextFields" $ withObject "AnchoredTextFields" (\fields -> AnchoredTextFields <$> (fields .: "format") <*> (fields .: "rel") <*> (fields .: "contentChecksum") <*> optional fields "replaces" <*> optional fields "jobId" <*> optional fields "attempt" <*> optional fields "language" <*> optional fields "instrument")
 
-instance ToJSON AnchoredTextFields where toJSON value = Object (KM.fromList (concat [[("format", toJSON (anchoredTextFieldsFormat value))], [("rel", toJSON (anchoredTextFieldsRel value))], [("contentChecksum", toJSON (anchoredTextFieldsContentChecksum value))], optionalPair "replaces" (anchoredTextFieldsReplaces value), optionalPair "jobId" (anchoredTextFieldsJobId value), optionalPair "language" (anchoredTextFieldsLanguage value), optionalPair "instrument" (anchoredTextFieldsInstrument value)]))
+instance ToJSON AnchoredTextFields where toJSON value = Object (KM.fromList (concat [[("format", toJSON (anchoredTextFieldsFormat value))], [("rel", toJSON (anchoredTextFieldsRel value))], [("contentChecksum", toJSON (anchoredTextFieldsContentChecksum value))], optionalPair "replaces" (anchoredTextFieldsReplaces value), optionalPair "jobId" (anchoredTextFieldsJobId value), optionalPair "attempt" (anchoredTextFieldsAttempt value), optionalPair "language" (anchoredTextFieldsLanguage value), optionalPair "instrument" (anchoredTextFieldsInstrument value)]))
 
 instance Held AnchoredTextFields where heldAs _ = Component "AnchoredTextFields"
 

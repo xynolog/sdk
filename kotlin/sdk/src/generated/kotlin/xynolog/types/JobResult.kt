@@ -6,10 +6,10 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made or what became of the anchored text it was to add, or a decline from any. A result has no discriminant of its own: the job description beside it says which job it answers, and the four share no member, so each is told from the others by what it alone carries. */
+/** What the holder of a job says of it once it is done: a `mark` job's counts, how a `yield` job's resource was written or what became of the anchored text it was to add, or a decline from any. A result has no discriminant of its own: the job says which it is, and the four share no member, so each is told from the others by what it alone carries. What was made is no part of it: the record says that (JobMade). */
 @Generated
 @Serializable(with = JobResultSerializer::class)
-public sealed interface JobResult : JobStoredResult
+public sealed interface JobResult
 
 @Generated
 internal object JobResultSerializer : SignatureUnionSerializer<JobResult>(
@@ -18,8 +18,8 @@ internal object JobResultSerializer : SignatureUnionSerializer<JobResult>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("found", "persisted"),
-                allowed = listOf("found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"),
+                required = listOf("found"),
+                allowed = listOf("found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"),
                 fixed = emptyList(),
                 values = null,
             ),
@@ -27,8 +27,8 @@ internal object JobResultSerializer : SignatureUnionSerializer<JobResult>(
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("resourceId", "resourceName", "truncated", "citations", "citationsDropped"),
-                allowed = listOf("resourceId", "resourceName", "truncated", "citations", "citationsDropped"),
+                required = listOf("truncated", "citations", "citationsDropped"),
+                allowed = listOf("truncated", "citations", "citationsDropped"),
                 fixed = emptyList(),
                 values = null,
             ),

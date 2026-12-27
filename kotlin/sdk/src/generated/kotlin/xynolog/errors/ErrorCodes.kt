@@ -114,7 +114,7 @@ public enum class BusRequestErrorCode(
     Rejected("bus.rejected"),
 
     /**
-     * The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when the job is settled or its worker stops before the record has answered.
+     * The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when its attempt is over or its worker stops before the record has answered.
      */
     @SerialName("bus.closed")
     Closed("bus.closed"),
@@ -132,25 +132,25 @@ public enum class BusRequestErrorCode(
     Unsubscribed("bus.unsubscribed"),
 
     /**
-     * The service that answers this channel is not connected. Transient by nature, a peer still starting, and therefore the one failure on this list worth retrying.
+     * The service that answers this channel is not connected, or could not reach or write what it needs for an answer. Transient by nature, and therefore the one failure on this list worth retrying.
      */
     @SerialName("bus.peer-unavailable")
     PeerUnavailable("bus.peer-unavailable"),
 
     /**
-     * The peer says this caller may not do what it asked: authenticated, not permitted. Retrying under the same credential cannot succeed, so a consumer surfaces it and never spins on it.
+     * The dispatcher has no such worker of this account: a `job:claim` named one that the account's registration does not have. A client that registers its workers again is given jobs again.
      */
-    @SerialName("bus.unauthorized")
-    Unauthorized("bus.unauthorized"),
+    @SerialName("bus.not-registered")
+    NotRegistered("bus.not-registered"),
 
     /**
-     * The peer declined and nothing went wrong: a `job:claim` found no pending job of the requested types. The one member a consumer parks on.
+     * The peer declined and nothing went wrong: a `job:claim` found no job that the worker takes. The one member a consumer parks on.
      */
     @SerialName("bus.none-pending")
     NonePending("bus.none-pending"),
 }
 
-/** Why a job its client follows ended without a result. A failure the queue will retry is not one of these: the job goes on, and its follower is told of the setback and keeps following. */
+/** Why a job its client follows ended without a result. A failure after which the job waits again is not one of these: the job goes on, and its follower is told of the setback and keeps following. */
 @Generated
 @Serializable
 public enum class JobErrorCode(
@@ -158,22 +158,16 @@ public enum class JobErrorCode(
     override val code: String,
 ) : DelegationFailureCode {
     /**
-     * The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one the job states as the queue holds it, announced or asked for.
+     * The job failed and is not tried again. The failure is the one the job states.
      */
     @SerialName("job.failed")
     Failed("job.failed"),
 
     /**
-     * The job was cancelled before it ended, as the dispatcher's `job:conclude` says, or the job as the queue holds it, announced or asked for.
+     * The job stopped before it was done, as somebody asked.
      */
     @SerialName("job.cancelled")
     Cancelled("job.cancelled"),
-
-    /**
-     * The job ran and said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.
-     */
-    @SerialName("job.stalled")
-    Stalled("job.stalled"),
 }
 
 /** Why a session itself is unusable, or what its client keeps could not be kept or written. Per-request failures stay with their caller. */
@@ -539,7 +533,7 @@ internal fun transportErrorCodeFor(status: Int): TransportErrorCode = when {
 internal fun busRequestCodeOf(code: CommandErrorCode): BusRequestErrorCode = when (code) {
     CommandErrorCode.PeerUnavailable -> BusRequestErrorCode.PeerUnavailable
     CommandErrorCode.NotFound -> BusRequestErrorCode.NotFound
-    CommandErrorCode.Unauthorized -> BusRequestErrorCode.Unauthorized
+    CommandErrorCode.NotRegistered -> BusRequestErrorCode.NotRegistered
     CommandErrorCode.NonePending -> BusRequestErrorCode.NonePending
 }
 
@@ -589,4 +583,4 @@ public fun controlCodeRetryable(code: ControlErrorCode): Boolean = when (code) {
 
 /** Each vocabulary of protocol/specs/src/errors/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes. */
 public val CODE_VOCABULARIES: Map<String, List<String>> =
-    mapOf("busRequest" to listOf("bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"), "transport" to listOf("unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"), "job" to listOf("job.failed", "job.cancelled", "job.stalled"), "session" to listOf("session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"), "signIn" to listOf("no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"), "kbIdentity" to listOf("unreachable", "not-reported"), "spanRefusal" to listOf("span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"), "control" to listOf("control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"))
+    mapOf("busRequest" to listOf("bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.not-registered", "bus.none-pending"), "transport" to listOf("unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"), "job" to listOf("job.failed", "job.cancelled"), "session" to listOf("session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"), "signIn" to listOf("no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"), "kbIdentity" to listOf("unreachable", "not-reported"), "spanRefusal" to listOf("span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"), "control" to listOf("control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"))

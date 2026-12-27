@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record JobCreatedResult
 {
-    [global::Xynolog.Serialization.Wire("response")] public required global::Xynolog.Types.JobCreatedResultResponse Response { get; init; }
+    [global::Xynolog.Serialization.Wire("response")] public required global::Xynolog.Types.Job Response { get; init; }
 }

@@ -619,9 +619,13 @@ const (
 	BusAnswerCasesOperationNameJobAsk                           BusAnswerCasesOperationName = "job:ask"
 	BusAnswerCasesOperationNameJobStatusRequested               BusAnswerCasesOperationName = "job:status-requested"
 	BusAnswerCasesOperationNameJobListRequested                 BusAnswerCasesOperationName = "job:list-requested"
-	BusAnswerCasesOperationNameJobLimitsRequested               BusAnswerCasesOperationName = "job:limits-requested"
-	BusAnswerCasesOperationNameJobCancelRequested               BusAnswerCasesOperationName = "job:cancel-requested"
+	BusAnswerCasesOperationNameJobTake                          BusAnswerCasesOperationName = "job:take"
 	BusAnswerCasesOperationNameJobClaim                         BusAnswerCasesOperationName = "job:claim"
+	BusAnswerCasesOperationNameJobSettle                        BusAnswerCasesOperationName = "job:settle"
+	BusAnswerCasesOperationNameJobCancelRequested               BusAnswerCasesOperationName = "job:cancel-requested"
+	BusAnswerCasesOperationNameJobRegisterWorkers               BusAnswerCasesOperationName = "job:register-workers"
+	BusAnswerCasesOperationNameJobWorkersRequested              BusAnswerCasesOperationName = "job:workers-requested"
+	BusAnswerCasesOperationNameJobAppend                        BusAnswerCasesOperationName = "job:append"
 	BusAnswerCasesOperationNameConversationStartRun             BusAnswerCasesOperationName = "conversation:start-run"
 	BusAnswerCasesOperationNameConversationCallTools            BusAnswerCasesOperationName = "conversation:call-tools"
 	BusAnswerCasesOperationNameConversationReturnTool           BusAnswerCasesOperationName = "conversation:return-tool"
@@ -649,7 +653,7 @@ const (
 // Valid is whether e is one of BusAnswerCasesOperationName's values.
 func (e BusAnswerCasesOperationName) Valid() bool {
 	switch e {
-	case BusAnswerCasesOperationNameBindUpdateBody, BusAnswerCasesOperationNameBrowseResourceRequested, BusAnswerCasesOperationNameBrowseResourcesRequested, BusAnswerCasesOperationNameBrowseAnnotationRequested, BusAnswerCasesOperationNameBrowseAnnotationHistoryRequested, BusAnswerCasesOperationNameBrowseEventsRequested, BusAnswerCasesOperationNameBrowseEntityTypesRequested, BusAnswerCasesOperationNameBrowseTagSchemasRequested, BusAnswerCasesOperationNameBrowseEnginesRequested, BusAnswerCasesOperationNameBrowseProfilesRequested, BusAnswerCasesOperationNameBrowseKbRequested, BusAnswerCasesOperationNameBrowseDirectoryRequested, BusAnswerCasesOperationNameBrowseConversationsRequested, BusAnswerCasesOperationNameFrameAddEntityType, BusAnswerCasesOperationNameFrameAddTagSchema, BusAnswerCasesOperationNameGatherRequested, BusAnswerCasesOperationNameGatherResourceRequested, BusAnswerCasesOperationNameGatherSummaryRequested, BusAnswerCasesOperationNameGatherReferencedByRequested, BusAnswerCasesOperationNameGatherLimitsRequested, BusAnswerCasesOperationNameJobCreate, BusAnswerCasesOperationNameJobAsk, BusAnswerCasesOperationNameJobStatusRequested, BusAnswerCasesOperationNameJobListRequested, BusAnswerCasesOperationNameJobLimitsRequested, BusAnswerCasesOperationNameJobCancelRequested, BusAnswerCasesOperationNameJobClaim, BusAnswerCasesOperationNameConversationStartRun, BusAnswerCasesOperationNameConversationCallTools, BusAnswerCasesOperationNameConversationReturnTool, BusAnswerCasesOperationNameConversationEndRun, BusAnswerCasesOperationNameMarkCreateRequest, BusAnswerCasesOperationNameMarkCommit, BusAnswerCasesOperationNameMarkDelete, BusAnswerCasesOperationNameMarkArchive, BusAnswerCasesOperationNameMarkUnarchive, BusAnswerCasesOperationNameMarkUpdateEntityTypes, BusAnswerCasesOperationNameMarkNameConversation, BusAnswerCasesOperationNameMatchSearchRequested, BusAnswerCasesOperationNameMatchResourcesRequested, BusAnswerCasesOperationNameMatchLimitsRequested, BusAnswerCasesOperationNameWeaveRebuild, BusAnswerCasesOperationNameYieldCreate, BusAnswerCasesOperationNameYieldClonePersist, BusAnswerCasesOperationNameYieldUpdate, BusAnswerCasesOperationNameYieldCloneCreate, BusAnswerCasesOperationNameYieldCloneResourceRequested, BusAnswerCasesOperationNameYieldCloneTokenRequested, BusAnswerCasesOperationNameYieldAddTurn:
+	case BusAnswerCasesOperationNameBindUpdateBody, BusAnswerCasesOperationNameBrowseResourceRequested, BusAnswerCasesOperationNameBrowseResourcesRequested, BusAnswerCasesOperationNameBrowseAnnotationRequested, BusAnswerCasesOperationNameBrowseAnnotationHistoryRequested, BusAnswerCasesOperationNameBrowseEventsRequested, BusAnswerCasesOperationNameBrowseEntityTypesRequested, BusAnswerCasesOperationNameBrowseTagSchemasRequested, BusAnswerCasesOperationNameBrowseEnginesRequested, BusAnswerCasesOperationNameBrowseProfilesRequested, BusAnswerCasesOperationNameBrowseKbRequested, BusAnswerCasesOperationNameBrowseDirectoryRequested, BusAnswerCasesOperationNameBrowseConversationsRequested, BusAnswerCasesOperationNameFrameAddEntityType, BusAnswerCasesOperationNameFrameAddTagSchema, BusAnswerCasesOperationNameGatherRequested, BusAnswerCasesOperationNameGatherResourceRequested, BusAnswerCasesOperationNameGatherSummaryRequested, BusAnswerCasesOperationNameGatherReferencedByRequested, BusAnswerCasesOperationNameGatherLimitsRequested, BusAnswerCasesOperationNameJobCreate, BusAnswerCasesOperationNameJobAsk, BusAnswerCasesOperationNameJobStatusRequested, BusAnswerCasesOperationNameJobListRequested, BusAnswerCasesOperationNameJobTake, BusAnswerCasesOperationNameJobClaim, BusAnswerCasesOperationNameJobSettle, BusAnswerCasesOperationNameJobCancelRequested, BusAnswerCasesOperationNameJobRegisterWorkers, BusAnswerCasesOperationNameJobWorkersRequested, BusAnswerCasesOperationNameJobAppend, BusAnswerCasesOperationNameConversationStartRun, BusAnswerCasesOperationNameConversationCallTools, BusAnswerCasesOperationNameConversationReturnTool, BusAnswerCasesOperationNameConversationEndRun, BusAnswerCasesOperationNameMarkCreateRequest, BusAnswerCasesOperationNameMarkCommit, BusAnswerCasesOperationNameMarkDelete, BusAnswerCasesOperationNameMarkArchive, BusAnswerCasesOperationNameMarkUnarchive, BusAnswerCasesOperationNameMarkUpdateEntityTypes, BusAnswerCasesOperationNameMarkNameConversation, BusAnswerCasesOperationNameMatchSearchRequested, BusAnswerCasesOperationNameMatchResourcesRequested, BusAnswerCasesOperationNameMatchLimitsRequested, BusAnswerCasesOperationNameWeaveRebuild, BusAnswerCasesOperationNameYieldCreate, BusAnswerCasesOperationNameYieldClonePersist, BusAnswerCasesOperationNameYieldUpdate, BusAnswerCasesOperationNameYieldCloneCreate, BusAnswerCasesOperationNameYieldCloneResourceRequested, BusAnswerCasesOperationNameYieldCloneTokenRequested, BusAnswerCasesOperationNameYieldAddTurn:
 		return true
 	}
 	return false
@@ -1188,7 +1192,6 @@ type BusRegistryTrace struct {
 type BusRegistryStamps struct {
 	Meaning string `json:"meaning"`
 	Emitter string `json:"emitter"`
-	Roles   string `json:"roles"`
 }
 
 // BusRegistry is the table, as its schema's model states it.
@@ -1412,13 +1415,12 @@ type ClientStateUnitsAnswers string
 const (
 	ClientStateUnitsAnswersRefuses ClientStateUnitsAnswers = "refuses"
 	ClientStateUnitsAnswersNever   ClientStateUnitsAnswers = "never"
-	ClientStateUnitsAnswersJobs    ClientStateUnitsAnswers = "jobs"
 )
 
 // Valid is whether e is one of ClientStateUnitsAnswers's values.
 func (e ClientStateUnitsAnswers) Valid() bool {
 	switch e {
-	case ClientStateUnitsAnswersRefuses, ClientStateUnitsAnswersNever, ClientStateUnitsAnswersJobs:
+	case ClientStateUnitsAnswersRefuses, ClientStateUnitsAnswersNever:
 		return true
 	}
 	return false
@@ -1891,6 +1893,13 @@ type ClientSurfaceValue struct {
 	Refused   *ClientSurfaceReference `json:"refused,omitempty"`
 }
 
+// ClientSurfaceHanded is handed of ClientSurface's model.
+type ClientSurfaceHanded struct {
+	Parameter string              `json:"parameter"`
+	Handed    string              `json:"handed"`
+	Schema    ClientSurfaceSchema `json:"schema"`
+}
+
 // ClientSurfaceCallback is callback of ClientSurface's model.
 type ClientSurfaceCallback struct {
 	Parameter string               `json:"parameter"`
@@ -1903,6 +1912,7 @@ type ClientSurfaceCallback struct {
 // one of its members, the field of the one it is set.
 type ClientSurfaceParametersItem struct {
 	Value    *ClientSurfaceValue
+	Handed   *ClientSurfaceHanded
 	Callback *ClientSurfaceCallback
 }
 
@@ -1910,6 +1920,7 @@ type ClientSurfaceParametersItem struct {
 func (v *ClientSurfaceParametersItem) UnmarshalJSON(raw []byte) error {
 	return oneOf(raw, []member{
 		{kind: kindObject, required: []string{"parameter", "required"}, stated: []string{"parameter", "schema", "required", "absent", "refused"}, into: &v.Value},
+		{kind: kindObject, required: []string{"parameter", "handed", "schema"}, stated: []string{"parameter", "handed", "schema"}, into: &v.Handed},
 		{kind: kindObject, required: []string{"parameter", "calls", "returns", "required"}, stated: []string{"parameter", "calls", "required", "returns"}, into: &v.Callback},
 	})
 }
@@ -2004,8 +2015,8 @@ type ClientSurfaceCancels struct {
 	Form string `json:"form"`
 }
 
-// ClientSurfaceHanded is handed of ClientSurface's model.
-type ClientSurfaceHanded struct {
+// ClientSurfaceReturnsHanded is returns_handed of ClientSurface's model.
+type ClientSurfaceReturnsHanded struct {
 	Handed string `json:"handed"`
 }
 
@@ -2032,7 +2043,7 @@ type ClientSurfaceReturns struct {
 	Scalar        *ClientSurfaceScalar
 	TypeParameter *ClientSurfaceValueSchema
 	Decided       *ClientSurfaceItemValueSchema
-	Handed        *ClientSurfaceHanded
+	Handed        *ClientSurfaceReturnsHanded
 	Function      *ClientSurfaceReturnsFunction
 	Stream        *ClientSurfaceReturnsStream
 	Items         *ClientSurfaceItems
@@ -3555,6 +3566,21 @@ type JobsFilterCases struct {
 	Cases   []JobsFilterCasesCasesItem `json:"cases"`
 }
 
+// JobsIdCasesCasesItem is cases_item of JobsIdCases's model.
+type JobsIdCasesCasesItem struct {
+	Why        string `json:"why"`
+	Requester  string `json:"requester"`
+	ResourceId string `json:"resourceId"`
+	Key        string `json:"key"`
+	Id         string `json:"id"`
+}
+
+// JobsIdCases is the table, as its schema's model states it.
+type JobsIdCases struct {
+	Comment string                 `json:"$comment"`
+	Cases   []JobsIdCasesCasesItem `json:"cases"`
+}
+
 // JobsRetryCasesFailureClass is failure_class of JobsRetryCases's model.
 type JobsRetryCasesFailureClass string
 
@@ -3580,6 +3606,8 @@ type JobsRetryCasesCasesItem struct {
 	RetryCount   int                         `json:"retryCount"`
 	MaxRetries   int                         `json:"maxRetries"`
 	FailureClass *JobsRetryCasesFailureClass `json:"failureClass,omitempty"`
+	StopAsked    *bool                       `json:"stopAsked,omitempty"`
+	ResourceMade *bool                       `json:"resourceMade,omitempty"`
 	Retries      bool                        `json:"retries"`
 }
 
@@ -3646,6 +3674,24 @@ func (e JobsTurnCasesStatus) Valid() bool {
 	return false
 }
 
+// JobsTurnCasesAskedOf is asked_of of JobsTurnCases's model.
+type JobsTurnCasesAskedOf string
+
+// The values of JobsTurnCasesAskedOf.
+const (
+	JobsTurnCasesAskedOfClaimant JobsTurnCasesAskedOf = "claimant"
+	JobsTurnCasesAskedOfAnother  JobsTurnCasesAskedOf = "another"
+)
+
+// Valid is whether e is one of JobsTurnCasesAskedOf's values.
+func (e JobsTurnCasesAskedOf) Valid() bool {
+	switch e {
+	case JobsTurnCasesAskedOfClaimant, JobsTurnCasesAskedOfAnother:
+		return true
+	}
+	return false
+}
+
 // JobsTurnCasesQueueItem is queue_item of JobsTurnCases's model.
 type JobsTurnCasesQueueItem struct {
 	Id         string                 `json:"id"`
@@ -3655,6 +3701,9 @@ type JobsTurnCasesQueueItem struct {
 	Status     JobsTurnCasesStatus    `json:"status"`
 	Created    string                 `json:"created"`
 	Rule       *bool                  `json:"rule,omitempty"`
+	AskedOf    *JobsTurnCasesAskedOf  `json:"askedOf,omitempty"`
+	ByHand     *bool                  `json:"byHand,omitempty"`
+	Makes      *string                `json:"makes,omitempty"`
 	Replaces   *bool                  `json:"replaces,omitempty"`
 	StopAsked  *bool                  `json:"stopAsked,omitempty"`
 }
@@ -6667,6 +6716,8 @@ func (e StewardLookCasesAbout) Valid() bool {
 type StewardLookCasesQueueItem struct {
 	Job          string                        `json:"job"`
 	Status       StewardLookCasesStatus        `json:"status"`
+	ByName       *bool                         `json:"byName,omitempty"`
+	ByHand       *bool                         `json:"byHand,omitempty"`
 	StopAsked    *bool                         `json:"stopAsked,omitempty"`
 	CompletedAt  *string                       `json:"completedAt,omitempty"`
 	FailureClass *StewardLookCasesFailureClass `json:"failureClass,omitempty"`
@@ -6679,6 +6730,7 @@ type StewardLookCasesEvent string
 // The values of StewardLookCasesEvent.
 const (
 	StewardLookCasesEventJobAssigned  StewardLookCasesEvent = "job:assigned"
+	StewardLookCasesEventJobReleased  StewardLookCasesEvent = "job:released"
 	StewardLookCasesEventJobCompleted StewardLookCasesEvent = "job:completed"
 	StewardLookCasesEventJobFailed    StewardLookCasesEvent = "job:failed"
 	StewardLookCasesEventJobCancelled StewardLookCasesEvent = "job:cancelled"
@@ -6687,7 +6739,7 @@ const (
 // Valid is whether e is one of StewardLookCasesEvent's values.
 func (e StewardLookCasesEvent) Valid() bool {
 	switch e {
-	case StewardLookCasesEventJobAssigned, StewardLookCasesEventJobCompleted, StewardLookCasesEventJobFailed, StewardLookCasesEventJobCancelled:
+	case StewardLookCasesEventJobAssigned, StewardLookCasesEventJobReleased, StewardLookCasesEventJobCompleted, StewardLookCasesEventJobFailed, StewardLookCasesEventJobCancelled:
 		return true
 	}
 	return false

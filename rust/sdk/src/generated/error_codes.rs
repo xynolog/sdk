@@ -9,7 +9,7 @@ pub enum BusRequestErrorCode {
     /// The peer answered with a failure that states no code, or one CommandError does not list, which is read as none.
     #[serde(rename = "bus.rejected")]
     Rejected,
-    /// The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when the job is settled or its worker stops before the record has answered.
+    /// The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when its attempt is over or its worker stops before the record has answered.
     #[serde(rename = "bus.closed")]
     Closed,
     /// The peer says that what it was asked for is not there: a resource, or an annotation, its knowledge base does not have, or a job the queue has no record of.
@@ -18,13 +18,13 @@ pub enum BusRequestErrorCode {
     /// THIS transport is not subscribed to the reply channel: a local misconfiguration, caught before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite end.
     #[serde(rename = "bus.unsubscribed")]
     Unsubscribed,
-    /// The service that answers this channel is not connected. Transient by nature, a peer still starting, and therefore the one failure on this list worth retrying.
+    /// The service that answers this channel is not connected, or could not reach or write what it needs for an answer. Transient by nature, and therefore the one failure on this list worth retrying.
     #[serde(rename = "bus.peer-unavailable")]
     PeerUnavailable,
-    /// The peer says this caller may not do what it asked: authenticated, not permitted. Retrying under the same credential cannot succeed, so a consumer surfaces it and never spins on it.
-    #[serde(rename = "bus.unauthorized")]
-    Unauthorized,
-    /// The peer declined and nothing went wrong: a `job:claim` found no pending job of the requested types. The one member a consumer parks on.
+    /// The dispatcher has no such worker of this account: a `job:claim` named one that the account's registration does not have. A client that registers its workers again is given jobs again.
+    #[serde(rename = "bus.not-registered")]
+    NotRegistered,
+    /// The peer declined and nothing went wrong: a `job:claim` found no job that the worker takes. The one member a consumer parks on.
     #[serde(rename = "bus.none-pending")]
     NonePending,
 }
@@ -38,7 +38,7 @@ impl BusRequestErrorCode {
         BusRequestErrorCode::NotFound,
         BusRequestErrorCode::Unsubscribed,
         BusRequestErrorCode::PeerUnavailable,
-        BusRequestErrorCode::Unauthorized,
+        BusRequestErrorCode::NotRegistered,
         BusRequestErrorCode::NonePending,
     ];
 
@@ -51,7 +51,7 @@ impl BusRequestErrorCode {
             BusRequestErrorCode::NotFound => "bus.not-found",
             BusRequestErrorCode::Unsubscribed => "bus.unsubscribed",
             BusRequestErrorCode::PeerUnavailable => "bus.peer-unavailable",
-            BusRequestErrorCode::Unauthorized => "bus.unauthorized",
+            BusRequestErrorCode::NotRegistered => "bus.not-registered",
             BusRequestErrorCode::NonePending => "bus.none-pending",
         }
     }
@@ -65,7 +65,9 @@ impl BusRequestErrorCode {
                 BusRequestErrorCode::PeerUnavailable
             }
             Some(crate::types::CommandErrorCode::NotFound) => BusRequestErrorCode::NotFound,
-            Some(crate::types::CommandErrorCode::Unauthorized) => BusRequestErrorCode::Unauthorized,
+            Some(crate::types::CommandErrorCode::NotRegistered) => {
+                BusRequestErrorCode::NotRegistered
+            }
             Some(crate::types::CommandErrorCode::NonePending) => BusRequestErrorCode::NonePending,
             None => BusRequestErrorCode::Rejected,
         }
@@ -78,7 +80,9 @@ impl BusRequestErrorCode {
             BusRequestErrorCode::PeerUnavailable => {
                 Some(crate::types::CommandErrorCode::PeerUnavailable)
             }
-            BusRequestErrorCode::Unauthorized => Some(crate::types::CommandErrorCode::Unauthorized),
+            BusRequestErrorCode::NotRegistered => {
+                Some(crate::types::CommandErrorCode::NotRegistered)
+            }
             BusRequestErrorCode::NonePending => Some(crate::types::CommandErrorCode::NonePending),
             _ => None,
         }
@@ -164,34 +168,26 @@ impl TransportErrorCode {
     }
 }
 
-/// Why a job its client follows ended without a result. A failure the queue will retry is not one of these: the job goes on, and its follower is told of the setback and keeps following.
+/// Why a job its client follows ended without a result. A failure after which the job waits again is not one of these: the job goes on, and its follower is told of the setback and keeps following.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum JobErrorCode {
-    /// The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one the job states as the queue holds it, announced or asked for.
+    /// The job failed and is not tried again. The failure is the one the job states.
     #[serde(rename = "job.failed")]
     Failed,
-    /// The job was cancelled before it ended, as the dispatcher's `job:conclude` says, or the job as the queue holds it, announced or asked for.
+    /// The job stopped before it was done, as somebody asked.
     #[serde(rename = "job.cancelled")]
     Cancelled,
-    /// The job ran and said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.
-    #[serde(rename = "job.stalled")]
-    Stalled,
 }
 
 impl JobErrorCode {
     /// Every code of the vocabulary, in the table's order.
-    pub const ALL: [JobErrorCode; 3] = [
-        JobErrorCode::Failed,
-        JobErrorCode::Cancelled,
-        JobErrorCode::Stalled,
-    ];
+    pub const ALL: [JobErrorCode; 2] = [JobErrorCode::Failed, JobErrorCode::Cancelled];
 
     /// The code as every SDK reports it.
     pub const fn as_str(self) -> &'static str {
         match self {
             JobErrorCode::Failed => "job.failed",
             JobErrorCode::Cancelled => "job.cancelled",
-            JobErrorCode::Stalled => "job.stalled",
         }
     }
 }
@@ -630,7 +626,7 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "bus.not-found",
             "bus.unsubscribed",
             "bus.peer-unavailable",
-            "bus.unauthorized",
+            "bus.not-registered",
             "bus.none-pending",
         ],
     ),
@@ -648,7 +644,7 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "error",
         ],
     ),
-    ("job", &["job.failed", "job.cancelled", "job.stalled"]),
+    ("job", &["job.failed", "job.cancelled"]),
     (
         "session",
         &[

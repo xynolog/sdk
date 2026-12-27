@@ -7,23 +7,25 @@ import kotlinx.serialization.Serializable
 import xynolog.Generated
 import xynolog.identifiers.UserId
 
-/** Request for the profiles of some principals: the DIDs a reply mentions. Bounded by the question: a reader that has more asks in parts. */
+/** Asks who some principals are, or who everybody is that the knowledge base knows by name. */
 @Generated
 @Serializable
 public data class BrowseProfilesRequest(
-    /** The principals asked after. */
-    public val dids: kotlin.collections.List<UserId>,
+    /** The principals asked after. A reader that has more asks in parts. Absent: everybody. */
+    public val dids: kotlin.collections.List<UserId>? = null,
 ) {
     /** How Java makes a `BrowseProfilesRequest`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
-    public class Builder internal constructor(
-        private val dids: kotlin.collections.List<UserId>,
-    ) {
+    public class Builder internal constructor() {
+        private var dids: kotlin.collections.List<UserId>? = null
+
+        public fun dids(dids: kotlin.collections.List<UserId>?): Builder = apply { this.dids = dids }
+
         public fun build(): BrowseProfilesRequest = BrowseProfilesRequest(dids = dids)
     }
 
     public companion object {
         /** A builder of a `BrowseProfilesRequest` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(dids: kotlin.collections.List<UserId>): Builder = Builder(dids)
+        public fun builder(): Builder = Builder()
     }
 }

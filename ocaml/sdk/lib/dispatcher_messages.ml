@@ -4,13 +4,13 @@
 type command_error_code =
   | Peer_unavailable
   | Not_found
-  | Unauthorized
+  | Not_registered
   | None_pending
 
 let command_error_code_value = function
   | (Peer_unavailable : command_error_code) -> "peer-unavailable"
   | (Not_found : command_error_code) -> "not-found"
-  | (Unauthorized : command_error_code) -> "unauthorized"
+  | (Not_registered : command_error_code) -> "not-registered"
   | (None_pending : command_error_code) -> "none-pending"
 
 let command_error_code_json v = `String (command_error_code_value v)
@@ -18,13 +18,13 @@ let command_error_code_json v = `String (command_error_code_value v)
 let command_error_code_of_value = function
   | "peer-unavailable" -> Some (Peer_unavailable : command_error_code)
   | "not-found" -> Some (Not_found : command_error_code)
-  | "unauthorized" -> Some (Unauthorized : command_error_code)
+  | "not-registered" -> Some (Not_registered : command_error_code)
   | "none-pending" -> Some (None_pending : command_error_code)
   | _ -> None
 
 type refusals_item = {
   name : string;
-  operation : string;
+  operations : string list;
   code : command_error_code option;
   situation : string;
   message : string;
@@ -35,7 +35,9 @@ let refusals_item_json (r : refusals_item) =
     (List.filter_map Fun.id
        [
          Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("operation", (fun s -> `String s) r.operation);
+         Option.Some
+           ( "operations",
+             (fun l -> `List (List.map (fun s -> `String s) l)) r.operations );
          Option.map (fun v -> ("code", command_error_code_json v)) r.code;
          Option.Some ("situation", (fun s -> `String s) r.situation);
          Option.Some ("message", (fun s -> `String s) r.message);
@@ -47,10 +49,10 @@ let refusals_item_of_json :
   function
   | `Assoc members ->
       let* () =
-        only [ "name"; "operation"; "code"; "situation"; "message" ] members
+        only [ "name"; "operations"; "code"; "situation"; "message" ] members
       in
       let* v_name = required string "name" members in
-      let* v_operation = required string "operation" members in
+      let* v_operations = required (list string) "operations" members in
       let* v_code =
         optional (enum command_error_code_of_value) "code" members
       in
@@ -59,7 +61,7 @@ let refusals_item_of_json :
       Ok
         ({
            name = v_name;
-           operation = v_operation;
+           operations = v_operations;
            code = v_code;
            situation = v_situation;
            message = v_message;
@@ -159,7 +161,7 @@ let table : t =
      comment =
        "The words of the dispatcher's own refusals (JOBS.md \194\167 \
         Channels): for each situation it refuses an operation in itself, the \
-        operation, the `message` of the CommandError it replies with on the \
+        operations, the `message` of the CommandError it replies with on the \
         operation's failure channel, and its `code` where it carries one, word \
         for word. A refusal the dispatcher relays carries the relayed words, \
         not these: a vocabulary read's failure (for an Archivist that is not \
@@ -171,19 +173,29 @@ let table : t =
      refusals =
        [
          ({
-            name = "create-without-user";
-            operation = "job:create";
+            name = "without-user";
+            operations =
+              [
+                "job:create";
+                "job:take";
+                "job:claim";
+                "job:settle";
+                "job:cancel-requested";
+                "job:register-workers";
+              ];
             code = None;
             situation =
-              "A `job:create` with no `_userId` (check 1). The gateway stamps \
+              "A request with no `_userId`, refused before anything else is \
+               looked at: each of these says who asks. The gateway stamps \
                `_userId` on every frame it accepts, so only a frame that \
-               reached the bus around it is refused so.";
-            message = "_userId is required (injected by bus gateway)";
+               reached the bus around it is refused so. `{operation}` is the \
+               request's channel.";
+            message = "{operation} missing _userId (gateway injection)";
           }
            : refusals_item);
          ({
             name = "entity-type-not-registered";
-            operation = "job:create";
+            operations = [ "job:create"; "job:ask" ];
             code = None;
             situation =
               "A `mark` linking job, or a `yield` job, naming entity types \
@@ -194,7 +206,7 @@ let table : t =
            : refusals_item);
          ({
             name = "tag-schema-not-registered";
-            operation = "job:create";
+            operations = [ "job:create"; "job:ask" ];
             code = None;
             situation =
               "A `mark` tagging job whose `schemaId` names no registered tag \
@@ -204,7 +216,7 @@ let table : t =
            : refusals_item);
          ({
             name = "yield-parameter";
-            operation = "job:create";
+            operations = [ "job:create"; "job:ask" ];
             code = None;
             situation =
               "A `yield` job that yields a resource, given parameters \
@@ -214,65 +226,78 @@ let table : t =
           }
            : refusals_item);
          ({
-            name = "not-a-worker";
-            operation = "job:claim";
-            code = Some (Unauthorized : command_error_code);
+            name = "job-too-large";
+            operations = [ "job:create"; "job:ask" ];
+            code = None;
             situation =
-              "A `job:claim` whose `_roles` does not hold the worker role, \
-               checked before the queue is consulted.";
-            message =
-              "job:claim refused: the caller is not a worker for this \
-               knowledge base";
+              "A job that no message could carry to its holder, with its \
+               `context` and with all it can gain by its end (check 6).";
+            message = "The job is too large to be told of";
           }
            : refusals_item);
          ({
             name = "none-pending";
-            operation = "job:claim";
+            operations = [ "job:claim" ];
             code = Some (None_pending : command_error_code);
             situation =
-              "A `job:claim` from a worker that no pending job matches: a \
-               decline, not an error.";
+              "A `job:claim` for a worker that takes none of the jobs that \
+               wait: a decline, not an error.";
             message = "No pending job matches the claim";
           }
            : refusals_item);
          ({
-            name = "claim-without-user";
-            operation = "job:claim";
-            code = None;
+            name = "not-registered";
+            operations = [ "job:claim" ];
+            code = Some (Not_registered : command_error_code);
             situation =
-              "A `job:claim` from a worker with no `_userId`, checked after \
-               the transition, which leaves the job `running`. The gateway \
-               stamps `_userId` on every frame it accepts, so only a frame \
-               that reached the bus around it is refused so.";
-            message = "job:claim missing _userId (gateway injection)";
-          }
-           : refusals_item);
-         ({
-            name = "cancel-without-user";
-            operation = "job:cancel-requested";
-            code = None;
-            situation =
-              "A `job:cancel-requested` with no `_userId`, checked before the \
-               queue is consulted: a request to cancel names who asks. The \
-               gateway stamps `_userId` on every frame it accepts, so only a \
-               frame that reached the bus around it is refused so.";
-            message = "job:cancel-requested missing _userId (gateway injection)";
+              "A `job:claim` for a worker that its account has not registered, \
+               or no longer.";
+            message = "The worker is not registered";
           }
            : refusals_item);
          ({
             name = "job-not-found";
-            operation = "job:status-requested";
+            operations =
+              [
+                "job:status-requested";
+                "job:take";
+                "job:settle";
+                "job:cancel-requested";
+              ];
             code = Some (Not_found : command_error_code);
             situation =
-              "A `job:status-requested` naming a job the queue holds no record \
-               of, never created or deleted by retention, or one it keeps no \
-               longer and has yet to delete.";
+              "A request naming a job the queue holds no record of, never \
+               created or let go of, or one it keeps no longer and has yet to \
+               delete.";
             message = "Job not found";
           }
            : refusals_item);
          ({
+            name = "result-of-another";
+            operations = [ "job:settle" ];
+            code = None;
+            situation =
+              "A `job:settle` that says a job is completed, with the result of \
+               another kind of job than it is.";
+            message = "The result is another kind of job's";
+          }
+           : refusals_item);
+         ({
+            name = "no-answer-in-time";
+            operations =
+              [ "job:take"; "job:claim"; "job:settle"; "job:cancel-requested" ];
+            code = Some (Peer_unavailable : command_error_code);
+            situation =
+              "The Archivist did not answer in time, or the queue's own store \
+               did not: `{who}` is `Archivist` or `queue's store`. Where the \
+               Archivist answers that it cannot write, the refusal has this \
+               code and the Archivist's words.";
+            message = "The {who} did not answer in time";
+          }
+           : refusals_item);
+         ({
             name = "list-not-sent";
-            operation = "job:list-requested";
+            operations = [ "job:list-requested" ];
             code = None;
             situation =
               "A page of a `job:list-requested` that could not be sent, once \
@@ -284,16 +309,13 @@ let table : t =
      errors =
        [
          ({
-            name = "presumed-dead";
+            name = "given-back-once-made";
             situation =
-              "The dead-worker sweep's, for a running job with no write for \
-               `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by \
-               60000, as the shortest decimal that reads back as that number, \
-               with no `.0` when it is whole.";
-            error =
-              "worker presumed dead \226\128\148 no progress within {minutes} \
-               minutes";
-            failure_class = (Transient : failure_class);
+              "Whoever held a job that makes a resource gave it back, with no \
+               stop asked for, once its resource was made. Nobody else could \
+               make it again, or finish it.";
+            error = "The job was given back after its resource was made";
+            failure_class = (Deterministic : failure_class);
           }
            : errors_item);
        ];

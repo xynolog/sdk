@@ -8,6 +8,7 @@ import Data.Text (Text)
 import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.ByteSource
 import Xynolog.Internal.Generated.Models.Instrument
+import Xynolog.Internal.Generated.Models.JobAttempt
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.PutRepresentationRequest
 import Xynolog.Internal.Generated.Models.ResourceId
@@ -27,6 +28,7 @@ data PutBinaryRequest = PutBinaryRequest
     putBinaryRequestOriginatedFrom :: Maybe ResourceOrigin,
     putBinaryRequestInstrument :: Maybe [Instrument],
     putBinaryRequestJobId :: Maybe JobId,
+    putBinaryRequestAttempt :: Maybe JobAttempt,
     putBinaryRequestIsDraft :: Maybe Bool,
     putBinaryRequestCloneToken :: Maybe Text,
     putBinaryRequestArchiveOriginal :: Maybe Bool

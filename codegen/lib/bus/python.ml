@@ -18,8 +18,8 @@ let is_lower_or_digit = function 'a' .. 'z' | '0' .. '9' -> true | _ -> false
 let is_upper = function 'A' .. 'Z' -> true | _ -> false
 let is_alnum c = is_lower_or_digit c || is_upper c
 
-(* [emitRetry] is [EMIT_RETRY]; [mark:delegate-timeout] is
-   [MARK_DELEGATE_TIMEOUT]. *)
+(* [emitRetry] is [EMIT_RETRY]; [job:register-workers] is
+   [JOB_REGISTER_WORKERS]. *)
 let constant name =
   let out = Buffer.create (String.length name + 8) in
   String.iteri

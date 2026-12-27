@@ -45,6 +45,12 @@ let rec subsets = function
       let without = subsets rest in
       List.map (fun s -> x :: s) without @ without
 
+(* The SDK's type of a thing its caller hands a method. *)
+let handed =
+  Methods.handed_type ~sdk:"Swift" (function
+    | "worker" -> Some "Worker"
+    | _ -> None)
+
 let file (spec : Spec.t) (methods : M.method_ list) =
   let models =
     match Required.derive spec with
@@ -91,7 +97,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Count, _ -> Some (S.Optional (S.Named "Int"))
     | Cache, _ -> Some (S.Generic ("Cached", [ returned m ]))
     | Stream, _ -> Some (S.Generic ("Running", [ returned m ]))
-    | Delegation, _ -> Some (S.Generic ("Delegation", [ returned m ]))
+    | Delegation, _ -> Some (S.Named "Delegation")
     | Upload, _ -> Some (S.Generic ("Upload", [ returned m ]))
     | Claims, _ -> Some (S.Named "Claims")
     | Events, _ -> Some (S.Generic ("Typed", [ returned m ]))
@@ -105,6 +111,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
       | Spread { owner; _ } ->
           let record = swift what (T.Named owner) in
           if absent then S.Optional record else record
+      | Handed { handed = thing; _ } -> S.Named (handed thing)
       | Callback { calls; returns } ->
           (* An optional function type is the optional of its parentheses. *)
           S.Optional

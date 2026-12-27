@@ -44,9 +44,11 @@ public data class ResourceUpload(
     public val originatedFrom: String? = null,
     /** What the content was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that creates the resource, as the uploader's own word. Each file of `representation` states its own in `representationFields`. */
     public val instrument: String? = null,
-    /** The job this resource fulfils, when a worker is creating it. Forwarded onto yield:create; the knowledge base derives who requested the resource from the cited job's own events, and refuses a worker-role create that cites none. Absent for a person's own upload. */
+    /** The job this resource is made for, of which it is the one resource. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the uploader makes it on their own account. */
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
+    /** The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. In decimal digits. */
+    public val attempt: String? = null,
     /** 'true' or 'false' — whether the resource is a draft */
     public val isDraft: String? = null,
     /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with. */
@@ -71,6 +73,7 @@ public data class ResourceUpload(
         private var originatedFrom: String? = null
         private var instrument: String? = null
         private var jobId: JobId? = null
+        private var attempt: String? = null
         private var isDraft: String? = null
         private var cloneToken: String? = null
         private var archiveOriginal: String? = null
@@ -93,11 +96,12 @@ public data class ResourceUpload(
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
 
+        public fun attempt(attempt: String?): Builder = apply { this.attempt = attempt }
         public fun isDraft(isDraft: String?): Builder = apply { this.isDraft = isDraft }
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: String?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, representation = representation, representationFields = representationFields, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): ResourceUpload = ResourceUpload(name = name, file = file, representation = representation, representationFields = representationFields, format = format, storageUri = storageUri, language = language, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, attempt = attempt, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

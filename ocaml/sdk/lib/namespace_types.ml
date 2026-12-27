@@ -67,6 +67,12 @@ module type Browse = sig
   val tag_schemas : Client_core.t -> Tag_schema.t list Client_core.query
   val engines : Client_core.t -> Engines_with_limits.t Client_core.query
 
+  val profiles :
+    Client_core.t ->
+    ?dids:string list ->
+    unit ->
+    (Agent.t list, Request_failure.t) result
+
   val events :
     Client_core.t ->
     Identifiers.Resource_id.t ->
@@ -134,7 +140,7 @@ module type Mark = sig
   val annotation :
     Client_core.t ->
     ?instrument:Instrument.t list ->
-    Create_annotation_request.t ->
+    Mark_annotation_request.t ->
     (Mark_create_ok_response.t, Request_failure.t) result
 
   val delete :
@@ -173,9 +179,10 @@ module type Mark = sig
 
   val delegate :
     Client_core.t ->
+    ?asked_of:Identifiers.User_id.t ->
     Identifiers.Resource_id.t ->
     Mark_job_params.t ->
-    on_report:(Mark_job_complete_command.t Job_event.t -> unit) ->
+    on_report:(Job.t -> unit) ->
     on_failure:(Delegation.failure -> unit) ->
     on_close:(unit -> unit) ->
     unit ->
@@ -291,9 +298,9 @@ module type Yield = sig
 
   val delegate :
     Client_core.t ->
-    ?stall_deadline_ms:int ->
+    ?asked_of:Identifiers.User_id.t ->
     Generation_job_params.t ->
-    on_report:(Yield_job_complete_command.t Job_event.t -> unit) ->
+    on_report:(Job.t -> unit) ->
     on_failure:(Delegation.failure -> unit) ->
     on_close:(unit -> unit) ->
     unit ->
@@ -301,9 +308,10 @@ module type Yield = sig
 
   val delegate_anchored_text :
     Client_core.t ->
+    ?asked_of:Identifiers.User_id.t ->
     Identifiers.Resource_id.t ->
     Anchored_text_job_params.t ->
-    on_report:(Yield_job_complete_command.t Job_event.t -> unit) ->
+    on_report:(Job.t -> unit) ->
     on_failure:(Delegation.failure -> unit) ->
     on_close:(unit -> unit) ->
     unit ->
@@ -352,23 +360,6 @@ module type Beckon = sig
 end
 
 module type Job = sig
-  val queued :
-    Client_core.t -> (Job_queued_event.t -> unit) -> Client_core.unsubscribe
-
-  val progress :
-    Client_core.t ->
-    (Job_report_progress_command.t -> unit) ->
-    Client_core.unsubscribe
-
-  val complete :
-    Client_core.t -> (Job_complete_command.t -> unit) -> Client_core.unsubscribe
-
-  val fail :
-    Client_core.t -> (Job_fail_command.t -> unit) -> Client_core.unsubscribe
-
-  val conclude :
-    Client_core.t -> (Job_conclusion.t -> unit) -> Client_core.unsubscribe
-
   val announce :
     Client_core.t -> (Job_announcement.t -> unit) -> Client_core.unsubscribe
 
@@ -380,10 +371,42 @@ module type Job = sig
     Job_list_request.t ->
     (Job_list_response.t, Request_failure.t) result
 
-  val cancel :
-    Client_core.t -> Identifiers.Job_id.t -> (bool, Request_failure.t) result
+  val create :
+    Client_core.t ->
+    ?asked_of:Identifiers.User_id.t ->
+    Job_description.t ->
+    (Job.t, Request_failure.t) result
 
-  val claim : Client_core.t -> Claim_options.t -> Claims.t
+  val take :
+    Client_core.t ->
+    ?instrument:Instrument.t list ->
+    Job.t ->
+    (Job_take_reply.t, Request_failure.t) result
+
+  val complete :
+    Client_core.t ->
+    ?result:Job_result.t ->
+    ?instrument:Instrument.t list ->
+    Job_running.t ->
+    (Job_reply.t, Request_failure.t) result
+
+  val release :
+    Client_core.t ->
+    ?reached:Job_reached.t ->
+    ?instrument:Instrument.t list ->
+    Job_running.t ->
+    (Job_reply.t, Request_failure.t) result
+
+  val cancel :
+    Client_core.t ->
+    ?instrument:Instrument.t list ->
+    Identifiers.Job_id.t ->
+    (Job_reply.t, Request_failure.t) result
+
+  val workers :
+    Client_core.t -> (Job_workers_of_account.t list, Request_failure.t) result
+
+  val claim : Client_core.t -> ?options:Claim_options.t -> Worker.t -> Claims.t
 end
 
 module type Conversation = sig

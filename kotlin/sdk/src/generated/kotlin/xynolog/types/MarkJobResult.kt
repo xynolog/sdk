@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a `mark` job reports when it concludes without failing: its counts, or a decline. Neither names its kind: a decline is the one with `declined`. */
+/** What the holder of a `mark` job says of it once it is done: its counts, or a decline. Neither names its kind: a decline is the one with `declined`. */
 @Generated
 @Serializable(with = MarkJobResultSerializer::class)
 public sealed interface MarkJobResult
@@ -18,8 +18,8 @@ internal object MarkJobResultSerializer : SignatureUnionSerializer<MarkJobResult
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("found", "persisted"),
-                allowed = listOf("found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"),
+                required = listOf("found"),
+                allowed = listOf("found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"),
                 fixed = emptyList(),
                 values = null,
             ),

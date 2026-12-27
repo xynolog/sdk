@@ -10,7 +10,11 @@ public sealed record JobCancelled
     [global::Xynolog.Serialization.Wire("status")] public global::Xynolog.Types.JobCancelledStatus Status => global::Xynolog.Types.JobCancelledStatus.Cancelled;
     [global::Xynolog.Serialization.Wire("metadata")] public required global::Xynolog.Types.JobMetadata Metadata { get; init; }
     [global::Xynolog.Serialization.Wire("params")] public required global::Xynolog.Types.JobParams Params { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public global::Xynolog.Types.JobAttempt? Attempt { get; init; }
+    [global::Xynolog.Serialization.Wire("holder")] public global::Xynolog.Identifiers.UserId? Holder { get; init; }
     [global::Xynolog.Serialization.Wire("startedAt")] public string? StartedAt { get; init; }
+    [global::Xynolog.Serialization.Wire("progress")] public global::Xynolog.Types.JobStoredProgress? Progress { get; init; }
     [global::Xynolog.Serialization.Wire("completedAt")] public required string CompletedAt { get; init; }
-    [global::Xynolog.Serialization.Wire("cancelledBy")] public global::Xynolog.Identifiers.UserId? CancelledBy { get; init; }
+    [global::Xynolog.Serialization.Wire("cancelRequested")] public required global::Xynolog.Types.JobStopRequested CancelRequested { get; init; }
+    [global::Xynolog.Serialization.Wire("made")] public global::Xynolog.Types.JobMade? Made { get; init; }
 }

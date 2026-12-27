@@ -224,6 +224,7 @@ pub enum ResourceUploadField {
     OriginatedFrom,
     Instrument,
     JobId,
+    Attempt,
     IsDraft,
     CloneToken,
     ArchiveOriginal,
@@ -231,7 +232,7 @@ pub enum ResourceUploadField {
 
 impl ResourceUploadField {
     /// Every member, in the schema's order.
-    pub const ALL: [ResourceUploadField; 17] = [
+    pub const ALL: [ResourceUploadField; 18] = [
         ResourceUploadField::Name,
         ResourceUploadField::File,
         ResourceUploadField::Representation,
@@ -246,6 +247,7 @@ impl ResourceUploadField {
         ResourceUploadField::OriginatedFrom,
         ResourceUploadField::Instrument,
         ResourceUploadField::JobId,
+        ResourceUploadField::Attempt,
         ResourceUploadField::IsDraft,
         ResourceUploadField::CloneToken,
         ResourceUploadField::ArchiveOriginal,
@@ -268,6 +270,7 @@ impl ResourceUploadField {
             ResourceUploadField::OriginatedFrom => "originatedFrom",
             ResourceUploadField::Instrument => "instrument",
             ResourceUploadField::JobId => "jobId",
+            ResourceUploadField::Attempt => "attempt",
             ResourceUploadField::IsDraft => "isDraft",
             ResourceUploadField::CloneToken => "cloneToken",
             ResourceUploadField::ArchiveOriginal => "archiveOriginal",
@@ -291,6 +294,7 @@ impl ResourceUploadField {
             ResourceUploadField::OriginatedFrom => false,
             ResourceUploadField::Instrument => false,
             ResourceUploadField::JobId => false,
+            ResourceUploadField::Attempt => false,
             ResourceUploadField::IsDraft => false,
             ResourceUploadField::CloneToken => false,
             ResourceUploadField::ArchiveOriginal => false,
@@ -353,6 +357,7 @@ pub enum AnchoredTextUploadField {
     ContentChecksum,
     Replaces,
     JobId,
+    Attempt,
     Language,
     Instrument,
     File,
@@ -360,12 +365,13 @@ pub enum AnchoredTextUploadField {
 
 impl AnchoredTextUploadField {
     /// Every member, in the schema's order.
-    pub const ALL: [AnchoredTextUploadField; 8] = [
+    pub const ALL: [AnchoredTextUploadField; 9] = [
         AnchoredTextUploadField::Format,
         AnchoredTextUploadField::Rel,
         AnchoredTextUploadField::ContentChecksum,
         AnchoredTextUploadField::Replaces,
         AnchoredTextUploadField::JobId,
+        AnchoredTextUploadField::Attempt,
         AnchoredTextUploadField::Language,
         AnchoredTextUploadField::Instrument,
         AnchoredTextUploadField::File,
@@ -379,6 +385,7 @@ impl AnchoredTextUploadField {
             AnchoredTextUploadField::ContentChecksum => "contentChecksum",
             AnchoredTextUploadField::Replaces => "replaces",
             AnchoredTextUploadField::JobId => "jobId",
+            AnchoredTextUploadField::Attempt => "attempt",
             AnchoredTextUploadField::Language => "language",
             AnchoredTextUploadField::Instrument => "instrument",
             AnchoredTextUploadField::File => "file",
@@ -393,6 +400,7 @@ impl AnchoredTextUploadField {
             AnchoredTextUploadField::ContentChecksum => true,
             AnchoredTextUploadField::Replaces => false,
             AnchoredTextUploadField::JobId => false,
+            AnchoredTextUploadField::Attempt => false,
             AnchoredTextUploadField::Language => false,
             AnchoredTextUploadField::Instrument => false,
             AnchoredTextUploadField::File => true,

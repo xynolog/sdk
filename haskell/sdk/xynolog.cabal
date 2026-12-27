@@ -48,7 +48,7 @@ common crypto
 library
   default-language: GHC2021
   build-depends: base >=4.20 && <4.22, xynolog:internal
-  reexported-modules: Xynolog.Types, Xynolog.Channels, Xynolog.Running, Xynolog.ErrorCodes, Xynolog.Timing, Xynolog.Timing.Settings, Xynolog.Retry, Xynolog.Transport, Xynolog.Transport.Facts, Xynolog.StateValue, Xynolog.Errors, Xynolog.EventBus, Xynolog.Bus, Xynolog.Http, Xynolog.Content, Xynolog.Gateway, Xynolog.Frame, Xynolog.Auth, Xynolog.System, Xynolog.Client, Xynolog.JobFilter, Xynolog.Claims, Xynolog.HostName, Xynolog.Worker, Xynolog.Telemetry, Xynolog.Bind, Xynolog.Beckon, Xynolog.Job, Xynolog.Conversation, Xynolog.Cache, Xynolog.Resources, Xynolog.MediaTypes, Xynolog.Browse, Xynolog.Gather, Xynolog.Match, Xynolog.Delegation, Xynolog.Mark, Xynolog.Yield, Xynolog.Tokens, Xynolog.SessionStorage, Xynolog.Session, Xynolog.Issuer, Xynolog.Registry.Stored, Xynolog.ClientAssertion, Xynolog.ServiceToken, Xynolog.SignIn, Xynolog.SignInStore, Xynolog.Annotations, Xynolog.KnowledgeGraphViews, Xynolog.Refusals, Xynolog.Identity, Xynolog.StoragePersister, Xynolog.State.SessionSignals, Xynolog.Registry.Identity, Xynolog.Registry.Factory, Xynolog.Registry.Resources, Xynolog.Registry, Xynolog.State.HoverDwell, Xynolog.State.Search, Xynolog.State.Beckon, Xynolog.State.Match, Xynolog.State.Gather, Xynolog.State.Mark, Xynolog.State.Yield, Xynolog.State.Jobs, Xynolog.Testing, Xynolog.Testing.Client, Xynolog.Testing.Transport, Xynolog.Testing.Storage, Xynolog.Testing.Sessions, Xynolog.Testing.Liveness, Xynolog.Archivist.Routes, Xynolog.Control, Xynolog.ServiceEnvironment, Xynolog.ServiceTables, Xynolog.ServiceTexts, Xynolog.SchemaTexts, Xynolog.McpTools, Xynolog.Tables, Xynolog.WireJson
+  reexported-modules: Xynolog.Types, Xynolog.Channels, Xynolog.Running, Xynolog.ErrorCodes, Xynolog.Timing, Xynolog.Timing.Settings, Xynolog.Retry, Xynolog.Transport, Xynolog.Transport.Facts, Xynolog.StateValue, Xynolog.Errors, Xynolog.EventBus, Xynolog.Bus, Xynolog.Http, Xynolog.Content, Xynolog.Gateway, Xynolog.Frame, Xynolog.Auth, Xynolog.System, Xynolog.Client, Xynolog.JobFilter, Xynolog.JobDescription, Xynolog.Claims, Xynolog.HostName, Xynolog.Worker, Xynolog.Telemetry, Xynolog.Bind, Xynolog.Beckon, Xynolog.Job, Xynolog.Conversation, Xynolog.Cache, Xynolog.Resources, Xynolog.MediaTypes, Xynolog.Browse, Xynolog.Gather, Xynolog.Match, Xynolog.Delegation, Xynolog.Mark, Xynolog.Yield, Xynolog.Tokens, Xynolog.SessionStorage, Xynolog.Session, Xynolog.Issuer, Xynolog.Registry.Stored, Xynolog.ClientAssertion, Xynolog.ServiceToken, Xynolog.SignIn, Xynolog.SignInStore, Xynolog.Annotations, Xynolog.KnowledgeGraphViews, Xynolog.Refusals, Xynolog.Identity, Xynolog.StoragePersister, Xynolog.State.SessionSignals, Xynolog.Registry.Identity, Xynolog.Registry.Factory, Xynolog.Registry.Resources, Xynolog.Registry, Xynolog.State.HoverDwell, Xynolog.State.Search, Xynolog.State.Beckon, Xynolog.State.Match, Xynolog.State.Gather, Xynolog.State.Mark, Xynolog.State.Yield, Xynolog.State.Jobs, Xynolog.Testing, Xynolog.Testing.Client, Xynolog.Testing.Transport, Xynolog.Testing.Storage, Xynolog.Testing.Sessions, Xynolog.Testing.Liveness, Xynolog.Archivist.Routes, Xynolog.Control, Xynolog.ServiceEnvironment, Xynolog.ServiceTables, Xynolog.ServiceTexts, Xynolog.SchemaTexts, Xynolog.McpTools, Xynolog.Tables, Xynolog.WireJson
 
 library internal
   import: settings, context-propagation, crypto
@@ -86,8 +86,15 @@ library internal
     Xynolog.Internal.CacheDocument
     Xynolog.Internal.Queries
     Xynolog.Internal.Delegation
-    Xynolog.Internal.DelegatedVerbs
+    Xynolog.Internal.Delegated
+    Xynolog.Internal.FreshId
     Xynolog.Internal.Job
+    Xynolog.Internal.JobDescription
+    Xynolog.Internal.Worker.Claiming
+    Xynolog.Internal.Worker.Ending
+    Xynolog.Internal.Worker.Held
+    Xynolog.Internal.Worker.Own
+    Xynolog.Internal.Worker.Roster
     Xynolog.Internal.Conversation
     Xynolog.Internal.Mark
     Xynolog.Internal.Yield
@@ -158,6 +165,7 @@ library internal
     Xynolog.System
     Xynolog.Client
     Xynolog.JobFilter
+    Xynolog.JobDescription
     Xynolog.Claims
     Xynolog.HostName
     Xynolog.Worker
@@ -241,6 +249,7 @@ library internal
     Xynolog.Internal.Generated.Models.AnchoredTextFields
     Xynolog.Internal.Generated.Models.AnchoredTextJobDone
     Xynolog.Internal.Generated.Models.AnchoredTextJobParams
+    Xynolog.Internal.Generated.Models.AnchoredTextMade
     Xynolog.Internal.Generated.Models.AnchoredTextUpload
     Xynolog.Internal.Generated.Models.Annotation
     Xynolog.Internal.Generated.Models.AnnotationAddedPayload
@@ -252,6 +261,7 @@ library internal
     Xynolog.Internal.Generated.Models.AnnotationRemovedPayload
     Xynolog.Internal.Generated.Models.AnnotationSelector
     Xynolog.Internal.Generated.Models.AnnotationTarget
+    Xynolog.Internal.Generated.Models.AnnotationsMade
     Xynolog.Internal.Generated.Models.ApiVersion
     Xynolog.Internal.Generated.Models.ArchivistConfig
     Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes
@@ -265,6 +275,7 @@ library internal
     Xynolog.Internal.Generated.Models.ArchivistStreamName
     Xynolog.Internal.Generated.Models.ArchivistStreamsResponse
     Xynolog.Internal.Generated.Models.AssessingJobParams
+    Xynolog.Internal.Generated.Models.AssignedJobAppend
     Xynolog.Internal.Generated.Models.AttributedEvent
     Xynolog.Internal.Generated.Models.AuthLoginParams
     Xynolog.Internal.Generated.Models.AuthLoginResult
@@ -335,8 +346,9 @@ library internal
     Xynolog.Internal.Generated.Models.CacheState
     Xynolog.Internal.Generated.Models.CacheStatus
     Xynolog.Internal.Generated.Models.CallId
+    Xynolog.Internal.Generated.Models.CancelAcceptedJobAppend
     Xynolog.Internal.Generated.Models.Cancelled
-    Xynolog.Internal.Generated.Models.CancelledJobConclusion
+    Xynolog.Internal.Generated.Models.CancelledJobAppend
     Xynolog.Internal.Generated.Models.ChannelName
     Xynolog.Internal.Generated.Models.ClaimOptions
     Xynolog.Internal.Generated.Models.ClaimRefusal
@@ -350,6 +362,8 @@ library internal
     Xynolog.Internal.Generated.Models.CodespaceRoot
     Xynolog.Internal.Generated.Models.CommandError
     Xynolog.Internal.Generated.Models.CommentingJobParams
+    Xynolog.Internal.Generated.Models.CompletedJobAppend
+    Xynolog.Internal.Generated.Models.CompletedJobSettleCommand
     Xynolog.Internal.Generated.Models.ConformanceBusFetch
     Xynolog.Internal.Generated.Models.ConformanceCase
     Xynolog.Internal.Generated.Models.ConformanceDriverLine
@@ -418,7 +432,8 @@ library internal
     Xynolog.Internal.Generated.Models.ExtractionDeclinedReason
     Xynolog.Internal.Generated.Models.ExtractionMethod
     Xynolog.Internal.Generated.Models.ExtractionOutcome
-    Xynolog.Internal.Generated.Models.FailedJobConclusion
+    Xynolog.Internal.Generated.Models.FailedJobAppend
+    Xynolog.Internal.Generated.Models.FailedJobSettleCommand
     Xynolog.Internal.Generated.Models.FailureClass
     Xynolog.Internal.Generated.Models.Fault
     Xynolog.Internal.Generated.Models.FieldFault
@@ -496,38 +511,41 @@ library internal
     Xynolog.Internal.Generated.Models.JanusGraphConfig
     Xynolog.Internal.Generated.Models.Job
     Xynolog.Internal.Generated.Models.JobAnnouncement
+    Xynolog.Internal.Generated.Models.JobAppendCommand
+    Xynolog.Internal.Generated.Models.JobAppendEvent
+    Xynolog.Internal.Generated.Models.JobAppendOk
+    Xynolog.Internal.Generated.Models.JobAppendOkResponse
     Xynolog.Internal.Generated.Models.JobAskCommand
-    Xynolog.Internal.Generated.Models.JobAssignCommand
     Xynolog.Internal.Generated.Models.JobAssignedPayload
-    Xynolog.Internal.Generated.Models.JobCancelCommand
+    Xynolog.Internal.Generated.Models.JobAttempt
+    Xynolog.Internal.Generated.Models.JobCancelAcceptedPayload
     Xynolog.Internal.Generated.Models.JobCancelRequest
     Xynolog.Internal.Generated.Models.JobCancelResult
-    Xynolog.Internal.Generated.Models.JobCancelResultBusEnvelope
     Xynolog.Internal.Generated.Models.JobCancelled
     Xynolog.Internal.Generated.Models.JobCancelledPayload
     Xynolog.Internal.Generated.Models.JobCheckpoint
     Xynolog.Internal.Generated.Models.JobCheckpointCommand
     Xynolog.Internal.Generated.Models.JobClaimCommand
+    Xynolog.Internal.Generated.Models.JobClaimReply
     Xynolog.Internal.Generated.Models.JobClaimedResult
     Xynolog.Internal.Generated.Models.JobComplete
-    Xynolog.Internal.Generated.Models.JobCompleteCommand
     Xynolog.Internal.Generated.Models.JobCompletedPayload
-    Xynolog.Internal.Generated.Models.JobConclusion
     Xynolog.Internal.Generated.Models.JobCreateCommand
     Xynolog.Internal.Generated.Models.JobCreatedResult
-    Xynolog.Internal.Generated.Models.JobCreatedResultResponse
     Xynolog.Internal.Generated.Models.JobDeclined
-    Xynolog.Internal.Generated.Models.JobEvent
-    Xynolog.Internal.Generated.Models.JobEventKind
-    Xynolog.Internal.Generated.Models.JobFailCommand
+    Xynolog.Internal.Generated.Models.JobDescription
+    Xynolog.Internal.Generated.Models.JobError
     Xynolog.Internal.Generated.Models.JobFailed
     Xynolog.Internal.Generated.Models.JobFailedPayload
     Xynolog.Internal.Generated.Models.JobFailure
     Xynolog.Internal.Generated.Models.JobFilter
+    Xynolog.Internal.Generated.Models.JobHeld
     Xynolog.Internal.Generated.Models.JobId
+    Xynolog.Internal.Generated.Models.JobLastAttempt
     Xynolog.Internal.Generated.Models.JobListRequest
     Xynolog.Internal.Generated.Models.JobListResponse
     Xynolog.Internal.Generated.Models.JobListResult
+    Xynolog.Internal.Generated.Models.JobMade
     Xynolog.Internal.Generated.Models.JobMetadata
     Xynolog.Internal.Generated.Models.JobParams
     Xynolog.Internal.Generated.Models.JobPending
@@ -544,20 +562,32 @@ library internal
     Xynolog.Internal.Generated.Models.JobProgressGeneratingResource
     Xynolog.Internal.Generated.Models.JobProgressLoading
     Xynolog.Internal.Generated.Models.JobProgressMessage
-    Xynolog.Internal.Generated.Models.JobQueuedEvent
     Xynolog.Internal.Generated.Models.JobReached
     Xynolog.Internal.Generated.Models.JobRecord
+    Xynolog.Internal.Generated.Models.JobRegisterWorkersCommand
+    Xynolog.Internal.Generated.Models.JobRegisterWorkersResult
+    Xynolog.Internal.Generated.Models.JobReleasedPayload
+    Xynolog.Internal.Generated.Models.JobReply
     Xynolog.Internal.Generated.Models.JobReportProgressCommand
     Xynolog.Internal.Generated.Models.JobResult
     Xynolog.Internal.Generated.Models.JobRule
     Xynolog.Internal.Generated.Models.JobRunning
-    Xynolog.Internal.Generated.Models.JobStartCommand
-    Xynolog.Internal.Generated.Models.JobStartedPayload
+    Xynolog.Internal.Generated.Models.JobSettleCommand
+    Xynolog.Internal.Generated.Models.JobSettleResult
     Xynolog.Internal.Generated.Models.JobStatusRequest
     Xynolog.Internal.Generated.Models.JobStatusResult
+    Xynolog.Internal.Generated.Models.JobStopRequested
     Xynolog.Internal.Generated.Models.JobStoredProgress
-    Xynolog.Internal.Generated.Models.JobStoredResult
+    Xynolog.Internal.Generated.Models.JobTakeCommand
+    Xynolog.Internal.Generated.Models.JobTakeReply
+    Xynolog.Internal.Generated.Models.JobTakeResult
     Xynolog.Internal.Generated.Models.JobType
+    Xynolog.Internal.Generated.Models.JobWorker
+    Xynolog.Internal.Generated.Models.JobWorkerId
+    Xynolog.Internal.Generated.Models.JobWorkersOfAccount
+    Xynolog.Internal.Generated.Models.JobWorkersRecord
+    Xynolog.Internal.Generated.Models.JobWorkersRequest
+    Xynolog.Internal.Generated.Models.JobWorkersResult
     Xynolog.Internal.Generated.Models.JobYield
     Xynolog.Internal.Generated.Models.JobsBudgets
     Xynolog.Internal.Generated.Models.JobsState
@@ -604,21 +634,19 @@ library internal
     Xynolog.Internal.Generated.Models.LogsFollowParams
     Xynolog.Internal.Generated.Models.LogsFollowResult
     Xynolog.Internal.Generated.Models.MadeAs
+    Xynolog.Internal.Generated.Models.MarkAnnotationRequest
     Xynolog.Internal.Generated.Models.MarkArchiveCommand
     Xynolog.Internal.Generated.Models.MarkCommitCommand
     Xynolog.Internal.Generated.Models.MarkCommitOk
     Xynolog.Internal.Generated.Models.MarkCreateOk
     Xynolog.Internal.Generated.Models.MarkCreateOkResponse
     Xynolog.Internal.Generated.Models.MarkCreateRequest
-    Xynolog.Internal.Generated.Models.MarkDelegateTimeoutEvent
     Xynolog.Internal.Generated.Models.MarkDeleteCommand
     Xynolog.Internal.Generated.Models.MarkDeleteOk
-    Xynolog.Internal.Generated.Models.MarkJobCompleteCommand
-    Xynolog.Internal.Generated.Models.MarkJobCreateCommand
+    Xynolog.Internal.Generated.Models.MarkJobDescription
     Xynolog.Internal.Generated.Models.MarkJobDone
     Xynolog.Internal.Generated.Models.MarkJobFilter
     Xynolog.Internal.Generated.Models.MarkJobParams
-    Xynolog.Internal.Generated.Models.MarkJobQueuedEvent
     Xynolog.Internal.Generated.Models.MarkJobResult
     Xynolog.Internal.Generated.Models.MarkNameConversationCommand
     Xynolog.Internal.Generated.Models.MarkRequestedEvent
@@ -686,6 +714,8 @@ library internal
     Xynolog.Internal.Generated.Models.QuotedText
     Xynolog.Internal.Generated.Models.ReconciledSpan
     Xynolog.Internal.Generated.Models.ReferencedByFilters
+    Xynolog.Internal.Generated.Models.ReleasedJobAppend
+    Xynolog.Internal.Generated.Models.ReleasedJobSettleCommand
     Xynolog.Internal.Generated.Models.ReplyEventId
     Xynolog.Internal.Generated.Models.Representation
     Xynolog.Internal.Generated.Models.RepresentationAddedPayload
@@ -703,6 +733,7 @@ library internal
     Xynolog.Internal.Generated.Models.ResourceDescriptor
     Xynolog.Internal.Generated.Models.ResourceErrorEvent
     Xynolog.Internal.Generated.Models.ResourceId
+    Xynolog.Internal.Generated.Models.ResourceMade
     Xynolog.Internal.Generated.Models.ResourceMovedPayload
     Xynolog.Internal.Generated.Models.ResourceOrigin
     Xynolog.Internal.Generated.Models.ResourceRepresentation
@@ -877,12 +908,10 @@ library internal
     Xynolog.Internal.Generated.Models.YieldCloneTokenRequest
     Xynolog.Internal.Generated.Models.YieldCreateCommand
     Xynolog.Internal.Generated.Models.YieldCreateOk
-    Xynolog.Internal.Generated.Models.YieldJobCompleteCommand
-    Xynolog.Internal.Generated.Models.YieldJobCreateCommand
+    Xynolog.Internal.Generated.Models.YieldJobDescription
     Xynolog.Internal.Generated.Models.YieldJobDone
     Xynolog.Internal.Generated.Models.YieldJobFilter
     Xynolog.Internal.Generated.Models.YieldJobParams
-    Xynolog.Internal.Generated.Models.YieldJobQueuedEvent
     Xynolog.Internal.Generated.Models.YieldJobRequest
     Xynolog.Internal.Generated.Models.YieldJobResult
     Xynolog.Internal.Generated.Models.YieldUpdateCommand
