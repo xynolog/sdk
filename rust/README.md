@@ -2,7 +2,7 @@
 
 [![codecov](https://codecov.io/gh/xynolog/sdk/graph/badge.svg?component=rust)](https://app.codecov.io/gh/xynolog/sdk/components)
 
-These are how a Rust program uses Xynolog. What the Rust services share, and each service's own crates, are beside the services' binaries in [images/](https://github.com/xynolog/images/blob/main/README.md).
+These are how a Rust program uses Xynolog. The crates the Rust services are built from are in [images/packages/rust](https://github.com/xynolog/images/blob/main/packages/rust/README.md).
 
 | Crate | Published | Coverage | What it is |
 |---|---|---|---|
