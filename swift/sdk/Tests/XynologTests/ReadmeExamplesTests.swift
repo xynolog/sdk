@@ -62,14 +62,13 @@ import XynologTesting
   defer { watching.cancel() }
   try await withinTestDeadline { for await shown in observation where shown { break } }
 
-  let running = Task { try await generate(from: resource.id, using: client) }
-  defer { running.cancel() }
   let completed = try await withinTestDeadline {
+    async let generated = generate(from: resource.id, using: client)
     while !transport.requestLog.contains(where: { $0.channel == Channels.jobCreate.name }) {
       try await Task.sleep(for: .milliseconds(2))
     }
     transport.deliver(try announcementFixture(.jobComplete(jobCompleteFixture(type: .yield))))
-    return try await running.value
+    return try await generated
   }
   #expect(try completed == jobCompleteFixture(type: .yield))
 
