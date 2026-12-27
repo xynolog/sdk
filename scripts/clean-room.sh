@@ -161,9 +161,10 @@ case "$LANGUAGE" in
     # is built once.
     image="$(ci_image pulled clean-room-haskell)"
     in_clean_room 4g "$image" '
-      bash /scripts/cabal-update.sh
+      bash /scripts/cabal-download.sh update
       mkdir app && cd app && cp /consumer/consumer.cabal /consumer/Main.hs .
       printf "packages: . /bundle/xynolog-%s.tar.gz\n" "$VERSION" > cabal.project
+      bash /scripts/cabal-download.sh build --enable-documentation --only-download exe:consumer
       cabal build --enable-documentation --jobs exe:consumer
       cabal haddock --jobs xynolog' --volume "$ROOT/haskell/scripts:/scripts:ro"
     ;;
