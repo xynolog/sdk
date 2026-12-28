@@ -1,44 +1,27 @@
 diff -ruN a/conformance/ocaml/sdk/sdk_suite.ml b/conformance/ocaml/sdk/sdk_suite.ml
 --- a/conformance/ocaml/sdk/sdk_suite.ml	2026-12-27 20:21:03
-+++ b/conformance/ocaml/sdk/sdk_suite.ml	2026-12-27 20:21:03
-@@ -1,44 +1,43 @@
++++ b/conformance/ocaml/sdk/sdk_suite.ml	2026-12-27 22:08:04
+@@ -1,44 +1,22 @@
 -(* The SDK suite (conformance/sdk/README.md): every SDK, through its
 -   driver, put through every case of the wire corpus and, for an SDK with a
 -   live layer, those of the live corpus its tier holds it to and one built
 -   from each row of definitions/tables/client/refresh.ml, against a real gateway
 -   on each signal plane; and the client proxy the suite leans on, held
 -   against a real gateway. *)
-+(* A trial, never to be merged: one case of the wire corpus, alone ([only]) and
-+   among its neighbours ([among]), many times over on the NATS plane. *)
++(* A trial, never to be merged: the wire corpus on the NATS plane alone, as a
++   real run has it. *)
  
  open Xynolog_conformance
- open Xynolog_protocol
+-open Xynolog_protocol
  
-+let times prefix count (cases : Corpus.case list) =
-+  List.concat_map
-+    (fun round ->
-+      List.map
-+        (fun (c : Corpus.case) ->
-+          { c with name = Printf.sprintf "%s-%d-%s" prefix round c.name })
-+        cases)
-+    (List.init count Fun.id)
-+
  let tests (implementations : Implementations.t) =
-   let wire = Sdk_case.corpus Wire in
+-  let wire = Sdk_case.corpus Wire in
 -  let live = Sdk_case.corpus Live @ Refresh_cases.cases () in
 -  let on_the_gateway =
 -    Sdk_case.tests
 -      ~make:(fun plane -> World.create ~command:implementations.gateway plane)
 -      ~world:Fun.id ~close:World.close
-+  let only =
-+    List.filter
-+      (fun (c : Corpus.case) -> c.name = "request-unanswerable")
-+      wire
-+  and among =
-+    List.filter
-+      (fun (c : Corpus.case) -> String.starts_with ~prefix:"request-" c.name)
-+      wire
-   in
+-  in
 -  Restated.tests implementations wire
 -  @ List.concat_map
 -      (fun (sdk, (drivers : Implementations.sdk)) ->
@@ -73,8 +56,7 @@ diff -ruN a/conformance/ocaml/sdk/sdk_suite.ml b/conformance/ocaml/sdk/sdk_suite
 +              World.create ~command:implementations.gateway plane)
 +            ~world:Fun.id ~close:World.close
 +            (Printf.sprintf "the %s SDK on the wire" sdk)
-+            command
-+            (times "only" 200 only @ times "among" 15 among))
++            command (Sdk_case.corpus Wire))
 +    implementations.sdks
 +  |> List.filter (fun (test : Testo.t) ->
 +      List.exists (Sdk_case.has "nats plane") test.category)

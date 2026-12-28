@@ -1,3 +1,21 @@
+diff -ruN a/gateway/src/app.rs b/gateway/src/app.rs
+--- a/gateway/src/app.rs	2026-12-27 16:00:15
++++ b/gateway/src/app.rs	2026-12-27 22:08:04
+@@ -206,10 +206,10 @@
+     shutting_down();
+     // Drain what this connection already wrote before it goes with the
+     // process: best effort, bounded, and said when it does not finish.
+-    if tokio::time::timeout(BROKER_DEADLINE, app.bus.plane.flush())
+-        .await
+-        .is_err()
+-    {
++    let began = std::time::Instant::now();
++    let drained = tokio::time::timeout(BROKER_DEADLINE, app.bus.plane.flush()).await;
++    crate::trial::drained(began, matches!(drained, Ok(Ok(()))));
++    if drained.is_err() {
+         xynolog_logging::warn(
+             "Signal Plane drain timed out; in-flight frames may be lost",
+             json!({}),
 diff -ruN a/gateway/src/emit_keys.rs b/gateway/src/emit_keys.rs
 --- a/gateway/src/emit_keys.rs	2026-12-27 16:00:15
 +++ b/gateway/src/emit_keys.rs	2026-12-27 21:02:01
@@ -168,8 +186,8 @@ diff -ruN a/gateway/src/signal/nats.rs b/gateway/src/signal/nats.rs
                  Err(error) => Err(xynolog_logging::chain(&error)),
 diff -ruN a/gateway/src/trial.rs b/gateway/src/trial.rs
 --- a/gateway/src/trial.rs	1969-12-31 19:00:00
-+++ b/gateway/src/trial.rs	2026-12-27 21:02:01
-@@ -0,0 +1,172 @@
++++ b/gateway/src/trial.rs	2026-12-27 22:08:04
+@@ -0,0 +1,190 @@
 +//! A trial, never to be merged. The gateway's last steps, kept so that an emit
 +//! that stalls tells where it stopped. A thread outside the runtime watches.
 +
@@ -255,6 +273,24 @@ diff -ruN a/gateway/src/trial.rs b/gateway/src/trial.rs
 +                }
 +            }
 +        });
++}
++
++/// How the gateway's last round trip to the broker went, in a file, since a case
++/// that passes shows nothing its gateway said.
++pub fn drained(began: Instant, finished: bool) {
++    let state = BROKER.get().map(|broker| broker.connection_state());
++    let line = format!(
++        "drain {} after {} ms, broker {state:?}\n",
++        if finished { "ended" } else { "gave up" },
++        began.elapsed().as_millis(),
++    );
++    if let Ok(mut file) = std::fs::OpenOptions::new()
++        .create(true)
++        .append(true)
++        .open("/tmp/trial-drains.txt")
++    {
++        let _ = std::io::Write::write_all(&mut file, line.as_bytes());
++    }
 +}
 +
 +fn say(line: &str) {

@@ -650,38 +650,56 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
       --build-arg "BASE_IMAGE=$base_image" --build-arg "LANGUAGE=$language" "$CONTEXT"
     # The harness reads Protocol from its working directory, the pinned
     # checkout's root.
-    checkout_archive "$ROOT" protocol |
-      "$RUNTIME" run --rm --interactive --memory 8g --cap-add SYS_PTRACE "$IMAGE" bash -euc '
-        mkdir /tmp/checkout
-        tar -C /tmp/checkout -xf -
-        cd /tmp/checkout/protocol
-        manifest=/opt/xynolog/conformance/run.implementations.json
-        touch /tmp/trial-control
-        xynolog-conformance sdk --implementations "$manifest" -s only-0- > /tmp/raw.txt 2>&1 || true
-        sed "s/\x1b\[[0-9;]*[A-Za-z]//g" /tmp/raw.txt | cut -c1-400 > /tmp/round.txt
-        echo "=== the control"; tail -500 /tmp/round.txt
-        if ! grep -q "the end of what the trial says" /tmp/round.txt; then
-          echo "The control told nothing, so a stall would not either."; exit 1
-        fi
-        cases=0 stalls=0 others=0
-        for arm in only among; do
-          for round in $(seq 1 60); do
-            xynolog-conformance sdk --implementations "$manifest" -s "$arm-" > /tmp/raw.txt 2>&1 || true
-            sed "s/\x1b\[[0-9;]*[A-Za-z]//g" /tmp/raw.txt > /tmp/round.txt
-            passed=$(grep -E "^\[PASS\]" /tmp/round.txt | sort -u | wc -l)
-            failed=$(grep -E "^\[FAIL\]" /tmp/round.txt | sort -u | wc -l)
-            stalled=$(grep -oE "\[TRIAL\] ── stalled.*" /tmp/round.txt | sort -u | wc -l)
-            cases=$((cases + passed + failed)) stalls=$((stalls + stalled))
-            echo "$(date +%T) $arm, round $round: $passed passed, $failed failed, $stalled stalls told"
+    # A trial, never to be merged. Each batch has a container of its own, so what
+    # it leaves on the disk goes with it.
+    ends=$((SECONDS + 100 * 60)) stalls=0 failing=0 passes=0
+    for batch in $(seq 1 60); do
+      ((SECONDS < ends && stalls < 3 && failing < 8)) || break
+      told="$(mktemp)"
+      checkout_archive "$ROOT" protocol |
+        "$RUNTIME" run --rm --interactive --memory 8g --cap-add SYS_PTRACE "$IMAGE" bash -euc '
+          mkdir /tmp/checkout
+          tar -C /tmp/checkout -xf -
+          cd /tmp/checkout/protocol
+          manifest=/opt/xynolog/conformance/run.implementations.json
+          # suite ARGUMENT...: the suite run once, its output without colors in /tmp/round.txt.
+          suite() {
+            xynolog-conformance sdk --implementations "$manifest" "$@" > /tmp/raw.txt 2>&1 || true
+            sed "s/\x1b\[[0-9;]*[A-Za-z]//g" /tmp/raw.txt | cut -c1-600 > /tmp/round.txt
+          }
+          count() { { grep -E "$1" "$2" || true; } | sort -u | wc -l; }
+          if (($1 == 1)); then
+            touch /tmp/trial-control
+            suite -s request-unanswerable
+            echo "=== the control"
+            grep -vE "\[TRIAL\] #" /tmp/round.txt | head -80
+            if ! grep -q "the end of what the trial says" /tmp/round.txt; then
+              echo "The control told nothing, so a stall would not either."; exit 1
+            fi
+          fi
+          for pass in $(seq 1 15); do
+            : > /tmp/trial-drains.txt
+            before=$(df --output=avail -m / | tail -1) began=$SECONDS
+            suite
+            passed=$(count "^\[PASS\]" /tmp/round.txt)
+            failed=$(count "^\[FAIL\]" /tmp/round.txt)
+            stalled=$({ grep -oE "\[TRIAL\] ── stalled.*" /tmp/round.txt || true; } | sort -u | wc -l)
+            echo "PASS $1.$pass: $passed passed, $failed failed, $stalled stalls told, $((SECONDS - began)) s, $((before - $(df --output=avail -m / | tail -1))) MB written; $(sort /tmp/trial-drains.txt | tr "\n" ";")"
             if ((passed + failed == 0)); then head -60 /tmp/round.txt; exit 1; fi
             if ((failed > 0)); then
-              others=$((others + 1))
-              awk "/^\[FAIL\]/{p=1} /^\[(RUN|PASS)\]/{p=0} p" /tmp/round.txt | cut -c1-1500 | head -900
+              awk "/^\[FAIL\]/{p=1} /^\[(RUN|PASS)\]/{p=0} p" /tmp/round.txt | head -1200
             fi
-            if ((stalls >= 3 || others >= 6)); then break 2; fi
           done
-        done
-        echo "=== $cases cases run, $stalls stalls told"'
+          if (($1 == 1)); then
+            echo "=== the largest on the disk"
+            du -xm --max-depth=5 / 2> /dev/null | sort -rn | head -25
+          fi' trial "$batch" | tee "$told"
+      passes=$((passes + $(grep -c "^PASS " "$told" || true)))
+      stalls=$((stalls + $(grep -cE "^PASS .* [1-9][0-9]* stalls told" "$told" || true)))
+      failing=$((failing + $(grep -cE "^PASS .* [1-9][0-9]* failed" "$told" || true)))
+      rm -f "$told"
+    done
+    echo "=== $passes passes, $stalls with a stall told, $failing with a failure"
     ;;
   *)
     usage
