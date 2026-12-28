@@ -543,6 +543,155 @@ extension ProtocolData {
       try c.encode(self.written, as: "written")
     }
   }
+  /// `pdf_coordinate` of the model `annotations_pdf_fragment_cases`.
+  public struct AnnotationsPdfFragmentCasesPdfCoordinate: Codable, Sendable, Hashable {
+    public let page: Int
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["page", "x", "y", "width", "height"],
+        in: "ProtocolData.AnnotationsPdfFragmentCasesPdfCoordinate")
+      self.page = try c.value("page")
+      self.x = try c.value("x")
+      self.y = try c.value("y")
+      self.width = try c.value("width")
+      self.height = try c.value("height")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.page, as: "page")
+      try c.encode(self.x, as: "x")
+      try c.encode(self.y, as: "y")
+      try c.encode(self.width, as: "width")
+      try c.encode(self.height, as: "height")
+    }
+  }
+  /// `read_item` of the model `annotations_pdf_fragment_cases`.
+  public struct AnnotationsPdfFragmentCasesReadItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let selector: JSONValue
+    public let rectangle: AnnotationsPdfFragmentCasesPdfCoordinate?
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "selector", "rectangle"], in: "ProtocolData.AnnotationsPdfFragmentCasesReadItem")
+      self.why = try c.value("why")
+      self.selector = try c.value("selector")
+      self.rectangle = try c.value("rectangle")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.selector, as: "selector")
+      try c.encode(self.rectangle, as: "rectangle")
+    }
+  }
+  /// `written` of the model `annotations_pdf_fragment_cases`.
+  public struct AnnotationsPdfFragmentCasesWritten: Codable, Sendable, Hashable {
+    public let why: String
+    public let rectangle: AnnotationsPdfFragmentCasesPdfCoordinate
+    public let selector: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "rectangle", "selector"], in: "ProtocolData.AnnotationsPdfFragmentCasesWritten")
+      self.why = try c.value("why")
+      self.rectangle = try c.value("rectangle")
+      self.selector = try c.value("selector")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.rectangle, as: "rectangle")
+      try c.encode(self.selector, as: "selector")
+    }
+  }
+  /// `refused` of the model `annotations_pdf_fragment_cases`.
+  public struct AnnotationsPdfFragmentCasesRefused: Codable, Sendable, Hashable {
+    public let why: String
+    public let rectangle: JSONValue
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "rectangle", "refused"], in: "ProtocolData.AnnotationsPdfFragmentCasesRefused")
+      self.why = try c.value("why")
+      self.rectangle = try c.value("rectangle")
+      try c.fixed("refused", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.rectangle, as: "rectangle")
+      try c.encode(true, as: "refused")
+    }
+  }
+  /// `written_item` of the model `annotations_pdf_fragment_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum AnnotationsPdfFragmentCasesWrittenItem: Codable, Sendable, Hashable {
+    case written(AnnotationsPdfFragmentCasesWritten)
+    case refused(AnnotationsPdfFragmentCasesRefused)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "rectangle", "selector"],
+          allowed: ["why", "rectangle", "selector"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["why", "rectangle", "refused"],
+          allowed: ["why", "rectangle", "refused"],
+          fixed: [.init(property: "refused", values: [.boolean(true)])], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.AnnotationsPdfFragmentCasesWrittenItem",
+        members: Self.members,
+        variants: [
+          (
+            "written",
+            { decoder in try Self.written(AnnotationsPdfFragmentCasesWritten(from: decoder)) }
+          ),
+          (
+            "refused",
+            { decoder in try Self.refused(AnnotationsPdfFragmentCasesRefused(from: decoder)) }
+          ),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .written(let value): try value.encode(to: encoder)
+      case .refused(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// The table, as its schema's model `annotations_pdf_fragment_cases` states it.
+  public struct AnnotationsPdfFragmentCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let functions: [String]
+    public let read: [AnnotationsPdfFragmentCasesReadItem]
+    public let written: [AnnotationsPdfFragmentCasesWrittenItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["$comment", "functions", "read", "written"],
+        in: "ProtocolData.AnnotationsPdfFragmentCasesTable")
+      self.comment = try c.value("$comment")
+      self.functions = try c.value("functions")
+      self.read = try c.value("read")
+      self.written = try c.value("written")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.functions, as: "functions")
+      try c.encode(self.read, as: "read")
+      try c.encode(self.written, as: "written")
+    }
+  }
   /// `span` of the model `annotations_pdf_locate_cases`.
   public struct AnnotationsPdfLocateCasesSpan: Codable, Sendable, Hashable {
     public let start: Int
@@ -1013,75 +1162,24 @@ extension ProtocolData {
       try c.encode(self.svg, as: "svg")
     }
   }
-  /// `pdf_coordinate` of the model `annotations_region_cases`.
-  public struct AnnotationsRegionCasesPdfCoordinate: Codable, Sendable, Hashable {
-    public let page: Int
-    public let x: Double
-    public let y: Double
-    public let width: Double
-    public let height: Double
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["page", "x", "y", "width", "height"],
-        in: "ProtocolData.AnnotationsRegionCasesPdfCoordinate")
-      self.page = try c.value("page")
-      self.x = try c.value("x")
-      self.y = try c.value("y")
-      self.width = try c.value("width")
-      self.height = try c.value("height")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.page, as: "page")
-      try c.encode(self.x, as: "x")
-      try c.encode(self.y, as: "y")
-      try c.encode(self.width, as: "width")
-      try c.encode(self.height, as: "height")
-    }
-  }
-  /// `fragments_item` of the model `annotations_region_cases`.
-  public struct AnnotationsRegionCasesFragmentsItem: Codable, Sendable, Hashable {
-    public let why: String
-    public let fragment: String
-    public let region: AnnotationsRegionCasesPdfCoordinate?
-    public init(from decoder: any Decoder) throws {
-      let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(
-        ["why", "fragment", "region"], in: "ProtocolData.AnnotationsRegionCasesFragmentsItem")
-      self.why = try c.value("why")
-      self.fragment = try c.value("fragment")
-      self.region = try c.value("region")
-    }
-    public func encode(to encoder: any Encoder) throws {
-      var c = encoder.container(keyedBy: WireKey.self)
-      try c.encode(self.why, as: "why")
-      try c.encode(self.fragment, as: "fragment")
-      try c.encode(self.region, as: "region")
-    }
-  }
   /// The table, as its schema's model `annotations_region_cases` states it.
   public struct AnnotationsRegionCasesTable: Codable, Sendable, Hashable {
     public let comment: String
     public let shapes: [AnnotationsRegionCasesShapesItem]
     public let written: [AnnotationsRegionCasesWrittenItem]
-    public let fragments: [AnnotationsRegionCasesFragmentsItem]
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["$comment", "shapes", "written", "fragments"],
-        in: "ProtocolData.AnnotationsRegionCasesTable")
+        ["$comment", "shapes", "written"], in: "ProtocolData.AnnotationsRegionCasesTable")
       self.comment = try c.value("$comment")
       self.shapes = try c.value("shapes")
       self.written = try c.value("written")
-      self.fragments = try c.value("fragments")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.comment, as: "$comment")
       try c.encode(self.shapes, as: "shapes")
       try c.encode(self.written, as: "written")
-      try c.encode(self.fragments, as: "fragments")
     }
   }
   /// `size` of the model `annotations_svg_size_cases`.

@@ -20,7 +20,7 @@ export type SelectorType = 'fragment' | 'svg' | 'text';
  *
  * The registry's anchoring model decides, never the type name: a spatially
  * anchored medium draws what its renderer can carry — rectangles only for
- * PDF (FragmentSelector, RFC 3778 viewrect; circle and polygon would need an
+ * PDF (a FragmentSelector's `viewrect`; circle and polygon would need an
  * SvgSelector, which loses page context), all three for images (SvgSelector).
  * Everything else draws nothing — text media anchor by offsets into their text and
  * no selector there can carry a shape, and storage-tier rows are not
@@ -68,7 +68,7 @@ export function isShapeSupported(
  * Get the selector type used for a given media type.
  *
  * Keyed off the registry's anchoring model, in step with
- * `getSupportedShapes`: spatial + PDF render → FragmentSelector (RFC 3778),
+ * `getSupportedShapes`: spatial + PDF render → FragmentSelector,
  * spatial + image render → SvgSelector.
  *
  * Everything else answers 'text' — text media because they genuinely anchor

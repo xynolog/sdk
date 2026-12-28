@@ -1,5 +1,9 @@
-import type { Annotation, PdfCoordinate } from '@xynolog/core';
-import { getTargetSelector, parseFragmentSelector } from '@xynolog/core';
+import type {
+  Annotation,
+  FragmentSelector,
+  PdfCoordinate,
+} from '@xynolog/core';
+import { getTargetSelector, pdfRectangle } from '@xynolog/core';
 
 /** One FragmentSelector rectangle to paint on a PDF page. */
 export interface PageRect {
@@ -14,13 +18,11 @@ export interface PageRect {
 }
 
 /** Every FragmentSelector on a target, in order (`target.selector` may be one or an array). */
-function fragmentSelectors(target: Annotation['target']): { value: string }[] {
+function fragmentSelectors(target: Annotation['target']): FragmentSelector[] {
   const selector = getTargetSelector(target);
   if (!selector) return [];
   const selectors = Array.isArray(selector) ? selector : [selector];
-  return selectors
-    .filter((s) => s.type === 'FragmentSelector')
-    .map((s) => s as { type: 'FragmentSelector'; value: string });
+  return selectors.filter((s) => s.type === 'FragmentSelector');
 }
 
 /**
@@ -40,7 +42,7 @@ export function rectsForPage(
   const rects: PageRect[] = [];
   for (const annotation of annotations) {
     fragmentSelectors(annotation.target).forEach((sel, selectorIndex) => {
-      const coord = parseFragmentSelector(sel.value);
+      const coord = pdfRectangle(sel);
       if (coord && coord.page === pageNumber) {
         rects.push({ annId: annotation.id, selectorIndex, coord, annotation });
       }

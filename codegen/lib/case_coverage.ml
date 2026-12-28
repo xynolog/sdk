@@ -71,12 +71,30 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Typescript ->
           Absent
             "react-ui plays a recording, and neither marks nor draws a span of \
-             one; parseFragmentSelector reads a PDF's fragment alone."
+             one; pdfRectangle reads a PDF's fragment alone."
       | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
           Absent
             "Marking and drawing a span of a recording is a viewer's; this SDK \
-             reads no FragmentSelector's value, and writes a fragment only of \
-             a span it locates in a PDF (pdf-locate-cases.json)." );
+             reads and writes a PDF's fragments alone \
+             (pdf-fragment-cases.json)." );
+    ( "annotations/pdf-fragment-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/pdf-coordinates.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_pdf_fragment.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/pdf_fragment_cases.rs" ]
+      | Go -> Run_by [ "go/annotations/pdffragment_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/PdfFragmentTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnnotationCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/annotations/PdfFragmentTest.kt";
+            ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/pdf_fragment_behavior.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/PDFFragmentTests.swift" ] );
     ( "annotations/pdf-locate-cases.json",
       function
       | Typescript ->
@@ -152,8 +170,8 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
           Absent
             "Drawing a selector's region is a viewer's; this SDK reads no \
-             SvgSelector's markup and no FragmentSelector's value, and writes \
-             a fragment only of a span it locates (pdf-locate-cases.json)." );
+             SvgSelector's markup, and of a FragmentSelector the rectangle \
+             alone (pdf-fragment-cases.json)." );
     ( "annotations/svg-size-cases.json",
       function
       | Typescript ->

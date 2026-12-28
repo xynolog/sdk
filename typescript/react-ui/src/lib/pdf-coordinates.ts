@@ -5,10 +5,8 @@
  * and PDF space (points, bottom-left origin, Y increases upward) — the Y-flip and
  * scale. UI-only: the server has no canvas.
  *
- * `PdfCoordinate` and the viewrect FragmentSelector codec live in `@xynolog/core`.
- *
- * Based on RFC 3778 PDF Fragment Identifiers:
- * https://tools.ietf.org/html/rfc3778
+ * `PdfCoordinate`, and the pair that writes one as a FragmentSelector and reads
+ * it back (`pdfFragment`, `pdfRectangle`), live in `@xynolog/core`.
  */
 
 import type { PdfCoordinate } from '@xynolog/core';

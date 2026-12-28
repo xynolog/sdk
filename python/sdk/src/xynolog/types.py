@@ -1636,7 +1636,7 @@ class SvgSelector(WireModel, frozen=True):
 
 class FragmentSelector(WireModel, frozen=True):
     """
-    W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 fragment, or of audio or video, named by a Media Fragments one. The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
+    W3C Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's parameters `page` and `viewrect`, or of audio or video, named by a Media Fragments fragment. A `viewrect` here is measured from the page's bottom left corner, and not from the top left as in the RFC (contract/W3C-SELECTORS.md). The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
     """
 
     type: Literal["FragmentSelector"]
@@ -11479,12 +11479,12 @@ type PageAnchoredText = Annotated[
 
 class PdfCoordinate(WireModel, frozen=True, extra="forbid"):
     """
-    A rectangle on a page of a PDF, in PDF points, from the page's bottom-left corner with y increasing upward: what an RFC 3778 fragment selector names.
+    A rectangle on a page of a PDF, in PDF points from the page's bottom-left corner, y increasing upward: what the value of a PDF's FragmentSelector names. RFC 3778, whose parameters that value has, measures from the top left corner instead.
     """
 
     page: Annotated[int, Field(description="The page the rectangle is on.")]
-    x: Annotated[float, Field(description="The rectangle's x.")]
-    y: Annotated[float, Field(description="The rectangle's y.")]
+    x: Annotated[float, Field(description="The rectangle's left edge.")]
+    y: Annotated[float, Field(description="The rectangle's bottom edge.")]
     width: Annotated[float, Field(description="The rectangle's width.")]
     height: Annotated[float, Field(description="The rectangle's height.")]
 

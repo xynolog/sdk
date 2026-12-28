@@ -1,7 +1,9 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | Typed readers and reproducible builders of W3C annotations. All offsets
--- count Unicode code points. A caller supplies the creation time.
+-- count Unicode code points. A caller supplies the creation time. A rectangle on
+-- a page of a PDF is held in a 'FragmentSelector', which 'pdfFragment' writes
+-- and 'pdfRectangle' reads.
 module Xynolog.Annotations
   ( QuotedText (..),
     TextSpan (..),
@@ -37,6 +39,8 @@ module Xynolog.Annotations
     annotationOfSpan,
     annotationOfResource,
     textUnder,
+    pdfFragment,
+    pdfRectangle,
   )
 where
 
@@ -49,6 +53,7 @@ import Data.Text qualified as Text
 import Data.Time (UTCTime, defaultTimeLocale, formatTime)
 import Xynolog.ErrorCodes (SpanRefusalCode (..))
 import Xynolog.Internal.Annotations.Id qualified as Id
+import Xynolog.Internal.Annotations.Pdf (pdfFragment, pdfRectangle)
 import Xynolog.Internal.Annotations.Pdf qualified as Pdf
 import Xynolog.Internal.Annotations.Spans (between, collapsed, reconcile)
 import Xynolog.Types hiding (tagSchemaId)
@@ -208,7 +213,7 @@ annotationOfSpan wall content spanValue resource motivation body = do
       unless
         (collapsed exact `Text.isInfixOf` collapsed covered)
         (refuse SpanRefusalExactNotCovered "The overlapping items do not cover the span's words")
-      pure [SelectorFragmentSelector (FragmentSelector {fragmentSelectorConformsTo = (Just "http://tools.ietf.org/rfc/rfc3778"), fragmentSelectorType = FragmentSelectorTypeFragmentSelector, fragmentSelectorValue = (Pdf.fragmentOf rectangle)}) | rectangle <- rectangles]
+      either (ioError . userError) (pure . map SelectorFragmentSelector) (traverse pdfFragment rectangles)
   forM_ (textSpanPrefix spanValue) $ \prefix ->
     unless
       (prefix `Text.isSuffixOf` Text.take (fromInteger start) whole)

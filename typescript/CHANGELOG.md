@@ -608,6 +608,11 @@ the coming release's, and gathers its changes as they land.
   out, and is no longer `text-passthrough` (protocol#307).
 - **Breaking:** `textUnder` refuses a text with an item outside it, as
   `annotationOfSpan` does.
+- **Breaking:** `@xynolog/core`'s `createFragmentSelector` and
+  `parseFragmentSelector` are `pdfFragment` and `pdfRectangle`, and give and take
+  the `FragmentSelector` itself, where they gave and took its value
+  (protocol#329). `@xynolog/sdk` exports the two as well. `pdfFragment` throws a
+  `RangeError` for a rectangle that no reader would find.
 - `@xynolog/react-ui` reads a resource's anchored text when the resource's
   description says there is one, and again when it names another, on no timer.
   An image can be drawn on as soon as it is described, with no text asked for.
@@ -704,6 +709,9 @@ the coming release's, and gathers its changes as they land.
 - A `Bus.request` whose emit is refused leaves nothing waiting. Its deadline's
   timer and its reply subscriptions ran on until the deadline, and a Node
   process that had nothing else to do waited for them.
+- No number in the `viewrect` of an annotation on a PDF is written with an
+  exponent, which no reader takes. A very small one was written as `5e-7`, and
+  the annotation was then shown nowhere.
 
 ## 0.8.4
 

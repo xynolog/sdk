@@ -219,6 +219,10 @@ the coming release's, and gathers its changes as they land.
 - `anchored_text::text_under`: the text under a rectangle on a page, for the
   quote of an annotation drawn there. It refuses a text with an item outside it,
   as `annotations::annotation_of_span` does.
+- `annotations::pdf_fragment` and `annotations::pdf_rectangle`: the
+  `types::FragmentSelector` that holds a rectangle on a page of a PDF, and the
+  rectangle one holds, or `None` (protocol#329). A rectangle that no reader would
+  find is an `errors::InvalidRectangle`.
 - `testing::InMemoryContent` takes an anchored text, records a
   `ContentCall::PutAnchoredText`, and refuses one as a knowledge base does. Its
   `representations` gives what a resource holds, for a test to answer the
@@ -643,6 +647,8 @@ the coming release's, and gathers its changes as they land.
   SDK could resolve one the advisories cover. Both need `serde_json`'s
   `raw_value` feature, which the SDK does not turn on, but Cargo turns a
   feature on for every crate in a build that shares the dependency.
+- A number that is a power of two is written in digits that read back as it.
+  46 of them, such as 2^-24, were written as the double just below.
 
 ## 0.8.4
 

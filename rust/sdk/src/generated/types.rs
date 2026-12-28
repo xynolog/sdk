@@ -10389,7 +10389,7 @@ impl FollowerFollowingSweep {
     }
 }
 
-/// W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 fragment, or of audio or video, named by a Media Fragments one. The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
+/// W3C Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's parameters `page` and `viewrect`, or of audio or video, named by a Media Fragments fragment. A `viewrect` here is measured from the page's bottom left corner, and not from the top left as in the RFC (contract/W3C-SELECTORS.md). The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct FragmentSelector {
     pub r#type: FragmentSelectorType,
@@ -20278,16 +20278,16 @@ impl PdfClass {
 schema!(PdfClass);
 held!(PdfClass);
 
-/// A rectangle on a page of a PDF, in PDF points, from the page's bottom-left corner with y increasing upward: what an RFC 3778 fragment selector names.
+/// A rectangle on a page of a PDF, in PDF points from the page's bottom-left corner, y increasing upward: what the value of a PDF's FragmentSelector names. RFC 3778, whose parameters that value has, measures from the top left corner instead.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PdfCoordinate {
     /// The page the rectangle is on.
     pub page: u64,
-    /// The rectangle's x.
+    /// The rectangle's left edge.
     #[serde(serialize_with = "crate::json_number::write")]
     pub x: f64,
-    /// The rectangle's y.
+    /// The rectangle's bottom edge.
     #[serde(serialize_with = "crate::json_number::write")]
     pub y: f64,
     /// The rectangle's width.

@@ -214,6 +214,10 @@ the coming release's, and gathers its changes as they land.
 - `AnnotationTools.TextUnder`: the text under a rectangle on a page, for the quote
   of an annotation drawn there. It refuses a text with an item outside it, as
   `AnnotationOfSpan` does.
+- `AnnotationTools.PdfFragment` and `AnnotationTools.PdfRectangle`: the
+  `FragmentSelector` that holds a rectangle on a page of a PDF, and the rectangle
+  one holds, or null (protocol#329). A rectangle that no reader would find is
+  refused with an `ArgumentException`.
 - `BusOperations.JobAsk`, by which a service has the queue hold a job that a rule
   asks for, and `JobRule`, the rule: a job's `Metadata` and the events of its
   attempts name it where nobody asked for the job (protocol#311). `ServiceTables`
@@ -548,6 +552,13 @@ the coming release's, and gathers its changes as they land.
   `smelt:rebuild-anchors`, `-ok` and `-failed`; `PdfsAtOnce` and `AnchoredTextDir`
   of the services' settings; the functions of `ServiceTexts` for what is gone; and
   the span `content.get_anchored_text`.
+
+### Fixed
+
+- No number in the `viewrect` of an annotation that
+  `AnnotationTools.AnnotationOfSpan` builds is written with an exponent, which no
+  reader takes. A very small one was written as `5E-05`, and the annotation was
+  then shown nowhere.
 
 ## 0.8.4
 

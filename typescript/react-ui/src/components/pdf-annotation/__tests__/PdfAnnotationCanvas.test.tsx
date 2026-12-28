@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { PdfAnnotationCanvas } from '../PdfAnnotationCanvas';
 import { TranslationProvider } from '../../../contexts/TranslationContext';
 import { defaultMocks, renderInEnglish } from '../../../test-utils';
-import { resourceId, annotationId, parseFragmentSelector } from '@xynolog/core';
+import { resourceId, annotationId, pdfRectangle } from '@xynolog/core';
 import { pdfToCanvasCoordinates } from '../../../lib/pdf-coordinates';
 import {
   loadPdfDocument,
@@ -510,7 +510,10 @@ describe('PdfAnnotationCanvas', () => {
       ).toHaveAttribute('data-annotate-deferred', 'false');
     });
 
-    const pdfCoord = parseFragmentSelector(fragmentValue)!;
+    const pdfCoord = pdfRectangle({
+      type: 'FragmentSelector',
+      value: fragmentValue,
+    })!;
     const displayRect = pdfToCanvasCoordinates(pdfCoord, 792, 1.0);
 
     // Sub-10px gesture at the annotation's display-rect center (image rect is

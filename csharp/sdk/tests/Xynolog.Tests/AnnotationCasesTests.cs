@@ -246,7 +246,7 @@ public sealed partial class TransportTests
             Assert.True(row.Overlapping.Count == overlapping.Length && row.Overlapping.Zip(overlapping).All(item => JsonElement.DeepEquals(item.First, item.Second)), row.Why);
             Assert.Equal(row.Rects.Select(rect => (rect.Page, rect.X, rect.Y, rect.Width, rect.Height)),
                 rectangles.Select(rect => (rect.Page, rect.X, rect.Y, rect.Width, rect.Height)));
-            Assert.Equal(row.Fragments, rectangles.Select(PdfLocation.Fragment));
+            Assert.Equal(row.Fragments, rectangles.Select(rectangle => PdfFragment(rectangle).Value));
         }
     }
 

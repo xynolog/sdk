@@ -202,7 +202,7 @@ private func madeOfSpan(_ stated: SpanCase) throws -> Built {
       decoded(AnchoredText.self, row.anchored), start: row.span.start, end: row.span.end)
     #expect(try encoded(result.0) == .array(row.overlapping))
     #expect(try encoded(result.1) == encoded(row.rects))
-    #expect(result.1.map(fragmentOf) == row.fragments)
+    #expect(try result.1.map { try pdfFragment($0).value } == row.fragments)
   }
 }
 @Test func textOffsetsRunEverySharedCase() throws {

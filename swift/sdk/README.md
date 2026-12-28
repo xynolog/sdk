@@ -447,7 +447,8 @@ made an annotation and what with, and refuses one sent with a `creator`, a
 A PDF is annotated through its anchored text, its text with the place of each word, which is kept as
 one of the PDF's files. `browse.resourceAnchoredText(_:)` finds that file, reads it and unpacks it.
 The words are found in its `text`, and `textUnder(_:_:)` gives the ones under a rectangle a person
-drew.
+drew. `pdfFragment(_:)` writes the `FragmentSelector` that holds such a rectangle, and
+`pdfRectangle(_:)` reads one back, or gives nil where a selector finds none.
 
 An anchored text may not be there yet, and reading it never waits for one. The `AnchoredTextAnswer`
 is `.extractedText`, `.extractionDeclined`, which says why there is no text to read, or

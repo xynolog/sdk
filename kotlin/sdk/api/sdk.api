@@ -162,6 +162,11 @@ public final class xynolog/annotations/AnnotationsKt {
 	public static final fun toTextSpan (Lxynolog/types/ReconciledSpan;)Lxynolog/types/TextSpan;
 }
 
+public final class xynolog/annotations/PdfFragmentKt {
+	public static final fun pdfFragment (Lxynolog/types/PdfCoordinate;)Lxynolog/types/FragmentSelector;
+	public static final fun pdfRectangle (Lxynolog/types/FragmentSelector;)Lxynolog/types/PdfCoordinate;
+}
+
 public final class xynolog/annotations/TextUnderKt {
 	public static final fun textUnder (Lxynolog/types/AnchoredText;Lxynolog/types/PdfCoordinate;)Ljava/lang/String;
 }

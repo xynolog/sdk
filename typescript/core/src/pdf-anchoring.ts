@@ -11,7 +11,7 @@
  * Unicode code points from the start of the text.
  *
  * This is pure arithmetic over plain data, so it sits here beside
- * `PdfCoordinate` and the viewrect codec: the browser canvas needs
+ * `PdfCoordinate` and its selectors: the browser canvas needs
  * `textUnder` at drag time, over the document's anchored text as it was read
  * (`browse.resourceAnchoredText`). *Producing* one, from a text layer or from
  * OCR, is a worker's.

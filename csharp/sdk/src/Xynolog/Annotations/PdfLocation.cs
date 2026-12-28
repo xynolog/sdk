@@ -4,9 +4,6 @@ namespace Xynolog.Annotations;
 
 internal static class PdfLocation
 {
-    internal static string Fragment(PdfCoordinate rectangle) =>
-        FormattableString.Invariant($"page={rectangle.Page}&viewrect={rectangle.X},{rectangle.Y},{rectangle.Width},{rectangle.Height}");
-
     internal static (IReadOnlyList<PdfTextItem> Items, IReadOnlyList<PdfCoordinate> Rectangles) Locate(AnchoredText anchored, long start, long end)
     {
         if (start == end) return ([], []);

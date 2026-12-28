@@ -33,14 +33,7 @@ class PdfLocateTest {
             val (overlapping, rectangles) = locate(anchored, case.span.start, case.span.end)
             assertEquals(case.overlapping.map { wireJson.decodeFromJsonElement(PdfTextItem.serializer(), it) }, overlapping, "the items the span overlaps")
             assertEquals(case.rects.map(::rectangleOf), rectangles, "a rectangle for each line")
-            assertEquals(case.fragments, rectangles.map(::fragmentOf), "each rectangle as a fragment")
+            assertEquals(case.fragments, rectangles.map { pdfFragment(it).value }, "each rectangle as a fragment")
         }
-    }
-
-    @Test
-    fun aNumberTheJvmWouldWriteWithAnExponentIsWrittenAsADecimal() {
-        // The JVM writes a number below a thousandth with an exponent (5.0E-5), and the rule is the shortest decimal.
-        assertEquals("5.0E-5", 0.00005.toString())
-        assertEquals("page=1&viewrect=72,700.25,0.00005,12", fragmentOf(PdfCoordinate(1, 72.0, 700.25, 0.00005, 12.0)))
     }
 }

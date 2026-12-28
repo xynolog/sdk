@@ -92,6 +92,12 @@ __all__ = [
     "AnnotationsMediaFragmentCasesTable",
     "AnnotationsMediaFragmentCasesUnit",
     "AnnotationsMediaFragmentCasesWrittenItem",
+    "AnnotationsPdfFragmentCasesPdfCoordinate",
+    "AnnotationsPdfFragmentCasesReadItem",
+    "AnnotationsPdfFragmentCasesRefused",
+    "AnnotationsPdfFragmentCasesTable",
+    "AnnotationsPdfFragmentCasesWritten",
+    "AnnotationsPdfFragmentCasesWrittenItem",
     "AnnotationsPdfLocateCasesCasesItem",
     "AnnotationsPdfLocateCasesClaimsItem",
     "AnnotationsPdfLocateCasesLanded",
@@ -105,8 +111,6 @@ __all__ = [
     "AnnotationsReconcileCasesCasesItem",
     "AnnotationsReconcileCasesTable",
     "AnnotationsRegionCasesCircle",
-    "AnnotationsRegionCasesFragmentsItem",
-    "AnnotationsRegionCasesPdfCoordinate",
     "AnnotationsRegionCasesPointsItem",
     "AnnotationsRegionCasesPolygon",
     "AnnotationsRegionCasesRect",
@@ -950,6 +954,7 @@ __all__ = [
     "annotations_builder_cases",
     "annotations_id_cases",
     "annotations_media_fragment_cases",
+    "annotations_pdf_fragment_cases",
     "annotations_pdf_locate_cases",
     "annotations_reader_cases",
     "annotations_reconcile_cases",
@@ -1232,6 +1237,42 @@ class AnnotationsMediaFragmentCasesTable(WireModel, frozen=True, extra="forbid")
     written: list[AnnotationsMediaFragmentCasesWrittenItem]
 
 
+class AnnotationsPdfFragmentCasesPdfCoordinate(WireModel, frozen=True, extra="forbid"):
+    page: int
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class AnnotationsPdfFragmentCasesReadItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    selector: JsonValue
+    rectangle: AnnotationsPdfFragmentCasesPdfCoordinate | None
+
+
+class AnnotationsPdfFragmentCasesWritten(WireModel, frozen=True, extra="forbid"):
+    why: str
+    rectangle: AnnotationsPdfFragmentCasesPdfCoordinate
+    selector: JsonValue
+
+
+class AnnotationsPdfFragmentCasesRefused(WireModel, frozen=True, extra="forbid"):
+    why: str
+    rectangle: JsonValue
+    refused: Literal[True]
+
+
+type AnnotationsPdfFragmentCasesWrittenItem = AnnotationsPdfFragmentCasesWritten | AnnotationsPdfFragmentCasesRefused
+
+
+class AnnotationsPdfFragmentCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    functions: list[str]
+    read: list[AnnotationsPdfFragmentCasesReadItem]
+    written: list[AnnotationsPdfFragmentCasesWrittenItem]
+
+
 class AnnotationsPdfLocateCasesSpan(WireModel, frozen=True, extra="forbid"):
     start: int
     end: int
@@ -1365,25 +1406,10 @@ class AnnotationsRegionCasesWrittenItem(WireModel, frozen=True, extra="forbid"):
     svg: str
 
 
-class AnnotationsRegionCasesPdfCoordinate(WireModel, frozen=True, extra="forbid"):
-    page: int
-    x: float
-    y: float
-    width: float
-    height: float
-
-
-class AnnotationsRegionCasesFragmentsItem(WireModel, frozen=True, extra="forbid"):
-    why: str
-    fragment: str
-    region: AnnotationsRegionCasesPdfCoordinate | None
-
-
 class AnnotationsRegionCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     shapes: list[AnnotationsRegionCasesShapesItem]
     written: list[AnnotationsRegionCasesWrittenItem]
-    fragments: list[AnnotationsRegionCasesFragmentsItem]
 
 
 class AnnotationsSvgSizeCasesSize(WireModel, frozen=True, extra="forbid"):
@@ -6432,6 +6458,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationsBuilderCases.json": "specs/src/annotations/AnnotationsBuilderCases.json",
         "https://xynolog.org/protocol/AnnotationsIdCases.json": "specs/src/annotations/AnnotationsIdCases.json",
         "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json": "specs/src/annotations/AnnotationsMediaFragmentCases.json",
+        "https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json": "specs/src/annotations/AnnotationsPdfFragmentCases.json",
         "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json": "specs/src/annotations/AnnotationsPdfLocateCases.json",
         "https://xynolog.org/protocol/AnnotationsReaderCases.json": "specs/src/annotations/AnnotationsReaderCases.json",
         "https://xynolog.org/protocol/AnnotationsReconcileCases.json": "specs/src/annotations/AnnotationsReconcileCases.json",
@@ -7382,6 +7409,11 @@ def annotations_media_fragment_cases(root: Path) -> AnnotationsMediaFragmentCase
     return read_model(root, "specs/src/annotations/media-fragment-cases.json", AnnotationsMediaFragmentCasesTable)
 
 
+def annotations_pdf_fragment_cases(root: Path) -> AnnotationsPdfFragmentCasesTable:
+    """`annotations/pdf-fragment-cases.json`, read as `AnnotationsPdfFragmentCasesTable`."""
+    return read_model(root, "specs/src/annotations/pdf-fragment-cases.json", AnnotationsPdfFragmentCasesTable)
+
+
 def annotations_pdf_locate_cases(root: Path) -> AnnotationsPdfLocateCasesTable:
     """`annotations/pdf-locate-cases.json`, read as `AnnotationsPdfLocateCasesTable`."""
     return read_model(root, "specs/src/annotations/pdf-locate-cases.json", AnnotationsPdfLocateCasesTable)
@@ -8057,6 +8089,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "annotations_builder_cases": annotations_builder_cases,
         "annotations_id_cases": annotations_id_cases,
         "annotations_media_fragment_cases": annotations_media_fragment_cases,
+        "annotations_pdf_fragment_cases": annotations_pdf_fragment_cases,
         "annotations_pdf_locate_cases": annotations_pdf_locate_cases,
         "annotations_reader_cases": annotations_reader_cases,
         "annotations_reconcile_cases": annotations_reconcile_cases,

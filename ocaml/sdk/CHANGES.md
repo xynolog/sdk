@@ -225,6 +225,10 @@ the coming release's, and gathers its changes as they land.
 - `Annotations.text_under`: the text under a rectangle on a page, for the quote
   of an annotation drawn there. It refuses a text with an item outside it, as
   `Annotations.annotation_of_span` does.
+- `Annotations.pdf_fragment` and `Annotations.pdf_rectangle`: the
+  `Selector.fragment_selector` that holds a rectangle on a page of a PDF, and the
+  rectangle one holds, or `None` (protocol#329). A rectangle that no reader would
+  find is refused with an `Invalid_argument`.
 - `Bus_registry.Operations.job_ask`, by which a service has the queue hold a job
   that a rule asks for, and `Enums.Job_rule.t`, the rule: a job's `metadata`
   and the events of its attempts name it where nobody asked for the job
@@ -595,6 +599,9 @@ the coming release's, and gathers its changes as they land.
   anchored text's own type, `application/vnd.xynolog.anchored-text+json`, is an
   `Enums.Supported_media_type.t`. A `Media_types.text_source` is `Derived` where
   it was `Pdf_text_layer`.
+- **Breaking:** `Annotations.fragment` is `Annotations.pdf_fragment`, and gives
+  the `Selector.fragment_selector` itself, where it gave its value
+  (protocol#329).
 
 ### Removed
 
@@ -663,6 +670,9 @@ the coming release's, and gathers its changes as they land.
   answered.
 - A refused frame that both streams carry is given to the listeners once, and
   one that names no channel is reported once. Each was given twice.
+- No number in the `viewrect` of an annotation that `Annotations.annotation_of_span`
+  builds is written with an exponent, which no reader takes. A very small one was
+  written as `5e-05`, and the annotation was then shown nowhere.
 
 ## 0.8.4
 

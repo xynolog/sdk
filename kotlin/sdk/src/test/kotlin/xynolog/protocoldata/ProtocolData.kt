@@ -23,6 +23,10 @@ public object ProtocolData {
     @JvmStatic
     public fun annotationsMediaFragmentCases(root: Path): AnnotationsMediaFragmentCasesTable = readTable(root, "specs/src/annotations/media-fragment-cases.json", AnnotationsMediaFragmentCasesTable.serializer())
 
+    /** specs/src/annotations/pdf-fragment-cases.json of the tree laid at `root`, read as `AnnotationsPdfFragmentCasesTable`. */
+    @JvmStatic
+    public fun annotationsPdfFragmentCases(root: Path): AnnotationsPdfFragmentCasesTable = readTable(root, "specs/src/annotations/pdf-fragment-cases.json", AnnotationsPdfFragmentCasesTable.serializer())
+
     /** specs/src/annotations/pdf-locate-cases.json of the tree laid at `root`, read as `AnnotationsPdfLocateCasesTable`. */
     @JvmStatic
     public fun annotationsPdfLocateCases(root: Path): AnnotationsPdfLocateCasesTable = readTable(root, "specs/src/annotations/pdf-locate-cases.json", AnnotationsPdfLocateCasesTable.serializer())
@@ -547,6 +551,7 @@ public object ProtocolData {
             Table("annotationsBuilderCases", "specs/src/annotations/builder-cases.json", AnnotationsBuilderCasesTable.serializer()),
             Table("annotationsIdCases", "specs/src/annotations/id-cases.json", AnnotationsIdCasesTable.serializer()),
             Table("annotationsMediaFragmentCases", "specs/src/annotations/media-fragment-cases.json", AnnotationsMediaFragmentCasesTable.serializer()),
+            Table("annotationsPdfFragmentCases", "specs/src/annotations/pdf-fragment-cases.json", AnnotationsPdfFragmentCasesTable.serializer()),
             Table("annotationsPdfLocateCases", "specs/src/annotations/pdf-locate-cases.json", AnnotationsPdfLocateCasesTable.serializer()),
             Table("annotationsReaderCases", "specs/src/annotations/reader-cases.json", AnnotationsReaderCasesTable.serializer()),
             Table("annotationsReconcileCases", "specs/src/annotations/reconcile-cases.json", AnnotationsReconcileCasesTable.serializer()),
@@ -689,6 +694,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
             "https://xynolog.org/protocol/AnnotationsIdCases.json",
             "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json",
+            "https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json",
             "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
             "https://xynolog.org/protocol/AnnotationsReaderCases.json",
             "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
@@ -1447,6 +1453,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsBuilderCases.json" to "specs/src/annotations/AnnotationsBuilderCases.json",
             "https://xynolog.org/protocol/AnnotationsIdCases.json" to "specs/src/annotations/AnnotationsIdCases.json",
             "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json" to "specs/src/annotations/AnnotationsMediaFragmentCases.json",
+            "https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json" to "specs/src/annotations/AnnotationsPdfFragmentCases.json",
             "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json" to "specs/src/annotations/AnnotationsPdfLocateCases.json",
             "https://xynolog.org/protocol/AnnotationsReaderCases.json" to "specs/src/annotations/AnnotationsReaderCases.json",
             "https://xynolog.org/protocol/AnnotationsReconcileCases.json" to "specs/src/annotations/AnnotationsReconcileCases.json",

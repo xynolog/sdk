@@ -3,14 +3,13 @@ package xynolog.annotations
 import xynolog.types.AnchoredText
 import xynolog.types.PdfCoordinate
 import xynolog.types.PdfTextItem
-import java.math.BigDecimal
 import kotlin.math.abs
 
 /*
  * Where a span of a PDF's text is on its pages
  * (protocol/specs/src/annotations/pdf-locate-cases.json): one rectangle for each line
- * it touches, each written as an RFC 3778 fragment. Coordinates are PDF points
- * from the bottom-left corner of the page, `y` growing upward.
+ * it touches. Coordinates are PDF points from the bottom-left corner of the
+ * page, `y` growing upward.
  */
 
 /** Items whose `y` is within this many points of the first item of a line are on that line. */
@@ -55,10 +54,3 @@ internal fun locate(anchored: AnchoredText, start: Long, end: Long): Pair<List<P
     val pages = overlapping.groupBy { it.page }
     return overlapping to pages.flatMap { (page, items) -> linesOf(items).map { spanning(page, it, start, end) } }
 }
-
-/** A number as the shortest decimal that reads back as it, with no exponent: a whole number has no point. */
-private fun decimal(number: Double): String = BigDecimal(number.toString()).stripTrailingZeros().toPlainString()
-
-/** A rectangle as the value of a `FragmentSelector`: `page=P&viewrect=X,Y,W,H`. */
-internal fun fragmentOf(rectangle: PdfCoordinate): String =
-    "page=${rectangle.page}&viewrect=${decimal(rectangle.x)},${decimal(rectangle.y)},${decimal(rectangle.width)},${decimal(rectangle.height)}"
