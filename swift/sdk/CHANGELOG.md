@@ -587,9 +587,15 @@ the coming release's, and gathers its changes as they land.
   this still names the role in its status, so a program that reads one moves
   with its launcher.
 - **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
-  named it (protocol#339): `GatewayRoute.getResourceJsonLd`. A resource's own
-  address gives its description to who asks for `application/ld+json`, by
-  `GatewayRoute.getResourceRepresentationAsLdJson`.
+  named it (protocol#339): `GatewayRoute.getResourceJsonLd`,
+  `GatewayMedia.getResourceJsonLdAnswers` and `GatewayResponseHeader.link`. A
+  resource's own address gives its description to who asks for
+  `application/ld+json`, by `GatewayRoute.getResourceRepresentationAsLdJson`,
+  whose type is `GatewayMedia.getResourceRepresentationAsLdJsonAnswers`.
+  `ArchivistRoute.getResourceJsonLd` goes too: the Archivist gives the
+  description by `ArchivistRoute.getResourceContent`, asked the same way. And
+  `archivistMessagesHttpJsonldNotFound()` goes, whose place
+  `archivistMessagesHttpContentNoResource(id:)` takes.
 - **Breaking:** the separate store of anchored texts (protocol#307): the
   gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
   stamp and its write; the reason `unknown` for a text's absence;

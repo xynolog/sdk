@@ -7,7 +7,7 @@ module SurfaceCases (surfaceCases) where
 import Control.Concurrent.Async (async, wait, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
-import Control.Exception (IOException, bracket, catch, displayException, throwIO, try)
+import Control.Exception (IOException, bracket, catch, displayException, try)
 import Control.Monad (forM_, unless, void, zipWithM)
 import Crypto.Hash (Digest, SHA256, hash)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', object, toJSON, withObject, (.:), (.=))
@@ -38,8 +38,7 @@ import Xynolog.Channels qualified as Channel
 import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.Conversation qualified as Conversation
-import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError (..), TransportError (..))
+import Xynolog.Errors (BusRequestError (..))
 import Xynolog.EventBus qualified as Local
 import Xynolog.Frame qualified as Frame
 import Xynolog.Gateway qualified as Gateway

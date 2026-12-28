@@ -140,8 +140,9 @@ withBusLogs live work = do
         ("the propagated emit was not written once, in the trace its request was sent with: " ++ show propagatedEmits)
         (map (Bytes.isInfixOf tracePart) propagatedEmits == [True])
       -- A content line's payload names what it reads or uploads, and nothing
-      -- else: a GET the resource, the checksum it is read by and which read it
-      -- is, or the conversation, and the run of it; a PUT the upload's name, or
+      -- else: a GET the resource, the checksum or the media type it is read by
+      -- and which read it is, or the conversation, and the run of it; a PUT the
+      -- upload's name, or
       -- the resource it adds a file to and what for, its format and storage URI,
       -- or, of its anchored text, what that was read from,
       -- or a message's turn, name and format, or which given text it is and its
@@ -151,8 +152,12 @@ withBusLogs live work = do
             _ -> error "a content line has no JSON object payload"
           contentPayloads op = [payloadOf line | line <- linesSeen, Bytes.isPrefixOf (encodeUtf8 (busLineHead op "content")) line]
           named = Set.fromList . map Key.fromText
-          asked fields = and [value == (if key == "checksum" then String askedChecksum else Bool True) | (key, value) <- KM.toList fields, key `notElem` ["resourceId", "conversationId", "runId"]]
-          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["conversationId"], named ["conversationId", "runId"]]
+          asked fields = and [value == saidOf key | (key, value) <- KM.toList fields, key `notElem` ["resourceId", "conversationId", "runId"]]
+          saidOf key = case key of
+            "checksum" -> String askedChecksum
+            "accept" -> String "application/vnd.xynolog.anchored-text+json"
+            _ -> Bool True
+          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "accept"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["conversationId"], named ["conversationId", "runId"]]
           uploads = concat [[named members, named ("sizeBytes" : members)] | members <- [["name", "format", "storageUri"], ["resourceId", "rel", "format", "storageUri"], ["resourceId", "format", "rel", "contentChecksum"], ["conversationId", "turnId", "name", "format"], ["madeAs", "format"]]]
           gets = contentPayloads ServiceTelemetryLogLinesBusOpsItemGET
           puts = contentPayloads ServiceTelemetryLogLinesBusOpsItemPUT
