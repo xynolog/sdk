@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Net.Http.Headers;
 using Xynolog.Identifiers;
+using Xynolog.Resources;
 using Xynolog.Serialization;
 using Xynolog.Types;
 
@@ -22,6 +23,10 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
 
     /// <summary>The channel a bus log line of an upload or a read of content names.</summary>
     private const string Channel = "content";
+
+    /// <summary>The media type of a packed anchored text: what one is uploaded as, and asked for by.</summary>
+    private static readonly string AnchoredTextFormat =
+        WireEnumConverter<AnchoredTextFieldsFormat>.Wire(AnchoredTextFieldsFormat.ApplicationVndXynologAnchoredTextPlusJson);
 
     /// <summary>Ends every read in progress, closing the streams it handed out.</summary>
     public void Dispose()
@@ -86,14 +91,13 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
     public Task<AddRepresentationResponse> PutAnchoredTextAsync(ResourceId resource, PutAnchoredTextRequest request, IProgress<UploadProgress>? progress = null, CancellationToken cancellation = default)
     {
         var stated = Described(request);
-        var format = WireEnumConverter<AnchoredTextFieldsFormat>.Wire(stated.Format);
         var rel = WireEnumConverter<AnchoredTextFieldsRel>.Wire(stated.Rel);
         return UploadAsync<AddRepresentationResponse>(
             new UploadForm(
                 GatewayRoute.UploadRepresentation with { Path = PathOf(GatewayRoute.UploadRepresentation, resource) },
                 [.. Members(stated)],
-                [new FilePart(AnchoredTextUploadField.File, request.File, rel, format)],
-                new JsonObject { ["resourceId"] = resource.Value, ["format"] = format, ["rel"] = rel, ["contentChecksum"] = stated.ContentChecksum }),
+                [new FilePart(AnchoredTextUploadField.File, request.File, rel, AnchoredTextFormat)],
+                new JsonObject { ["resourceId"] = resource.Value, ["format"] = AnchoredTextFormat, ["rel"] = rel, ["contentChecksum"] = stated.ContentChecksum }),
             _ => resource, progress, cancellation);
     }
 
@@ -351,6 +355,62 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         catch { activity?.Dispose(); response.Dispose(); throw; }
     }
 
+    /// <summary>
+    /// Reads a resource's anchored text, of what it shows now, asked for by its media type: which of the resource's files
+    /// that is, the knowledge base says. The answer is the text unpacked, the decline that says why there is none, or that
+    /// there is no such text here (<c>no-map</c>) or none yet (<c>not-yet</c>).
+    /// </summary>
+    /// <exception cref="TransportError">The gateway refused the read for another reason, or gave bytes that are no anchored
+    /// text.</exception>
+    public async Task<AnchoredTextAnswer> GetAnchoredTextAsync(ResourceId resource, CancellationToken cancellation = default)
+    {
+        using var linked = Link(cancellation);
+        cancellation = linked.Token;
+        using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
+        BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null,
+            JsonSerializer.SerializeToElement(new JsonObject { ["resourceId"] = resource.Value, ["accept"] = AnchoredTextFormat }), Activity.Current?.Context ?? default);
+        var (response, refused) = await transport.ExchangedAsync(GatewayRoute.GetResourceRepresentation.Method, BytesPath(resource, null),
+            accept: AnchoredTextFormat, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+        using (response)
+        {
+            if (refused is not null)
+                return WhyAbsent((int)response.StatusCode, refused.Body) is { } kind
+                    ? new AnchoredTextAnswer.AnchoredTextAbsent(new AnchoredTextAbsent { Kind = kind })
+                    : throw transport.Report(refused.Failure);
+            var packed = await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures);
+            try
+            {
+                return AnchoredTexts.UnpackAnchoredText(packed) switch
+                {
+                    ExtractionOutcome.ExtractedText(var text) => new AnchoredTextAnswer.ExtractedText(text),
+                    ExtractionOutcome.ExtractionDeclined(var declined) => new AnchoredTextAnswer.ExtractionDeclined(declined),
+                };
+            }
+            catch (TransportError broken) { throw transport.Report(broken); }
+        }
+    }
+
+    /// <summary>Why a resource has no anchored text to give, where a refusal of <paramref name="status"/> says so, or null
+    /// where it says something else.</summary>
+    private static AnchoredTextAbsentKind? WhyAbsent(int status, string body)
+    {
+        try
+        {
+            return status switch
+            {
+                406 when Required.TryRead<RepresentationNotAcceptable>(ReceivedJson.Read(body), out var said, out _) => said.Code switch
+                {
+                    RepresentationNotAcceptableCode.NotYet => AnchoredTextAbsentKind.NotYet,
+                    RepresentationNotAcceptableCode.NoSuchType => AnchoredTextAbsentKind.NoMap,
+                },
+                404 when Required.TryRead<RepresentationNotFound>(ReceivedJson.Read(body), out var said, out _)
+                    && said.Code == RepresentationNotFoundCode.Representation => AnchoredTextAbsentKind.NoMap,
+                _ => null,
+            };
+        }
+        catch (JsonException) { return null; }
+    }
+
     /// <summary>Reads a resource's description as JSON-LD.</summary>
     public async Task<GetResourceResponse> GetResourceGraphAsync(ResourceId resource, CancellationToken cancellation = default)
     {
@@ -358,7 +418,8 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGetGraph, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "graph", null), Activity.Current?.Context ?? default);
-        return await transport.AnswerAsync<GetResourceResponse>(GatewayRoute.GetResourceJsonLd.Method, PathOf(GatewayRoute.GetResourceJsonLd, resource), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+        return await transport.AnswerAsync<GetResourceResponse>(GatewayRoute.GetResourceRepresentationAsLdJson.Method,
+            PathOf(GatewayRoute.GetResourceRepresentationAsLdJson, resource), accept: GatewayMedia.GetResourceRepresentationAsLdJsonAnswers, cancellation: cancellation).ConfigureAwait(Spawning.Captures);
     }
     /// <summary>Reads the annotations on a resource.</summary>
     public async Task<GetAnnotationsResponse> GetAnnotationsAsync(ResourceId resource, CancellationToken cancellation = default)

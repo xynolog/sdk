@@ -2112,7 +2112,7 @@ public sealed partial class TransportTests
                 "/api/status" => "{\"status\":\"ready\",\"message\":\"ready\",\"version\":\"1\",\"features\":{\"semanticContent\":\"ready\",\"collaboration\":\"ready\"}}",
                 "/api/users/me" => "{\"did\":\"did:web:example.org:users:u\",\"email\":null,\"name\":null,\"image\":null,\"domain\":\"example.org\"}",
                 "/.well-known/oauth-protected-resource" => "{\"resource\":\"http://unit.test\",\"authorization_servers\":[],\"bearer_methods_supported\":[]}",
-                "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
+                "/resources/r1" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
                 _ => throw new InvalidOperationException("Unexpected path"),
             };

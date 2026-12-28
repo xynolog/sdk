@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Xynolog.Errors;
@@ -9,37 +7,11 @@ using Xynolog.Types;
 namespace Xynolog.Resources;
 
 /// <summary>A resource's anchored text: the text of a PDF, or of another file whose text is not its bytes, with where each
-/// word is. It is one of the resource's files. These say which (protocol/specs/src/text/anchored-text-cases.json), and read
-/// that file's bytes (protocol/specs/src/text/unpack-cases.json), as every SDK does. <c>Browse.ResourceAnchoredTextAsync</c>
-/// finds the file, reads it and unpacks it.</summary>
+/// word is. It is one of the resource's files, which <c>Browse.ResourceAnchoredTextAsync</c> asks for and unpacks. This
+/// unpacks one that a program holds already (protocol/specs/src/text/unpack-cases.json).</summary>
 public static class AnchoredTexts
 {
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
-    /// <summary>
-    /// Whether a reader of <paramref name="resource"/> has an anchored text to take: its <paramref name="checksum"/>, or
-    /// why there is none, <paramref name="absent"/>. The one to take says it was read from the display's bytes, wherever
-    /// it is among the representations. One read from other bytes would put its words where they are not, and is passed
-    /// over. There is none to take of a display whose media type has no anchored text (<c>no-map</c>), nor where none was
-    /// read from its bytes (<c>not-yet</c>).
-    /// </summary>
-    public static bool AnchoredTextChecksum(ResourceDescriptor resource, [NotNullWhen(true)] out string? checksum,
-        [NotNullWhen(false)] out AnchoredTextAbsent? absent)
-    {
-        checksum = null;
-        absent = null;
-        if (ResourceReaders.PrimaryRepresentation(resource) is not { } display || !MediaTypes.DerivesText(display.MediaType))
-        {
-            absent = new AnchoredTextAbsent { Kind = AnchoredTextAbsentKind.NoMap };
-            return false;
-        }
-        if (display.Checksum is { } read)
-            checksum = ResourceReaders.Representations(resource)
-                .FirstOrDefault(held => held.Rel == RepresentationRel.AnchoredText && held.ContentChecksum == read && held.Checksum is not null)?.Checksum;
-        if (checksum is not null) return true;
-        absent = new AnchoredTextAbsent { Kind = AnchoredTextAbsentKind.NotYet };
-        return false;
-    }
 
     /// <summary>
     /// The bytes of an anchored text unpacked: the text with an item for each word, in the file's order, and what the file
@@ -68,10 +40,6 @@ public static class AnchoredTexts
             }),
         };
     }
-
-    /// <summary>The checksum a representation of <paramref name="bytes"/> states: their SHA-256, in lowercase
-    /// hexadecimal.</summary>
-    internal static string ChecksumOf(ReadOnlySpan<byte> bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
     private static List<PdfTextItem> Items(PageAnchoredTextExtracted extracted)
     {

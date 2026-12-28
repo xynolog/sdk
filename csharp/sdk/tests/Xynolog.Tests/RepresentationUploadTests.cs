@@ -39,6 +39,9 @@ public sealed partial class TransportTests
         Assert.True(JsonElement.DeepEquals(expected.RootElement, described.RootElement), described.RootElement.GetRawText());
     }
 
+    // An anchored text, the smallest there is.
+    private const string NoTextLayer = """{"declined":"no-text-layer"}""";
+
     /// <summary>Its form states its type and its role, which no caller says, and what it was read from. Its file is named by
     /// that role. An empty language is none, and what is not given is not sent.</summary>
     [Theory]

@@ -14,11 +14,12 @@ namespace Xynolog.Tests;
 public sealed partial class TransportTests
 {
     [Theory]
-    [InlineData("resourceContent", "")]
-    [InlineData("resourceGraph", "/jsonld")]
-    [InlineData("resourceRepresentation", "")]
-    [InlineData("resourceRepresentationStream", "")]
-    public async Task BrowseContentFollowsItsSurfaceCases(string method, string suffix)
+    [InlineData("resourceAnchoredText", "application/vnd.xynolog.anchored-text+json")]
+    [InlineData("resourceContent", null)]
+    [InlineData("resourceGraph", "application/ld+json")]
+    [InlineData("resourceRepresentation", null)]
+    [InlineData("resourceRepresentationStream", null)]
+    public async Task BrowseContentFollowsItsSurfaceCases(string method, string? accept)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var row = SurfaceStated("browse", method);
@@ -31,16 +32,18 @@ public sealed partial class TransportTests
             var args = example.Args;
             var resource = args.GetProperty("resourceId").Deserialize<ResourceId>();
             var checksum = args.TryGetProperty("checksum", out _) ? Text(args, "checksum") : null;
-            var expected = "/resources/" + Text(example.Sends, "resourceId") + suffix
+            var expected = "/resources/" + Text(example.Sends, "resourceId")
                 + (example.Sends.TryGetProperty("checksum", out _) ? "?checksum=" + Text(example.Sends, "checksum") : "");
             var calls = 0;
             server.Other = (request, _) =>
             {
                 Assert.Equal(HttpMethod.Get, request.Method);
                 Assert.Equal(expected, request.RequestUri?.PathAndQuery);
+                Assert.Equal(accept, request.Headers.TryGetValues("Accept", out var asked) ? Assert.Single(asked) : null);
                 calls++;
                 HttpContent body = method switch
                 {
+                    "resourceAnchoredText" => new StringContent("""{"declined":"encrypted"}""", Encoding.UTF8, AnchoredTextFormat),
                     "resourceGraph" => JsonContent.Create(new GetResourceResponse { Resource = SourceResource(), Annotations = [] }),
                     _ => new StringContent("hello", Encoding.UTF8, "text/plain"),
                 };
@@ -48,6 +51,10 @@ public sealed partial class TransportTests
             };
             switch (method)
             {
+                case "resourceAnchoredText":
+                    Assert.Equal(new AnchoredTextAnswer.ExtractionDeclined(new ExtractionDeclined { Declined = ExtractionDeclinedReason.Encrypted }),
+                        await client.Browse.ResourceAnchoredTextAsync(resource, deadline.Token));
+                    break;
                 case "resourceContent": Assert.Equal("hello", await client.Browse.ResourceContentAsync(resource, deadline.Token)); break;
                 case "resourceGraph": Assert.Equal(resource, (await client.Browse.ResourceGraphAsync(resource, deadline.Token)).Resource.Id); break;
                 case "resourceRepresentation":
@@ -74,7 +81,6 @@ public sealed partial class TransportTests
 
     [Theory]
     [InlineData("browse", "resourceEvents")]
-    [InlineData("browse", "resourceAnchoredText")]
     [InlineData("browse", "annotationHistory")]
     [InlineData("browse", "files")]
     [InlineData("browse", "kb")]
@@ -105,25 +111,6 @@ public sealed partial class TransportTests
                         Response = new GetEventsResponse { ResourceId = resource, Events = [], Total = 0 },
                     });
                     Assert.Empty(await client.Browse.ResourceEventsAsync(args.GetProperty("resourceId").Deserialize<ResourceId>(), deadline.Token));
-                    break;
-                case "resourceAnchoredText":
-                    server.Answer = sent => Reply(server, sent, BusOperations.BrowseResourceRequested.Result.Name,
-                        new { response = example.Answers ?? throw new InvalidOperationException("resourceAnchoredText states no answer") });
-                    var asked = new List<string?>();
-                    server.Other = (request, _) =>
-                    {
-                        asked.Add(request.RequestUri?.PathAndQuery);
-                        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("{}") });
-                    };
-                    var reading = client.Browse.ResourceAnchoredTextAsync(args.GetProperty("resourceId").Deserialize<ResourceId>(), deadline.Token);
-                    // The case states which file is read, and not what it holds: a refusal ends the read there.
-                    if (example.Then is null) Assert.IsType<AnchoredTextAnswer.AnchoredTextAbsent>(await reading);
-                    else Assert.Equal(TransportErrorCode.Forbidden, (await Assert.ThrowsAsync<TransportError>(() => reading)).Code);
-                    Assert.Equal((example.Then ?? []).Select(next => next switch
-                    {
-                        ClientSurfaceThenItem.Content(var read) => "/resources/" + Text(read.Sends, "resourceId") + "?checksum=" + Text(read.Sends, "checksum"),
-                        ClientSurfaceThenItem.Request(var requested) => throw new InvalidOperationException("resourceAnchoredText follows up on the request " + requested.Request),
-                    }), asked);
                     break;
                 case "annotationHistory":
                     var annotation = args.GetProperty("annotationId").Deserialize<AnnotationId>();

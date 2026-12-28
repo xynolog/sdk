@@ -267,7 +267,7 @@ public sealed partial class HttpTransport : IDisposable
                     try { return Required.TryRead<BusEmitAccepted>(await ReceivedJson.ReadAsync(response.Content, linked.Token).ConfigureAwait(Spawning.Captures), out var accepted, out _) ? accepted.Subscribers : null; }
                     catch (JsonException) { return null; }
                 }
-                var failure = await RefusalAsync(response, linked.Token).ConfigureAwait(Spawning.Captures);
+                var (failure, _) = await RefusedAsync(response, linked.Token).ConfigureAwait(Spawning.Captures);
                 if (failure.Code == TransportErrorCode.Unauthorized && !renewed)
                 {
                     renewed = true;
@@ -407,7 +407,7 @@ public sealed partial class HttpTransport : IDisposable
                 {
                     using (response)
                     {
-                        var error = await RefusalAsync(response, lifetime.Token).ConfigureAwait(Spawning.Captures);
+                        var (error, _) = await RefusedAsync(response, lifetime.Token).ConfigureAwait(Spawning.Captures);
                         failures.Publish(error);
                         if (error.Code == TransportErrorCode.Unauthorized)
                         {
@@ -711,7 +711,7 @@ public sealed partial class HttpTransport : IDisposable
             : (owned ?? throw new InvalidOperationException("No HTTP handler")).SendAsync(request, cancellation);
     }
 
-    private async Task<TransportError> RefusalAsync(HttpResponseMessage response, CancellationToken cancellation)
+    private async Task<Refused> RefusedAsync(HttpResponseMessage response, CancellationToken cancellation)
     {
         string text;
         using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(timing.HttpRequestTimeoutMs), clock);
@@ -725,7 +725,7 @@ public sealed partial class HttpTransport : IDisposable
             if (Required.TryRead<LimitRefusal>(ReceivedJson.Read(text), out var refusal, out _) && TransportErrorCode.OfLimitRefusal(status, refusal.Code) is { } limited) code = limited;
         }
         catch (JsonException) { }
-        return new TransportError(code, $"HTTP {status}: {text}", status);
+        return new(new TransportError(code, $"HTTP {status}: {text}", status), text);
     }
 
     private static double RetryAfter(HttpResponseMessage response) =>
