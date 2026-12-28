@@ -199,6 +199,10 @@ the coming release's, and gathers its changes as they land.
 - `pdfFragment` and `pdfRectangle`: the `FragmentSelector` that holds a rectangle
   on a page of a PDF, and the rectangle one holds, or nil (protocol#329). A
   rectangle that no reader would find is an `InvalidRectangle`.
+- `mediaFragment` and `mediaPart`: the `FragmentSelector` that holds a span of a
+  recording, in seconds, and the part of a recording one finds, a `MediaPart`:
+  its `start`, its `end`, and the `region` of a video's picture where the
+  selector states one (protocol#284). Each is nil where there is no such span.
 - `Operations.jobAsk`, by which a service has the queue hold a job that a rule
   asks for, and `JobRule`, the rule: a job's `metadata`, its assignment and its
   end name it where nobody asked for the job (protocol#311). `serviceTables`

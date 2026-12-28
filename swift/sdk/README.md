@@ -464,6 +464,19 @@ A program that holds a description or a file already takes the two steps of that
 shows, or, as its failure, why there is none, and `unpackAnchoredText(_:)` gives what such a file
 holds.
 
+## A span of a recording
+
+An annotation of audio or video is of a span of it, and its anchor is a `FragmentSelector`.
+`mediaFragment(start:end:)` writes the one of a span in seconds, each rounded to the millisecond, or
+gives nil where there is no span to write, such as one that ends where it starts. `mediaPart(_:)`
+reads one, and gives nil where it finds nothing. A `MediaPart` has the `start` and the `end` of a
+span, whose `end` is nil where the recording's end is its own, and the `region` of a video's picture
+where the selector states one. A PDF's `FragmentSelector` has another syntax, so the `anchoring` of a
+resource's media type says which reader its selectors take: `.mediaFragment` for this one, and
+`.spatial` on a PDF for `pdfRectangle(_:)`.
+
+## Media types
+
 Media-type helpers read generated registry rows, including clone formats,
 storage filenames, extension aliases, and whether a format's text is decoded
 or derived. Shared annotation, offset and media-type cases run in the unit suite.
