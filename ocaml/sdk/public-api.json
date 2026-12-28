@@ -116,16 +116,16 @@
     "lib/annotations.ml": "036cf7c2fa1768fbd19c09c409ff00ea6ae7f81ccfbc4753bf60bafbfb6e04a2",
     "lib/annotations.mli": "156c013dca02b47e2eeee509e67010074d0de7c2a1b422aac881188c92be5d6b",
     "lib/archivist_default_entity_types.ml": "1d65b05109e8c22cf5047474f8385a42dc1485a1545e6637d331defc54df6400",
-    "lib/archivist_http.ml": "b3efb98196aa514c269f8e5ac2c3ee8bc0f9375b4c2a3cb6cd9160d287d6e7c8",
+    "lib/archivist_http.ml": "04d5b822621dc369824f3d858eea642d2e477f58e448bc425f93b671b355b69e",
     "lib/archivist_layout.ml": "5f48f9f4e7e5bade9801dc8066cee667b82020376439cebe146de69a5410d4be",
-    "lib/archivist_messages.ml": "98d9626e8b0a72c6043dc8284c57ed3b045f397d3778f4fa9e8ed713feea2526",
+    "lib/archivist_messages.ml": "6a9127fdf2ee3a5cc3977fae072c6d347724ae680a9bee15d7c9406b0e25352c",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "a8e22fc465cabf3ab4165e3fae1d33bb8b50212730709803731e118f5047c00d",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
     "lib/beckon_state.ml": "3b37bcacd3c2fc058e2040672ffa1e5e5a456d2bb7e061559df3107cfe180b2b",
     "lib/beckon_state.mli": "fa367fbd741509c89d05c49b9a8c45eb507ae5e4aaef46ba295e5045014b1820",
     "lib/bind.ml": "cf0f7931d956bd1ea1417f57b86a9f7b714508a23d499595e0b466bac8c7ca66",
-    "lib/browse.ml": "378e198978cfcd78d8da09c86429d6378721aecdd5b08701aacafda8d5b2043b",
+    "lib/browse.ml": "f487d89d2a92fd4039e974930677e54ab967e102726a02c15bca0057ba87b85e",
     "lib/browse.mli": "f6696bb09f1dc22bb489b60952994106581947f337a01a06d8c39ec1cf477dd4",
     "lib/bus.ml": "798db72b14331303c3a1afa2c632f9137ec7db6d2fc9463924898e9139f17ef3",
     "lib/bus_log.ml": "09a3e86a52b34d4f8fa44cdc071f11b92e76b505ae9232721ede9fb5b9c3d684",
@@ -166,10 +166,10 @@
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
     "lib/frame.ml": "e4a4175b2e6af07a650ff50a3ae33ab2d73405e10fed8afacde5abbe70fee2bd",
-    "lib/gateway_http.ml": "9d38d74dba7ccbadcb793f6c53b1c6b8ea25f01ab45bcd12995a10df71e941e0",
+    "lib/gateway_http.ml": "f1ab8e38955a4622d68f6a9a4ddaad9830cbe3edafdf768f708fbb052ae7e424",
     "lib/gateway_media_token.ml": "c65bf6ebf35e32d7e00bc351e20832aa3d1a8d3d65d982065d4cad02599ae752",
-    "lib/gateway_messages.ml": "14afc0ea12687a0f7fe92d6a3cabfc043327768d298c0f2045b5221acc337fbc",
-    "lib/gateway_response_headers.ml": "17abf0b5b549be974a592cd0e8d0fb23edcbb7a4443cf6c3a80e0d574d3b6152",
+    "lib/gateway_messages.ml": "0b85a0f6c3883d480ab2dee63262adffc2a10ef7f738abdd0cc119048ed158da",
+    "lib/gateway_response_headers.ml": "d90d053ebfcb347008c5ab6657c89cff8cbba0887ddb0932ca6994318e3f5cf3",
     "lib/gather.ml": "064894714ed0fee173fa2acef91dea1943308355974646153b8faec9d35292c8",
     "lib/gather_state.ml": "fb240d010377e1e2164a3560ced62a4fce56af2f05769b65a012b25f713a1234",
     "lib/gather_state.mli": "634e37228e277f74788bb0883cb0f81bc473fefa52f8a42d4c739e7e653a1f54",
@@ -181,8 +181,8 @@
     "lib/hover_dwell.ml": "3c70cee22156d1ee46a85645c28e723b8458157d470a52634e0f6c80c78bf22f",
     "lib/hover_dwell.mli": "3bf63911f6482ad960a6e4d3881e4a637caa0d9929dc8d62dbf7b69421fa19af",
     "lib/http_facts.ml": "191b0a996cf885712d3d9ec1f281fb8c9a73fe2876771e5b6c0460eb802b2cc4",
-    "lib/http_wire.ml": "c4abc616c3ffe6ef6f4b6b9f5bd5e496894a88ff4d4f893810c3dc758c0439f0",
-    "lib/http_wire.mli": "f7a9c581844c5ebf138e3d8cdf35583b341c98e5f631a71162ca39b69d0fa7a1",
+    "lib/http_wire.ml": "1363daa2c4b73f2cba7997756101471141e024ee7f11c90f872792a47cae1c79",
+    "lib/http_wire.mli": "490239a34776620d0ea5bb925454910cdccd8a4ba83fdcaa08d35b50847d6a27",
     "lib/identifiers.ml": "f856935c26de23f99f415257e0e1c251eba90f07ac0adbf0560386fa00da6801",
     "lib/identifiers.mli": "9ce21b12258837fa1fba8639835309eb0a47f3b33f488696eb6528ff4aa5bfa5",
     "lib/identity.ml": "e768cfbb04f401ca845f40103f72c816077716e9ae253043bcfe94aa62659862",
@@ -223,12 +223,12 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "5d036fcee282af0f716abe51d20cc9b3c9ede8c7c0b3e61b74562d508c24fafb",
+    "lib/mcp_tools.ml": "c74eb60f9052480a5bdb30e6ebdfd0a015aa3ee2e69f82665f812e0ec98952ed",
     "lib/media_facts.ml": "70ec1dbfd308abd2195b71753f194ae9f9dfd532afcaf952b26e27863679227d",
     "lib/media_types.ml": "14ca284dffc453ccacfdb01973524be8e12e881d6f8a5c355a386be63d7851ee",
     "lib/media_types.mli": "ba7353e32df4bdfdf30c8fe3e9a4960f05003ec423c78554d57d952fc2644451",
-    "lib/models.ml": "3dfaf8a229af2eb8499817df6318b4152d3a2c8416cf86b98ada595da0eafbac",
-    "lib/models.mli": "5b7d80c06e3c8037e743fee7320524b5665907b4c697ad52c43565e0f6a0798d",
+    "lib/models.ml": "325897d8e3c6d777dbfecdf6eeaa5172e3bac07602909abe30ad5016f806b51c",
+    "lib/models.mli": "5566999d531e0d31976a2439ae20bedc1ec57a6f6aff1b7fbf842ee3a36e3e35",
     "lib/namespace_types.ml": "15688ad84f6a9d773c4cf41c5951c3f662096b5dc6382041f226b453b58925e4",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -240,8 +240,8 @@
     "lib/random_id.ml": "b0ee79051a3d1262ba0424cc154552d09461b14e586d5b4c1c248b771932a655",
     "lib/record_reader.ml": "372b6eb006cb6c4ad660a1e8ea9f00bbaf5b9566bd25cc2bfaea97f0cfab6694",
     "lib/record_reader.mli": "ee4f556b152ab2f456d981b9e8896871a8a0ebe7268186a0e9cb8179d607fb9c",
-    "lib/records.ml": "0b77b3f367291cd4b5331cab9d6727d16fd219df7e92738a16253493d3b91373",
-    "lib/records.mli": "f07a78902fee4d7e3243204c93358af3b4de553038fc8c73793e3a1bc4682f3e",
+    "lib/records.ml": "329bdab35ff827b9e459b313023baf5cf656b6994fd9890a2d32b29d248689ea",
+    "lib/records.mli": "dbd5b9cd41b1f8489d6fd1ed83b5e38ba7aa2f34aa24e717a5e6edac1a879ed2",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "92ab0a773536042fd04236479c699998dc8a06a80afa71a3727234619488002f",
@@ -251,8 +251,8 @@
     "lib/request_failure.mli": "eb31027842be1e89beff3c69e9d5cae587b032ffd7fe6f73ffd8eabef8bd3a7d",
     "lib/request_outcome.ml": "2f659c9aa85c9a99dadf7028013adea2efef9f071b501b4d1f75a1b83cc6c87c",
     "lib/request_outcome.mli": "7e5e0d3a23561514400309c0795c0157af6f82498bf6ba66a138c828c8998380",
-    "lib/resources.ml": "8368fb8be57f410ecf8d532b00cd77885f428a11fdab0095a4e44d1b6909c5fa",
-    "lib/resources.mli": "56153dcedf85cad986802d537e7e3f1ff710e80bcf2241484d75815dd80cb35e",
+    "lib/resources.ml": "0c48ebb0c933bd4eac120a2c1d667efc71fd785a45aebfd9f866cf4f31bc4938",
+    "lib/resources.mli": "ac1020865649c91fae7e15468b7362c79baff506c865a571b36c10091363adef",
     "lib/retry.ml": "34410ebc4ce59a05d35e4d10daab22269c9a44c182ab66227992cc72d2f73fe8",
     "lib/retry.mli": "c680a0bafb13652ed853f7244f9c9b93983d1480bfc396099fcd234cd673596d",
     "lib/retry_rules.ml": "87a4cac9cda8ca59be11c77a5ed5d5473eb984948b20ed5cbb2df64faaf7b072",
@@ -261,8 +261,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "0b9c8b8b57b00d0e7f267860b49fba6251fc297cce8fed88ea9d9d367a39dc56",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "721d63e1dedec5828c437d02b2bc0c077a7f174c6778bfcce0798f755192454b",
-    "lib/schema_texts.ml": "19815921ba8ab1a4dd5a63e69451eef8514f5afc94021fbafba270a52391beff",
+    "lib/schema_shapes.ml": "9e77534fa09d75da5c10dcb13363956302f693e944686b1ef8403b83d91a86f2",
+    "lib/schema_texts.ml": "feaefa83803c5ff20b4af69a869a489d16b930ea485fb1a82573c155f16280c5",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -274,8 +274,8 @@
     "lib/service_tables.ml": "6914441f79692b76f23ded04652d206a735b530f233688f55d8d3abb9eb329c8",
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
-    "lib/service_telemetry_telemetry.ml": "ca4284b426d2d1460cd6449c36f9d3a6fbc26931368288cd455656ceb032a7fe",
-    "lib/service_texts.ml": "04a8e702fb37308bbb5379ffa2b78b749a952e6cfa305d9a369b4bec1e18358e",
+    "lib/service_telemetry_telemetry.ml": "bdd8d9136eb0a22fc6966192c13bedc5fc9f5336a16266e1a95291a2c4930962",
+    "lib/service_texts.ml": "352c99d0449a1ac3367b61bd29029a9744634ea00b57c3e5593e44f60926971c",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -337,7 +337,7 @@
     "lib/worker_answer_formats.ml": "713d5e6500ce02845631a23dd01bc07b6917ca82aa94da798c42425cc9bcdde8",
     "lib/worker_facts.ml": "cb8bda9476c020a4a9a432fcba75b38db8f208b193262098c39401ef95d10d25",
     "lib/worker_generation_choices.ml": "3f746c20ad1f7f564911e3785bcc02b1d7839a84cb7baee5eeba1c2df0522381",
-    "lib/worker_messages.ml": "c7be5253d6cc037f0fdfc2811a1ab5597f8c7a005be4346c4f7c85b0e7f8926d",
+    "lib/worker_messages.ml": "f2fe8c30a0320c1940029506bb3280ad78d09e0308098151696a8dc9231ab499",
     "lib/worker_record.ml": "6e408f40c6dd7de34da3acbc734c68ae747bdb86d43091b439b6feeb96306b88",
     "lib/xynolog.ml": "ebd17b3820dab7b95cd258ae23fcb7079b8e99a4ef3233492ea9a86e94d00033",
     "lib/xynolog.mli": "69d596227528ffb9be20c1eff2d0de220750624bddaf43aa500d099141d806a5",
@@ -10595,6 +10595,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.representation_not_acceptable",
+      "declaration": "val representation_not_acceptable :\n  [ `RepresentationNotAcceptable ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.representation_not_found",
       "declaration": "val representation_not_found : [ `RepresentationNotFound ] descriptor"
     },
@@ -17143,6 +17148,144 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Representation_not_acceptable",
+      "declaration": "module Representation_not_acceptable :\n  sig\n    module Code :\n      sig\n        type t = Not_yet | No_such_type\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      error : string;\n      code : Code.t;\n      hint : string option;\n      details : Yojson.Raw.t Xynolog__.Types.presence;\n    }\n    val of_model : [ `RepresentationNotAcceptable ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `RepresentationNotAcceptable ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Representation_not_acceptable.Code",
+      "declaration": "module Code :\n  sig\n    type t = Not_yet | No_such_type\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Representation_not_acceptable.Code.t",
+      "declaration": "type t = Not_yet | No_such_type",
+      "representation": "variant",
+      "constructors": [
+        "Not_yet",
+        "No_such_type"
+      ],
+      "variants": [
+        {
+          "name": "Not_yet",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "No_such_type",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_acceptable.Code.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_acceptable.Code.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Representation_not_acceptable.t",
+      "declaration": "type t = {\n  error : string;\n  code : Code.t;\n  hint : string option;\n  details : Yojson.Raw.t Xynolog__.Types.presence;\n}",
+      "representation": "record",
+      "fields": [
+        "error",
+        "code",
+        "hint",
+        "details"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_acceptable.of_model",
+      "declaration": "val of_model : [ `RepresentationNotAcceptable ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_acceptable.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_acceptable.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `RepresentationNotAcceptable ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Representation_not_found",
+      "declaration": "module Representation_not_found :\n  sig\n    module Code :\n      sig\n        type t = Resource | Representation\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      error : string;\n      code : Code.t;\n      hint : string option;\n      details : Yojson.Raw.t Xynolog__.Types.presence;\n    }\n    val of_model : [ `RepresentationNotFound ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `RepresentationNotFound ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Representation_not_found.Code",
+      "declaration": "module Code :\n  sig\n    type t = Resource | Representation\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Representation_not_found.Code.t",
+      "declaration": "type t = Resource | Representation",
+      "representation": "variant",
+      "constructors": [
+        "Resource",
+        "Representation"
+      ],
+      "variants": [
+        {
+          "name": "Resource",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Representation",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_found.Code.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_found.Code.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Representation_not_found.t",
+      "declaration": "type t = {\n  error : string;\n  code : Code.t;\n  hint : string option;\n  details : Yojson.Raw.t Xynolog__.Types.presence;\n}",
+      "representation": "record",
+      "fields": [
+        "error",
+        "code",
+        "hint",
+        "details"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_found.of_model",
+      "declaration": "val of_model : [ `RepresentationNotFound ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_found.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Representation_not_found.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `RepresentationNotFound ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Representation_fields",
       "declaration": "module Representation_fields :\n  sig\n    type t = {\n      format : string;\n      rel : Xynolog__.Enums.Added_representation_role.t;\n      storage_uri : string;\n      language : string option;\n      instrument : string option;\n    }\n    val of_model : [ `RepresentationFields ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `RepresentationFields ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -20160,75 +20303,6 @@
       "kind": "value",
       "path": "Xynolog.Records.Archivist_stream.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `ArchivistStream ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Representation_not_found",
-      "declaration": "module Representation_not_found :\n  sig\n    module Code :\n      sig\n        type t = Resource | Representation\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      error : string;\n      code : Code.t;\n      hint : string option;\n      details : Yojson.Raw.t Xynolog__.Types.presence;\n    }\n    val of_model : [ `RepresentationNotFound ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `RepresentationNotFound ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Representation_not_found.Code",
-      "declaration": "module Code :\n  sig\n    type t = Resource | Representation\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Representation_not_found.Code.t",
-      "declaration": "type t = Resource | Representation",
-      "representation": "variant",
-      "constructors": [
-        "Resource",
-        "Representation"
-      ],
-      "variants": [
-        {
-          "name": "Resource",
-          "fields": [],
-          "unit": true
-        },
-        {
-          "name": "Representation",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Representation_not_found.Code.to_string",
-      "declaration": "val to_string : t -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Representation_not_found.Code.of_string",
-      "declaration": "val of_string : string -> t option"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Representation_not_found.t",
-      "declaration": "type t = {\n  error : string;\n  code : Code.t;\n  hint : string option;\n  details : Yojson.Raw.t Xynolog__.Types.presence;\n}",
-      "representation": "record",
-      "fields": [
-        "error",
-        "code",
-        "hint",
-        "details"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Representation_not_found.of_model",
-      "declaration": "val of_model : [ `RepresentationNotFound ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Representation_not_found.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Representation_not_found.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `RepresentationNotFound ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -42831,6 +42905,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Http_wire.anchored_text",
+      "declaration": "val anchored_text :\n  t ->\n  Xynolog__.Identifiers.Resource_id.t ->\n  Xynolog__.Records.Anchored_text_answer.t"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Http_wire.put",
       "declaration": "val put :\n  t ->\n  Xynolog__.Records.Put_binary_request.t ->\n  on_progress:(Xynolog__.Records.Upload_progress.t -> unit) -> string"
     },
@@ -47068,11 +47147,6 @@
       "kind": "value",
       "path": "Xynolog.Resources.entity_types",
       "declaration": "val entity_types : Xynolog__.Records.Resource_descriptor.t -> string list"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Resources.anchored_text_checksum",
-      "declaration": "val anchored_text_checksum :\n  Xynolog__.Records.Resource_descriptor.t ->\n  (string, Xynolog__.Records.Anchored_text_absent.t) result"
     },
     {
       "kind": "value",
@@ -53813,13 +53887,18 @@
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_http_content_range_not_satisfiable",
-      "declaration": "val archivist_messages_http_content_range_not_satisfiable :\n  length:string -> string"
+      "path": "Xynolog.Service_texts.archivist_messages_http_content_text_not_yet",
+      "declaration": "val archivist_messages_http_content_text_not_yet : id:string -> string"
     },
     {
       "kind": "value",
-      "path": "Xynolog.Service_texts.archivist_messages_http_jsonld_not_found",
-      "declaration": "val archivist_messages_http_jsonld_not_found : unit -> string"
+      "path": "Xynolog.Service_texts.archivist_messages_http_content_no_such_type",
+      "declaration": "val archivist_messages_http_content_no_such_type : id:string -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_messages_http_content_range_not_satisfiable",
+      "declaration": "val archivist_messages_http_content_range_not_satisfiable :\n  length:string -> string"
     },
     {
       "kind": "value",
@@ -55840,11 +55919,6 @@
       "kind": "value",
       "path": "Xynolog.Archivist_http.store_representation",
       "declaration": "val store_representation : string * string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Archivist_http.get_resource_json_ld",
-      "declaration": "val get_resource_json_ld : string * string"
     },
     {
       "kind": "value",

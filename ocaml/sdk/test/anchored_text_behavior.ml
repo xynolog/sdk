@@ -67,8 +67,7 @@ type read = {
   told : string list;
 }
 
-let code (failure : Http_wire.failure) =
-  Error_codes.Transport.code failure.code
+let code (failure : Http_wire.failure) = Error_codes.Transport.code failure.code
 
 (* Asks a gateway that answers [status] with [sent] for what [ask] does. *)
 let reading ask status sent =
@@ -97,7 +96,9 @@ let reading ask status sent =
       ~gateway:Unread_gateway.address ~call ()
   in
   let gave =
-    match ask http (Result.get_ok (Identifiers.Resource_id.of_string "res-1")) with
+    match
+      ask http (Result.get_ok (Identifiers.Resource_id.of_string "res-1"))
+    with
     | answer -> Ok answer
     | exception Http_wire.Failed failure -> Error (code failure)
   in
@@ -123,8 +124,7 @@ let answers () =
       Alcotest.(check (list (pair string (option string))))
         "what was asked for"
         [
-          ( "/resources/res-1",
-            Some "application/vnd.xynolog.anchored-text+json" );
+          ("/resources/res-1", Some "application/vnd.xynolog.anchored-text+json");
         ]
         read.asked;
       Alcotest.(check (list string)) "the failures told of" [] read.told)
@@ -144,7 +144,8 @@ let failures () =
     (fun (status, sent, failure) ->
       let read = reading_text status sent in
       Alcotest.(check (result string string)) sent (Error failure) read.gave;
-      Alcotest.(check (list string)) "the failures told of" [ failure ] read.told)
+      Alcotest.(check (list string))
+        "the failures told of" [ failure ] read.told)
     [
       (404, says "resource", "not-found");
       (404, {|{"error":"No"}|}, "not-found");
