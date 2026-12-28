@@ -477,6 +477,8 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
                 assert b"".join([piece async for piece in pieces]) == b"what its source says"
             # A read that is refused was asked for all the same.
             with pytest.raises(XynologError):
+                await transport.content.get_anchored_text(ResourceId("res-absent"))
+            with pytest.raises(XynologError):
                 await transport.content.get_resource_graph(ResourceId("res-absent"))
             with pytest.raises(XynologError):
                 await transport.content.get_conversation(ConversationId("c-1"))
@@ -496,6 +498,7 @@ def test_a_read_of_content_and_an_upload_are_each_a_line_that_says_what_was_aske
         '[bus GET] content {"resourceId":"res-1","stream":true}',
         '[bus GET] content {"resourceId":"res-1","checksum":"9f86"}',
         '[bus GET] content {"resourceId":"res-1","checksum":"9f86","stream":true}',
+        '[bus GET] content {"resourceId":"res-absent","accept":"application/vnd.xynolog.anchored-text+json"}',
         '[bus GET] content {"resourceId":"res-absent","graph":true}',
         '[bus GET] content {"conversationId":"c-1"}',
         '[bus GET] content {"conversationId":"c-1","runId":"run-1"}',

@@ -20,6 +20,7 @@ once, and one in flight, which the closing ends, is not made again.
 import asyncio
 from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from dataclasses import dataclass
 from functools import partial
 from typing import Literal, final, override
 
@@ -38,7 +39,7 @@ from xynolog.timing import REQUEST_RETRY_PAUSE_MS
 from xynolog.types import ErrorResponse, Fault, LimitRefusal
 from xynolog.watched import Watched
 
-__all__ = ["Exchange", "Resend", "TokenRefresher", "refusal"]
+__all__ = ["Exchange", "Refused", "Resend", "TokenRefresher", "refusal"]
 
 type Resend = Literal["by-the-rule", "if-unanswered"]
 """When a request is sent once more (contract/TRANSPORT-CONTRACT.md § Failures).
@@ -91,6 +92,15 @@ def _limit_refusal_transport_code(status: int, body: bytes | None) -> TransportE
         (transport for known, code, transport in LIMIT_REFUSAL_TRANSPORT_CODES if known == status and code == limit.code),
         None,
     )
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class Refused:
+    """A refusal of the gateway's: the failure it is, and its body, `None` when it could not be read."""
+
+    failure: TransportError
+    body: bytes | None
 
 
 @final
@@ -224,10 +234,31 @@ class Exchange:
         at_length: bool = False,
         resend: Resend,
     ) -> httpx.Response:
-        """Make a request, and return its answer once it has begun: the response, its body not yet read.
+        """Make a request as `begun` does, and return its answer. A refusal is reported and raised."""
+        answered = await self.begun(
+            method, path, authenticated=authenticated, headers=headers, content=content, at_length=at_length, resend=resend
+        )
+        if isinstance(answered, Refused):
+            raise self.failed(answered.failure)
+        return answered
+
+    async def begun(
+        self,
+        method: str,
+        path: str,
+        *,
+        authenticated: bool = True,
+        headers: dict[str, str] | None = None,
+        content: bytes | Callable[[], Awaitable[AsyncIterable[bytes]]] | None = None,
+        at_length: bool = False,
+        resend: Resend,
+    ) -> httpx.Response | Refused:
+        """Make a request, and return its answer once it has begun: the response, its body not yet read; or the gateway's refusal.
 
         The caller reads the body and closes the response; the transport's
-        close ends a read under way. A refusal is read here and raised. The answer is to begin within the transport's
+        close ends a read under way. A refusal is read here, and is not
+        reported: some are answers, and the caller reports one that is none.
+        The answer is to begin within the transport's
         deadline, unless the request is made `at_length`: then it may take as
         long as it takes. A body that is sent as it is made is given as what
         makes it, made before each attempt's request is: a second attempt
@@ -284,8 +315,8 @@ class Exchange:
                 message = f"HTTP {status}: {response.reason_phrase}"
             finally:
                 await response.aclose()
-            refused = refusal(message, status, body, stated_wait_ms)
-            if refused.code == "unauthorized":
+            refused = Refused(refusal(message, status, body, stated_wait_ms), body)
+            if refused.failure.code == "unauthorized":
                 # Decided before any retry rule is asked. Without another
                 # token the same request gets the same answer, so it is made
                 # again only with one, and only once.
@@ -295,13 +326,13 @@ class Exchange:
                     if another is not None:
                         token = another
                         continue
-                raise self.failed(refused)
+                return refused
             by_the_rule = resend == "by-the-rule" and TRANSPORT.retryable(RetryFacts(status=status, method=method, keyed=keyed))
             if by_the_rule and not retried and not self._closing.is_set():
                 retried = True
                 await asyncio.sleep(max(REQUEST_RETRY_PAUSE_MS, stated_wait_ms or 0) / 1000)
                 continue
-            raise self.failed(refused)
+            return refused
 
     async def answer[M: WireModel](
         self,

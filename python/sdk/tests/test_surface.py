@@ -49,6 +49,7 @@ from xynolog.model import written
 from xynolog.testing import (
     ContentCall,
     FaultyTransport,
+    GetAnchoredText,
     GetAnnotations,
     GetBinary,
     GetBinaryStream,
@@ -216,6 +217,8 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             return "getBinary", bytes_asked(resource_id, checksum)
         case GetBinaryStream(resource_id=resource_id, checksum=checksum):
             return "getBinaryStream", bytes_asked(resource_id, checksum)
+        case GetAnchoredText(resource_id=resource_id):
+            return "getAnchoredText", {"resourceId": resource_id}
         case GetResourceGraph(resource_id=resource_id):
             return "getResourceGraph", {"resourceId": resource_id}
         case GetAnnotations(resource_id=resource_id):

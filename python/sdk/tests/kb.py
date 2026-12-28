@@ -26,6 +26,7 @@ from xynolog.testing import (
 from xynolog.transport import ContentTransport, Frame, Upload
 from xynolog.types import (
     AddRepresentationResponse,
+    AnchoredTextAnswer,
     Conversation,
     ConversationRunDetail,
     CreateResourceResponse,
@@ -226,6 +227,10 @@ class RefusingContent(ContentTransport):
     @override
     async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
         raise AssertionError("no read of bytes is answered here")
+
+    @override
+    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
+        raise AssertionError("no read of an anchored text is answered here")
 
     @override
     async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:

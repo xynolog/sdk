@@ -34,6 +34,7 @@ delivered exactly once. Each draws its cases with Hypothesis, the extra
 from xynolog.testing.client import TestClient, TestSession, TestSessionOptions, create_test_client, create_test_session
 from xynolog.testing.content import (
     ContentCall,
+    GetAnchoredText,
     GetAnnotations,
     GetBinary,
     GetBinaryStream,
@@ -73,6 +74,7 @@ __all__ = [
     "DuplicateReply",
     "FaultAction",
     "FaultyTransport",
+    "GetAnchoredText",
     "GetAnnotations",
     "GetBinary",
     "GetBinaryStream",

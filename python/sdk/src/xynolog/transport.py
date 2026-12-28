@@ -28,6 +28,7 @@ from xynolog.events import Broadcast, Events
 from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.types import (
     AddRepresentationResponse,
+    AnchoredTextAnswer,
     ConnectionState,
     Conversation,
     ConversationRunDetail,
@@ -465,6 +466,10 @@ class ContentTransport(Protocol):
 
     async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
         """The same, as a stream, read once: its holder closes it, as `async with aclosing(rep.stream)` does."""
+        ...
+
+    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
+        """A resource's anchored text, unpacked: the one read from its display's present bytes, or why there is none."""
         ...
 
     async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:

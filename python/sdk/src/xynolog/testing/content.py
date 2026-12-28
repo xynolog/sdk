@@ -16,7 +16,8 @@ another's place: it is of the display's bytes, which have at most one, and is
 refused as a knowledge base refuses it, but for what only the record knows, a
 job's holder and the bytes the display had before. Nobody names its place, so
 nothing says where it is stored. What a resource's description names is a
-test's to answer, from `representations`.
+test's to answer, from `representations`; and what a read of its anchored text
+gives is what a test seeded, and not what was put.
 
 A message put to a turn twice is one resource, and so is a text a model is
 given, whoever gives it. What an upload says of a conversation the double keeps
@@ -43,6 +44,7 @@ from xynolog.model import stated
 from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     AddRepresentationResponse,
+    AnchoredTextAnswer,
     ByteSource,
     Conversation,
     ConversationRunDetail,
@@ -67,6 +69,7 @@ from xynolog.types import (
 
 __all__ = [
     "ContentCall",
+    "GetAnchoredText",
     "GetAnnotations",
     "GetBinary",
     "GetBinaryStream",
@@ -153,6 +156,14 @@ class GetBinaryStream:
 
 @final
 @dataclass(frozen=True, slots=True)
+class GetAnchoredText:
+    """A call of `get_anchored_text`."""
+
+    resource_id: ResourceId
+
+
+@final
+@dataclass(frozen=True, slots=True)
 class GetResourceGraph:
     """A call of `get_resource_graph`."""
 
@@ -192,6 +203,7 @@ type ContentCall = (
     | PutGivenText
     | GetBinary
     | GetBinaryStream
+    | GetAnchoredText
     | GetResourceGraph
     | GetAnnotations
     | GetConversation
@@ -358,6 +370,7 @@ class InMemoryContent(ContentTransport):
 
     def __init__(self) -> None:
         self._stored: Final[dict[ResourceId, _Files]] = {}
+        self._anchored_texts: Final[dict[ResourceId, AnchoredTextAnswer]] = {}
         self._graphs: Final[dict[ResourceId, GetResourceResponse]] = {}
         self._annotations: Final[dict[ResourceId, GetAnnotationsResponse]] = {}
         self._messages: Final[dict[tuple[ConversationId, TurnId], ResourceId]] = {}
@@ -371,6 +384,10 @@ class InMemoryContent(ContentTransport):
     def seed(self, resource_id: ResourceId, content: ResourceRepresentation) -> None:
         """Store `content` as the display of `resource_id`, and its only file."""
         self._stored[resource_id] = _Files(_held(content.data, content.content_type, "display", None, None, None))
+
+    def seed_anchored_text(self, resource_id: ResourceId, answer: AnchoredTextAnswer) -> None:
+        """Store `answer` as what a read of `resource_id`'s anchored text gives."""
+        self._anchored_texts[resource_id] = answer
 
     def seed_graph(self, resource_id: ResourceId, graph: GetResourceResponse) -> None:
         """Store `graph` as the description of `resource_id`."""
@@ -530,6 +547,14 @@ class InMemoryContent(ContentTransport):
         self._calls.append(GetBinaryStream(resource_id, checksum))
         content = self._read(resource_id, checksum)
         return ResourceRepresentationStream(stream=_whole(content.data), content_type=content.content_type)
+
+    @override
+    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
+        self._calls.append(GetAnchoredText(resource_id))
+        answer = self._anchored_texts.get(resource_id)
+        if answer is None:
+            raise _not_found("anchored text", resource_id)
+        return answer
 
     @override
     async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:
