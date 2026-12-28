@@ -753,8 +753,8 @@
     "internal/Xynolog/Internal/Codec.hs": "3f94d02a7768f90972f3ce3df90e0a17ca7b64bf049636f34189ec540426c153",
     "internal/Xynolog/Internal/Conversation.hs": "e1249fba93a938a926c083bcc53037715e80313df7dba91208f4449fd1d898a2",
     "internal/Xynolog/Internal/Coupled.hs": "7baa4022957ea703755384017c2706e6bd48fc2dfc8b35dc9ada22658ac050e5",
-    "internal/Xynolog/Internal/Delegated.hs": "51bd641c7c8f93cbb2bad65d3b707a4365313e7622bed240f1589a7896368a36",
-    "internal/Xynolog/Internal/Delegation.hs": "ee37365a51c99e7b7ee9c18f47f2d44c5b4a4ddcd3f84fb20b22040edada70d8",
+    "internal/Xynolog/Internal/Delegated.hs": "51a941b27209764fe9ee68390a1772347151d5e276fcb390b2ae4e2fba9314c4",
+    "internal/Xynolog/Internal/Delegation.hs": "620835f2a53717c4922d5bcb3de08f6f4cf1b7fe658b69f25e67163dcb05dd40",
     "internal/Xynolog/Internal/Delivery.hs": "513e7827c6db1b297a160d80cace95e1768aa15db56a9e27e9c515130308b539",
     "internal/Xynolog/Internal/Digest.hs": "d42511c224bc8897e2e891a7a4e3039e949c74efca3ead7a812ec91b44c94eda",
     "internal/Xynolog/Internal/FreshId.hs": "91882a609b5b5e7c1ab480599f0dd51339cf4e60cfacd041ab1f24af7abcfd40",
@@ -834,7 +834,7 @@
     "src/Xynolog/Match.hs": "ebb1bfd010be43f44e9e766c81dfc76d2afa1a37a295f3719769051c5422e3fb",
     "src/Xynolog/MediaTypes.hs": "ae1a8524d145a125c829f2d6f2384d429c260b3266ed7e0ae7b67800716cd8c4",
     "src/Xynolog/Refusals.hs": "db5f7948f35e8dd2d9bb399fa16744907cec57b95fcd2f08de4550e50525b7e5",
-    "src/Xynolog/Registry.hs": "bbcb365a05602348cf4c70b57d939a4cbbb562732982f26cce9875128c14aca4",
+    "src/Xynolog/Registry.hs": "dc4ccd84a61c7225d0135998646c5a1600f97238c4187b2fe64832b56409dabb",
     "src/Xynolog/Registry/Factory.hs": "8bf3fd9f5bd774c9d4005f3ed9a0c6c3556b92cd4a2d06ea9fca7bba604103e9",
     "src/Xynolog/Registry/Identity.hs": "31416f329ceccccf4788b0346f0948a0dbe0ba1cbe0cda571e2ec663ef7c206c",
     "src/Xynolog/Registry/Resources.hs": "a41e917cfde7f72f5f5fb58b287df75d3a294338013bd7647df374a4926849ff",
@@ -878,7 +878,7 @@
     "src/Xynolog/WireJson.hs": "db8154214a452d02374f46640579f63de0ebf8de76f8353f6b02c54f33ab142e",
     "src/Xynolog/Worker.hs": "654d14226c5fa3cbcc7210e7d693ee0caeacd9ad8b05dd9e5d135236806d32f1",
     "src/Xynolog/Yield.hs": "4f0f38ec9ea2db199372eba4f5215e5e2382c7b05cc077501bfc368ac85587f4",
-    "xynolog.cabal.in": "afeae98c2c9c0981ff310d06f8c6ff11ece40e7e33c3008a8d43624195414fec"
+    "xynolog.cabal.in": "0fe45f5fb63c3eb2ff4dc44d38ae68c11ade1be13f070c5f9a4f24183051784b"
   },
   "modules": {
     "Xynolog.Annotations": {
