@@ -716,6 +716,7 @@ describe('inMemoryContent', () => {
       () => content.getBinary(stored, { checksum: 'c0ffee' }),
       () => content.getBinaryStream(unknown),
       () => content.putRepresentation(unknown, { ...DRAWING, file: source }),
+      () => content.getResourceGraph(stored),
       () => content.getAnnotations(stored),
       () =>
         content.putAnchoredText(unknown, {

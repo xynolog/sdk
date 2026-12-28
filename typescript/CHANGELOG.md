@@ -610,6 +610,9 @@ the coming release's, and gathers its changes as they land.
   request that fails.
 - `browse.resourceGraph` asks for the resource with
   `Accept: application/ld+json` (protocol#339). What it gives is the same.
+- **Breaking:** `inMemoryContent`'s `getResourceGraph` fails as `not-found`, as
+  its other reads of what nobody stored do. It made up a description of any
+  resource it was asked for. A test that needs one passes its own `content`.
 - `@xynolog/react-ui`'s `useResourceContent` reads a resource's display by its
   checksum, and reads it again when the resource has other content. The compose
   page reads what it clones by its checksum too.
@@ -775,19 +778,23 @@ the coming release's, and gathers its changes as they land.
   the text `know` alone.
 - **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
   named it (protocol#339): the route `getResourceJsonLd` of `gatewayRoutes` and
-  of `archivistRoutes`. A resource's own address gives its description to who
-  asks for `application/ld+json`, by `getResourceRepresentationAsLdJson`.
+  of `archivistRoutes`, `gatewayResponseHeaders`' `link`, and
+  `archivistMessagesHttpJsonldNotFound` of `service-texts`. A resource's own
+  address gives its description to who asks for `application/ld+json`, by
+  `getResourceRepresentationAsLdJson`.
 - **Breaking:** the separate store of anchored texts (protocol#307): the
   gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
   stamp and its write; the reason `unknown` for a text's absence;
   `ANCHORED_TEXT_REASK_MS` and `GENERATED_TEXT_ASKS_COUNT`; the channels
   `smelt:rebuild-anchors`, `-ok` and `-failed`; `pdfsAtOnce` and
   `anchoredTextDir` of the services' settings; the functions of `service-texts`
-  for what is gone; the double's `seedAnchoredText`; and the span
-  `content.get_anchored_text`.
+  for what is gone; and the span `content.get_anchored_text`.
 
 ### Fixed
 
+- A read of a resource's bytes whose connection is lost part way fails as
+  `unavailable`, and is on `errors$`. It failed with the runtime's own
+  `TypeError`, and nothing was reported.
 - A shape drawn on a picture is counted in that picture's own size. Where
   `SvgDrawingCanvas` was given another resource's picture, a shape drawn before
   that one had loaded was counted in the size of the one before it, and one that

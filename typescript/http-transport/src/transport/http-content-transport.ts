@@ -419,13 +419,14 @@ export class HttpContentTransport implements IContentTransport {
     return withSpan(
       SPAN_CONTENT_GET,
       async () => {
-        const { response, contentType } = await this.bytesOf(
+        const { bytes, contentType } = await this.bytesOf(
           resourceId,
           options,
           {},
+          async (response) =>
+            Binary(new Uint8Array(await response.arrayBuffer())),
         );
-        const data = Binary(new Uint8Array(await response.arrayBuffer()));
-        return { data, contentType };
+        return { data: bytes, contentType };
       },
       {
         kind: SpanKind.CLIENT,
@@ -441,15 +442,18 @@ export class HttpContentTransport implements IContentTransport {
     return withSpan(
       SPAN_CONTENT_GET,
       async () => {
-        const { response, contentType } = await this.bytesOf(
+        const { bytes, contentType } = await this.bytesOf(
           resourceId,
           options,
           { stream: true },
+          async (response) => {
+            if (!response.body) {
+              throw new Error('Response body is null - cannot create stream');
+            }
+            return response.body;
+          },
         );
-        if (!response.body) {
-          throw new Error('Response body is null - cannot create stream');
-        }
-        return { stream: response.body, contentType };
+        return { stream: bytes, contentType };
       },
       {
         kind: SpanKind.CLIENT,
@@ -464,13 +468,15 @@ export class HttpContentTransport implements IContentTransport {
   /**
    * The answer to a read of a resource's bytes: its display's, or those of
    * the representation whose checksum `options` gives. `taken` is what the
-   * bus log says of how they are read.
+   * bus log says of how they are read, and `read` reads them: what ends the
+   * connection before it is done is a failure of the request.
    */
-  private async bytesOf(
+  private async bytesOf<Bytes>(
     resourceId: ResourceId,
     options: GetBinaryOptions | undefined,
     taken: { stream?: true },
-  ): Promise<{ response: Response; contentType: string }> {
+    read: (response: Response) => Promise<Bytes>,
+  ): Promise<{ bytes: Bytes; contentType: string }> {
     const checksum = options?.checksum;
     busLog(
       'GET',
@@ -488,16 +494,17 @@ export class HttpContentTransport implements IContentTransport {
         : `?${gatewayQueryParameters.checksum}=${encodeURIComponent(checksum)}`;
     // Pure pipe: this asks for no media type, so the route serves the stored
     // bytes verbatim with their real Content-Type.
-    const response = await this.transport.ask(route.method, path, (http) =>
-      http.get(`${this.transport.baseUrl}${path}${query}`, {
-        headers: this.requestHeaders(options?.auth),
-      }),
-    );
-    return {
-      response,
-      contentType:
-        response.headers.get('content-type') || 'application/octet-stream',
-    };
+    return this.transport.ask(route.method, path, async (http) => {
+      const response = await http.get(
+        `${this.transport.baseUrl}${path}${query}`,
+        { headers: this.requestHeaders(options?.auth) },
+      );
+      return {
+        bytes: await read(response),
+        contentType:
+          response.headers.get('content-type') || 'application/octet-stream',
+      };
+    });
   }
 
   /**
@@ -523,33 +530,39 @@ export class HttpContentTransport implements IContentTransport {
         );
         const route = gatewayRoutes.getResourceRepresentation;
         const path = pathOf(route.path, { id: resourceId });
-        const response = await this.transport.ask(route.method, path, (http) =>
-          http.get(`${this.transport.baseUrl}${path}`, {
-            headers: {
-              ...this.requestHeaders(options?.auth),
-              Accept: ANCHORED_TEXT.format,
-            },
-            throwHttpErrors: (status) => !(status in WHY_ABSENT),
-          }),
-        );
-        if (!response.ok) {
-          const body = refusalBody(await response.text());
-          const kind = WHY_ABSENT[response.status]?.(body);
-          if (kind !== undefined) return { kind };
-          throw this.failed(
-            APIError.refusal(
+        const url = `${this.transport.baseUrl}${path}`;
+        const read = await this.transport.ask(
+          route.method,
+          path,
+          async (http) => {
+            const response = await http.get(url, {
+              headers: {
+                ...this.requestHeaders(options?.auth),
+                Accept: ANCHORED_TEXT.format,
+              },
+              throwHttpErrors: (status) => !(status in WHY_ABSENT),
+            });
+            if (response.ok)
+              return new Uint8Array(await response.arrayBuffer());
+            const body = await this.transport.refusalBodyOf(response);
+            const kind = WHY_ABSENT[response.status]?.(body);
+            if (kind !== undefined) return { kind };
+            const refusal = APIError.refusal(
               response.status,
               response.statusText,
               body,
-              response.headers.get('Retry-After'),
-            ),
-          );
-        }
-        const data = new Uint8Array(await response.arrayBuffer());
+              response.headers.get(gatewayResponseHeaders.retryAfter),
+            );
+            this.transport.refused({ url, method: route.method }, refusal);
+            throw refusal;
+          },
+        );
+        if (!(read instanceof Uint8Array)) return read;
         try {
-          return unpackAnchoredText(data);
+          return unpackAnchoredText(read);
         } catch (error) {
-          throw error instanceof TransportError ? this.failed(error) : error;
+          if (error instanceof TransportError) this.transport.pushError(error);
+          throw error;
         }
       },
       {
@@ -557,12 +570,6 @@ export class HttpContentTransport implements IContentTransport {
         attrs: { [ATTR_RESOURCE_ID]: resourceId as unknown as string },
       },
     );
-  }
-
-  /** `failure`, once it is on `transport.errors$`. */
-  private failed<Failure extends TransportError>(failure: Failure): Failure {
-    this.transport.pushError(failure);
-    return failure;
   }
 
   /**

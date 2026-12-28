@@ -294,9 +294,10 @@ export interface InMemoryContent extends IContentTransport {
  * resource's files, and takes the place of the one the resource had:
  * `representations` gives a test what to answer the request for the resource's
  * description with. What `getAnchoredText` gives is what a test seeded, and it
- * fails so too where nothing is. `getAnnotations` fails for every id: nothing here records
- * annotations, and an answer is a test's to give. A test that needs one passes
- * its own `content`. What an upload says of a conversation is kept
+ * fails so too where nothing is. `getResourceGraph` and `getAnnotations` fail
+ * for every id: nothing here describes a resource or records annotations, and
+ * an answer is a test's to give. A test that needs one passes its own
+ * `content`. What an upload says of a conversation is kept
  * nowhere: a conversation and a run are read as a test seeded them, and one
  * not seeded fails so too.
  */
@@ -456,15 +457,7 @@ export function inMemoryContent(): InMemoryContent {
       return held;
     },
     async getResourceGraph(rId: ResourceId): Promise<GetResourceResponse> {
-      return {
-        resource: {
-          '@context': 'https://xynolog.dev/context/v1',
-          '@id': rId,
-          name: String(rId),
-          representations: [],
-        },
-        annotations: [],
-      };
+      throw notHeld(`no description of ${String(rId)}`);
     },
     async getAnnotations(rId: ResourceId): Promise<GetAnnotationsResponse> {
       throw notHeld(`no annotations for ${String(rId)}`);

@@ -20,12 +20,12 @@ interface Props {
 }
 
 /**
- * Dereferences the resource's LD face (`GET /resources/:id/jsonld` via
- * `browse.resourceGraph`) and pretty-prints the full graph — descriptor +
- * annotations — read-only. This is exactly what
- * an external linked-data client gets when dereferencing the resource's
- * `describedby` URI, so the panel doubles as a living end-to-end test of the
- * LD face.
+ * Dereferences the resource's LD face (`GET /resources/:id` with
+ * `Accept: application/ld+json`, via `browse.resourceGraph`) and
+ * pretty-prints the full graph — descriptor + annotations — read-only. This
+ * is exactly what an external linked-data client gets when dereferencing the
+ * resource's own address, so the panel doubles as a living end-to-end test of
+ * the LD face.
  */
 export function JsonLdPanel({ resourceId }: Props) {
   const editorRef = useRef<HTMLDivElement>(null);

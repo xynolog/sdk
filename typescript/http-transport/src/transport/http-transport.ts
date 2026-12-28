@@ -459,19 +459,12 @@ export class HttpTransport implements ITransport, IGatewayOperations {
           async ({ request, error }) => {
             const reported = reportedAs(request, error);
             if (reported === error) return error;
-            if (this.logger && error instanceof HTTPError) {
-              this.logger.error('HTTP Request Failed', {
-                type: 'http_error',
-                url: request.url,
-                method: request.method,
-                status: error.response.status,
-                statusText: error.response.statusText,
-                error: reported.message,
-              });
-            }
             // A refusal and a request that was never answered are both on
             // `errors$`, as the `APIError` the caller is also given.
-            if (reported instanceof APIError) this.failures.say(reported);
+            if (reported instanceof APIError) {
+              if (error instanceof HTTPError) this.refused(request, reported);
+              else this.failures.say(reported);
+            }
             throw reported;
           },
         ],
@@ -839,6 +832,33 @@ export class HttpTransport implements ITransport, IGatewayOperations {
       () => make(this.http),
       (failure) => this.pushError(failure),
     );
+  }
+
+  /**
+   * The body of `response`, a refusal that its asker had ky hand back, read
+   * within the request's deadline, as ky reads that of one it throws. One not
+   * read by then says nothing.
+   */
+  async refusalBodyOf(response: Response): Promise<unknown> {
+    return refusalBody(
+      await refusalText(response, this.timing.httpRequestTimeoutMs),
+    );
+  }
+
+  /** Say, in the log and on `errors$`, that the gateway refused `request` with `refusal`. */
+  refused(
+    { url, method }: Pick<Request, 'url' | 'method'>,
+    refusal: APIError,
+  ): void {
+    this.logger?.error('HTTP Request Failed', {
+      type: 'http_error',
+      url,
+      method,
+      status: refusal.status,
+      statusText: refusal.statusText,
+      error: refusal.message,
+    });
+    this.failures.say(refusal);
   }
 
   /**
