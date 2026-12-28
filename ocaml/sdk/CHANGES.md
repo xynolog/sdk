@@ -218,10 +218,8 @@ the coming release's, and gathers its changes as they land.
   text, and follows the job (protocol#308). Its result, a
   `Records.Anchored_text_job_done.t`, says what became of the text. The follower
   waits for as long as the job runs.
-- `Resources.anchored_text_checksum`: which of a resource's files is the text of
-  what it now shows, or the `Records.Anchored_text_absent.t` that says why there
-  is none. `Resources.unpack_anchored_text` gives the text and the place of each
-  word that such a file holds, or the decline that says why there is none.
+- `Resources.unpack_anchored_text`: the text and the place of each word that
+  such a file holds, or the decline that says why there is none.
 - `Annotations.text_under`: the text under a rectangle on a page, for the quote
   of an annotation drawn there. It refuses a text with an item outside it, as
   `Annotations.annotation_of_span` does.
@@ -597,11 +595,13 @@ the coming release's, and gathers its changes as they land.
   `user_id` of its `Records.Delivered.t`, and the `source` of a
   `Wire_stream.Frame` is the payload as it came, stamps and all.
 - **Breaking:** `Client.Browse.resource_anchored_text` reads the text from the
-  resource's files, and never waits (protocol#307). It asks for the resource's
-  description, reads the anchored text that says it was read from the display's
-  present bytes, and unpacks it. Where the file is gone or holds other bytes, it
-  begins again, once. An answer is never `unknown`: a resource nobody has is a
+  resource's files, and never waits (protocol#307). It is one request, for the
+  resource with `Accept: application/vnd.xynolog.anchored-text+json`, and the
+  knowledge base chooses the text that was read from the display's present bytes
+  (protocol#339). An answer is never `unknown`: a resource nobody has is a
   request that fails.
+- `Client.Browse.resource_graph` asks for the resource with
+  `Accept: application/ld+json` (protocol#339). What it gives is the same.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). The `Yield` description of a held job is a
   `Records.Yield_job_params.t`, which is a `GenerationJobParams` or an
@@ -698,9 +698,12 @@ the coming release's, and gathers its changes as they land.
   its stack document's types, `Records.Browser` and `Records.Browser_spec`. A
   launcher released before this still names the role in its status, so a
   program that reads one moves with its launcher.
-- **Breaking:** the separate store of anchored texts (protocol#307):
-  `Http_wire.anchored_text`, the gateway's route it read, and the Archivist's
-  five; `Records.Anchored_text_entry` and the other types of an entry, its stamp
+- **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
+  named it (protocol#339): `Gateway_http.get_resource_json_ld`. A resource's own
+  address gives its description to who asks for `application/ld+json`, by
+  `Gateway_http.get_resource_representation_as_ld_json`.
+- **Breaking:** the separate store of anchored texts (protocol#307): the
+  gateway's route that read it, and the Archivist's five; `Records.Anchored_text_entry` and the other types of an entry, its stamp
   and its write; the reason `unknown` for a text's absence;
   `Client_timing.anchored_text_reask_ms` and `generated_text_asks_count`; the
   channels `smelt:rebuild-anchors`, `-ok` and `-failed`; `pdfsAtOnce` and

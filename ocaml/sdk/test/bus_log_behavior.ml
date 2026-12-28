@@ -304,7 +304,7 @@ let conversation = Result.get_ok (Identifiers.Conversation_id.of_string "c-1")
 let run = Result.get_ok (Identifiers.Run_id.of_string "run-1")
 
 (* An emit given no trace, uploads, then a read of a resource's content whole,
-   as a stream, and as its graph and annotations. *)
+   as a stream, and as its anchored text, its graph and its annotations. *)
 let spanned http =
   let request : Records.Put_binary_request.t =
     {
@@ -398,6 +398,8 @@ let spanned http =
       Http_wire.with_content http ~streaming:true ?checksum resource
         (fun ~content_type:_ _ -> ()))
     [ None; Some "9f86d081" ];
+  (match Http_wire.anchored_text http resource with
+  | _ | (exception Http_wire.Failed _) -> ());
   ignore (Http_wire.graph http resource);
   ignore (Http_wire.annotations http resource)
 
@@ -530,6 +532,7 @@ let said =
     kind "stream";
     read [ checksum ];
     read [ ("stream", `Bool true); checksum ];
+    read [ ("accept", `String "application/vnd.xynolog.anchored-text+json") ];
     kind "graph";
     kind "annotations";
   ]

@@ -17,23 +17,6 @@ let primary_media_type descriptor =
 let entity_types (descriptor : Records.Resource_descriptor.t) =
   Option.value descriptor.entity_types ~default:[]
 
-let anchored_text_checksum descriptor =
-  let absent kind = Error { Records.Anchored_text_absent.kind } in
-  match primary_representation descriptor with
-  | Some display when Media_types.derives_text display.media_type -> (
-      let read_from_it (representation : Records.Representation.t) =
-        if
-          representation.rel = Some Anchored_text
-          && Option.is_some display.checksum
-          && representation.content_checksum = display.checksum
-        then representation.checksum
-        else None
-      in
-      match List.find_map read_from_it (representations descriptor) with
-      | Some checksum -> Ok checksum
-      | None -> absent Not_yet)
-  | Some _ | None -> absent No_map
-
 let no_anchored_text why =
   Error
     {

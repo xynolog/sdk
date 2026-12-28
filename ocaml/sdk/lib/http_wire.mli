@@ -104,6 +104,11 @@ val with_content :
 (** Reads a resource's bytes: its display's, or those of its representation
     whose [checksum] this is. *)
 
+val anchored_text :
+  t -> Identifiers.Resource_id.t -> Records.Anchored_text_answer.t
+(** Asks for a resource's anchored text by its media type, and unpacks it: the
+    one read from its display's present bytes, or why there is none. *)
+
 val put :
   t ->
   Records.Put_binary_request.t ->

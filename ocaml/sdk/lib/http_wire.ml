@@ -166,12 +166,15 @@ let subscribe t ~sw snapshot ~bearer:token =
 let whole bytes ~sw:_ =
   (Eio.Flow.string_source bytes, Some (String.length bytes))
 
-(* Each sending opens its [body] on a switch of its own, which releases what it
+(* What a refusal answers, where [refused] makes an answer of its status and its
+   body, is given as one, and is no failure.
+
+   Each sending opens its [body] on a switch of its own, which releases what it
    opened when the sending ends: answered, failed or cancelled. What cannot be
    released is reported, and the sending ends as it would have. *)
 let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
     ?(body = whole "") ?(attempts = 1) ?(initial_delay = 0) ?(max_delay = 0)
-    ?(jitter = false) (meth, path) read =
+    ?(jitter = false) ?(refused = fun _ _ -> None) (meth, path) read =
   let keyed =
     Option.is_some (header Gateway_http.Request_header.idempotency_key headers)
   in
@@ -252,7 +255,10 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
                (if jitter then Retry.Boot else Retry.Transport)
                ~status ~meth ~keyed ()
         then retry (retry_after headers)
-        else fail t ~status ~message (Http_facts.status_code status)
+        else
+          match refused status detail with
+          | Some answer -> answer
+          | None -> fail t ~status ~message (Http_facts.status_code status)
   in
   attempt initial false attempts initial_delay
 
@@ -470,14 +476,21 @@ let read_line ?trace ?checksum resource asked =
                (fun checksum -> ("checksum", `String checksum))
                checksum)))
 
-let resource_json t row asked path resource =
+let accepting media_type = [ ("accept", media_type) ]
+
+let resource_json t ?(headers = []) row asked path resource =
   traced t row (resource_attrs resource) (fun trace ->
       read_line ?trace resource (Some asked);
-      json_get t ~headers:(sent_in trace) (filled path (of_resource resource)))
+      json_get t
+        ~headers:(headers @ sent_in trace)
+        (filled path (of_resource resource)))
 
 let graph t =
-  resource_json t Telemetry_facts.content_get_graph "graph"
-    Gateway_http.get_resource_json_ld
+  resource_json t
+    ~headers:
+      (accepting Gateway_http.Media.get_resource_representation_as_ld_json_answers)
+    Telemetry_facts.content_get_graph "graph"
+    Gateway_http.get_resource_representation_as_ld_json
 
 let annotations t =
   resource_json t Telemetry_facts.content_get_annotations "annotations"
@@ -533,6 +546,20 @@ let media_url t resource ~checksum : Records.Media_url.t =
         expires_in_seconds = minted.expires_in_seconds;
       }
 
+(* The bytes of one of a resource's files, for [consume] to read. *)
+let bytes_of t ?refused ~query ~headers resource consume =
+  exchange t ~auth:true ~query ~headers
+    ~timeout_ms:t.timing.http_request_timeout_ms ~attempts:2
+    ~initial_delay:Client_timing.request_retry_pause_ms ?refused
+    (filled Gateway_http.get_resource_representation (of_resource resource))
+    (fun _ headers stream ->
+      let content_type =
+        Option.value
+          (header "content-type" headers)
+          ~default:"application/octet-stream"
+      in
+      consume ~content_type stream)
+
 let with_content t ?(streaming = true) ?checksum resource consume =
   let attrs = resource_attrs resource in
   let attrs =
@@ -543,23 +570,70 @@ let with_content t ?(streaming = true) ?checksum resource consume =
   traced t Telemetry_facts.content_get attrs (fun trace ->
       read_line ?trace ?checksum resource
         (if streaming then Some "stream" else None);
-      exchange t ~auth:true
+      bytes_of t
         ~query:
           (Option.to_list
              (Option.map
                 (fun checksum ->
                   (Gateway_http.Query_parameter.checksum, checksum))
                 checksum))
-        ~headers:(sent_in trace) ~timeout_ms:t.timing.http_request_timeout_ms
-        ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
-        (filled Gateway_http.get_resource_representation (of_resource resource))
-        (fun _ headers stream ->
-          let content_type =
-            Option.value
-              (header "content-type" headers)
-              ~default:"application/octet-stream"
-          in
-          consume ~content_type stream))
+        ~headers:(sent_in trace) resource consume)
+
+(* The media type of a packed anchored text: what one is uploaded as, and asked
+   for by. *)
+let anchored_text_format =
+  Records.Anchored_text_fields.Format.(
+    to_string Application_vnd_xynolog_anchored_text_plusjson)
+
+(* Why a resource has no anchored text to give, where a refusal says so. *)
+let why_absent status detail =
+  let said descriptor of_model =
+    Option.map of_model (Result.to_option (read_body descriptor detail))
+  in
+  match status with
+  | 406 ->
+      said Models.representation_not_acceptable
+        Records.Representation_not_acceptable.of_model
+      |> Option.map (fun (said : Records.Representation_not_acceptable.t) ->
+          match said.code with
+          | Not_yet -> Records.Anchored_text_absent.Kind.Not_yet
+          | No_such_type -> No_map)
+  | 404 -> (
+      match
+        said Models.representation_not_found
+          Records.Representation_not_found.of_model
+      with
+      | Some { code = Representation; _ } ->
+          Some Records.Anchored_text_absent.Kind.No_map
+      | Some { code = Resource; _ } | None -> None)
+  | _ -> None
+
+let anchored_text t resource =
+  traced t Telemetry_facts.content_get (resource_attrs resource) (fun trace ->
+      content_line Service_telemetry_log_lines.Get ?trace (fun () ->
+          `Assoc [ named resource; ("accept", `String anchored_text_format) ]);
+      let read =
+        bytes_of t ~query:[]
+          ~headers:(accepting anchored_text_format @ sent_in trace)
+          ~refused:(fun status detail ->
+            Option.map
+              (fun kind -> `Absent { Records.Anchored_text_absent.kind })
+              (why_absent status detail))
+          resource
+          (fun ~content_type:_ stream ->
+            `Packed
+              (Eio.Buf_read.parse_exn ~max_size:max_int Eio.Buf_read.take_all
+                 stream))
+      in
+      match read with
+      | `Absent absent ->
+          Records.Anchored_text_answer.AnchoredTextAbsent absent
+      | `Packed packed -> (
+          match Resources.unpack_anchored_text packed with
+          | Ok (ExtractedText text) -> ExtractedText text
+          | Ok (ExtractionDeclined declined) -> ExtractionDeclined declined
+          | Error { message; _ } ->
+              fail t ~message Error_codes.Transport.Error))
 
 (* A part of an upload's form, or a stretch of the body that carries it: text,
    or a file's bytes. *)
@@ -730,10 +804,6 @@ let[@warning "+9"] representation_parts
       (instrument, instrument_);
     ]
   @ [ (file, unnamed added.file) ]
-
-let anchored_text_format =
-  Records.Anchored_text_fields.Format.(
-    to_string Application_vnd_xynolog_anchored_text_plusjson)
 
 let anchored_text_rel =
   Records.Anchored_text_fields.Rel.(to_string Anchored_text)
