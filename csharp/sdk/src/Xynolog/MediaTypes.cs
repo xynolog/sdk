@@ -22,10 +22,6 @@ public static class MediaTypes
             media.StartsWith("text/", StringComparison.Ordinal) ? "decode" : "none";
     }
 
-    /// <summary>Whether the text of a resource of <paramref name="format"/> is derived from its bytes, and is its anchored
-    /// text, and not decoded from them.</summary>
-    internal static bool DerivesText(string format) => TextSource(format) == "derived";
-
     /// <summary>The format a clone of a resource takes, whose display is of this media type, or null when it has no
     /// display: the same one, bare, when a person can author it, and plain text otherwise.</summary>
     public static string CloneFormat(string? source)

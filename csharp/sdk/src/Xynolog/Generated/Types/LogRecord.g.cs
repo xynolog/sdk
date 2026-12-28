@@ -9,6 +9,7 @@ public sealed record LogRecord
 {
     [global::Xynolog.Serialization.Wire("requestId")] public required global::Xynolog.Types.RequestId RequestId { get; init; }
     [global::Xynolog.Serialization.Wire("service")] public required global::Xynolog.Types.ServiceRole Service { get; init; }
+    [global::Xynolog.Serialization.Wire("worker")] public global::Xynolog.Types.WorkerName? Worker { get; init; }
     [global::Xynolog.Serialization.Wire("stream")] public required global::Xynolog.Types.OutputStream Stream { get; init; }
     [global::Xynolog.Serialization.Wire("line")] public required string Line { get; init; }
     [global::Xynolog.Serialization.Wire("receivedAt")] public required string ReceivedAt { get; init; }

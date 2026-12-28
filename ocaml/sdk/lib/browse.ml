@@ -35,50 +35,9 @@ let resource_graph client id =
     R.Get_resource_response.of_model (fun () ->
       Http_wire.graph (Client_core.http client) id)
 
-(* The file may be written over between the description and the read. What is
-   there now is what a new description names, so it is asked for once more. *)
 let resource_anchored_text client id =
-  let described () =
-    Client_core.answer client B.Operations.browse_resource_requested
-      (R.Browse_resource_request.to_json
-         { resource_id = Identifiers.Resource_id.to_string id })
-      (Client_core.read Models.browse_resource_result (fun model ->
-           (R.Browse_resource_result.of_model model).response.resource))
-  in
-  let rec from_description ~again =
-    Result.bind (described ()) (fun resource ->
-        match Resources.anchored_text_checksum resource with
-        | Error absent -> Ok (R.Anchored_text_answer.AnchoredTextAbsent absent)
-        | Ok checksum -> (
-            match resource_representation client ~checksum id with
-            | Error { code = `Transport Error_codes.Transport.Not_found; _ }
-              when not again ->
-                from_description ~again:true
-            | Error failure -> Error failure
-            | Ok { data = R.Binary.Binary data; _ } ->
-                if Digestif.SHA256.(to_hex (digest_string data)) = checksum then
-                  Resources.unpack_anchored_text data
-                  |> Result.map (function
-                    | R.Extraction_outcome.ExtractedText text ->
-                        R.Anchored_text_answer.ExtractedText text
-                    | ExtractionDeclined declined -> ExtractionDeclined declined)
-                else if again then
-                  Error
-                    {
-                      Request_failure.code =
-                        `Transport Error_codes.Transport.Error;
-                      message =
-                        Printf.sprintf
-                          "The file read as %s's anchored text is not the one \
-                           of checksum %s"
-                          (Identifiers.Resource_id.to_string id)
-                          checksum;
-                      status = None;
-                      cause = None;
-                    }
-                else from_description ~again:true))
-  in
-  from_description ~again:false
+  Client_core.content (fun () ->
+      Http_wire.anchored_text (Client_core.http client) id)
 
 let resource_events client resource =
   Client_core.answer client B.Operations.browse_events_requested

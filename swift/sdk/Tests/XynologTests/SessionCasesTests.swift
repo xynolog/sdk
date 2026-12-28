@@ -3,6 +3,7 @@ import Foundation
 import NIOHTTP1
 import Synchronization
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 @testable import XynologTesting

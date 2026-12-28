@@ -13,8 +13,8 @@
 module G = Go_syntax
 
 let path = "go/gatewayhttp_gen.go"
-let route_name (r : Model.route) = "Route" ^ Text.pascal r.operation_id
-let media_name (r : Model.route) = "route" ^ Text.pascal r.operation_id
+let route_name (r : Model.route) = "Route" ^ Text.pascal r.name
+let media_name (r : Model.route) = "route" ^ Text.pascal r.name
 
 (* A header's name as its constant's, after the way it goes, each word as the
    header writes it: [WWW-Authenticate], answered, is
@@ -78,7 +78,7 @@ let upload_fields (u : Model.upload) =
 let route (r : Model.route) =
   G.Var
     (G.spec
-       ~doc:(G.prose (Printf.sprintf "%s is %s." (route_name r) r.operation_id))
+       ~doc:(G.prose (Printf.sprintf "%s is %s." (route_name r) r.name))
        (route_name r)
        (G.inline ~of_:(G.Named "GatewayRoute")
           [

@@ -254,8 +254,8 @@ type AnchoredTextAbsent struct {
 	// union. `not-yet` — the resource's media type has text that is derived by
 	// reading its content, and nobody has added a text read from the display's
 	// present bytes. RETRY. `no-map` — the resource's media type has no derived
-	// text, or the resource has no display. TERMINAL, while its display is of
-	// that type.
+	// text, or the resource has no display, or none with stored bytes. TERMINAL,
+	// until it has another display.
 	Kind AnchoredTextAbsentKind `json:"kind"`
 }
 
@@ -266,8 +266,8 @@ func (AnchoredTextAbsent) memberOfAnchoredTextAnswer() {}
 // union. `not-yet` — the resource's media type has text that is derived by
 // reading its content, and nobody has added a text read from the display's
 // present bytes. RETRY. `no-map` — the resource's media type has no derived
-// text, or the resource has no display. TERMINAL, while its display is of
-// that type.
+// text, or the resource has no display, or none with stored bytes. TERMINAL,
+// until it has another display.
 type AnchoredTextAbsentKind string
 
 // The values of AnchoredTextAbsentKind.
@@ -315,7 +315,7 @@ func (u AnchoredTextAnswer) Member() (any, error) {
 // and how a value of it is read.
 var anchoredTextAnswerMembers = []unionMember{
 	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
-	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
+	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"}}}}}},
 	{"AnchoredTextAbsent", readAs[AnchoredTextAbsent], []signature{{kind: objectKind, required: []string{"kind"}, fixed: []fixedValues{{"kind", []any{"not-yet", "no-map"}}}}}},
 }
 
@@ -2395,32 +2395,50 @@ type BusReplyBoundsRepliesValueValueNever struct {
 
 func (BusReplyBoundsRepliesValueValueNever) memberOfBusReplyBoundsRepliesValueValue() {}
 
-// BusResumeGap The payload of `bus:resume-gap`: a scope's `lastEventId` could
-// not be honoured, so the client cannot trust that it has every persisted
-// event of that scope and must refetch what it caches for it. Written by the
-// gateway, never by a participant.
+// BusResumeGap The payload of `bus:resume-gap`: the client cannot trust that
+// it has every persisted event of a scope and must refetch what it caches for
+// it. Either the scope's `lastEventId` could not be honoured, or its entry
+// carried none, and events may have been recorded after the client last asked
+// and before the stream carried the scope. Written by the gateway, never by a
+// participant.
 type BusResumeGap struct {
-	// Scope The scope of the subscription entry whose watermark failed.
+	// Scope The scope of the subscription entry it is about.
 	Scope ResourceId `json:"scope"`
-	// LastSeenId The watermark the entry carried.
-	LastSeenId string `json:"lastSeenId"`
-	// Reason `unparseable-last-event-id`: the watermark is not a
-	// PersistedEventId. `scope-mismatch`: it names another scope.
-	// `retention-exceeded`: the record no longer holds the events after it (what
-	// it still holds is replayed first). `query-error`: the record could not be
-	// read.
+	// LastSeenId The watermark the entry carried. Absent when it carried none.
+	LastSeenId *string `json:"lastSeenId,omitempty"`
+	// Metadata Where the gap stands in the resource's record. Stated with
+	// `no-last-event-id`, and with no other reason.
+	Metadata *BusResumeGapMetadata `json:"metadata,omitempty"`
+	// Reason `no-last-event-id`: the entry carried no watermark.
+	// `unparseable-last-event-id`: the watermark is not a PersistedEventId.
+	// `scope-mismatch`: it names another scope. `retention-exceeded`: the record
+	// no longer holds the events after it (what it still holds is replayed
+	// first). `query-error`: the record could not be read, for an entry with a
+	// watermark or with none.
 	Reason BusResumeGapReason `json:"reason"`
 }
 
-// BusResumeGapReason `unparseable-last-event-id`: the watermark is not a
-// PersistedEventId. `scope-mismatch`: it names another scope.
-// `retention-exceeded`: the record no longer holds the events after it (what
-// it still holds is replayed first). `query-error`: the record could not be
-// read.
+// BusResumeGapMetadata Where the gap stands in the resource's record. Stated
+// with `no-last-event-id`, and with no other reason.
+type BusResumeGapMetadata struct {
+	// SequenceNumber The gap stands for every event up to this one, and those
+	// after it follow on the stream. The message's id carries it
+	// (PersistedEventId), so it is sent back as the scope's `lastEventId`. 0
+	// when the gap stands before the first event.
+	SequenceNumber int `json:"sequenceNumber"`
+}
+
+// BusResumeGapReason `no-last-event-id`: the entry carried no watermark.
+// `unparseable-last-event-id`: the watermark is not a PersistedEventId.
+// `scope-mismatch`: it names another scope. `retention-exceeded`: the record
+// no longer holds the events after it (what it still holds is replayed
+// first). `query-error`: the record could not be read, for an entry with a
+// watermark or with none.
 type BusResumeGapReason string
 
 // The values of BusResumeGapReason.
 const (
+	BusResumeGapReasonNoLastEventId          BusResumeGapReason = "no-last-event-id"
 	BusResumeGapReasonUnparseableLastEventId BusResumeGapReason = "unparseable-last-event-id"
 	BusResumeGapReasonScopeMismatch          BusResumeGapReason = "scope-mismatch"
 	BusResumeGapReasonRetentionExceeded      BusResumeGapReason = "retention-exceeded"
@@ -2430,7 +2448,7 @@ const (
 // Valid is whether e is one of BusResumeGapReason's values.
 func (e BusResumeGapReason) Valid() bool {
 	switch e {
-	case BusResumeGapReasonUnparseableLastEventId, BusResumeGapReasonScopeMismatch, BusResumeGapReasonRetentionExceeded, BusResumeGapReasonQueryError:
+	case BusResumeGapReasonNoLastEventId, BusResumeGapReasonUnparseableLastEventId, BusResumeGapReasonScopeMismatch, BusResumeGapReasonRetentionExceeded, BusResumeGapReasonQueryError:
 		return true
 	}
 	return false
@@ -2496,7 +2514,8 @@ type BusSubscribeRequestScopedItem struct {
 	// LastEventId This scope's last-seen PersistedEventId. The gateway replays
 	// this scope's persisted events after it — those on the entry's channels —
 	// before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap)
-	// when it cannot cover the gap.
+	// when it cannot cover the gap. Absent for a scope the client has been given
+	// no such id on: the gateway then writes a `bus:resume-gap` whose id is one.
 	LastEventId *string `json:"lastEventId,omitempty"`
 }
 
@@ -5847,7 +5866,8 @@ type CreateAnnotationRequest struct {
 // with, and whether the source is archived once the clone exists.
 type CreateFromTokenOptions struct {
 	Token string `json:"token"`
-	Name  string `json:"name"`
+	// Name What the copy is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// Content The clone's text, uploaded as its content.
 	Content string `json:"content"`
 	// StorageUri Where the content lives (file://... for local). Required — the
@@ -6346,7 +6366,8 @@ func (EmptyObject) memberOfJobStoredProgress() {}
 // person who does a job uses none.
 type Engine struct {
 	Provider InferenceProvider `json:"provider"`
-	// Model The model identifier, as the provider names it.
+	// Model The model identifier, as the provider names it: at most 256 code
+	// points.
 	Model string `json:"model"`
 }
 
@@ -6849,16 +6870,17 @@ type ExtractionDeclinedReason string
 
 // The values of ExtractionDeclinedReason.
 const (
-	ExtractionDeclinedReasonNoTextLayer ExtractionDeclinedReason = "no-text-layer"
-	ExtractionDeclinedReasonEncrypted   ExtractionDeclinedReason = "encrypted"
-	ExtractionDeclinedReasonCorrupt     ExtractionDeclinedReason = "corrupt"
-	ExtractionDeclinedReasonTooLarge    ExtractionDeclinedReason = "too-large"
+	ExtractionDeclinedReasonNoTextLayer      ExtractionDeclinedReason = "no-text-layer"
+	ExtractionDeclinedReasonEncrypted        ExtractionDeclinedReason = "encrypted"
+	ExtractionDeclinedReasonCorrupt          ExtractionDeclinedReason = "corrupt"
+	ExtractionDeclinedReasonTooLarge         ExtractionDeclinedReason = "too-large"
+	ExtractionDeclinedReasonLanguageNotTaken ExtractionDeclinedReason = "language-not-taken"
 )
 
 // Valid is whether e is one of ExtractionDeclinedReason's values.
 func (e ExtractionDeclinedReason) Valid() bool {
 	switch e {
-	case ExtractionDeclinedReasonNoTextLayer, ExtractionDeclinedReasonEncrypted, ExtractionDeclinedReasonCorrupt, ExtractionDeclinedReasonTooLarge:
+	case ExtractionDeclinedReasonNoTextLayer, ExtractionDeclinedReasonEncrypted, ExtractionDeclinedReasonCorrupt, ExtractionDeclinedReasonTooLarge, ExtractionDeclinedReasonLanguageNotTaken:
 		return true
 	}
 	return false
@@ -6914,7 +6936,7 @@ func (u ExtractionOutcome) Member() (any, error) {
 // and how a value of it is read.
 var extractionOutcomeMembers = []unionMember{
 	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
-	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
+	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"}}}}}},
 }
 
 // FailedJobAppend A `job:failed` to append.
@@ -7989,8 +8011,8 @@ type GenerationJobParams struct {
 	// Yields What the job yields: a resource. A job that yields a resource's
 	// anchored text takes other parameters.
 	Yields GenerationJobRequestYields `json:"yields"`
-	// Title Title of the generated resource. Not empty: the gateway refuses a
-	// `job:create` whose title is.
+	// Title What the resource it makes is called. Not empty, and at most 1024
+	// code points.
 	Title string `json:"title"`
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
@@ -8067,8 +8089,8 @@ type GenerationJobRequest struct {
 	// Yields What the job yields: a resource. A job that yields a resource's
 	// anchored text takes other parameters.
 	Yields GenerationJobRequestYields `json:"yields"`
-	// Title Title of the generated resource. Not empty: the gateway refuses a
-	// `job:create` whose title is.
+	// Title What the resource it makes is called. Not empty, and at most 1024
+	// code points.
 	Title string `json:"title"`
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
@@ -8241,6 +8263,8 @@ type GetResourceByTokenResponse struct {
 	ExpiresAt string `json:"expiresAt"`
 }
 
+// GetResourceResponse A resource's description, in JSON-LD: its descriptor,
+// which lists its representations, and all its annotations.
 type GetResourceResponse struct {
 	Resource ResourceDescriptor `json:"resource"`
 	// Annotations All annotations for the resource (highlights, references,
@@ -8831,6 +8855,80 @@ func (v IdentityUsersListResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// IdentityWorker The account of a worker somebody else runs, in a knowledge
+// base's launcher-managed identity realm. Its key is never included.
+type IdentityWorker struct {
+	Name WorkerName `json:"name"`
+	// Identity The identity the account acts under in Xynolog.
+	Identity string `json:"identity"`
+	// Enabled Whether the identity provider currently allows this account to
+	// sign in.
+	Enabled bool `json:"enabled"`
+}
+
+// IdentityWorkersGrantParams Let a worker somebody else runs in to one local
+// knowledge base's launcher-managed Keycloak realm, by the public half of its
+// key.
+type IdentityWorkersGrantParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion  `json:"apiVersion"`
+	Target     LocalTarget `json:"target"`
+	// Name What the worker is called at this knowledge base. A name this
+	// machine's own worker has there is refused.
+	Name WorkerName `json:"name"`
+	// Key The public half of the worker's key, as xynolog worker key prints it
+	// on the machine that runs the worker: a JWK Set of one RSA key, or its PEM.
+	// A private key is refused, and nothing is registered.
+	Key string `json:"key"`
+}
+
+// IdentityWorkersGrantResult The account the worker was let in by, and what
+// whoever runs it needs to have it serve this knowledge base: xynolog worker
+// kb add takes the last three. None of it is secret.
+type IdentityWorkersGrantResult struct {
+	Worker IdentityWorker `json:"worker"`
+	// Created Whether the account is new. false: the name had one, which now
+	// holds this key, and the worker is the same one in the record.
+	Created bool  `json:"created"`
+	Did     KbDid `json:"did"`
+	// Gateway The base URL the knowledge base's documents state for its gateway.
+	Gateway string `json:"gateway"`
+	// ClientId The client the worker signs in as there.
+	ClientId string `json:"clientId"`
+}
+
+// IdentityWorkersListParams List the workers other people run that one local
+// knowledge base's launcher-managed Keycloak realm lets in.
+type IdentityWorkersListParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion  `json:"apiVersion"`
+	Target     LocalTarget `json:"target"`
+}
+
+// IdentityWorkersListResult The workers other people run that the selected
+// knowledge base lets in. This machine's own are workers.list's.
+type IdentityWorkersListResult struct {
+	// Workers Their accounts, sorted by name.
+	Workers []IdentityWorker `json:"workers"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v IdentityWorkersListResult) MarshalJSON() ([]byte, error) {
+	type written IdentityWorkersListResult
+	v.Workers = listOf(v.Workers)
+	return json.Marshal(written(v))
+}
+
+// IdentityWorkersRevokeParams Take back what identity.workers.grant gave.
+type IdentityWorkersRevokeParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion  `json:"apiVersion"`
+	Target     LocalTarget `json:"target"`
+	// Name The worker, as this knowledge base calls it.
+	Name WorkerName `json:"name"`
+}
+
 // Image The container image a service runs, as a registry names it:
 // `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 type Image string
@@ -9032,17 +9130,18 @@ type InferenceSpec struct {
 // `userId`, which the gateway verified.
 type Instrument struct {
 	// Name What the thing is called. A model's is the identifier its provider
-	// gives it (e.g. gemma2:27b, claude-sonnet-5).
+	// gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points.
 	Name string `json:"name"`
 	// Provider Who serves the thing, where somebody does (e.g. ollama,
-	// anthropic).
+	// anthropic). At most 256 code points.
 	Provider *string `json:"provider,omitempty"`
-	// Version Which version of the thing it was.
+	// Version Which version of the thing it was. At most 256 code points.
 	Version *string `json:"version,omitempty"`
-	// Settings How the thing was set (e.g. temperature, maxTokens): names of the
-	// writer's choosing, each with a number, true or false, or a text of at most
-	// 256 code points. A name a credential goes by is refused; a credential
-	// under any other name is recorded as any setting is.
+	// Settings How the thing was set (e.g. temperature, maxTokens): at most 64
+	// settings, by names of the writer's choosing of at most 64 code points,
+	// each a number, true or false, or a text of at most 256 code points. A name
+	// a credential goes by is refused; a credential under any other name is
+	// recorded as any setting is.
 	Settings *map[string]InstrumentSettingsValue `json:"settings,omitempty"`
 }
 
@@ -9745,17 +9844,18 @@ type JobDeclinedReason string
 
 // The values of JobDeclinedReason.
 const (
-	JobDeclinedReasonNoTextLayer JobDeclinedReason = "no-text-layer"
-	JobDeclinedReasonEncrypted   JobDeclinedReason = "encrypted"
-	JobDeclinedReasonCorrupt     JobDeclinedReason = "corrupt"
-	JobDeclinedReasonTooLarge    JobDeclinedReason = "too-large"
-	JobDeclinedReasonEmpty       JobDeclinedReason = "empty"
+	JobDeclinedReasonNoTextLayer      JobDeclinedReason = "no-text-layer"
+	JobDeclinedReasonEncrypted        JobDeclinedReason = "encrypted"
+	JobDeclinedReasonCorrupt          JobDeclinedReason = "corrupt"
+	JobDeclinedReasonTooLarge         JobDeclinedReason = "too-large"
+	JobDeclinedReasonLanguageNotTaken JobDeclinedReason = "language-not-taken"
+	JobDeclinedReasonEmpty            JobDeclinedReason = "empty"
 )
 
 // Valid is whether e is one of JobDeclinedReason's values.
 func (e JobDeclinedReason) Valid() bool {
 	switch e {
-	case JobDeclinedReasonNoTextLayer, JobDeclinedReasonEncrypted, JobDeclinedReasonCorrupt, JobDeclinedReasonTooLarge, JobDeclinedReasonEmpty:
+	case JobDeclinedReasonNoTextLayer, JobDeclinedReasonEncrypted, JobDeclinedReasonCorrupt, JobDeclinedReasonTooLarge, JobDeclinedReasonLanguageNotTaken, JobDeclinedReasonEmpty:
 		return true
 	}
 	return false
@@ -9788,6 +9888,30 @@ func (u JobDescription) Member() (any, error) {
 var jobDescriptionMembers = []unionMember{
 	{"MarkJobDescription", readAs[MarkJobDescription], []signature{{kind: objectKind, required: []string{"jobType", "resourceId", "params"}, allowed: []string{"jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
 	{"YieldJobDescription", readAs[YieldJobDescription], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
+}
+
+// JobEngines The engine each job is done with when software does it, keyed as
+// a job description is: by `jobType`, for `mark` by motivation, and for
+// `yield` by what is yielded.
+type JobEngines struct {
+	// Mark The engine for `mark` jobs of each motivation.
+	Mark *JobEnginesMark `json:"mark,omitempty"`
+	// Yield The engine for `yield` jobs of each thing a model yields.
+	Yield *JobEnginesYield `json:"yield,omitempty"`
+}
+
+// JobEnginesMark The engine for `mark` jobs of each motivation.
+type JobEnginesMark struct {
+	Highlighting *Engine `json:"highlighting,omitempty"`
+	Commenting   *Engine `json:"commenting,omitempty"`
+	Assessing    *Engine `json:"assessing,omitempty"`
+	Linking      *Engine `json:"linking,omitempty"`
+	Tagging      *Engine `json:"tagging,omitempty"`
+}
+
+// JobEnginesYield The engine for `yield` jobs of each thing a model yields.
+type JobEnginesYield struct {
+	Resource *Engine `json:"resource,omitempty"`
 }
 
 // JobError What went wrong with a job, in words, for whoever asked for it. A
@@ -10677,7 +10801,7 @@ var jobResultMembers = []unionMember{
 	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found"}, allowed: []string{"found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
 	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"truncated", "citations", "citationsDropped"}, allowed: []string{"truncated", "citations", "citationsDropped"}}}},
 	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken", "empty"}}}}}},
 }
 
 // JobRule A rule by which the Steward asks for jobs, by its name in
@@ -12387,6 +12511,8 @@ type LogRecord struct {
 	RequestId RequestId `json:"requestId"`
 	// Service The role whose container wrote the line.
 	Service ServiceRole `json:"service"`
+	// Worker For the role worker: which of the machine's workers wrote the line.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// Stream Which of the container's streams the line was on.
 	Stream OutputStream `json:"stream"`
 	// Line The line, without its newline.
@@ -12408,6 +12534,9 @@ type LogsFollowParams struct {
 	// Service Just this service's container, as --service names it. Absent: each
 	// Xynolog service the stack runs.
 	Service *string `json:"service,omitempty"`
+	// Worker Just this one worker, as --worker names it. Refused beside service,
+	// whose worker is every worker.
+	Worker *WorkerName `json:"worker,omitempty"`
 }
 
 // LogsFollowResult A follow whose every source ended on its own. A follow the
@@ -12423,6 +12552,52 @@ func (v LogsFollowResult) MarshalJSON() ([]byte, error) {
 	type written LogsFollowResult
 	v.Services = listOf(v.Services)
 	return json.Marshal(written(v))
+}
+
+// MachineWorker One worker this machine can run, and the knowledge bases here
+// it can serve. Whether it runs is its service's, in status.snapshot.
+type MachineWorker struct {
+	Name WorkerName `json:"name"`
+	// DefinedBy Whose file states its models. machine: this machine's WorkerPool
+	// document, which gives it the same models everywhere. knowledge-base: each
+	// knowledge base's own Inference document. The worker local does a knowledge
+	// base's jobs with the document its stack starts on, and any other with the
+	// document of its own name, where the stack starts on another.
+	DefinedBy MachineWorkerDefinedBy `json:"definedBy"`
+	// KnowledgeBases Each knowledge base it serves or can be switched on for.
+	// Empty: there is none.
+	KnowledgeBases []WorkerKnowledgeBase `json:"knowledgeBases"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v MachineWorker) MarshalJSON() ([]byte, error) {
+	type written MachineWorker
+	v.KnowledgeBases = listOf(v.KnowledgeBases)
+	return json.Marshal(written(v))
+}
+
+// MachineWorkerDefinedBy Whose file states its models. machine: this
+// machine's WorkerPool document, which gives it the same models everywhere.
+// knowledge-base: each knowledge base's own Inference document. The worker
+// local does a knowledge base's jobs with the document its stack starts on,
+// and any other with the document of its own name, where the stack starts on
+// another.
+type MachineWorkerDefinedBy string
+
+// The values of MachineWorkerDefinedBy.
+const (
+	MachineWorkerDefinedByMachine       MachineWorkerDefinedBy = "machine"
+	MachineWorkerDefinedByKnowledgeBase MachineWorkerDefinedBy = "knowledge-base"
+)
+
+// Valid is whether e is one of MachineWorkerDefinedBy's values.
+func (e MachineWorkerDefinedBy) Valid() bool {
+	switch e {
+	case MachineWorkerDefinedByMachine, MachineWorkerDefinedByKnowledgeBase:
+		return true
+	}
+	return false
 }
 
 // MadeAs What a resource was made as, when it was made for a conversation: a
@@ -12739,7 +12914,7 @@ func (u MarkJobResult) Member() (any, error) { return u.member("MarkJobResult", 
 // value of it is read.
 var markJobResultMembers = []unionMember{
 	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found"}, allowed: []string{"found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken", "empty"}}}}}},
 }
 
 // MarkNameConversationCommand Bus command to name a conversation, in place of
@@ -13961,7 +14136,7 @@ func (u PageAnchoredText) Member() (any, error) {
 // how a value of it is read.
 var pageAnchoredTextMembers = []unionMember{
 	{"PageAnchoredTextExtracted", readAs[PageAnchoredTextExtracted], []signature{{kind: objectKind, required: []string{"text", "lines", "method"}, allowed: []string{"text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages"}, fixed: []fixedValues{{"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
-	{"PageAnchoredTextDeclined", readAs[PageAnchoredTextDeclined], []signature{{kind: objectKind, required: []string{"declined"}, allowed: []string{"declined"}, fixed: []fixedValues{{"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
+	{"PageAnchoredTextDeclined", readAs[PageAnchoredTextDeclined], []signature{{kind: objectKind, required: []string{"declined"}, allowed: []string{"declined"}, fixed: []fixedValues{{"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"}}}}}},
 }
 
 // PageAnchoredTextDeclined A decline: the content was read, and gave no text.
@@ -14151,7 +14326,8 @@ type PermissionDenied struct {
 }
 
 // PersistedEventId `p-<scope>-<sequenceNumber>` — the id of a persisted event
-// delivered on a scoped subscription. Resumable: send it back as that scope's
+// delivered on a scoped subscription, or of the `bus:resume-gap` that stands
+// for every event up to that one. Resumable: send it back as that scope's
 // `lastEventId`. Stable across connections, so a client dedups by it.
 type PersistedEventId string
 
@@ -14429,7 +14605,8 @@ type PutAnchoredTextRequest struct {
 // caller holds it; ResourceUpload is the multipart body the content transport
 // sends of it.
 type PutBinaryRequest struct {
-	// Name Human-readable resource name
+	// Name What the resource is called, for people to read. Not empty, and at
+	// most 1024 code points.
 	Name string
 	// File The bytes of the resource's display, opened for each sending of the
 	// upload: the multipart body's `file` part each time.
@@ -14443,7 +14620,7 @@ type PutBinaryRequest struct {
 	// and no resource holds one there, by whatever name of the place, though the
 	// file be gone.
 	StorageUri string
-	// Language ISO 639-1 language code
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string
 	// Representations Further files of the resource, beside the display: the
 	// multipart body's `representation` parts and its `representationFields`.
@@ -14974,7 +15151,44 @@ type RepresentationFields struct {
 	Instrument *string `json:"instrument,omitempty"`
 }
 
-// RepresentationNotFound The Archivist's 404 for a resource's bytes: an
+// RepresentationNotAcceptable The 406 of a read of a resource's bytes: an
+// ErrorResponse whose `code` says why none of the resource's representations
+// is of a media type the read's `Accept` allows, and so whether to come back.
+// `not-yet` — an anchored text would do, the resource's display is of a type
+// whose text is derived by reading it, and nobody has added a text read from
+// its present bytes. The same read is answered once somebody has.
+// `no-such-type` — the resource has nothing the read allows, and no text to
+// wait for.
+type RepresentationNotAcceptable struct {
+	// Error What went wrong, in a sentence.
+	Error string `json:"error"`
+	// Code A machine-readable class, when the route defines one.
+	Code RepresentationNotAcceptableCode `json:"code"`
+	// Hint What the caller can do about it, when there is something to say.
+	Hint    *string `json:"hint,omitempty"`
+	Details any     `json:"details,omitempty"`
+}
+
+// RepresentationNotAcceptableCode A machine-readable class, when the route
+// defines one.
+type RepresentationNotAcceptableCode string
+
+// The values of RepresentationNotAcceptableCode.
+const (
+	RepresentationNotAcceptableCodeNotYet     RepresentationNotAcceptableCode = "not-yet"
+	RepresentationNotAcceptableCodeNoSuchType RepresentationNotAcceptableCode = "no-such-type"
+)
+
+// Valid is whether e is one of RepresentationNotAcceptableCode's values.
+func (e RepresentationNotAcceptableCode) Valid() bool {
+	switch e {
+	case RepresentationNotAcceptableCodeNotYet, RepresentationNotAcceptableCodeNoSuchType:
+		return true
+	}
+	return false
+}
+
+// RepresentationNotFound The 404 of a read of a resource's bytes: an
 // ErrorResponse whose `code` says which half of the lookup failed —
 // `resource` when the record holds no such resource, `representation` when it
 // holds the resource but not its bytes, or no representation with the
@@ -15632,7 +15846,8 @@ type ResourceUpdatedPayload struct {
 // are never sent: the knowledge base derives `generator`, `creator` and
 // `wasAttributedTo` from the verified uploader and the cited job.
 type ResourceUpload struct {
-	// Name Human-readable resource name
+	// Name What the resource is called, for people to read. Not empty, and at
+	// most 1024 code points.
 	Name string `json:"name"`
 	// File The bytes, as the part carries them: the resource's display.
 	File Binary `json:"file"`
@@ -15653,7 +15868,7 @@ type ResourceUpload struct {
 	// and no resource holds one there, by whatever name of the place, though the
 	// file be gone.
 	StorageUri string `json:"storageUri"`
-	// Language ISO 639-1 language code
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
 	// EntityTypes JSON-stringified array of entity type names
 	EntityTypes *string `json:"entityTypes,omitempty"`
@@ -16900,12 +17115,12 @@ type ServiceSignalParams struct {
 	// one the stack's record names, else the first installed one.
 	Runtime  *Runtime    `json:"runtime,omitempty"`
 	Instance RunInstance `json:"instance"`
-	// Signal term: SIGTERM, and SIGKILL 15 seconds later if it has not exited.
+	// Signal term: SIGTERM, and SIGKILL 30 seconds later if it has not exited.
 	// kill: SIGKILL, so nothing it would settle on the way out is settled.
 	Signal ServiceSignalParamsSignal `json:"signal"`
 }
 
-// ServiceSignalParamsSignal term: SIGTERM, and SIGKILL 15 seconds later if it
+// ServiceSignalParamsSignal term: SIGTERM, and SIGKILL 30 seconds later if it
 // has not exited. kill: SIGKILL, so nothing it would settle on the way out is
 // settled.
 type ServiceSignalParamsSignal string
@@ -16955,6 +17170,9 @@ type ServiceStarted struct {
 type ServiceStatus struct {
 	// Role The service, as xynolog status names it.
 	Role ServiceRole `json:"role"`
+	// Worker For the role worker: which of the machine's workers, each of which
+	// is a service of its own here.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// Group The group it belongs to: its role's, as
 	// definitions/tables/control/service_groups.ml states it.
 	Group ServiceGroup `json:"group"`
@@ -17970,18 +18188,19 @@ type SmeltSettledReason string
 
 // The values of SmeltSettledReason.
 const (
-	SmeltSettledReasonNoExtractor SmeltSettledReason = "no-extractor"
-	SmeltSettledReasonEmpty       SmeltSettledReason = "empty"
-	SmeltSettledReasonNoTextLayer SmeltSettledReason = "no-text-layer"
-	SmeltSettledReasonEncrypted   SmeltSettledReason = "encrypted"
-	SmeltSettledReasonCorrupt     SmeltSettledReason = "corrupt"
-	SmeltSettledReasonTooLarge    SmeltSettledReason = "too-large"
+	SmeltSettledReasonNoExtractor      SmeltSettledReason = "no-extractor"
+	SmeltSettledReasonEmpty            SmeltSettledReason = "empty"
+	SmeltSettledReasonNoTextLayer      SmeltSettledReason = "no-text-layer"
+	SmeltSettledReasonEncrypted        SmeltSettledReason = "encrypted"
+	SmeltSettledReasonCorrupt          SmeltSettledReason = "corrupt"
+	SmeltSettledReasonTooLarge         SmeltSettledReason = "too-large"
+	SmeltSettledReasonLanguageNotTaken SmeltSettledReason = "language-not-taken"
 )
 
 // Valid is whether e is one of SmeltSettledReason's values.
 func (e SmeltSettledReason) Valid() bool {
 	switch e {
-	case SmeltSettledReasonNoExtractor, SmeltSettledReasonEmpty, SmeltSettledReasonNoTextLayer, SmeltSettledReasonEncrypted, SmeltSettledReasonCorrupt, SmeltSettledReasonTooLarge:
+	case SmeltSettledReasonNoExtractor, SmeltSettledReasonEmpty, SmeltSettledReasonNoTextLayer, SmeltSettledReasonEncrypted, SmeltSettledReasonCorrupt, SmeltSettledReasonTooLarge, SmeltSettledReasonLanguageNotTaken:
 		return true
 	}
 	return false
@@ -18470,6 +18689,9 @@ type StackStartParams struct {
 	Service *string `json:"service,omitempty"`
 	// Group Just this one group of services, as --group names it.
 	Group *ServiceGroup `json:"group,omitempty"`
+	// Worker Just this one worker, as --worker names it. Refused beside service
+	// or group, whose worker is every worker.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// CodespaceName For a codespace target: which of the repository's
 	// codespaces, as --codespace names it.
 	CodespaceName *string `json:"codespaceName,omitempty"`
@@ -18544,6 +18766,9 @@ type StackStopParams struct {
 	Service *string `json:"service,omitempty"`
 	// Group Just this one group of services, as --group names it.
 	Group *ServiceGroup `json:"group,omitempty"`
+	// Worker Just this one worker, as --worker names it. Refused beside service
+	// or group, whose worker is every worker.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// Delete For a codespace target: destroy the codespace, state and all, and
 	// forget its record. The command line's --delete. Refused without
 	// deleteConfirmed.
@@ -20459,11 +20684,12 @@ type WorkerAnswerFormatsFormatsItem struct {
 }
 
 // WorkerConfig Everything a worker reads at boot: nothing in it is defaulted
-// by the worker. The launcher writes it for the machine's worker, from the
-// knowledge bases on that worker's list: each local knowledge base as its
+// by the worker. The launcher writes one for each worker of the machine, from
+// the knowledge bases that worker is switched on for: each local one as its
 // start places it, from its stack documents, and each added by `xynolog
-// worker kb add`, offered the engines of the local one it was added from. The
-// worker reads it from the path its `--config` flag names (its image passes
+// worker kb add`. The models are the worker's own where the machine defines
+// it, and the knowledge base's where that does. The worker reads it from the
+// path its `--config` flag names (its image passes
 // `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the
 // same document: this schema is the contract, and a worker needs no launcher.
 // Started without `--config`, or with a path that names no file, the worker
@@ -20632,6 +20858,26 @@ func (e WorkerHealthStatus) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// WorkerKnowledgeBase What one worker of this machine is to one knowledge
+// base: whether it is switched on there, and the models it does the jobs
+// with.
+type WorkerKnowledgeBase struct {
+	Did KbDid `json:"did"`
+	// Root Its clone on this machine. Absent for a knowledge base somebody else
+	// runs, which xynolog worker kb add put on the worker's list.
+	Root *string `json:"root,omitempty"`
+	// On Whether the worker is switched on there. Where it is not, its account
+	// there is locked, so it signs in to nothing and reads nothing; at an issuer
+	// somebody else runs, that is theirs to do. For a knowledge base that has
+	// never started, it is what its first start will do: local, and each worker
+	// this machine provides whose every provider the knowledge base's own
+	// document names, are on.
+	On bool `json:"on"`
+	// Jobs The model it does each job with there, of the jobs a model does. It
+	// claims none of those that is absent here.
+	Jobs JobEngines `json:"jobs"`
 }
 
 // WorkerKnowledgeBaseConfig One knowledge base a worker does jobs for: which
@@ -20913,17 +21159,27 @@ func (v WorkerModelEngineConfig) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// WorkerPool The shared worker that does knowledge bases' jobs: its image,
-// its memory and its log level. They are shared, not any knowledge base's, so
-// its document is kept in the launcher's state home, in `stack/workers.yaml`,
-// not in a knowledge base's repository. A knowledge base's jobs are done when
-// its Inference document gives a job an engine. A worker needs only the
-// Gateway, and an account of its own at each knowledge base's issuer.
+// WorkerName What a worker is called: one to forty lower-case letters, digits
+// and inner hyphens. It names one worker of a machine, its container there,
+// and its account at each knowledge base it serves, whose issuer calls it by
+// this name.
+type WorkerName string
+
+// WorkerPool The workers that do knowledge bases' jobs on one machine: how
+// each runs, and those the machine itself provides. They are shared, not any
+// knowledge base's, so their document is kept in the launcher's state home,
+// in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge
+// base's Inference documents define the others: `local`, which does its jobs
+// with the one its stack starts on, and one for each other document that
+// gives a job an engine and whose name a worker can have, called by that
+// name. Each worker is a process and an account of its own, and serves the
+// knowledge bases it is switched on for. A worker needs only the Gateway, and
+// an account of its own at each knowledge base's issuer.
 type WorkerPool struct {
 	ApiVersion StackApiVersion `json:"apiVersion"`
 	Kind       WorkerPoolKind  `json:"kind"`
 	Metadata   Metadata        `json:"metadata"`
-	// Spec How the worker runs.
+	// Spec How each worker runs, and the workers this machine provides.
 	Spec WorkerPoolSpec `json:"spec"`
 }
 
@@ -20943,17 +21199,33 @@ func (e WorkerPoolKind) Valid() bool {
 	return false
 }
 
-// WorkerPoolSpec How the worker runs.
+// WorkerPoolSpec How each worker runs, and the workers this machine provides.
 type WorkerPoolSpec struct {
 	LogLevel LogLevel `json:"logLevel"`
-	// Worker The Worker.
+	// Worker What each worker of this machine runs, whoever defines it.
 	Worker WorkerPoolSpecWorker `json:"worker"`
+	// Workers The workers this machine provides, each with models of its own,
+	// the same at every knowledge base. Absent: there are only those the
+	// knowledge bases define. The launcher refuses a name stated twice here or
+	// defined by a knowledge base on this machine, an engine whose provider the
+	// worker states none of, and a worker with no engine.
+	Workers *[]WorkerPoolSpecWorkersItem `json:"workers,omitempty"`
 }
 
-// WorkerPoolSpecWorker The Worker.
+// WorkerPoolSpecWorker What each worker of this machine runs, whoever defines
+// it.
 type WorkerPoolSpecWorker struct {
 	Image     Image     `json:"image"`
 	Resources Resources `json:"resources"`
+}
+
+// WorkerPoolSpecWorkersItem A worker.
+type WorkerPoolSpecWorkersItem struct {
+	// Name What it is called. `local` is each knowledge base's own.
+	Name WorkerName `json:"name"`
+	// Providers Each provider an engine names, and how it is reached.
+	Providers map[InferenceProvider]Provider `json:"providers"`
+	Jobs      JobEngines                     `json:"jobs"`
 }
 
 // WorkerReaderEngineConfig An engine a worker runs that reads files for their
@@ -20997,18 +21269,82 @@ type WorkerVitals struct {
 	JobsCompleted int `json:"jobsCompleted"`
 }
 
+// WorkersAddParams workers.add's params: a worker's name, and the models it
+// is given. The launcher writes both into this machine's WorkerPool document,
+// where a person can change them.
+type WorkersAddParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name What the new worker is called. A name that a worker of this machine
+	// has, or one a knowledge base here defines, is refused.
+	Name WorkerName `json:"name"`
+	// Inference The provider of its models.
+	Inference RootsInitParamsInference `json:"inference"`
+	// Model The model it does each job with. Absent: the one roots.init binds
+	// for the provider.
+	Model *string `json:"model,omitempty"`
+}
+
+// WorkersGiveParams workers.give's params.
+type WorkersGiveParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name The worker to switch on.
+	Name   WorkerName  `json:"name"`
+	Target LocalTarget `json:"target"`
+}
+
+// WorkersListParams workers.list's params.
+type WorkersListParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+}
+
+// WorkersListResult The workers this machine can run: those its WorkerPool
+// document states, and those the knowledge bases registered here define.
+type WorkersListResult struct {
+	// Workers Each worker once: local first, then the others by name.
+	Workers []MachineWorker `json:"workers"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v WorkersListResult) MarshalJSON() ([]byte, error) {
+	type written WorkersListResult
+	v.Workers = listOf(v.Workers)
+	return json.Marshal(written(v))
+}
+
+// WorkersRemoveParams workers.remove's params.
+type WorkersRemoveParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name The worker to remove: one this machine's document states. One a
+	// knowledge base defines is switched off with workers.withdraw.
+	Name WorkerName `json:"name"`
+}
+
+// WorkersWithdrawParams workers.withdraw's params.
+type WorkersWithdrawParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name The worker to switch off.
+	Name   WorkerName  `json:"name"`
+	Target LocalTarget `json:"target"`
+}
+
 // WorkloadStatus A knowledge base's operational readings from Collector
 // metrics. Request-tracking occupancy and queue depth are current gauges;
-// completed and failed are worker counters since that worker process started.
-// Missing readings are unknown, never zero.
+// completed and failed are the workers' counters, each since its own process
+// started. Missing readings are unknown, never zero.
 type WorkloadStatus struct {
 	// Ledger The Gateway's request tracking: correlation IDs it currently holds
 	// so replies can be routed to the app client that sent each request, and the
 	// tracking capacity.
 	Ledger *WorkloadStatusLedger `json:"ledger,omitempty"`
-	// Queue Current Dispatcher depth and, when the worker has emitted counters,
-	// completed and failed work since worker start. These are different
-	// measurements and time windows.
+	// Queue Current Dispatcher depth and, when a worker has emitted counters,
+	// the work completed and failed, summed over the workers of this machine.
+	// These are different measurements and time windows.
 	Queue *WorkloadStatusQueue `json:"queue,omitempty"`
 }
 
@@ -21025,17 +21361,17 @@ type WorkloadStatusLedger struct {
 	Capacity int `json:"capacity"`
 }
 
-// WorkloadStatusQueue Current Dispatcher depth and, when the worker has
-// emitted counters, completed and failed work since worker start. These are
-// different measurements and time windows.
+// WorkloadStatusQueue Current Dispatcher depth and, when a worker has emitted
+// counters, the work completed and failed, summed over the workers of this
+// machine. These are different measurements and time windows.
 type WorkloadStatusQueue struct {
-	// Pending Jobs currently waiting for a worker.
+	// Pending Jobs that nobody holds yet.
 	Pending int `json:"pending"`
-	// Running Jobs currently claimed by workers.
+	// Running Jobs that somebody holds, a worker or a person.
 	Running int `json:"running"`
-	// Completed Jobs completed since worker start.
+	// Completed Jobs completed, by each worker since it started.
 	Completed *int `json:"completed,omitempty"`
-	// Failed Jobs finally failed since worker start.
+	// Failed Jobs finally failed, by each worker since it started.
 	Failed *int `json:"failed,omitempty"`
 }
 
@@ -21079,7 +21415,8 @@ type YieldCloneCreateCommand struct {
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
 	Token      string        `json:"token"`
-	Name       string        `json:"name"`
+	// Name What the copy is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// StorageUri Where the caller already wrote the clone's bytes — an
 	// instruction, not a copy of the stored fact (that lives on the clone's
 	// display). It names a file that is there already and that no resource
@@ -21118,7 +21455,8 @@ type YieldClonePersistCommand struct {
 	// each event this command appends, beside the emitter's DID, as their own
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-	Name       string        `json:"name"`
+	// Name What the copy is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are: a file that
 	// is there already and that no resource holds, by whatever name of the
 	// place, though the file be gone. The stored location lives on the clone's
@@ -21175,7 +21513,8 @@ type YieldCreateCommand struct {
 	// Attempt The attempt of that job in which this is written, which its sender
 	// holds. With `jobId`, and never without.
 	Attempt *JobAttempt `json:"attempt,omitempty"`
-	Name    string      `json:"name"`
+	// Name What the resource is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are — not a copy
 	// of the stored fact. The stored location lives on the resource's display
 	// (`Representation.storageUri`), which is its single home; this field is the
@@ -21377,7 +21716,7 @@ func (u YieldJobResult) Member() (any, error) {
 var yieldJobResultMembers = []unionMember{
 	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"truncated", "citations", "citationsDropped"}, allowed: []string{"truncated", "citations", "citationsDropped"}}}},
 	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken", "empty"}}}}}},
 }
 
 // YieldUpdateCommand Bus command to record new bytes of a resource's display.

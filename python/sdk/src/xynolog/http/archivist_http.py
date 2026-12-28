@@ -18,7 +18,6 @@ __all__ = [
     "GET_RESOURCE_ANNOTATIONS",
     "GET_RESOURCE_CONTENT",
     "GET_RESOURCE_EVENTS",
-    "GET_RESOURCE_JSON_LD",
     "GET_VOCABULARY_EVENTS",
     "LIST_STREAMS",
     "READ_SECONDS",
@@ -64,9 +63,6 @@ GET_RESOURCE_CONTENT: Final = ArchivistRoute(method="GET", path="/resources/{id}
 
 # `storeRepresentation`.
 STORE_REPRESENTATION: Final = ArchivistRoute(method="POST", path="/resources/{id}/representations")
-
-# `getResourceJsonLd`.
-GET_RESOURCE_JSON_LD: Final = ArchivistRoute(method="GET", path="/resources/{id}/jsonld")
 
 # `getResourceAnnotations`.
 GET_RESOURCE_ANNOTATIONS: Final = ArchivistRoute(method="GET", path="/resources/{id}/annotations")

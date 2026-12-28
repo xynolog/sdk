@@ -426,6 +426,7 @@ let unions =
                     Text_value "encrypted";
                     Text_value "corrupt";
                     Text_value "too-large";
+                    Text_value "language-not-taken";
                     Text_value "empty";
                   ] );
               ];
@@ -1102,6 +1103,7 @@ let unions =
                     Text_value "encrypted";
                     Text_value "corrupt";
                     Text_value "too-large";
+                    Text_value "language-not-taken";
                     Text_value "empty";
                   ] );
               ];
@@ -1152,6 +1154,7 @@ let unions =
                     Text_value "encrypted";
                     Text_value "corrupt";
                     Text_value "too-large";
+                    Text_value "language-not-taken";
                     Text_value "empty";
                   ] );
               ];
@@ -1414,6 +1417,7 @@ let unions =
                     Text_value "encrypted";
                     Text_value "corrupt";
                     Text_value "too-large";
+                    Text_value "language-not-taken";
                   ] );
               ];
             values = None;
@@ -1475,6 +1479,7 @@ let unions =
                     Text_value "encrypted";
                     Text_value "corrupt";
                     Text_value "too-large";
+                    Text_value "language-not-taken";
                   ] );
               ];
             values = None;
@@ -1534,6 +1539,7 @@ let unions =
                     Text_value "encrypted";
                     Text_value "corrupt";
                     Text_value "too-large";
+                    Text_value "language-not-taken";
                   ] );
               ];
             values = None;

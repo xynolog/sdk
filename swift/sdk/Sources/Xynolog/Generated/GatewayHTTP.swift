@@ -36,17 +36,20 @@ public struct GatewayRoute: Sendable {
   /// `getResourceRepresentation`.
   public static let getResourceRepresentation = GatewayRoute(
     method: "GET", path: "/resources/{id}", keyed: false)
+  /// `getResourceRepresentationAsLdJson`.
+  public static let getResourceRepresentationAsLdJson = GatewayRoute(
+    method: "GET", path: "/resources/{id}", keyed: false)
   /// `uploadRepresentation`.
   public static let uploadRepresentation = GatewayRoute(
     method: "POST", path: "/resources/{id}/representations", keyed: true)
-  /// `getResourceJsonLd`.
-  public static let getResourceJsonLd = GatewayRoute(
-    method: "GET", path: "/resources/{id}/jsonld", keyed: false)
   /// `getResourceAnnotations`.
   public static let getResourceAnnotations = GatewayRoute(
     method: "GET", path: "/resources/{id}/annotations", keyed: false)
   /// `getResourceRepresentationWithMediaToken`.
   public static let getResourceRepresentationWithMediaToken = GatewayRoute(
+    method: "GET", path: "/api/resources/{id}", keyed: false)
+  /// `getResourceRepresentationWithMediaTokenAsLdJson`.
+  public static let getResourceRepresentationWithMediaTokenAsLdJson = GatewayRoute(
     method: "GET", path: "/api/resources/{id}", keyed: false)
   /// `getConversation`.
   public static let getConversation = GatewayRoute(
@@ -90,9 +93,6 @@ public struct ArchivistRoute: Sendable {
   /// `storeRepresentation`.
   public static let storeRepresentation = ArchivistRoute(
     method: "POST", path: "/resources/{id}/representations")
-  /// `getResourceJsonLd`.
-  public static let getResourceJsonLd = ArchivistRoute(
-    method: "GET", path: "/resources/{id}/jsonld")
   /// `getResourceAnnotations`.
   public static let getResourceAnnotations = ArchivistRoute(
     method: "GET", path: "/resources/{id}/annotations")
@@ -132,11 +132,12 @@ public enum GatewayMedia {
   public static let uploadResourceSends = "multipart/form-data"
   public static let uploadResourceAnswers = "application/json"
   public static let getResourceRepresentationAnswers = "*/*"
+  public static let getResourceRepresentationAsLdJsonAnswers = "application/ld+json"
   public static let uploadRepresentationSends = "multipart/form-data"
   public static let uploadRepresentationAnswers = "application/json"
-  public static let getResourceJsonLdAnswers = "application/ld+json"
   public static let getResourceAnnotationsAnswers = "application/json"
   public static let getResourceRepresentationWithMediaTokenAnswers = "*/*"
+  public static let getResourceRepresentationWithMediaTokenAsLdJsonAnswers = "application/ld+json"
   public static let getConversationAnswers = "application/json"
   public static let uploadMessageSends = "multipart/form-data"
   public static let uploadMessageAnswers = "application/json"
@@ -159,9 +160,10 @@ public enum GatewayResponseHeader {
   public static let acceptRanges = "Accept-Ranges"
   public static let cacheControl = "Cache-Control"
   public static let contentLength = "Content-Length"
+  public static let contentLocation = "Content-Location"
   public static let contentRange = "Content-Range"
-  public static let link = "Link"
   public static let retryAfter = "Retry-After"
+  public static let vary = "Vary"
   public static let wwwAuthenticate = "WWW-Authenticate"
 }
 

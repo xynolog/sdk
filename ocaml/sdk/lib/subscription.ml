@@ -268,14 +268,15 @@ let first_delivery t event =
           Hashtbl.remove t.seen (Queue.take t.recent);
         true)
 
-(* After the handlers: a save that runs while one of them yields cannot write
-   a place ahead of the refetch its event starts. *)
+(* The id alone says whether a frame of a scope gives it a place, whatever the
+   frame's channel. After the handlers: a save that runs while one of them
+   yields cannot write a place ahead of the refetch its event starts. *)
 let note_position t = function
-  | Ok (Wire_stream.Frame { id = Some id; route; channel; payload = Ok _; _ })
-    -> (
-      match ((Bus_registry.facts channel).delivery, route.scope) with
-      | Some Positioned, Some scope -> advance_position t scope id
-      | _ -> ())
+  | Ok
+      (Wire_stream.Frame
+         { id = Some id; route = { scope = Some scope; _ }; payload = Ok _; _ })
+    ->
+      advance_position t scope id
   | _ -> ()
 
 (* Each frame is received in its bus.recv span, in the trace it was sent

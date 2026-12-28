@@ -43,7 +43,6 @@ export interface ListState<T> {
  * `open` is a THUNK, not an observable: an errored observable is terminated,
  * and calling `browse.x()` again is what re-enters `observe()` — which is
  * where the cache clears the B15 marker and starts a fresh attempt chain.
- * Same reason `createResourceLoaderStateUnit` re-`attach()`es.
  *
  * Returns the state plus its own `dispose`; the owning state unit is expected
  * to register that with its disposer.

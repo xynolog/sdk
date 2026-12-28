@@ -11,4 +11,5 @@ public sealed record LogsFollowParams
     [global::Xynolog.Serialization.Wire("target")] public global::Xynolog.Types.Target? Target { get; init; }
     [global::Xynolog.Serialization.Wire("runtime")] public global::Xynolog.Types.Runtime? Runtime { get; init; }
     [global::Xynolog.Serialization.Wire("service")] public string? Service { get; init; }
+    [global::Xynolog.Serialization.Wire("worker")] public global::Xynolog.Types.WorkerName? Worker { get; init; }
 }

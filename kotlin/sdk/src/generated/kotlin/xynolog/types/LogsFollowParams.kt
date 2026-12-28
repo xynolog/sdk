@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -18,6 +19,9 @@ public data class LogsFollowParams(
     public val runtime: Runtime? = null,
     /** Just this service's container, as --service names it. Absent: each Xynolog service the stack runs. */
     public val service: String? = null,
+    /** Just this one worker, as --worker names it. Refused beside service, whose worker is every worker. */
+    @get:JvmExposeBoxed
+    public val worker: WorkerName? = null,
 ) {
     /** How Java makes a `LogsFollowParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -26,12 +30,16 @@ public data class LogsFollowParams(
         private var target: Target? = null
         private var runtime: Runtime? = null
         private var service: String? = null
+        private var worker: WorkerName? = null
 
         public fun target(target: Target?): Builder = apply { this.target = target }
         public fun runtime(runtime: Runtime?): Builder = apply { this.runtime = runtime }
         public fun service(service: String?): Builder = apply { this.service = service }
 
-        public fun build(): LogsFollowParams = LogsFollowParams(apiVersion = apiVersion, target = target, runtime = runtime, service = service)
+        @JvmExposeBoxed
+        public fun worker(worker: WorkerName?): Builder = apply { this.worker = worker }
+
+        public fun build(): LogsFollowParams = LogsFollowParams(apiVersion = apiVersion, target = target, runtime = runtime, service = service, worker = worker)
     }
 
     public companion object {

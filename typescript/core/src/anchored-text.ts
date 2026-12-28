@@ -1,10 +1,11 @@
 /**
  * A resource's anchored text: the text of a PDF, or of another file whose
  * text is not its bytes, with the place of each word. It is one of the
- * resource's files. `getAnchoredTextChecksum` says which, by
- * protocol/specs/src/text/anchored-text-cases.json, and `unpackAnchoredText`
- * reads that file's bytes, by protocol/specs/src/text/unpack-cases.json: the
- * two tables every SDK keeps to.
+ * resource's files, which the knowledge base gives a reader that asks for it
+ * (`browse.resourceAnchoredText`). `unpackAnchoredText` reads that file's bytes,
+ * by protocol/specs/src/text/unpack-cases.json. `getAnchoredTextChecksum` tells
+ * it by the resource's description, for a program that has to know which it is
+ * without reading it, by protocol/specs/src/text/anchored-text-cases.json.
  */
 
 import type { TransportErrorCode } from './error-codes';

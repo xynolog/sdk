@@ -26,8 +26,8 @@ use crate::required::{fault_of, schema};
 use crate::types::ConnectionState;
 use crate::types::ResourceRepresentationStream;
 use crate::types::{
-    AddRepresentationResponse, Conversation, ConversationRunDetail, CreateResourceResponse,
-    GetAnnotationsResponse, GetResourceResponse, HealthResponse, MediaUrl,
+    AddRepresentationResponse, AnchoredTextAnswer, Conversation, ConversationRunDetail,
+    CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse, HealthResponse, MediaUrl,
     ProtectedResourceMetadata, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest,
     PutMessageRequest, PutRepresentationRequest, ResourceRepresentation, StatusResponse,
     UploadProgress, UploadProgressFinished, UserResponse,
@@ -656,6 +656,13 @@ pub trait ContentTransport: Send + Sync + 'static {
         resource_id: &'a ResourceId,
         checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>>;
+
+    /// A resource's anchored text, unpacked: the one read from its display's
+    /// present bytes, or why there is none.
+    fn get_anchored_text<'a>(
+        &'a self,
+        resource_id: &'a ResourceId,
+    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>>;
 
     /// A resource's description: itself and its annotations, as linked data.
     fn get_resource_graph<'a>(

@@ -188,6 +188,7 @@ function makeContent(): IContentTransport {
       stream: new ReadableStream(),
       contentType: 'text/plain',
     }),
+    getAnchoredText: vi.fn(),
     getResourceGraph: vi.fn(),
     getAnnotations: vi
       .fn()

@@ -18,6 +18,7 @@ import xynolog.types.WrapperSerializer
 public data class WorkerExtractionCasesHeldBeside(
     public val encrypted: String,
     public val legibleScan: String,
+    public val legibleGermanScan: String,
 )
 
 /** `pdf_class` of the model of WorkerExtractionCases. */
@@ -63,6 +64,7 @@ public enum class WorkerExtractionCasesExtractionMethod(
 public data class WorkerExtractionCasesRead(
     public val why: String,
     public val fixture: String,
+    public val language: String? = null,
     public val pdfClass: WorkerExtractionCasesPdfClass,
     public val method: WorkerExtractionCasesExtractionMethod,
     public val pagesWithItems: Long,
@@ -91,6 +93,9 @@ public enum class WorkerExtractionCasesExtractionDeclinedReason(
 
     @SerialName("too-large")
     TooLarge("too-large"),
+
+    @SerialName("language-not-taken")
+    LanguageNotTaken("language-not-taken"),
 }
 
 /** `file_declined` of the model of WorkerExtractionCases. */
@@ -99,6 +104,7 @@ public enum class WorkerExtractionCasesExtractionDeclinedReason(
 public data class WorkerExtractionCasesFileDeclined(
     public val why: String,
     public val fixture: String,
+    public val language: String? = null,
     public val declined: WorkerExtractionCasesExtractionDeclinedReason,
 )
 
@@ -202,7 +208,7 @@ internal object WorkerExtractionCasesCasesItemSerializer : SignatureUnionSeriali
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("why", "fixture", "pdfClass", "method", "pagesWithItems", "words"),
-                allowed = listOf("why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"),
+                allowed = listOf("why", "fixture", "language", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"),
                 fixed = emptyList(),
                 values = null,
             ),
@@ -211,7 +217,7 @@ internal object WorkerExtractionCasesCasesItemSerializer : SignatureUnionSeriali
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("why", "fixture", "declined"),
-                allowed = listOf("why", "fixture", "declined"),
+                allowed = listOf("why", "fixture", "language", "declined"),
                 fixed = emptyList(),
                 values = null,
             ),

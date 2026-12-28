@@ -922,8 +922,8 @@ every SDK reads and builds them, case for case
 
 - **A PDF is annotated through its anchored text**, its text with the place of
   each word, which is kept as one of the PDF's files.
-  `client.Browse.ResourceAnchoredText` finds that file, reads it and unpacks it.
-  The words are found in its `Text`, and `annotations.TextUnder` gives the ones
+  `client.Browse.ResourceAnchoredText` asks the knowledge base for it and unpacks
+  it. The words are found in its `Text`, and `annotations.TextUnder` gives the ones
   under a rectangle a person drew.
 - **A rectangle on a page of a PDF** is held in a `FragmentSelector`.
   `annotations.PdfFragment` writes the selector of an `api.PdfCoordinate`, for an
@@ -1054,8 +1054,8 @@ func ATitleIsItsResourcesNameInCapitals(t *testing.T) {
   frame in as the bus would; `SetState` drops the stream and brings it back.
 - **`InMemoryContent`** keeps what is uploaded and what a test seeds, a turn's
   message and a text a model is given among it, each one resource however often
-  it is put. A conversation and a run are read as `SeedConversation` and
-  `SeedConversationRun` stored them. **`StubGateway`** answers the gateway's own
+  it is put. An anchored text, a conversation and a run are read as
+  `SeedAnchoredText`, `SeedConversation` and `SeedConversationRun` stored them. **`StubGateway`** answers the gateway's own
   operations as a test scripted them. Each records the calls made of it.
 - **A double refuses what nobody scripted, by name.** A request with no
   answer scripted fails naming its operation, and a read of content nobody

@@ -29,7 +29,7 @@ internal object PageAnchoredTextSerializer : SignatureUnionSerializer<PageAnchor
                 kind = Kind.OBJECT,
                 required = listOf("declined"),
                 allowed = listOf("declined"),
-                fixed = listOf("declined" to listOf(Literal.Text("no-text-layer"), Literal.Text("encrypted"), Literal.Text("corrupt"), Literal.Text("too-large"))),
+                fixed = listOf("declined" to listOf(Literal.Text("no-text-layer"), Literal.Text("encrypted"), Literal.Text("corrupt"), Literal.Text("too-large"), Literal.Text("language-not-taken"))),
                 values = null,
             ),
         ),

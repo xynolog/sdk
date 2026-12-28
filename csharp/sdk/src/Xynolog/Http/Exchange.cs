@@ -33,9 +33,9 @@ public sealed partial class HttpTransport
         return new MediaUrl { Url = BaseUrl + HttpContentTransport.MediaPath(resource, checksum, minted.Token), ExpiresInSeconds = minted.ExpiresInSeconds };
     }
 
-    internal async Task<T> AnswerAsync<T>(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays) where T : class
+    internal async Task<T> AnswerAsync<T>(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, string? accept = null, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays) where T : class
     {
-        using var response = await ExchangeAsync(method, path, content, authenticated, cancellation: cancellation, resend: resend).ConfigureAwait(Spawning.Captures);
+        using var response = await ExchangeAsync(method, path, content, authenticated, accept: accept, cancellation: cancellation, resend: resend).ConfigureAwait(Spawning.Captures);
         return await ReplyAsync<T>(response, path, cancellation).ConfigureAwait(Spawning.Captures);
     }
 
@@ -62,7 +62,18 @@ public sealed partial class HttpTransport
         }
     }
 
-    internal async Task<HttpResponseMessage> ExchangeAsync(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, bool upload = false, bool keyed = false, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays)
+    /// <summary>The response to a request the gateway took. One it refused is reported, and thrown.</summary>
+    internal async Task<HttpResponseMessage> ExchangeAsync(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, bool upload = false, bool keyed = false, string? accept = null, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays)
+    {
+        var (response, refused) = await ExchangedAsync(method, path, content, authenticated, upload, keyed, accept, cancellation, resend).ConfigureAwait(Spawning.Captures);
+        if (refused is null) return response;
+        response.Dispose();
+        throw Report(refused.Failure);
+    }
+
+    /// <summary>What the gateway answered a request with, its refusal among it, which is not reported: some refusals are
+    /// answers, and the caller reports one that is none. A request it did not answer is reported, and thrown.</summary>
+    internal async Task<Exchanged> ExchangedAsync(HttpMethod method, string path, Func<HttpContent>? content = null, bool authenticated = true, bool upload = false, bool keyed = false, string? accept = null, CancellationToken cancellation = default, Resend resend = Resend.AsTheRuleSays)
     {
         var key = keyed ? Guid.NewGuid().ToString() : null;
         var repeatable = resend != Resend.Never && ProtocolFacts.RetryTransport(503, method.Method, keyed);
@@ -71,6 +82,7 @@ public sealed partial class HttpTransport
         for (var attempt = 0; ; attempt++)
         {
             using var request = Request(method, path, sent);
+            if (accept is not null) request.Headers.Accept.ParseAdd(accept);
             if (key is not null) request.Headers.Add(GatewayRequestHeader.IdempotencyKey, key);
             using var deadline = new CancellationTokenSource(upload ? Timeout.InfiniteTimeSpan : TimeSpan.FromMilliseconds(timing.HttpRequestTimeoutMs), clock);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, lifetime.Token, cancellation);
@@ -97,9 +109,9 @@ public sealed partial class HttpTransport
             {
                 throw Report(new TransportError(TransportErrorCode.Unavailable, error.Message, inner: error));
             }
-            if (response.IsSuccessStatusCode) return response;
-            var failure = await RefusalAsync(response, cancellation).ConfigureAwait(Spawning.Captures);
-            if (failure.Code == TransportErrorCode.Unauthorized && !renewed && sent is not null)
+            if (response.IsSuccessStatusCode) return new(response, null);
+            var refused = await RefusedAsync(response, cancellation).ConfigureAwait(Spawning.Captures);
+            if (refused.Failure.Code == TransportErrorCode.Unauthorized && !renewed && sent is not null)
             {
                 renewed = true;
                 if (await RenewAsync(sent, cancellation).ConfigureAwait(Spawning.Captures) is { } renewal)
@@ -110,7 +122,7 @@ public sealed partial class HttpTransport
                     continue;
                 }
             }
-            if (resend == Resend.AsTheRuleSays && attempt == 0 && ProtocolFacts.RetryTransport((int)response.StatusCode, method.Method, keyed) && failure.Code != TransportErrorCode.Unauthorized)
+            if (resend == Resend.AsTheRuleSays && attempt == 0 && ProtocolFacts.RetryTransport((int)response.StatusCode, method.Method, keyed) && refused.Failure.Code != TransportErrorCode.Unauthorized)
             {
                 var delay = Math.Max(RetryAfter(response), Timings.RequestRetryPauseMs);
                 response.Dispose();
@@ -125,13 +137,18 @@ public sealed partial class HttpTransport
                 }
                 continue;
             }
-            response.Dispose();
-            throw Report(failure);
+            return new(response, refused);
         }
     }
 
     internal TransportError Report(TransportError error) { failures.Publish(error); return error; }
 }
+
+/// <summary>What a request was answered with: a response, and what it says where it is a refusal.</summary>
+internal sealed record Exchanged(HttpResponseMessage Response, Refused? Refused);
+
+/// <summary>A refusal of the gateway's: the failure it is, and its body.</summary>
+internal sealed record Refused(TransportError Failure, string Body);
 
 /// <summary>When a request is sent once more (contract/TRANSPORT-CONTRACT.md § Failures).</summary>
 internal enum Resend

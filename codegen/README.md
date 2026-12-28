@@ -35,7 +35,10 @@ the model (`Protocol.text`, `Protocol.json`), and Protocol's check
   merges, so a writer names a type for the schema that states it.
 - `Operation_success`: what an operation answers a call that succeeds, its one
   2xx, for every group that holds a reply to it. A 206 beside a 200 is a part
-  of what the 200 carries, so it is no second success.
+  of what the 200 carries, so it is no second success. An operation that
+  answers in several media types has an answer for each, and each is a route of
+  its own in every SDK, so a client asks for the one it wants by that route's
+  own media type.
 
 ## From a Protocol row to generated language code
 

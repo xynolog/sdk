@@ -148,6 +148,11 @@ let () =
     (Model.to_string Model.Too_large);
   Alcotest.check Alcotest.bool "Extraction_declined_reason decode" true
     (Model.of_string "too-large" = Some Model.Too_large);
+  Alcotest.check Alcotest.string "Extraction_declined_reason encode"
+    "language-not-taken"
+    (Model.to_string Model.Language_not_taken);
+  Alcotest.check Alcotest.bool "Extraction_declined_reason decode" true
+    (Model.of_string "language-not-taken" = Some Model.Language_not_taken);
   Alcotest.check Alcotest.bool
     "Extraction_declined_reason rejects unknown values" true
     (Model.of_string "" = None);

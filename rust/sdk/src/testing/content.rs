@@ -14,7 +14,8 @@
 //! the record knows, a job's holder and the bytes the display had before.
 //! Nobody names its place, so nothing says where it is stored. What a
 //! resource's description names is a test's to answer, from
-//! `representations`. A message put to a turn twice is one resource, and so is
+//! `representations`, and what a read of its anchored text comes to is what a
+//! test seeded. A message put to a turn twice is one resource, and so is
 //! a text a model is given, whoever gives it. What an upload says of a
 //! conversation the double keeps nowhere but in its calls: a conversation and
 //! a run are read as a test seeded them.
@@ -24,7 +25,6 @@ use crate::errors::TransportError;
 use crate::gateway_http::given_text_format;
 use crate::locked;
 use crate::media_types::derives_text_of;
-use crate::resources::checksum_of;
 use crate::service_texts::{
     archivist_messages_http_representation_place_taken,
     archivist_messages_http_representation_text_not_derived,
@@ -34,13 +34,15 @@ use crate::service_texts::{
 };
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
-    AddRepresentationResponse, AddedRepresentationRole, AnchoredTextFieldsFormat, Binary,
-    ByteSource, Conversation, ConversationId, ConversationRunDetail, CreateResourceResponse,
-    GetAnnotationsResponse, GetResourceResponse, Opened, PutAnchoredTextRequest, PutBinaryRequest,
-    PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, Representation,
-    RepresentationRel, ResourceId, ResourceRepresentation, ResourceRepresentationStream, RunId,
-    TurnId, UploadProgress, UploadProgressProgress, UploadProgressStarted,
+    AddRepresentationResponse, AddedRepresentationRole, AnchoredTextAnswer,
+    AnchoredTextFieldsFormat, Binary, ByteSource, Conversation, ConversationId,
+    ConversationRunDetail, CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse,
+    Opened, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
+    ResourceRepresentation, ResourceRepresentationStream, RunId, TurnId, UploadProgress,
+    UploadProgressProgress, UploadProgressStarted,
 };
+use ring::digest::{SHA256, digest};
 use serde_json::json;
 use std::collections::HashMap;
 use std::pin::Pin;
@@ -94,10 +96,21 @@ pub enum ContentCall {
         resource_id: ResourceId,
         checksum: Option<String>,
     },
+    GetAnchoredText(ResourceId),
     GetResourceGraph(ResourceId),
     GetAnnotations(ResourceId),
     GetConversation(ConversationId),
     GetConversationRun(ConversationId, RunId),
+}
+
+/// The checksum a representation states of its bytes: their SHA-256, in
+/// lowercase hexadecimal.
+fn checksum_of(bytes: &[u8]) -> String {
+    digest(&SHA256, bytes)
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// A file a resource holds: what the resource says of it, and its bytes.
@@ -244,6 +257,7 @@ impl Files {
 #[derive(Default)]
 struct Inner {
     stored: Mutex<HashMap<ResourceId, Files>>,
+    anchored_texts: Mutex<HashMap<ResourceId, AnchoredTextAnswer>>,
     graphs: Mutex<HashMap<ResourceId, GetResourceResponse>>,
     annotations: Mutex<HashMap<ResourceId, GetAnnotationsResponse>>,
     /// The resource each turn's message is.
@@ -300,6 +314,12 @@ impl InMemoryContent {
             resource_id.clone(),
             Files::of(Held::of(display, content.data.0)),
         );
+    }
+
+    /// Store `answer` as what a read of the anchored text of `resource_id`
+    /// gives.
+    pub fn seed_anchored_text(&self, resource_id: &ResourceId, answer: AnchoredTextAnswer) {
+        locked(&self.inner.anchored_texts).insert(resource_id.clone(), answer);
     }
 
     /// Store `graph` as the description of `resource_id`.
@@ -634,6 +654,19 @@ impl ContentTransport for InMemoryContent {
                 stream: Box::pin(Once(Some(content.data.0))),
                 content_type: content.content_type,
             })
+        })
+    }
+
+    fn get_anchored_text<'a>(
+        &'a self,
+        resource_id: &'a ResourceId,
+    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>> {
+        Box::pin(async move {
+            locked(&self.inner.calls).push(ContentCall::GetAnchoredText(resource_id.clone()));
+            locked(&self.inner.anchored_texts)
+                .get(resource_id)
+                .cloned()
+                .ok_or_else(|| not_found("anchored text", resource_id))
         })
     }
 

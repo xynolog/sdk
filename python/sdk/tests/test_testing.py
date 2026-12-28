@@ -38,6 +38,7 @@ from xynolog.testing import (
     DropReply,
     DuplicateReply,
     FaultyTransport,
+    GetAnchoredText,
     GetAnnotations,
     GetBinary,
     GetBinaryStream,
@@ -63,7 +64,7 @@ from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming
 from xynolog.transport import ContentTransport, Frame, FrameSink, GatewayOperations, Transport, byte_source_of
 from xynolog.types import (
     AccessToken,
-    AnchoredTextAnswer,
+    AnchoredTextAbsent,
     ByteSource,
     CacheStatePending,
     CacheStateReady,
@@ -555,6 +556,7 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
         for read, what in (
             (content.get_binary(RESOURCE), "content"),
             (content.get_binary_stream(RESOURCE), "content"),
+            (content.get_anchored_text(RESOURCE), "anchored text"),
             (content.get_resource_graph(RESOURCE), "description"),
             (content.get_annotations(RESOURCE), "annotations"),
         ):
@@ -567,6 +569,8 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
         content.seed(RESOURCE, page)
         graph = GetResourceResponse.model_validate({"resource": DESCRIBED, "annotations": []})
         content.seed_graph(RESOURCE, graph)
+        text = AnchoredTextAbsent(kind="not-yet")
+        content.seed_anchored_text(RESOURCE, text)
         annotations = GetAnnotationsResponse.model_validate({"annotations": [], "total": 0})
         content.seed_annotations(RESOURCE, annotations)
         assert await content.get_binary(RESOURCE) == page
@@ -574,6 +578,7 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
         assert streamed.content_type == "text/markdown"
         async with aclosing(streamed.stream) as pieces:
             assert [piece async for piece in pieces] == [b"# A page"]
+        assert await content.get_anchored_text(RESOURCE) is text
         assert await content.get_resource_graph(RESOURCE) is graph
         assert await content.get_annotations(RESOURCE) is annotations
         with pytest.raises(TransportError):
@@ -598,10 +603,12 @@ def test_content_in_memory_keeps_what_it_is_given_gives_it_back_and_refuses_what
         assert content.calls == [
             GetBinary(RESOURCE, None),
             GetBinaryStream(RESOURCE, None),
+            GetAnchoredText(RESOURCE),
             GetResourceGraph(RESOURCE),
             GetAnnotations(RESOURCE),
             GetBinary(RESOURCE, None),
             GetBinaryStream(RESOURCE, None),
+            GetAnchoredText(RESOURCE),
             GetResourceGraph(RESOURCE),
             GetAnnotations(RESOURCE),
             GetBinary(OTHER, None),
@@ -849,8 +856,8 @@ def a_text(data: bytes, of: str, replaces: str | None = None) -> PutAnchoredText
     return PutAnchoredTextRequest(file=byte_source_of(data), content_checksum=of, replaces=replaces)
 
 
-def test_an_anchored_text_put_to_content_in_memory_is_one_of_its_resource_s_files_and_is_read_as_described() -> None:
-    async def scenario() -> AnchoredTextAnswer:
+def test_an_anchored_text_put_to_content_in_memory_is_one_of_its_resource_s_files() -> None:
+    async def scenario() -> None:
         made = create_test_client(timing=ClientTiming())
         display = seeded_paper(made.content)
         text = replace(a_text(NO_TEXT, display), language="en", instrument=[Instrument(name="a reader")])
@@ -869,15 +876,19 @@ def test_an_anchored_text_put_to_content_in_memory_is_one_of_its_resource_s_file
                 "contentChecksum": display,
                 "instrument": [{"name": "a reader"}],
             }
-            held = made.content.representations(RESOURCE)
-            assert held[1:] == [added]
-            described: JsonObject = {**DESCRIBED, "representations": [written(each) for each in held]}
-            made.transport.queue_reply(ASK, [{"resource": described, "lastSequence": 2}])
-            answer = await soon(client.browse.resource_anchored_text(RESOURCE))
-        assert made.content.calls == [PutAnchoredText(RESOURCE, text, NO_TEXT), GetBinary(RESOURCE, added.checksum)]
-        return answer
+            assert made.content.representations(RESOURCE)[1:] == [added]
+            assert (await made.content.get_binary(RESOURCE, added.checksum)).data == NO_TEXT
+            # What is read as the resource's text is what a test seeded: the double unpacks nothing it was given.
+            with pytest.raises(TransportError) as unseeded:
+                await soon(client.browse.resource_anchored_text(RESOURCE))
+            assert unseeded.value.code == "not-found"
+        assert made.content.calls == [
+            PutAnchoredText(RESOURCE, text, NO_TEXT),
+            GetBinary(RESOURCE, added.checksum),
+            GetAnchoredText(RESOURCE),
+        ]
 
-    assert written(run(scenario())) == {"kind": "declined", "declined": "no-text-layer"}
+    run(scenario())
 
 
 def test_an_anchored_text_put_to_content_in_memory_takes_the_place_of_the_one_it_names_alone() -> None:

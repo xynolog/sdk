@@ -79,10 +79,7 @@ public sealed partial class TransportTests
             Assert.Equal(row.FileName, MediaTypes.StorageFileName(row.Name, row.Format));
         Assert.Null(MediaTypes.StorageFileName("Notes", "application/x-proprietary"));
         foreach (var row in cases.TextSource)
-        {
             Assert.Equal(row.TextSource, MediaTypes.TextSource(row.Format));
-            Assert.Equal(row.DerivesText, MediaTypes.DerivesText(row.Format));
-        }
     }
 
     private static string Text(JsonElement row, string name) =>

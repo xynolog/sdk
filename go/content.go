@@ -5,8 +5,8 @@ package xynolog
 // (POST /resources/{id}/representations), of a turn of a conversation
 // (PUT /conversations/{conversationId}/turns/{turnId}) or of a text a model is
 // given (POST /given-texts), a resource's bytes whole or as a stream
-// (GET /resources/{id}), its description as linked data
-// (GET /resources/{id}/jsonld), its annotations
+// (GET /resources/{id}), its anchored text or its description as linked data
+// (the same, asked for by its media type), its annotations
 // (GET /resources/{id}/annotations), a conversation
 // (GET /conversations/{conversationId}), and a run over one
 // (GET /conversations/{conversationId}/runs/{runId}). Bytes never ride the bus.
@@ -15,6 +15,7 @@ package xynolog
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"iter"
@@ -60,6 +61,9 @@ type ContentTransport interface {
 	// GetBinaryStream reads the bytes GetBinary does as a stream, with their
 	// media type.
 	GetBinaryStream(ctx context.Context, resource api.ResourceId, checksum *string) (api.ResourceRepresentationStream, error)
+	// GetAnchoredText reads a resource's anchored text, unpacked: the one read
+	// from the bytes its display has now, or why there is none.
+	GetAnchoredText(ctx context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error)
 	// GetResourceGraph reads a resource's description as linked data.
 	GetResourceGraph(ctx context.Context, resource api.ResourceId) (api.GetResourceResponse, error)
 	// GetAnnotations reads a resource's annotations.
@@ -683,8 +687,8 @@ func (c *HTTPContentTransport) PutGivenText(ctx context.Context, putting api.Put
 }
 
 // stored asks for the stored bytes of resource's display, or, where checksum
-// is not nil, of its representation that has it, as they are: no Accept, so
-// the gateway serves them with their own media type. The deadline is on their
+// is not nil, of its representation that has it, as they are: with no Accept,
+// so the gateway serves them with their own media type. The deadline is on their
 // beginning to arrive: how long they take after that is how many there are.
 func (c *HTTPContentTransport) stored(resource api.ResourceId, checksum *string) request {
 	spec := c.get(RouteGetResourceRepresentation, resource)
@@ -780,6 +784,69 @@ func (c *HTTPContentTransport) GetBinaryStream(ctx context.Context, resource api
 	}, nil
 }
 
+// GetAnchoredText reads a resource's anchored text, asked for by its media
+// type: which of the resource's files that is, the knowledge base says. A
+// refusal that says why there is none is an answer, and is not reported on the
+// error stream; bytes that are no anchored text are a failure, and are.
+func (c *HTTPContentTransport) GetAnchoredText(ctx context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
+	ctx, span := getting(ctx, resource, false)
+	defer span.End()
+	busLog(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": resource.String(), "accept": anchoredTextFormat}, api.Envelope{}, wiretrace.Active(ctx))
+	asked := c.get(RouteGetResourceRepresentation, resource)
+	asked.accept = anchoredTextFormat
+	var answer api.AnchoredTextAnswer
+	got, refused, err := c.shared.exchanged(ctx, asked)
+	if err != nil {
+		return answer, err
+	}
+	if refused != nil {
+		if why, ok := whyAbsent(refused); ok {
+			return answer, answer.From(api.AnchoredTextAbsent{Kind: why})
+		}
+		return answer, c.shared.failures.Report(refused.failure)
+	}
+	defer got.done()
+	packed, err := io.ReadAll(got.response.Body)
+	if err != nil {
+		if ctx.Err() != nil {
+			return answer, ctx.Err()
+		}
+		return answer, c.shared.failures.Report(interrupted(asked, err))
+	}
+	unpacked, err := UnpackAnchoredText(packed)
+	var broken *TransportError
+	if errors.As(err, &broken) {
+		return answer, c.shared.failures.Report(broken)
+	}
+	if err != nil {
+		return answer, err
+	}
+	encoded, err := unpacked.MarshalJSON()
+	if err != nil {
+		return answer, err
+	}
+	return answer, answer.UnmarshalJSON(encoded)
+}
+
+// whyAbsent is why a resource has no anchored text to give, where refused says
+// so; false where it says something else.
+func whyAbsent(refused *refusedWith) (api.AnchoredTextAbsentKind, bool) {
+	switch status, _ := refused.failure.Status(); status {
+	case http.StatusNotAcceptable:
+		if said, ok := required.ReadAs[api.RepresentationNotAcceptable](refused.said); ok {
+			if said.Code == api.RepresentationNotAcceptableCodeNotYet {
+				return api.AnchoredTextAbsentKindNotYet, true
+			}
+			return api.AnchoredTextAbsentKindNoMap, true
+		}
+	case http.StatusNotFound:
+		if said, ok := required.ReadAs[api.RepresentationNotFound](refused.said); ok && said.Code == api.RepresentationNotFoundCodeRepresentation {
+			return api.AnchoredTextAbsentKindNoMap, true
+		}
+	}
+	return "", false
+}
+
 // getAt is a read by route of path, which is where it is for what it names.
 func (c *HTTPContentTransport) getAt(route GatewayRoute, path string) request {
 	return request{method: route.Method, path: path, authenticated: true, deadline: c.shared.timing.HttpRequestTimeout}
@@ -794,7 +861,9 @@ func (c *HTTPContentTransport) GetResourceGraph(ctx context.Context, resource ap
 	ctx, span := reading(ctx, spanContentGetGraph, resource)
 	defer span.End()
 	busLog(api.ServiceTelemetryLogLinesBusOpsItemGET, "content", map[string]any{"resourceId": resource.String(), "graph": true}, api.Envelope{}, wiretrace.Active(ctx))
-	return answer[api.GetResourceResponse](ctx, c.shared, c.get(RouteGetResourceJsonLd, resource))
+	asked := c.get(RouteGetResourceRepresentationAsLdJson, resource)
+	asked.accept = routeGetResourceRepresentationAsLdJsonAnswers
+	return answer[api.GetResourceResponse](ctx, c.shared, asked)
 }
 
 // GetAnnotations reads a resource's annotations.

@@ -688,8 +688,9 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         let expected =
           match operation with
           | "getAnnotations" -> ("GET", "/resources/" ^ id ^ "/annotations")
-          | "getResourceGraph" -> ("GET", "/resources/" ^ id ^ "/jsonld")
-          | "getBinary" | "getBinaryStream" -> ("GET", "/resources/" ^ id)
+          | "getResourceGraph" -> ("GET", "/resources/" ^ id)
+          | "getBinary" | "getBinaryStream" | "getAnchoredText" ->
+              ("GET", "/resources/" ^ id)
           | "putBinary" -> ("POST", "/resources")
           | "putRepresentation" | "putAnchoredText" ->
               ("POST", "/resources/" ^ id ^ "/representations")

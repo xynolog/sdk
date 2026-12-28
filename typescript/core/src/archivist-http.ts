@@ -21,7 +21,6 @@ export const archivistRoutes = {
     method: 'POST',
     path: '/resources/{id}/representations',
   },
-  getResourceJsonLd: { method: 'GET', path: '/resources/{id}/jsonld' },
   getResourceAnnotations: {
     method: 'GET',
     path: '/resources/{id}/annotations',

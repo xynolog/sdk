@@ -126,6 +126,15 @@ __all__ = [
     "AnnotationsTextUnderCasesPdfCoordinate",
     "AnnotationsTextUnderCasesRefused",
     "AnnotationsTextUnderCasesTable",
+    "ArchivistAcceptCasesAnswer",
+    "ArchivistAcceptCasesCasesItem",
+    "ArchivistAcceptCasesDescribed",
+    "ArchivistAcceptCasesGiven",
+    "ArchivistAcceptCasesRefused",
+    "ArchivistAcceptCasesRepresentationNotAcceptableCode",
+    "ArchivistAcceptCasesRepresentationRel",
+    "ArchivistAcceptCasesRepresentationsItem",
+    "ArchivistAcceptCasesTable",
     "ArchivistConversationFileCasesGivenItem",
     "ArchivistConversationFileCasesGivenTextKind",
     "ArchivistConversationFileCasesMessagesItem",
@@ -547,6 +556,8 @@ __all__ = [
     "LibrarianWindowCasesWindow",
     "LocalesRegistryLocalesItem",
     "LocalesRegistryTable",
+    "LocalesTagCasesCasesItem",
+    "LocalesTagCasesTable",
     "MediaTypesCasesCloneFormatItem",
     "MediaTypesCasesStorageFileNameItem",
     "MediaTypesCasesTable",
@@ -961,6 +972,7 @@ __all__ = [
     "annotations_region_cases",
     "annotations_svg_size_cases",
     "annotations_text_under_cases",
+    "archivist_accept_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
@@ -1024,6 +1036,7 @@ __all__ = [
     "librarian_search_cases",
     "librarian_window_cases",
     "locales_registry",
+    "locales_tag_cases",
     "mcp_tools",
     "media_types_cases",
     "media_types_registry",
@@ -1458,6 +1471,45 @@ type AnnotationsTextUnderCasesCasesItem = AnnotationsTextUnderCasesAnswered | An
 class AnnotationsTextUnderCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[AnnotationsTextUnderCasesCasesItem]
+
+
+type ArchivistAcceptCasesRepresentationRel = Literal["display", "source", "thumbnail", "preview", "optimized", "anchored-text", "other"]
+
+
+class ArchivistAcceptCasesRepresentationsItem(WireModel, frozen=True, extra="forbid"):
+    name: str
+    rel: ArchivistAcceptCasesRepresentationRel
+    media_type: Annotated[str, Field(alias="mediaType")]
+
+
+class ArchivistAcceptCasesGiven(WireModel, frozen=True, extra="forbid"):
+    given: str
+
+
+class ArchivistAcceptCasesDescribed(WireModel, frozen=True, extra="forbid"):
+    described: Literal[True]
+
+
+type ArchivistAcceptCasesRepresentationNotAcceptableCode = Literal["not-yet", "no-such-type"]
+
+
+class ArchivistAcceptCasesRefused(WireModel, frozen=True, extra="forbid"):
+    refused: ArchivistAcceptCasesRepresentationNotAcceptableCode
+
+
+type ArchivistAcceptCasesAnswer = ArchivistAcceptCasesGiven | ArchivistAcceptCasesDescribed | ArchivistAcceptCasesRefused
+
+
+class ArchivistAcceptCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    representations: list[ArchivistAcceptCasesRepresentationsItem]
+    accept: list[str]
+    answer: ArchivistAcceptCasesAnswer
+
+
+class ArchivistAcceptCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ArchivistAcceptCasesCasesItem]
 
 
 class ArchivistConversationFileCasesMessagesItem(WireModel, frozen=True, extra="forbid"):
@@ -3982,6 +4034,18 @@ class LocalesRegistryTable(WireModel, frozen=True, extra="forbid"):
     locales: list[LocalesRegistryLocalesItem]
 
 
+class LocalesTagCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    tag: str
+    language: str | None
+    traditional_chinese: Annotated[bool, Field(alias="traditionalChinese")]
+
+
+class LocalesTagCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[LocalesTagCasesCasesItem]
+
+
 class MediaTypesCasesCloneFormatItem(WireModel, frozen=True, extra="forbid"):
     why: str
     source: str | None
@@ -6193,6 +6257,7 @@ class WorkerCitationCasesTable(WireModel, frozen=True, extra="forbid"):
 class WorkerExtractionCasesHeldBeside(WireModel, frozen=True, extra="forbid"):
     encrypted: str
     legible_scan: Annotated[str, Field(alias="legibleScan")]
+    legible_german_scan: Annotated[str, Field(alias="legibleGermanScan")]
 
 
 type WorkerExtractionCasesPdfClass = Literal["A", "B", "C", "D", "E"]
@@ -6203,6 +6268,7 @@ type WorkerExtractionCasesExtractionMethod = Literal["pdf-text-layer", "table", 
 class WorkerExtractionCasesRead(WireModel, frozen=True, extra="forbid"):
     why: str
     fixture: str
+    language: str | None = None
     pdf_class: Annotated[WorkerExtractionCasesPdfClass, Field(alias="pdfClass")]
     method: WorkerExtractionCasesExtractionMethod
     pages_with_items: Annotated[int, Field(alias="pagesWithItems")]
@@ -6213,12 +6279,13 @@ class WorkerExtractionCasesRead(WireModel, frozen=True, extra="forbid"):
     unread_pages: Annotated[list[int] | None, Field(alias="unreadPages")] = None
 
 
-type WorkerExtractionCasesExtractionDeclinedReason = Literal["no-text-layer", "encrypted", "corrupt", "too-large"]
+type WorkerExtractionCasesExtractionDeclinedReason = Literal["no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"]
 
 
 class WorkerExtractionCasesFileDeclined(WireModel, frozen=True, extra="forbid"):
     why: str
     fixture: str
+    language: str | None = None
     declined: WorkerExtractionCasesExtractionDeclinedReason
 
 
@@ -6465,6 +6532,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationsRegionCases.json": "specs/src/annotations/AnnotationsRegionCases.json",
         "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json": "specs/src/annotations/AnnotationsSvgSizeCases.json",
         "https://xynolog.org/protocol/AnnotationsTextUnderCases.json": "specs/src/annotations/AnnotationsTextUnderCases.json",
+        "https://xynolog.org/protocol/ArchivistAcceptCases.json": "specs/src/archivist/ArchivistAcceptCases.json",
         "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
         "https://xynolog.org/protocol/ArchivistConversationFileCases.json": "specs/src/archivist/ArchivistConversationFileCases.json",
         "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json": "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -6476,7 +6544,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ArchivistStream.json": "specs/src/archivist/ArchivistStream.json",
         "https://xynolog.org/protocol/ArchivistStreamName.json": "specs/src/archivist/ArchivistStreamName.json",
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json": "specs/src/archivist/ArchivistStreamsResponse.json",
-        "https://xynolog.org/protocol/RepresentationNotFound.json": "specs/src/archivist/RepresentationNotFound.json",
         "https://xynolog.org/protocol/BusAnswerCases.json": "specs/src/bus/BusAnswerCases.json",
         "https://xynolog.org/protocol/BusEventIdCases.json": "specs/src/bus/BusEventIdCases.json",
         "https://xynolog.org/protocol/BusFrameCases.json": "specs/src/bus/BusFrameCases.json",
@@ -6881,6 +6948,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Representation.json": "specs/src/components/schemas/Representation.json",
         "https://xynolog.org/protocol/RepresentationAddedPayload.json": "specs/src/components/schemas/RepresentationAddedPayload.json",
         "https://xynolog.org/protocol/RepresentationFields.json": "specs/src/components/schemas/RepresentationFields.json",
+        "https://xynolog.org/protocol/RepresentationNotAcceptable.json": "specs/src/components/schemas/RepresentationNotAcceptable.json",
+        "https://xynolog.org/protocol/RepresentationNotFound.json": "specs/src/components/schemas/RepresentationNotFound.json",
         "https://xynolog.org/protocol/RepresentationRemovedPayload.json": "specs/src/components/schemas/RepresentationRemovedPayload.json",
         "https://xynolog.org/protocol/RepresentationUpload.json": "specs/src/components/schemas/RepresentationUpload.json",
         "https://xynolog.org/protocol/ResourceAnnotations.json": "specs/src/components/schemas/ResourceAnnotations.json",
@@ -6993,6 +7062,12 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/IdentityUseraddResult.json": "specs/src/control/IdentityUseraddResult.json",
         "https://xynolog.org/protocol/IdentityUsersListParams.json": "specs/src/control/IdentityUsersListParams.json",
         "https://xynolog.org/protocol/IdentityUsersListResult.json": "specs/src/control/IdentityUsersListResult.json",
+        "https://xynolog.org/protocol/IdentityWorker.json": "specs/src/control/IdentityWorker.json",
+        "https://xynolog.org/protocol/IdentityWorkersGrantParams.json": "specs/src/control/IdentityWorkersGrantParams.json",
+        "https://xynolog.org/protocol/IdentityWorkersGrantResult.json": "specs/src/control/IdentityWorkersGrantResult.json",
+        "https://xynolog.org/protocol/IdentityWorkersListParams.json": "specs/src/control/IdentityWorkersListParams.json",
+        "https://xynolog.org/protocol/IdentityWorkersListResult.json": "specs/src/control/IdentityWorkersListResult.json",
+        "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json": "specs/src/control/IdentityWorkersRevokeParams.json",
         "https://xynolog.org/protocol/KbPlacement.json": "specs/src/control/KbPlacement.json",
         "https://xynolog.org/protocol/KnowledgeBaseStatus.json": "specs/src/control/KnowledgeBaseStatus.json",
         "https://xynolog.org/protocol/LocalRoot.json": "specs/src/control/LocalRoot.json",
@@ -7000,6 +7075,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/LogRecord.json": "specs/src/control/LogRecord.json",
         "https://xynolog.org/protocol/LogsFollowParams.json": "specs/src/control/LogsFollowParams.json",
         "https://xynolog.org/protocol/LogsFollowResult.json": "specs/src/control/LogsFollowResult.json",
+        "https://xynolog.org/protocol/MachineWorker.json": "specs/src/control/MachineWorker.json",
         "https://xynolog.org/protocol/OutputStream.json": "specs/src/control/OutputStream.json",
         "https://xynolog.org/protocol/Progress.json": "specs/src/control/Progress.json",
         "https://xynolog.org/protocol/RequestId.json": "specs/src/control/RequestId.json",
@@ -7049,6 +7125,13 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/StatusSnapshotResult.json": "specs/src/control/StatusSnapshotResult.json",
         "https://xynolog.org/protocol/Target.json": "specs/src/control/Target.json",
         "https://xynolog.org/protocol/UserAction.json": "specs/src/control/UserAction.json",
+        "https://xynolog.org/protocol/WorkerKnowledgeBase.json": "specs/src/control/WorkerKnowledgeBase.json",
+        "https://xynolog.org/protocol/WorkersAddParams.json": "specs/src/control/WorkersAddParams.json",
+        "https://xynolog.org/protocol/WorkersGiveParams.json": "specs/src/control/WorkersGiveParams.json",
+        "https://xynolog.org/protocol/WorkersListParams.json": "specs/src/control/WorkersListParams.json",
+        "https://xynolog.org/protocol/WorkersListResult.json": "specs/src/control/WorkersListResult.json",
+        "https://xynolog.org/protocol/WorkersRemoveParams.json": "specs/src/control/WorkersRemoveParams.json",
+        "https://xynolog.org/protocol/WorkersWithdrawParams.json": "specs/src/control/WorkersWithdrawParams.json",
         "https://xynolog.org/protocol/WorkloadStatus.json": "specs/src/control/WorkloadStatus.json",
         "https://xynolog.org/protocol/DispatcherConfig.json": "specs/src/dispatcher/DispatcherConfig.json",
         "https://xynolog.org/protocol/DispatcherHealth.json": "specs/src/dispatcher/DispatcherHealth.json",
@@ -7106,6 +7189,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/LibrarianPromptScore.json": "specs/src/librarian/elements/LibrarianPromptScore.json",
         "https://xynolog.org/protocol/LibrarianPromptSuggestion.json": "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
         "https://xynolog.org/protocol/LocalesRegistry.json": "specs/src/locales/LocalesRegistry.json",
+        "https://xynolog.org/protocol/LocalesTagCases.json": "specs/src/locales/LocalesTagCases.json",
         "https://xynolog.org/protocol/McpTools.json": "specs/src/mcp/McpTools.json",
         "https://xynolog.org/protocol/MediaTypesCases.json": "specs/src/media-types/MediaTypesCases.json",
         "https://xynolog.org/protocol/MediaTypesRegistry.json": "specs/src/media-types/MediaTypesRegistry.json",
@@ -7152,6 +7236,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Image.json": "specs/src/stack/Image.json",
         "https://xynolog.org/protocol/Inference.json": "specs/src/stack/Inference.json",
         "https://xynolog.org/protocol/Issuer.json": "specs/src/stack/Issuer.json",
+        "https://xynolog.org/protocol/JobEngines.json": "specs/src/stack/JobEngines.json",
         "https://xynolog.org/protocol/KnowledgeIndex.json": "specs/src/stack/KnowledgeIndex.json",
         "https://xynolog.org/protocol/MemoryLimit.json": "specs/src/stack/MemoryLimit.json",
         "https://xynolog.org/protocol/Metadata.json": "specs/src/stack/Metadata.json",
@@ -7163,6 +7248,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/StackCases.json": "specs/src/stack/StackCases.json",
         "https://xynolog.org/protocol/StackKnowledgeBase.json": "specs/src/stack/StackKnowledgeBase.json",
         "https://xynolog.org/protocol/VectorStore.json": "specs/src/stack/VectorStore.json",
+        "https://xynolog.org/protocol/WorkerName.json": "specs/src/stack/WorkerName.json",
         "https://xynolog.org/protocol/WorkerPool.json": "specs/src/stack/WorkerPool.json",
         "https://xynolog.org/protocol/StewardFollowed.json": "specs/src/steward/StewardFollowed.json",
         "https://xynolog.org/protocol/StewardIdCases.json": "specs/src/steward/StewardIdCases.json",
@@ -7313,6 +7399,9 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "missed-while-down": "conformance/sdk/live/missed-while-down.json",
         "patch-while-fetching": "conformance/sdk/live/patch-while-fetching.json",
         "reconnect": "conformance/sdk/live/reconnect.json",
+        "recorded-before-the-scope": "conformance/sdk/live/recorded-before-the-scope.json",
+        "recorded-while-away": "conformance/sdk/live/recorded-while-away.json",
+        "recorded-while-down": "conformance/sdk/live/recorded-while-down.json",
         "refresh-failure-keeps-value": "conformance/sdk/live/refresh-failure-keeps-value.json",
         "rehydration": "conformance/sdk/live/rehydration.json",
         "removed": "conformance/sdk/live/removed.json",
@@ -7442,6 +7531,11 @@ def annotations_svg_size_cases(root: Path) -> AnnotationsSvgSizeCasesTable:
 def annotations_text_under_cases(root: Path) -> AnnotationsTextUnderCasesTable:
     """`annotations/text-under-cases.json`, read as `AnnotationsTextUnderCasesTable`."""
     return read_model(root, "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable)
+
+
+def archivist_accept_cases(root: Path) -> ArchivistAcceptCasesTable:
+    """`archivist/accept-cases.json`, read as `ArchivistAcceptCasesTable`."""
+    return read_model(root, "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable)
 
 
 def archivist_conversation_file_cases(root: Path) -> ArchivistConversationFileCasesTable:
@@ -7752,6 +7846,11 @@ def librarian_window_cases(root: Path) -> LibrarianWindowCasesTable:
 def locales_registry(root: Path) -> LocalesRegistryTable:
     """`locales/registry.json`, read as `LocalesRegistryTable`."""
     return read_model(root, "specs/src/locales/registry.json", LocalesRegistryTable)
+
+
+def locales_tag_cases(root: Path) -> LocalesTagCasesTable:
+    """`locales/tag-cases.json`, read as `LocalesTagCasesTable`."""
+    return read_model(root, "specs/src/locales/tag-cases.json", LocalesTagCasesTable)
 
 
 def mcp_tools(root: Path) -> McpTools:
@@ -8096,6 +8195,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "annotations_region_cases": annotations_region_cases,
         "annotations_svg_size_cases": annotations_svg_size_cases,
         "annotations_text_under_cases": annotations_text_under_cases,
+        "archivist_accept_cases": archivist_accept_cases,
         "archivist_conversation_file_cases": archivist_conversation_file_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
         "archivist_layout": archivist_layout,
@@ -8158,6 +8258,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "librarian_search_cases": librarian_search_cases,
         "librarian_window_cases": librarian_window_cases,
         "locales_registry": locales_registry,
+        "locales_tag_cases": locales_tag_cases,
         "mcp_tools": mcp_tools,
         "media_types_cases": media_types_cases,
         "media_types_registry": media_types_registry,

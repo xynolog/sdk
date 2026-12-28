@@ -566,6 +566,106 @@ type AnnotationsTextUnderCases struct {
 	Cases   []AnnotationsTextUnderCasesCasesItem `json:"cases"`
 }
 
+// ArchivistAcceptCasesRepresentationRel is representation_rel of
+// ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRepresentationRel string
+
+// The values of ArchivistAcceptCasesRepresentationRel.
+const (
+	ArchivistAcceptCasesRepresentationRelDisplay      ArchivistAcceptCasesRepresentationRel = "display"
+	ArchivistAcceptCasesRepresentationRelSource       ArchivistAcceptCasesRepresentationRel = "source"
+	ArchivistAcceptCasesRepresentationRelThumbnail    ArchivistAcceptCasesRepresentationRel = "thumbnail"
+	ArchivistAcceptCasesRepresentationRelPreview      ArchivistAcceptCasesRepresentationRel = "preview"
+	ArchivistAcceptCasesRepresentationRelOptimized    ArchivistAcceptCasesRepresentationRel = "optimized"
+	ArchivistAcceptCasesRepresentationRelAnchoredText ArchivistAcceptCasesRepresentationRel = "anchored-text"
+	ArchivistAcceptCasesRepresentationRelOther        ArchivistAcceptCasesRepresentationRel = "other"
+)
+
+// Valid is whether e is one of ArchivistAcceptCasesRepresentationRel's
+// values.
+func (e ArchivistAcceptCasesRepresentationRel) Valid() bool {
+	switch e {
+	case ArchivistAcceptCasesRepresentationRelDisplay, ArchivistAcceptCasesRepresentationRelSource, ArchivistAcceptCasesRepresentationRelThumbnail, ArchivistAcceptCasesRepresentationRelPreview, ArchivistAcceptCasesRepresentationRelOptimized, ArchivistAcceptCasesRepresentationRelAnchoredText, ArchivistAcceptCasesRepresentationRelOther:
+		return true
+	}
+	return false
+}
+
+// ArchivistAcceptCasesRepresentationsItem is representations_item of
+// ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRepresentationsItem struct {
+	Name      string                                `json:"name"`
+	Rel       ArchivistAcceptCasesRepresentationRel `json:"rel"`
+	MediaType string                                `json:"mediaType"`
+}
+
+// ArchivistAcceptCasesGiven is given of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesGiven struct {
+	Given string `json:"given"`
+}
+
+// ArchivistAcceptCasesDescribed is described of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesDescribed struct {
+	Described bool `json:"described"`
+}
+
+// ArchivistAcceptCasesRepresentationNotAcceptableCode is
+// representation_not_acceptable_code of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRepresentationNotAcceptableCode string
+
+// The values of ArchivistAcceptCasesRepresentationNotAcceptableCode.
+const (
+	ArchivistAcceptCasesRepresentationNotAcceptableCodeNotYet     ArchivistAcceptCasesRepresentationNotAcceptableCode = "not-yet"
+	ArchivistAcceptCasesRepresentationNotAcceptableCodeNoSuchType ArchivistAcceptCasesRepresentationNotAcceptableCode = "no-such-type"
+)
+
+// Valid is whether e is one of
+// ArchivistAcceptCasesRepresentationNotAcceptableCode's values.
+func (e ArchivistAcceptCasesRepresentationNotAcceptableCode) Valid() bool {
+	switch e {
+	case ArchivistAcceptCasesRepresentationNotAcceptableCodeNotYet, ArchivistAcceptCasesRepresentationNotAcceptableCodeNoSuchType:
+		return true
+	}
+	return false
+}
+
+// ArchivistAcceptCasesRefused is refused of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRefused struct {
+	Refused ArchivistAcceptCasesRepresentationNotAcceptableCode `json:"refused"`
+}
+
+// ArchivistAcceptCasesAnswer is answer of ArchivistAcceptCases's model: one
+// of its members, the field of the one it is set.
+type ArchivistAcceptCasesAnswer struct {
+	Given     *ArchivistAcceptCasesGiven
+	Described *ArchivistAcceptCasesDescribed
+	Refused   *ArchivistAcceptCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ArchivistAcceptCasesAnswer) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"given"}, stated: []string{"given"}, into: &v.Given},
+		{kind: kindObject, required: []string{"described"}, stated: []string{"described"}, fixed: map[string]string{"described": "true"}, into: &v.Described},
+		{kind: kindObject, required: []string{"refused"}, stated: []string{"refused"}, into: &v.Refused},
+	})
+}
+
+// ArchivistAcceptCasesCasesItem is cases_item of ArchivistAcceptCases's
+// model.
+type ArchivistAcceptCasesCasesItem struct {
+	Why             string                                    `json:"why"`
+	Representations []ArchivistAcceptCasesRepresentationsItem `json:"representations"`
+	Accept          []string                                  `json:"accept"`
+	Answer          ArchivistAcceptCasesAnswer                `json:"answer"`
+}
+
+// ArchivistAcceptCases is the table, as its schema's model states it.
+type ArchivistAcceptCases struct {
+	Comment string                          `json:"$comment"`
+	Cases   []ArchivistAcceptCasesCasesItem `json:"cases"`
+}
+
 // ArchivistConversationFileCasesMessagesItem is messages_item of
 // ArchivistConversationFileCases's model.
 type ArchivistConversationFileCasesMessagesItem struct {
@@ -4844,6 +4944,20 @@ type LocalesRegistry struct {
 	Locales []LocalesRegistryLocalesItem `json:"locales"`
 }
 
+// LocalesTagCasesCasesItem is cases_item of LocalesTagCases's model.
+type LocalesTagCasesCasesItem struct {
+	Why                string  `json:"why"`
+	Tag                string  `json:"tag"`
+	Language           *string `json:"language"`
+	TraditionalChinese bool    `json:"traditionalChinese"`
+}
+
+// LocalesTagCases is the table, as its schema's model states it.
+type LocalesTagCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []LocalesTagCasesCasesItem `json:"cases"`
+}
+
 // MediaTypesCasesCloneFormatItem is clone_format_item of MediaTypesCases's
 // model.
 type MediaTypesCasesCloneFormatItem struct {
@@ -8398,8 +8512,9 @@ type WorkerCitationCases struct {
 // WorkerExtractionCasesHeldBeside is held_beside of WorkerExtractionCases's
 // model.
 type WorkerExtractionCasesHeldBeside struct {
-	Encrypted   string `json:"encrypted"`
-	LegibleScan string `json:"legibleScan"`
+	Encrypted         string `json:"encrypted"`
+	LegibleScan       string `json:"legibleScan"`
+	LegibleGermanScan string `json:"legibleGermanScan"`
 }
 
 // WorkerExtractionCasesPdfClass is pdf_class of WorkerExtractionCases's
@@ -8451,6 +8566,7 @@ func (e WorkerExtractionCasesExtractionMethod) Valid() bool {
 type WorkerExtractionCasesRead struct {
 	Why            string                                `json:"why"`
 	Fixture        string                                `json:"fixture"`
+	Language       *string                               `json:"language,omitempty"`
 	PdfClass       WorkerExtractionCasesPdfClass         `json:"pdfClass"`
 	Method         WorkerExtractionCasesExtractionMethod `json:"method"`
 	PagesWithItems int                                   `json:"pagesWithItems"`
@@ -8467,17 +8583,18 @@ type WorkerExtractionCasesExtractionDeclinedReason string
 
 // The values of WorkerExtractionCasesExtractionDeclinedReason.
 const (
-	WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer WorkerExtractionCasesExtractionDeclinedReason = "no-text-layer"
-	WorkerExtractionCasesExtractionDeclinedReasonEncrypted   WorkerExtractionCasesExtractionDeclinedReason = "encrypted"
-	WorkerExtractionCasesExtractionDeclinedReasonCorrupt     WorkerExtractionCasesExtractionDeclinedReason = "corrupt"
-	WorkerExtractionCasesExtractionDeclinedReasonTooLarge    WorkerExtractionCasesExtractionDeclinedReason = "too-large"
+	WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer      WorkerExtractionCasesExtractionDeclinedReason = "no-text-layer"
+	WorkerExtractionCasesExtractionDeclinedReasonEncrypted        WorkerExtractionCasesExtractionDeclinedReason = "encrypted"
+	WorkerExtractionCasesExtractionDeclinedReasonCorrupt          WorkerExtractionCasesExtractionDeclinedReason = "corrupt"
+	WorkerExtractionCasesExtractionDeclinedReasonTooLarge         WorkerExtractionCasesExtractionDeclinedReason = "too-large"
+	WorkerExtractionCasesExtractionDeclinedReasonLanguageNotTaken WorkerExtractionCasesExtractionDeclinedReason = "language-not-taken"
 )
 
 // Valid is whether e is one of
 // WorkerExtractionCasesExtractionDeclinedReason's values.
 func (e WorkerExtractionCasesExtractionDeclinedReason) Valid() bool {
 	switch e {
-	case WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer, WorkerExtractionCasesExtractionDeclinedReasonEncrypted, WorkerExtractionCasesExtractionDeclinedReasonCorrupt, WorkerExtractionCasesExtractionDeclinedReasonTooLarge:
+	case WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer, WorkerExtractionCasesExtractionDeclinedReasonEncrypted, WorkerExtractionCasesExtractionDeclinedReasonCorrupt, WorkerExtractionCasesExtractionDeclinedReasonTooLarge, WorkerExtractionCasesExtractionDeclinedReasonLanguageNotTaken:
 		return true
 	}
 	return false
@@ -8488,6 +8605,7 @@ func (e WorkerExtractionCasesExtractionDeclinedReason) Valid() bool {
 type WorkerExtractionCasesFileDeclined struct {
 	Why      string                                        `json:"why"`
 	Fixture  string                                        `json:"fixture"`
+	Language *string                                       `json:"language,omitempty"`
 	Declined WorkerExtractionCasesExtractionDeclinedReason `json:"declined"`
 }
 
@@ -8535,8 +8653,8 @@ type WorkerExtractionCasesCasesItem struct {
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerExtractionCasesCasesItem) UnmarshalJSON(raw []byte) error {
 	return oneOf(raw, []member{
-		{kind: kindObject, required: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words"}, stated: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"}, into: &v.Read},
-		{kind: kindObject, required: []string{"why", "fixture", "declined"}, stated: []string{"why", "fixture", "declined"}, into: &v.FileDeclined},
+		{kind: kindObject, required: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words"}, stated: []string{"why", "fixture", "language", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"}, into: &v.Read},
+		{kind: kindObject, required: []string{"why", "fixture", "declined"}, stated: []string{"why", "fixture", "language", "declined"}, into: &v.FileDeclined},
 		{kind: kindObject, required: []string{"why", "bytes", "declined"}, stated: []string{"why", "bytes", "declined"}, into: &v.BytesDeclined},
 	})
 }

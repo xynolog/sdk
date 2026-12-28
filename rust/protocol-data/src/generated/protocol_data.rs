@@ -908,6 +908,152 @@ pub fn annotations_text_under_cases(root: &Path) -> Result<AnnotationsTextUnderC
     read(root, "specs/src/annotations/text-under-cases.json")
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ArchivistAcceptCasesRepresentationRel {
+    #[serde(rename = "display")]
+    Display,
+    #[serde(rename = "source")]
+    Source,
+    #[serde(rename = "thumbnail")]
+    Thumbnail,
+    #[serde(rename = "preview")]
+    Preview,
+    #[serde(rename = "optimized")]
+    Optimized,
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+    #[serde(rename = "other")]
+    Other,
+}
+
+impl ArchivistAcceptCasesRepresentationRel {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ArchivistAcceptCasesRepresentationRel::Display => "display",
+            ArchivistAcceptCasesRepresentationRel::Source => "source",
+            ArchivistAcceptCasesRepresentationRel::Thumbnail => "thumbnail",
+            ArchivistAcceptCasesRepresentationRel::Preview => "preview",
+            ArchivistAcceptCasesRepresentationRel::Optimized => "optimized",
+            ArchivistAcceptCasesRepresentationRel::AnchoredText => "anchored-text",
+            ArchivistAcceptCasesRepresentationRel::Other => "other",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesRepresentationsItem {
+    pub name: String,
+    pub rel: ArchivistAcceptCasesRepresentationRel,
+    #[serde(rename = "mediaType")]
+    pub media_type: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesGiven {
+    pub given: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ArchivistAcceptCasesDescribedDescribed;
+
+constant!(ArchivistAcceptCasesDescribedDescribed, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesDescribed {
+    pub described: ArchivistAcceptCasesDescribedDescribed,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ArchivistAcceptCasesRepresentationNotAcceptableCode {
+    #[serde(rename = "not-yet")]
+    NotYet,
+    #[serde(rename = "no-such-type")]
+    NoSuchType,
+}
+
+impl ArchivistAcceptCasesRepresentationNotAcceptableCode {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ArchivistAcceptCasesRepresentationNotAcceptableCode::NotYet => "not-yet",
+            ArchivistAcceptCasesRepresentationNotAcceptableCode::NoSuchType => "no-such-type",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesRefused {
+    pub refused: ArchivistAcceptCasesRepresentationNotAcceptableCode,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ArchivistAcceptCasesAnswer {
+    Given(ArchivistAcceptCasesGiven),
+    Described(ArchivistAcceptCasesDescribed),
+    Refused(ArchivistAcceptCasesRefused),
+}
+
+impl ArchivistAcceptCasesAnswer {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["given"],
+            allowed: Some(&["given"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["described"],
+            allowed: Some(&["described"]),
+            fixed: &[("described", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["refused"],
+            allowed: Some(&["refused"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(ArchivistAcceptCasesAnswer, Given, Described, Refused);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesCasesItem {
+    pub why: String,
+    pub representations: Vec<ArchivistAcceptCasesRepresentationsItem>,
+    pub accept: Vec<String>,
+    pub answer: ArchivistAcceptCasesAnswer,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ArchivistAcceptCasesCasesItem>,
+}
+
+/// `specs/src/archivist/accept-cases.json`, read as `ArchivistAcceptCases`.
+pub fn archivist_accept_cases(root: &Path) -> Result<ArchivistAcceptCases, Error> {
+    read(root, "specs/src/archivist/accept-cases.json")
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistConversationFileCasesMessagesItem {
@@ -9504,6 +9650,30 @@ pub fn locales_registry(root: &Path) -> Result<LocalesRegistry, Error> {
     read(root, "specs/src/locales/registry.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalesTagCasesCasesItem {
+    pub why: String,
+    pub tag: String,
+    #[serde(deserialize_with = "nullable")]
+    pub language: Option<String>,
+    #[serde(rename = "traditionalChinese")]
+    pub traditional_chinese: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalesTagCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<LocalesTagCasesCasesItem>,
+}
+
+/// `specs/src/locales/tag-cases.json`, read as `LocalesTagCases`.
+pub fn locales_tag_cases(root: &Path) -> Result<LocalesTagCases, Error> {
+    read(root, "specs/src/locales/tag-cases.json")
+}
+
 /// `specs/src/mcp/tools.json`, read as `types::McpTools`.
 pub fn mcp_tools(root: &Path) -> Result<types::McpTools, Error> {
     read(root, "specs/src/mcp/tools.json")
@@ -16248,6 +16418,8 @@ pub struct WorkerExtractionCasesHeldBeside {
     pub encrypted: String,
     #[serde(rename = "legibleScan")]
     pub legible_scan: String,
+    #[serde(rename = "legibleGermanScan")]
+    pub legible_german_scan: String,
 }
 
 #[derive(
@@ -16313,6 +16485,12 @@ impl WorkerExtractionCasesExtractionMethod {
 pub struct WorkerExtractionCasesRead {
     pub why: String,
     pub fixture: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub language: Option<String>,
     #[serde(rename = "pdfClass")]
     pub pdf_class: WorkerExtractionCasesPdfClass,
     pub method: WorkerExtractionCasesExtractionMethod,
@@ -16359,6 +16537,8 @@ pub enum WorkerExtractionCasesExtractionDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl WorkerExtractionCasesExtractionDeclinedReason {
@@ -16369,6 +16549,7 @@ impl WorkerExtractionCasesExtractionDeclinedReason {
             WorkerExtractionCasesExtractionDeclinedReason::Encrypted => "encrypted",
             WorkerExtractionCasesExtractionDeclinedReason::Corrupt => "corrupt",
             WorkerExtractionCasesExtractionDeclinedReason::TooLarge => "too-large",
+            WorkerExtractionCasesExtractionDeclinedReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -16378,6 +16559,12 @@ impl WorkerExtractionCasesExtractionDeclinedReason {
 pub struct WorkerExtractionCasesFileDeclined {
     pub why: String,
     pub fixture: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub language: Option<String>,
     pub declined: WorkerExtractionCasesExtractionDeclinedReason,
 }
 
@@ -16454,6 +16641,7 @@ impl WorkerExtractionCasesCasesItem {
             allowed: Some(&[
                 "why",
                 "fixture",
+                "language",
                 "pdfClass",
                 "method",
                 "pagesWithItems",
@@ -16469,7 +16657,7 @@ impl WorkerExtractionCasesCasesItem {
         &[Signature {
             kind: Kind::Object,
             required: &["why", "fixture", "declined"],
-            allowed: Some(&["why", "fixture", "declined"]),
+            allowed: Some(&["why", "fixture", "language", "declined"]),
             fixed: &[],
             values: None,
         }],
@@ -17446,6 +17634,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/annotations/AnnotationsTextUnderCases.json",
     ),
     (
+        "https://xynolog.org/protocol/ArchivistAcceptCases.json",
+        "specs/src/archivist/ArchivistAcceptCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/ArchivistConfig.json",
         "specs/src/archivist/ArchivistConfig.json",
     ),
@@ -17488,10 +17680,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
         "specs/src/archivist/ArchivistStreamsResponse.json",
-    ),
-    (
-        "https://xynolog.org/protocol/RepresentationNotFound.json",
-        "specs/src/archivist/RepresentationNotFound.json",
     ),
     (
         "https://xynolog.org/protocol/BusAnswerCases.json",
@@ -19110,6 +19298,14 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/RepresentationFields.json",
     ),
     (
+        "https://xynolog.org/protocol/RepresentationNotAcceptable.json",
+        "specs/src/components/schemas/RepresentationNotAcceptable.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RepresentationNotFound.json",
+        "specs/src/components/schemas/RepresentationNotFound.json",
+    ),
+    (
         "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
         "specs/src/components/schemas/RepresentationRemovedPayload.json",
     ),
@@ -19558,6 +19754,30 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/control/IdentityUsersListResult.json",
     ),
     (
+        "https://xynolog.org/protocol/IdentityWorker.json",
+        "specs/src/control/IdentityWorker.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+        "specs/src/control/IdentityWorkersGrantParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+        "specs/src/control/IdentityWorkersGrantResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+        "specs/src/control/IdentityWorkersListParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+        "specs/src/control/IdentityWorkersListResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+        "specs/src/control/IdentityWorkersRevokeParams.json",
+    ),
+    (
         "https://xynolog.org/protocol/KbPlacement.json",
         "specs/src/control/KbPlacement.json",
     ),
@@ -19584,6 +19804,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/LogsFollowResult.json",
         "specs/src/control/LogsFollowResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/MachineWorker.json",
+        "specs/src/control/MachineWorker.json",
     ),
     (
         "https://xynolog.org/protocol/OutputStream.json",
@@ -19780,6 +20004,34 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/UserAction.json",
         "specs/src/control/UserAction.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkerKnowledgeBase.json",
+        "specs/src/control/WorkerKnowledgeBase.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersAddParams.json",
+        "specs/src/control/WorkersAddParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersGiveParams.json",
+        "specs/src/control/WorkersGiveParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersListParams.json",
+        "specs/src/control/WorkersListParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersListResult.json",
+        "specs/src/control/WorkersListResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersRemoveParams.json",
+        "specs/src/control/WorkersRemoveParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersWithdrawParams.json",
+        "specs/src/control/WorkersWithdrawParams.json",
     ),
     (
         "https://xynolog.org/protocol/WorkloadStatus.json",
@@ -20010,6 +20262,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/locales/LocalesRegistry.json",
     ),
     (
+        "https://xynolog.org/protocol/LocalesTagCases.json",
+        "specs/src/locales/LocalesTagCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/McpTools.json",
         "specs/src/mcp/McpTools.json",
     ),
@@ -20194,6 +20450,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/stack/Issuer.json",
     ),
     (
+        "https://xynolog.org/protocol/JobEngines.json",
+        "specs/src/stack/JobEngines.json",
+    ),
+    (
         "https://xynolog.org/protocol/KnowledgeIndex.json",
         "specs/src/stack/KnowledgeIndex.json",
     ),
@@ -20236,6 +20496,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/VectorStore.json",
         "specs/src/stack/VectorStore.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkerName.json",
+        "specs/src/stack/WorkerName.json",
     ),
     (
         "https://xynolog.org/protocol/WorkerPool.json",
@@ -20698,6 +20962,18 @@ const SDK_SUITE: &[(&str, &str)] = &[
     ),
     ("reconnect", "conformance/sdk/live/reconnect.json"),
     (
+        "recorded-before-the-scope",
+        "conformance/sdk/live/recorded-before-the-scope.json",
+    ),
+    (
+        "recorded-while-away",
+        "conformance/sdk/live/recorded-while-away.json",
+    ),
+    (
+        "recorded-while-down",
+        "conformance/sdk/live/recorded-while-down.json",
+    ),
+    (
         "refresh-failure-keeps-value",
         "conformance/sdk/live/refresh-failure-keeps-value.json",
     ),
@@ -20921,6 +21197,7 @@ pub const TABLES: &[&str] = &[
     "annotations_region_cases",
     "annotations_svg_size_cases",
     "annotations_text_under_cases",
+    "archivist_accept_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
@@ -20983,6 +21260,7 @@ pub const TABLES: &[&str] = &[
     "librarian_search_cases",
     "librarian_window_cases",
     "locales_registry",
+    "locales_tag_cases",
     "mcp_tools",
     "media_types_cases",
     "media_types_registry",
@@ -21062,6 +21340,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "annotations_region_cases" => Some(annotations_region_cases(root).map(drop)),
         "annotations_svg_size_cases" => Some(annotations_svg_size_cases(root).map(drop)),
         "annotations_text_under_cases" => Some(annotations_text_under_cases(root).map(drop)),
+        "archivist_accept_cases" => Some(archivist_accept_cases(root).map(drop)),
         "archivist_conversation_file_cases" => {
             Some(archivist_conversation_file_cases(root).map(drop))
         }
@@ -21126,6 +21405,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "librarian_search_cases" => Some(librarian_search_cases(root).map(drop)),
         "librarian_window_cases" => Some(librarian_window_cases(root).map(drop)),
         "locales_registry" => Some(locales_registry(root).map(drop)),
+        "locales_tag_cases" => Some(locales_tag_cases(root).map(drop)),
         "mcp_tools" => Some(mcp_tools(root).map(drop)),
         "media_types_cases" => Some(media_types_cases(root).map(drop)),
         "media_types_registry" => Some(media_types_registry(root).map(drop)),

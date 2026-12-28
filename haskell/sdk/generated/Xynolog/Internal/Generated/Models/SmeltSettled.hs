@@ -37,9 +37,9 @@ smeltSettledOutcomeText :: SmeltSettledOutcome -> Text
 smeltSettledOutcomeText SmeltSettledOutcomeIndexed = "indexed"
 smeltSettledOutcomeText SmeltSettledOutcomeSkipped = "skipped"
 
-data SmeltSettledReason = SmeltSettledReasonNoExtractor | SmeltSettledReasonEmpty | SmeltSettledReasonNoTextLayer | SmeltSettledReasonEncrypted | SmeltSettledReasonCorrupt | SmeltSettledReasonTooLarge deriving (Eq, Show)
+data SmeltSettledReason = SmeltSettledReasonNoExtractor | SmeltSettledReasonEmpty | SmeltSettledReasonNoTextLayer | SmeltSettledReasonEncrypted | SmeltSettledReasonCorrupt | SmeltSettledReasonTooLarge | SmeltSettledReasonLanguageNotTaken deriving (Eq, Show)
 
-instance FromJSON SmeltSettledReason where parseJSON = \value -> if value == String "no-extractor" then pure SmeltSettledReasonNoExtractor else if value == String "empty" then pure SmeltSettledReasonEmpty else if value == String "no-text-layer" then pure SmeltSettledReasonNoTextLayer else if value == String "encrypted" then pure SmeltSettledReasonEncrypted else if value == String "corrupt" then pure SmeltSettledReasonCorrupt else if value == String "too-large" then pure SmeltSettledReasonTooLarge else fail "unknown enumeration member"
+instance FromJSON SmeltSettledReason where parseJSON = \value -> if value == String "no-extractor" then pure SmeltSettledReasonNoExtractor else if value == String "empty" then pure SmeltSettledReasonEmpty else if value == String "no-text-layer" then pure SmeltSettledReasonNoTextLayer else if value == String "encrypted" then pure SmeltSettledReasonEncrypted else if value == String "corrupt" then pure SmeltSettledReasonCorrupt else if value == String "too-large" then pure SmeltSettledReasonTooLarge else if value == String "language-not-taken" then pure SmeltSettledReasonLanguageNotTaken else fail "unknown enumeration member"
 
 instance ToJSON SmeltSettledReason where
   toJSON SmeltSettledReasonNoExtractor = String "no-extractor"
@@ -48,6 +48,7 @@ instance ToJSON SmeltSettledReason where
   toJSON SmeltSettledReasonEncrypted = String "encrypted"
   toJSON SmeltSettledReasonCorrupt = String "corrupt"
   toJSON SmeltSettledReasonTooLarge = String "too-large"
+  toJSON SmeltSettledReasonLanguageNotTaken = String "language-not-taken"
 
 smeltSettledReasonText :: SmeltSettledReason -> Text
 smeltSettledReasonText SmeltSettledReasonNoExtractor = "no-extractor"
@@ -56,3 +57,4 @@ smeltSettledReasonText SmeltSettledReasonNoTextLayer = "no-text-layer"
 smeltSettledReasonText SmeltSettledReasonEncrypted = "encrypted"
 smeltSettledReasonText SmeltSettledReasonCorrupt = "corrupt"
 smeltSettledReasonText SmeltSettledReasonTooLarge = "too-large"
+smeltSettledReasonText SmeltSettledReasonLanguageNotTaken = "language-not-taken"

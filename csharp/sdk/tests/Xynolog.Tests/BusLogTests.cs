@@ -131,8 +131,9 @@ public sealed class BusLogTests
         {
             Content = new StringContent(request.RequestUri?.AbsolutePath switch
             {
-                "/resources/r1" => "the bytes",
-                "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
+                "/resources/r1" when request.Headers.Accept.ToString() == "application/vnd.xynolog.anchored-text+json" => """{"declined":"encrypted"}""",
+                "/resources/r1" when request.Headers.Accept.ToString() == "*/*" => "the bytes",
+                "/resources/r1" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
                 "/conversations/c-1" => TransportTests.ConversationAnswer,
                 "/conversations/c-1/runs/run-1" => TransportTests.ConversationRunAnswer,
@@ -149,6 +150,7 @@ public sealed class BusLogTests
             await content.GetBinaryAsync(resource);
             await content.GetBinaryAsync(resource, "9f86d081");
             (await content.GetBinaryStreamAsync(resource, "9f86d081")).Stream.Dispose();
+            await content.GetAnchoredTextAsync(resource);
             await content.GetResourceGraphAsync(resource);
             await content.GetAnnotationsAsync(resource);
             await content.GetConversationAsync(ConversationId.Parse("c-1"));
@@ -160,6 +162,7 @@ public sealed class BusLogTests
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1"}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","checksum":"9f86d081"}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","checksum":"9f86d081","stream":true}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","accept":"application/vnd.xynolog.anchored-text\u002Bjson"}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","graph":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","annotations":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"conversationId":"c-1"}""",

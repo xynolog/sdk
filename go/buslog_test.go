@@ -448,13 +448,19 @@ func contentLines(t *testing.T, lines func() []string, op api.ServiceTelemetryLo
 }
 
 // A read of a resource's bytes, whole or as a stream, is written with the
-// checksum it names, and with none where it names none.
-func TestAReadOfBytesIsWrittenWithTheChecksumItNames(t *testing.T) {
+// checksum it names, and with none where it names none; one of its anchored
+// text, with the media type it asks for.
+func TestAReadOfBytesIsWrittenWithTheChecksumOrTheTypeItNames(t *testing.T) {
 	if !withTheBusLogWritten(t) {
 		return
 	}
 	lines := busLogLines(t)
-	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	const packed = "application/vnd.xynolog.anchored-text+json"
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Accept") == packed {
+			_, _ = w.Write([]byte(`{"declined":"encrypted"}`))
+			return
+		}
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write([]byte("words"))
 	}))
@@ -472,11 +478,15 @@ func TestAReadOfBytesIsWrittenWithTheChecksumItNames(t *testing.T) {
 		}
 		_ = read.Stream.Close()
 	}
+	if _, err := content.GetAnchoredText(context.Background(), resource); err != nil {
+		t.Fatal(err)
+	}
 	want := []any{
 		map[string]any{"resourceId": "res-1"},
 		map[string]any{"resourceId": "res-1", "stream": true},
 		map[string]any{"resourceId": "res-1", "checksum": "19e95faba16b7003"},
 		map[string]any{"resourceId": "res-1", "checksum": "19e95faba16b7003", "stream": true},
+		map[string]any{"resourceId": "res-1", "accept": packed},
 	}
 	if got := contentLines(t, lines, api.ServiceTelemetryLogLinesBusOpsItemGET, len(want)); !reflect.DeepEqual(got, want) {
 		t.Errorf("the GET lines show %v, want %v", got, want)

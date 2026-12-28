@@ -97,7 +97,7 @@ CONTENT_PUT: Final = SpanRow(
     always=("content.format",),
 )
 
-# A read of a resource's bytes.
+# A read of a resource's bytes, or of its anchored text, which is one of its files.
 CONTENT_GET: Final = SpanRow(
     name="content.get",
     kind="client",

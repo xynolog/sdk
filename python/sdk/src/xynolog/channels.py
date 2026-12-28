@@ -952,10 +952,10 @@ SETTINGS_HOVER_DELAY_CHANGED: Final = Channel[SettingsHoverDelayChangedEvent](
     "settings:hover-delay-changed", SettingsHoverDelayChangedEvent
 )
 BUS_RESUME_GAP: Final = Channel[BusResumeGap]("bus:resume-gap", BusResumeGap)
-"""Written by the `/bus/subscribe` handler when a scoped entry's `lastEventId` cannot be honoured —
-the watermark is unparseable or names another scope, the record no longer holds the events after
-it, or the record could not be read. The client falls back to invalidating what it caches for
-that scope and re-reading it."""
+"""Written by the `/bus/subscribe` handler when a scoped entry carries no `lastEventId`, and when
+it cannot be honoured — the watermark is unparseable or names another scope, the record no
+longer holds the events after it, or the record could not be read. The client falls back to
+invalidating what it caches for that scope and re-reading it."""
 SESSION_JOINED: Final = Channel[SessionJoinedEvent]("session:joined", SessionJoinedEvent)
 SESSION_LEFT: Final = Channel[SessionLeftEvent]("session:left", SessionLeftEvent)
 

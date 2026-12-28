@@ -189,10 +189,8 @@ the coming release's, and gathers its changes as they land.
 - `Yield.delegateAnchoredText`: asks for the text of a file to be read, and
   follows the job (protocol#308). The job's result, an `AnchoredTextJobDone`,
   says what became of the text.
-- `Xynolog.Resources.anchoredTextChecksum`: which of a resource's files is the
-  text of what it now shows, or the `AnchoredTextAbsent` that says why there is
-  none. `unpackAnchoredText` gives the text and the place of each word that such
-  a file holds, or the decline that says why there is none.
+- `Xynolog.Resources.unpackAnchoredText`: the text and the place of each word
+  that such a file holds, or the decline that says why there is none.
 - `Xynolog.Annotations.textUnder`: the text under a rectangle on a page, for the
   quote of an annotation drawn there. It refuses a text with an item outside it,
   as `annotationOfSpan` does.
@@ -214,6 +212,23 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods in `Xynolog.Control`, for
+  the workers of a machine (protocol#295). `workersList`, `workersAdd`,
+  `workersRemove`, `workersGive` and `workersWithdraw` are for the workers this
+  machine runs: each is a `MachineWorker`, which can be added, removed, and
+  switched on or off for one knowledge base. `identityWorkersList`,
+  `identityWorkersGrant` and `identityWorkersRevoke` are for the workers that
+  other people run and one knowledge base lets in, each an `IdentityWorker`.
+- `StackStartParams`, `StackStopParams` and `LogsFollowParams` take a `worker`,
+  the name of the one worker that is meant. `ServiceStatus` and `LogRecord`
+  have it too, for a worker's row and a worker's line (protocol#295).
+- `WorkerPool` states the `workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as `JobEngines`
+  has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
+- `RepresentationNotAcceptable`: a 406's body, which says why a resource has
+  nothing of the media type asked for (protocol#339).
 
 ### Changed
 
@@ -497,11 +512,12 @@ the coming release's, and gathers its changes as they land.
 - `globalChannels` and `scopedChannels` name the channels they did, in the order
   of the bus registry's event map.
 - **Breaking:** `Browse.resourceAnchoredText` reads the text from the resource's
-  files, and never waits (protocol#307). It asks for the resource's description,
-  reads the anchored text that says it was read from the display's present
-  bytes, and unpacks it. Where the file is gone or holds other bytes, it begins
-  again, once. An answer is never `unknown`: a resource nobody has is a request
-  that fails.
+  files, and never waits (protocol#307). It is one request, for the resource with
+  `Accept: application/vnd.xynolog.anchored-text+json`, and the knowledge base
+  chooses the text that was read from the display's present bytes (protocol#339).
+  An answer is never `unknown`: a resource nobody has is a request that fails.
+- `Browse.resourceGraph` asks for the resource with `Accept: application/ld+json`
+  (protocol#339). What it gives is the same.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). A held job's `YieldDescription` and the params of a
   `YieldJobDescription` are each a `YieldJobParams`, which is a
@@ -516,6 +532,38 @@ the coming release's, and gathers its changes as they land.
   text somebody wrote out, and is no longer `ExtractionMethodTextPassthrough`
   (protocol#307). The anchored text's own type,
   `application/vnd.xynolog.anchored-text+json`, is a `SupportedMediaType`.
+- **Breaking:** a client learns of what was added to a resource just as it
+  opened it (protocol#333). The gateway says where a resource's scope begins
+  on the first stream that carries it, in a `bus:resume-gap` for a new reason,
+  `BusResumeGapReasonNoLastEventId`. The client asks once more for what it
+  holds of the resource, and resumes from there afterwards. It learns the same
+  way of what was recorded while its stream was down, or while nobody observed
+  the resource, where nothing had come on the scope before. That gap carries
+  no `lastEventId`, so `busResumeGapLastSeenId` of a `BusResumeGap` is a
+  `Maybe Text`. `busResumeGapMetadata`, a `Maybe BusResumeGapMetadata`, is
+  new, and its `busResumeGapMetadataSequenceNumber` is the last event the gap
+  stands for.
+- **Breaking:** a record built whole states each member it gained, and one
+  built by position shifts: `StackStartParams` and `StackStopParams` their
+  worker, after their group, `LogRecord` its worker, after its service,
+  `ServiceStatus` its worker, after its role, `LogsFollowParams` its worker,
+  last, and `WorkerPoolSpec` its workers, last (protocol#295).
+- **Breaking:** `ControlCode` has `ControlUnknownWorker` and
+  `ControlWorkerNameTaken`, so a `case` that names every constructor of it
+  names those too (protocol#295).
+- A resource's name has at least one character and at most 1,024
+  (protocol#338): `putBinaryRequestName` and `createFromTokenOptionsName`, and
+  `generationJobRequestTitle`, which the document a job writes is called by.
+  What an act was done with is bounded too: at most 16 of `Instrument`, each
+  with at most 64 `instrumentSettings`, whose names have at most 64 characters,
+  and at most 256 characters in its `instrumentName`, its `instrumentProvider`,
+  its `instrumentVersion` and each text among its settings. `engineModel` has
+  at most 256 too. A knowledge base refuses what is longer.
+- **Breaking:** a scan is read in the language its resource is in, and one in a
+  language that nothing can read is declined for that (protocol#336):
+  `ExtractionDeclinedReasonLanguageNotTaken`,
+  `JobDeclinedReasonLanguageNotTaken` and `SmeltSettledReasonLanguageNotTaken`
+  are new. An SDK of 0.8.4 or earlier refuses a reply that says so.
 
 ### Removed
 
@@ -550,9 +598,15 @@ the coming release's, and gathers its changes as they land.
   and `SettingsPathParamsDocumentBrowser`, and its stack document's types,
   `Browser` and `BrowserSpec`. A launcher released before this still names the
   role in its status, so a program that reads one moves with its launcher.
-- **Breaking:** the separate store of anchored texts (protocol#307):
-  `Content.getAnchoredText`, the gateway's route it read, and the Archivist's
-  five; `AnchoredTextEntry` and the other types of an entry, its stamp and its
+- **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
+  named it (protocol#339): the route `GetResourceJsonLd`. A resource's own
+  address gives its description to who asks for `application/ld+json`, by the
+  route `GetResourceRepresentationAsLdJson`. Of the Archivist's routes,
+  `ArchivistGetResourceJsonLd` is `ArchivistGetResourceContentAsLdJson`, at
+  `/resources/{id}/content`; and `archivistMessagesHttpJsonldNotFound` goes,
+  whose place `archivistMessagesHttpContentNoResource` takes.
+- **Breaking:** the separate store of anchored texts (protocol#307): the
+  gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its stamp and its
   write; the reason `unknown` for a text's absence; `Xynolog.Timing`'s
   `anchoredTextReaskMs` and `generatedTextAsksCount`; the channels
   `smelt:rebuild-anchors`, `-ok` and `-failed`; `pdfsAtOnce` and
@@ -569,6 +623,8 @@ the coming release's, and gathers its changes as they land.
   other stream waits until then.
 - A refused frame that both streams carry is told to its readers once, and one
   that names no channel is reported once. Each was told twice.
+- A registry can be closed while it is still opening a session. Its close ended
+  the opening and then threw `Registry is closed`, as if the opening had failed.
 
 ## 0.8.4
 

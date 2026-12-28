@@ -208,6 +208,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/text_under_behavior.ml" ]
       | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/TextUnderTests.swift" ]
     );
+    ( "archivist/accept-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist chooses the representation a read's `Accept` is \
+             answered with; no SDK weighs one." );
     ( "archivist/conversation-file-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -491,6 +498,11 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Swift ->
           Absent "The Librarian's own: no SDK cuts the text around a selection."
     );
+    ( "locales/tag-cases.json",
+      function
+      | Typescript -> Run_by [ "typescript/core/src/__tests__/locales.test.ts" ]
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+          Absent "This SDK looks no tag up among the languages." );
     ( "media-types/cases.json",
       function
       | Typescript ->
@@ -847,20 +859,11 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       function
       | Typescript ->
           Run_by [ "typescript/core/src/__tests__/anchored-text.test.ts" ]
-      | Python -> Run_by [ "python/sdk/tests/test_anchored_text.py" ]
       | Rust -> Run_by [ "rust/sdk/tests/anchored_text.rs" ]
-      | Go -> Run_by [ "go/anchoredtext_test.go" ]
-      | Csharp ->
-          Run_by [ "csharp/sdk/tests/Xynolog.Tests/AnchoredTextTests.cs" ]
-      | Haskell -> Run_by [ "haskell/sdk/test/AnchoredTextCases.hs" ]
-      | Kotlin ->
-          Run_by
-            [
-              "kotlin/sdk/src/test/kotlin/xynolog/resources/AnchoredTextTest.kt";
-            ]
-      | Ocaml -> Run_by [ "ocaml/sdk/test/anchored_text_behavior.ml" ]
-      | Swift ->
-          Run_by [ "swift/sdk/Tests/XynologTests/AnchoredTextTests.swift" ] );
+      | Python | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+          Absent
+            "A reader asks for the text by its media type, and the Archivist \
+             chooses it: this SDK tells it by no descriptor." );
     ( "text/chunk-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

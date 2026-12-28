@@ -191,12 +191,12 @@ READER_TIMEOUT_MS: Final = 180000
 # this (definitions/tables/worker/chunk_plan_cases.ml).
 INFERENCE_TIMEOUT_MS: Final = 600000
 
-# How often a worker says again where a job stands (`job:report-progress`) while a detection
-# awaits a generation (WORKER-SERVICE.md F9), while a commit of a job's annotations awaits the
-# record's answer (F16), and while a file is read for its text (W11, Y15). A text that is one
-# piece crosses no boundary between pieces, so a job on it would otherwise say nothing from its
-# first asking to its last: whoever follows it would not see that anybody is at work, and its
-# own worker would take it for a job that stalled (`heldJobStallMs`).
+# How often a worker says again where a job stands (`job:report-progress`) while a job awaits a
+# generation (WORKER-SERVICE.md F9), while a commit of a job's annotations awaits the record's
+# answer (F16), and while a file is read for its text (W11, Y15). A text that is one piece
+# crosses no boundary between pieces, so a job on it would otherwise say nothing from its first
+# asking to its last: whoever follows it would not see that anybody is at work, and its own
+# worker would take it for a job that stalled (`heldJobStallMs`).
 INFERENCE_HEARTBEAT_MS: Final = 15000
 
 # How long a pointer rests on an annotation before the viewer says it is hovered. Shorter, and a

@@ -513,8 +513,8 @@ Query behavior follows the
 
 A PDF is annotated through its anchored text, its text with the place of each
 word, which is kept as one of the PDF's files. `Browse.resourceAnchoredText`
-finds that file, reads it and unpacks it. The words are found in its
-`extractedTextText`, and `Xynolog.Annotations.textUnder` gives the ones under a
+asks for that file by its media type and unpacks it: which file it is, the
+knowledge base says. The words are found in its `extractedTextText`, and `Xynolog.Annotations.textUnder` gives the ones under a
 rectangle a person drew. `pdfFragment`, in the same module, writes the
 `FragmentSelector` that holds such a rectangle, and `pdfRectangle` reads one
 back, or gives `Nothing` where a selector finds none.
@@ -529,10 +529,8 @@ says which bytes it was read from, its `putAnchoredTextRequestContentChecksum`,
 and, where those have a text already, which one it replaces. A resource whose
 bytes are its text, such as a Markdown file, has no anchored text and needs none.
 
-A program that holds a description or a file already takes the two steps of that
-read itself. `Xynolog.Resources.anchoredTextChecksum` says which of a
-`ResourceDescriptor`'s files is the text of what it now shows, or why there is
-none, and `unpackAnchoredText` gives what such a file holds.
+A program that holds such a file already unpacks it itself, with
+`Xynolog.Resources.unpackAnchoredText`.
 
 ## Conversations
 

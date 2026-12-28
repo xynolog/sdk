@@ -11,5 +11,6 @@ public enum JobDeclinedReason
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("encrypted")] Encrypted,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("corrupt")] Corrupt,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("too-large")] TooLarge,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("language-not-taken")] LanguageNotTaken,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("empty")] Empty,
 }

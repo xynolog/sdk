@@ -141,6 +141,7 @@ export function contentTransportSpies(
     putGivenText: vi.fn<IContentTransport['putGivenText']>(),
     getBinary: vi.fn<IContentTransport['getBinary']>(),
     getBinaryStream: vi.fn<IContentTransport['getBinaryStream']>(),
+    getAnchoredText: vi.fn<IContentTransport['getAnchoredText']>(),
     getResourceGraph: vi.fn<IContentTransport['getResourceGraph']>(),
     getAnnotations: vi.fn<IContentTransport['getAnnotations']>(),
     getConversation: vi.fn<IContentTransport['getConversation']>(),

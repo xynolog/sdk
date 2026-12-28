@@ -4,8 +4,8 @@ An upload of a resource with its files (`POST /resources`), of one more file of
 one or of its anchored text (`POST /resources/{id}/representations`), of a message
 (`PUT /conversations/{conversationId}/turns/{turnId}`) or of a text a model is
 given (`POST /given-texts`), a resource's bytes whole or as a stream
-(`GET /resources/{id}`), its description as linked data
-(`GET /resources/{id}/jsonld`), its annotations
+(`GET /resources/{id}`), its anchored text or its description as linked data
+(the same, asked for by its media type), its annotations
 (`GET /resources/{id}/annotations`), and a conversation
 (`GET /conversations/{conversationId}`) and a run over it
 (`GET /conversations/{conversationId}/runs/{runId}`). Bytes never ride the bus.
@@ -21,6 +21,7 @@ import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping, Sequence
 from contextlib import AsyncExitStack, closing
 from dataclasses import dataclass
+from http import HTTPStatus
 from typing import Final, final, override
 
 import httpx
@@ -30,15 +31,18 @@ from xynolog import telemetry
 from xynolog._bus_log import bus_log
 from xynolog._identifier import Identifier
 from xynolog._produced import SourceFailed, Sources, opening, produced, read, unsent
+from xynolog.anchored_text import unpack_anchored_text
 from xynolog.errors import TransportError
 from xynolog.http._withheld import why_unanswered
-from xynolog.http.exchange import Exchange
+from xynolog.http.exchange import Exchange, Refused
 from xynolog.http.gateway_http import (
     GET_CONVERSATION,
     GET_CONVERSATION_RUN,
     GET_RESOURCE_ANNOTATIONS,
-    GET_RESOURCE_JSON_LD,
     GET_RESOURCE_REPRESENTATION,
+    GET_RESOURCE_REPRESENTATION_ANSWERS,
+    GET_RESOURCE_REPRESENTATION_AS_LD_JSON,
+    GET_RESOURCE_REPRESENTATION_AS_LD_JSON_ANSWERS,
     GIVEN_TEXT_FORMATS,
     QUERY_CHECKSUM,
     REQUEST_HEADER_IDEMPOTENCY_KEY,
@@ -55,9 +59,12 @@ from xynolog.http.gateway_http import (
 from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
 from xynolog.identity import encode_uri_component
 from xynolog.model import WireModel, json_text, written
+from xynolog.required import read_as
 from xynolog.transport import ContentTransport, Upload
 from xynolog.types import (
     AddRepresentationResponse,
+    AnchoredTextAbsent,
+    AnchoredTextAnswer,
     AnchoredTextFieldsFormat,
     AnchoredTextFieldsRel,
     AnchoredTextUpload,
@@ -66,6 +73,7 @@ from xynolog.types import (
     Conversation,
     ConversationRunDetail,
     CreateResourceResponse,
+    Fault,
     GetAnnotationsResponse,
     GetResourceResponse,
     GivenTextUpload,
@@ -78,6 +86,8 @@ from xynolog.types import (
     PutMessageRequest,
     PutRepresentationRequest,
     RepresentationFields,
+    RepresentationNotAcceptable,
+    RepresentationNotFound,
     RepresentationUpload,
     ResourceRepresentation,
     ResourceRepresentationStream,
@@ -91,6 +101,9 @@ __all__ = ["HttpContentTransport", "form_of", "path_of"]
 
 # How much of an upload's body is handed to the connection at a time: the grain its progress is reported in.
 _UPLOAD_PIECE_BYTES: Final = 64 * 1024
+
+_ANCHORED_TEXT: Final[AnchoredTextFieldsFormat] = "application/vnd.xynolog.anchored-text+json"
+"""The media type of a packed anchored text: what one is uploaded as, and asked for by."""
 
 _NAMES: Final = TypeAdapter[list[str]](list[str])
 
@@ -219,7 +232,7 @@ def _of_a_representation(resource_id: ResourceId, request: PutRepresentationRequ
 
 def _of_an_anchored_text(resource_id: ResourceId, request: PutAnchoredTextRequest) -> _Uploading:
     """Its caller names no file: the file is named by what it is of its resource."""
-    format_: AnchoredTextFieldsFormat = "application/vnd.xynolog.anchored-text+json"
+    format_: AnchoredTextFieldsFormat = _ANCHORED_TEXT
     rel: AnchoredTextFieldsRel = "anchored-text"
     said = {
         "format": format_,
@@ -440,6 +453,21 @@ def _interrupted(path: str, error: httpx.HTTPError) -> TransportError:
     )
 
 
+def _why_absent(refused: Refused) -> AnchoredTextAbsent | None:
+    """Why a resource has no anchored text to give, where a refusal says so; nothing where it says something else."""
+    if refused.body is None:
+        return None
+    if refused.failure.status == HTTPStatus.NOT_ACCEPTABLE:
+        unacceptable = read_as(RepresentationNotAcceptable, refused.body, RepresentationNotAcceptable.model_validate)
+        if not isinstance(unacceptable, Fault):
+            return AnchoredTextAbsent(kind="not-yet" if unacceptable.code == "not-yet" else "no-map")
+    if refused.failure.status == HTTPStatus.NOT_FOUND:
+        missing = read_as(RepresentationNotFound, refused.body, RepresentationNotFound.model_validate)
+        if not isinstance(missing, Fault) and missing.code == "representation":
+            return AnchoredTextAbsent(kind="no-map")
+    return None
+
+
 @final
 class HttpContentTransport(ContentTransport):
     """Content over the gateway an `HttpTransport` speaks to. It is that transport's `content`."""
@@ -548,14 +576,22 @@ class HttpContentTransport(ContentTransport):
         with telemetry.getting(resource_id, stream=False):
             bus_log("GET", "content", _asked(resource_id, checksum), scope=None, correlation_id=None, trace=telemetry.active())
             # The deadline is on the bytes beginning to arrive: how long they take after that is how many there are.
-            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, path, resend="by-the-rule")
-            try:
-                data = await response.aread()
-            except httpx.HTTPError as error:
-                raise self._exchange.failed(_interrupted(path, error)) from None
-            finally:
-                await response.aclose()
-            return ResourceRepresentation(data=data, content_type=_content_type(response))
+            response = await self._bytes(path)
+            return ResourceRepresentation(data=await self._whole(path, response), content_type=_content_type(response))
+
+    async def _bytes(self, path: str) -> httpx.Response:
+        # Any media type will do, said so that one the application's client asks for brings no other file.
+        return await self._exchange.begin(
+            GET_RESOURCE_REPRESENTATION.method, path, headers={"Accept": GET_RESOURCE_REPRESENTATION_ANSWERS}, resend="by-the-rule"
+        )
+
+    async def _whole(self, path: str, response: httpx.Response) -> bytes:
+        try:
+            return await response.aread()
+        except httpx.HTTPError as error:
+            raise self._exchange.failed(_interrupted(path, error)) from None
+        finally:
+            await response.aclose()
 
     @override
     async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
@@ -569,7 +605,7 @@ class HttpContentTransport(ContentTransport):
                 correlation_id=None,
                 trace=telemetry.active(),
             )
-            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, path, resend="by-the-rule")
+            response = await self._bytes(path)
         return ResourceRepresentationStream(stream=self._arriving(path, response), content_type=_content_type(response))
 
     async def _arriving(self, path: str, response: httpx.Response) -> AsyncGenerator[bytes]:
@@ -586,11 +622,42 @@ class HttpContentTransport(ContentTransport):
             await response.aclose()
 
     @override
+    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
+        # Which of the resource's files the text is, the knowledge base says.
+        path = path_of(GET_RESOURCE_REPRESENTATION, {"id": resource_id})
+        with telemetry.getting(resource_id, stream=False):
+            bus_log(
+                "GET",
+                "content",
+                {"resourceId": resource_id, "accept": _ANCHORED_TEXT},
+                scope=None,
+                correlation_id=None,
+                trace=telemetry.active(),
+            )
+            answered = await self._exchange.begun(
+                GET_RESOURCE_REPRESENTATION.method, path, headers={"Accept": _ANCHORED_TEXT}, resend="by-the-rule"
+            )
+            if isinstance(answered, Refused):
+                absent = _why_absent(answered)
+                if absent is None:
+                    raise self._exchange.failed(answered.failure)
+                return absent
+            packed = await self._whole(path, answered)
+            try:
+                return unpack_anchored_text(packed)
+            except TransportError as broken:
+                raise self._exchange.failed(broken) from None
+
+    @override
     async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:
         with telemetry.getting_graph(resource_id):
             bus_log("GET", "content", {"resourceId": resource_id, "graph": True}, scope=None, correlation_id=None, trace=telemetry.active())
             return await self._exchange.answer(
-                GetResourceResponse, GET_RESOURCE_JSON_LD.method, path_of(GET_RESOURCE_JSON_LD, {"id": resource_id}), resend="by-the-rule"
+                GetResourceResponse,
+                GET_RESOURCE_REPRESENTATION_AS_LD_JSON.method,
+                path_of(GET_RESOURCE_REPRESENTATION_AS_LD_JSON, {"id": resource_id}),
+                headers={"Accept": GET_RESOURCE_REPRESENTATION_AS_LD_JSON_ANSWERS},
+                resend="by-the-rule",
             )
 
     @override

@@ -570,6 +570,10 @@ function recordingContent(calls: Recorded[]): IContentTransport {
         contentType: 'text/plain',
       };
     },
+    async getAnchoredText(id) {
+      read('getAnchoredText', id);
+      return { kind: 'not-yet' };
+    },
     async getResourceGraph(id) {
       read('getResourceGraph', id);
       throw new Error('no description is scripted');

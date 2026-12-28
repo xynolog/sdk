@@ -240,6 +240,7 @@ noContent =
     (const none)
     (const none)
     (const none)
+    (const none)
     (\_ _ -> none)
     (pure ())
   where

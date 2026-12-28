@@ -1,15 +1,14 @@
 """What a program does with a resource's anchored text: the text of a PDF, or of another file whose text is not its bytes.
 
-It says where each word is, and it is one of the resource's files.
-`anchored_text_checksum` says which, by
-`protocol/specs/src/text/anchored-text-cases.json`, and `unpack_anchored_text`
-reads that file's bytes, by `protocol/specs/src/text/unpack-cases.json`.
-`client.browse.resource_anchored_text` finds the file, reads it and unpacks it.
+It says where each word is, and it is one of the resource's files, which
+`client.browse.resource_anchored_text` asks for and unpacks.
+`unpack_anchored_text` unpacks one that a program holds already, by
+`protocol/specs/src/text/unpack-cases.json`.
 
 A person annotates a PDF by drawing a rectangle on one of its pages, and the
 annotation quotes the text under it: `text_under`, by
 `protocol/specs/src/annotations/text-under-cases.json`. Every SDK keeps to the
-three tables. An item's `start` and `end` count code points.
+two tables. An item's `start` and `end` count code points.
 """
 
 from typing import Final
@@ -17,15 +16,11 @@ from typing import Final
 from pydantic import TypeAdapter
 
 from xynolog._pdf_locate import refuse_strays
-from xynolog._representations import representations_of
 from xynolog.errors import TransportError
-from xynolog.media_types import derives_text_of
 from xynolog.model import json_value
 from xynolog.required import decoded_as, said
-from xynolog.resources import primary_representation
 from xynolog.types import (
     AnchoredText,
-    AnchoredTextAbsent,
     ExtractedText,
     ExtractionDeclined,
     ExtractionOutcome,
@@ -35,11 +30,10 @@ from xynolog.types import (
     PageAnchoredTextExtractedLinesItem,
     PdfCoordinate,
     PdfTextItem,
-    ResourceDescriptor,
 )
 from xynolog.white_space import trimmed
 
-__all__ = ["anchored_text_checksum", "text_under", "unpack_anchored_text"]
+__all__ = ["text_under", "unpack_anchored_text"]
 
 _PACKED: Final = TypeAdapter[PageAnchoredText](PageAnchoredText)
 
@@ -49,25 +43,6 @@ _COVERED: Final = 0.5
 A rectangle drawn by hand runs over the edges of the lines beside the ones it
 is meant for, and clips a word it is not meant for.
 """
-
-
-def anchored_text_checksum(resource: ResourceDescriptor) -> str | AnchoredTextAbsent:
-    """The checksum of the anchored text a reader of `resource` takes, or why there is none to take.
-
-    It is the one that says it was read from the display's bytes, wherever it
-    is among the representations. One read from other bytes would put its
-    words where they are not, and is passed over. There is none to take of a
-    display whose media type has no anchored text (`no-map`), nor where none
-    was read from its bytes (`not-yet`).
-    """
-    display = primary_representation(resource)
-    if display is None or not derives_text_of(display.media_type):
-        return AnchoredTextAbsent(kind="no-map")
-    if display.checksum is not None:
-        for held in representations_of(resource):
-            if held.rel == "anchored-text" and held.content_checksum == display.checksum and held.checksum is not None:
-                return held.checksum
-    return AnchoredTextAbsent(kind="not-yet")
 
 
 def unpack_anchored_text(data: bytes) -> ExtractionOutcome:

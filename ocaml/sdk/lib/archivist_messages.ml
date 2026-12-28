@@ -1119,7 +1119,8 @@ let table : t =
             status = 404;
             code = Some "representation";
             situation =
-              "A view with no display, or one with no storage URI: `{id}` is \
+              "A view with no display, or one with no storage URI, and a read \
+               whose `Accept` does not name `application/ld+json`: `{id}` is \
                the path's id.";
             error = "Resource representation not found: no storageUri for {id}";
           }
@@ -1140,6 +1141,36 @@ let table : t =
           }
            : http_item);
          ({
+            name = "content-text-not-yet";
+            method_ = (Get : method_);
+            route = "/resources/{id}/content";
+            status = 406;
+            code = Some "not-yet";
+            situation =
+              "A read with no `checksum` whose `Accept` allows an anchored \
+               text and nothing the resource has, where the text of its \
+               display's type is derived and none has been read from its \
+               present bytes: `{id}` is the path's id.";
+            error =
+              "Not acceptable: no anchored text of {id} has been read from its \
+               present content";
+          }
+           : http_item);
+         ({
+            name = "content-no-such-type";
+            method_ = (Get : method_);
+            route = "/resources/{id}/content";
+            status = 406;
+            code = Some "no-such-type";
+            situation =
+              "Any other read with no `checksum` whose `Accept` allows nothing \
+               the resource has: `{id}` is the path's id.";
+            error =
+              "Not acceptable: {id} holds no representation of a media type \
+               that Accept allows";
+          }
+           : http_item);
+         ({
             name = "content-range-not-satisfiable";
             method_ = (Get : method_);
             route = "/resources/{id}/content";
@@ -1151,16 +1182,6 @@ let table : t =
                bytes the representation holds.";
             error =
               "Range not satisfiable: the representation holds {length} bytes";
-          }
-           : http_item);
-         ({
-            name = "jsonld-not-found";
-            method_ = (Get : method_);
-            route = "/resources/{id}/jsonld";
-            status = 404;
-            code = None;
-            situation = "A resource with no events.";
-            error = "Resource not found";
           }
            : http_item);
          ({

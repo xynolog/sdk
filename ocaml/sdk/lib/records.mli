@@ -542,6 +542,13 @@ module Tool_argument : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Worker_name : sig
+  type t = Worker_name of string
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Sign_in_outcome : sig
   type t = { kb : [ `KnowledgeBase ] Models.t; expected : Expected.t option }
 
@@ -1398,7 +1405,13 @@ end
 
 module Job_declined : sig
   module Reason : sig
-    type t = No_text_layer | Encrypted | Corrupt | Too_large | Empty
+    type t =
+      | No_text_layer
+      | Encrypted
+      | Corrupt
+      | Too_large
+      | Language_not_taken
+      | Empty
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -1859,6 +1872,50 @@ module Protected_resource_metadata : sig
     t -> ([ `ProtectedResourceMetadata ] Models.t, Models.decode_error) result
 end
 
+module Representation_not_acceptable : sig
+  module Code : sig
+    type t = Not_yet | No_such_type
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    error : string;
+    code : Code.t;
+    hint : string option;
+    details : Yojson.Raw.t Types.presence;
+  }
+
+  val of_model : [ `RepresentationNotAcceptable ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RepresentationNotAcceptable ] Models.t, Models.decode_error) result
+end
+
+module Representation_not_found : sig
+  module Code : sig
+    type t = Resource | Representation
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    error : string;
+    code : Code.t;
+    hint : string option;
+    details : Yojson.Raw.t Types.presence;
+  }
+
+  val of_model : [ `RepresentationNotFound ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RepresentationNotFound ] Models.t, Models.decode_error) result
+end
+
 module Representation_fields : sig
   type t = {
     format : string;
@@ -2245,25 +2302,6 @@ module Bus_ping_message : sig
   val of_model : [ `BusPingMessage ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `BusPingMessage ] Models.t, Models.decode_error) result
-end
-
-module Bus_resume_gap : sig
-  module Reason : sig
-    type t =
-      | Unparseable_last_event_id
-      | Scope_mismatch
-      | Retention_exceeded
-      | Query_error
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = { scope : string; last_seen_id : string; reason : Reason.t }
-
-  val of_model : [ `BusResumeGap ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `BusResumeGap ] Models.t, Models.decode_error) result
 end
 
 module Kb_identity : sig
@@ -2677,6 +2715,7 @@ module Smelt_settled : sig
       | Encrypted
       | Corrupt
       | Too_large
+      | Language_not_taken
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -2841,28 +2880,6 @@ module Archivist_stream : sig
 
   val to_model :
     t -> ([ `ArchivistStream ] Models.t, Models.decode_error) result
-end
-
-module Representation_not_found : sig
-  module Code : sig
-    type t = Resource | Representation
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    error : string;
-    code : Code.t;
-    hint : string option;
-    details : Yojson.Raw.t Types.presence;
-  }
-
-  val of_model : [ `RepresentationNotFound ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `RepresentationNotFound ] Models.t, Models.decode_error) result
 end
 
 module Retry_budget : sig
@@ -3030,6 +3047,14 @@ module Identity_useradd_result : sig
 
   val to_model :
     t -> ([ `IdentityUseraddResult ] Models.t, Models.decode_error) result
+end
+
+module Identity_worker : sig
+  type t = { name : Worker_name.t; identity : string; enabled : bool }
+
+  val of_model : [ `IdentityWorker ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `IdentityWorker ] Models.t, Models.decode_error) result
 end
 
 module Local_root : sig
@@ -3383,6 +3408,48 @@ module Target : sig
   val of_model : [ `Target ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `Target ] Models.t, Models.decode_error) result
+end
+
+module Workers_add_params : sig
+  module Inference : sig
+    type t = Anthropic | Ollama
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    api_version : Enums.Api_version.t;
+    name : Worker_name.t;
+    inference : Inference.t;
+    model : string option;
+  }
+
+  val of_model : [ `WorkersAddParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkersAddParams ] Models.t, Models.decode_error) result
+end
+
+module Workers_list_params : sig
+  type t = { api_version : Enums.Api_version.t }
+
+  val of_model : [ `WorkersListParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkersListParams ] Models.t, Models.decode_error) result
+end
+
+module Workers_remove_params : sig
+  type t = { api_version : Enums.Api_version.t; name : Worker_name.t }
+
+  val of_model : [ `WorkersRemoveParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkersRemoveParams ] Models.t, Models.decode_error) result
 end
 
 module Dispatcher_health : sig
@@ -3879,6 +3946,12 @@ end
 
 module Yield_create_command_generated_from : sig
   type t = { resource_id : string option; annotation_id : string option }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Bus_resume_gap_metadata : sig
+  type t = { sequence_number : int }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -5111,6 +5184,31 @@ module Bus_event_message : sig
     t -> ([ `BusEventMessage ] Models.t, Models.decode_error) result
 end
 
+module Bus_resume_gap : sig
+  module Reason : sig
+    type t =
+      | No_last_event_id
+      | Unparseable_last_event_id
+      | Scope_mismatch
+      | Retention_exceeded
+      | Query_error
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    scope : string;
+    last_seen_id : string option;
+    metadata : Bus_resume_gap_metadata.t option;
+    reason : Reason.t;
+  }
+
+  val of_model : [ `BusResumeGap ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `BusResumeGap ] Models.t, Models.decode_error) result
+end
+
 module Job_metadata : sig
   type t = {
     id : string;
@@ -5345,10 +5443,76 @@ module Identity_users_list_result : sig
     t -> ([ `IdentityUsersListResult ] Models.t, Models.decode_error) result
 end
 
+module Identity_workers_grant_params : sig
+  type t = {
+    api_version : Enums.Api_version.t;
+    target : Local_target.t;
+    name : Worker_name.t;
+    key : string;
+  }
+
+  val of_model : [ `IdentityWorkersGrantParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `IdentityWorkersGrantParams ] Models.t, Models.decode_error) result
+end
+
+module Identity_workers_grant_result : sig
+  type t = {
+    worker : Identity_worker.t;
+    created : bool;
+    did : string;
+    gateway : string;
+    client_id : string;
+  }
+
+  val of_model : [ `IdentityWorkersGrantResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `IdentityWorkersGrantResult ] Models.t, Models.decode_error) result
+end
+
+module Identity_workers_list_params : sig
+  type t = { api_version : Enums.Api_version.t; target : Local_target.t }
+
+  val of_model : [ `IdentityWorkersListParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `IdentityWorkersListParams ] Models.t, Models.decode_error) result
+end
+
+module Identity_workers_list_result : sig
+  type t = { workers : Identity_worker.t list }
+
+  val of_model : [ `IdentityWorkersListResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `IdentityWorkersListResult ] Models.t, Models.decode_error) result
+end
+
+module Identity_workers_revoke_params : sig
+  type t = {
+    api_version : Enums.Api_version.t;
+    target : Local_target.t;
+    name : Worker_name.t;
+  }
+
+  val of_model : [ `IdentityWorkersRevokeParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `IdentityWorkersRevokeParams ] Models.t, Models.decode_error) result
+end
+
 module Log_record : sig
   type t = {
     request_id : Request_id.t;
     service : Enums.Service_role.t;
+    worker : Worker_name.t option;
     stream : Enums.Output_stream.t;
     line : string;
     received_at : string;
@@ -5365,6 +5529,7 @@ module Logs_follow_params : sig
     target : Target.t option;
     runtime : Enums.Runtime.t option;
     service : string option;
+    worker : Worker_name.t option;
   }
 
   val of_model : [ `LogsFollowParams ] Models.t -> t
@@ -5502,6 +5667,7 @@ module Service_status : sig
 
   type t = {
     role : Enums.Service_role.t;
+    worker : Worker_name.t option;
     group : Enums.Service_group.t;
     product : string option;
     runs_on : string option;
@@ -5558,6 +5724,7 @@ module Stack_start_params : sig
     config : string option;
     service : string option;
     group : Enums.Service_group.t option;
+    worker : Worker_name.t option;
     codespace_name : string option;
     machine : string option;
     idle_timeout : string option;
@@ -5581,6 +5748,7 @@ module Stack_stop_params : sig
     runtime : Enums.Runtime.t option;
     service : string option;
     group : Enums.Service_group.t option;
+    worker : Worker_name.t option;
     delete : bool option;
     delete_confirmed : bool option;
     dry_run : bool option;
@@ -5619,6 +5787,34 @@ module User_action : sig
   val of_model : [ `UserAction ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `UserAction ] Models.t, Models.decode_error) result
+end
+
+module Workers_give_params : sig
+  type t = {
+    api_version : Enums.Api_version.t;
+    name : Worker_name.t;
+    target : Local_target.t;
+  }
+
+  val of_model : [ `WorkersGiveParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkersGiveParams ] Models.t, Models.decode_error) result
+end
+
+module Workers_withdraw_params : sig
+  type t = {
+    api_version : Enums.Api_version.t;
+    name : Worker_name.t;
+    target : Local_target.t;
+  }
+
+  val of_model : [ `WorkersWithdrawParams ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkersWithdrawParams ] Models.t, Models.decode_error) result
 end
 
 module Workload_status : sig
@@ -6145,6 +6341,24 @@ module Control_cli_commands_value_flags_value : sig
     | Fields of Control_cli_commands_value_flags_value_fields.t
     | Method of Control_cli_commands_value_flags_value_method.t
     | CliOnly of Control_cli_commands_value_flags_value_cli_only.t
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Job_engines_mark : sig
+  type t = {
+    highlighting : Engine.t option;
+    commenting : Engine.t option;
+    assessing : Engine.t option;
+    linking : Engine.t option;
+    tagging : Engine.t option;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Job_engines_yield : sig
+  type t = { resource : Engine.t option }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -7413,6 +7627,17 @@ module Smelter_config : sig
   val to_model : t -> ([ `SmelterConfig ] Models.t, Models.decode_error) result
 end
 
+module Job_engines : sig
+  type t = {
+    mark : Job_engines_mark.t option;
+    yield : Job_engines_yield.t option;
+  }
+
+  val of_model : [ `JobEngines ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `JobEngines ] Models.t, Models.decode_error) result
+end
+
 module Weaver_config : sig
   type t = {
     kb : Kb_identity.t;
@@ -8395,6 +8620,21 @@ module Status_snapshot_result : sig
     t -> ([ `StatusSnapshotResult ] Models.t, Models.decode_error) result
 end
 
+module Worker_knowledge_base : sig
+  type t = {
+    did : string;
+    root : string option;
+    on : bool;
+    jobs : Job_engines.t;
+  }
+
+  val of_model : [ `WorkerKnowledgeBase ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkerKnowledgeBase ] Models.t, Models.decode_error) result
+end
+
 module Sdk_telemetry_telemetry : sig
   type t = {
     field_comment : string;
@@ -8648,8 +8888,12 @@ module Stack_knowledge_base_spec : sig
   val to_json : t -> Yojson.Raw.t
 end
 
-module Worker_pool_spec : sig
-  type t = { log_level : Enums.Log_level.t; worker : Worker_pool_spec_worker.t }
+module Worker_pool_spec_workers_item : sig
+  type t = {
+    name : Worker_name.t;
+    providers : (Enums.Inference_provider.t * Provider.t) list;
+    jobs : Job_engines.t;
+  }
 
   val to_json : t -> Yojson.Raw.t
 end
@@ -9020,6 +9264,25 @@ module Conformance_case : sig
     t -> ([ `ConformanceCase ] Models.t, Models.decode_error) result
 end
 
+module Machine_worker : sig
+  module Defined_by : sig
+    type t = Machine | Knowledge_base
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    name : Worker_name.t;
+    defined_by : Defined_by.t;
+    knowledge_bases : Worker_knowledge_base.t list;
+  }
+
+  val of_model : [ `MachineWorker ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `MachineWorker ] Models.t, Models.decode_error) result
+end
+
 module Errors_codes : sig
   type t = {
     field_comment : string;
@@ -9100,26 +9363,6 @@ module Stack_knowledge_base : sig
     t -> ([ `StackKnowledgeBase ] Models.t, Models.decode_error) result
 end
 
-module Worker_pool : sig
-  module Kind : sig
-    type t = WorkerPool
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    api_version : Enums.Stack_api_version.t;
-    kind : Kind.t;
-    metadata : Metadata.t;
-    spec : Worker_pool_spec.t;
-  }
-
-  val of_model : [ `WorkerPool ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `WorkerPool ] Models.t, Models.decode_error) result
-end
-
 module Worker_knowledge_base_health : sig
   module State : sig
     type t = Starting | Working | Refused
@@ -9198,6 +9441,16 @@ module Inference_spec : sig
   type t = {
     providers : (Enums.Inference_provider.t * Provider.t) list;
     engines : Archivist_engines.t;
+  }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
+module Worker_pool_spec : sig
+  type t = {
+    log_level : Enums.Log_level.t;
+    worker : Worker_pool_spec_worker.t;
+    workers : Worker_pool_spec_workers_item.t list option;
   }
 
   val to_json : t -> Yojson.Raw.t
@@ -9421,6 +9674,16 @@ module Conversation_run_detail : sig
     t -> ([ `ConversationRunDetail ] Models.t, Models.decode_error) result
 end
 
+module Workers_list_result : sig
+  type t = { workers : Machine_worker.t list }
+
+  val of_model : [ `WorkersListResult ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `WorkersListResult ] Models.t, Models.decode_error) result
+end
+
 module Inference : sig
   module Kind : sig
     type t = Inference
@@ -9439,6 +9702,26 @@ module Inference : sig
   val of_model : [ `Inference ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `Inference ] Models.t, Models.decode_error) result
+end
+
+module Worker_pool : sig
+  module Kind : sig
+    type t = WorkerPool
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    api_version : Enums.Stack_api_version.t;
+    kind : Kind.t;
+    metadata : Metadata.t;
+    spec : Worker_pool_spec.t;
+  }
+
+  val of_model : [ `WorkerPool ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `WorkerPool ] Models.t, Models.decode_error) result
 end
 
 module Worker_health : sig

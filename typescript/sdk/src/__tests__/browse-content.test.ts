@@ -6,7 +6,7 @@
  *   `accept` option (the route is a pure byte pipe). A media type whose text
  *   is not its bytes it refuses, as the Rust and Python SDKs' do.
  * - `resourceGraph` dereferences the metadata graph through the content
- *   transport's `getResourceGraph` (the HTTP `/jsonld` face), uncached.
+ *   transport's `getResourceGraph`, uncached.
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -56,6 +56,7 @@ describe('browse content reads — pure pipe', () => {
       putRepresentation: vi.fn(),
       getBinary,
       getBinaryStream: vi.fn(),
+      getAnchoredText: vi.fn(),
       getResourceGraph: vi.fn(),
       dispose: vi.fn(),
     } as unknown as IContentTransport;
@@ -79,6 +80,7 @@ describe('browse content reads — pure pipe', () => {
       putRepresentation: vi.fn(),
       getBinary,
       getBinaryStream: vi.fn(),
+      getAnchoredText: vi.fn(),
       getResourceGraph: vi.fn(),
       dispose: vi.fn(),
     } as unknown as IContentTransport;
@@ -99,6 +101,7 @@ describe('browse content reads — pure pipe', () => {
       putRepresentation: vi.fn(),
       getBinary: vi.fn(),
       getBinaryStream: vi.fn(),
+      getAnchoredText: vi.fn(),
       getResourceGraph,
       dispose: vi.fn(),
     } as unknown as IContentTransport;

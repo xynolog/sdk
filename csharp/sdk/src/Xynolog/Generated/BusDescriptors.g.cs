@@ -3165,7 +3165,7 @@ public static class BusChannels
     public static BusChannel<EmptyBusPayload> SettingsLineNumbersToggled { get; } = new("settings:line-numbers-toggled", false);
     public static BusChannel<SettingsLocaleChangedEvent> SettingsLocaleChanged { get; } = new("settings:locale-changed", false);
     public static BusChannel<SettingsHoverDelayChangedEvent> SettingsHoverDelayChanged { get; } = new("settings:hover-delay-changed", false);
-    /// <summary>Written by the `/bus/subscribe` handler when a scoped entry's `lastEventId` cannot be honoured — the watermark is unparseable or names another scope, the record no longer holds the events after it, or the record could not be read. The client falls back to invalidating what it caches for that scope and re-reading it.</summary>
+    /// <summary>Written by the `/bus/subscribe` handler when a scoped entry carries no `lastEventId`, and when it cannot be honoured — the watermark is unparseable or names another scope, the record no longer holds the events after it, or the record could not be read. The client falls back to invalidating what it caches for that scope and re-reading it.</summary>
     public static BusChannel<BusResumeGap> BusResumeGap { get; } = new("bus:resume-gap", false);
     public static BusChannel<SessionJoinedEvent> SessionJoined { get; } = new("session:joined", false);
     public static BusChannel<SessionLeftEvent> SessionLeft { get; } = new("session:left", false);

@@ -251,10 +251,10 @@ data Channel (scope :: Scope) payload where
   SettingsLineNumbersToggled :: Channel 'Global Types.EmptyBusPayload
   SettingsLocaleChanged :: Channel 'Global Types.SettingsLocaleChangedEvent
   SettingsHoverDelayChanged :: Channel 'Global Types.SettingsHoverDelayChangedEvent
-  -- | Written by the \`\/bus\/subscribe\` handler when a scoped entry's \`lastEventId\` cannot be
-  -- honoured — the watermark is unparseable or names another scope, the record no longer holds
-  -- the events after it, or the record could not be read. The client falls back to invalidating
-  -- what it caches for that scope and re-reading it.
+  -- | Written by the \`\/bus\/subscribe\` handler when a scoped entry carries no \`lastEventId\`, and
+  -- when it cannot be honoured — the watermark is unparseable or names another scope, the record
+  -- no longer holds the events after it, or the record could not be read. The client falls back
+  -- to invalidating what it caches for that scope and re-reading it.
   BusResumeGap :: Channel 'Global Types.BusResumeGap
   SessionJoined :: Channel 'Global Types.SessionJoinedEvent
   SessionLeft :: Channel 'Global Types.SessionLeftEvent

@@ -294,6 +294,30 @@ extension GatewayRoute {
     path(for: conversation).replacingOccurrences(of: "{runId}", with: run.value)
   }
 }
+/// The media type of a packed anchored text: what one is uploaded as, and asked for by.
+private let packedText =
+  AnchoredTextFieldsFormat.applicationVndXynologAnchoredTextPlusJson.rawValue
+
+/// Why a resource has no anchored text to give, where a refusal says so; nil where it says something
+/// else.
+private func whyAbsent(_ refused: HttpTransport.Refused) -> AnchoredTextAbsent? {
+  guard let body = refused.body else { return nil }
+  switch refused.failure.status {
+  case 406:
+    guard let said = try? readJSON(RepresentationNotAcceptable.self, from: body) else { return nil }
+    switch said.code {
+    case .notYet: return AnchoredTextAbsent(kind: .notYet)
+    case .noSuchType: return AnchoredTextAbsent(kind: .noMap)
+    }
+  case 404:
+    guard let said = try? readJSON(RepresentationNotFound.self, from: body),
+      said.code == .representation
+    else { return nil }
+    return AnchoredTextAbsent(kind: .noMap)
+  default: return nil
+  }
+}
+
 /// Where `resource`'s bytes are read: its display's, or, given a `checksum`, those of its
 /// representation that has it.
 private func bytesPath(for resource: ResourceId, checksum: String?) -> String {
@@ -562,14 +586,13 @@ extension HttpTransport: ContentTransport {
   public nonisolated func putAnchoredText(
     resource: ResourceId, request: PutAnchoredTextRequest
   ) -> Upload<AddRepresentationResponse> {
-    let format = AnchoredTextFieldsFormat.applicationVndXynologAnchoredTextPlusJson.rawValue
-    return upload(
+    upload(
       OutgoingUpload(
         route: .uploadRepresentation,
         path: GatewayRoute.uploadRepresentation.path(for: resource),
-        mediaType: GatewayMedia.uploadRepresentationSends, format: format,
+        mediaType: GatewayMedia.uploadRepresentationSends, format: packedText,
         logged: [
-          "resourceId": .string(resource.value), "format": .string(format),
+          "resourceId": .string(resource.value), "format": .string(packedText),
           "rel": .string(AnchoredTextFieldsRel.anchoredText.rawValue),
           "contentChecksum": .string(request.contentChecksum),
         ], form: { try Multipart(request.held(under:)) }, resource: { _ in resource }))
@@ -714,7 +737,8 @@ extension HttpTransport: ContentTransport {
         if let met = failure.met { throw met }
         if !(200..<300).contains(Int(response.status.code)) {
           let failure = await Self.refusal(
-            response, path: outgoing.path, deadlineMs: timing.httpRequestTimeoutMs, clock: clock)
+            response, path: outgoing.path, deadlineMs: timing.httpRequestTimeoutMs, clock: clock
+          ).failure
           if failure.reason == .unauthorized {
             if !renewed {
               renewed = true
@@ -783,24 +807,59 @@ extension HttpTransport: ContentTransport {
       let exchange = try await owner.begin(
         method: GatewayRoute.getResourceRepresentation.method, path: path,
         trace: traceCarrier(read))
-      do {
-        let read = try ResourceRepresentationStream(
-          response: exchange.response, lifetime: owner.lifetime)
-        defer { read.stream.dispose() }
-        return try await within(exchange.remaining(), on: owner.clock) {
-          var data = Data()
-          for try await chunk in read.stream { data.append(chunk) }
-          return ResourceRepresentation(data: Binary(data), contentType: read.contentType)
+      return try await owner.whole(exchange, path: path)
+    }
+  }
+  /// The whole of the bytes `exchange`, a read of `path`, answers with.
+  private func whole(_ exchange: Exchange, path: String) async throws -> ResourceRepresentation {
+    do {
+      let read = try ResourceRepresentationStream(response: exchange.response, lifetime: lifetime)
+      defer { read.stream.dispose() }
+      return try await within(exchange.remaining(), on: clock) {
+        var data = Data()
+        for try await chunk in read.stream { data.append(chunk) }
+        return ResourceRepresentation(data: Binary(data), contentType: read.contentType)
+      }
+    } catch {
+      if Task.isCancelled || lifetime.ended { throw CancellationError() }
+      let failure = TransportError(
+        .unavailable,
+        "\(GatewayRoute.getResourceRepresentation.method) \(path) could not finish"
+          + unanswered(error, within: timing.httpRequestTimeoutMs))
+      failureEvents.yield(failure)
+      throw failure
+    }
+  }
+  /// Which of the resource's files the text is, the knowledge base says.
+  public func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer {
+    try await owned { owner in
+      let path = bytesPath(for: resource, checksum: nil)
+      let read = transportSpan(
+        .contentGet, attributes: [attributeResourceId: .string(resource.value)])
+      defer { read.end() }
+      BusLog.line(
+        .get, channel: "content",
+        payload: ["resourceId": .string(resource.value), "accept": .string(packedText)],
+        scope: nil, correlationID: nil, traceparent: traceCarrier(read)["traceparent"])
+      switch try await owner.begun(
+        method: GatewayRoute.getResourceRepresentation.method, path: path, accept: packedText,
+        trace: traceCarrier(read))
+      {
+      case .failure(let refused):
+        if let absent = whyAbsent(refused) { return .anchoredTextAbsent(absent) }
+        owner.failureEvents.yield(refused.failure)
+        throw refused.failure
+      case .success(let exchange):
+        let packed = try await owner.whole(exchange, path: path).data.value
+        do {
+          switch try unpackAnchoredText(packed) {
+          case .extractedText(let extracted): return .extractedText(extracted)
+          case .extractionDeclined(let declined): return .extractionDeclined(declined)
+          }
+        } catch let broken as TransportError {
+          owner.failureEvents.yield(broken)
+          throw broken
         }
-      } catch {
-        if Task.isCancelled || owner.lifetime.ended { throw CancellationError() }
-        let failure = TransportError(
-          .unavailable,
-          "\(GatewayRoute.getResourceRepresentation.method) \(path) could not finish"
-            + unanswered(error, within: owner.timing.httpRequestTimeoutMs)
-        )
-        owner.failureEvents.yield(failure)
-        throw failure
       }
     }
   }
@@ -813,8 +872,9 @@ extension HttpTransport: ContentTransport {
       payload: ["resourceId": .string(resource.value), "graph": .bool(true)], scope: nil,
       correlationID: nil, traceparent: traceCarrier(read)["traceparent"])
     return try await answer(
-      GetResourceResponse.self, method: GatewayRoute.getResourceJsonLd.method,
-      path: GatewayRoute.getResourceJsonLd.path(for: resource),
+      GetResourceResponse.self, method: GatewayRoute.getResourceRepresentationAsLdJson.method,
+      path: GatewayRoute.getResourceRepresentationAsLdJson.path(for: resource),
+      accept: GatewayMedia.getResourceRepresentationAsLdJsonAnswers,
       trace: traceCarrier(read))
   }
   public func getAnnotations(_ resource: ResourceId) async throws -> GetAnnotationsResponse {

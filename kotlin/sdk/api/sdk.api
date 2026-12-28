@@ -534,6 +534,9 @@ public final class xynolog/http/EndpointKt {
 public final class xynolog/http/HttpContentTransport : xynolog/transport/ContentTransport {
 	public fun <init> (Lxynolog/http/HttpTransport;)V
 	public fun close ()V
+	public fun getAnchoredText-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getAnchoredTextFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
+	public fun getAnchoredTextFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAnnotationsFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
@@ -1484,7 +1487,6 @@ public final class xynolog/registry/XynologBrowserConfig {
 }
 
 public final class xynolog/resources/AnchoredTexts {
-	public static final fun anchoredTextChecksum (Lxynolog/types/ResourceDescriptor;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public static final fun unpackAnchoredText ([B)Lxynolog/types/ExtractionOutcome;
 }
 
@@ -1829,6 +1831,18 @@ public final class xynolog/testing/FaultyTransportKt {
 	public static final fun retryKeyOf (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Ljava/lang/String;
 }
 
+public final class xynolog/testing/GetAnchoredText : xynolog/testing/ContentCall {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-mMrHYc8 ()Ljava/lang/String;
+	public final fun copy-n-VWWI8 (Ljava/lang/String;)Lxynolog/testing/GetAnchoredText;
+	public static synthetic fun copy-n-VWWI8$default (Lxynolog/testing/GetAnchoredText;Ljava/lang/String;ILjava/lang/Object;)Lxynolog/testing/GetAnchoredText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getResourceId ()Lxynolog/identifiers/ResourceId;
+	public final fun getResourceId-mMrHYc8 ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class xynolog/testing/GetAnnotations : xynolog/testing/ContentCall {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-mMrHYc8 ()Ljava/lang/String;
@@ -1911,6 +1925,9 @@ public final class xynolog/testing/GetResourceGraph : xynolog/testing/ContentCal
 public final class xynolog/testing/InMemoryContent : xynolog/transport/ContentTransport {
 	public fun <init> ()V
 	public fun close ()V
+	public fun getAnchoredText-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getAnchoredTextFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
+	public fun getAnchoredTextFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAnnotationsFuture (Lxynolog/identifiers/ResourceId;)Ljava/util/concurrent/CompletableFuture;
 	public fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
@@ -1942,6 +1959,8 @@ public final class xynolog/testing/InMemoryContent : xynolog/transport/ContentTr
 	public final fun representations-n-VWWI8 (Ljava/lang/String;)Ljava/util/List;
 	public final fun seed (Lxynolog/identifiers/ResourceId;Lxynolog/types/ResourceRepresentation;)V
 	public final fun seed-Tz_IDJk (Ljava/lang/String;Lxynolog/types/ResourceRepresentation;)V
+	public final fun seedAnchoredText (Lxynolog/identifiers/ResourceId;Lxynolog/types/AnchoredTextAnswer;)V
+	public final fun seedAnchoredText-Tz_IDJk (Ljava/lang/String;Lxynolog/types/AnchoredTextAnswer;)V
 	public final fun seedAnnotations (Lxynolog/identifiers/ResourceId;Lxynolog/types/GetAnnotationsResponse;)V
 	public final fun seedAnnotations-Tz_IDJk (Ljava/lang/String;Lxynolog/types/GetAnnotationsResponse;)V
 	public final fun seedConversation (Lxynolog/types/Conversation;)V
@@ -2145,6 +2164,8 @@ public abstract interface class xynolog/transport/Carried {
 }
 
 public abstract interface class xynolog/transport/ContentTransport : java/lang/AutoCloseable {
+	public abstract fun getAnchoredText-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getAnchoredTextFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getAnnotations-Tz_IDJk (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAnnotationsFuture-n-VWWI8 (Ljava/lang/String;)Ljava/util/concurrent/CompletableFuture;
 	public abstract fun getBinary-e71mPsk (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

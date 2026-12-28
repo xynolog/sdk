@@ -521,6 +521,7 @@
     "decline_encrypted": "Acest PDF este protejat prin parolă, textul nu poate fi citit.",
     "decline_corrupt": "Acest PDF nu a putut fi citit — fișierul poate fi deteriorat.",
     "decline_too-large": "Acest document este prea mare pentru extragerea textului.",
+    "decline_language-not-taken": "Acest PDF este o scanare într-o limbă al cărei text nu poate fi recunoscut.",
     "decline_empty": "Acest document nu are text de adnotat.",
     "annotationCompletePartial": "Detectarea s-a încheiat incomplet — {{pieces}} părți subraportate",
     "annotationFailedPartial": "Detectarea a eșuat — rezultatele din {{kept}} tipuri finalizate au fost păstrate"

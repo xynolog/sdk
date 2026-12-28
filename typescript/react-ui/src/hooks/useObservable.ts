@@ -24,7 +24,7 @@ import type { Observable } from 'rxjs';
  *   reports the reason. It does not surface the error as state — a hook whose
  *   whole contract is "the current value" has nowhere to put one. Callers that
  *   must RENDER a failure need it modelled by the thing they observe (see
- *   `createResourceLoaderStateUnit`'s `error$`); this handler exists so the
+ *   `ListState`'s `error$`); this handler exists so the
  *   error is not left unhandled, which RxJS rethrows asynchronously — the
  *   `Uncaught BusRequestError` seen in the field whenever a cache key
  *   exhausted its B14 retry with nothing stored (B15).

@@ -98,11 +98,11 @@ The calls of `Client.Frame`, `Client.Mark`, `Client.Bind` and `Client.Conversati
 
 ## A PDF's text
 
-A PDF is annotated through its anchored text, its text with the place of each word, which is kept as one of the PDF's files. `Client.Browse.resource_anchored_text` finds that file, reads it and unpacks it. The words are found in its `text`, and `Annotations.text_under` gives the ones under a rectangle a person drew. `Annotations.pdf_fragment` writes the `Selector.fragment_selector` that holds such a rectangle, and `Annotations.pdf_rectangle` reads one back, or gives `None` where a selector finds none.
+A PDF is annotated through its anchored text, its text with the place of each word, which is kept as one of the PDF's files. `Client.Browse.resource_anchored_text` asks for that file by its media type and unpacks it: which file it is, the knowledge base says. The words are found in its `text`, and `Annotations.text_under` gives the ones under a rectangle a person drew. `Annotations.pdf_fragment` writes the `Selector.fragment_selector` that holds such a rectangle, and `Annotations.pdf_rectangle` reads one back, or gives `None` where a selector finds none.
 
 An anchored text may not be there yet, and reading it never waits for one. The `Records.Anchored_text_answer.t` is an `ExtractedText`, an `ExtractionDeclined`, which says why there is no text to read, or an `AnchoredTextAbsent` when nobody has added one. `Client.Yield.delegate_anchored_text` asks for the file to be read, and its follower says when the text is there. A program that has read a file itself adds its text with `Client.Yield.anchored_text`, an upload too: a `Records.Put_anchored_text_request.t` says which bytes it was read from, its `content_checksum`, and, where those have a text already, which one it `replaces`. A resource whose bytes are its text, such as a Markdown file, has no anchored text and needs none.
 
-A program that holds a description or a file already takes the two steps of that read itself. `Resources.anchored_text_checksum` says which of a `Records.Resource_descriptor.t`'s files is the text of what it now shows, or why there is none, and `Resources.unpack_anchored_text` gives what such a file holds.
+A program that holds such a file already unpacks it itself, with `Resources.unpack_anchored_text`.
 
 ## Conversations
 

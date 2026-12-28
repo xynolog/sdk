@@ -22,7 +22,7 @@
 //! this one task in order, so the state machine has no locks and no races.
 
 use crate::sse::SseParser;
-use crate::transport::{Shared, gateway_words, locked, malformed, method_of, refusal};
+use crate::transport::{Shared, accepting, gateway_words, locked, malformed, method_of, refusal};
 use futures::StreamExt;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
@@ -891,17 +891,14 @@ async fn connection(
     body: BusSubscribeRequest,
     events: mpsc::Sender<Event>,
 ) {
-    let mut request = shared
+    let request = shared
         .http
         .request(
             method_of(&SUBSCRIBE_TO_BUS),
             format!("{}{}", shared.base_url, SUBSCRIBE_TO_BUS.path),
         )
         .bearer_auth(&token);
-    if let Some(media) = SUBSCRIBE_TO_BUS.answers {
-        request = request.header(reqwest::header::ACCEPT, media);
-    }
-    let request = request.json(&body).send();
+    let request = accepting(request, &SUBSCRIBE_TO_BUS).json(&body).send();
     let response = match tokio::time::timeout(shared.timing.stream_open_timeout, request).await {
         Ok(Ok(response)) => response,
         Ok(Err(_)) | Err(_) => {

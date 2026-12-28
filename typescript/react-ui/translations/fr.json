@@ -521,6 +521,7 @@
     "decline_encrypted": "Ce PDF est protégé par mot de passe, son texte est illisible.",
     "decline_corrupt": "Ce PDF n’a pas pu être lu — le fichier est peut-être endommagé.",
     "decline_too-large": "Ce document est trop volumineux pour en extraire le texte.",
+    "decline_language-not-taken": "Ce PDF est un scan dans une langue dont le texte ne peut pas être reconnu.",
     "decline_empty": "Ce document ne contient aucun texte à annoter.",
     "annotationCompletePartial": "Détection terminée incomplète — {{pieces}} partie(s) sous-déclarée(s)",
     "annotationFailedPartial": "Échec de la détection — les résultats de {{kept}} type(s) terminés ont été conservés"

@@ -30,20 +30,20 @@ use xynolog::state_unit::StateUnit;
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::as_id;
 use xynolog::testing::{
-    FaultyTransport, InMemoryContent, ScriptedSessions, StubGateway, TestClientOptions,
-    TestSessionOptions, create_test_client, create_test_session,
+    ContentCall, FaultyTransport, InMemoryContent, ScriptedSessions, StubGateway,
+    TestClientOptions, TestSessionOptions, create_test_client, create_test_session,
 };
 use xynolog::timing::{ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming};
 use xynolog::transport::{ContentTransport, Events, Failures, GatewayOperations, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AddedRepresentationRole, ByteSource, Conversation, ConversationRunDetail, GivenTextKind,
-    HttpEndpoint, HttpEndpointProtocol, Instrument, KbEndpoint, KbTarget, KnowledgeBase, MediaUrl,
-    PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
-    PutRepresentationRequest, Representation, RepresentationRel, ResourceId, UploadProgress,
-    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
-    byte_source_of,
+    AddedRepresentationRole, AnchoredTextAnswer, ByteSource, Conversation, ConversationRunDetail,
+    GivenTextKind, HttpEndpoint, HttpEndpointProtocol, Instrument, KbEndpoint, KbTarget,
+    KnowledgeBase, MediaUrl, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest,
+    PutMessageRequest, PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
+    UploadProgress, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted,
+    UserResponse, byte_source_of,
 };
 
 fn message(error: XynologError) -> String {
@@ -1118,9 +1118,9 @@ async fn a_file_added_for_any_role_is_a_representation_for_that_role() {
 }
 
 /// A text of a PDF is one of the PDF's files, and the PDF's description names
-/// it: a client that adds one reads it back.
+/// it.
 #[tokio::test(start_paused = true)]
-async fn an_anchored_text_put_to_the_content_double_is_described_and_read() {
+async fn an_anchored_text_put_to_the_content_double_is_described() {
     let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
     let resource_id: ResourceId = as_id("res-1");
     let display = seed_paper(&test.content, &resource_id);
@@ -1150,26 +1150,41 @@ async fn an_anchored_text_put_to_the_content_double_is_described_and_read() {
     let held = test.content.representations(&resource_id);
     assert_eq!(held.len(), 2);
     assert_eq!(held[1], added);
-    test.transport.queue_reply(
-        "browse:resource-requested",
-        [Some(json!({
-            "resource": {
-                "@context": "https://schema.org/", "@id": "res-1", "name": "A paper",
-                "representations": held,
-            },
-            "lastSequence": 2,
-        }))],
+}
+
+/// A read of a text comes to what a test seeded, in the one call it makes.
+#[tokio::test(start_paused = true)]
+async fn the_content_double_gives_the_anchored_text_it_was_seeded_with() {
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
+    let resource_id: ResourceId = as_id("res-1");
+    let refused = test
+        .client
+        .browse
+        .resource_anchored_text(&resource_id)
+        .await
+        .expect_err("none was seeded");
+    assert!(
+        matches!(&refused, XynologError::Transport(refused) if refused.code == TransportErrorCode::NotFound),
+        "{refused}"
     );
+    let answer: AnchoredTextAnswer =
+        serde_json::from_value(json!({ "kind": "declined", "declined": "no-text-layer" }))
+            .expect("an answer");
+    test.content
+        .seed_anchored_text(&resource_id, answer.clone());
     let read = test
         .client
         .browse
         .resource_anchored_text(&resource_id)
         .await
         .expect("it is read");
-    assert_eq!(
-        serde_json::to_value(read).expect("it is written"),
-        json!({ "kind": "declined", "declined": "no-text-layer" })
-    );
+    assert_eq!(read, answer);
+    assert!(matches!(
+        &test.content.calls()[..],
+        [ContentCall::GetAnchoredText(first), ContentCall::GetAnchoredText(second)]
+            if *first == resource_id && *second == resource_id
+    ));
+    assert!(test.transport.request_log().is_empty());
 }
 
 /// The bytes of a display have at most one text. Another takes its place

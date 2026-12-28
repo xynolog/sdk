@@ -241,7 +241,7 @@ class GatewayServer:
             return Answer(body=_OBJECT.dump_json(self.conversations[path.removeprefix("/conversations/")]))
         if method == "GET" and path.startswith("/resources/"):
             resource, _, what = path.removeprefix("/resources/").partition("/")
-            if what == "jsonld" and resource in self.described:
+            if what == "" and asked.headers.get("accept") == "application/ld+json" and resource in self.described:
                 return Answer(body=_OBJECT.dump_json(self.described[resource]))
             if what == "annotations" and resource in self.annotations:
                 return Answer(body=_OBJECT.dump_json(self.annotations[resource]))

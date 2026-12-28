@@ -13,6 +13,7 @@ public sealed record StackStartParams
     [global::Xynolog.Serialization.Wire("config")] public string? Config { get; init; }
     [global::Xynolog.Serialization.Wire("service")] public string? Service { get; init; }
     [global::Xynolog.Serialization.Wire("group")] public global::Xynolog.Types.ServiceGroup? Group { get; init; }
+    [global::Xynolog.Serialization.Wire("worker")] public global::Xynolog.Types.WorkerName? Worker { get; init; }
     [global::Xynolog.Serialization.Wire("codespaceName")] public string? CodespaceName { get; init; }
     [global::Xynolog.Serialization.Wire("machine")] public string? Machine { get; init; }
     [global::Xynolog.Serialization.Wire("idleTimeout")] public string? IdleTimeout { get; init; }

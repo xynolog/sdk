@@ -497,6 +497,12 @@ library internal
     Xynolog.Internal.Generated.Models.IdentityUseraddResult
     Xynolog.Internal.Generated.Models.IdentityUsersListParams
     Xynolog.Internal.Generated.Models.IdentityUsersListResult
+    Xynolog.Internal.Generated.Models.IdentityWorker
+    Xynolog.Internal.Generated.Models.IdentityWorkersGrantParams
+    Xynolog.Internal.Generated.Models.IdentityWorkersGrantResult
+    Xynolog.Internal.Generated.Models.IdentityWorkersListParams
+    Xynolog.Internal.Generated.Models.IdentityWorkersListResult
+    Xynolog.Internal.Generated.Models.IdentityWorkersRevokeParams
     Xynolog.Internal.Generated.Models.Image
     Xynolog.Internal.Generated.Models.IncomingReference
     Xynolog.Internal.Generated.Models.Inference
@@ -534,6 +540,7 @@ library internal
     Xynolog.Internal.Generated.Models.JobCreatedResult
     Xynolog.Internal.Generated.Models.JobDeclined
     Xynolog.Internal.Generated.Models.JobDescription
+    Xynolog.Internal.Generated.Models.JobEngines
     Xynolog.Internal.Generated.Models.JobError
     Xynolog.Internal.Generated.Models.JobFailed
     Xynolog.Internal.Generated.Models.JobFailedPayload
@@ -633,6 +640,7 @@ library internal
     Xynolog.Internal.Generated.Models.LogRecord
     Xynolog.Internal.Generated.Models.LogsFollowParams
     Xynolog.Internal.Generated.Models.LogsFollowResult
+    Xynolog.Internal.Generated.Models.MachineWorker
     Xynolog.Internal.Generated.Models.MadeAs
     Xynolog.Internal.Generated.Models.MarkAnnotationRequest
     Xynolog.Internal.Generated.Models.MarkArchiveCommand
@@ -720,6 +728,7 @@ library internal
     Xynolog.Internal.Generated.Models.Representation
     Xynolog.Internal.Generated.Models.RepresentationAddedPayload
     Xynolog.Internal.Generated.Models.RepresentationFields
+    Xynolog.Internal.Generated.Models.RepresentationNotAcceptable
     Xynolog.Internal.Generated.Models.RepresentationNotFound
     Xynolog.Internal.Generated.Models.RepresentationRemovedPayload
     Xynolog.Internal.Generated.Models.RepresentationUpload
@@ -891,13 +900,21 @@ library internal
     Xynolog.Internal.Generated.Models.WorkerEngineHealth
     Xynolog.Internal.Generated.Models.WorkerGenerationChoices
     Xynolog.Internal.Generated.Models.WorkerHealth
+    Xynolog.Internal.Generated.Models.WorkerKnowledgeBase
     Xynolog.Internal.Generated.Models.WorkerKnowledgeBaseConfig
     Xynolog.Internal.Generated.Models.WorkerKnowledgeBaseHealth
     Xynolog.Internal.Generated.Models.WorkerMessages
     Xynolog.Internal.Generated.Models.WorkerModelEngineConfig
+    Xynolog.Internal.Generated.Models.WorkerName
     Xynolog.Internal.Generated.Models.WorkerPool
     Xynolog.Internal.Generated.Models.WorkerReaderEngineConfig
     Xynolog.Internal.Generated.Models.WorkerVitals
+    Xynolog.Internal.Generated.Models.WorkersAddParams
+    Xynolog.Internal.Generated.Models.WorkersGiveParams
+    Xynolog.Internal.Generated.Models.WorkersListParams
+    Xynolog.Internal.Generated.Models.WorkersListResult
+    Xynolog.Internal.Generated.Models.WorkersRemoveParams
+    Xynolog.Internal.Generated.Models.WorkersWithdrawParams
     Xynolog.Internal.Generated.Models.WorkloadStatus
     Xynolog.Internal.Generated.Models.YieldAddTurnCommand
     Xynolog.Internal.Generated.Models.YieldCloneCreateCommand
@@ -926,7 +943,7 @@ test-suite schema-cases
   main-is: Main.hs
   hs-source-dirs: test
   c-sources: test/running_threads.c
-  other-modules: Xynolog.Internal.Generated.RoundTrip, Xynolog.Internal.Generated.NamespaceMethods, Xynolog.Internal.Generated.ChannelRoundTrip, Xynolog.Internal.Generated.ErrorRoundTrip, Xynolog.Internal.Generated.TimingValues, Xynolog.Internal.Generated.ServiceEnvironmentValues, Xynolog.Internal.Generated.ServiceTextRows, Xynolog.Internal.Generated.FaultSaidRows, Runtime, BusCases, ChannelFactsCases, AnswerCases, TableSamples, HttpCases, AnnotationCases, AnchoredTextCases, DeriveViewsCases, IdentityCases, BusLogCases, PersistenceCases, PersistedCases, GatewayStage, CacheDocumentCases, StateUnitCases, JobsCases, FlowCases, ActorCases, TestingCases, RegistryCases, OpenResourceCases, RegistryErrorsCases, RegistryRuntimeCases, LifetimeCases, WorkerCases, GatewayCases, JobStage, HeldCases, HeldTraceCases, SurfaceCases, CacheCases, ControlledTime, ClockCases, ResourceCases, FrameCases, VocabularyCases, RefreshCases, TextCases, DelegationCases, TokenStorageCases, SessionCases, ShapeCases, IssuerCases, ClientAssertionCases, SignInStoreCases, NumberCases, BinaryCases, TestProcess, PrintedTree, PrintedTreeCases, Xynolog.ProtocolData
+  other-modules: Xynolog.Internal.Generated.RoundTrip, Xynolog.Internal.Generated.NamespaceMethods, Xynolog.Internal.Generated.ChannelRoundTrip, Xynolog.Internal.Generated.ErrorRoundTrip, Xynolog.Internal.Generated.TimingValues, Xynolog.Internal.Generated.ServiceEnvironmentValues, Xynolog.Internal.Generated.ServiceTextRows, Xynolog.Internal.Generated.FaultSaidRows, Runtime, BusCases, ChannelFactsCases, AnswerCases, TableSamples, HttpCases, AnnotationCases, AnchoredTextCases, DeriveViewsCases, IdentityCases, BusLogCases, PersistenceCases, PersistedCases, GatewayStage, CacheDocumentCases, StateUnitCases, JobsCases, FlowCases, ActorCases, TestingCases, RegistryCases, OpenResourceCases, RegistryErrorsCases, RegistryRuntimeCases, LifetimeCases, WorkerCases, GatewayCases, JobStage, HeldCases, HeldTraceCases, SurfaceCases, CacheCases, ControlledTime, SettleCases, ClockCases, ResourceCases, FrameCases, VocabularyCases, RefreshCases, TextCases, DelegationCases, TokenStorageCases, SessionCases, ShapeCases, IssuerCases, ClientAssertionCases, SignInStoreCases, NumberCases, BinaryCases, TestProcess, PrintedTree, PrintedTreeCases, Xynolog.ProtocolData
   -- The reader of Protocol's printed tree, which only this repository's tests read: the source distribution leaves out an
   -- autogen module, and nothing else keeps a test's module from it.
   autogen-modules: Xynolog.ProtocolData

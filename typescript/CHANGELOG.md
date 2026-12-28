@@ -197,6 +197,9 @@ the coming release's, and gathers its changes as they land.
   now shows, or why there is none.
 - `unpackAnchoredText`: the text and the place of each word that such a file
   holds, or the decline that says why there is none.
+- `inMemoryContent`'s `seedAnchoredText(resourceId, answer)`: what a read of the
+  resource's anchored text gives. With none seeded the read fails, as
+  `not-found`.
 - `inMemoryContent` takes an anchored text, and refuses one as a knowledge base
   does. Its `representations` gives what a resource holds, for a test to answer
   the resource's description with.
@@ -229,6 +232,28 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods in `CONTROL_METHODS`, for
+  the workers of a machine (protocol#295). `workers.list`, `workers.add`,
+  `workers.remove`, `workers.give` and `workers.withdraw` are for the workers
+  this machine runs: each is a `MachineWorker`, which can be added, removed,
+  and switched on or off for one knowledge base. `identity.workers.list`,
+  `identity.workers.grant` and `identity.workers.revoke` are for the workers
+  that other people run and one knowledge base lets in, each an
+  `IdentityWorker`.
+- `StackStartParams`, `StackStopParams` and `LogsFollowParams` take a `worker`,
+  the name of the one worker that is meant. `ServiceStatus` and `LogRecord`
+  have it too, for a worker's row and a worker's line (protocol#295).
+- `WorkerPool` states the `workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as `JobEngines`
+  has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
+- `RepresentationNotAcceptable`: a 406's body, which says why a resource has
+  nothing of the media type asked for (protocol#339), with the words of its two
+  reasons in `service-texts`, `archivistMessagesHttpContentTextNotYet` and
+  `archivistMessagesHttpContentNoSuchType`. `gatewayResponseHeaders` names
+  `contentLocation` and `vary`, and `gatewayRoutes` a description read with a
+  media token, `getResourceRepresentationWithMediaTokenAsLdJson`.
 
 ### Changed
 
@@ -584,11 +609,19 @@ the coming release's, and gathers its changes as they land.
 - `BRIDGED_CHANNELS` and `RESOURCE_SCOPED_CHANNELS` name the channels they did,
   in the order of the bus registry's event map.
 - **Breaking:** `browse.resourceAnchoredText` reads the text from the resource's
-  files, and never waits (protocol#307). It asks for the resource's description,
-  reads the anchored text that says it was read from the display's present
-  bytes, and unpacks it. Where the file is gone or holds other bytes, it begins
-  again, once. An answer is never `unknown`: a resource nobody has is a request
-  that fails.
+  files, and never waits (protocol#307). It is one request, for the resource with
+  `Accept: application/vnd.xynolog.anchored-text+json`, and the knowledge base
+  chooses the text that was read from the display's present bytes
+  (protocol#339). An answer is never `unknown`: a resource nobody has is a
+  request that fails.
+- `browse.resourceGraph` asks for the resource with
+  `Accept: application/ld+json` (protocol#339). What it gives is the same.
+- **Breaking:** `inMemoryContent`'s `getResourceGraph` fails as `not-found`, as
+  its other reads of what nobody stored do. It made up a description of any
+  resource it was asked for. A test that needs one passes its own `content`.
+- `@xynolog/react-ui`'s `useResourceContent` reads a resource's display by its
+  checksum, and reads it again when the resource has other content. The compose
+  page reads what it clones by its checksum too.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). A `HeldYieldJob`'s `description` and the `params` of a
   `YieldJobDescription` are each a `GenerationJobParams` or an
@@ -641,6 +674,33 @@ the coming release's, and gathers its changes as they land.
   says (protocol#328).
 - `ResourceViewerPage` toasts how a job ended once, from the job itself, and says
   so where a generation is done and made no resource (protocol#328).
+- **Breaking:** a client learns of what was added to a resource just as it
+  opened it (protocol#333). The gateway says where a resource's scope begins
+  on the first stream that carries it, in a `bus:resume-gap` for a new reason,
+  `no-last-event-id`. The client asks once more for what it holds of the
+  resource, and resumes from there afterwards. It learns the same way of what
+  was recorded while its stream was down, or while nobody observed the
+  resource, where nothing had come on the scope before. That gap carries no
+  `lastEventId`, so `lastSeenId` of a `BusResumeGap` is optional. `metadata`,
+  a `BusResumeGapMetadata`, is new, and its `sequenceNumber` is the last event
+  the gap stands for.
+- A resource's name has at least one character and at most 1,024
+  (protocol#338): the `name` of a `PutBinaryRequest` and of a
+  `CreateFromTokenOptions`, and the `title` of a `GenerationJobRequest`, which
+  the document a job writes is called by. What an act was done with is bounded
+  too: at most 16 of `Instrument`, each with at most 64 `settings`, whose names
+  have at most 64 characters, and at most 256 characters in its `name`, its
+  `provider`, its `version` and each text among its settings. The `model` of an
+  `Engine` has at most 256 too. A knowledge base refuses what is longer.
+- **Breaking:** a scan is read in the language its resource is in, and one in a
+  language that nothing can read is declined for that (protocol#336):
+  `ExtractionDeclinedReason`, `JobDeclinedReason` and `SmeltSettledReason` gain
+  `'language-not-taken'`. An SDK of 0.8.4 or earlier refuses a reply that says
+  so.
+- `formatLocaleDisplay` takes any language tag, and looks it up by the language
+  it begins with (protocol#336): `en-US` is shown as `English (en-US)`, where
+  it was shown as it stood. The tag is shown as it was stated, where it was put
+  in lower case.
 
 ### Removed
 
@@ -701,23 +761,46 @@ the coming release's, and gathers its changes as they land.
   `xynolog-card-grid--two-columns`, `xynolog-icon--inline`,
   `xynolog-nav-section__header-button`, `xynolog-tag--info` and
   `xynolog-tag--rounded-md`. The package needs `@heroicons/react` no more.
+- **Breaking:** parts of `@xynolog/react-ui` that no app of Xynolog's uses and
+  no page of the docs names: the components `ComposeLoadingState`,
+  `ImageViewer`, `ResourceDiscoveryPage` and `ProtectedErrorBoundary`, whose
+  place `ErrorBoundary` takes; `createDiscoverStateUnit` with
+  `DiscoverStateUnit`, and `createResourceLoaderStateUnit` with
+  `ResourceLoaderStateUnit`; the hooks `useDebounce`, `useDebouncedCallback`,
+  `useKeyboardShortcuts`, `useDoubleKeyPress`, `useIsTyping` and
+  `useRovingTabIndex`, with `getShortcutDisplay` and `KeyboardShortcut`;
+  `ImageURLSchema` and `sanitizeImageURL`; and the type `NavigationItem`. The
+  types of the components' props go too, and the styles that nothing else
+  renders: every class of `xynolog-protected-error-boundary` and
+  `xynolog-image-viewer`; `xynolog-card__empty`, `xynolog-card__empty-button`
+  and `xynolog-card__empty-text`; `xynolog-loading-state-compose` and
+  `xynolog-loading-state-wrapper`; and `xynolog-page__loading` and
+  `xynolog-page__loading-text`. The package needs `react-error-boundary` no
+  more.
 - **Breaking:** the "Moderate" link of `@xynolog/react-ui`'s `NavigationMenu`,
   with the divider above it, `xynolog-navigation-menu__divider`, and the route
   it led to, `RouteBuilder`'s `moderate`: the package has no page for it any
   more. The menu holds one link, to the knowledge page, and asks its `t` for
   the text `know` alone.
-- **Breaking:** the separate store of anchored texts (protocol#307): the content
-  transport's `getAnchoredText`, the gateway's route it read, and the
-  Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
+- **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
+  named it (protocol#339): the route `getResourceJsonLd` of `gatewayRoutes` and
+  of `archivistRoutes`, `gatewayResponseHeaders`' `link`, and
+  `archivistMessagesHttpJsonldNotFound` of `service-texts`. A resource's own
+  address gives its description to who asks for `application/ld+json`, by
+  `getResourceRepresentationAsLdJson`.
+- **Breaking:** the separate store of anchored texts (protocol#307): the
+  gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
   stamp and its write; the reason `unknown` for a text's absence;
   `ANCHORED_TEXT_REASK_MS` and `GENERATED_TEXT_ASKS_COUNT`; the channels
   `smelt:rebuild-anchors`, `-ok` and `-failed`; `pdfsAtOnce` and
   `anchoredTextDir` of the services' settings; the functions of `service-texts`
-  for what is gone; the double's `seedAnchoredText`; and the span
-  `content.get_anchored_text`.
+  for what is gone; and the span `content.get_anchored_text`.
 
 ### Fixed
 
+- A resource's bytes, read whole, whose connection is lost part way fail as
+  `unavailable`, and are on `errors$`. They failed with the runtime's own
+  `TypeError`, and nothing was reported.
 - A shape drawn on a picture is counted in that picture's own size. Where
   `SvgDrawingCanvas` was given another resource's picture, a shape drawn before
   that one had loaded was counted in the size of the one before it, and one that

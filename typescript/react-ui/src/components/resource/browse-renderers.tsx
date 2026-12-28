@@ -81,8 +81,8 @@ export function ImageBrowseRenderer({
   onLoadError,
 }: MediaRendererProps) {
   // The annotate-mode canvas, read-only (drawingMode=null): paints SvgSelector
-  // shapes over the image and routes click/hover via the session — the same
-  // shapes browse mode silently dropped when this was a bare ImageViewer.
+  // shapes over the image and routes click/hover via the session. A bare <img>
+  // would show none of the shapes.
   return (
     <SvgDrawingCanvas
       imageUrl={content}

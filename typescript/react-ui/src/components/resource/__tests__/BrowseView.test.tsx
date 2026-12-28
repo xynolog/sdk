@@ -265,8 +265,8 @@ describe('BrowseView Component', () => {
     });
 
     it('should render the read-only annotation canvas for image mime types', () => {
-      // A bare ImageViewer would silently drop the annotations prop, so image
-      // marks would never paint in browse mode.
+      // A bare <img> takes no annotations, so image marks would never paint in
+      // browse mode.
       const { container } = renderWithProviders(
         <BrowseView
           translationManager={englishTranslationManager}

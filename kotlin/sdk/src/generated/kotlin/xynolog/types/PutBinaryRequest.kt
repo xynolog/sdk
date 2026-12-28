@@ -12,7 +12,7 @@ import xynolog.identifiers.ResourceId
 /** What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it. */
 @Generated
 public data class PutBinaryRequest(
-    /** Human-readable resource name */
+    /** What the resource is called, for people to read. Not empty, and at most 1024 code points. */
     public val name: String,
     /** The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time. */
     public val file: ByteSource,
@@ -20,7 +20,7 @@ public data class PutBinaryRequest(
     public val format: String,
     /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. */
     public val storageUri: String,
-    /** ISO 639-1 language code */
+    /** IETF BCP 47 language tag (e.g., en, es-ES). */
     public val language: String? = null,
     /** Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`. */
     public val representations: kotlin.collections.List<PutRepresentationRequest>? = null,

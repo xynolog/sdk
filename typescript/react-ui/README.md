@@ -62,9 +62,10 @@ Import the styles in your app's main CSS file:
 import {
   XynologProvider,
   TranslationProvider,
-  ProtectedErrorBoundary,
+  ErrorBoundary,
   SessionEndedModal,
   PermissionDeniedModal,
+  KbIdentityConflictModal,
   type TranslationManager,
 } from '@xynolog/react-ui';
 import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
@@ -78,11 +79,12 @@ function App({ translationManager, children }: { translationManager: Translation
           XynologClient) flow from there. Every request its sessions make
           waits the timing it is given. */}
       <XynologProvider clientTiming={DEFAULT_CLIENT_TIMING} transportTiming={DEFAULT_TRANSPORT_TIMING}>
-        <ProtectedErrorBoundary>
+        <ErrorBoundary>
           <SessionEndedModal />
           <PermissionDeniedModal />
+          <KbIdentityConflictModal />
           {children}
-        </ProtectedErrorBoundary>
+        </ErrorBoundary>
       </XynologProvider>
     </TranslationProvider>
   );
@@ -265,8 +267,7 @@ See [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESS
 `@xynolog/react-ui` houses the framework-neutral state machinery of its own pages and shell. These are RxJS-based factories (no React inside; pure observables and async functions) but they're shaped around those pages, so they belong with the components that render them rather than in `@xynolog/sdk`:
 
 - **Shell** — `createShellStateUnit` (toolbar panel state with `'knowledge-base' | 'common' | 'resource'` taxonomy)
-- **Pages** — `createComposePageStateUnit`, `createResourceViewerPageStateUnit`, `createResourceLoaderStateUnit`
-- **Discovery** — `createDiscoverStateUnit`
+- **Pages** — `createComposePageStateUnit`, `createResourceViewerPageStateUnit`
 
 Each lives in `src/features/<feature>/state/` (or `src/state/` for cross-feature ones) next to the components that consume it. The `useStateUnit` hook wires them into React lifecycles.
 

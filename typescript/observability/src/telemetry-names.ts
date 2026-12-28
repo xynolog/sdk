@@ -13,7 +13,7 @@ export const SPAN_BUS_RECV = 'bus.recv:{channel}';
 /** An upload: of a resource, with its further files if it has any, or of one more representation of a resource. */
 export const SPAN_CONTENT_PUT = 'content.put';
 
-/** A read of a resource's bytes. */
+/** A read of a resource's bytes, or of its anchored text, which is one of its files. */
 export const SPAN_CONTENT_GET = 'content.get';
 
 /** A read of a resource's description. */

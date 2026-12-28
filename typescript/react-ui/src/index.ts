@@ -7,7 +7,6 @@
 // Types
 export * from './types/annotation-props';
 export * from './types/AnnotationManager';
-export * from './types/navigation';
 export * from './types/TranslationManager';
 
 // Lib utilities
@@ -26,23 +25,18 @@ export * from './lib/annotation-overlay';
 export * from './lib/resource-utils';
 export { interpolateTranslation } from './lib/translation-interpolation';
 export { setPdfWorkerSrc, setPdfWasmUrl } from './lib/browser-pdfjs';
-export * from './lib/validation';
 
 // Hooks
 export * from './hooks/useStateUnit';
 export * from './hooks/useSessionStateUnit';
-export * from './hooks/useDebounce';
 export * from './lib/formatTime';
-export * from './hooks/useKeyboardShortcuts';
 export * from './contexts/LineNumbersContext';
 export * from './hooks/useHoverDelay';
 export * from './hooks/useObservableBrowse';
 export * from './hooks/usePanelWidth';
-export * from './hooks/useRovingTabIndex';
 export * from './hooks/useSessionExpiry';
 export * from './contexts/ThemeContext';
 // Note: useToast is already exported from ./components/Toast
-// Note: useDebounce is already exported from ./hooks/useDebounce
 export { useDropdown, useLoadingState, useLocalStorage } from './hooks/useUI';
 export * from './hooks/useResourceContent';
 export * from './hooks/useResourceLoader';
@@ -80,7 +74,6 @@ export * from './components/DelegateProgress';
 export * from './components/resource/panels/DelegateShell';
 export * from './lib/delegated-job-controls';
 export * from './components/ErrorBoundary';
-export * from './components/ProtectedErrorBoundary';
 export * from './components/LiveRegion';
 export * from './components/ResizeHandle';
 export * from './components/ResourceTagsInline';
@@ -137,9 +130,6 @@ export * from './components/resource/panels/TagEntry';
 export * from './components/resource/panels/TaggingPanel';
 export * from './components/resource/panels/UnifiedAnnotationsPanel';
 
-// Components - Viewers
-export * from './components/viewers';
-
 // Components - Navigation
 export * from './components/navigation/NavigationMenu';
 export * from './components/navigation/ObservableLink';
@@ -175,7 +165,6 @@ export { Button, ButtonGroup } from './components/Button/Button';
 export type { ButtonProps, ButtonGroupProps } from './components/Button/Button';
 
 // Components - Loading States
-export * from './components/loading-states/ComposeLoadingState';
 export * from './components/loading-states/ResourceLoadingState';
 
 // Components - Error States
@@ -187,7 +176,6 @@ export * from './features/auth/components/AuthErrorDisplay';
 // Features - Resources
 export * from './features/resource-compose/components/ResourceComposePage';
 export * from './features/resource-compose/components/UploadProgressBar';
-export * from './features/resource-discovery/components/ResourceDiscoveryPage';
 export * from './features/resource-discovery/components/ResourceCard';
 export * from './features/resource-viewer/components/ResourceViewerPage';
 export * from './hooks/useHoverEmitter';
@@ -241,14 +229,6 @@ export {
   type WizardState,
   type AnnotationGroups,
 } from './features/resource-viewer/state/resource-viewer-page-state-unit';
-export {
-  createResourceLoaderStateUnit,
-  type ResourceLoaderStateUnit,
-} from './features/resource-viewer/state/resource-loader-state-unit';
-export {
-  createDiscoverStateUnit,
-  type DiscoverStateUnit,
-} from './features/resource-discovery/state/discover-state-unit';
 
 export * from './hooks/useShellStateUnit';
 export * from './hooks/useObservable';

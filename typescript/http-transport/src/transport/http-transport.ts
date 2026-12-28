@@ -190,11 +190,13 @@ function unansweredOf(request: Request, error: Error): APIError {
  * ky makes its request before any hook of its own runs, and the runtime
  * refuses to make one of a token that is no header value, or of an address
  * that is no URL or carries a credential. ky rejects with the refusal as the
- * runtime made it, a `TypeError`, the way `fetch` reports one. So a
- * `TypeError` is a request that was never made, which got no answer
- * (`APIError.unanswered`): ky's own errors are none, and by then its hooks
- * have made each of them the error the caller is given. `unanswered` is told
- * of it before it is thrown. Anything else is handed back as it is.
+ * runtime made it, a `TypeError`, the way `fetch` reports one. An `ask` that
+ * reads the answer's body too rejects with one where the body stops coming. So
+ * a `TypeError` is a request that was never made, or whose answer never came
+ * whole, and either got no answer (`APIError.unanswered`): ky's own errors are
+ * none, and by then its hooks have made each of them the error the caller is
+ * given. `unanswered` is told of it before it is thrown. Anything else is
+ * handed back as it is.
  */
 async function asked<T>(
   method: string,
@@ -459,19 +461,12 @@ export class HttpTransport implements ITransport, IGatewayOperations {
           async ({ request, error }) => {
             const reported = reportedAs(request, error);
             if (reported === error) return error;
-            if (this.logger && error instanceof HTTPError) {
-              this.logger.error('HTTP Request Failed', {
-                type: 'http_error',
-                url: request.url,
-                method: request.method,
-                status: error.response.status,
-                statusText: error.response.statusText,
-                error: reported.message,
-              });
-            }
             // A refusal and a request that was never answered are both on
             // `errors$`, as the `APIError` the caller is also given.
-            if (reported instanceof APIError) this.failures.say(reported);
+            if (reported instanceof APIError) {
+              if (error instanceof HTTPError) this.refused(request, reported);
+              else this.failures.say(reported);
+            }
             throw reported;
           },
         ],
@@ -839,6 +834,33 @@ export class HttpTransport implements ITransport, IGatewayOperations {
       () => make(this.http),
       (failure) => this.pushError(failure),
     );
+  }
+
+  /**
+   * The body of `response`, a refusal that its asker had ky hand back, read
+   * within the request's deadline, as ky reads that of one it throws. One not
+   * read by then says nothing.
+   */
+  async refusalBodyOf(response: Response): Promise<unknown> {
+    return refusalBody(
+      await refusalText(response, this.timing.httpRequestTimeoutMs),
+    );
+  }
+
+  /** Say, in the log and on `errors$`, that the gateway refused `request` with `refusal`. */
+  refused(
+    { url, method }: Pick<Request, 'url' | 'method'>,
+    refusal: APIError,
+  ): void {
+    this.logger?.error('HTTP Request Failed', {
+      type: 'http_error',
+      url,
+      method,
+      status: refusal.status,
+      statusText: refusal.statusText,
+      error: refusal.message,
+    });
+    this.failures.say(refusal);
   }
 
   /**

@@ -21,6 +21,7 @@ import { BehaviorSubject } from 'rxjs';
 import type {
   AccessToken,
   AddRepresentationResponse,
+  AnchoredTextAnswer,
   ByteSource,
   ClientTiming,
   Conversation,
@@ -259,6 +260,8 @@ function heldAsText(
 export interface InMemoryContent extends IContentTransport {
   /** What a resource holds, its display first: what a test answers a request for its description with. A resource nobody stored holds nothing. */
   representations(resourceId: ResourceId): Representation[];
+  /** Hold `answer` as what a read of `resourceId`'s anchored text gives. */
+  seedAnchoredText(resourceId: ResourceId, answer: AnchoredTextAnswer): void;
   /** Hold `conversation` as what a read of it gives. */
   seedConversation(conversation: Conversation): void;
   /** Hold `run` as what a read of it gives. */
@@ -288,12 +291,13 @@ export interface InMemoryContent extends IContentTransport {
  * with a `TransportError` coded `not-found`, and so does `putRepresentation`
  * of an unknown id, so a test that forgets to seed content fails loudly
  * instead of returning fabricated bytes. An anchored text is one of its
- * resource's files, and takes the place of the one the resource had: it is
- * read by its checksum, as `browse.resourceAnchoredText` reads one, and
+ * resource's files, and takes the place of the one the resource had:
  * `representations` gives a test what to answer the request for the resource's
- * description with. `getAnnotations` fails for every id: nothing here records
- * annotations, and an answer is a test's to give. A test that needs one passes
- * its own `content`. What an upload says of a conversation is kept
+ * description with. What `getAnchoredText` gives is what a test seeded, and it
+ * fails so too where nothing is. `getResourceGraph` and `getAnnotations` fail
+ * for every id: nothing here describes a resource or records annotations, and
+ * an answer is a test's to give. A test that needs one passes its own
+ * `content`. What an upload says of a conversation is kept
  * nowhere: a conversation and a run are read as a test seeded them, and one
  * not seeded fails so too.
  */
@@ -303,6 +307,7 @@ export function inMemoryContent(): InMemoryContent {
   const messages = new Map<string, ResourceId>();
   /** The resource each text a model is given is, by the text's checksum. */
   const givenTexts = new Map<string, ResourceId>();
+  const anchoredTexts = new Map<ResourceId, AnchoredTextAnswer>();
   const conversations = new Map<ConversationId, Conversation>();
   const runs = new Map<string, ConversationRunDetail>();
   let seq = 0;
@@ -446,16 +451,13 @@ export function inMemoryContent(): InMemoryContent {
         contentType,
       };
     },
+    async getAnchoredText(rId: ResourceId): Promise<AnchoredTextAnswer> {
+      const held = anchoredTexts.get(rId);
+      if (!held) throw notHeld(`no anchored text for ${String(rId)}`);
+      return held;
+    },
     async getResourceGraph(rId: ResourceId): Promise<GetResourceResponse> {
-      return {
-        resource: {
-          '@context': 'https://xynolog.dev/context/v1',
-          '@id': rId,
-          name: String(rId),
-          representations: [],
-        },
-        annotations: [],
-      };
+      throw notHeld(`no description of ${String(rId)}`);
     },
     async getAnnotations(rId: ResourceId): Promise<GetAnnotationsResponse> {
       throw notHeld(`no annotations for ${String(rId)}`);
@@ -481,6 +483,9 @@ export function inMemoryContent(): InMemoryContent {
         ({ representation }) => representation,
       );
     },
+    seedAnchoredText(rId: ResourceId, answer: AnchoredTextAnswer): void {
+      anchoredTexts.set(rId, answer);
+    },
     seedConversation(conversation: Conversation): void {
       conversations.set(conversation.conversationId, conversation);
     },
@@ -488,7 +493,14 @@ export function inMemoryContent(): InMemoryContent {
       runs.set(`${run.conversationId}/${run.run.runId}`, run);
     },
     dispose(): void {
-      for (const held of [store, messages, givenTexts, conversations, runs])
+      for (const held of [
+        store,
+        messages,
+        givenTexts,
+        anchoredTexts,
+        conversations,
+        runs,
+      ])
         held.clear();
     },
   };

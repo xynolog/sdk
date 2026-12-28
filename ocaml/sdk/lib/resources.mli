@@ -12,16 +12,6 @@ val entity_types : Records.Resource_descriptor.t -> string list
 (** The entity types a resource states, in its order: none when it states none.
 *)
 
-val anchored_text_checksum :
-  Records.Resource_descriptor.t ->
-  (string, Records.Anchored_text_absent.t) result
-(** The checksum of the anchored text a reader of the resource takes, or why
-    there is none to take. The one to take says it was read from the display's
-    bytes, wherever it is listed. One read from other bytes would put its words
-    where they are not, and is passed over. There is none to take of a display
-    whose media type has no anchored text ([No_map]), nor where none was read
-    from its bytes ([Not_yet]). *)
-
 val unpack_anchored_text :
   string -> (Records.Extraction_outcome.t, Request_failure.t) result
 (** The bytes of an anchored text unpacked: the text with an item for each word,

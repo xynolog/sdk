@@ -894,8 +894,8 @@ def describe(annotation: Annotation) -> str:
   built. A span `reconcile` found in a text is not refused for that text.
 - **A PDF is annotated through its anchored text**, its text with the place of
   each word, which is kept as one of the PDF's files.
-  `client.browse.resource_anchored_text` finds that file, reads it and unpacks
-  it. The words are found in its `text`, and the annotation selects them by a
+  `client.browse.resource_anchored_text` asks for that file by its media type
+  and unpacks it: which file it is, the knowledge base says. The words are found in its `text`, and the annotation selects them by a
   rectangle for each line they touch, and by their quote.
 - **An anchored text may not be there yet**, and reading it never waits for
   one: the answer is the text, a decline that says why there is none to read,
@@ -1294,8 +1294,10 @@ async def store(transport: HttpTransport, page: bytes) -> ResourceId:
   and its `stream`, a `ByteStream`, the bytes as they arrive, read once. Its
   holder closes it, as `async with aclosing(streamed.stream)` does however the
   read ends, and a read left early takes nothing more from the gateway.
-- **A resource's description is read here too**, by `get_resource_graph`,
-  which is what `client.browse.resource_graph` calls. A conversation and a run
+- **A resource's anchored text and its description are read here too**, by
+  `get_anchored_text` and `get_resource_graph`, which are what
+  `client.browse.resource_anchored_text` and `client.browse.resource_graph`
+  call. Both are at the resource's own address, asked for by media type. A conversation and a run
   over one are read here as well, by `get_conversation` and
   `get_conversation_run`, which are what
   `client.browse.conversation` and `client.browse.conversation_run` ask.

@@ -914,9 +914,9 @@ let testing_records t (spec : Spec.t) =
 let gateway_operations t (spec : Spec.t) =
   let module M = Gateway_http.Model in
   kind "gateway operations" (derived (M.derive spec)).routes
-    ~item:(fun (r : M.route) -> r.operation_id)
+    ~item:(fun (r : M.route) -> r.name)
     ~declared:(fun sdk (r : M.route) ->
-      let id = r.operation_id in
+      let id = r.name in
       match sdk with
       | Go ->
           declares

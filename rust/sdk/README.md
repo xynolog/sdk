@@ -141,7 +141,7 @@ states.
 The text of some files, such as a PDF, is not their bytes: it has to be read out
 of them. It is kept with the place of each word as one of the resource's files,
 its anchored text.
-`browse.resource_anchored_text` finds that file, reads it and unpacks it. What
+`browse.resource_anchored_text` reads it and unpacks it. What
 it gives is the text, a decline that says why there is none to read, or that
 nobody has added one yet. It never waits for one:
 `yield_.delegate_anchored_text` asks a worker to read the file, and its

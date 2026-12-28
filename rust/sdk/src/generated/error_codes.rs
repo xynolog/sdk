@@ -396,6 +396,12 @@ pub enum ControlErrorCode {
     /// The request names a setting the launcher does not keep.
     #[serde(rename = "control.unknown-setting")]
     UnknownSetting,
+    /// The request names a worker there is none of: on this machine, or, for identity.workers.revoke, among those the knowledge base lets in. Nothing was done.
+    #[serde(rename = "control.unknown-worker")]
+    UnknownWorker,
+    /// The request would call a worker by a name another has: on this machine, in a knowledge base's documents, or at the knowledge base's issuer. Nothing was done.
+    #[serde(rename = "control.worker-name-taken")]
+    WorkerNameTaken,
     /// Several stacks could be meant and the request names none of them. The error's choices name each; nothing was done.
     #[serde(rename = "control.target-required")]
     TargetRequired,
@@ -466,13 +472,15 @@ pub enum ControlErrorCode {
 
 impl ControlErrorCode {
     /// Every code of the vocabulary, in the table's order.
-    pub const ALL: [ControlErrorCode; 28] = [
+    pub const ALL: [ControlErrorCode; 30] = [
         ControlErrorCode::InvalidParams,
         ControlErrorCode::UnsupportedApiVersion,
         ControlErrorCode::InvalidRequest,
         ControlErrorCode::InvalidService,
         ControlErrorCode::InvalidValue,
         ControlErrorCode::UnknownSetting,
+        ControlErrorCode::UnknownWorker,
+        ControlErrorCode::WorkerNameTaken,
         ControlErrorCode::TargetRequired,
         ControlErrorCode::TargetAmbiguous,
         ControlErrorCode::RootNotFound,
@@ -506,6 +514,8 @@ impl ControlErrorCode {
             ControlErrorCode::InvalidService => "control.invalid-service",
             ControlErrorCode::InvalidValue => "control.invalid-value",
             ControlErrorCode::UnknownSetting => "control.unknown-setting",
+            ControlErrorCode::UnknownWorker => "control.unknown-worker",
+            ControlErrorCode::WorkerNameTaken => "control.worker-name-taken",
             ControlErrorCode::TargetRequired => "control.target-required",
             ControlErrorCode::TargetAmbiguous => "control.target-ambiguous",
             ControlErrorCode::RootNotFound => "control.root-not-found",
@@ -555,6 +565,8 @@ impl ControlErrorCode {
             ControlErrorCode::InvalidService => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::InvalidValue => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::UnknownSetting => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::UnknownWorker => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::WorkerNameTaken => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::TargetRequired => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::TargetAmbiguous => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RootNotFound => CONTROL_RPC_OPERATION_FAILED,
@@ -589,6 +601,8 @@ impl ControlErrorCode {
             ControlErrorCode::InvalidService => false,
             ControlErrorCode::InvalidValue => false,
             ControlErrorCode::UnknownSetting => false,
+            ControlErrorCode::UnknownWorker => false,
+            ControlErrorCode::WorkerNameTaken => false,
             ControlErrorCode::TargetRequired => false,
             ControlErrorCode::TargetAmbiguous => false,
             ControlErrorCode::RootNotFound => false,
@@ -691,6 +705,8 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "control.invalid-service",
             "control.invalid-value",
             "control.unknown-setting",
+            "control.unknown-worker",
+            "control.worker-name-taken",
             "control.target-required",
             "control.target-ambiguous",
             "control.root-not-found",

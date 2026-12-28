@@ -41,12 +41,14 @@ __all__ = [
     "GET_PROTECTED_RESOURCE_METADATA_ANSWERS",
     "GET_RESOURCE_ANNOTATIONS",
     "GET_RESOURCE_ANNOTATIONS_ANSWERS",
-    "GET_RESOURCE_JSON_LD",
-    "GET_RESOURCE_JSON_LD_ANSWERS",
     "GET_RESOURCE_REPRESENTATION",
     "GET_RESOURCE_REPRESENTATION_ANSWERS",
+    "GET_RESOURCE_REPRESENTATION_AS_LD_JSON",
+    "GET_RESOURCE_REPRESENTATION_AS_LD_JSON_ANSWERS",
     "GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN",
     "GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS",
+    "GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON",
+    "GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON_ANSWERS",
     "GET_STATUS",
     "GET_STATUS_ANSWERS",
     "GIVEN_TEXT_FORMATS",
@@ -61,9 +63,10 @@ __all__ = [
     "RESPONSE_HEADER_ACCEPT_RANGES",
     "RESPONSE_HEADER_CACHE_CONTROL",
     "RESPONSE_HEADER_CONTENT_LENGTH",
+    "RESPONSE_HEADER_CONTENT_LOCATION",
     "RESPONSE_HEADER_CONTENT_RANGE",
-    "RESPONSE_HEADER_LINK",
     "RESPONSE_HEADER_RETRY_AFTER",
+    "RESPONSE_HEADER_VARY",
     "RESPONSE_HEADER_WWW_AUTHENTICATE",
     "SUBSCRIBE_TO_BUS",
     "SUBSCRIBE_TO_BUS_ANSWERS",
@@ -129,17 +132,20 @@ UPLOAD_RESOURCE: Final = GatewayRoute(method="POST", path="/resources", keyed=Tr
 # `getResourceRepresentation`.
 GET_RESOURCE_REPRESENTATION: Final = GatewayRoute(method="GET", path="/resources/{id}", keyed=False)
 
+# `getResourceRepresentationAsLdJson`.
+GET_RESOURCE_REPRESENTATION_AS_LD_JSON: Final = GatewayRoute(method="GET", path="/resources/{id}", keyed=False)
+
 # `uploadRepresentation`.
 UPLOAD_REPRESENTATION: Final = GatewayRoute(method="POST", path="/resources/{id}/representations", keyed=True)
-
-# `getResourceJsonLd`.
-GET_RESOURCE_JSON_LD: Final = GatewayRoute(method="GET", path="/resources/{id}/jsonld", keyed=False)
 
 # `getResourceAnnotations`.
 GET_RESOURCE_ANNOTATIONS: Final = GatewayRoute(method="GET", path="/resources/{id}/annotations", keyed=False)
 
 # `getResourceRepresentationWithMediaToken`.
 GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Final = GatewayRoute(method="GET", path="/api/resources/{id}", keyed=False)
+
+# `getResourceRepresentationWithMediaTokenAsLdJson`.
+GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON: Final = GatewayRoute(method="GET", path="/api/resources/{id}", keyed=False)
 
 # `getConversation`.
 GET_CONVERSATION: Final = GatewayRoute(method="GET", path="/conversations/{conversationId}", keyed=False)
@@ -168,11 +174,12 @@ EMIT_ON_BUS_ANSWERS: Final = "application/json"
 UPLOAD_RESOURCE_SENDS: Final = "multipart/form-data"
 UPLOAD_RESOURCE_ANSWERS: Final = "application/json"
 GET_RESOURCE_REPRESENTATION_ANSWERS: Final = "*/*"
+GET_RESOURCE_REPRESENTATION_AS_LD_JSON_ANSWERS: Final = "application/ld+json"
 UPLOAD_REPRESENTATION_SENDS: Final = "multipart/form-data"
 UPLOAD_REPRESENTATION_ANSWERS: Final = "application/json"
-GET_RESOURCE_JSON_LD_ANSWERS: Final = "application/ld+json"
 GET_RESOURCE_ANNOTATIONS_ANSWERS: Final = "application/json"
 GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_ANSWERS: Final = "*/*"
+GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON_ANSWERS: Final = "application/ld+json"
 GET_CONVERSATION_ANSWERS: Final = "application/json"
 UPLOAD_MESSAGE_SENDS: Final = "multipart/form-data"
 UPLOAD_MESSAGE_ANSWERS: Final = "application/json"
@@ -188,9 +195,10 @@ REQUEST_HEADER_TRACESTATE: Final = "tracestate"
 RESPONSE_HEADER_ACCEPT_RANGES: Final = "Accept-Ranges"
 RESPONSE_HEADER_CACHE_CONTROL: Final = "Cache-Control"
 RESPONSE_HEADER_CONTENT_LENGTH: Final = "Content-Length"
+RESPONSE_HEADER_CONTENT_LOCATION: Final = "Content-Location"
 RESPONSE_HEADER_CONTENT_RANGE: Final = "Content-Range"
-RESPONSE_HEADER_LINK: Final = "Link"
 RESPONSE_HEADER_RETRY_AFTER: Final = "Retry-After"
+RESPONSE_HEADER_VARY: Final = "Vary"
 RESPONSE_HEADER_WWW_AUTHENTICATE: Final = "WWW-Authenticate"
 
 QUERY_CHECKSUM: Final = "checksum"

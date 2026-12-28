@@ -298,6 +298,14 @@ const (
 	ControlErrorCodeInvalidValue ControlErrorCode = "control.invalid-value"
 	// The request names a setting the launcher does not keep.
 	ControlErrorCodeUnknownSetting ControlErrorCode = "control.unknown-setting"
+	// The request names a worker there is none of: on this machine, or, for
+	// identity.workers.revoke, among those the knowledge base lets in. Nothing
+	// was done.
+	ControlErrorCodeUnknownWorker ControlErrorCode = "control.unknown-worker"
+	// The request would call a worker by a name another has: on this machine, in
+	// a knowledge base's documents, or at the knowledge base's issuer. Nothing
+	// was done.
+	ControlErrorCodeWorkerNameTaken ControlErrorCode = "control.worker-name-taken"
 	// Several stacks could be meant and the request names none of them. The
 	// error's choices name each; nothing was done.
 	ControlErrorCodeTargetRequired ControlErrorCode = "control.target-required"
@@ -399,7 +407,7 @@ func (c ControlErrorCode) Rpc() ControlRpcCode {
 	switch c {
 	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion:
 		return ControlRpcCodeInvalidParams
-	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
+	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeUnknownWorker, ControlErrorCodeWorkerNameTaken, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
 		return ControlRpcCodeOperationFailed
 	default:
 		panic("a control code \"" + string(c) + "\" is none of ControlErrorCode's")
@@ -411,7 +419,7 @@ func (c ControlErrorCode) Rpc() ControlRpcCode {
 // code.
 func (c ControlErrorCode) Retryable() bool {
 	switch c {
-	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion, ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeAlreadySignedIn, ControlErrorCodeCancelled:
+	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion, ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeUnknownWorker, ControlErrorCodeWorkerNameTaken, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeAlreadySignedIn, ControlErrorCodeCancelled:
 		return false
 	case ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeUnreadableState, ControlErrorCodeSignInFailed, ControlErrorCodeFailed:
 		return true
@@ -488,6 +496,8 @@ var CodeVocabularies = map[string][]string{
 		"control.invalid-service",
 		"control.invalid-value",
 		"control.unknown-setting",
+		"control.unknown-worker",
+		"control.worker-name-taken",
 		"control.target-required",
 		"control.target-ambiguous",
 		"control.root-not-found",

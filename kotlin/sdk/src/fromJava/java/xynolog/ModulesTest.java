@@ -142,15 +142,7 @@ final class ModulesTest {
     }
 
     @Test
-    void whichAnchoredTextAResourceHasIsReadFromJavaAndUnpacked() {
-        Representation display = Representation.builder("application/pdf").rel(RepresentationRel.Display).checksum("aaaa").build();
-        Representation text = Representation.builder("application/vnd.xynolog.anchored-text+json").rel(RepresentationRel.AnchoredText).checksum("bbbb").contentChecksum("aaaa").build();
-        ResourceDescriptorContext context = new ResourceDescriptorContext.Text("https://schema.org");
-        ResourceDescriptor read = ResourceDescriptor.builder(context, RESOURCE, "A paper", new ResourceDescriptorRepresentations.List(List.of(display, text))).build();
-        assertEquals("bbbb", AnchoredTexts.<String>anchoredTextChecksum(read, checksum -> checksum, absent -> absent.getKind().getValue()));
-        ResourceDescriptor unread = ResourceDescriptor.builder(context, RESOURCE, "A paper", display).build();
-        assertEquals("not-yet", AnchoredTexts.<String>anchoredTextChecksum(unread, checksum -> checksum, absent -> absent.getKind().getValue()));
-
+    void anAnchoredTextIsUnpackedFromJava() {
         ExtractionDeclined declined = assertInstanceOf(ExtractionDeclined.class, AnchoredTexts.unpackAnchoredText("{\"declined\":\"corrupt\"}".getBytes(UTF_8)));
         assertEquals(ExtractionDeclinedReason.Corrupt, declined.getDeclined());
         assertThrows(TransportError.class, () -> AnchoredTexts.unpackAnchoredText("no text".getBytes(UTF_8)));

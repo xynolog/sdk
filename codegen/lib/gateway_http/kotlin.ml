@@ -12,7 +12,7 @@
 module K = Kotlin_syntax
 
 let package = "xynolog.http"
-let route_name (r : Model.route) = Text.upper_snake r.operation_id
+let route_name (r : Model.route) = Text.upper_snake r.name
 
 (* A header's name as its constant's, after the way it goes: [Retry-After],
    answered, is [RESPONSE_HEADER_RETRY_AFTER]. *)
@@ -29,7 +29,7 @@ let constant ?about name value =
 
 let route (r : Model.route) =
   K.property
-    ~about:(K.Doc ("`" ^ r.operation_id ^ "`."))
+    ~about:(K.Doc ("`" ^ r.name ^ "`."))
     ~visibility:K.Internal
     ~value:
       (K.Same_line

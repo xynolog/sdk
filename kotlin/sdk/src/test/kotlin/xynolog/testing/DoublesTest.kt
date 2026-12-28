@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -411,9 +410,9 @@ class DoublesTest {
         made.transport.close()
     }
 
-    /** A text of a PDF is one of the PDF's files, and the PDF's description names it: a client that adds one reads it back. */
+    /** A text of a PDF is one of the PDF's files, and what its description has as one of its representations. */
     @Test
-    fun anAnchoredTextPutInMemoryIsDescribedAndRead() = runTest(timeout = 10.seconds) {
+    fun anAnchoredTextPutInMemoryIsDescribedAndOneSeededIsRead() = runTest(timeout = 10.seconds) {
         val made = TestClient(ClientTiming(), StandardTestDispatcher(testScheduler), testScheduler.timeSource)
         made.content.seedPdf()
         val sent = textOf(NO_TEXT_LAYER, "a PDF").copy(language = "en", instrument = listOf(Instrument(name = "a reader")))
@@ -436,10 +435,12 @@ class DoublesTest {
         val held = made.content.representations(RESOURCE)
         assertEquals(listOf(RepresentationRel.Display, RepresentationRel.AnchoredText), held.map { it.rel })
         assertEquals(answered, held.last())
-        val described = JsonArray(held.map { wireJson.encodeToJsonElement(Representation.serializer(), it) })
-        val resource = obj("@context" to text("https://schema.org/"), "@id" to text("res-1"), "name" to text("A paper"), "representations" to described)
-        made.transport.queueReply(Operations.BROWSE_RESOURCE_REQUESTED.request.name, listOf(obj("resource" to resource, "lastSequence" to JsonPrimitive(2))))
-        assertEquals(ExtractionDeclined(declined = ExtractionDeclinedReason.NoTextLayer), made.client.browse.resourceAnchoredText(RESOURCE))
+        // What is read as the resource's text is what a test seeded: the double unpacks nothing it was given.
+        assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { made.client.browse.resourceAnchoredText(RESOURCE) }.reason)
+        val seeded = ExtractionDeclined(declined = ExtractionDeclinedReason.Encrypted)
+        made.content.seedAnchoredText(RESOURCE, seeded)
+        assertEquals(seeded, made.client.browse.resourceAnchoredText(RESOURCE))
+        assertEquals(List(2) { GetAnchoredText(RESOURCE) }, made.content.calls.drop(1))
         made.client.close()
         made.transport.close()
     }

@@ -195,8 +195,10 @@ with ~2pt of headroom between lines, a hand-drawn box that overshoots by less
 than the height of a comma would otherwise pull in its neighbours.
 
 The anchored text of a file such as a PDF is another of its resource's files.
-`getAnchoredTextChecksum` finds it in the resource's description, and
-`unpackAnchoredText` reads its bytes:
+`browse.resourceAnchoredText`, of `@xynolog/sdk`, asks the knowledge base for it.
+`getAnchoredTextChecksum` finds it in the resource's description, for a program
+that has to know which it is without reading it, and `unpackAnchoredText` reads
+its bytes:
 
 ```typescript
 import { getAnchoredTextChecksum, unpackAnchoredText } from '@xynolog/core';
@@ -208,8 +210,6 @@ const checksum = getAnchoredTextChecksum(resource);
 // The text with its items, or the decline of whoever read the file and found none.
 const answer = unpackAnchoredText(bytes);
 ```
-
-`browse.resourceAnchoredText`, of `@xynolog/sdk`, does both and the read between.
 
 See **[ANCHORING.md](https://github.com/xynolog/docs/blob/main/architecture/ANCHORING.md)** for how a map is derived,
 stored, served, and turned into a selector.

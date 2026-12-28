@@ -26,6 +26,9 @@ public enum class JobDeclinedReason(
     @SerialName("too-large")
     TooLarge("too-large"),
 
+    @SerialName("language-not-taken")
+    LanguageNotTaken("language-not-taken"),
+
     @SerialName("empty")
     Empty("empty"),
 }

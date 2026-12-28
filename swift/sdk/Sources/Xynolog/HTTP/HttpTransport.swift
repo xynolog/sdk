@@ -237,7 +237,7 @@ public actor HttpTransport: Transport, GatewayOperations {
         if !(200..<300).contains(Int(response.status.code)) {
           let failure = await Self.refusal(
             response, path: GatewayRoute.subscribeToBus.path, deadlineMs: bodyDeadline, clock: clock
-          )
+          ).failure
           await self?.connectionRefused(id, error: failure)
           return
         }

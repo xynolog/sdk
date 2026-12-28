@@ -83,6 +83,10 @@ acts step = case step of
   ProtocolData.ClientStateUnitsStepsItemReopen _ -> True
   _ -> False
 
+calls :: ProtocolData.ClientStateUnitsStepsItem -> Bool
+calls (ProtocolData.ClientStateUnitsStepsItemInvoke _) = True
+calls _ = False
+
 data Unit = Unit (Map.Map Text (STM Value)) (Map.Map Text (IO Bool)) (Text -> Value -> IO ()) (IO ())
 
 property :: (ToJSON value) => Text -> State.StateValue value -> (Text, STM Value, IO Bool)
@@ -262,7 +266,7 @@ makeRig time expanded config = do
   inputCell <- newEmptyTMVarIO
   serial <- newTVarIO (0 :: Integer)
   let clock = Bus.BusOptions (Time.now time) (Time.waitUntil time) (atomically $ do modifyTVar' serial (+ 1); Text.pack . show <$> readTVar serial)
-      content = Content.ContentTransport (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ _ _ -> unexpected) (\_ _ _ _ -> unexpected) (\_ _ -> unexpected) (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ _ -> unexpected) (pure ())
+      content = Content.ContentTransport (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ _ _ -> unexpected) (\_ _ _ _ -> unexpected) (\_ _ -> unexpected) (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ _ -> unexpected) (pure ())
       send envelope = do
         atomically (modifyTVar' sent (++ [envelope]))
         queued <- atomically $ do
@@ -334,13 +338,16 @@ actorCases protocol = do
                   (ProtocolData.clientStateUnitsCorrelationIdObjectSent earlier)
                   (fromInteger (ProtocolData.clientStateUnitsCorrelationIdObjectNth earlier))
             frameOf name correlation payload = BusFrame name correlation (BusFramePayload (objectFields (expanded payload))) Nothing
-            run = forM_ (ProtocolData.clientStateUnitsCasesItemSteps row) $ \step -> do
+            steps = ProtocolData.clientStateUnitsCasesItemSteps row
+            run = forM_ (zip (False : map calls steps) steps) $ \(afterACall, step) -> do
               when (acts step) (atomically (writeTVar settled False))
               case step of
                 ProtocolData.ClientStateUnitsStepsItemString -> Time.settle >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemPass passed ->
                   Time.advance time (round (duration (ProtocolData.clientStateUnitsStepsItemPassPass passed) * 1000000)) >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemInvoke invoked -> do
+                  -- The table states what was sent in order, and a unit promises none between two calls.
+                  when afterACall Time.settle
                   Unit _ _ invoke _ <- lookupUnit (ProtocolData.clientStateUnitsInvokeOf invoked)
                   invoke (ProtocolData.clientStateUnitsInvokeInvoke invoked) (Object (fmap expanded (ProtocolData.clientStateUnitsInvokeArgs invoked)))
                 ProtocolData.ClientStateUnitsStepsItemSay said ->

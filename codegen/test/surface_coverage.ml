@@ -29,6 +29,44 @@ type lack =
 (* Each item some SDK lacks, with each SDK that lacks it. *)
 let lacking : (item * (Coverage_sdk.t * lack) list) list =
   [
+    ( Module_member ("anchoredText", "anchoredTextChecksum"),
+      [
+        ( Python,
+          Absent
+            "Rust's and TypeScript's alone: Xynolog's own services and \
+             react-ui have to know which file the text is without reading it. \
+             A reader in another SDK asks for the text itself." );
+        ( Go,
+          Absent
+            "Rust's and TypeScript's alone: Xynolog's own services and \
+             react-ui have to know which file the text is without reading it. \
+             A reader in another SDK asks for the text itself." );
+        ( Csharp,
+          Absent
+            "Rust's and TypeScript's alone: Xynolog's own services and \
+             react-ui have to know which file the text is without reading it. \
+             A reader in another SDK asks for the text itself." );
+        ( Haskell,
+          Absent
+            "Rust's and TypeScript's alone: Xynolog's own services and \
+             react-ui have to know which file the text is without reading it. \
+             A reader in another SDK asks for the text itself." );
+        ( Kotlin,
+          Absent
+            "Rust's and TypeScript's alone: Xynolog's own services and \
+             react-ui have to know which file the text is without reading it. \
+             A reader in another SDK asks for the text itself." );
+        ( Ocaml,
+          Absent
+            "Rust's and TypeScript's alone: Xynolog's own services and \
+             react-ui have to know which file the text is without reading it. \
+             A reader in another SDK asks for the text itself." );
+        ( Swift,
+          Absent
+            "Rust's and TypeScript's alone: Xynolog's own services and \
+             react-ui have to know which file the text is without reading it. \
+             A reader in another SDK asks for the text itself." );
+      ] );
     ( Module_member ("annotations", "textPositionSelector"),
       [
         ( Python,

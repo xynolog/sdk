@@ -9,6 +9,7 @@ public sealed record WorkerExtractionCasesHeldBeside
 {
     [global::Xynolog.Serialization.Wire("encrypted")] public required string Encrypted { get; init; }
     [global::Xynolog.Serialization.Wire("legibleScan")] public required string LegibleScan { get; init; }
+    [global::Xynolog.Serialization.Wire("legibleGermanScan")] public required string LegibleGermanScan { get; init; }
 }
 
 [global::Xynolog.Serialization.WireEnum]
@@ -36,6 +37,7 @@ public sealed record WorkerExtractionCasesRead
 {
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("fixture")] public required string Fixture { get; init; }
+    [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
     [global::Xynolog.Serialization.Wire("pdfClass")] public required global::Xynolog.Tests.WorkerExtractionCasesPdfClass PdfClass { get; init; }
     [global::Xynolog.Serialization.Wire("method")] public required global::Xynolog.Tests.WorkerExtractionCasesExtractionMethod Method { get; init; }
     [global::Xynolog.Serialization.Wire("pagesWithItems")] public required long PagesWithItems { get; init; }
@@ -53,6 +55,7 @@ public enum WorkerExtractionCasesExtractionDeclinedReason
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("encrypted")] Encrypted,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("corrupt")] Corrupt,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("too-large")] TooLarge,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("language-not-taken")] LanguageNotTaken,
 }
 
 [global::Xynolog.Serialization.WireObject]
@@ -60,6 +63,7 @@ public sealed record WorkerExtractionCasesFileDeclined
 {
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("fixture")] public required string Fixture { get; init; }
+    [global::Xynolog.Serialization.Wire("language")] public string? Language { get; init; }
     [global::Xynolog.Serialization.Wire("declined")] public required global::Xynolog.Tests.WorkerExtractionCasesExtractionDeclinedReason Declined { get; init; }
 }
 
@@ -94,7 +98,7 @@ public sealed record WorkerExtractionCasesBytesDeclined
 [global::Xynolog.Serialization.WireUnion(typeof(WorkerExtractionCasesCasesItem.Read), typeof(WorkerExtractionCasesCasesItem.FileDeclined), typeof(WorkerExtractionCasesCasesItem.BytesDeclined))]
 public closed record WorkerExtractionCasesCasesItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["why", "fixture", "pdfClass", "method", "pagesWithItems", "words"], ["why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "fixture", "declined"], ["why", "fixture", "declined"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "bytes", "declined"], ["why", "bytes", "declined"], [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["why", "fixture", "pdfClass", "method", "pagesWithItems", "words"], ["why", "fixture", "language", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "fixture", "declined"], ["why", "fixture", "language", "declined"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["why", "bytes", "declined"], ["why", "bytes", "declined"], [], null)]];
     public sealed record Read(global::Xynolog.Tests.WorkerExtractionCasesRead Value) : WorkerExtractionCasesCasesItem;
     public sealed record FileDeclined(global::Xynolog.Tests.WorkerExtractionCasesFileDeclined Value) : WorkerExtractionCasesCasesItem;
     public sealed record BytesDeclined(global::Xynolog.Tests.WorkerExtractionCasesBytesDeclined Value) : WorkerExtractionCasesCasesItem;

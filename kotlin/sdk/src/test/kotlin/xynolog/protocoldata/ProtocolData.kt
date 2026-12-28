@@ -51,6 +51,10 @@ public object ProtocolData {
     @JvmStatic
     public fun annotationsTextUnderCases(root: Path): AnnotationsTextUnderCasesTable = readTable(root, "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable.serializer())
 
+    /** specs/src/archivist/accept-cases.json of the tree laid at `root`, read as `ArchivistAcceptCasesTable`. */
+    @JvmStatic
+    public fun archivistAcceptCases(root: Path): ArchivistAcceptCasesTable = readTable(root, "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable.serializer())
+
     /** specs/src/archivist/conversation-file-cases.json of the tree laid at `root`, read as `ArchivistConversationFileCasesTable`. */
     @JvmStatic
     public fun archivistConversationFileCases(root: Path): ArchivistConversationFileCasesTable = readTable(root, "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable.serializer())
@@ -298,6 +302,10 @@ public object ProtocolData {
     /** specs/src/locales/registry.json of the tree laid at `root`, read as `LocalesRegistry`. */
     @JvmStatic
     public fun localesRegistry(root: Path): xynolog.types.LocalesRegistry = readTable(root, "specs/src/locales/registry.json", xynolog.types.LocalesRegistry.serializer())
+
+    /** specs/src/locales/tag-cases.json of the tree laid at `root`, read as `LocalesTagCasesTable`. */
+    @JvmStatic
+    public fun localesTagCases(root: Path): LocalesTagCasesTable = readTable(root, "specs/src/locales/tag-cases.json", LocalesTagCasesTable.serializer())
 
     /** specs/src/mcp/tools.json of the tree laid at `root`, read as `McpTools`. */
     @JvmStatic
@@ -558,6 +566,7 @@ public object ProtocolData {
             Table("annotationsRegionCases", "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable.serializer()),
             Table("annotationsSvgSizeCases", "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable.serializer()),
             Table("annotationsTextUnderCases", "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable.serializer()),
+            Table("archivistAcceptCases", "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable.serializer()),
             Table("archivistConversationFileCases", "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable.serializer()),
             Table("archivistDefaultEntityTypes", "specs/src/archivist/default-entity-types.json", xynolog.types.ArchivistDefaultEntityTypes.serializer()),
             Table("archivistLayout", "specs/src/archivist/layout.json", xynolog.types.ArchivistLayout.serializer()),
@@ -620,6 +629,7 @@ public object ProtocolData {
             Table("librarianSearchCases", "specs/src/librarian/search-cases.json", LibrarianSearchCasesTable.serializer()),
             Table("librarianWindowCases", "specs/src/librarian/window-cases.json", LibrarianWindowCasesTable.serializer()),
             Table("localesRegistry", "specs/src/locales/registry.json", xynolog.types.LocalesRegistry.serializer()),
+            Table("localesTagCases", "specs/src/locales/tag-cases.json", LocalesTagCasesTable.serializer()),
             Table("mcpTools", "specs/src/mcp/tools.json", xynolog.types.McpTools.serializer()),
             Table("mediaTypesCases", "specs/src/media-types/cases.json", MediaTypesCasesTable.serializer()),
             Table("mediaTypesRegistry", "specs/src/media-types/registry.json", xynolog.types.MediaTypesRegistry.serializer()),
@@ -701,6 +711,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsRegionCases.json",
             "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
+            "https://xynolog.org/protocol/ArchivistAcceptCases.json",
             "https://xynolog.org/protocol/ArchivistConfig.json",
             "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
             "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -712,7 +723,6 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ArchivistStream.json",
             "https://xynolog.org/protocol/ArchivistStreamName.json",
             "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
-            "https://xynolog.org/protocol/RepresentationNotFound.json",
             "https://xynolog.org/protocol/BusAnswerCases.json",
             "https://xynolog.org/protocol/BusEventIdCases.json",
             "https://xynolog.org/protocol/BusFrameCases.json",
@@ -1117,6 +1127,8 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Representation.json",
             "https://xynolog.org/protocol/RepresentationAddedPayload.json",
             "https://xynolog.org/protocol/RepresentationFields.json",
+            "https://xynolog.org/protocol/RepresentationNotAcceptable.json",
+            "https://xynolog.org/protocol/RepresentationNotFound.json",
             "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
             "https://xynolog.org/protocol/RepresentationUpload.json",
             "https://xynolog.org/protocol/ResourceAnnotations.json",
@@ -1229,6 +1241,12 @@ public object ProtocolData {
             "https://xynolog.org/protocol/IdentityUseraddResult.json",
             "https://xynolog.org/protocol/IdentityUsersListParams.json",
             "https://xynolog.org/protocol/IdentityUsersListResult.json",
+            "https://xynolog.org/protocol/IdentityWorker.json",
+            "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+            "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+            "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+            "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+            "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
             "https://xynolog.org/protocol/KbPlacement.json",
             "https://xynolog.org/protocol/KnowledgeBaseStatus.json",
             "https://xynolog.org/protocol/LocalRoot.json",
@@ -1236,6 +1254,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LogRecord.json",
             "https://xynolog.org/protocol/LogsFollowParams.json",
             "https://xynolog.org/protocol/LogsFollowResult.json",
+            "https://xynolog.org/protocol/MachineWorker.json",
             "https://xynolog.org/protocol/OutputStream.json",
             "https://xynolog.org/protocol/Progress.json",
             "https://xynolog.org/protocol/RequestId.json",
@@ -1285,6 +1304,13 @@ public object ProtocolData {
             "https://xynolog.org/protocol/StatusSnapshotResult.json",
             "https://xynolog.org/protocol/Target.json",
             "https://xynolog.org/protocol/UserAction.json",
+            "https://xynolog.org/protocol/WorkerKnowledgeBase.json",
+            "https://xynolog.org/protocol/WorkersAddParams.json",
+            "https://xynolog.org/protocol/WorkersGiveParams.json",
+            "https://xynolog.org/protocol/WorkersListParams.json",
+            "https://xynolog.org/protocol/WorkersListResult.json",
+            "https://xynolog.org/protocol/WorkersRemoveParams.json",
+            "https://xynolog.org/protocol/WorkersWithdrawParams.json",
             "https://xynolog.org/protocol/WorkloadStatus.json",
             "https://xynolog.org/protocol/DispatcherConfig.json",
             "https://xynolog.org/protocol/DispatcherHealth.json",
@@ -1342,6 +1368,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LibrarianPromptScore.json",
             "https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
             "https://xynolog.org/protocol/LocalesRegistry.json",
+            "https://xynolog.org/protocol/LocalesTagCases.json",
             "https://xynolog.org/protocol/McpTools.json",
             "https://xynolog.org/protocol/MediaTypesCases.json",
             "https://xynolog.org/protocol/MediaTypesRegistry.json",
@@ -1388,6 +1415,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Image.json",
             "https://xynolog.org/protocol/Inference.json",
             "https://xynolog.org/protocol/Issuer.json",
+            "https://xynolog.org/protocol/JobEngines.json",
             "https://xynolog.org/protocol/KnowledgeIndex.json",
             "https://xynolog.org/protocol/MemoryLimit.json",
             "https://xynolog.org/protocol/Metadata.json",
@@ -1399,6 +1427,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/StackCases.json",
             "https://xynolog.org/protocol/StackKnowledgeBase.json",
             "https://xynolog.org/protocol/VectorStore.json",
+            "https://xynolog.org/protocol/WorkerName.json",
             "https://xynolog.org/protocol/WorkerPool.json",
             "https://xynolog.org/protocol/StewardFollowed.json",
             "https://xynolog.org/protocol/StewardIdCases.json",
@@ -1460,6 +1489,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsRegionCases.json" to "specs/src/annotations/AnnotationsRegionCases.json",
             "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json" to "specs/src/annotations/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnnotationsTextUnderCases.json" to "specs/src/annotations/AnnotationsTextUnderCases.json",
+            "https://xynolog.org/protocol/ArchivistAcceptCases.json" to "specs/src/archivist/ArchivistAcceptCases.json",
             "https://xynolog.org/protocol/ArchivistConfig.json" to "specs/src/archivist/ArchivistConfig.json",
             "https://xynolog.org/protocol/ArchivistConversationFileCases.json" to "specs/src/archivist/ArchivistConversationFileCases.json",
             "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json" to "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -1471,7 +1501,6 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ArchivistStream.json" to "specs/src/archivist/ArchivistStream.json",
             "https://xynolog.org/protocol/ArchivistStreamName.json" to "specs/src/archivist/ArchivistStreamName.json",
             "https://xynolog.org/protocol/ArchivistStreamsResponse.json" to "specs/src/archivist/ArchivistStreamsResponse.json",
-            "https://xynolog.org/protocol/RepresentationNotFound.json" to "specs/src/archivist/RepresentationNotFound.json",
             "https://xynolog.org/protocol/BusAnswerCases.json" to "specs/src/bus/BusAnswerCases.json",
             "https://xynolog.org/protocol/BusEventIdCases.json" to "specs/src/bus/BusEventIdCases.json",
             "https://xynolog.org/protocol/BusFrameCases.json" to "specs/src/bus/BusFrameCases.json",
@@ -1876,6 +1905,8 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Representation.json" to "specs/src/components/schemas/Representation.json",
             "https://xynolog.org/protocol/RepresentationAddedPayload.json" to "specs/src/components/schemas/RepresentationAddedPayload.json",
             "https://xynolog.org/protocol/RepresentationFields.json" to "specs/src/components/schemas/RepresentationFields.json",
+            "https://xynolog.org/protocol/RepresentationNotAcceptable.json" to "specs/src/components/schemas/RepresentationNotAcceptable.json",
+            "https://xynolog.org/protocol/RepresentationNotFound.json" to "specs/src/components/schemas/RepresentationNotFound.json",
             "https://xynolog.org/protocol/RepresentationRemovedPayload.json" to "specs/src/components/schemas/RepresentationRemovedPayload.json",
             "https://xynolog.org/protocol/RepresentationUpload.json" to "specs/src/components/schemas/RepresentationUpload.json",
             "https://xynolog.org/protocol/ResourceAnnotations.json" to "specs/src/components/schemas/ResourceAnnotations.json",
@@ -1988,6 +2019,12 @@ public object ProtocolData {
             "https://xynolog.org/protocol/IdentityUseraddResult.json" to "specs/src/control/IdentityUseraddResult.json",
             "https://xynolog.org/protocol/IdentityUsersListParams.json" to "specs/src/control/IdentityUsersListParams.json",
             "https://xynolog.org/protocol/IdentityUsersListResult.json" to "specs/src/control/IdentityUsersListResult.json",
+            "https://xynolog.org/protocol/IdentityWorker.json" to "specs/src/control/IdentityWorker.json",
+            "https://xynolog.org/protocol/IdentityWorkersGrantParams.json" to "specs/src/control/IdentityWorkersGrantParams.json",
+            "https://xynolog.org/protocol/IdentityWorkersGrantResult.json" to "specs/src/control/IdentityWorkersGrantResult.json",
+            "https://xynolog.org/protocol/IdentityWorkersListParams.json" to "specs/src/control/IdentityWorkersListParams.json",
+            "https://xynolog.org/protocol/IdentityWorkersListResult.json" to "specs/src/control/IdentityWorkersListResult.json",
+            "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json" to "specs/src/control/IdentityWorkersRevokeParams.json",
             "https://xynolog.org/protocol/KbPlacement.json" to "specs/src/control/KbPlacement.json",
             "https://xynolog.org/protocol/KnowledgeBaseStatus.json" to "specs/src/control/KnowledgeBaseStatus.json",
             "https://xynolog.org/protocol/LocalRoot.json" to "specs/src/control/LocalRoot.json",
@@ -1995,6 +2032,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LogRecord.json" to "specs/src/control/LogRecord.json",
             "https://xynolog.org/protocol/LogsFollowParams.json" to "specs/src/control/LogsFollowParams.json",
             "https://xynolog.org/protocol/LogsFollowResult.json" to "specs/src/control/LogsFollowResult.json",
+            "https://xynolog.org/protocol/MachineWorker.json" to "specs/src/control/MachineWorker.json",
             "https://xynolog.org/protocol/OutputStream.json" to "specs/src/control/OutputStream.json",
             "https://xynolog.org/protocol/Progress.json" to "specs/src/control/Progress.json",
             "https://xynolog.org/protocol/RequestId.json" to "specs/src/control/RequestId.json",
@@ -2044,6 +2082,13 @@ public object ProtocolData {
             "https://xynolog.org/protocol/StatusSnapshotResult.json" to "specs/src/control/StatusSnapshotResult.json",
             "https://xynolog.org/protocol/Target.json" to "specs/src/control/Target.json",
             "https://xynolog.org/protocol/UserAction.json" to "specs/src/control/UserAction.json",
+            "https://xynolog.org/protocol/WorkerKnowledgeBase.json" to "specs/src/control/WorkerKnowledgeBase.json",
+            "https://xynolog.org/protocol/WorkersAddParams.json" to "specs/src/control/WorkersAddParams.json",
+            "https://xynolog.org/protocol/WorkersGiveParams.json" to "specs/src/control/WorkersGiveParams.json",
+            "https://xynolog.org/protocol/WorkersListParams.json" to "specs/src/control/WorkersListParams.json",
+            "https://xynolog.org/protocol/WorkersListResult.json" to "specs/src/control/WorkersListResult.json",
+            "https://xynolog.org/protocol/WorkersRemoveParams.json" to "specs/src/control/WorkersRemoveParams.json",
+            "https://xynolog.org/protocol/WorkersWithdrawParams.json" to "specs/src/control/WorkersWithdrawParams.json",
             "https://xynolog.org/protocol/WorkloadStatus.json" to "specs/src/control/WorkloadStatus.json",
             "https://xynolog.org/protocol/DispatcherConfig.json" to "specs/src/dispatcher/DispatcherConfig.json",
             "https://xynolog.org/protocol/DispatcherHealth.json" to "specs/src/dispatcher/DispatcherHealth.json",
@@ -2101,6 +2146,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LibrarianPromptScore.json" to "specs/src/librarian/elements/LibrarianPromptScore.json",
             "https://xynolog.org/protocol/LibrarianPromptSuggestion.json" to "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
             "https://xynolog.org/protocol/LocalesRegistry.json" to "specs/src/locales/LocalesRegistry.json",
+            "https://xynolog.org/protocol/LocalesTagCases.json" to "specs/src/locales/LocalesTagCases.json",
             "https://xynolog.org/protocol/McpTools.json" to "specs/src/mcp/McpTools.json",
             "https://xynolog.org/protocol/MediaTypesCases.json" to "specs/src/media-types/MediaTypesCases.json",
             "https://xynolog.org/protocol/MediaTypesRegistry.json" to "specs/src/media-types/MediaTypesRegistry.json",
@@ -2147,6 +2193,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Image.json" to "specs/src/stack/Image.json",
             "https://xynolog.org/protocol/Inference.json" to "specs/src/stack/Inference.json",
             "https://xynolog.org/protocol/Issuer.json" to "specs/src/stack/Issuer.json",
+            "https://xynolog.org/protocol/JobEngines.json" to "specs/src/stack/JobEngines.json",
             "https://xynolog.org/protocol/KnowledgeIndex.json" to "specs/src/stack/KnowledgeIndex.json",
             "https://xynolog.org/protocol/MemoryLimit.json" to "specs/src/stack/MemoryLimit.json",
             "https://xynolog.org/protocol/Metadata.json" to "specs/src/stack/Metadata.json",
@@ -2158,6 +2205,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/StackCases.json" to "specs/src/stack/StackCases.json",
             "https://xynolog.org/protocol/StackKnowledgeBase.json" to "specs/src/stack/StackKnowledgeBase.json",
             "https://xynolog.org/protocol/VectorStore.json" to "specs/src/stack/VectorStore.json",
+            "https://xynolog.org/protocol/WorkerName.json" to "specs/src/stack/WorkerName.json",
             "https://xynolog.org/protocol/WorkerPool.json" to "specs/src/stack/WorkerPool.json",
             "https://xynolog.org/protocol/StewardFollowed.json" to "specs/src/steward/StewardFollowed.json",
             "https://xynolog.org/protocol/StewardIdCases.json" to "specs/src/steward/StewardIdCases.json",
@@ -2317,6 +2365,9 @@ public object ProtocolData {
             CorpusCase("missed-while-down", readJson(root, "conformance/sdk/live/missed-while-down.json")),
             CorpusCase("patch-while-fetching", readJson(root, "conformance/sdk/live/patch-while-fetching.json")),
             CorpusCase("reconnect", readJson(root, "conformance/sdk/live/reconnect.json")),
+            CorpusCase("recorded-before-the-scope", readJson(root, "conformance/sdk/live/recorded-before-the-scope.json")),
+            CorpusCase("recorded-while-away", readJson(root, "conformance/sdk/live/recorded-while-away.json")),
+            CorpusCase("recorded-while-down", readJson(root, "conformance/sdk/live/recorded-while-down.json")),
             CorpusCase("refresh-failure-keeps-value", readJson(root, "conformance/sdk/live/refresh-failure-keeps-value.json")),
             CorpusCase("rehydration", readJson(root, "conformance/sdk/live/rehydration.json")),
             CorpusCase("removed", readJson(root, "conformance/sdk/live/removed.json")),

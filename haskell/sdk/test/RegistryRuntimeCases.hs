@@ -88,6 +88,7 @@ rig time fixtures = do
           (\_ _ _ -> ioError (userError "Unexpected streamed read"))
           (\_ -> fixture fixtures "GetResourceResponse")
           (\_ -> fixture fixtures "GetAnnotationsResponse")
+          (\_ -> ioError (userError "Unexpected anchored text read"))
           (\_ -> fixture fixtures "Conversation")
           (\_ _ -> fixture fixtures "ConversationRunDetail")
           (pure ())

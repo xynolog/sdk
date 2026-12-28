@@ -288,6 +288,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       modified: { kinds: ['string'] },
@@ -1733,6 +1734,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       operations: { kinds: ['array'], items: { ref: 'BindBodyOperation' } },
@@ -2141,12 +2143,25 @@ export const REQUIRED_SCHEMAS: {
   },
   BusResumeGap: {
     kinds: ['object'],
-    required: ['scope', 'lastSeenId', 'reason'],
+    required: ['scope', 'reason'],
     members: {
       lastSeenId: { kinds: ['string'] },
+      metadata: {
+        kinds: ['object'],
+        required: ['sequenceNumber'],
+        members: {
+          sequenceNumber: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
+        },
+        closed: ['sequenceNumber'],
+      },
       reason: {
         kinds: ['string'],
         enum: [
+          'no-last-event-id',
           'unparseable-last-event-id',
           'scope-mismatch',
           'retention-exceeded',
@@ -2155,7 +2170,38 @@ export const REQUIRED_SCHEMAS: {
       },
       scope: { ref: 'ResourceId' },
     },
-    closed: ['lastSeenId', 'reason', 'scope'],
+    closed: ['lastSeenId', 'metadata', 'reason', 'scope'],
+    oneOf: [
+      {
+        kinds: ['object'],
+        required: ['metadata'],
+        members: { reason: { kinds: ['string'], enum: ['no-last-event-id'] } },
+        held: ['reason'],
+        notAll: [['lastSeenId']],
+      },
+      {
+        kinds: ['object'],
+        required: ['lastSeenId'],
+        members: {
+          reason: {
+            kinds: ['string'],
+            enum: [
+              'unparseable-last-event-id',
+              'scope-mismatch',
+              'retention-exceeded',
+            ],
+          },
+        },
+        held: ['reason'],
+        notAll: [['metadata']],
+      },
+      {
+        kinds: ['object'],
+        members: { reason: { kinds: ['string'], enum: ['query-error'] } },
+        held: ['reason'],
+        notAll: [['metadata']],
+      },
+    ],
   },
   BusStreamMessage: {
     kinds: ['object'],
@@ -3890,6 +3936,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -5303,6 +5350,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       runId: { ref: 'RunId' },
@@ -5319,6 +5367,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'RunEnd' },
@@ -5800,6 +5849,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'ToolCallOutcome' },
@@ -5836,6 +5886,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       reason: { kinds: ['string'], minLength: 1 },
@@ -5890,6 +5941,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       runId: { ref: 'RunId' },
@@ -5927,6 +5979,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       message: { ref: 'ResourceAtChecksum' },
@@ -5963,9 +6016,10 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
@@ -6177,7 +6231,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['provider', 'model'],
     members: {
-      model: { kinds: ['string'], minLength: 1 },
+      model: { kinds: ['string'], minLength: 1, maxLength: 256 },
       provider: { ref: 'InferenceProvider' },
     },
     closed: ['model', 'provider'],
@@ -6268,6 +6322,8 @@ export const REQUIRED_SCHEMAS: {
           'control.invalid-service',
           'control.invalid-value',
           'control.unknown-setting',
+          'control.unknown-worker',
+          'control.worker-name-taken',
           'control.target-required',
           'control.target-ambiguous',
           'control.root-not-found',
@@ -7235,7 +7291,13 @@ export const REQUIRED_SCHEMAS: {
   },
   ExtractionDeclinedReason: {
     kinds: ['string'],
-    enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large'],
+    enum: [
+      'no-text-layer',
+      'encrypted',
+      'corrupt',
+      'too-large',
+      'language-not-taken',
+    ],
   },
   ExtractionMethod: {
     kinds: ['string'],
@@ -7267,6 +7329,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -7403,6 +7466,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       tag: { kinds: ['string'] },
@@ -7429,6 +7493,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       schema: { ref: 'TagSchema' },
@@ -7852,7 +7917,7 @@ export const REQUIRED_SCHEMAS: {
       structure: { kinds: ['string'] },
       task: { kinds: ['string'] },
       temperature: { kinds: ['number'] },
-      title: { kinds: ['string'], minLength: 1 },
+      title: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       yields: { kinds: ['string'], enum: ['resource'] },
     },
     held: [
@@ -8399,6 +8464,66 @@ export const REQUIRED_SCHEMAS: {
     members: { users: { kinds: ['array'], items: { ref: 'IdentityUser' } } },
     closed: ['users'],
   },
+  IdentityWorker: {
+    kinds: ['object'],
+    required: ['name', 'identity', 'enabled'],
+    members: {
+      enabled: { kinds: ['boolean'] },
+      identity: { kinds: ['string'] },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['enabled', 'identity', 'name'],
+  },
+  IdentityWorkersGrantParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target', 'name', 'key'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      key: { kinds: ['string'], minLength: 1 },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'key', 'name', 'target'],
+  },
+  IdentityWorkersGrantResult: {
+    kinds: ['object'],
+    required: ['worker', 'created', 'did', 'gateway', 'clientId'],
+    members: {
+      clientId: { kinds: ['string'] },
+      created: { kinds: ['boolean'] },
+      did: { ref: 'KbDid' },
+      gateway: { kinds: ['string'] },
+      worker: { ref: 'IdentityWorker' },
+    },
+    closed: ['clientId', 'created', 'did', 'gateway', 'worker'],
+  },
+  IdentityWorkersListParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'target'],
+  },
+  IdentityWorkersListResult: {
+    kinds: ['object'],
+    required: ['workers'],
+    members: {
+      workers: { kinds: ['array'], items: { ref: 'IdentityWorker' } },
+    },
+    closed: ['workers'],
+  },
+  IdentityWorkersRevokeParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target', 'name'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
+  },
   Image: { kinds: ['string'], minLength: 1 },
   IncomingReference: {
     kinds: ['object'],
@@ -8482,8 +8607,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name'],
     members: {
-      name: { kinds: ['string'], minLength: 1 },
-      provider: { kinds: ['string'], minLength: 1 },
+      name: { kinds: ['string'], minLength: 1, maxLength: 256 },
+      provider: { kinds: ['string'], minLength: 1, maxLength: 256 },
       settings: {
         kinds: ['object'],
         values: {
@@ -8513,8 +8638,10 @@ export const REQUIRED_SCHEMAS: {
           { notAll: [['x-goog-api-key']] },
         ],
         minMembers: 1,
+        maxMembers: 64,
+        names: { kinds: ['string'], maxLength: 64 },
       },
-      version: { kinds: ['string'], minLength: 1 },
+      version: { kinds: ['string'], minLength: 1, maxLength: 256 },
     },
     closed: ['name', 'provider', 'settings', 'version'],
   },
@@ -8726,6 +8853,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -8773,6 +8901,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -8812,6 +8941,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -8877,6 +9007,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -8944,6 +9075,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       worker: { ref: 'JobWorkerId' },
@@ -9014,6 +9146,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -9100,7 +9233,14 @@ export const REQUIRED_SCHEMAS: {
       declined: { kinds: ['boolean'], enum: [true] },
       reason: {
         kinds: ['string'],
-        enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large', 'empty'],
+        enum: [
+          'no-text-layer',
+          'encrypted',
+          'corrupt',
+          'too-large',
+          'language-not-taken',
+          'empty',
+        ],
       },
     },
     closed: ['contentChecksum', 'declined', 'reason'],
@@ -9109,6 +9249,34 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     oneOf: [{ ref: 'MarkJobDescription' }, { ref: 'YieldJobDescription' }],
     discriminator: { property: 'jobType', mapping: { mark: 0, yield: 1 } },
+  },
+  JobEngines: {
+    kinds: ['object'],
+    members: {
+      mark: {
+        kinds: ['object'],
+        members: {
+          assessing: { ref: 'Engine' },
+          commenting: { ref: 'Engine' },
+          highlighting: { ref: 'Engine' },
+          linking: { ref: 'Engine' },
+          tagging: { ref: 'Engine' },
+        },
+        closed: [
+          'assessing',
+          'commenting',
+          'highlighting',
+          'linking',
+          'tagging',
+        ],
+      },
+      yield: {
+        kinds: ['object'],
+        members: { resource: { ref: 'Engine' } },
+        closed: ['resource'],
+      },
+    },
+    closed: ['mark', 'yield'],
   },
   JobError: { kinds: ['string'], minLength: 1, maxLength: 2000 },
   JobFailed: {
@@ -9162,6 +9330,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -9611,6 +9780,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -9755,6 +9925,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -11157,8 +11328,9 @@ export const REQUIRED_SCHEMAS: {
       requestId: { ref: 'RequestId' },
       service: { ref: 'ServiceRole' },
       stream: { ref: 'OutputStream' },
+      worker: { ref: 'WorkerName' },
     },
-    closed: ['line', 'receivedAt', 'requestId', 'service', 'stream'],
+    closed: ['line', 'receivedAt', 'requestId', 'service', 'stream', 'worker'],
   },
   LogsFollowParams: {
     kinds: ['object'],
@@ -11168,14 +11340,28 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
-    closed: ['apiVersion', 'runtime', 'service', 'target'],
+    closed: ['apiVersion', 'runtime', 'service', 'target', 'worker'],
   },
   LogsFollowResult: {
     kinds: ['object'],
     required: ['services'],
     members: { services: { kinds: ['array'], items: { ref: 'ServiceRole' } } },
     closed: ['services'],
+  },
+  MachineWorker: {
+    kinds: ['object'],
+    required: ['name', 'definedBy', 'knowledgeBases'],
+    members: {
+      definedBy: { kinds: ['string'], enum: ['machine', 'knowledge-base'] },
+      knowledgeBases: {
+        kinds: ['array'],
+        items: { ref: 'WorkerKnowledgeBase' },
+      },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['definedBy', 'knowledgeBases', 'name'],
   },
   MadeAs: {
     kinds: ['string'],
@@ -11201,6 +11387,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11217,6 +11404,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -11271,6 +11459,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -11288,6 +11477,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11393,6 +11583,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       name: { kinds: ['string'], minLength: 1 },
@@ -11428,6 +11619,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11454,6 +11646,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -14002,6 +14195,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -14069,6 +14263,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       language: { kinds: ['string'] },
@@ -14111,6 +14306,20 @@ export const REQUIRED_SCHEMAS: {
       storageUri: { kinds: ['string'] },
     },
     held: ['format', 'instrument', 'language', 'rel', 'storageUri'],
+  },
+  RepresentationNotAcceptable: {
+    kinds: ['object'],
+    allOf: [
+      { ref: 'ErrorResponse' },
+      {
+        kinds: ['object'],
+        required: ['code'],
+        members: {
+          code: { kinds: ['string'], enum: ['not-yet', 'no-such-type'] },
+        },
+        held: ['code'],
+      },
+    ],
   },
   RepresentationNotFound: {
     kinds: ['object'],
@@ -14345,6 +14554,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       isDraft: { kinds: ['boolean'] },
@@ -14477,7 +14687,7 @@ export const REQUIRED_SCHEMAS: {
       isDraft: { kinds: ['string'] },
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       originatedFrom: { kinds: ['string'] },
       representation: { kinds: ['array'], items: { ref: 'Binary' } },
       representationFields: { kinds: ['string'] },
@@ -15674,6 +15884,7 @@ export const REQUIRED_SCHEMAS: {
           'unknown',
         ],
       },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'container',
@@ -15689,6 +15900,7 @@ export const REQUIRED_SCHEMAS: {
       'runsOn',
       'serves',
       'state',
+      'worker',
     ],
   },
   Session: {
@@ -16438,6 +16650,7 @@ export const REQUIRED_SCHEMAS: {
           'encrypted',
           'corrupt',
           'too-large',
+          'language-not-taken',
         ],
       },
       resourceId: { ref: 'ResourceId' },
@@ -16806,6 +17019,7 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'apiVersion',
@@ -16821,6 +17035,7 @@ export const REQUIRED_SCHEMAS: {
       'runtime',
       'service',
       'target',
+      'worker',
     ],
   },
   StackStartResult: {
@@ -16845,6 +17060,7 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'apiVersion',
@@ -16855,6 +17071,7 @@ export const REQUIRED_SCHEMAS: {
       'runtime',
       'service',
       'target',
+      'worker',
     ],
   },
   StackStopResult: {
@@ -16934,6 +17151,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       metadata: { ref: 'EventMetadata' },
@@ -17347,6 +17565,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'ToolCallOutcome' },
@@ -17365,6 +17584,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       said: { kinds: ['string'], minLength: 1 },
@@ -18040,6 +18260,17 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['knowledgeBases', 'status'],
   },
+  WorkerKnowledgeBase: {
+    kinds: ['object'],
+    required: ['did', 'on', 'jobs'],
+    members: {
+      did: { ref: 'KbDid' },
+      jobs: { ref: 'JobEngines' },
+      on: { kinds: ['boolean'] },
+      root: { kinds: ['string'] },
+    },
+    closed: ['did', 'jobs', 'on', 'root'],
+  },
   WorkerKnowledgeBaseConfig: {
     kinds: ['object'],
     required: ['domain', 'gatewayUrl', 'identity', 'engines'],
@@ -18089,6 +18320,44 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['apiKeyEnv', 'baseUrl', 'engine', 'jobs'],
   },
+  WorkerName: {
+    kinds: ['string'],
+    pattern: [
+      {
+        of: [
+          [48, 57],
+          [97, 122],
+        ],
+        min: 1,
+        max: 1,
+      },
+      {
+        either: [
+          [
+            {
+              of: [
+                [45, 45],
+                [48, 57],
+                [97, 122],
+              ],
+              min: 0,
+              max: 38,
+            },
+            {
+              of: [
+                [48, 57],
+                [97, 122],
+              ],
+              min: 1,
+              max: 1,
+            },
+          ],
+        ],
+        min: 0,
+        max: 1,
+      },
+    ],
+  },
   WorkerPool: {
     kinds: ['object'],
     required: ['apiVersion', 'kind', 'metadata', 'spec'],
@@ -18110,8 +18379,27 @@ export const REQUIRED_SCHEMAS: {
             },
             closed: ['image', 'resources'],
           },
+          workers: {
+            kinds: ['array'],
+            minItems: 1,
+            items: {
+              kinds: ['object'],
+              required: ['name', 'providers', 'jobs'],
+              members: {
+                jobs: { ref: 'JobEngines' },
+                name: { ref: 'WorkerName' },
+                providers: {
+                  kinds: ['object'],
+                  values: { ref: 'Provider' },
+                  minMembers: 1,
+                  names: { ref: 'InferenceProvider' },
+                },
+              },
+              closed: ['jobs', 'name', 'providers'],
+            },
+          },
         },
-        closed: ['logLevel', 'worker'],
+        closed: ['logLevel', 'worker', 'workers'],
       },
     },
     closed: ['apiVersion', 'kind', 'metadata', 'spec'],
@@ -18161,6 +18449,55 @@ export const REQUIRED_SCHEMAS: {
       'lastFinishedAt',
       'lastQueuedEventAt',
     ],
+  },
+  WorkersAddParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'inference'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      inference: { kinds: ['string'], enum: ['anthropic', 'ollama'] },
+      model: { kinds: ['string'], minLength: 1 },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['apiVersion', 'inference', 'model', 'name'],
+  },
+  WorkersGiveParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
+  },
+  WorkersListParams: {
+    kinds: ['object'],
+    required: ['apiVersion'],
+    members: { apiVersion: { ref: 'ApiVersion' } },
+    closed: ['apiVersion'],
+  },
+  WorkersListResult: {
+    kinds: ['object'],
+    required: ['workers'],
+    members: { workers: { kinds: ['array'], items: { ref: 'MachineWorker' } } },
+    closed: ['workers'],
+  },
+  WorkersRemoveParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name'],
+    members: { apiVersion: { ref: 'ApiVersion' }, name: { ref: 'WorkerName' } },
+    closed: ['apiVersion', 'name'],
+  },
+  WorkersWithdrawParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
   },
   WorkloadStatus: {
     kinds: ['object'],
@@ -18213,6 +18550,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       priorTurnId: { ref: 'TurnId' },
@@ -18249,9 +18587,10 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
@@ -18292,10 +18631,11 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       parentResourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
@@ -18352,12 +18692,13 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       isDraft: { kinds: ['boolean'] },
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       originatedFrom: { ref: 'ResourceOrigin' },
       storageUri: { kinds: ['string'] },
     },
@@ -18500,6 +18841,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },

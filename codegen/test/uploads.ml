@@ -299,8 +299,7 @@ let keyed =
           "keyed"
           [ "emitOnBus"; "uploadResource"; "uploadRepresentation" ]
           (List.filter_map
-             (fun (r : M.route) ->
-               if r.keyed then Some r.operation_id else None)
+             (fun (r : M.route) -> if r.keyed then Some r.name else None)
              model.routes));
   ]
 

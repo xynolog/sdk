@@ -1216,6 +1216,151 @@ export function annotationsTextUnderCases(
   );
 }
 
+export type ArchivistAcceptCasesRepresentationRel =
+  | 'display'
+  | 'source'
+  | 'thumbnail'
+  | 'preview'
+  | 'optimized'
+  | 'anchored-text'
+  | 'other';
+
+export type ArchivistAcceptCasesRepresentationsItem = {
+  name: string;
+  rel: ArchivistAcceptCasesRepresentationRel;
+  mediaType: string;
+};
+
+export type ArchivistAcceptCasesGiven = {
+  given: string;
+};
+
+export type ArchivistAcceptCasesDescribed = {
+  described: true;
+};
+
+export type ArchivistAcceptCasesRepresentationNotAcceptableCode =
+  'not-yet' | 'no-such-type';
+
+export type ArchivistAcceptCasesRefused = {
+  refused: ArchivistAcceptCasesRepresentationNotAcceptableCode;
+};
+
+export type ArchivistAcceptCasesAnswer =
+  | ArchivistAcceptCasesGiven
+  | ArchivistAcceptCasesDescribed
+  | ArchivistAcceptCasesRefused;
+
+export type ArchivistAcceptCasesCasesItem = {
+  why: string;
+  representations: ArchivistAcceptCasesRepresentationsItem[];
+  accept: string[];
+  answer: ArchivistAcceptCasesAnswer;
+};
+
+export type ArchivistAcceptCasesTable = {
+  $comment: string;
+  cases: ArchivistAcceptCasesCasesItem[];
+};
+
+const archivistAcceptCasesRepresentationRelShape: Shape = {
+  kinds: ['string'],
+  enum: [
+    'display',
+    'source',
+    'thumbnail',
+    'preview',
+    'optimized',
+    'anchored-text',
+    'other',
+  ],
+};
+
+const archivistAcceptCasesRepresentationsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'rel', 'mediaType'],
+  members: {
+    name: { kinds: ['string'] },
+    rel: archivistAcceptCasesRepresentationRelShape,
+    mediaType: { kinds: ['string'] },
+  },
+  closed: ['name', 'rel', 'mediaType'],
+};
+
+const archivistAcceptCasesGivenShape: Shape = {
+  kinds: ['object'],
+  required: ['given'],
+  members: {
+    given: { kinds: ['string'] },
+  },
+  closed: ['given'],
+};
+
+const archivistAcceptCasesDescribedShape: Shape = {
+  kinds: ['object'],
+  required: ['described'],
+  members: {
+    described: { enum: [true] },
+  },
+  closed: ['described'],
+};
+
+const archivistAcceptCasesRepresentationNotAcceptableCodeShape: Shape = {
+  kinds: ['string'],
+  enum: ['not-yet', 'no-such-type'],
+};
+
+const archivistAcceptCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['refused'],
+  members: {
+    refused: archivistAcceptCasesRepresentationNotAcceptableCodeShape,
+  },
+  closed: ['refused'],
+};
+
+const archivistAcceptCasesAnswerShape: Shape = {
+  oneOf: [
+    archivistAcceptCasesGivenShape,
+    archivistAcceptCasesDescribedShape,
+    archivistAcceptCasesRefusedShape,
+  ],
+};
+
+const archivistAcceptCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'representations', 'accept', 'answer'],
+  members: {
+    why: { kinds: ['string'] },
+    representations: {
+      kinds: ['array'],
+      items: archivistAcceptCasesRepresentationsItemShape,
+    },
+    accept: { kinds: ['array'], items: { kinds: ['string'] } },
+    answer: archivistAcceptCasesAnswerShape,
+  },
+  closed: ['why', 'representations', 'accept', 'answer'],
+};
+
+const archivistAcceptCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: archivistAcceptCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/archivist/accept-cases.json, read as its table's model. */
+export function archivistAcceptCases(root: string): ArchivistAcceptCasesTable {
+  return printed<ArchivistAcceptCasesTable>(
+    root,
+    'specs/src/archivist/accept-cases.json',
+    archivistAcceptCasesTableShape,
+  );
+}
+
 export type ArchivistConversationFileCasesMessagesItem = {
   why: string;
   conversationId: string;
@@ -10317,6 +10462,49 @@ export function localesRegistry(root: string): LocalesRegistryTable {
   );
 }
 
+export type LocalesTagCasesCasesItem = {
+  why: string;
+  tag: string;
+  language: string | null;
+  traditionalChinese: boolean;
+};
+
+export type LocalesTagCasesTable = {
+  $comment: string;
+  cases: LocalesTagCasesCasesItem[];
+};
+
+const localesTagCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'tag', 'language', 'traditionalChinese'],
+  members: {
+    why: { kinds: ['string'] },
+    tag: { kinds: ['string'] },
+    language: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    traditionalChinese: { kinds: ['boolean'] },
+  },
+  closed: ['why', 'tag', 'language', 'traditionalChinese'],
+};
+
+const localesTagCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: localesTagCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/locales/tag-cases.json, read as its table's model. */
+export function localesTagCases(root: string): LocalesTagCasesTable {
+  return printed<LocalesTagCasesTable>(
+    root,
+    'specs/src/locales/tag-cases.json',
+    localesTagCasesTableShape,
+  );
+}
+
 /** protocol/specs/src/mcp/tools.json, read as its table's model. */
 export function mcpTools(root: string): components['schemas']['McpTools'] {
   return printed<components['schemas']['McpTools']>(
@@ -18364,6 +18552,7 @@ export function workerCitationCases(root: string): WorkerCitationCasesTable {
 export type WorkerExtractionCasesHeldBeside = {
   encrypted: string;
   legibleScan: string;
+  legibleGermanScan: string;
 };
 
 export type WorkerExtractionCasesPdfClass = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -18374,6 +18563,7 @@ export type WorkerExtractionCasesExtractionMethod =
 export type WorkerExtractionCasesRead = {
   why: string;
   fixture: string;
+  language?: string;
   pdfClass: WorkerExtractionCasesPdfClass;
   method: WorkerExtractionCasesExtractionMethod;
   pagesWithItems: number;
@@ -18385,11 +18575,16 @@ export type WorkerExtractionCasesRead = {
 };
 
 export type WorkerExtractionCasesExtractionDeclinedReason =
-  'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large';
+  | 'no-text-layer'
+  | 'encrypted'
+  | 'corrupt'
+  | 'too-large'
+  | 'language-not-taken';
 
 export type WorkerExtractionCasesFileDeclined = {
   why: string;
   fixture: string;
+  language?: string;
   declined: WorkerExtractionCasesExtractionDeclinedReason;
 };
 
@@ -18427,12 +18622,13 @@ export type WorkerExtractionCasesTable = {
 
 const workerExtractionCasesHeldBesideShape: Shape = {
   kinds: ['object'],
-  required: ['encrypted', 'legibleScan'],
+  required: ['encrypted', 'legibleScan', 'legibleGermanScan'],
   members: {
     encrypted: { kinds: ['string'] },
     legibleScan: { kinds: ['string'] },
+    legibleGermanScan: { kinds: ['string'] },
   },
-  closed: ['encrypted', 'legibleScan'],
+  closed: ['encrypted', 'legibleScan', 'legibleGermanScan'],
 };
 
 const workerExtractionCasesPdfClassShape: Shape = {
@@ -18451,6 +18647,7 @@ const workerExtractionCasesReadShape: Shape = {
   members: {
     why: { kinds: ['string'] },
     fixture: { kinds: ['string'] },
+    language: { kinds: ['string'] },
     pdfClass: workerExtractionCasesPdfClassShape,
     method: workerExtractionCasesExtractionMethodShape,
     pagesWithItems: { kinds: ['integer'] },
@@ -18466,6 +18663,7 @@ const workerExtractionCasesReadShape: Shape = {
   closed: [
     'why',
     'fixture',
+    'language',
     'pdfClass',
     'method',
     'pagesWithItems',
@@ -18479,7 +18677,13 @@ const workerExtractionCasesReadShape: Shape = {
 
 const workerExtractionCasesExtractionDeclinedReasonShape: Shape = {
   kinds: ['string'],
-  enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large'],
+  enum: [
+    'no-text-layer',
+    'encrypted',
+    'corrupt',
+    'too-large',
+    'language-not-taken',
+  ],
 };
 
 const workerExtractionCasesFileDeclinedShape: Shape = {
@@ -18488,9 +18692,10 @@ const workerExtractionCasesFileDeclinedShape: Shape = {
   members: {
     why: { kinds: ['string'] },
     fixture: { kinds: ['string'] },
+    language: { kinds: ['string'] },
     declined: workerExtractionCasesExtractionDeclinedReasonShape,
   },
-  closed: ['why', 'fixture', 'declined'],
+  closed: ['why', 'fixture', 'language', 'declined'],
 };
 
 const workerExtractionCasesUtf8Shape: Shape = {
@@ -19444,6 +19649,7 @@ export const TABLES = {
   annotationsRegionCases: annotationsRegionCases,
   annotationsSvgSizeCases: annotationsSvgSizeCases,
   annotationsTextUnderCases: annotationsTextUnderCases,
+  archivistAcceptCases: archivistAcceptCases,
   archivistConversationFileCases: archivistConversationFileCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistLayout: archivistLayout,
@@ -19506,6 +19712,7 @@ export const TABLES = {
   librarianSearchCases: librarianSearchCases,
   librarianWindowCases: librarianWindowCases,
   localesRegistry: localesRegistry,
+  localesTagCases: localesTagCases,
   mcpTools: mcpTools,
   mediaTypesCases: mediaTypesCases,
   mediaTypesRegistry: mediaTypesRegistry,
@@ -19584,6 +19791,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsRegionCases.json',
   'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnnotationsTextUnderCases.json',
+  'https://xynolog.org/protocol/ArchivistAcceptCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json',
@@ -19595,7 +19803,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ArchivistStream.json',
   'https://xynolog.org/protocol/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json',
-  'https://xynolog.org/protocol/RepresentationNotFound.json',
   'https://xynolog.org/protocol/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json',
   'https://xynolog.org/protocol/BusFrameCases.json',
@@ -20000,6 +20207,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Representation.json',
   'https://xynolog.org/protocol/RepresentationAddedPayload.json',
   'https://xynolog.org/protocol/RepresentationFields.json',
+  'https://xynolog.org/protocol/RepresentationNotAcceptable.json',
+  'https://xynolog.org/protocol/RepresentationNotFound.json',
   'https://xynolog.org/protocol/RepresentationRemovedPayload.json',
   'https://xynolog.org/protocol/RepresentationUpload.json',
   'https://xynolog.org/protocol/ResourceAnnotations.json',
@@ -20112,6 +20321,12 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/IdentityUseraddResult.json',
   'https://xynolog.org/protocol/IdentityUsersListParams.json',
   'https://xynolog.org/protocol/IdentityUsersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorker.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersListParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersRevokeParams.json',
   'https://xynolog.org/protocol/KbPlacement.json',
   'https://xynolog.org/protocol/KnowledgeBaseStatus.json',
   'https://xynolog.org/protocol/LocalRoot.json',
@@ -20119,6 +20334,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/LogRecord.json',
   'https://xynolog.org/protocol/LogsFollowParams.json',
   'https://xynolog.org/protocol/LogsFollowResult.json',
+  'https://xynolog.org/protocol/MachineWorker.json',
   'https://xynolog.org/protocol/OutputStream.json',
   'https://xynolog.org/protocol/Progress.json',
   'https://xynolog.org/protocol/RequestId.json',
@@ -20168,6 +20384,13 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/StatusSnapshotResult.json',
   'https://xynolog.org/protocol/Target.json',
   'https://xynolog.org/protocol/UserAction.json',
+  'https://xynolog.org/protocol/WorkerKnowledgeBase.json',
+  'https://xynolog.org/protocol/WorkersAddParams.json',
+  'https://xynolog.org/protocol/WorkersGiveParams.json',
+  'https://xynolog.org/protocol/WorkersListParams.json',
+  'https://xynolog.org/protocol/WorkersListResult.json',
+  'https://xynolog.org/protocol/WorkersRemoveParams.json',
+  'https://xynolog.org/protocol/WorkersWithdrawParams.json',
   'https://xynolog.org/protocol/WorkloadStatus.json',
   'https://xynolog.org/protocol/DispatcherConfig.json',
   'https://xynolog.org/protocol/DispatcherHealth.json',
@@ -20225,6 +20448,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/LibrarianPromptScore.json',
   'https://xynolog.org/protocol/LibrarianPromptSuggestion.json',
   'https://xynolog.org/protocol/LocalesRegistry.json',
+  'https://xynolog.org/protocol/LocalesTagCases.json',
   'https://xynolog.org/protocol/McpTools.json',
   'https://xynolog.org/protocol/MediaTypesCases.json',
   'https://xynolog.org/protocol/MediaTypesRegistry.json',
@@ -20271,6 +20495,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Image.json',
   'https://xynolog.org/protocol/Inference.json',
   'https://xynolog.org/protocol/Issuer.json',
+  'https://xynolog.org/protocol/JobEngines.json',
   'https://xynolog.org/protocol/KnowledgeIndex.json',
   'https://xynolog.org/protocol/MemoryLimit.json',
   'https://xynolog.org/protocol/Metadata.json',
@@ -20282,6 +20507,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/StackCases.json',
   'https://xynolog.org/protocol/StackKnowledgeBase.json',
   'https://xynolog.org/protocol/VectorStore.json',
+  'https://xynolog.org/protocol/WorkerName.json',
   'https://xynolog.org/protocol/WorkerPool.json',
   'https://xynolog.org/protocol/StewardFollowed.json',
   'https://xynolog.org/protocol/StewardIdCases.json',
@@ -20353,6 +20579,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnnotationsTextUnderCases.json':
     'specs/src/annotations/AnnotationsTextUnderCases.json',
+  'https://xynolog.org/protocol/ArchivistAcceptCases.json':
+    'specs/src/archivist/ArchivistAcceptCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json':
     'specs/src/archivist/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json':
@@ -20375,8 +20603,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json':
     'specs/src/archivist/ArchivistStreamsResponse.json',
-  'https://xynolog.org/protocol/RepresentationNotFound.json':
-    'specs/src/archivist/RepresentationNotFound.json',
   'https://xynolog.org/protocol/BusAnswerCases.json':
     'specs/src/bus/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json':
@@ -21185,6 +21411,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/RepresentationAddedPayload.json',
   'https://xynolog.org/protocol/RepresentationFields.json':
     'specs/src/components/schemas/RepresentationFields.json',
+  'https://xynolog.org/protocol/RepresentationNotAcceptable.json':
+    'specs/src/components/schemas/RepresentationNotAcceptable.json',
+  'https://xynolog.org/protocol/RepresentationNotFound.json':
+    'specs/src/components/schemas/RepresentationNotFound.json',
   'https://xynolog.org/protocol/RepresentationRemovedPayload.json':
     'specs/src/components/schemas/RepresentationRemovedPayload.json',
   'https://xynolog.org/protocol/RepresentationUpload.json':
@@ -21409,6 +21639,18 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/IdentityUsersListParams.json',
   'https://xynolog.org/protocol/IdentityUsersListResult.json':
     'specs/src/control/IdentityUsersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorker.json':
+    'specs/src/control/IdentityWorker.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantParams.json':
+    'specs/src/control/IdentityWorkersGrantParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantResult.json':
+    'specs/src/control/IdentityWorkersGrantResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersListParams.json':
+    'specs/src/control/IdentityWorkersListParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersListResult.json':
+    'specs/src/control/IdentityWorkersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersRevokeParams.json':
+    'specs/src/control/IdentityWorkersRevokeParams.json',
   'https://xynolog.org/protocol/KbPlacement.json':
     'specs/src/control/KbPlacement.json',
   'https://xynolog.org/protocol/KnowledgeBaseStatus.json':
@@ -21423,6 +21665,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/LogsFollowParams.json',
   'https://xynolog.org/protocol/LogsFollowResult.json':
     'specs/src/control/LogsFollowResult.json',
+  'https://xynolog.org/protocol/MachineWorker.json':
+    'specs/src/control/MachineWorker.json',
   'https://xynolog.org/protocol/OutputStream.json':
     'specs/src/control/OutputStream.json',
   'https://xynolog.org/protocol/Progress.json':
@@ -21516,6 +21760,20 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/Target.json': 'specs/src/control/Target.json',
   'https://xynolog.org/protocol/UserAction.json':
     'specs/src/control/UserAction.json',
+  'https://xynolog.org/protocol/WorkerKnowledgeBase.json':
+    'specs/src/control/WorkerKnowledgeBase.json',
+  'https://xynolog.org/protocol/WorkersAddParams.json':
+    'specs/src/control/WorkersAddParams.json',
+  'https://xynolog.org/protocol/WorkersGiveParams.json':
+    'specs/src/control/WorkersGiveParams.json',
+  'https://xynolog.org/protocol/WorkersListParams.json':
+    'specs/src/control/WorkersListParams.json',
+  'https://xynolog.org/protocol/WorkersListResult.json':
+    'specs/src/control/WorkersListResult.json',
+  'https://xynolog.org/protocol/WorkersRemoveParams.json':
+    'specs/src/control/WorkersRemoveParams.json',
+  'https://xynolog.org/protocol/WorkersWithdrawParams.json':
+    'specs/src/control/WorkersWithdrawParams.json',
   'https://xynolog.org/protocol/WorkloadStatus.json':
     'specs/src/control/WorkloadStatus.json',
   'https://xynolog.org/protocol/DispatcherConfig.json':
@@ -21629,6 +21887,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/librarian/elements/LibrarianPromptSuggestion.json',
   'https://xynolog.org/protocol/LocalesRegistry.json':
     'specs/src/locales/LocalesRegistry.json',
+  'https://xynolog.org/protocol/LocalesTagCases.json':
+    'specs/src/locales/LocalesTagCases.json',
   'https://xynolog.org/protocol/McpTools.json': 'specs/src/mcp/McpTools.json',
   'https://xynolog.org/protocol/MediaTypesCases.json':
     'specs/src/media-types/MediaTypesCases.json',
@@ -21717,6 +21977,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/Inference.json':
     'specs/src/stack/Inference.json',
   'https://xynolog.org/protocol/Issuer.json': 'specs/src/stack/Issuer.json',
+  'https://xynolog.org/protocol/JobEngines.json':
+    'specs/src/stack/JobEngines.json',
   'https://xynolog.org/protocol/KnowledgeIndex.json':
     'specs/src/stack/KnowledgeIndex.json',
   'https://xynolog.org/protocol/MemoryLimit.json':
@@ -21736,6 +21998,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/stack/StackKnowledgeBase.json',
   'https://xynolog.org/protocol/VectorStore.json':
     'specs/src/stack/VectorStore.json',
+  'https://xynolog.org/protocol/WorkerName.json':
+    'specs/src/stack/WorkerName.json',
   'https://xynolog.org/protocol/WorkerPool.json':
     'specs/src/stack/WorkerPool.json',
   'https://xynolog.org/protocol/StewardFollowed.json':
@@ -21944,6 +22208,9 @@ export const SDK_SUITE = [
   'missed-while-down',
   'patch-while-fetching',
   'reconnect',
+  'recorded-before-the-scope',
+  'recorded-while-away',
+  'recorded-while-down',
   'refresh-failure-keeps-value',
   'rehydration',
   'removed',
@@ -22075,6 +22342,10 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'missed-while-down': 'conformance/sdk/live/missed-while-down.json',
   'patch-while-fetching': 'conformance/sdk/live/patch-while-fetching.json',
   reconnect: 'conformance/sdk/live/reconnect.json',
+  'recorded-before-the-scope':
+    'conformance/sdk/live/recorded-before-the-scope.json',
+  'recorded-while-away': 'conformance/sdk/live/recorded-while-away.json',
+  'recorded-while-down': 'conformance/sdk/live/recorded-while-down.json',
   'refresh-failure-keeps-value':
     'conformance/sdk/live/refresh-failure-keeps-value.json',
   rehydration: 'conformance/sdk/live/rehydration.json',

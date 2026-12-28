@@ -1,5 +1,7 @@
+import Crypto
 import Foundation
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 
@@ -15,6 +17,10 @@ func jobMetadataFixture(
   JobMetadata(
     id: try JobId(job), type: type, userId: try UserId(asker), created: "2026-11-04T00:00:00Z",
     revision: revision, retryCount: retryCount, maxRetries: maxRetries)
+}
+/// The checksum a representation of `data` states: its SHA-256, in lowercase hexadecimal.
+func checksum(of data: Data) -> String {
+  SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
 }
 /// What a job says that read a PDF's text and added it.
 let textAdded = AnchoredTextJobDone(

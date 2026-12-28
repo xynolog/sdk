@@ -521,6 +521,7 @@
     "decline_encrypted": "이 PDF는 암호로 보호되어 텍스트를 읽을 수 없습니다.",
     "decline_corrupt": "이 PDF를 읽지 못했습니다 — 파일이 손상되었을 수 있습니다.",
     "decline_too-large": "이 문서는 너무 커서 텍스트를 추출할 수 없습니다.",
+    "decline_language-not-taken": "이 PDF는 텍스트 인식이 지원되지 않는 언어로 된 스캔본입니다.",
     "decline_empty": "이 문서에는 주석을 달 텍스트가 없습니다.",
     "annotationCompletePartial": "감지가 불완전하게 끝났습니다 — {{pieces}}개 과소 보고됨",
     "annotationFailedPartial": "감지 실패 — 완료된 {{kept}}개 유형의 결과는 유지됩니다"

@@ -387,7 +387,7 @@ let table : t =
          ({
             name = "resource-not-found";
             status = 404;
-            code = None;
+            code = Some "resource";
             situation =
               "A resource the knowledge base does not hold: an `{id}` that is \
                no ResourceId, one the Archivist holds no view of, or one whose \
@@ -423,7 +423,7 @@ let table : t =
          ({
             name = "representation-not-found";
             status = 404;
-            code = None;
+            code = Some "representation";
             situation =
               "A resource the knowledge base holds, whose bytes the Archivist \
                answers it does not hold, or which has no representation with \

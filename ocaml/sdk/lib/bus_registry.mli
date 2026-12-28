@@ -555,11 +555,11 @@ module Channels : sig
 
   val bus_resume_gap : [ `BusResumeGap ] component channel
   [@@ocaml.doc
-    "Written by the `/bus/subscribe` handler when a scoped entry's \
-     `lastEventId` cannot be honoured \226\128\148 the watermark is \
-     unparseable or names another scope, the record no longer holds the events \
-     after it, or the record could not be read. The client falls back to \
-     invalidating what it caches for that scope and re-reading it."]
+    "Written by the `/bus/subscribe` handler when a scoped entry carries no \
+     `lastEventId`, and when it cannot be honoured \226\128\148 the watermark \
+     is unparseable or names another scope, the record no longer holds the \
+     events after it, or the record could not be read. The client falls back \
+     to invalidating what it caches for that scope and re-reading it."]
 
   val session_joined : [ `SessionJoinedEvent ] component channel
   val session_left : [ `SessionLeftEvent ] component channel

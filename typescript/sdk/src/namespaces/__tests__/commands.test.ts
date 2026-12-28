@@ -120,6 +120,7 @@ function makeMockContent(): IContentTransport {
     putGivenText: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
+    getAnchoredText: vi.fn(),
     getResourceGraph: vi.fn(),
     getAnnotations: vi.fn(),
     getConversation: vi.fn(),

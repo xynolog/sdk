@@ -147,17 +147,19 @@ patternSample = T.pack . concatMap term . list
               [] -> error "a required pattern step names no code point"
 
 -- | Names an object's shape allows of the members it does not state, most
--- likely first; any name when it bounds none.
+-- likely first; any name when it bounds none, or bounds only how long one is.
 memberNames :: Value -> [Text]
 memberNames shape = case at "names" shape of
-  Null -> ["__haskell_probe"]
+  Null -> [probe]
   names ->
     let own = resolved names
      in case at "enum" own of
           Array values -> [name | String name <- toList values]
           _ -> case at "pattern" own of
-            Null -> []
+            Null -> filter (admits own . String) [probe]
             terms -> [patternSample terms]
+  where
+    probe = "__haskell_probe"
 
 sample :: Int -> Value -> Either String Value
 sample = variant 0

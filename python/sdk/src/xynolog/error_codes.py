@@ -337,6 +337,12 @@ type ControlErrorCode = Literal[
     "control.invalid-value",
     # The request names a setting the launcher does not keep.
     "control.unknown-setting",
+    # The request names a worker there is none of: on this machine, or, for
+    # identity.workers.revoke, among those the knowledge base lets in. Nothing was done.
+    "control.unknown-worker",
+    # The request would call a worker by a name another has: on this machine, in a knowledge
+    # base's documents, or at the knowledge base's issuer. Nothing was done.
+    "control.worker-name-taken",
     # Several stacks could be meant and the request names none of them. The error's choices name
     # each; nothing was done.
     "control.target-required",
@@ -405,6 +411,8 @@ CONTROL_ERROR_CODES: Final[tuple[ControlErrorCode, ...]] = (
     "control.invalid-service",
     "control.invalid-value",
     "control.unknown-setting",
+    "control.unknown-worker",
+    "control.worker-name-taken",
     "control.target-required",
     "control.target-ambiguous",
     "control.root-not-found",
@@ -472,6 +480,10 @@ def control_rpc_code(code: ControlErrorCode) -> int:
             return CONTROL_RPC_OPERATION_FAILED
         case "control.unknown-setting":
             return CONTROL_RPC_OPERATION_FAILED
+        case "control.unknown-worker":
+            return CONTROL_RPC_OPERATION_FAILED
+        case "control.worker-name-taken":
+            return CONTROL_RPC_OPERATION_FAILED
         case "control.target-required":
             return CONTROL_RPC_OPERATION_FAILED
         case "control.target-ambiguous":
@@ -534,6 +546,10 @@ def control_code_retryable(code: ControlErrorCode) -> bool:
         case "control.invalid-value":
             return False
         case "control.unknown-setting":
+            return False
+        case "control.unknown-worker":
+            return False
+        case "control.worker-name-taken":
             return False
         case "control.target-required":
             return False

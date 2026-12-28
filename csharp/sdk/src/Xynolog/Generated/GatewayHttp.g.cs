@@ -16,10 +16,11 @@ internal sealed record GatewayRoute(global::System.Net.Http.HttpMethod Method, s
     internal static readonly GatewayRoute EmitOnBus = new(global::System.Net.Http.HttpMethod.Post, "/bus/emit", true);
     internal static readonly GatewayRoute UploadResource = new(global::System.Net.Http.HttpMethod.Post, "/resources", true);
     internal static readonly GatewayRoute GetResourceRepresentation = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}", false);
+    internal static readonly GatewayRoute GetResourceRepresentationAsLdJson = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}", false);
     internal static readonly GatewayRoute UploadRepresentation = new(global::System.Net.Http.HttpMethod.Post, "/resources/{id}/representations", true);
-    internal static readonly GatewayRoute GetResourceJsonLd = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/jsonld", false);
     internal static readonly GatewayRoute GetResourceAnnotations = new(global::System.Net.Http.HttpMethod.Get, "/resources/{id}/annotations", false);
     internal static readonly GatewayRoute GetResourceRepresentationWithMediaToken = new(global::System.Net.Http.HttpMethod.Get, "/api/resources/{id}", false);
+    internal static readonly GatewayRoute GetResourceRepresentationWithMediaTokenAsLdJson = new(global::System.Net.Http.HttpMethod.Get, "/api/resources/{id}", false);
     internal static readonly GatewayRoute GetConversation = new(global::System.Net.Http.HttpMethod.Get, "/conversations/{conversationId}", false);
     internal static readonly GatewayRoute UploadMessage = new(global::System.Net.Http.HttpMethod.Put, "/conversations/{conversationId}/turns/{turnId}", false);
     internal static readonly GatewayRoute GetConversationRun = new(global::System.Net.Http.HttpMethod.Get, "/conversations/{conversationId}/runs/{runId}", false);
@@ -43,11 +44,12 @@ internal static class GatewayMedia
     internal const string UploadResourceSends = "multipart/form-data";
     internal const string UploadResourceAnswers = "application/json";
     internal const string GetResourceRepresentationAnswers = "*/*";
+    internal const string GetResourceRepresentationAsLdJsonAnswers = "application/ld+json";
     internal const string UploadRepresentationSends = "multipart/form-data";
     internal const string UploadRepresentationAnswers = "application/json";
-    internal const string GetResourceJsonLdAnswers = "application/ld+json";
     internal const string GetResourceAnnotationsAnswers = "application/json";
     internal const string GetResourceRepresentationWithMediaTokenAnswers = "*/*";
+    internal const string GetResourceRepresentationWithMediaTokenAsLdJsonAnswers = "application/ld+json";
     internal const string GetConversationAnswers = "application/json";
     internal const string UploadMessageSends = "multipart/form-data";
     internal const string UploadMessageAnswers = "application/json";
@@ -70,9 +72,10 @@ internal static class GatewayResponseHeader
     internal const string AcceptRanges = "Accept-Ranges";
     internal const string CacheControl = "Cache-Control";
     internal const string ContentLength = "Content-Length";
+    internal const string ContentLocation = "Content-Location";
     internal const string ContentRange = "Content-Range";
-    internal const string Link = "Link";
     internal const string RetryAfter = "Retry-After";
+    internal const string Vary = "Vary";
     internal const string WwwAuthenticate = "WWW-Authenticate";
 }
 

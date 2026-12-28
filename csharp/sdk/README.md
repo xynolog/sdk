@@ -625,7 +625,7 @@ program that proposes a place.
 ## A PDF's text
 
 A PDF is annotated through its anchored text, its text with the place of each word, which is kept as one of the
-PDF's files. `Browse.ResourceAnchoredTextAsync` finds that file, reads it and unpacks it. The words are found in its
+PDF's files. `Browse.ResourceAnchoredTextAsync` asks the knowledge base for it and unpacks it. The words are found in its
 `Text`, and `AnnotationTools.TextUnder` gives the ones under a rectangle a person drew. `AnnotationTools.PdfFragment`
 writes the `FragmentSelector` that holds such a rectangle, and `AnnotationTools.PdfRectangle` reads one back, or gives
 null where a selector finds none.
@@ -638,9 +638,7 @@ A program that has read a file itself adds its text with `Yield.AnchoredText`, a
 already, which one it `Replaces`. A resource whose bytes are its text, such as a Markdown file, has no anchored text and
 needs none.
 
-`Xynolog.Resources.AnchoredTexts` has the two steps of that read for a program that holds a description or a file
-already. `AnchoredTextChecksum` says which of a `ResourceDescriptor`'s files is the text of what it now shows, or why there
-is none, and `UnpackAnchoredText` gives what such a file holds.
+For a program that holds such a file already, `Xynolog.Resources.AnchoredTexts.UnpackAnchoredText` gives what is in it.
 
 ## Several knowledge bases
 

@@ -315,7 +315,7 @@ pub struct AnchoredTextAbsent {
     ///
     /// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
     ///
-    /// `no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type.
+    /// `no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display.
     pub kind: AnchoredTextAbsentKind,
 }
 
@@ -326,7 +326,7 @@ held!(AnchoredTextAbsent);
 ///
 /// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
 ///
-/// `no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type.
+/// `no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -407,6 +407,7 @@ impl AnchoredTextAnswer {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                     ],
                 ),
             ],
@@ -3393,27 +3394,54 @@ pub struct BusReplyBoundsRepliesValueValueNever {
     pub never: String,
 }
 
-/// The payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, so the client cannot trust that it has every persisted event of that scope and must refetch what it caches for it. Written by the gateway, never by a participant.
+/// The payload of `bus:resume-gap`: the client cannot trust that it has every persisted event of a scope and must refetch what it caches for it. Either the scope's `lastEventId` could not be honoured, or its entry carried none, and events may have been recorded after the client last asked and before the stream carried the scope. Written by the gateway, never by a participant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusResumeGap {
-    /// The scope of the subscription entry whose watermark failed.
+    /// The scope of the subscription entry it is about.
     pub scope: ResourceId,
-    /// The watermark the entry carried.
+    /// The watermark the entry carried. Absent when it carried none.
     #[serde(rename = "lastSeenId")]
-    pub last_seen_id: String,
-    /// `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_seen_id: Option<String>,
+    /// Where the gap stands in the resource's record. Stated with `no-last-event-id`, and with no other reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<BusResumeGapMetadata>,
+    /// `no-last-event-id`: the entry carried no watermark. `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read, for an entry with a watermark or with none.
     pub reason: BusResumeGapReason,
+}
+
+impl BusResumeGap {
+    /// The `BusResumeGap` that states these and nothing else.
+    pub fn new(scope: ResourceId, reason: BusResumeGapReason) -> Self {
+        Self {
+            scope,
+            last_seen_id: None,
+            metadata: None,
+            reason,
+        }
+    }
 }
 
 schema!(BusResumeGap);
 held!(BusResumeGap);
 
-/// `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read.
+/// Where the gap stands in the resource's record. Stated with `no-last-event-id`, and with no other reason.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusResumeGapMetadata {
+    /// The gap stands for every event up to this one, and those after it follow on the stream. The message's id carries it (PersistedEventId), so it is sent back as the scope's `lastEventId`. 0 when the gap stands before the first event.
+    #[serde(rename = "sequenceNumber")]
+    pub sequence_number: u64,
+}
+
+/// `no-last-event-id`: the entry carried no watermark. `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read, for an entry with a watermark or with none.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum BusResumeGapReason {
+    #[serde(rename = "no-last-event-id")]
+    NoLastEventId,
     #[serde(rename = "unparseable-last-event-id")]
     UnparseableLastEventId,
     #[serde(rename = "scope-mismatch")]
@@ -3428,6 +3456,7 @@ impl BusResumeGapReason {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
+            BusResumeGapReason::NoLastEventId => "no-last-event-id",
             BusResumeGapReason::UnparseableLastEventId => "unparseable-last-event-id",
             BusResumeGapReason::ScopeMismatch => "scope-mismatch",
             BusResumeGapReason::RetentionExceeded => "retention-exceeded",
@@ -3511,7 +3540,7 @@ pub struct BusSubscribeRequestScopedItem {
     pub scope: ResourceId,
     /// Channels to subscribe within this scope.
     pub channels: Vec<String>,
-    /// This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap.
+    /// This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap. Absent for a scope the client has been given no such id on: the gateway then writes a `bus:resume-gap` whose id is one.
     #[serde(rename = "lastEventId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_event_id: Option<String>,
@@ -8752,6 +8781,7 @@ held!(CreateAnnotationRequest);
 #[serde(deny_unknown_fields)]
 pub struct CreateFromTokenOptions {
     pub token: String,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The clone's text, uploaded as its content.
     pub content: String,
@@ -9388,7 +9418,7 @@ pub struct EmptyObject {}
 #[serde(deny_unknown_fields)]
 pub struct Engine {
     pub provider: InferenceProvider,
-    /// The model identifier, as the provider names it.
+    /// The model identifier, as the provider names it: at most 256 code points.
     pub model: String,
 }
 
@@ -9992,6 +10022,8 @@ pub enum ExtractionDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl ExtractionDeclinedReason {
@@ -10002,6 +10034,7 @@ impl ExtractionDeclinedReason {
             ExtractionDeclinedReason::Encrypted => "encrypted",
             ExtractionDeclinedReason::Corrupt => "corrupt",
             ExtractionDeclinedReason::TooLarge => "too-large",
+            ExtractionDeclinedReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -10097,6 +10130,7 @@ impl ExtractionOutcome {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                     ],
                 ),
             ],
@@ -11518,7 +11552,7 @@ impl GatheredContextSemanticContext {
 pub struct GenerationJobParams {
     /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
     pub yields: GenerationJobRequestYields,
-    /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
+    /// What the resource it makes is called. Not empty, and at most 1024 code points.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
@@ -11596,7 +11630,7 @@ held!(GenerationJobParams);
 pub struct GenerationJobRequest {
     /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
     pub yields: GenerationJobRequestYields,
-    /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
+    /// What the resource it makes is called. Not empty, and at most 1024 code points.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
@@ -11776,6 +11810,7 @@ pub struct GetResourceByTokenResponse {
 schema!(GetResourceByTokenResponse);
 held!(GetResourceByTokenResponse);
 
+/// A resource's description, in JSON-LD: its descriptor, which lists its representations, and all its annotations.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetResourceResponse {
     pub resource: ResourceDescriptor,
@@ -12487,6 +12522,94 @@ pub struct IdentityUsersListResult {
 schema!(IdentityUsersListResult);
 held!(IdentityUsersListResult);
 
+/// The account of a worker somebody else runs, in a knowledge base's launcher-managed identity realm. Its key is never included.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorker {
+    pub name: WorkerName,
+    /// The identity the account acts under in Xynolog.
+    pub identity: String,
+    /// Whether the identity provider currently allows this account to sign in.
+    pub enabled: bool,
+}
+
+schema!(IdentityWorker);
+held!(IdentityWorker);
+
+/// Let a worker somebody else runs in to one local knowledge base's launcher-managed Keycloak realm, by the public half of its key.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersGrantParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    pub target: LocalTarget,
+    /// What the worker is called at this knowledge base. A name this machine's own worker has there is refused.
+    pub name: WorkerName,
+    /// The public half of the worker's key, as xynolog worker key prints it on the machine that runs the worker: a JWK Set of one RSA key, or its PEM. A private key is refused, and nothing is registered.
+    pub key: String,
+}
+
+schema!(IdentityWorkersGrantParams);
+held!(IdentityWorkersGrantParams);
+
+/// The account the worker was let in by, and what whoever runs it needs to have it serve this knowledge base: xynolog worker kb add takes the last three. None of it is secret.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersGrantResult {
+    pub worker: IdentityWorker,
+    /// Whether the account is new. false: the name had one, which now holds this key, and the worker is the same one in the record.
+    pub created: bool,
+    pub did: KbDid,
+    /// The base URL the knowledge base's documents state for its gateway.
+    pub gateway: String,
+    /// The client the worker signs in as there.
+    #[serde(rename = "clientId")]
+    pub client_id: String,
+}
+
+schema!(IdentityWorkersGrantResult);
+held!(IdentityWorkersGrantResult);
+
+/// List the workers other people run that one local knowledge base's launcher-managed Keycloak realm lets in.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersListParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    pub target: LocalTarget,
+}
+
+schema!(IdentityWorkersListParams);
+held!(IdentityWorkersListParams);
+
+/// The workers other people run that the selected knowledge base lets in. This machine's own are workers.list's.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersListResult {
+    /// Their accounts, sorted by name.
+    pub workers: Vec<IdentityWorker>,
+}
+
+schema!(IdentityWorkersListResult);
+held!(IdentityWorkersListResult);
+
+/// Take back what identity.workers.grant gave.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersRevokeParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    pub target: LocalTarget,
+    /// The worker, as this knowledge base calls it.
+    pub name: WorkerName,
+}
+
+schema!(IdentityWorkersRevokeParams);
+held!(IdentityWorkersRevokeParams);
+
 /// The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
@@ -12731,15 +12854,15 @@ pub struct InferenceSpec {
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Instrument {
-    /// What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5).
+    /// What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points.
     pub name: String,
-    /// Who serves the thing, where somebody does (e.g. ollama, anthropic).
+    /// Who serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 code points.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
-    /// Which version of the thing it was.
+    /// Which version of the thing it was. At most 256 code points.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
-    /// How the thing was set (e.g. temperature, maxTokens): names of the writer's choosing, each with a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is.
+    /// How the thing was set (e.g. temperature, maxTokens): at most 64 settings, by names of the writer's choosing of at most 64 code points, each a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settings: Option<std::collections::BTreeMap<String, InstrumentSettingsValue>>,
 }
@@ -13961,6 +14084,8 @@ pub enum JobDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
     #[serde(rename = "empty")]
     Empty,
 }
@@ -13973,6 +14098,7 @@ impl JobDeclinedReason {
             JobDeclinedReason::Encrypted => "encrypted",
             JobDeclinedReason::Corrupt => "corrupt",
             JobDeclinedReason::TooLarge => "too-large",
+            JobDeclinedReason::LanguageNotTaken => "language-not-taken",
             JobDeclinedReason::Empty => "empty",
         }
     }
@@ -14011,6 +14137,45 @@ member!(JobDescription::MarkJobDescription(MarkJobDescription));
 member!(JobDescription::YieldJobDescription(YieldJobDescription));
 schema!(JobDescription);
 held!(JobDescription);
+
+/// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobEngines {
+    /// The engine for `mark` jobs of each motivation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<JobEnginesMark>,
+    /// The engine for `yield` jobs of each thing a model yields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#yield: Option<JobEnginesYield>,
+}
+
+schema!(JobEngines);
+held!(JobEngines);
+
+/// The engine for `mark` jobs of each motivation.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobEnginesMark {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlighting: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commenting: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assessing: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linking: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tagging: Option<Engine>,
+}
+
+/// The engine for `yield` jobs of each thing a model yields.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobEnginesYield {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<Engine>,
+}
 
 /// What went wrong with a job, in words, for whoever asked for it. A client that has more to say cuts it to this.
 #[derive(
@@ -15536,6 +15701,7 @@ impl JobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),
@@ -17864,6 +18030,9 @@ pub struct LogRecord {
     pub request_id: RequestId,
     /// The role whose container wrote the line.
     pub service: ServiceRole,
+    /// For the role worker: which of the machine's workers wrote the line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// Which of the container's streams the line was on.
     pub stream: OutputStream,
     /// The line, without its newline.
@@ -17871,6 +18040,26 @@ pub struct LogRecord {
     /// When the launcher read the line, in RFC 3339 with its fraction: a container's own lines carry the time it wrote them, if any.
     #[serde(rename = "receivedAt")]
     pub received_at: String,
+}
+
+impl LogRecord {
+    /// The `LogRecord` that states these and nothing else.
+    pub fn new(
+        request_id: RequestId,
+        service: ServiceRole,
+        stream: OutputStream,
+        line: impl Into<String>,
+        received_at: impl Into<String>,
+    ) -> Self {
+        Self {
+            request_id,
+            service,
+            worker: None,
+            stream,
+            line: line.into(),
+            received_at: received_at.into(),
+        }
+    }
 }
 
 schema!(LogRecord);
@@ -17892,6 +18081,9 @@ pub struct LogsFollowParams {
     /// Just this service's container, as --service names it. Absent: each Xynolog service the stack runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service: Option<String>,
+    /// Just this one worker, as --worker names it. Refused beside service, whose worker is every worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
 }
 
 impl LogsFollowParams {
@@ -17902,6 +18094,7 @@ impl LogsFollowParams {
             target: None,
             runtime: None,
             service: None,
+            worker: None,
         }
     }
 }
@@ -17919,6 +18112,43 @@ pub struct LogsFollowResult {
 
 schema!(LogsFollowResult);
 held!(LogsFollowResult);
+
+/// One worker this machine can run, and the knowledge bases here it can serve. Whether it runs is its service's, in status.snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MachineWorker {
+    pub name: WorkerName,
+    /// Whose file states its models. machine: this machine's WorkerPool document, which gives it the same models everywhere. knowledge-base: each knowledge base's own Inference document. The worker local does a knowledge base's jobs with the document its stack starts on, and any other with the document of its own name, where the stack starts on another.
+    #[serde(rename = "definedBy")]
+    pub defined_by: MachineWorkerDefinedBy,
+    /// Each knowledge base it serves or can be switched on for. Empty: there is none.
+    #[serde(rename = "knowledgeBases")]
+    pub knowledge_bases: Vec<WorkerKnowledgeBase>,
+}
+
+schema!(MachineWorker);
+held!(MachineWorker);
+
+/// Whose file states its models. machine: this machine's WorkerPool document, which gives it the same models everywhere. knowledge-base: each knowledge base's own Inference document. The worker local does a knowledge base's jobs with the document its stack starts on, and any other with the document of its own name, where the stack starts on another.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum MachineWorkerDefinedBy {
+    #[serde(rename = "machine")]
+    Machine,
+    #[serde(rename = "knowledge-base")]
+    KnowledgeBase,
+}
+
+impl MachineWorkerDefinedBy {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            MachineWorkerDefinedBy::Machine => "machine",
+            MachineWorkerDefinedBy::KnowledgeBase => "knowledge-base",
+        }
+    }
+}
 
 /// What a resource was made as, when it was made for a conversation: a `message` of one, or a text a model was given, its `instructions` or its `tool-definitions`. It is the Archivist's word, written when the resource is made, and names no conversation: which one points to the resource is in the conversation's own log.
 #[derive(
@@ -18466,6 +18696,7 @@ impl MarkJobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),
@@ -20145,6 +20376,7 @@ impl PageAnchoredText {
                     Literal::Text("encrypted"),
                     Literal::Text("corrupt"),
                     Literal::Text("too-large"),
+                    Literal::Text("language-not-taken"),
                 ],
             )],
             values: None,
@@ -20432,7 +20664,7 @@ pub struct PermissionDenied {
 schema!(PermissionDenied);
 held!(PermissionDenied);
 
-/// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
+/// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription, or of the `bus:resume-gap` that stands for every event up to that one. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -20838,7 +21070,7 @@ impl PutAnchoredTextRequest {
 /// What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
 #[derive(Debug, Clone)]
 pub struct PutBinaryRequest {
-    /// Human-readable resource name
+    /// What the resource is called, for people to read. Not empty, and at most 1024 code points.
     pub name: String,
     /// The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time.
     pub file: ByteSource,
@@ -20846,7 +21078,7 @@ pub struct PutBinaryRequest {
     pub format: String,
     /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     pub storage_uri: String,
-    /// ISO 639-1 language code
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
     pub language: Option<String>,
     /// Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`.
     pub representations: Option<Vec<PutRepresentationRequest>>,
@@ -21620,7 +21852,61 @@ impl RepresentationFields {
 schema!(RepresentationFields);
 held!(RepresentationFields);
 
-/// The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
+/// The 406 of a read of a resource's bytes: an ErrorResponse whose `code` says why none of the resource's representations is of a media type the read's `Accept` allows, and so whether to come back.
+///
+/// `not-yet` — an anchored text would do, the resource's display is of a type whose text is derived by reading it, and nobody has added a text read from its present bytes. The same read is answered once somebody has.
+///
+/// `no-such-type` — the resource has nothing the read allows, and no text to wait for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct RepresentationNotAcceptable {
+    /// What went wrong, in a sentence.
+    pub error: String,
+    /// A machine-readable class, when the route defines one.
+    pub code: RepresentationNotAcceptableCode,
+    /// What the caller can do about it, when there is something to say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<serde_json::Value>,
+}
+
+impl RepresentationNotAcceptable {
+    /// The `RepresentationNotAcceptable` that states these and nothing else.
+    pub fn new(error: impl Into<String>, code: RepresentationNotAcceptableCode) -> Self {
+        Self {
+            error: error.into(),
+            code,
+            hint: None,
+            details: None,
+        }
+    }
+}
+
+schema!(RepresentationNotAcceptable);
+held!(RepresentationNotAcceptable);
+
+/// A machine-readable class, when the route defines one.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum RepresentationNotAcceptableCode {
+    #[serde(rename = "not-yet")]
+    NotYet,
+    #[serde(rename = "no-such-type")]
+    NoSuchType,
+}
+
+impl RepresentationNotAcceptableCode {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            RepresentationNotAcceptableCode::NotYet => "not-yet",
+            RepresentationNotAcceptableCode::NoSuchType => "no-such-type",
+        }
+    }
+}
+
+/// The 404 of a read of a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct RepresentationNotFound {
     /// What went wrong, in a sentence.
@@ -22582,7 +22868,7 @@ held!(ResourceUpdatedPayload);
 /// The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. Who made the resource and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified uploader and the cited job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ResourceUpload {
-    /// Human-readable resource name
+    /// What the resource is called, for people to read. Not empty, and at most 1024 code points.
     pub name: String,
     /// The bytes, as the part carries them: the resource's display.
     pub file: Binary,
@@ -22598,7 +22884,7 @@ pub struct ResourceUpload {
     /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
-    /// ISO 639-1 language code
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     /// JSON-stringified array of entity type names
@@ -24358,7 +24644,7 @@ pub struct ServiceSignalParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<Runtime>,
     pub instance: RunInstance,
-    /// term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
+    /// term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
     pub signal: ServiceSignalParamsSignal,
 }
 
@@ -24383,7 +24669,7 @@ impl ServiceSignalParams {
 schema!(ServiceSignalParams);
 held!(ServiceSignalParams);
 
-/// term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
+/// term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -24459,6 +24745,9 @@ held!(ServiceStarted);
 pub struct ServiceStatus {
     /// The service, as xynolog status names it.
     pub role: ServiceRole,
+    /// For the role worker: which of the machine's workers, each of which is a service of its own here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it.
     pub group: ServiceGroup,
     /// The product its driver names (Neo4j, Keycloak), when its record names a driver.
@@ -24506,6 +24795,7 @@ impl ServiceStatus {
     ) -> Self {
         Self {
             role,
+            worker: None,
             group,
             product: None,
             runs_on: None,
@@ -25801,6 +26091,8 @@ pub enum SmeltSettledReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl SmeltSettledReason {
@@ -25813,6 +26105,7 @@ impl SmeltSettledReason {
             SmeltSettledReason::Encrypted => "encrypted",
             SmeltSettledReason::Corrupt => "corrupt",
             SmeltSettledReason::TooLarge => "too-large",
+            SmeltSettledReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -26413,6 +26706,9 @@ pub struct StackStartParams {
     /// Just this one group of services, as --group names it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<ServiceGroup>,
+    /// Just this one worker, as --worker names it. Refused beside service or group, whose worker is every worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// For a codespace target: which of the repository's codespaces, as --codespace names it.
     #[serde(rename = "codespaceName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -26451,6 +26747,7 @@ impl StackStartParams {
             config: None,
             service: None,
             group: None,
+            worker: None,
             codespace_name: None,
             machine: None,
             idle_timeout: None,
@@ -26535,6 +26832,9 @@ pub struct StackStopParams {
     /// Just this one group of services, as --group names it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<ServiceGroup>,
+    /// Just this one worker, as --worker names it. Refused beside service or group, whose worker is every worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// For a codespace target: destroy the codespace, state and all, and forget its record. The command line's --delete. Refused without deleteConfirmed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delete: Option<bool>,
@@ -26557,6 +26857,7 @@ impl StackStopParams {
             runtime: None,
             service: None,
             group: None,
+            worker: None,
             delete: None,
             delete_confirmed: None,
             dry_run: None,
@@ -29695,7 +29996,7 @@ pub struct WorkerAnswerFormatsFormatsItem {
     pub element: serde_json::Value,
 }
 
-/// Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes it for the machine's worker, from the knowledge bases on that worker's list: each local knowledge base as its start places it, from its stack documents, and each added by `xynolog worker kb add`, offered the engines of the local one it was added from. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+/// Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes one for each worker of the machine, from the knowledge bases that worker is switched on for: each local one as its start places it, from its stack documents, and each added by `xynolog worker kb add`. The models are the worker's own where the machine defines it, and the knowledge base's where that does. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerConfig {
@@ -29892,6 +30193,35 @@ impl WorkerHealthStatus {
         }
     }
 }
+
+/// What one worker of this machine is to one knowledge base: whether it is switched on there, and the models it does the jobs with.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerKnowledgeBase {
+    pub did: KbDid,
+    /// Its clone on this machine. Absent for a knowledge base somebody else runs, which xynolog worker kb add put on the worker's list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root: Option<String>,
+    /// Whether the worker is switched on there. Where it is not, its account there is locked, so it signs in to nothing and reads nothing; at an issuer somebody else runs, that is theirs to do. For a knowledge base that has never started, it is what its first start will do: local, and each worker this machine provides whose every provider the knowledge base's own document names, are on.
+    pub on: bool,
+    /// The model it does each job with there, of the jobs a model does. It claims none of those that is absent here.
+    pub jobs: JobEngines,
+}
+
+impl WorkerKnowledgeBase {
+    /// The `WorkerKnowledgeBase` that states these and nothing else.
+    pub fn new(did: KbDid, on: bool, jobs: JobEngines) -> Self {
+        Self {
+            did,
+            root: None,
+            on,
+            jobs,
+        }
+    }
+}
+
+schema!(WorkerKnowledgeBase);
+held!(WorkerKnowledgeBase);
 
 /// One knowledge base a worker does jobs for: which it is, where its gateway is, the account the worker signs in as there, and the engines it offers it. The worker signs in, confirms the knowledge base and claims at each knowledge base apart from every other.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -30164,7 +30494,17 @@ impl WorkerModelEngineConfig {
 schema!(WorkerModelEngineConfig);
 held!(WorkerModelEngineConfig);
 
-/// The shared worker that does knowledge bases' jobs: its image, its memory and its log level. They are shared, not any knowledge base's, so its document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's jobs are done when its Inference document gives a job an engine. A worker needs only the Gateway, and an account of its own at each knowledge base's issuer.
+/// What a worker is called: one to forty lower-case letters, digits and inner hyphens. It names one worker of a machine, its container there, and its account at each knowledge base it serves, whose issuer calls it by this name.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
+#[serde(transparent)]
+pub struct WorkerName(pub String);
+
+schema!(WorkerName);
+held!(WorkerName);
+
+/// The workers that do knowledge bases' jobs on one machine: how each runs, and those the machine itself provides. They are shared, not any knowledge base's, so their document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's Inference documents define the others: `local`, which does its jobs with the one its stack starts on, and one for each other document that gives a job an engine and whose name a worker can have, called by that name. Each worker is a process and an account of its own, and serves the knowledge bases it is switched on for. A worker needs only the Gateway, and an account of its own at each knowledge base's issuer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerPool {
@@ -30172,7 +30512,7 @@ pub struct WorkerPool {
     pub api_version: StackApiVersion,
     pub kind: WorkerPoolKind,
     pub metadata: Metadata,
-    /// How the worker runs.
+    /// How each worker runs, and the workers this machine provides.
     pub spec: WorkerPoolSpec,
 }
 
@@ -30208,22 +30548,47 @@ impl WorkerPoolKind {
     }
 }
 
-/// How the worker runs.
+/// How each worker runs, and the workers this machine provides.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerPoolSpec {
     #[serde(rename = "logLevel")]
     pub log_level: LogLevel,
-    /// The Worker.
+    /// What each worker of this machine runs, whoever defines it.
     pub worker: WorkerPoolSpecWorker,
+    /// The workers this machine provides, each with models of its own, the same at every knowledge base. Absent: there are only those the knowledge bases define. The launcher refuses a name stated twice here or defined by a knowledge base on this machine, an engine whose provider the worker states none of, and a worker with no engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workers: Option<Vec<WorkerPoolSpecWorkersItem>>,
 }
 
-/// The Worker.
+impl WorkerPoolSpec {
+    /// The `WorkerPoolSpec` that states these and nothing else.
+    pub fn new(log_level: LogLevel, worker: WorkerPoolSpecWorker) -> Self {
+        Self {
+            log_level,
+            worker,
+            workers: None,
+        }
+    }
+}
+
+/// What each worker of this machine runs, whoever defines it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerPoolSpecWorker {
     pub image: Image,
     pub resources: Resources,
+}
+
+/// A worker.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerPoolSpecWorkersItem {
+    /// What it is called. `local` is each knowledge base's own.
+    pub name: WorkerName,
+    /// Each provider an engine names, and how it is reached.
+    pub providers: std::collections::BTreeMap<InferenceProvider, Provider>,
+    pub jobs: JobEngines,
 }
 
 /// An engine a worker runs that reads files for their text, with the programs its image carries. It has no model, and so no provider, address or key (`contract/WORKER-SERVICE.md` § Giving a resource its text).
@@ -30263,14 +30628,116 @@ pub struct WorkerVitals {
 schema!(WorkerVitals);
 held!(WorkerVitals);
 
-/// A knowledge base's operational readings from Collector metrics. Request-tracking occupancy and queue depth are current gauges; completed and failed are worker counters since that worker process started. Missing readings are unknown, never zero.
+/// workers.add's params: a worker's name, and the models it is given. The launcher writes both into this machine's WorkerPool document, where a person can change them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersAddParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// What the new worker is called. A name that a worker of this machine has, or one a knowledge base here defines, is refused.
+    pub name: WorkerName,
+    /// The provider of its models.
+    pub inference: RootsInitParamsInference,
+    /// The model it does each job with. Absent: the one roots.init binds for the provider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+}
+
+impl WorkersAddParams {
+    /// The `WorkersAddParams` that states these and nothing else.
+    pub fn new(
+        api_version: ApiVersion,
+        name: WorkerName,
+        inference: RootsInitParamsInference,
+    ) -> Self {
+        Self {
+            api_version,
+            name,
+            inference,
+            model: None,
+        }
+    }
+}
+
+schema!(WorkersAddParams);
+held!(WorkersAddParams);
+
+/// workers.give's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersGiveParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// The worker to switch on.
+    pub name: WorkerName,
+    pub target: LocalTarget,
+}
+
+schema!(WorkersGiveParams);
+held!(WorkersGiveParams);
+
+/// workers.list's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersListParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+}
+
+schema!(WorkersListParams);
+held!(WorkersListParams);
+
+/// The workers this machine can run: those its WorkerPool document states, and those the knowledge bases registered here define.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersListResult {
+    /// Each worker once: local first, then the others by name.
+    pub workers: Vec<MachineWorker>,
+}
+
+schema!(WorkersListResult);
+held!(WorkersListResult);
+
+/// workers.remove's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersRemoveParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// The worker to remove: one this machine's document states. One a knowledge base defines is switched off with workers.withdraw.
+    pub name: WorkerName,
+}
+
+schema!(WorkersRemoveParams);
+held!(WorkersRemoveParams);
+
+/// workers.withdraw's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersWithdrawParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// The worker to switch off.
+    pub name: WorkerName,
+    pub target: LocalTarget,
+}
+
+schema!(WorkersWithdrawParams);
+held!(WorkersWithdrawParams);
+
+/// A knowledge base's operational readings from Collector metrics. Request-tracking occupancy and queue depth are current gauges; completed and failed are the workers' counters, each since its own process started. Missing readings are unknown, never zero.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkloadStatus {
     /// The Gateway's request tracking: correlation IDs it currently holds so replies can be routed to the app client that sent each request, and the tracking capacity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ledger: Option<WorkloadStatusLedger>,
-    /// Current Dispatcher depth and, when the worker has emitted counters, completed and failed work since worker start. These are different measurements and time windows.
+    /// Current Dispatcher depth and, when a worker has emitted counters, the work completed and failed, summed over the workers of this machine. These are different measurements and time windows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue: Option<WorkloadStatusQueue>,
 }
@@ -30288,18 +30755,18 @@ pub struct WorkloadStatusLedger {
     pub capacity: u64,
 }
 
-/// Current Dispatcher depth and, when the worker has emitted counters, completed and failed work since worker start. These are different measurements and time windows.
+/// Current Dispatcher depth and, when a worker has emitted counters, the work completed and failed, summed over the workers of this machine. These are different measurements and time windows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkloadStatusQueue {
-    /// Jobs currently waiting for a worker.
+    /// Jobs that nobody holds yet.
     pub pending: u64,
-    /// Jobs currently claimed by workers.
+    /// Jobs that somebody holds, a worker or a person.
     pub running: u64,
-    /// Jobs completed since worker start.
+    /// Jobs completed, by each worker since it started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completed: Option<u64>,
-    /// Jobs finally failed since worker start.
+    /// Jobs finally failed, by each worker since it started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failed: Option<u64>,
 }
@@ -30372,6 +30839,7 @@ pub struct YieldCloneCreateCommand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
     pub token: String,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported.
     #[serde(rename = "storageUri")]
@@ -30438,6 +30906,7 @@ pub struct YieldClonePersistCommand {
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The caller's instruction for WHERE the bytes are: a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. The stored location lives on the clone's display, the one home of a storage URI.
     #[serde(rename = "storageUri")]
@@ -30532,6 +31001,7 @@ pub struct YieldCreateCommand {
     /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attempt: Option<JobAttempt>,
+    /// What the resource is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).
     #[serde(rename = "storageUri")]
@@ -31013,6 +31483,7 @@ impl YieldJobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),

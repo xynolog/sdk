@@ -521,6 +521,7 @@
     "decline_encrypted": "Bu PDF parola korumalı, metni okunamıyor.",
     "decline_corrupt": "Bu PDF okunamadı — dosya bozuk olabilir.",
     "decline_too-large": "Bu belge metin çıkarmak için fazla büyük.",
+    "decline_language-not-taken": "Bu PDF, metni tanınamayan bir dildeki bir tarama.",
     "decline_empty": "Bu belgede açıklama eklenecek metin yok.",
     "annotationCompletePartial": "Algılama eksik tamamlandı — {{pieces}} bölüm eksik raporlandı",
     "annotationFailedPartial": "Algılama başarısız — tamamlanan {{kept}} türün bulguları korundu"

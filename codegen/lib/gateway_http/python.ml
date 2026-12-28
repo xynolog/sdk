@@ -12,7 +12,7 @@
 module P = Python_syntax
 
 let path = "python/sdk/src/xynolog/http/gateway_http.py"
-let route_name (r : Model.route) = Text.upper_snake r.operation_id
+let route_name (r : Model.route) = Text.upper_snake r.name
 
 (* A header's name as its constant's, after the way it goes: [Retry-After],
    answered, is [RESPONSE_HEADER_RETRY_AFTER]. *)
@@ -33,7 +33,7 @@ let constant ?about name value =
 
 let route (r : Model.route) =
   P.assign
-    ~about:[ Line ("`" ^ r.operation_id ^ "`.") ]
+    ~about:[ Line ("`" ^ r.name ^ "`.") ]
     ~annotation:final
     ~value:
       (P.call "GatewayRoute"

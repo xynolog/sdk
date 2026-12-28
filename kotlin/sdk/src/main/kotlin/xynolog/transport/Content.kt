@@ -7,6 +7,7 @@ import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
@@ -81,6 +82,16 @@ public interface ContentTransport : AutoCloseable {
 
     /** `getBinaryStream`, for Java. */
     public fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String? = null): CompletableFuture<ResourceRepresentationStream>
+
+    /**
+     * A resource's anchored text, unpacked: the one read from its display's
+     * present bytes, or the decline that says why there is none; or that there
+     * is no such text here (`no-map`) or none yet (`not-yet`).
+     */
+    public suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer
+
+    /** `getAnchoredText`, for Java. */
+    public fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer>
 
     /** A resource's description, with its annotations, as the gateway answers it. */
     public suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse

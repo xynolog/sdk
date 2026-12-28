@@ -31,6 +31,7 @@ from xynolog.errors import TransportError, XynologError
 from xynolog.http import HttpTransport, TransportTiming, gateway_http
 from xynolog.http.content import form_of
 from xynolog.identifiers import AnnotationId, ConversationId, JobId, ResourceId, RunId, TurnId
+from xynolog.model import written
 from xynolog.transport import ContentTransport, Upload, UploadProgress, byte_source_of
 from xynolog.types import (
     AddRepresentationResponse,
@@ -1807,6 +1808,7 @@ def test_every_path_that_names_something_is_filled_with_the_ids_of_what_is_asked
     routes = [route for route in vars(gateway_http).values() if isinstance(route, gateway_http.GatewayRoute) and "{" in route.path]
     # A browser's own read of an image, which carries a media token in place of the transport's.
     routes.remove(gateway_http.GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN)
+    routes.remove(gateway_http.GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON)
 
     async def scenario() -> set[tuple[str, str]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
@@ -1879,6 +1881,21 @@ def test_a_read_by_checksum_asks_for_it_encoded_and_a_read_without_one_asks_for_
     assert paths == [path for path in asked_for for _ in range(2)]
 
 
+def test_a_read_of_bytes_does_not_ask_for_the_media_type_its_caller_s_client_asks_for() -> None:
+    async def scenario() -> list[str]:
+        async with GatewayServer() as gateway, httpx.AsyncClient(headers={"Accept": "application/json"}, trust_env=False) as http:
+            gateway.stored[RESOURCE] = ("image/png", EVERY_BYTE)
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                await soon(transport.content.get_binary(RESOURCE))
+                async with aclosing((await soon(transport.content.get_binary_stream(RESOURCE))).stream) as pieces:
+                    _ = [piece async for piece in pieces]
+            return [asked.headers["accept"] for asked in gateway.asked if asked.path == f"/resources/{RESOURCE}"]
+
+    # Which of a resource's files a read of its bytes gives is never the client's to choose.
+    assert run(scenario()) == ["*/*", "*/*"]
+
+
 def test_a_read_whose_bytes_stop_coming_fails_as_unavailable_and_one_left_early_ends() -> None:
     async def scenario() -> tuple[list[str], int]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
@@ -1900,6 +1917,60 @@ def test_a_read_whose_bytes_stop_coming_fails_as_unavailable_and_one_left_early_
     assert first > 0
 
 
+READING = "application/vnd.xynolog.anchored-text+json"
+
+
+def test_an_anchored_text_is_one_request_for_its_media_type_and_why_there_is_none_is_an_answer_and_no_failure() -> None:
+    answers = [
+        Answer(headers={"Content-Type": READING}, body=b'{"declined":"no-text-layer"}'),
+        Answer(status=406, body=b'{"error":"None was made of what it holds now","code":"not-yet"}'),
+        Answer(status=406, body=b'{"error":"It is an image","code":"no-such-type"}'),
+        Answer(status=404, body=b'{"error":"It shows nothing","code":"representation"}'),
+    ]
+
+    async def scenario() -> tuple[list[JsonValue], list[tuple[str, str | None]], list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("GET", "/resources/res-1")] = list(answers)
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                read: list[JsonValue] = [written(await transport.content.get_anchored_text(RESOURCE)) for _ in answers]
+            asked = [(asked.path, asked.headers.get("accept")) for asked in gateway.asked if asked.method == "GET"]
+            return read, asked, [error async for error in failures]
+
+    read, asked, reported = run(scenario())
+    assert read == [{"kind": "declined", "declined": "no-text-layer"}, {"kind": "not-yet"}, {"kind": "no-map"}, {"kind": "no-map"}]
+    assert asked == [("/resources/res-1", READING)] * 4
+    assert reported == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "code"),
+    [
+        (Answer(status=404, body=b'{"error":"Nobody has it","code":"resource"}'), "not-found"),
+        (Answer(status=404, body=b"no such page"), "not-found"),
+        (Answer(status=404, body=b'{"error":"No such page"}'), "not-found"),
+        (Answer(status=404, body=b'{"error":"No such page","code":"not-yet"}'), "not-found"),
+        (Answer(status=406, body=b'{"error":"Not acceptable"}'), "error"),
+        (Answer(status=403, body=b'{"error":"Not yours","code":"representation"}'), "forbidden"),
+        (Answer(body=b"no text at all"), "error"),
+    ],
+    ids=["no resource", "no words", "no code", "another code", "a 406 with no code", "another status", "no anchored text"],
+)
+def test_an_answer_that_does_not_say_there_is_no_text_is_a_failure_and_is_reported(answer: Answer, code: str) -> None:
+    async def scenario() -> tuple[TransportError, list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("GET", "/resources/res-1")] = [answer]
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                with pytest.raises(TransportError) as failed:
+                    await transport.content.get_anchored_text(RESOURCE)
+            return failed.value, [error async for error in failures]
+
+    failed, reported = run(scenario())
+    assert failed.code == code
+    assert reported == [failed]
+
+
 def test_a_description_is_what_the_gateway_answers_and_an_answer_that_is_not_the_one_declared_is_a_failure() -> None:
     described: dict[str, JsonValue] = {
         "resource": {"@context": "https://schema.org/", "@id": "res-1", "name": "Described", "representations": []},
@@ -1910,7 +1981,7 @@ def test_a_description_is_what_the_gateway_answers_and_an_answer_that_is_not_the
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             gateway.described[RESOURCE] = described
             graph = await transport.content.get_resource_graph(RESOURCE)
-            gateway.scripted[("GET", "/resources/res-1/jsonld")] = [Answer(body=b'{"resource": "not a description"}')]
+            gateway.scripted[("GET", "/resources/res-1")] = [Answer(body=b'{"resource": "not a description"}')]
             with pytest.raises(TransportError) as undeclared:
                 await transport.content.get_resource_graph(RESOURCE)
             return graph.model_dump(mode="json", exclude_unset=True), undeclared.value

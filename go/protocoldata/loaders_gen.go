@@ -29,6 +29,7 @@ var Tables = []Table{
 	{Name: "AnnotationsRegionCases", Load: untyped(LoadAnnotationsRegionCases)},
 	{Name: "AnnotationsSvgSizeCases", Load: untyped(LoadAnnotationsSvgSizeCases)},
 	{Name: "AnnotationsTextUnderCases", Load: untyped(LoadAnnotationsTextUnderCases)},
+	{Name: "ArchivistAcceptCases", Load: untyped(LoadArchivistAcceptCases)},
 	{Name: "ArchivistConversationFileCases", Load: untyped(LoadArchivistConversationFileCases)},
 	{Name: "ArchivistDefaultEntityTypes", Load: untyped(LoadArchivistDefaultEntityTypes)},
 	{Name: "ArchivistLayout", Load: untyped(LoadArchivistLayout)},
@@ -91,6 +92,7 @@ var Tables = []Table{
 	{Name: "LibrarianSearchCases", Load: untyped(LoadLibrarianSearchCases)},
 	{Name: "LibrarianWindowCases", Load: untyped(LoadLibrarianWindowCases)},
 	{Name: "LocalesRegistry", Load: untyped(LoadLocalesRegistry)},
+	{Name: "LocalesTagCases", Load: untyped(LoadLocalesTagCases)},
 	{Name: "McpTools", Load: untyped(LoadMcpTools)},
 	{Name: "MediaTypesCases", Load: untyped(LoadMediaTypesCases)},
 	{Name: "MediaTypesRegistry", Load: untyped(LoadMediaTypesRegistry)},
@@ -212,6 +214,12 @@ func LoadAnnotationsSvgSizeCases(root string) AnnotationsSvgSizeCases {
 // specs/src/annotations/text-under-cases.json of the tree laid at root.
 func LoadAnnotationsTextUnderCases(root string) AnnotationsTextUnderCases {
 	return load[AnnotationsTextUnderCases](root, "specs/src/annotations/text-under-cases.json")
+}
+
+// LoadArchivistAcceptCases is specs/src/archivist/accept-cases.json of the
+// tree laid at root.
+func LoadArchivistAcceptCases(root string) ArchivistAcceptCases {
+	return load[ArchivistAcceptCases](root, "specs/src/archivist/accept-cases.json")
 }
 
 // LoadArchivistConversationFileCases is
@@ -575,6 +583,12 @@ func LoadLibrarianWindowCases(root string) LibrarianWindowCases {
 // root.
 func LoadLocalesRegistry(root string) LocalesRegistry {
 	return load[LocalesRegistry](root, "specs/src/locales/registry.json")
+}
+
+// LoadLocalesTagCases is specs/src/locales/tag-cases.json of the tree laid at
+// root.
+func LoadLocalesTagCases(root string) LocalesTagCases {
+	return load[LocalesTagCases](root, "specs/src/locales/tag-cases.json")
 }
 
 // LoadMcpTools is specs/src/mcp/tools.json of the tree laid at root.
@@ -949,6 +963,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
 	"https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
+	"https://xynolog.org/protocol/ArchivistAcceptCases.json",
 	"https://xynolog.org/protocol/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -960,7 +975,6 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/ArchivistStream.json",
 	"https://xynolog.org/protocol/ArchivistStreamName.json",
 	"https://xynolog.org/protocol/ArchivistStreamsResponse.json",
-	"https://xynolog.org/protocol/RepresentationNotFound.json",
 	"https://xynolog.org/protocol/BusAnswerCases.json",
 	"https://xynolog.org/protocol/BusEventIdCases.json",
 	"https://xynolog.org/protocol/BusFrameCases.json",
@@ -1365,6 +1379,8 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/Representation.json",
 	"https://xynolog.org/protocol/RepresentationAddedPayload.json",
 	"https://xynolog.org/protocol/RepresentationFields.json",
+	"https://xynolog.org/protocol/RepresentationNotAcceptable.json",
+	"https://xynolog.org/protocol/RepresentationNotFound.json",
 	"https://xynolog.org/protocol/RepresentationRemovedPayload.json",
 	"https://xynolog.org/protocol/RepresentationUpload.json",
 	"https://xynolog.org/protocol/ResourceAnnotations.json",
@@ -1477,6 +1493,12 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/IdentityUseraddResult.json",
 	"https://xynolog.org/protocol/IdentityUsersListParams.json",
 	"https://xynolog.org/protocol/IdentityUsersListResult.json",
+	"https://xynolog.org/protocol/IdentityWorker.json",
+	"https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+	"https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+	"https://xynolog.org/protocol/IdentityWorkersListParams.json",
+	"https://xynolog.org/protocol/IdentityWorkersListResult.json",
+	"https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
 	"https://xynolog.org/protocol/KbPlacement.json",
 	"https://xynolog.org/protocol/KnowledgeBaseStatus.json",
 	"https://xynolog.org/protocol/LocalRoot.json",
@@ -1484,6 +1506,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/LogRecord.json",
 	"https://xynolog.org/protocol/LogsFollowParams.json",
 	"https://xynolog.org/protocol/LogsFollowResult.json",
+	"https://xynolog.org/protocol/MachineWorker.json",
 	"https://xynolog.org/protocol/OutputStream.json",
 	"https://xynolog.org/protocol/Progress.json",
 	"https://xynolog.org/protocol/RequestId.json",
@@ -1533,6 +1556,13 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/StatusSnapshotResult.json",
 	"https://xynolog.org/protocol/Target.json",
 	"https://xynolog.org/protocol/UserAction.json",
+	"https://xynolog.org/protocol/WorkerKnowledgeBase.json",
+	"https://xynolog.org/protocol/WorkersAddParams.json",
+	"https://xynolog.org/protocol/WorkersGiveParams.json",
+	"https://xynolog.org/protocol/WorkersListParams.json",
+	"https://xynolog.org/protocol/WorkersListResult.json",
+	"https://xynolog.org/protocol/WorkersRemoveParams.json",
+	"https://xynolog.org/protocol/WorkersWithdrawParams.json",
 	"https://xynolog.org/protocol/WorkloadStatus.json",
 	"https://xynolog.org/protocol/DispatcherConfig.json",
 	"https://xynolog.org/protocol/DispatcherHealth.json",
@@ -1590,6 +1620,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/LibrarianPromptScore.json",
 	"https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
 	"https://xynolog.org/protocol/LocalesRegistry.json",
+	"https://xynolog.org/protocol/LocalesTagCases.json",
 	"https://xynolog.org/protocol/McpTools.json",
 	"https://xynolog.org/protocol/MediaTypesCases.json",
 	"https://xynolog.org/protocol/MediaTypesRegistry.json",
@@ -1636,6 +1667,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/Image.json",
 	"https://xynolog.org/protocol/Inference.json",
 	"https://xynolog.org/protocol/Issuer.json",
+	"https://xynolog.org/protocol/JobEngines.json",
 	"https://xynolog.org/protocol/KnowledgeIndex.json",
 	"https://xynolog.org/protocol/MemoryLimit.json",
 	"https://xynolog.org/protocol/Metadata.json",
@@ -1647,6 +1679,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/StackCases.json",
 	"https://xynolog.org/protocol/StackKnowledgeBase.json",
 	"https://xynolog.org/protocol/VectorStore.json",
+	"https://xynolog.org/protocol/WorkerName.json",
 	"https://xynolog.org/protocol/WorkerPool.json",
 	"https://xynolog.org/protocol/StewardFollowed.json",
 	"https://xynolog.org/protocol/StewardIdCases.json",
@@ -1707,6 +1740,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AnnotationsRegionCases.json":            "specs/src/annotations/AnnotationsRegionCases.json",
 	"https://xynolog.org/protocol/AnnotationsSvgSizeCases.json":           "specs/src/annotations/AnnotationsSvgSizeCases.json",
 	"https://xynolog.org/protocol/AnnotationsTextUnderCases.json":         "specs/src/annotations/AnnotationsTextUnderCases.json",
+	"https://xynolog.org/protocol/ArchivistAcceptCases.json":              "specs/src/archivist/ArchivistAcceptCases.json",
 	"https://xynolog.org/protocol/ArchivistConfig.json":                   "specs/src/archivist/ArchivistConfig.json",
 	"https://xynolog.org/protocol/ArchivistConversationFileCases.json":    "specs/src/archivist/ArchivistConversationFileCases.json",
 	"https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json":       "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -1718,7 +1752,6 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/ArchivistStream.json":                   "specs/src/archivist/ArchivistStream.json",
 	"https://xynolog.org/protocol/ArchivistStreamName.json":               "specs/src/archivist/ArchivistStreamName.json",
 	"https://xynolog.org/protocol/ArchivistStreamsResponse.json":          "specs/src/archivist/ArchivistStreamsResponse.json",
-	"https://xynolog.org/protocol/RepresentationNotFound.json":            "specs/src/archivist/RepresentationNotFound.json",
 	"https://xynolog.org/protocol/BusAnswerCases.json":                    "specs/src/bus/BusAnswerCases.json",
 	"https://xynolog.org/protocol/BusEventIdCases.json":                   "specs/src/bus/BusEventIdCases.json",
 	"https://xynolog.org/protocol/BusFrameCases.json":                     "specs/src/bus/BusFrameCases.json",
@@ -2123,6 +2156,8 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/Representation.json":                    "specs/src/components/schemas/Representation.json",
 	"https://xynolog.org/protocol/RepresentationAddedPayload.json":        "specs/src/components/schemas/RepresentationAddedPayload.json",
 	"https://xynolog.org/protocol/RepresentationFields.json":              "specs/src/components/schemas/RepresentationFields.json",
+	"https://xynolog.org/protocol/RepresentationNotAcceptable.json":       "specs/src/components/schemas/RepresentationNotAcceptable.json",
+	"https://xynolog.org/protocol/RepresentationNotFound.json":            "specs/src/components/schemas/RepresentationNotFound.json",
 	"https://xynolog.org/protocol/RepresentationRemovedPayload.json":      "specs/src/components/schemas/RepresentationRemovedPayload.json",
 	"https://xynolog.org/protocol/RepresentationUpload.json":              "specs/src/components/schemas/RepresentationUpload.json",
 	"https://xynolog.org/protocol/ResourceAnnotations.json":               "specs/src/components/schemas/ResourceAnnotations.json",
@@ -2235,6 +2270,12 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/IdentityUseraddResult.json":             "specs/src/control/IdentityUseraddResult.json",
 	"https://xynolog.org/protocol/IdentityUsersListParams.json":           "specs/src/control/IdentityUsersListParams.json",
 	"https://xynolog.org/protocol/IdentityUsersListResult.json":           "specs/src/control/IdentityUsersListResult.json",
+	"https://xynolog.org/protocol/IdentityWorker.json":                    "specs/src/control/IdentityWorker.json",
+	"https://xynolog.org/protocol/IdentityWorkersGrantParams.json":        "specs/src/control/IdentityWorkersGrantParams.json",
+	"https://xynolog.org/protocol/IdentityWorkersGrantResult.json":        "specs/src/control/IdentityWorkersGrantResult.json",
+	"https://xynolog.org/protocol/IdentityWorkersListParams.json":         "specs/src/control/IdentityWorkersListParams.json",
+	"https://xynolog.org/protocol/IdentityWorkersListResult.json":         "specs/src/control/IdentityWorkersListResult.json",
+	"https://xynolog.org/protocol/IdentityWorkersRevokeParams.json":       "specs/src/control/IdentityWorkersRevokeParams.json",
 	"https://xynolog.org/protocol/KbPlacement.json":                       "specs/src/control/KbPlacement.json",
 	"https://xynolog.org/protocol/KnowledgeBaseStatus.json":               "specs/src/control/KnowledgeBaseStatus.json",
 	"https://xynolog.org/protocol/LocalRoot.json":                         "specs/src/control/LocalRoot.json",
@@ -2242,6 +2283,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/LogRecord.json":                         "specs/src/control/LogRecord.json",
 	"https://xynolog.org/protocol/LogsFollowParams.json":                  "specs/src/control/LogsFollowParams.json",
 	"https://xynolog.org/protocol/LogsFollowResult.json":                  "specs/src/control/LogsFollowResult.json",
+	"https://xynolog.org/protocol/MachineWorker.json":                     "specs/src/control/MachineWorker.json",
 	"https://xynolog.org/protocol/OutputStream.json":                      "specs/src/control/OutputStream.json",
 	"https://xynolog.org/protocol/Progress.json":                          "specs/src/control/Progress.json",
 	"https://xynolog.org/protocol/RequestId.json":                         "specs/src/control/RequestId.json",
@@ -2291,6 +2333,13 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/StatusSnapshotResult.json":              "specs/src/control/StatusSnapshotResult.json",
 	"https://xynolog.org/protocol/Target.json":                            "specs/src/control/Target.json",
 	"https://xynolog.org/protocol/UserAction.json":                        "specs/src/control/UserAction.json",
+	"https://xynolog.org/protocol/WorkerKnowledgeBase.json":               "specs/src/control/WorkerKnowledgeBase.json",
+	"https://xynolog.org/protocol/WorkersAddParams.json":                  "specs/src/control/WorkersAddParams.json",
+	"https://xynolog.org/protocol/WorkersGiveParams.json":                 "specs/src/control/WorkersGiveParams.json",
+	"https://xynolog.org/protocol/WorkersListParams.json":                 "specs/src/control/WorkersListParams.json",
+	"https://xynolog.org/protocol/WorkersListResult.json":                 "specs/src/control/WorkersListResult.json",
+	"https://xynolog.org/protocol/WorkersRemoveParams.json":               "specs/src/control/WorkersRemoveParams.json",
+	"https://xynolog.org/protocol/WorkersWithdrawParams.json":             "specs/src/control/WorkersWithdrawParams.json",
 	"https://xynolog.org/protocol/WorkloadStatus.json":                    "specs/src/control/WorkloadStatus.json",
 	"https://xynolog.org/protocol/DispatcherConfig.json":                  "specs/src/dispatcher/DispatcherConfig.json",
 	"https://xynolog.org/protocol/DispatcherHealth.json":                  "specs/src/dispatcher/DispatcherHealth.json",
@@ -2348,6 +2397,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/LibrarianPromptScore.json":              "specs/src/librarian/elements/LibrarianPromptScore.json",
 	"https://xynolog.org/protocol/LibrarianPromptSuggestion.json":         "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
 	"https://xynolog.org/protocol/LocalesRegistry.json":                   "specs/src/locales/LocalesRegistry.json",
+	"https://xynolog.org/protocol/LocalesTagCases.json":                   "specs/src/locales/LocalesTagCases.json",
 	"https://xynolog.org/protocol/McpTools.json":                          "specs/src/mcp/McpTools.json",
 	"https://xynolog.org/protocol/MediaTypesCases.json":                   "specs/src/media-types/MediaTypesCases.json",
 	"https://xynolog.org/protocol/MediaTypesRegistry.json":                "specs/src/media-types/MediaTypesRegistry.json",
@@ -2394,6 +2444,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/Image.json":                             "specs/src/stack/Image.json",
 	"https://xynolog.org/protocol/Inference.json":                         "specs/src/stack/Inference.json",
 	"https://xynolog.org/protocol/Issuer.json":                            "specs/src/stack/Issuer.json",
+	"https://xynolog.org/protocol/JobEngines.json":                        "specs/src/stack/JobEngines.json",
 	"https://xynolog.org/protocol/KnowledgeIndex.json":                    "specs/src/stack/KnowledgeIndex.json",
 	"https://xynolog.org/protocol/MemoryLimit.json":                       "specs/src/stack/MemoryLimit.json",
 	"https://xynolog.org/protocol/Metadata.json":                          "specs/src/stack/Metadata.json",
@@ -2405,6 +2456,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/StackCases.json":                        "specs/src/stack/StackCases.json",
 	"https://xynolog.org/protocol/StackKnowledgeBase.json":                "specs/src/stack/StackKnowledgeBase.json",
 	"https://xynolog.org/protocol/VectorStore.json":                       "specs/src/stack/VectorStore.json",
+	"https://xynolog.org/protocol/WorkerName.json":                        "specs/src/stack/WorkerName.json",
 	"https://xynolog.org/protocol/WorkerPool.json":                        "specs/src/stack/WorkerPool.json",
 	"https://xynolog.org/protocol/StewardFollowed.json":                   "specs/src/steward/StewardFollowed.json",
 	"https://xynolog.org/protocol/StewardIdCases.json":                    "specs/src/steward/StewardIdCases.json",
@@ -2578,6 +2630,9 @@ func LoadSdkSuite(root string) []CorpusCase {
 		{Name: "missed-while-down", JSON: load[json.RawMessage](root, "conformance/sdk/live/missed-while-down.json")},
 		{Name: "patch-while-fetching", JSON: load[json.RawMessage](root, "conformance/sdk/live/patch-while-fetching.json")},
 		{Name: "reconnect", JSON: load[json.RawMessage](root, "conformance/sdk/live/reconnect.json")},
+		{Name: "recorded-before-the-scope", JSON: load[json.RawMessage](root, "conformance/sdk/live/recorded-before-the-scope.json")},
+		{Name: "recorded-while-away", JSON: load[json.RawMessage](root, "conformance/sdk/live/recorded-while-away.json")},
+		{Name: "recorded-while-down", JSON: load[json.RawMessage](root, "conformance/sdk/live/recorded-while-down.json")},
 		{Name: "refresh-failure-keeps-value", JSON: load[json.RawMessage](root, "conformance/sdk/live/refresh-failure-keeps-value.json")},
 		{Name: "rehydration", JSON: load[json.RawMessage](root, "conformance/sdk/live/rehydration.json")},
 		{Name: "removed", JSON: load[json.RawMessage](root, "conformance/sdk/live/removed.json")},

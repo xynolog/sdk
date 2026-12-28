@@ -8,7 +8,7 @@ pub const SPAN_BUS_EMIT: &str = "bus.emit:{channel}";
 pub const SPAN_BUS_RECV: &str = "bus.recv:{channel}";
 /// An upload: of a resource, with its further files if it has any, or of one more representation of a resource.
 pub const SPAN_CONTENT_PUT: &str = "content.put";
-/// A read of a resource's bytes.
+/// A read of a resource's bytes, or of its anchored text, which is one of its files.
 pub const SPAN_CONTENT_GET: &str = "content.get";
 /// A read of a resource's description.
 pub const SPAN_CONTENT_GET_GRAPH: &str = "content.get_graph";

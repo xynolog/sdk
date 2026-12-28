@@ -184,11 +184,11 @@ var (
 	SettingsLineNumbersToggled = Of[Empty]{"settings:line-numbers-toggled"}
 	SettingsLocaleChanged      = Of[api.SettingsLocaleChangedEvent]{"settings:locale-changed"}
 	SettingsHoverDelayChanged  = Of[api.SettingsHoverDelayChangedEvent]{"settings:hover-delay-changed"}
-	// BusResumeGap: Written by the `/bus/subscribe` handler when a scoped
-	// entry's `lastEventId` cannot be honoured — the watermark is unparseable
-	// or names another scope, the record no longer holds the events after it,
-	// or the record could not be read. The client falls back to invalidating
-	// what it caches for that scope and re-reading it.
+	// BusResumeGap: Written by the `/bus/subscribe` handler when a scoped entry
+	// carries no `lastEventId`, and when it cannot be honoured — the watermark
+	// is unparseable or names another scope, the record no longer holds the
+	// events after it, or the record could not be read. The client falls back
+	// to invalidating what it caches for that scope and re-reading it.
 	BusResumeGap  = Of[api.BusResumeGap]{"bus:resume-gap"}
 	SessionJoined = Of[api.SessionJoinedEvent]{"session:joined"}
 	SessionLeft   = Of[api.SessionLeftEvent]{"session:left"}

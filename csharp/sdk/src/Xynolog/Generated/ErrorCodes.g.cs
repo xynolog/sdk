@@ -175,6 +175,10 @@ public static class ControlErrorCode
     public const string InvalidValue = "control.invalid-value";
     /// <summary>The request names a setting the launcher does not keep.</summary>
     public const string UnknownSetting = "control.unknown-setting";
+    /// <summary>The request names a worker there is none of: on this machine, or, for identity.workers.revoke, among those the knowledge base lets in. Nothing was done.</summary>
+    public const string UnknownWorker = "control.unknown-worker";
+    /// <summary>The request would call a worker by a name another has: on this machine, in a knowledge base's documents, or at the knowledge base's issuer. Nothing was done.</summary>
+    public const string WorkerNameTaken = "control.worker-name-taken";
     /// <summary>Several stacks could be meant and the request names none of them. The error's choices name each; nothing was done.</summary>
     public const string TargetRequired = "control.target-required";
     /// <summary>The root the request names is the basename of several registered roots. The error's choices name each by its path; nothing was done.</summary>
@@ -228,6 +232,8 @@ public static class ControlErrorCode
         InvalidService => ControlRpcCode.OperationFailed,
         InvalidValue => ControlRpcCode.OperationFailed,
         UnknownSetting => ControlRpcCode.OperationFailed,
+        UnknownWorker => ControlRpcCode.OperationFailed,
+        WorkerNameTaken => ControlRpcCode.OperationFailed,
         TargetRequired => ControlRpcCode.OperationFailed,
         TargetAmbiguous => ControlRpcCode.OperationFailed,
         RootNotFound => ControlRpcCode.OperationFailed,
@@ -261,6 +267,8 @@ public static class ControlErrorCode
         InvalidService => false,
         InvalidValue => false,
         UnknownSetting => false,
+        UnknownWorker => false,
+        WorkerNameTaken => false,
         TargetRequired => false,
         TargetAmbiguous => false,
         RootNotFound => false,
@@ -315,7 +323,7 @@ public static class CodeVocabularies
         ["signIn"] = ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"],
         ["kbIdentity"] = ["unreachable", "not-reported"],
         ["spanRefusal"] = ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"],
-        ["control"] = ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"],
+        ["control"] = ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.unknown-worker", "control.worker-name-taken", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"],
     };
 }
 

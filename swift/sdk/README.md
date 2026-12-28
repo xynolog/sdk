@@ -445,7 +445,8 @@ made an annotation and what with, and refuses one sent with a `creator`, a
 ## A PDF's text
 
 A PDF is annotated through its anchored text, its text with the place of each word, which is kept as
-one of the PDF's files. `browse.resourceAnchoredText(_:)` finds that file, reads it and unpacks it.
+one of the PDF's files. `browse.resourceAnchoredText(_:)` asks for that file by its media type and
+unpacks it: which file it is, the knowledge base says.
 The words are found in its `text`, and `textUnder(_:_:)` gives the ones under a rectangle a person
 drew. `pdfFragment(_:)` writes the `FragmentSelector` that holds such a rectangle, and
 `pdfRectangle(_:)` reads one back, or gives nil where a selector finds none.
@@ -459,10 +460,7 @@ read a file itself adds its text with `yield.anchoredText(resourceId:data:)`, an
 have a text already, which one it `replaces`. A resource whose bytes are its text, such as a Markdown
 file, has no anchored text and needs none.
 
-A program that holds a description or a file already takes the two steps of that read itself.
-`anchoredTextChecksum(_:)` says which of a `ResourceDescriptor`'s files is the text of what it now
-shows, or, as its failure, why there is none, and `unpackAnchoredText(_:)` gives what such a file
-holds.
+A program that holds such a file already unpacks it itself, with `unpackAnchoredText(_:)`.
 
 ## A span of a recording
 

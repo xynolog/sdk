@@ -9,7 +9,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class LocalesRegistryLocalesItem(
-    /** The language's code, which names its translation files and its place in a URL. */
+    /** The language's code, which names its translation files and its place in a URL. It is one subtag, the first of every tag that names the language. */
     public val code: String,
     /** What the language calls itself. */
     public val nativeName: String,

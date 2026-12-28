@@ -354,6 +354,7 @@ public indirect enum AnchoredTextAnswer: Codable, Sendable, Hashable {
             property: "declined",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
+              .text("language-not-taken"),
             ]),
         ], values: nil)
     ],
@@ -3845,24 +3846,31 @@ public struct BusReplyBoundsRepliesValueValueNever: Codable, Sendable, Hashable 
 
 public struct BusResumeGap: Codable, Sendable, Hashable {
   public var scope: ResourceId
-  public var lastSeenId: String
+  public var lastSeenId: String?
+  public var metadata: BusResumeGapMetadata?
   public var reason: BusResumeGapReason
-  public init(scope: ResourceId, lastSeenId: String, reason: BusResumeGapReason) {
+  public init(
+    scope: ResourceId, lastSeenId: String? = nil, metadata: BusResumeGapMetadata? = nil,
+    reason: BusResumeGapReason
+  ) {
     self.scope = scope
     self.lastSeenId = lastSeenId
+    self.metadata = metadata
     self.reason = reason
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["scope", "lastSeenId", "reason"], in: "BusResumeGap")
+    try c.refuseUnknown(["scope", "lastSeenId", "metadata", "reason"], in: "BusResumeGap")
     self.scope = try c.value("scope")
-    self.lastSeenId = try c.value("lastSeenId")
+    self.lastSeenId = try c.ifPresent("lastSeenId")
+    self.metadata = try c.ifPresent("metadata")
     self.reason = try c.value("reason")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.scope, as: "scope")
-    try c.encode(self.lastSeenId, as: "lastSeenId")
+    try c.encodeIfPresent(self.lastSeenId, as: "lastSeenId")
+    try c.encodeIfPresent(self.metadata, as: "metadata")
     try c.encode(self.reason, as: "reason")
   }
 }
@@ -3871,7 +3879,24 @@ extension BusResumeGap: Held {
   public static var heldShape: Shape { Shape(ref: "BusResumeGap") }
 }
 
+public struct BusResumeGapMetadata: Codable, Sendable, Hashable {
+  public var sequenceNumber: Int
+  public init(sequenceNumber: Int) {
+    self.sequenceNumber = sequenceNumber
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["sequenceNumber"], in: "BusResumeGapMetadata")
+    self.sequenceNumber = try c.value("sequenceNumber")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.sequenceNumber, as: "sequenceNumber")
+  }
+}
+
 public enum BusResumeGapReason: String, Codable, Sendable, CaseIterable {
+  case noLastEventId = "no-last-event-id"
   case unparseableLastEventId = "unparseable-last-event-id"
   case scopeMismatch = "scope-mismatch"
   case retentionExceeded = "retention-exceeded"
@@ -10536,6 +10561,7 @@ public enum ExtractionDeclinedReason: String, Codable, Sendable, CaseIterable {
   case encrypted = "encrypted"
   case corrupt = "corrupt"
   case tooLarge = "too-large"
+  case languageNotTaken = "language-not-taken"
 }
 
 extension ExtractionDeclinedReason: Held {
@@ -10585,6 +10611,7 @@ public indirect enum ExtractionOutcome: Codable, Sendable, Hashable {
             property: "declined",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
+              .text("language-not-taken"),
             ]),
         ], values: nil)
     ],
@@ -13494,6 +13521,176 @@ extension IdentityUsersListResult: Held {
   public static var heldShape: Shape { Shape(ref: "IdentityUsersListResult") }
 }
 
+public struct IdentityWorker: Codable, Sendable, Hashable {
+  public var name: WorkerName
+  public var identity: String
+  public var enabled: Bool
+  public init(name: WorkerName, identity: String, enabled: Bool) {
+    self.name = name
+    self.identity = identity
+    self.enabled = enabled
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "identity", "enabled"], in: "IdentityWorker")
+    self.name = try c.value("name")
+    self.identity = try c.value("identity")
+    self.enabled = try c.value("enabled")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.identity, as: "identity")
+    try c.encode(self.enabled, as: "enabled")
+  }
+}
+
+extension IdentityWorker: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityWorker") }
+}
+
+public struct IdentityWorkersGrantParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var target: LocalTarget
+  public var name: WorkerName
+  public var key: String
+  public init(apiVersion: ApiVersion, target: LocalTarget, name: WorkerName, key: String) {
+    self.apiVersion = apiVersion
+    self.target = target
+    self.name = name
+    self.key = key
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion", "target", "name", "key"], in: "IdentityWorkersGrantParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.target = try c.value("target")
+    self.name = try c.value("name")
+    self.key = try c.value("key")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.target, as: "target")
+    try c.encode(self.name, as: "name")
+    try c.encode(self.key, as: "key")
+  }
+}
+
+extension IdentityWorkersGrantParams: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityWorkersGrantParams") }
+}
+
+public struct IdentityWorkersGrantResult: Codable, Sendable, Hashable {
+  public var worker: IdentityWorker
+  public var created: Bool
+  public var did: KbDid
+  public var gateway: String
+  public var clientId: String
+  public init(worker: IdentityWorker, created: Bool, did: KbDid, gateway: String, clientId: String)
+  {
+    self.worker = worker
+    self.created = created
+    self.did = did
+    self.gateway = gateway
+    self.clientId = clientId
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["worker", "created", "did", "gateway", "clientId"], in: "IdentityWorkersGrantResult")
+    self.worker = try c.value("worker")
+    self.created = try c.value("created")
+    self.did = try c.value("did")
+    self.gateway = try c.value("gateway")
+    self.clientId = try c.value("clientId")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.worker, as: "worker")
+    try c.encode(self.created, as: "created")
+    try c.encode(self.did, as: "did")
+    try c.encode(self.gateway, as: "gateway")
+    try c.encode(self.clientId, as: "clientId")
+  }
+}
+
+extension IdentityWorkersGrantResult: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityWorkersGrantResult") }
+}
+
+public struct IdentityWorkersListParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var target: LocalTarget
+  public init(apiVersion: ApiVersion, target: LocalTarget) {
+    self.apiVersion = apiVersion
+    self.target = target
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion", "target"], in: "IdentityWorkersListParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.target = try c.value("target")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.target, as: "target")
+  }
+}
+
+extension IdentityWorkersListParams: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityWorkersListParams") }
+}
+
+public struct IdentityWorkersListResult: Codable, Sendable, Hashable {
+  public var workers: [IdentityWorker]
+  public init(workers: [IdentityWorker]) {
+    self.workers = workers
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["workers"], in: "IdentityWorkersListResult")
+    self.workers = try c.value("workers")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.workers, as: "workers")
+  }
+}
+
+extension IdentityWorkersListResult: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityWorkersListResult") }
+}
+
+public struct IdentityWorkersRevokeParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var target: LocalTarget
+  public var name: WorkerName
+  public init(apiVersion: ApiVersion, target: LocalTarget, name: WorkerName) {
+    self.apiVersion = apiVersion
+    self.target = target
+    self.name = name
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion", "target", "name"], in: "IdentityWorkersRevokeParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.target = try c.value("target")
+    self.name = try c.value("name")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.target, as: "target")
+    try c.encode(self.name, as: "name")
+  }
+}
+
+extension IdentityWorkersRevokeParams: Held {
+  public static var heldShape: Shape { Shape(ref: "IdentityWorkersRevokeParams") }
+}
+
 public struct Image: Codable, Sendable, Hashable {
   public var value: String
   public init(_ value: String) { self.value = value }
@@ -14999,6 +15196,7 @@ public enum JobDeclinedReason: String, Codable, Sendable, CaseIterable {
   case encrypted = "encrypted"
   case corrupt = "corrupt"
   case tooLarge = "too-large"
+  case languageNotTaken = "language-not-taken"
   case empty = "empty"
 }
 
@@ -15043,6 +15241,82 @@ public indirect enum JobDescription: Codable, Sendable, Hashable {
 
 extension JobDescription: Held {
   public static var heldShape: Shape { Shape(ref: "JobDescription") }
+}
+
+public struct JobEngines: Codable, Sendable, Hashable {
+  public var mark: JobEnginesMark?
+  public var yield: JobEnginesYield?
+  public init(mark: JobEnginesMark? = nil, yield: JobEnginesYield? = nil) {
+    self.mark = mark
+    self.yield = yield
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["mark", "yield"], in: "JobEngines")
+    self.mark = try c.ifPresent("mark")
+    self.yield = try c.ifPresent("yield")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.mark, as: "mark")
+    try c.encodeIfPresent(self.yield, as: "yield")
+  }
+}
+
+extension JobEngines: Held {
+  public static var heldShape: Shape { Shape(ref: "JobEngines") }
+}
+
+public struct JobEnginesMark: Codable, Sendable, Hashable {
+  public var highlighting: Engine?
+  public var commenting: Engine?
+  public var assessing: Engine?
+  public var linking: Engine?
+  public var tagging: Engine?
+  public init(
+    highlighting: Engine? = nil, commenting: Engine? = nil, assessing: Engine? = nil,
+    linking: Engine? = nil, tagging: Engine? = nil
+  ) {
+    self.highlighting = highlighting
+    self.commenting = commenting
+    self.assessing = assessing
+    self.linking = linking
+    self.tagging = tagging
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["highlighting", "commenting", "assessing", "linking", "tagging"], in: "JobEnginesMark")
+    self.highlighting = try c.ifPresent("highlighting")
+    self.commenting = try c.ifPresent("commenting")
+    self.assessing = try c.ifPresent("assessing")
+    self.linking = try c.ifPresent("linking")
+    self.tagging = try c.ifPresent("tagging")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.highlighting, as: "highlighting")
+    try c.encodeIfPresent(self.commenting, as: "commenting")
+    try c.encodeIfPresent(self.assessing, as: "assessing")
+    try c.encodeIfPresent(self.linking, as: "linking")
+    try c.encodeIfPresent(self.tagging, as: "tagging")
+  }
+}
+
+public struct JobEnginesYield: Codable, Sendable, Hashable {
+  public var resource: Engine?
+  public init(resource: Engine? = nil) {
+    self.resource = resource
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["resource"], in: "JobEnginesYield")
+    self.resource = try c.ifPresent("resource")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encodeIfPresent(self.resource, as: "resource")
+  }
 }
 
 public struct JobError: Codable, Sendable, Hashable {
@@ -16461,7 +16735,7 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
             property: "reason",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
-              .text("empty"),
+              .text("language-not-taken"), .text("empty"),
             ]),
         ], values: nil)
     ],
@@ -18893,24 +19167,28 @@ extension LogLevel: Held {
 public struct LogRecord: Codable, Sendable, Hashable {
   public var requestId: RequestId
   public var service: ServiceRole
+  public var worker: WorkerName?
   public var stream: OutputStream
   public var line: String
   public var receivedAt: String
   public init(
-    requestId: RequestId, service: ServiceRole, stream: OutputStream, line: String,
-    receivedAt: String
+    requestId: RequestId, service: ServiceRole, worker: WorkerName? = nil, stream: OutputStream,
+    line: String, receivedAt: String
   ) {
     self.requestId = requestId
     self.service = service
+    self.worker = worker
     self.stream = stream
     self.line = line
     self.receivedAt = receivedAt
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["requestId", "service", "stream", "line", "receivedAt"], in: "LogRecord")
+    try c.refuseUnknown(
+      ["requestId", "service", "worker", "stream", "line", "receivedAt"], in: "LogRecord")
     self.requestId = try c.value("requestId")
     self.service = try c.value("service")
+    self.worker = try c.ifPresent("worker")
     self.stream = try c.value("stream")
     self.line = try c.value("line")
     self.receivedAt = try c.value("receivedAt")
@@ -18919,6 +19197,7 @@ public struct LogRecord: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.requestId, as: "requestId")
     try c.encode(self.service, as: "service")
+    try c.encodeIfPresent(self.worker, as: "worker")
     try c.encode(self.stream, as: "stream")
     try c.encode(self.line, as: "line")
     try c.encode(self.receivedAt, as: "receivedAt")
@@ -18934,21 +19213,26 @@ public struct LogsFollowParams: Codable, Sendable, Hashable {
   public var target: Target?
   public var runtime: Runtime?
   public var service: String?
+  public var worker: WorkerName?
   public init(
-    apiVersion: ApiVersion, target: Target? = nil, runtime: Runtime? = nil, service: String? = nil
+    apiVersion: ApiVersion, target: Target? = nil, runtime: Runtime? = nil, service: String? = nil,
+    worker: WorkerName? = nil
   ) {
     self.apiVersion = apiVersion
     self.target = target
     self.runtime = runtime
     self.service = service
+    self.worker = worker
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["apiVersion", "target", "runtime", "service"], in: "LogsFollowParams")
+    try c.refuseUnknown(
+      ["apiVersion", "target", "runtime", "service", "worker"], in: "LogsFollowParams")
     self.apiVersion = try c.value("apiVersion")
     self.target = try c.ifPresent("target")
     self.runtime = try c.ifPresent("runtime")
     self.service = try c.ifPresent("service")
+    self.worker = try c.ifPresent("worker")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
@@ -18956,6 +19240,7 @@ public struct LogsFollowParams: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.target, as: "target")
     try c.encodeIfPresent(self.runtime, as: "runtime")
     try c.encodeIfPresent(self.service, as: "service")
+    try c.encodeIfPresent(self.worker, as: "worker")
   }
 }
 
@@ -18981,6 +19266,41 @@ public struct LogsFollowResult: Codable, Sendable, Hashable {
 
 extension LogsFollowResult: Held {
   public static var heldShape: Shape { Shape(ref: "LogsFollowResult") }
+}
+
+public struct MachineWorker: Codable, Sendable, Hashable {
+  public var name: WorkerName
+  public var definedBy: MachineWorkerDefinedBy
+  public var knowledgeBases: [WorkerKnowledgeBase]
+  public init(
+    name: WorkerName, definedBy: MachineWorkerDefinedBy, knowledgeBases: [WorkerKnowledgeBase]
+  ) {
+    self.name = name
+    self.definedBy = definedBy
+    self.knowledgeBases = knowledgeBases
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "definedBy", "knowledgeBases"], in: "MachineWorker")
+    self.name = try c.value("name")
+    self.definedBy = try c.value("definedBy")
+    self.knowledgeBases = try c.value("knowledgeBases")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.definedBy, as: "definedBy")
+    try c.encode(self.knowledgeBases, as: "knowledgeBases")
+  }
+}
+
+extension MachineWorker: Held {
+  public static var heldShape: Shape { Shape(ref: "MachineWorker") }
+}
+
+public enum MachineWorkerDefinedBy: String, Codable, Sendable, CaseIterable {
+  case machine = "machine"
+  case knowledgeBase = "knowledge-base"
 }
 
 public enum MadeAs: String, Codable, Sendable, CaseIterable {
@@ -19515,7 +19835,7 @@ public indirect enum MarkJobResult: Codable, Sendable, Hashable {
             property: "reason",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
-              .text("empty"),
+              .text("language-not-taken"), .text("empty"),
             ]),
         ], values: nil)
     ],
@@ -21306,6 +21626,7 @@ public indirect enum PageAnchoredText: Codable, Sendable, Hashable {
             property: "declined",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
+              .text("language-not-taken"),
             ])
         ], values: nil)
     ],
@@ -22820,6 +23141,45 @@ public struct RepresentationFields: Codable, Sendable, Hashable {
 
 extension RepresentationFields: Held {
   public static var heldShape: Shape { Shape(ref: "RepresentationFields") }
+}
+
+public struct RepresentationNotAcceptable: Codable, Sendable, Hashable {
+  public var error: String
+  public var code: RepresentationNotAcceptableCode
+  public var hint: String?
+  public var details: JSONValue?
+  public init(
+    error: String, code: RepresentationNotAcceptableCode, hint: String? = nil,
+    details: JSONValue? = nil
+  ) {
+    self.error = error
+    self.code = code
+    self.hint = hint
+    self.details = details
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.error = try c.value("error")
+    self.code = try c.value("code")
+    self.hint = try c.ifPresent("hint")
+    self.details = try c.ifPresent("details")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.error, as: "error")
+    try c.encode(self.code, as: "code")
+    try c.encodeIfPresent(self.hint, as: "hint")
+    try c.encodeIfPresent(self.details, as: "details")
+  }
+}
+
+extension RepresentationNotAcceptable: Held {
+  public static var heldShape: Shape { Shape(ref: "RepresentationNotAcceptable") }
+}
+
+public enum RepresentationNotAcceptableCode: String, Codable, Sendable, CaseIterable {
+  case notYet = "not-yet"
+  case noSuchType = "no-such-type"
 }
 
 public struct RepresentationNotFound: Codable, Sendable, Hashable {
@@ -25795,6 +26155,7 @@ extension ServiceStarted: Held {
 
 public struct ServiceStatus: Codable, Sendable, Hashable {
   public var role: ServiceRole
+  public var worker: WorkerName?
   public var group: ServiceGroup
   public var product: String?
   public var runsOn: String?
@@ -25808,12 +26169,13 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
   public var realm: String?
   public var serves: [String]?
   public init(
-    role: ServiceRole, group: ServiceGroup, product: String? = nil, runsOn: String? = nil,
-    state: ServiceStatusState, containerState: String? = nil, container: ServiceContainer? = nil,
-    healthy: Bool, counted: Bool, probe: String? = nil, page: String? = nil, realm: String? = nil,
-    serves: [String]? = nil
+    role: ServiceRole, worker: WorkerName? = nil, group: ServiceGroup, product: String? = nil,
+    runsOn: String? = nil, state: ServiceStatusState, containerState: String? = nil,
+    container: ServiceContainer? = nil, healthy: Bool, counted: Bool, probe: String? = nil,
+    page: String? = nil, realm: String? = nil, serves: [String]? = nil
   ) {
     self.role = role
+    self.worker = worker
     self.group = group
     self.product = product
     self.runsOn = runsOn
@@ -25831,10 +26193,11 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "role", "group", "product", "runsOn", "state", "containerState", "container", "healthy",
-        "counted", "probe", "page", "realm", "serves",
+        "role", "worker", "group", "product", "runsOn", "state", "containerState", "container",
+        "healthy", "counted", "probe", "page", "realm", "serves",
       ], in: "ServiceStatus")
     self.role = try c.value("role")
+    self.worker = try c.ifPresent("worker")
     self.group = try c.value("group")
     self.product = try c.ifPresent("product")
     self.runsOn = try c.ifPresent("runsOn")
@@ -25851,6 +26214,7 @@ public struct ServiceStatus: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.role, as: "role")
+    try c.encodeIfPresent(self.worker, as: "worker")
     try c.encode(self.group, as: "group")
     try c.encodeIfPresent(self.product, as: "product")
     try c.encodeIfPresent(self.runsOn, as: "runsOn")
@@ -27294,6 +27658,7 @@ public enum SmeltSettledReason: String, Codable, Sendable, CaseIterable {
   case encrypted = "encrypted"
   case corrupt = "corrupt"
   case tooLarge = "too-large"
+  case languageNotTaken = "language-not-taken"
 }
 
 public struct SmelterApplied: Codable, Sendable, Hashable {
@@ -28320,6 +28685,7 @@ public struct StackStartParams: Codable, Sendable, Hashable {
   public var config: String?
   public var service: String?
   public var group: ServiceGroup?
+  public var worker: WorkerName?
   public var codespaceName: String?
   public var machine: String?
   public var idleTimeout: String?
@@ -28329,9 +28695,10 @@ public struct StackStartParams: Codable, Sendable, Hashable {
   public var dryRun: Bool?
   public init(
     apiVersion: ApiVersion, target: Target? = nil, runtime: Runtime? = nil, config: String? = nil,
-    service: String? = nil, group: ServiceGroup? = nil, codespaceName: String? = nil,
-    machine: String? = nil, idleTimeout: String? = nil, retentionPeriod: String? = nil,
-    observe: Bool? = nil, ollamaCache: StackStartParamsOllamaCache? = nil, dryRun: Bool? = nil
+    service: String? = nil, group: ServiceGroup? = nil, worker: WorkerName? = nil,
+    codespaceName: String? = nil, machine: String? = nil, idleTimeout: String? = nil,
+    retentionPeriod: String? = nil, observe: Bool? = nil,
+    ollamaCache: StackStartParamsOllamaCache? = nil, dryRun: Bool? = nil
   ) {
     self.apiVersion = apiVersion
     self.target = target
@@ -28339,6 +28706,7 @@ public struct StackStartParams: Codable, Sendable, Hashable {
     self.config = config
     self.service = service
     self.group = group
+    self.worker = worker
     self.codespaceName = codespaceName
     self.machine = machine
     self.idleTimeout = idleTimeout
@@ -28351,8 +28719,8 @@ public struct StackStartParams: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "apiVersion", "target", "runtime", "config", "service", "group", "codespaceName", "machine",
-        "idleTimeout", "retentionPeriod", "observe", "ollamaCache", "dryRun",
+        "apiVersion", "target", "runtime", "config", "service", "group", "worker", "codespaceName",
+        "machine", "idleTimeout", "retentionPeriod", "observe", "ollamaCache", "dryRun",
       ], in: "StackStartParams")
     self.apiVersion = try c.value("apiVersion")
     self.target = try c.ifPresent("target")
@@ -28360,6 +28728,7 @@ public struct StackStartParams: Codable, Sendable, Hashable {
     self.config = try c.ifPresent("config")
     self.service = try c.ifPresent("service")
     self.group = try c.ifPresent("group")
+    self.worker = try c.ifPresent("worker")
     self.codespaceName = try c.ifPresent("codespaceName")
     self.machine = try c.ifPresent("machine")
     self.idleTimeout = try c.ifPresent("idleTimeout")
@@ -28376,6 +28745,7 @@ public struct StackStartParams: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.config, as: "config")
     try c.encodeIfPresent(self.service, as: "service")
     try c.encodeIfPresent(self.group, as: "group")
+    try c.encodeIfPresent(self.worker, as: "worker")
     try c.encodeIfPresent(self.codespaceName, as: "codespaceName")
     try c.encodeIfPresent(self.machine, as: "machine")
     try c.encodeIfPresent(self.idleTimeout, as: "idleTimeout")
@@ -28431,19 +28801,21 @@ public struct StackStopParams: Codable, Sendable, Hashable {
   public var runtime: Runtime?
   public var service: String?
   public var group: ServiceGroup?
+  public var worker: WorkerName?
   public var delete: Bool?
   public var deleteConfirmed: Bool?
   public var dryRun: Bool?
   public init(
     apiVersion: ApiVersion, target: Target? = nil, runtime: Runtime? = nil, service: String? = nil,
-    group: ServiceGroup? = nil, delete: Bool? = nil, deleteConfirmed: Bool? = nil,
-    dryRun: Bool? = nil
+    group: ServiceGroup? = nil, worker: WorkerName? = nil, delete: Bool? = nil,
+    deleteConfirmed: Bool? = nil, dryRun: Bool? = nil
   ) {
     self.apiVersion = apiVersion
     self.target = target
     self.runtime = runtime
     self.service = service
     self.group = group
+    self.worker = worker
     self.delete = delete
     self.deleteConfirmed = deleteConfirmed
     self.dryRun = dryRun
@@ -28452,14 +28824,15 @@ public struct StackStopParams: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "apiVersion", "target", "runtime", "service", "group", "delete", "deleteConfirmed",
-        "dryRun",
+        "apiVersion", "target", "runtime", "service", "group", "worker", "delete",
+        "deleteConfirmed", "dryRun",
       ], in: "StackStopParams")
     self.apiVersion = try c.value("apiVersion")
     self.target = try c.ifPresent("target")
     self.runtime = try c.ifPresent("runtime")
     self.service = try c.ifPresent("service")
     self.group = try c.ifPresent("group")
+    self.worker = try c.ifPresent("worker")
     self.delete = try c.ifPresent("delete")
     self.deleteConfirmed = try c.ifPresent("deleteConfirmed")
     self.dryRun = try c.ifPresent("dryRun")
@@ -28471,6 +28844,7 @@ public struct StackStopParams: Codable, Sendable, Hashable {
     try c.encodeIfPresent(self.runtime, as: "runtime")
     try c.encodeIfPresent(self.service, as: "service")
     try c.encodeIfPresent(self.group, as: "group")
+    try c.encodeIfPresent(self.worker, as: "worker")
     try c.encodeIfPresent(self.delete, as: "delete")
     try c.encodeIfPresent(self.deleteConfirmed, as: "deleteConfirmed")
     try c.encodeIfPresent(self.dryRun, as: "dryRun")
@@ -31220,6 +31594,38 @@ public enum WorkerHealthStatus: String, Codable, Sendable, CaseIterable {
   case ok = "ok"
 }
 
+public struct WorkerKnowledgeBase: Codable, Sendable, Hashable {
+  public var did: KbDid
+  public var root: String?
+  public var on: Bool
+  public var jobs: JobEngines
+  public init(did: KbDid, root: String? = nil, on: Bool, jobs: JobEngines) {
+    self.did = did
+    self.root = root
+    self.on = on
+    self.jobs = jobs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["did", "root", "on", "jobs"], in: "WorkerKnowledgeBase")
+    self.did = try c.value("did")
+    self.root = try c.ifPresent("root")
+    self.on = try c.value("on")
+    self.jobs = try c.value("jobs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.did, as: "did")
+    try c.encodeIfPresent(self.root, as: "root")
+    try c.encode(self.on, as: "on")
+    try c.encode(self.jobs, as: "jobs")
+  }
+}
+
+extension WorkerKnowledgeBase: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerKnowledgeBase") }
+}
+
 public struct WorkerKnowledgeBaseConfig: Codable, Sendable, Hashable {
   public var domain: String
   public var gatewayUrl: String
@@ -31665,6 +32071,23 @@ extension WorkerModelEngineConfig: Held {
   public static var heldShape: Shape { Shape(ref: "WorkerModelEngineConfig") }
 }
 
+public struct WorkerName: Codable, Sendable, Hashable {
+  public var value: String
+  public init(_ value: String) { self.value = value }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    self.value = try c.decode(String.self)
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(value)
+  }
+}
+
+extension WorkerName: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkerName") }
+}
+
 public struct WorkerPool: Codable, Sendable, Hashable {
   public var apiVersion: StackApiVersion
   public let kind: WorkerPoolKind
@@ -31704,20 +32127,26 @@ public enum WorkerPoolKind: String, Codable, Sendable, CaseIterable {
 public struct WorkerPoolSpec: Codable, Sendable, Hashable {
   public var logLevel: LogLevel
   public var worker: WorkerPoolSpecWorker
-  public init(logLevel: LogLevel, worker: WorkerPoolSpecWorker) {
+  public var workers: [WorkerPoolSpecWorkersItem]?
+  public init(
+    logLevel: LogLevel, worker: WorkerPoolSpecWorker, workers: [WorkerPoolSpecWorkersItem]? = nil
+  ) {
     self.logLevel = logLevel
     self.worker = worker
+    self.workers = workers
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["logLevel", "worker"], in: "WorkerPoolSpec")
+    try c.refuseUnknown(["logLevel", "worker", "workers"], in: "WorkerPoolSpec")
     self.logLevel = try c.value("logLevel")
     self.worker = try c.value("worker")
+    self.workers = try c.ifPresent("workers")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.logLevel, as: "logLevel")
     try c.encode(self.worker, as: "worker")
+    try c.encodeIfPresent(self.workers, as: "workers")
   }
 }
 
@@ -31738,6 +32167,30 @@ public struct WorkerPoolSpecWorker: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.image, as: "image")
     try c.encode(self.resources, as: "resources")
+  }
+}
+
+public struct WorkerPoolSpecWorkersItem: Codable, Sendable, Hashable {
+  public var name: WorkerName
+  public var providers: [InferenceProvider: Provider]
+  public var jobs: JobEngines
+  public init(name: WorkerName, providers: [InferenceProvider: Provider], jobs: JobEngines) {
+    self.name = name
+    self.providers = providers
+    self.jobs = jobs
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["name", "providers", "jobs"], in: "WorkerPoolSpecWorkersItem")
+    self.name = try c.value("name")
+    self.providers = try c.value("providers")
+    self.jobs = try c.value("jobs")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.name, as: "name")
+    try c.encode(self.providers, as: "providers")
+    try c.encode(self.jobs, as: "jobs")
   }
 }
 
@@ -31806,6 +32259,161 @@ public struct WorkerVitals: Codable, Sendable, Hashable {
 
 extension WorkerVitals: Held {
   public static var heldShape: Shape { Shape(ref: "WorkerVitals") }
+}
+
+public struct WorkersAddParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var name: WorkerName
+  public var inference: RootsInitParamsInference
+  public var model: String?
+  public init(
+    apiVersion: ApiVersion, name: WorkerName, inference: RootsInitParamsInference,
+    model: String? = nil
+  ) {
+    self.apiVersion = apiVersion
+    self.name = name
+    self.inference = inference
+    self.model = model
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion", "name", "inference", "model"], in: "WorkersAddParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.name = try c.value("name")
+    self.inference = try c.value("inference")
+    self.model = try c.ifPresent("model")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.name, as: "name")
+    try c.encode(self.inference, as: "inference")
+    try c.encodeIfPresent(self.model, as: "model")
+  }
+}
+
+extension WorkersAddParams: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkersAddParams") }
+}
+
+public struct WorkersGiveParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var name: WorkerName
+  public var target: LocalTarget
+  public init(apiVersion: ApiVersion, name: WorkerName, target: LocalTarget) {
+    self.apiVersion = apiVersion
+    self.name = name
+    self.target = target
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion", "name", "target"], in: "WorkersGiveParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.name = try c.value("name")
+    self.target = try c.value("target")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.name, as: "name")
+    try c.encode(self.target, as: "target")
+  }
+}
+
+extension WorkersGiveParams: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkersGiveParams") }
+}
+
+public struct WorkersListParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public init(apiVersion: ApiVersion) {
+    self.apiVersion = apiVersion
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion"], in: "WorkersListParams")
+    self.apiVersion = try c.value("apiVersion")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+  }
+}
+
+extension WorkersListParams: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkersListParams") }
+}
+
+public struct WorkersListResult: Codable, Sendable, Hashable {
+  public var workers: [MachineWorker]
+  public init(workers: [MachineWorker]) {
+    self.workers = workers
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["workers"], in: "WorkersListResult")
+    self.workers = try c.value("workers")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.workers, as: "workers")
+  }
+}
+
+extension WorkersListResult: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkersListResult") }
+}
+
+public struct WorkersRemoveParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var name: WorkerName
+  public init(apiVersion: ApiVersion, name: WorkerName) {
+    self.apiVersion = apiVersion
+    self.name = name
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion", "name"], in: "WorkersRemoveParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.name = try c.value("name")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.name, as: "name")
+  }
+}
+
+extension WorkersRemoveParams: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkersRemoveParams") }
+}
+
+public struct WorkersWithdrawParams: Codable, Sendable, Hashable {
+  public var apiVersion: ApiVersion
+  public var name: WorkerName
+  public var target: LocalTarget
+  public init(apiVersion: ApiVersion, name: WorkerName, target: LocalTarget) {
+    self.apiVersion = apiVersion
+    self.name = name
+    self.target = target
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["apiVersion", "name", "target"], in: "WorkersWithdrawParams")
+    self.apiVersion = try c.value("apiVersion")
+    self.name = try c.value("name")
+    self.target = try c.value("target")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.apiVersion, as: "apiVersion")
+    try c.encode(self.name, as: "name")
+    try c.encode(self.target, as: "target")
+  }
+}
+
+extension WorkersWithdrawParams: Held {
+  public static var heldShape: Shape { Shape(ref: "WorkersWithdrawParams") }
 }
 
 public struct WorkloadStatus: Codable, Sendable, Hashable {
@@ -32528,7 +33136,7 @@ public indirect enum YieldJobResult: Codable, Sendable, Hashable {
             property: "reason",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
-              .text("empty"),
+              .text("language-not-taken"), .text("empty"),
             ]),
         ], values: nil)
     ],
@@ -32781,6 +33389,8 @@ public enum ControlErrorCode: String, Codable, Sendable, CaseIterable {
   case controlInvalidService = "control.invalid-service"
   case controlInvalidValue = "control.invalid-value"
   case controlUnknownSetting = "control.unknown-setting"
+  case controlUnknownWorker = "control.unknown-worker"
+  case controlWorkerNameTaken = "control.worker-name-taken"
   case controlTargetRequired = "control.target-required"
   case controlTargetAmbiguous = "control.target-ambiguous"
   case controlRootNotFound = "control.root-not-found"
@@ -32876,7 +33486,8 @@ extension ControlErrorCode {
     switch self {
     case .controlInvalidParams, .controlUnsupportedApiVersion: return ControlRpcCode.invalidParams
     case .controlInvalidRequest, .controlInvalidService, .controlInvalidValue,
-      .controlUnknownSetting, .controlTargetRequired, .controlTargetAmbiguous, .controlRootNotFound,
+      .controlUnknownSetting, .controlUnknownWorker, .controlWorkerNameTaken,
+      .controlTargetRequired, .controlTargetAmbiguous, .controlRootNotFound,
       .controlRootNotRegistered, .controlStackNotRecorded, .controlStackRecorded,
       .controlStartInProgress, .controlRuntimeUnavailable, .controlRuntimeNotRunning,
       .controlRuntimeNotAnswering, .controlRuntimeNotStartable, .controlImageMissing,
@@ -32891,10 +33502,11 @@ extension ControlErrorCode {
   public var retryable: Bool {
     switch self {
     case .controlInvalidParams, .controlUnsupportedApiVersion, .controlInvalidRequest,
-      .controlInvalidService, .controlInvalidValue, .controlUnknownSetting, .controlTargetRequired,
-      .controlTargetAmbiguous, .controlRootNotFound, .controlRootNotRegistered,
-      .controlRuntimeNotStartable, .controlInstanceInUse, .controlInstanceNotFound,
-      .controlConfirmationRequired, .controlAlreadySignedIn, .controlCancelled:
+      .controlInvalidService, .controlInvalidValue, .controlUnknownSetting, .controlUnknownWorker,
+      .controlWorkerNameTaken, .controlTargetRequired, .controlTargetAmbiguous,
+      .controlRootNotFound, .controlRootNotRegistered, .controlRuntimeNotStartable,
+      .controlInstanceInUse, .controlInstanceNotFound, .controlConfirmationRequired,
+      .controlAlreadySignedIn, .controlCancelled:
       return false
     case .controlStackNotRecorded, .controlStackRecorded, .controlStartInProgress,
       .controlRuntimeUnavailable, .controlRuntimeNotRunning, .controlRuntimeNotAnswering,
@@ -32993,6 +33605,8 @@ public let codeVocabularies: [String: [String]] = [
     "control.invalid-service",
     "control.invalid-value",
     "control.unknown-setting",
+    "control.unknown-worker",
+    "control.worker-name-taken",
     "control.target-required",
     "control.target-ambiguous",
     "control.root-not-found",
@@ -33061,8 +33675,9 @@ public let telemetrySpans: [SpecTelemetrySpansItem] = [
       SpecTelemetrySpansItemAttributesItem(
         key: "thread.id",
         only: "when the host OpenTelemetry API supplies its runtime thread identity"),
-    ], kind: "client", meaning: "A read of a resource's bytes.", name: "content.get",
-    transport: "content"),
+    ], kind: "client",
+    meaning: "A read of a resource's bytes, or of its anchored text, which is one of its files.",
+    name: "content.get", transport: "content"),
   SpecTelemetrySpansItem(
     attributes: [
       SpecTelemetrySpansItemAttributesItem(key: "resource.id"),
@@ -34179,10 +34794,10 @@ public enum Channels {
     name: "settings:locale-changed")
   public static let settingsHoverDelayChanged: Channel<SettingsHoverDelayChangedEvent> = .init(
     name: "settings:hover-delay-changed")
-  /// Written by the `/bus/subscribe` handler when a scoped entry's `lastEventId` cannot be honoured
-  /// — the watermark is unparseable or names another scope, the record no longer holds the events
-  /// after it, or the record could not be read. The client falls back to invalidating what it
-  /// caches for that scope and re-reading it.
+  /// Written by the `/bus/subscribe` handler when a scoped entry carries no `lastEventId`, and when
+  /// it cannot be honoured — the watermark is unparseable or names another scope, the record no
+  /// longer holds the events after it, or the record could not be read. The client falls back to
+  /// invalidating what it caches for that scope and re-reading it.
   public static let busResumeGap: Channel<BusResumeGap> = .init(name: "bus:resume-gap")
   public static let sessionJoined: Channel<SessionJoinedEvent> = .init(name: "session:joined")
   public static let sessionLeft: Channel<SessionLeftEvent> = .init(name: "session:left")
@@ -35789,7 +36404,8 @@ internal let requiredSchemas: [String: Shape] = {
       "body": Shape(ref: "AnnotationBodies"), "created": Shape(kinds: [.string]),
       "creator": Shape(ref: "Agent"), "generator": Shape(ref: "Agent"),
       "id": Shape(ref: "AnnotationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "modified": Shape(kinds: [.string]), "motivation": Shape(ref: "Motivation"),
       "target": Shape(
         kinds: [.object, .string],
@@ -36548,7 +37164,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["annotationId", "resourceId", "operations"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "operations": Shape(kinds: [.array], items: Shape(ref: "BindBodyOperation")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
@@ -36765,16 +37382,41 @@ internal let requiredSchemas: [String: Shape] = {
       "event": Shape(kinds: [.string], enumeration: [.string("ping")]),
     ], closed: ["data", "event"])
   table["BusResumeGap"] = Shape(
-    kinds: [.object], required: ["scope", "lastSeenId", "reason"],
+    kinds: [.object], required: ["scope", "reason"],
     members: [
       "lastSeenId": Shape(kinds: [.string]),
+      "metadata": Shape(
+        kinds: [.object], required: ["sequenceNumber"],
+        members: [
+          "sequenceNumber": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)
+        ], closed: ["sequenceNumber"]),
       "reason": Shape(
         kinds: [.string],
         enumeration: [
-          .string("unparseable-last-event-id"), .string("scope-mismatch"),
-          .string("retention-exceeded"), .string("query-error"),
+          .string("no-last-event-id"), .string("unparseable-last-event-id"),
+          .string("scope-mismatch"), .string("retention-exceeded"), .string("query-error"),
         ]), "scope": Shape(ref: "ResourceId"),
-    ], closed: ["lastSeenId", "reason", "scope"])
+    ], closed: ["lastSeenId", "metadata", "reason", "scope"],
+    oneOf: [
+      Shape(
+        kinds: [.object], required: ["metadata"],
+        members: ["reason": Shape(kinds: [.string], enumeration: [.string("no-last-event-id")])],
+        notAll: [["lastSeenId"]]),
+      Shape(
+        kinds: [.object], required: ["lastSeenId"],
+        members: [
+          "reason": Shape(
+            kinds: [.string],
+            enumeration: [
+              .string("unparseable-last-event-id"), .string("scope-mismatch"),
+              .string("retention-exceeded"),
+            ])
+        ], notAll: [["metadata"]]),
+      Shape(
+        kinds: [.object],
+        members: ["reason": Shape(kinds: [.string], enumeration: [.string("query-error")])],
+        notAll: [["metadata"]]),
+    ])
   table["BusStreamMessage"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "BusEventMessage"), Shape(ref: "BusPingMessage")])
   table["BusSubscribeRequest"] = Shape(
@@ -37738,7 +38380,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["jobId", "attempt", "outcome"],
     members: [
       "_userId": Shape(ref: "UserId"), "attempt": Shape(ref: "JobAttempt"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "outcome": Shape(kinds: [.string], enumeration: [.string("completed")]),
       "result": Shape(ref: "JobResult"),
@@ -38422,14 +39065,16 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"),
       "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCall")),
       "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "runId": Shape(ref: "RunId"), "said": Shape(kinds: [.string], minLength: 1),
     ])
   table["ConversationEndRunCommand"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "outcome"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "outcome": Shape(ref: "RunEnd"), "reason": Shape(kinds: [.string], minLength: 1),
       "runId": Shape(ref: "RunId"),
     ])
@@ -38650,7 +39295,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "callId": Shape(ref: "CallId"),
       "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "outcome": Shape(ref: "ToolCallOutcome"), "runId": Shape(ref: "RunId"),
       "told": Shape(kinds: [.string]),
     ])
@@ -38661,7 +39307,8 @@ internal let requiredSchemas: [String: Shape] = {
       "answersTurnId": Shape(ref: "TurnId"), "by": Shape(ref: "Agent"),
       "callsShownFromTurnId": Shape(ref: "TurnId"), "ended": Shape(kinds: [.string]),
       "given": Shape(kinds: [.array], items: Shape(ref: "ResourceAtChecksum")),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "reason": Shape(kinds: [.string], minLength: 1), "runId": Shape(ref: "RunId"),
       "shownFromTurnId": Shape(ref: "TurnId"), "started": Shape(kinds: [.string]),
       "state": Shape(ref: "ConversationRunState"),
@@ -38686,7 +39333,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "answersTurnId": Shape(ref: "TurnId"),
       "callsShownFromTurnId": Shape(ref: "TurnId"), "conversationId": Shape(ref: "ConversationId"),
       "givenResourceIds": Shape(kinds: [.array], items: Shape(ref: "ResourceId")),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "runId": Shape(ref: "RunId"), "shownFromTurnId": Shape(ref: "TurnId"),
     ])
   table["ConversationSummary"] = Shape(
@@ -38700,7 +39348,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["turnId", "message", "by", "added"],
     members: [
       "added": Shape(kinds: [.string]), "by": Shape(ref: "Agent"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "message": Shape(ref: "ResourceAtChecksum"), "priorTurnId": Shape(ref: "TurnId"),
       "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
     ], closed: ["added", "by", "instrument", "message", "priorTurnId", "runId", "turnId"])
@@ -38714,9 +39363,10 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["token", "name", "content", "storageUri"],
     members: [
       "archiveOriginal": Shape(kinds: [.boolean]), "content": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
-      "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
-      "token": Shape(kinds: [.string]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
+      "storageUri": Shape(kinds: [.string]), "token": Shape(kinds: [.string]),
     ], closed: ["archiveOriginal", "content", "instrument", "name", "storageUri", "token"])
   table["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
@@ -38811,7 +39461,8 @@ internal let requiredSchemas: [String: Shape] = {
   table["Engine"] = Shape(
     kinds: [.object], required: ["provider", "model"],
     members: [
-      "model": Shape(kinds: [.string], minLength: 1), "provider": Shape(ref: "InferenceProvider"),
+      "model": Shape(kinds: [.string], minLength: 1, maxLength: 256),
+      "provider": Shape(ref: "InferenceProvider"),
     ], closed: ["model", "provider"])
   table["EngineEntry"] = Shape(
     kinds: [.object], required: ["engine"], members: ["engine": Shape(ref: "Engine")],
@@ -38860,6 +39511,7 @@ internal let requiredSchemas: [String: Shape] = {
           .string("control.invalid-params"), .string("control.unsupported-api-version"),
           .string("control.invalid-request"), .string("control.invalid-service"),
           .string("control.invalid-value"), .string("control.unknown-setting"),
+          .string("control.unknown-worker"), .string("control.worker-name-taken"),
           .string("control.target-required"), .string("control.target-ambiguous"),
           .string("control.root-not-found"), .string("control.root-not-registered"),
           .string("control.stack-not-recorded"), .string("control.stack-recorded"),
@@ -39406,6 +40058,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.string],
     enumeration: [
       .string("no-text-layer"), .string("encrypted"), .string("corrupt"), .string("too-large"),
+      .string("language-not-taken"),
     ])
   table["ExtractionMethod"] = Shape(
     kinds: [.string],
@@ -39428,7 +40081,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "attempt": Shape(ref: "JobAttempt"),
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "error": Shape(ref: "JobError"), "failureClass": Shape(ref: "FailureClass"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "outcome": Shape(kinds: [.string], enumeration: [.string("failed")]),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
@@ -39504,7 +40158,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["tag"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "tag": Shape(kinds: [.string]),
     ])
   table["FrameAddOk"] = Shape(
@@ -39516,7 +40171,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["schema"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "schema": Shape(ref: "TagSchema"),
     ])
   table["FrameRefusal"] = Shape(
@@ -39730,7 +40386,7 @@ internal let requiredSchemas: [String: Shape] = {
       "sourceLanguage": Shape(kinds: [.string]),
       "storageUri": Shape(kinds: [.string], minLength: 1), "structure": Shape(kinds: [.string]),
       "task": Shape(kinds: [.string]), "temperature": Shape(kinds: [.number]),
-      "title": Shape(kinds: [.string], minLength: 1),
+      "title": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "yields": Shape(kinds: [.string], enumeration: [.string("resource")]),
     ])
   table["GetAnnotationHistoryResponse"] = Shape(
@@ -40019,6 +40675,39 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["users"],
     members: ["users": Shape(kinds: [.array], items: Shape(ref: "IdentityUser"))], closed: ["users"]
   )
+  table["IdentityWorker"] = Shape(
+    kinds: [.object], required: ["name", "identity", "enabled"],
+    members: [
+      "enabled": Shape(kinds: [.boolean]), "identity": Shape(kinds: [.string]),
+      "name": Shape(ref: "WorkerName"),
+    ], closed: ["enabled", "identity", "name"])
+  table["IdentityWorkersGrantParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "target", "name", "key"],
+    members: [
+      "apiVersion": Shape(ref: "ApiVersion"), "key": Shape(kinds: [.string], minLength: 1),
+      "name": Shape(ref: "WorkerName"), "target": Shape(ref: "LocalTarget"),
+    ], closed: ["apiVersion", "key", "name", "target"])
+  table["IdentityWorkersGrantResult"] = Shape(
+    kinds: [.object], required: ["worker", "created", "did", "gateway", "clientId"],
+    members: [
+      "clientId": Shape(kinds: [.string]), "created": Shape(kinds: [.boolean]),
+      "did": Shape(ref: "KbDid"), "gateway": Shape(kinds: [.string]),
+      "worker": Shape(ref: "IdentityWorker"),
+    ], closed: ["clientId", "created", "did", "gateway", "worker"])
+  table["IdentityWorkersListParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "target"],
+    members: ["apiVersion": Shape(ref: "ApiVersion"), "target": Shape(ref: "LocalTarget")],
+    closed: ["apiVersion", "target"])
+  table["IdentityWorkersListResult"] = Shape(
+    kinds: [.object], required: ["workers"],
+    members: ["workers": Shape(kinds: [.array], items: Shape(ref: "IdentityWorker"))],
+    closed: ["workers"])
+  table["IdentityWorkersRevokeParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "target", "name"],
+    members: [
+      "apiVersion": Shape(ref: "ApiVersion"), "name": Shape(ref: "WorkerName"),
+      "target": Shape(ref: "LocalTarget"),
+    ], closed: ["apiVersion", "name", "target"])
   table["Image"] = Shape(kinds: [.string], minLength: 1)
   table["IncomingReference"] = Shape(
     kinds: [.object],
@@ -40063,8 +40752,8 @@ internal let requiredSchemas: [String: Shape] = {
   table["Instrument"] = Shape(
     kinds: [.object], required: ["name"],
     members: [
-      "name": Shape(kinds: [.string], minLength: 1),
-      "provider": Shape(kinds: [.string], minLength: 1),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 256),
+      "provider": Shape(kinds: [.string], minLength: 1, maxLength: 256),
       "settings": Shape(
         kinds: [.object],
         values: Shape(
@@ -40082,7 +40771,8 @@ internal let requiredSchemas: [String: Shape] = {
           Shape(notAll: [["secret"]]), Shape(notAll: [["password"]]),
           Shape(notAll: [["authorization"]]), Shape(notAll: [["Authorization"]]),
           Shape(notAll: [["x-api-key"]]), Shape(notAll: [["x-goog-api-key"]]),
-        ], minMembers: 1), "version": Shape(kinds: [.string], minLength: 1),
+        ], minMembers: 1, maxMembers: 64, names: Shape(kinds: [.string], maxLength: 64)),
+      "version": Shape(kinds: [.string], minLength: 1, maxLength: 256),
     ], closed: ["name", "provider", "settings", "version"])
   table["IssuedTokens"] = Shape(
     kinds: [.object], required: ["access", "refresh"],
@@ -40193,7 +40883,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "askedOf": Shape(ref: "UserId"),
       "attempt": Shape(ref: "JobAttempt"), "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "requester": Shape(ref: "UserId"), "rule": Shape(ref: "JobRule"),
       "yields": Shape(ref: "JobYield"),
@@ -40213,7 +40904,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "cancelRequestedBy": Shape(ref: "UserId"), "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "yields": Shape(ref: "JobYield"),
     ],
@@ -40230,7 +40922,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["jobId"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
     ], closed: ["_userId", "instrument", "jobId"])
   table["JobCancelResult"] = Shape(
@@ -40260,7 +40953,8 @@ internal let requiredSchemas: [String: Shape] = {
       "annotationId": Shape(ref: "AnnotationId"), "askedOf": Shape(ref: "UserId"),
       "attempt": Shape(ref: "JobAttempt"), "cancelRequestedBy": Shape(ref: "UserId"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"), "made": Shape(ref: "JobMade"),
       "requester": Shape(ref: "UserId"), "rule": Shape(ref: "JobRule"),
       "yields": Shape(ref: "JobYield"),
@@ -40292,7 +40986,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["worker"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "worker": Shape(ref: "JobWorkerId"),
     ], closed: ["_userId", "instrument", "worker"])
   table["JobClaimReply"] = Shape(
@@ -40324,7 +41019,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"), "made": Shape(ref: "JobMade"),
       "result": Shape(ref: "JobResult"), "yields": Shape(ref: "JobYield"),
     ],
@@ -40359,12 +41055,25 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [
           .string("no-text-layer"), .string("encrypted"), .string("corrupt"), .string("too-large"),
-          .string("empty"),
+          .string("language-not-taken"), .string("empty"),
         ]),
     ], closed: ["contentChecksum", "declined", "reason"])
   table["JobDescription"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "MarkJobDescription"), Shape(ref: "YieldJobDescription")],
     discriminator: Discriminator(property: "jobType", mapping: ["mark": 0, "yield": 1]))
+  table["JobEngines"] = Shape(
+    kinds: [.object],
+    members: [
+      "mark": Shape(
+        kinds: [.object],
+        members: [
+          "assessing": Shape(ref: "Engine"), "commenting": Shape(ref: "Engine"),
+          "highlighting": Shape(ref: "Engine"), "linking": Shape(ref: "Engine"),
+          "tagging": Shape(ref: "Engine"),
+        ], closed: ["assessing", "commenting", "highlighting", "linking", "tagging"]),
+      "yield": Shape(
+        kinds: [.object], members: ["resource": Shape(ref: "Engine")], closed: ["resource"]),
+    ], closed: ["mark", "yield"])
   table["JobError"] = Shape(kinds: [.string], minLength: 1, maxLength: 2000)
   table["JobFailed"] = Shape(
     kinds: [.object], required: ["status", "metadata", "params", "completedAt", "error"],
@@ -40391,7 +41100,8 @@ internal let requiredSchemas: [String: Shape] = {
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "error": Shape(kinds: [.string]), "failureClass": Shape(ref: "FailureClass"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"), "made": Shape(ref: "JobMade"),
       "willRetry": Shape(kinds: [.boolean]), "yields": Shape(ref: "JobYield"),
     ],
@@ -40615,7 +41325,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "yields": Shape(ref: "JobYield"),
     ],
@@ -40688,7 +41399,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["jobId", "lastAttempt"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "lastAttempt": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["_userId", "instrument", "jobId", "lastAttempt"])
@@ -41416,18 +42128,27 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "line": Shape(kinds: [.string]), "receivedAt": Shape(kinds: [.string], minLength: 1),
       "requestId": Shape(ref: "RequestId"), "service": Shape(ref: "ServiceRole"),
-      "stream": Shape(ref: "OutputStream"),
-    ], closed: ["line", "receivedAt", "requestId", "service", "stream"])
+      "stream": Shape(ref: "OutputStream"), "worker": Shape(ref: "WorkerName"),
+    ], closed: ["line", "receivedAt", "requestId", "service", "stream", "worker"])
   table["LogsFollowParams"] = Shape(
     kinds: [.object], required: ["apiVersion"],
     members: [
       "apiVersion": Shape(ref: "ApiVersion"), "runtime": Shape(ref: "Runtime"),
       "service": Shape(kinds: [.string], minLength: 1), "target": Shape(ref: "Target"),
-    ], closed: ["apiVersion", "runtime", "service", "target"])
+      "worker": Shape(ref: "WorkerName"),
+    ], closed: ["apiVersion", "runtime", "service", "target", "worker"])
   table["LogsFollowResult"] = Shape(
     kinds: [.object], required: ["services"],
     members: ["services": Shape(kinds: [.array], items: Shape(ref: "ServiceRole"))],
     closed: ["services"])
+  table["MachineWorker"] = Shape(
+    kinds: [.object], required: ["name", "definedBy", "knowledgeBases"],
+    members: [
+      "definedBy": Shape(
+        kinds: [.string], enumeration: [.string("machine"), .string("knowledge-base")]),
+      "knowledgeBases": Shape(kinds: [.array], items: Shape(ref: "WorkerKnowledgeBase")),
+      "name": Shape(ref: "WorkerName"),
+    ], closed: ["definedBy", "knowledgeBases", "name"])
   table["MadeAs"] = Shape(
     kinds: [.string],
     enumeration: [.string("message"), .string("instructions"), .string("tool-definitions")])
@@ -41442,7 +42163,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkCommitCommand"] = Shape(
@@ -41451,7 +42173,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"),
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
       "attempt": Shape(ref: "JobAttempt"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkCommitOk"] = Shape(
@@ -41474,7 +42197,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId", "request"],
     members: [
       "attempt": Shape(ref: "JobAttempt"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "request": Shape(ref: "CreateAnnotationRequest"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
@@ -41482,7 +42206,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["annotationId"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkDeleteOk"] = Shape(
@@ -41533,7 +42258,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["conversationId", "name"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "name": Shape(kinds: [.string], minLength: 1),
     ])
   table["MarkRequestedEvent"] = Shape(
@@ -41552,7 +42278,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkUpdateBodyCommand"] = Shape(
@@ -41567,7 +42294,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"),
       "currentEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
       "updatedEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ])
@@ -42871,7 +43599,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "attempt": Shape(ref: "JobAttempt"),
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "outcome": Shape(kinds: [.string], enumeration: [.string("released")]),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
@@ -42899,7 +43628,8 @@ internal let requiredSchemas: [String: Shape] = {
       "duration": Shape(kinds: [.number], minimum: 0.0), "encoding": Shape(kinds: [.string]),
       "filename": Shape(kinds: [.string]), "generator": Shape(ref: "Agent"),
       "height": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "language": Shape(kinds: [.string]), "mediaType": Shape(kinds: [.string]),
       "modified": Shape(kinds: [.string]),
       "rel": Shape(
@@ -42920,6 +43650,17 @@ internal let requiredSchemas: [String: Shape] = {
       "format": Shape(kinds: [.string]), "instrument": Shape(kinds: [.string]),
       "language": Shape(kinds: [.string]), "rel": Shape(ref: "AddedRepresentationRole"),
       "storageUri": Shape(kinds: [.string]),
+    ])
+  table["RepresentationNotAcceptable"] = Shape(
+    kinds: [.object],
+    allOf: [
+      Shape(ref: "ErrorResponse"),
+      Shape(
+        kinds: [.object], required: ["code"],
+        members: [
+          "code": Shape(
+            kinds: [.string], enumeration: [.string("not-yet"), .string("no-such-type")])
+        ]),
     ])
   table["RepresentationNotFound"] = Shape(
     kinds: [.object],
@@ -43027,7 +43768,9 @@ internal let requiredSchemas: [String: Shape] = {
               "@id": Shape(kinds: [.string]), "scheme": Shape(kinds: [.string]),
               "value": Shape(kinds: [.string]),
             ]),
-        ]), "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+        ]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "isDraft": Shape(kinds: [.boolean]),
       "isPartOf": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "license": Shape(kinds: [.string]), "madeAs": Shape(ref: "MadeAs"),
@@ -43091,7 +43834,8 @@ internal let requiredSchemas: [String: Shape] = {
       "file": Shape(ref: "Binary"), "format": Shape(kinds: [.string]),
       "generationPrompt": Shape(kinds: [.string]), "instrument": Shape(kinds: [.string]),
       "isDraft": Shape(kinds: [.string]), "jobId": Shape(ref: "JobId"),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "language": Shape(kinds: [.string]),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "originatedFrom": Shape(kinds: [.string]),
       "representation": Shape(kinds: [.array], items: Shape(ref: "Binary")),
       "representationFields": Shape(kinds: [.string]),
@@ -43709,11 +44453,11 @@ internal let requiredSchemas: [String: Shape] = {
         enumeration: [
           .string("running"), .string("stopped"), .string("reachable"), .string("unreachable"),
           .string("absent"), .string("not-configured"), .string("unknown"),
-        ]),
+        ]), "worker": Shape(ref: "WorkerName"),
     ],
     closed: [
       "container", "containerState", "counted", "group", "healthy", "page", "probe", "product",
-      "realm", "role", "runsOn", "serves", "state",
+      "realm", "role", "runsOn", "serves", "state", "worker",
     ])
   table["Session"] = Shape(
     kinds: [.object], required: ["state"],
@@ -44085,7 +44829,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [
           .string("no-extractor"), .string("empty"), .string("no-text-layer"), .string("encrypted"),
-          .string("corrupt"), .string("too-large"),
+          .string("corrupt"), .string("too-large"), .string("language-not-taken"),
         ]), "resourceId": Shape(ref: "ResourceId"),
     ])
   table["SmelterChunking"] = Shape(
@@ -44264,10 +45008,11 @@ internal let requiredSchemas: [String: Shape] = {
       "ollamaCache": Shape(kinds: [.string], enumeration: [.string("host"), .string("volume")]),
       "retentionPeriod": Shape(kinds: [.string], minLength: 1), "runtime": Shape(ref: "Runtime"),
       "service": Shape(kinds: [.string], minLength: 1), "target": Shape(ref: "Target"),
+      "worker": Shape(ref: "WorkerName"),
     ],
     closed: [
       "apiVersion", "codespaceName", "config", "dryRun", "group", "idleTimeout", "machine",
-      "observe", "ollamaCache", "retentionPeriod", "runtime", "service", "target",
+      "observe", "ollamaCache", "retentionPeriod", "runtime", "service", "target", "worker",
     ])
   table["StackStartResult"] = Shape(
     kinds: [.object], required: ["dryRun"],
@@ -44282,9 +45027,11 @@ internal let requiredSchemas: [String: Shape] = {
       "deleteConfirmed": Shape(kinds: [.boolean]), "dryRun": Shape(kinds: [.boolean]),
       "group": Shape(ref: "ServiceGroup"), "runtime": Shape(ref: "Runtime"),
       "service": Shape(kinds: [.string], minLength: 1), "target": Shape(ref: "Target"),
+      "worker": Shape(ref: "WorkerName"),
     ],
     closed: [
       "apiVersion", "delete", "deleteConfirmed", "dryRun", "group", "runtime", "service", "target",
+      "worker",
     ])
   table["StackStopResult"] = Shape(
     kinds: [.object], required: ["dryRun"],
@@ -44325,7 +45072,8 @@ internal let requiredSchemas: [String: Shape] = {
     required: ["id", "type", "timestamp", "userId", "version", "payload", "metadata"],
     members: [
       "id": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "metadata": Shape(ref: "EventMetadata"), "payload": Shape(kinds: [.object]),
       "resourceId": Shape(ref: "ResourceId"), "timestamp": Shape(kinds: [.string]),
       "type": Shape(kinds: [.string]), "userId": Shape(ref: "UserId"),
@@ -44523,7 +45271,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["outcome", "told", "by", "returned"],
     members: [
       "by": Shape(ref: "Agent"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "outcome": Shape(ref: "ToolCallOutcome"), "returned": Shape(kinds: [.string]),
       "told": Shape(kinds: [.string]),
     ], closed: ["by", "instrument", "outcome", "returned", "told"])
@@ -44532,7 +45281,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "by": Shape(ref: "Agent"), "called": Shape(kinds: [.string]),
       "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCallMade")),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "said": Shape(kinds: [.string], minLength: 1),
     ], closed: ["by", "called", "calls", "instrument", "said"])
   table["ToolReturnedPayload"] = Shape(
@@ -44860,6 +45610,12 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.array], minItems: 1, items: Shape(ref: "WorkerKnowledgeBaseHealth")),
       "status": Shape(kinds: [.string], enumeration: [.string("ok")]),
     ], closed: ["knowledgeBases", "status"])
+  table["WorkerKnowledgeBase"] = Shape(
+    kinds: [.object], required: ["did", "on", "jobs"],
+    members: [
+      "did": Shape(ref: "KbDid"), "jobs": Shape(ref: "JobEngines"), "on": Shape(kinds: [.boolean]),
+      "root": Shape(kinds: [.string]),
+    ], closed: ["did", "jobs", "on", "root"])
   table["WorkerKnowledgeBaseConfig"] = Shape(
     kinds: [.object], required: ["domain", "gatewayUrl", "identity", "engines"],
     members: [
@@ -44889,6 +45645,19 @@ internal let requiredSchemas: [String: Shape] = {
       "baseUrl": Shape(kinds: [.string], minLength: 1), "engine": Shape(ref: "Engine"),
       "jobs": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "JobFilter")),
     ], closed: ["apiKeyEnv", "baseUrl", "engine", "jobs"])
+  table["WorkerName"] = Shape(
+    kinds: [.string],
+    pattern: [
+      .step(Step(of: [48...57, 97...122], min: 1, max: 1)),
+      .group(
+        Group(
+          either: [
+            [
+              .step(Step(of: [45...45, 48...57, 97...122], min: 0, max: 38)),
+              .step(Step(of: [48...57, 97...122], min: 1, max: 1)),
+            ]
+          ], min: 0, max: 1)),
+    ])
   table["WorkerPool"] = Shape(
     kinds: [.object], required: ["apiVersion", "kind", "metadata", "spec"],
     members: [
@@ -44903,7 +45672,17 @@ internal let requiredSchemas: [String: Shape] = {
             kinds: [.object], required: ["image", "resources"],
             members: ["image": Shape(ref: "Image"), "resources": Shape(ref: "Resources")],
             closed: ["image", "resources"]),
-        ], closed: ["logLevel", "worker"]),
+          "workers": Shape(
+            kinds: [.array], minItems: 1,
+            items: Shape(
+              kinds: [.object], required: ["name", "providers", "jobs"],
+              members: [
+                "jobs": Shape(ref: "JobEngines"), "name": Shape(ref: "WorkerName"),
+                "providers": Shape(
+                  kinds: [.object], values: Shape(ref: "Provider"), minMembers: 1,
+                  names: Shape(ref: "InferenceProvider")),
+              ], closed: ["jobs", "name", "providers"])),
+        ], closed: ["logLevel", "worker", "workers"]),
     ], closed: ["apiVersion", "kind", "metadata", "spec"])
   table["WorkerReaderEngineConfig"] = Shape(
     kinds: [.object], required: ["reads"],
@@ -44929,6 +45708,36 @@ internal let requiredSchemas: [String: Shape] = {
       "activeJob", "jobsCompleted", "lastActivityAt", "lastClaimAt", "lastFinishedAt",
       "lastQueuedEventAt",
     ])
+  table["WorkersAddParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "name", "inference"],
+    members: [
+      "apiVersion": Shape(ref: "ApiVersion"),
+      "inference": Shape(kinds: [.string], enumeration: [.string("anthropic"), .string("ollama")]),
+      "model": Shape(kinds: [.string], minLength: 1), "name": Shape(ref: "WorkerName"),
+    ], closed: ["apiVersion", "inference", "model", "name"])
+  table["WorkersGiveParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "name", "target"],
+    members: [
+      "apiVersion": Shape(ref: "ApiVersion"), "name": Shape(ref: "WorkerName"),
+      "target": Shape(ref: "LocalTarget"),
+    ], closed: ["apiVersion", "name", "target"])
+  table["WorkersListParams"] = Shape(
+    kinds: [.object], required: ["apiVersion"], members: ["apiVersion": Shape(ref: "ApiVersion")],
+    closed: ["apiVersion"])
+  table["WorkersListResult"] = Shape(
+    kinds: [.object], required: ["workers"],
+    members: ["workers": Shape(kinds: [.array], items: Shape(ref: "MachineWorker"))],
+    closed: ["workers"])
+  table["WorkersRemoveParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "name"],
+    members: ["apiVersion": Shape(ref: "ApiVersion"), "name": Shape(ref: "WorkerName")],
+    closed: ["apiVersion", "name"])
+  table["WorkersWithdrawParams"] = Shape(
+    kinds: [.object], required: ["apiVersion", "name", "target"],
+    members: [
+      "apiVersion": Shape(ref: "ApiVersion"), "name": Shape(ref: "WorkerName"),
+      "target": Shape(ref: "LocalTarget"),
+    ], closed: ["apiVersion", "name", "target"])
   table["WorkloadStatus"] = Shape(
     kinds: [.object],
     members: [
@@ -44951,7 +45760,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["conversationId", "turnId", "resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "priorTurnId": Shape(ref: "TurnId"), "resourceId": Shape(ref: "ResourceId"),
       "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
     ])
@@ -44962,9 +45772,10 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "archiveOriginal": Shape(kinds: [.boolean]),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]), "format": Shape(ref: "ContentFormat"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
-      "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
-      "token": Shape(kinds: [.string]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
+      "storageUri": Shape(kinds: [.string]), "token": Shape(kinds: [.string]),
     ])
   table["YieldCloneCreated"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
@@ -44977,8 +45788,10 @@ internal let requiredSchemas: [String: Shape] = {
       "contentChecksum": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "format": Shape(ref: "ContentFormat"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
+      "language": Shape(kinds: [.string]),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "parentResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
   table["YieldClonePersistOk"] = Shape(
@@ -45000,9 +45813,11 @@ internal let requiredSchemas: [String: Shape] = {
         members: [
           "annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
         ]), "generationPrompt": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "language": Shape(kinds: [.string]),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
     ])
   table["YieldCreateOk"] = Shape(
@@ -45074,7 +45889,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
   table["YieldUpdateOk"] = Shape(
@@ -45640,6 +46456,63 @@ public enum Control {
       name: "identity.users.list", exclusive: true, sends: ["notifications/progress"],
       paramsSchema: "https://xynolog.org/protocol/IdentityUsersListParams.json",
       resultSchema: "https://xynolog.org/protocol/IdentityUsersListResult.json")
+  /// List the workers other people run that one local knowledge base's launcher-managed Keycloak
+  /// realm lets in: xynolog identity workers. A worker is not listed as a person, and no key is
+  /// returned.
+  public static let identityWorkersList:
+    ControlMethod<IdentityWorkersListParams, IdentityWorkersListResult> = .init(
+      name: "identity.workers.list", exclusive: true, sends: ["notifications/progress"],
+      paramsSchema: "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+      resultSchema: "https://xynolog.org/protocol/IdentityWorkersListResult.json")
+  /// Let in a worker somebody else runs, by the public half of its key: xynolog identity grant.
+  /// Granting a name again gives its account the key stated.
+  public static let identityWorkersGrant:
+    ControlMethod<IdentityWorkersGrantParams, IdentityWorkersGrantResult> = .init(
+      name: "identity.workers.grant", exclusive: true, sends: ["notifications/progress"],
+      paramsSchema: "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+      resultSchema: "https://xynolog.org/protocol/IdentityWorkersGrantResult.json")
+  /// Take a worker somebody else runs out of the realm, account and all, and answer those that
+  /// remain: xynolog identity revoke.
+  public static let identityWorkersRevoke:
+    ControlMethod<IdentityWorkersRevokeParams, IdentityWorkersListResult> = .init(
+      name: "identity.workers.revoke", exclusive: true, sends: ["notifications/progress"],
+      paramsSchema: "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+      resultSchema: "https://xynolog.org/protocol/IdentityWorkersListResult.json")
+  /// The workers this machine can run, whoever defines each, with the knowledge bases each is
+  /// switched on for: xynolog worker list.
+  public static let workersList: ControlMethod<WorkersListParams, WorkersListResult> = .init(
+    name: "workers.list", exclusive: true, sends: ["notifications/progress"],
+    paramsSchema: "https://xynolog.org/protocol/WorkersListParams.json",
+    resultSchema: "https://xynolog.org/protocol/WorkersListResult.json")
+  /// Add a worker this machine provides, with a key of its own and the models it is given: xynolog
+  /// worker add. It does not run yet, and is off at every knowledge base that has started before:
+  /// xynolog worker kb add switches it on.
+  public static let workersAdd: ControlMethod<WorkersAddParams, MachineWorker> = .init(
+    name: "workers.add", exclusive: true, sends: ["notifications/progress"],
+    paramsSchema: "https://xynolog.org/protocol/WorkersAddParams.json",
+    resultSchema: "https://xynolog.org/protocol/MachineWorker.json")
+  /// Remove a worker this machine provides, and answer those that remain: xynolog worker remove. It
+  /// is stopped, gives back what it holds wherever a stack runs, its accounts here are locked, and
+  /// its key is destroyed. What it did stays in each record under its name.
+  public static let workersRemove: ControlMethod<WorkersRemoveParams, WorkersListResult> = .init(
+    name: "workers.remove", exclusive: true, sends: ["notifications/progress"],
+    paramsSchema: "https://xynolog.org/protocol/WorkersRemoveParams.json",
+    resultSchema: "https://xynolog.org/protocol/WorkersListResult.json")
+  /// Switch a worker on for one local knowledge base: xynolog worker kb add. Where that stack runs,
+  /// the worker has its account and works there when this is answered; where it does not, from its
+  /// next start.
+  public static let workersGive: ControlMethod<WorkersGiveParams, MachineWorker> = .init(
+    name: "workers.give", exclusive: true, sends: ["notifications/progress"],
+    paramsSchema: "https://xynolog.org/protocol/WorkersGiveParams.json",
+    resultSchema: "https://xynolog.org/protocol/MachineWorker.json")
+  /// Switch a worker off for one local knowledge base: xynolog worker kb remove. It gives back what
+  /// it holds there and its account there is locked, at once where that stack runs, and otherwise
+  /// when it next starts. At an issuer somebody else runs, its account is theirs to lock, and a
+  /// warning in the progress says so. Switched on again, it is the same worker in the record.
+  public static let workersWithdraw: ControlMethod<WorkersWithdrawParams, MachineWorker> = .init(
+    name: "workers.withdraw", exclusive: true, sends: ["notifications/progress"],
+    paramsSchema: "https://xynolog.org/protocol/WorkersWithdrawParams.json",
+    resultSchema: "https://xynolog.org/protocol/MachineWorker.json")
   /// Follow a stack's service logs until the client cancels or every source ends: xynolog logs.
   /// Exclusive while it finds the containers; the follow is not.
   public static let logsFollow: ControlMethod<LogsFollowParams, LogsFollowResult> = .init(
@@ -45687,7 +46560,7 @@ public enum Control {
       "notifications/progress", "notifications/serviceStarted", "notifications/serviceOutput",
     ], paramsSchema: "https://xynolog.org/protocol/ServiceRunParams.json",
     resultSchema: "https://xynolog.org/protocol/ServiceRunResult.json")
-  /// Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once:
+  /// Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or SIGKILL at once:
   /// xynolog signal.
   public static let serviceSignal: ControlMethod<ServiceSignalParams, ServiceSignalResult> = .init(
     name: "service.signal", exclusive: false, sends: ["notifications/progress"],

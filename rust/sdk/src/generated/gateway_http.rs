@@ -120,6 +120,15 @@ pub const GET_RESOURCE_REPRESENTATION: Route = Route {
     answers: Some("*/*"),
 };
 
+/// `getResourceRepresentationAsLdJson`.
+pub const GET_RESOURCE_REPRESENTATION_AS_LD_JSON: Route = Route {
+    method: Method::Get,
+    path: "/resources/{id}",
+    keyed: false,
+    sends: None,
+    answers: Some("application/ld+json"),
+};
+
 /// `uploadRepresentation`.
 pub const UPLOAD_REPRESENTATION: Route = Route {
     method: Method::Post,
@@ -127,15 +136,6 @@ pub const UPLOAD_REPRESENTATION: Route = Route {
     keyed: true,
     sends: Some("multipart/form-data"),
     answers: Some("application/json"),
-};
-
-/// `getResourceJsonLd`.
-pub const GET_RESOURCE_JSON_LD: Route = Route {
-    method: Method::Get,
-    path: "/resources/{id}/jsonld",
-    keyed: false,
-    sends: None,
-    answers: Some("application/ld+json"),
 };
 
 /// `getResourceAnnotations`.
@@ -154,6 +154,15 @@ pub const GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN: Route = Route {
     keyed: false,
     sends: None,
     answers: Some("*/*"),
+};
+
+/// `getResourceRepresentationWithMediaTokenAsLdJson`.
+pub const GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON: Route = Route {
+    method: Method::Get,
+    path: "/api/resources/{id}",
+    keyed: false,
+    sends: None,
+    answers: Some("application/ld+json"),
 };
 
 /// `getConversation`.
@@ -200,9 +209,10 @@ pub const REQUEST_HEADER_TRACESTATE: &str = "tracestate";
 pub const RESPONSE_HEADER_ACCEPT_RANGES: &str = "Accept-Ranges";
 pub const RESPONSE_HEADER_CACHE_CONTROL: &str = "Cache-Control";
 pub const RESPONSE_HEADER_CONTENT_LENGTH: &str = "Content-Length";
+pub const RESPONSE_HEADER_CONTENT_LOCATION: &str = "Content-Location";
 pub const RESPONSE_HEADER_CONTENT_RANGE: &str = "Content-Range";
-pub const RESPONSE_HEADER_LINK: &str = "Link";
 pub const RESPONSE_HEADER_RETRY_AFTER: &str = "Retry-After";
+pub const RESPONSE_HEADER_VARY: &str = "Vary";
 pub const RESPONSE_HEADER_WWW_AUTHENTICATE: &str = "WWW-Authenticate";
 pub const QUERY_CHECKSUM: &str = "checksum";
 pub const QUERY_MEDIA_TOKEN: &str = "token";
