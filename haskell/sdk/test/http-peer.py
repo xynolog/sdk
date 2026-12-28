@@ -395,7 +395,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if accept == "application/vnd.xynolog.anchored-text+json":
                 with gate:
                     status, answer = controls["textAnswers"].pop(0)
-                self.reply(answer.encode() if isinstance(answer, str) else answer, status, media=accept if status == 200 else "application/json")
+                self.reply(
+                    answer.encode() if isinstance(answer, str) else answer, status, media=accept if status == 200 else "application/json"
+                )
             elif accept == "application/ld+json":
                 if suffix == "malformed":
                     self.reply(b"invalid", media=accept)
