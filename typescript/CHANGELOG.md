@@ -197,6 +197,9 @@ the coming release's, and gathers its changes as they land.
   now shows, or why there is none.
 - `unpackAnchoredText`: the text and the place of each word that such a file
   holds, or the decline that says why there is none.
+- `inMemoryContent`'s `seedAnchoredText(resourceId, answer)`: what a read of the
+  resource's anchored text gives. With none seeded the read fails, as
+  `not-found`.
 - `inMemoryContent` takes an anchored text, and refuses one as a knowledge base
   does. Its `representations` gives what a resource holds, for a test to answer
   the resource's description with.
@@ -600,11 +603,16 @@ the coming release's, and gathers its changes as they land.
 - `BRIDGED_CHANNELS` and `RESOURCE_SCOPED_CHANNELS` name the channels they did,
   in the order of the bus registry's event map.
 - **Breaking:** `browse.resourceAnchoredText` reads the text from the resource's
-  files, and never waits (protocol#307). It asks for the resource's description,
-  reads the anchored text that says it was read from the display's present
-  bytes, and unpacks it. Where the file is gone or holds other bytes, it begins
-  again, once. An answer is never `unknown`: a resource nobody has is a request
-  that fails.
+  files, and never waits (protocol#307). It is one request, for the resource with
+  `Accept: application/vnd.xynolog.anchored-text+json`, and the knowledge base
+  chooses the text that was read from the display's present bytes
+  (protocol#339). An answer is never `unknown`: a resource nobody has is a
+  request that fails.
+- `browse.resourceGraph` asks for the resource with
+  `Accept: application/ld+json` (protocol#339). What it gives is the same.
+- `@xynolog/react-ui`'s `useResourceContent` reads a resource's display by its
+  checksum, and reads it again when the resource has other content. The compose
+  page reads what it clones by its checksum too.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). A `HeldYieldJob`'s `description` and the `params` of a
   `YieldJobDescription` are each a `GenerationJobParams` or an
@@ -765,9 +773,12 @@ the coming release's, and gathers its changes as they land.
   it led to, `RouteBuilder`'s `moderate`: the package has no page for it any
   more. The menu holds one link, to the knowledge page, and asks its `t` for
   the text `know` alone.
-- **Breaking:** the separate store of anchored texts (protocol#307): the content
-  transport's `getAnchoredText`, the gateway's route it read, and the
-  Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
+- **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
+  named it (protocol#339): the route `getResourceJsonLd` of `gatewayRoutes` and
+  of `archivistRoutes`. A resource's own address gives its description to who
+  asks for `application/ld+json`, by `getResourceRepresentationAsLdJson`.
+- **Breaking:** the separate store of anchored texts (protocol#307): the
+  gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
   stamp and its write; the reason `unknown` for a text's absence;
   `ANCHORED_TEXT_REASK_MS` and `GENERATED_TEXT_ASKS_COUNT`; the channels
   `smelt:rebuild-anchors`, `-ok` and `-failed`; `pdfsAtOnce` and

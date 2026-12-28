@@ -88,8 +88,8 @@ afterEach(async () => {
   viewerRenders.length = 0;
 });
 
-/** The checksum of the file the page is to show. */
-const CHECKSUM = 'c0ffee';
+/** The checksum of a file that nobody is to read. */
+const UNREAD = 'c0ffee';
 
 /** What a display was made from, which is listed before it. */
 const SOURCE: Representation = {
@@ -106,8 +106,9 @@ const addressOf = (id: string, checksum: string) =>
 
 /**
  * Mount the page for a resource whose bytes are really stored in the content
- * double, and which is described as having the file `stated`: a display, after
- * the source it was made from, or a source alone. Returns the counters:
+ * double, and which is described as having the file `stated`, else as having
+ * those bytes as its display: a display, after the source it was made from, or a
+ * source alone. Returns that file's checksum; the counters:
  * representation fetches (`getBinary`), addresses asked for (`getMediaUrl`)
  * and arrival reports (`resourceViewed`); and `replaceContent`, which gives the
  * page the same resource with a file of another checksum.
@@ -115,10 +116,7 @@ const addressOf = (id: string, checksum: string) =>
 async function mountPageFor(
   mediaType: string,
   bytes: string,
-  stated: Pick<Representation, 'rel' | 'checksum'> = {
-    rel: 'display',
-    checksum: CHECKSUM,
-  },
+  stated?: Pick<Representation, 'rel' | 'checksum'>,
   read: 'read' | 'refused' = 'read',
 ) {
   const content = inMemoryContent();
@@ -128,6 +126,8 @@ async function mountPageFor(
     format: mediaType,
     storageUri: 'file://fixture',
   });
+  const [held] = content.representations(resourceId);
+  const { rel, checksum: shown } = stated ?? held!;
   const getBinary = vi.spyOn(content, 'getBinary');
   if (read === 'refused') getBinary.mockRejectedValue(new Error('refused'));
   const getMediaUrl = vi.fn<IGatewayOperations['getMediaUrl']>(
@@ -161,7 +161,7 @@ async function mountPageFor(
       '@type': 'schema:MediaObject',
       mediaType,
       byteSize: bytes.length,
-      rel: stated.rel,
+      rel,
       checksum,
     };
     return {
@@ -170,7 +170,7 @@ async function mountPageFor(
       '@type': 'schema:DigitalDocument',
       name: 'Fixture',
       archived: false,
-      representations: stated.rel === 'display' ? [SOURCE, file] : [file],
+      representations: rel === 'display' ? [SOURCE, file] : [file],
     };
   };
 
@@ -193,11 +193,12 @@ async function mountPageFor(
       />
     </ThemeProvider>
   );
-  const { rerender } = renderWithProviders(page(stated.checksum), { browser });
+  const { rerender } = renderWithProviders(page(shown), { browser });
   const replaceContent = (checksum: string) => rerender(page(checksum));
 
   return {
     resourceId,
+    checksum: shown!,
     getBinary,
     getMediaUrl,
     resourceViewed,
@@ -221,23 +222,21 @@ describe('ResourceViewerPage — one owner of content loading', () => {
   ])(
     '%s is never fetched as a representation: its bytes travel by its address',
     async (_what, mediaType) => {
-      const { resourceId, getBinary, getMediaUrl } = await mountPageFor(
-        mediaType,
-        'fixture bytes',
-      );
+      const { resourceId, checksum, getBinary, getMediaUrl } =
+        await mountPageFor(mediaType, 'fixture bytes');
 
       await waitFor(() =>
-        expect(viewerContent()).toBe(addressOf(resourceId, CHECKSUM)),
+        expect(viewerContent()).toBe(addressOf(resourceId, checksum)),
       );
       await settle();
 
       expect(getBinary).toHaveBeenCalledTimes(0);
-      expect(getMediaUrl.mock.calls).toEqual([[resourceId, CHECKSUM]]);
+      expect(getMediaUrl.mock.calls).toEqual([[resourceId, checksum]]);
     },
   );
 
   it('a text resource is fetched exactly once, and asks for no address', async () => {
-    const { getBinary, getMediaUrl } = await mountPageFor(
+    const { resourceId, checksum, getBinary, getMediaUrl } = await mountPageFor(
       'text/plain',
       'hello',
     );
@@ -245,7 +244,7 @@ describe('ResourceViewerPage — one owner of content loading', () => {
     await waitFor(() => expect(viewerContent()).toBe('hello'));
     await settle();
 
-    expect(getBinary).toHaveBeenCalledTimes(1);
+    expect(getBinary.mock.calls).toEqual([[resourceId, { checksum }]]);
     expect(getMediaUrl).toHaveBeenCalledTimes(0);
   });
 });
@@ -278,7 +277,7 @@ describe('ResourceViewerPage — a type with no preview loads nothing', () => {
       const { getBinary, getMediaUrl } = await mountPageFor(
         mediaType,
         'fixture bytes',
-        { rel: 'source', checksum: CHECKSUM },
+        { rel: 'source', checksum: UNREAD },
       );
 
       await screen.findByTestId('resource-viewer');
@@ -357,7 +356,7 @@ describe('ResourceViewerPage: content that could not be had is none, and not an 
     const { resourceViewed } = await mountPageFor(
       'text/plain',
       'hello',
-      { rel: 'display', checksum: CHECKSUM },
+      { rel: 'display', checksum: UNREAD },
       'refused',
     );
 
@@ -389,12 +388,12 @@ describe('ResourceViewerPage — the viewer mounts with its content, not before 
 // content, which would then begin at the place the old recording was left at.
 describe('ResourceViewerPage: new content of a resource gets a viewer of its own', () => {
   it('takes the viewer down while the address of the new file is asked for', async () => {
-    const { resourceId, replaceContent } = await mountPageFor(
+    const { resourceId, checksum, replaceContent } = await mountPageFor(
       'audio/mpeg',
       'fixture bytes',
     );
     await waitFor(() =>
-      expect(viewerContent()).toBe(addressOf(resourceId, CHECKSUM)),
+      expect(viewerContent()).toBe(addressOf(resourceId, checksum)),
     );
     const before = screen.getByTestId('resource-viewer');
 

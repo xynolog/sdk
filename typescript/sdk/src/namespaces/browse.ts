@@ -9,14 +9,8 @@ import type {
   BrowseResourcesRequest,
   EngineLimits,
 } from '@xynolog/core';
-import {
-  TransportError,
-  decodeRepresentation,
-  errorCodeOf,
-  getAnchoredTextChecksum,
-  unpackAnchoredText,
-} from '@xynolog/core';
-import type { AnchoredTextAnswer, TransportErrorCode } from '@xynolog/core';
+import { decodeRepresentation } from '@xynolog/core';
+import type { AnchoredTextAnswer } from '@xynolog/core';
 import type {
   Agent,
   Annotation,
@@ -77,7 +71,6 @@ import {
   type KeptKey,
   type WholeKey,
 } from '../cache-persister';
-import { checksumOf } from '../checksum';
 import { BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT } from '../option-defaults';
 import { signal } from './signal';
 import type { BrowseNamespace } from './surface';
@@ -660,12 +653,10 @@ export class Browse implements BrowseNamespace {
    * text, such as a PDF, with the place of each word; a decline that says why
    * there is none to read; or why there is none yet. Never `null`.
    *
-   * It is one of the resource's files. This asks for the resource's
-   * description, takes the text that says it was read from the display's
-   * present bytes (`getAnchoredTextChecksum`), reads it and unpacks it
-   * (`unpackAnchoredText`). Another may be put in its place between the two
-   * requests: a file that is gone, or that holds other bytes, is looked for
-   * once more from the description, and a second time is a failure.
+   * It is one of the resource's files, and this is one request for it by its
+   * media type: the knowledge base gives the text that was read from the
+   * display's present bytes. Bytes that are no anchored text are a failure, and
+   * are not read again.
    *
    * An absence is an answer and no failure: `not-yet` where nobody has added a
    * text of these bytes, and `no-map` where the media type has none to add. It
@@ -675,37 +666,7 @@ export class Browse implements BrowseNamespace {
   async resourceAnchoredText(
     resourceId: ResourceId,
   ): Promise<AnchoredTextAnswer> {
-    const first = await this.describedText(resourceId);
-    if (!('replaced' in first)) return first;
-    const second = await this.describedText(resourceId);
-    if ('replaced' in second) throw second.replaced;
-    return second;
-  }
-
-  /** The anchored text a resource's description names, or how the read of it failed where it is no longer there. */
-  private async describedText(
-    resourceId: ResourceId,
-  ): Promise<AnchoredTextAnswer | { readonly replaced: unknown }> {
-    const checksum = getAnchoredTextChecksum(
-      await this.descriptionOf(resourceId),
-    );
-    if (typeof checksum !== 'string') return checksum;
-    let file: ResourceRepresentation;
-    try {
-      file = await this.content.getBinary(resourceId, { checksum });
-    } catch (error) {
-      if (errorCodeOf(error) !== ('not-found' satisfies TransportErrorCode))
-        throw error;
-      return { replaced: error };
-    }
-    if (checksumOf(file.data) !== checksum)
-      return {
-        replaced: new TransportError(
-          `The file read as ${resourceId}'s anchored text is not the one of checksum ${checksum}`,
-          'error' satisfies TransportErrorCode,
-        ),
-      };
-    return unpackAnchoredText(file.data);
+    return this.content.getAnchoredText(resourceId);
   }
 
   /** A resource's description as the knowledge base has it now, kept nowhere. */
@@ -721,7 +682,7 @@ export class Browse implements BrowseNamespace {
 
   /**
    * Fetch the resource's JSON-LD metadata graph (descriptor + annotations).
-   * One-shot, uncached, dereferenced via the transport's HTTP `/jsonld` face
+   * One-shot, uncached, asked for as `application/ld+json` over HTTP
    * (bus-free) — the LD view an external linked-data client gets.
    */
   async resourceGraph(resourceId: ResourceId): Promise<GetResourceResponse> {

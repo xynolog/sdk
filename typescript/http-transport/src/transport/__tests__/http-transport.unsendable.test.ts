@@ -122,7 +122,11 @@ const REQUESTS: ReadonlyArray<readonly [string, Asking]> = [
     (_transport, content) => content.getBinaryStream(RESOURCE),
   ],
   [
-    'GET /resources/res-1/jsonld',
+    'GET /resources/res-1',
+    (_transport, content) => content.getAnchoredText(RESOURCE),
+  ],
+  [
+    'GET /resources/res-1',
     (_transport, content) => content.getResourceGraph(RESOURCE),
   ],
   [

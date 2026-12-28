@@ -340,6 +340,7 @@ function createWire(opts: HarnessOptions) {
     putGivenText: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
+    getAnchoredText: vi.fn(),
     getResourceGraph: vi.fn(),
     getAnnotations,
     getConversation: vi.fn(),

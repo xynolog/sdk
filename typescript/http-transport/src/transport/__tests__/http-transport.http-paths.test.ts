@@ -391,7 +391,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       annotations: [],
     };
 
-    test('GETs /resources/:id/jsonld and returns the parsed graph', async () => {
+    test('GETs /resources/:id as linked data and returns the parsed graph', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
         text: vi.fn().mockResolvedValue(JSON.stringify(graph)),
       } as never);
@@ -399,8 +399,8 @@ describe('HttpTransport — HTTP wire shape', () => {
       const result = await content.getResourceGraph(testResourceId);
       expect(result).toEqual(graph);
       expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/jsonld`,
-        { headers: {} },
+        `${testBaseUrl}/resources/${testResourceId}`,
+        { headers: { Accept: 'application/ld+json' } },
       );
     });
 
@@ -412,8 +412,8 @@ describe('HttpTransport — HTTP wire shape', () => {
       // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
       await content.getResourceGraph('what? 100% #1/x' as never);
       expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/what%3F%20100%25%20%231%2Fx/jsonld`,
-        { headers: {} },
+        `${testBaseUrl}/resources/what%3F%20100%25%20%231%2Fx`,
+        { headers: { Accept: 'application/ld+json' } },
       );
     });
 
@@ -426,8 +426,13 @@ describe('HttpTransport — HTTP wire shape', () => {
         auth: 'tok-123' as never,
       });
       expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/jsonld`,
-        { headers: { Authorization: 'Bearer tok-123' } },
+        `${testBaseUrl}/resources/${testResourceId}`,
+        {
+          headers: {
+            Authorization: 'Bearer tok-123',
+            Accept: 'application/ld+json',
+          },
+        },
       );
     });
   });
@@ -1084,7 +1089,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       } as never);
       await refusedAs(
         () => content.getResourceGraph(testResourceId),
-        `GET /resources/${testResourceId}/jsonld answered what is not its declared body: it has no \`resource.representations\``,
+        `GET /resources/${testResourceId} answered what is not its declared body: it has no \`resource.representations\``,
       );
     });
 

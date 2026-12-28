@@ -144,9 +144,9 @@ describe('createTestClient', () => {
     client.dispose();
   });
 
-  it('reads an anchored text a test put there, from the description the test answers with', async () => {
+  it('holds an anchored text a test put there as one of its files', async () => {
     const content = inMemoryContent();
-    const { client, transport } = createTestClient({
+    const { client } = createTestClient({
       timing: DEFAULT_CLIENT_TIMING,
       content,
     });
@@ -167,21 +167,25 @@ describe('createTestClient', () => {
       checksum: checksumOf(bytes(NO_TEXT)),
       byteSize: NO_TEXT.length,
     });
-    const representations = content.representations(stored);
-    expect(representations.slice(1)).toEqual([added]);
-    transport.queueReply('browse:resource-requested', {
-      resource: {
-        '@context': 'https://schema.org/',
-        '@id': stored,
-        name: 'A paper',
-        representations,
-      },
-      lastSequence: 2,
+    expect(content.representations(stored).slice(1)).toEqual([added]);
+
+    client.dispose();
+  });
+
+  it('gives the anchored text a test seeded, in one read of the content', async () => {
+    const content = inMemoryContent();
+    const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
+      content,
     });
-    expect(await client.browse.resourceAnchoredText(stored)).toEqual({
-      kind: 'declined',
-      declined: 'no-text-layer',
-    });
+    const read = resourceId('res-1');
+    await expect(client.browse.resourceAnchoredText(read)).rejects.toThrow(
+      expect.objectContaining({ code: 'not-found' }),
+    );
+    const answer = { kind: 'declined', declined: 'no-text-layer' } as const;
+    content.seedAnchoredText(read, answer);
+    expect(await client.browse.resourceAnchoredText(read)).toEqual(answer);
+    expect(transport.requestLog).toHaveLength(0);
 
     client.dispose();
   });

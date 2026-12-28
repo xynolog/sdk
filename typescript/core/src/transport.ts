@@ -27,6 +27,7 @@ import type { Observable } from 'rxjs';
 
 import type {
   AddRepresentationResponse,
+  AnchoredTextAnswer,
   Conversation,
   ConversationId,
   ConversationRunDetail,
@@ -351,10 +352,19 @@ export interface IContentTransport {
   ): Promise<ResourceRepresentationStream>;
 
   /**
+   * A resource's anchored text, unpacked: the one read from its display's
+   * present bytes, or why there is none. The HTTP transport asks the gateway's
+   * `GET /resources/:id` for it by its media type.
+   */
+  getAnchoredText(
+    resourceId: ResourceId,
+    options?: { auth?: AccessToken },
+  ): Promise<AnchoredTextAnswer>;
+
+  /**
    * Fetch the resource's JSON-LD metadata graph (descriptor + annotations).
-   * The HTTP transport dereferences
-   * `GET /resources/:id/jsonld` (the LD face an external linked-data client
-   * sees).
+   * The HTTP transport asks `GET /resources/:id` for `application/ld+json`, as
+   * an external linked-data client does.
    */
   getResourceGraph(
     resourceId: ResourceId,
