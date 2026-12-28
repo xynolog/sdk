@@ -1,5 +1,12 @@
 // Generated from the services' tables of protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/service_texts/rust.ml)
+/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`.
+///
+/// protocol/specs/src/archivist/layout.json, /stack/inference.
+pub fn archivist_layout_stack_inference(inference_name: &str) -> String {
+    [".xyno/stack/inference/", inference_name, ".yaml"].concat()
+}
+
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/name.
@@ -11,7 +18,7 @@ pub fn archivist_layout_streams_resource_name(resource_id: &str) -> String {
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/path.
 pub fn archivist_layout_streams_resource_path(shard: &str, resource_id: &str) -> String {
-    [".xynolog/events/", shard, "/", resource_id].concat()
+    [".xyno/events/", shard, "/", resource_id].concat()
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is.
@@ -25,7 +32,7 @@ pub fn archivist_layout_streams_principal_name(principal_did: &str) -> String {
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/principal/path.
 pub fn archivist_layout_streams_principal_path(shard: &str, did_hash: &str) -> String {
-    [".xynolog/principals/", shard, "/", did_hash].concat()
+    [".xyno/principals/", shard, "/", did_hash].concat()
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is.
@@ -39,7 +46,7 @@ pub fn archivist_layout_streams_conversation_name(conversation_id: &str) -> Stri
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/conversation/path.
 pub fn archivist_layout_streams_conversation_path(shard: &str, conversation_id: &str) -> String {
-    [".xynolog/conversations/", shard, "/", conversation_id].concat()
+    [".xyno/conversations/", shard, "/", conversation_id].concat()
 }
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated.
@@ -51,7 +58,7 @@ pub fn archivist_layout_chosen_files_message_path(
     resource_id: &str,
 ) -> String {
     [
-        ".xynolog/conversations/",
+        ".xyno/conversations/",
         shard,
         "/",
         conversation_id,
@@ -65,7 +72,7 @@ pub fn archivist_layout_chosen_files_message_path(
 ///
 /// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
 pub fn archivist_layout_chosen_files_given_text_path(content_checksum: &str) -> String {
-    [".xynolog/conversations/given/", content_checksum].concat()
+    [".xyno/conversations/given/", content_checksum].concat()
 }
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated.
@@ -77,7 +84,7 @@ pub fn archivist_layout_chosen_files_anchored_text_path(
     content_checksum: &str,
 ) -> String {
     [
-        ".xynolog/anchored-text/",
+        ".xyno/anchored-text/",
         shard,
         "/",
         resource_id,
@@ -109,19 +116,19 @@ pub fn archivist_layout_storage_uri_index_path(shard: &str, uri_hash: &str) -> S
     ["projections/storage-uri/", shard, "/", uri_hash, ".json"].concat()
 }
 
-/// The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3).
+/// The working tree commits no project file, so it declares no `site.domain` (step 3).
 ///
 /// protocol/specs/src/archivist/messages.json, /boot/0/refusal.
 pub fn archivist_messages_boot_no_project_file() -> String {
     [
-        "The knowledge base commits no .xynolog/config.yaml, so declares ",
-        "no site.domain: it is the identity this knowledge base acts ",
-        "under, and the audience it accepts tokens for",
+        "The knowledge base commits no .xyno/config.yaml, so declares no ",
+        "site.domain: it is the identity this knowledge base acts under, ",
+        "and the audience it accepts tokens for",
     ]
     .concat()
 }
 
-/// The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.
+/// The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.
 ///
 /// protocol/specs/src/archivist/messages.json, /boot/1/refusal.
 pub fn archivist_messages_boot_misplaced_events(root: &str, file: &str) -> String {

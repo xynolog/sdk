@@ -6,6 +6,14 @@ package servicetexts
 
 import "fmt"
 
+// ArchivistLayoutStackInference fills
+// protocol/specs/src/archivist/layout.json, /stack/inference. Where the
+// stack's documents are in the working tree: the launcher reads them, and the
+// Archivist does not. An Inference document, by its `metadata.name`.
+func ArchivistLayoutStackInference(inferenceName string) string {
+	return ".xyno/stack/inference/" + inferenceName + ".yaml"
+}
+
 // ArchivistLayoutStreamsResourceName fills
 // protocol/specs/src/archivist/layout.json, /streams/resource/name. Each kind
 // of stream the record has, as definitions/tables/bus/registry.ml says which
@@ -22,7 +30,7 @@ func ArchivistLayoutStreamsResourceName(resourceId string) string {
 // kind an event is in: what a stream of it is called, and its directory. A
 // resource's stream. Its path in its tree, `/`-separated.
 func ArchivistLayoutStreamsResourcePath(shard string, resourceId string) string {
-	return ".xynolog/events/" + shard + "/" + resourceId
+	return ".xyno/events/" + shard + "/" + resourceId
 }
 
 // ArchivistLayoutStreamsPrincipalName fills
@@ -42,7 +50,7 @@ func ArchivistLayoutStreamsPrincipalName(principalDid string) string {
 // directory. A person's stream, or an agent's. Its path in its tree,
 // `/`-separated.
 func ArchivistLayoutStreamsPrincipalPath(shard string, didHash string) string {
-	return ".xynolog/principals/" + shard + "/" + didHash
+	return ".xyno/principals/" + shard + "/" + didHash
 }
 
 // ArchivistLayoutStreamsConversationName fills
@@ -64,7 +72,7 @@ func ArchivistLayoutStreamsConversationName(conversationId string) string {
 // the conversation's messages, each named by its resource's id, which is no
 // event file's name. Its path in its tree, `/`-separated.
 func ArchivistLayoutStreamsConversationPath(shard string, conversationId string) string {
-	return ".xynolog/conversations/" + shard + "/" + conversationId
+	return ".xyno/conversations/" + shard + "/" + conversationId
 }
 
 // ArchivistLayoutChosenFilesMessagePath fills
@@ -73,7 +81,7 @@ func ArchivistLayoutStreamsConversationPath(shard string, conversationId string)
 // sender names one. A message of a conversation. Its path in its tree,
 // `/`-separated.
 func ArchivistLayoutChosenFilesMessagePath(shard string, conversationId string, resourceId string) string {
-	return ".xynolog/conversations/" + shard + "/" + conversationId + "/" + resourceId
+	return ".xyno/conversations/" + shard + "/" + conversationId + "/" + resourceId
 }
 
 // ArchivistLayoutChosenFilesGivenTextPath fills
@@ -82,7 +90,7 @@ func ArchivistLayoutChosenFilesMessagePath(shard string, conversationId string, 
 // no sender names one. A text given to a model: its instructions, or its tool
 // definitions. Its path in its tree, `/`-separated.
 func ArchivistLayoutChosenFilesGivenTextPath(contentChecksum string) string {
-	return ".xynolog/conversations/given/" + contentChecksum
+	return ".xyno/conversations/given/" + contentChecksum
 }
 
 // ArchivistLayoutChosenFilesAnchoredTextPath fills
@@ -92,7 +100,7 @@ func ArchivistLayoutChosenFilesGivenTextPath(contentChecksum string) string {
 // has at most one: it is named by the resource and by that content's
 // checksum. Its path in its tree, `/`-separated.
 func ArchivistLayoutChosenFilesAnchoredTextPath(shard string, resourceId string, contentChecksum string) string {
-	return ".xynolog/anchored-text/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
+	return ".xyno/anchored-text/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
 }
 
 // ArchivistLayoutEventFileName fills
@@ -120,19 +128,18 @@ func ArchivistLayoutStorageUriIndexPath(shard string, uriHash string) string {
 
 // ArchivistMessagesBootNoProjectFile fills
 // protocol/specs/src/archivist/messages.json, /boot/0/refusal. The working
-// tree commits no `.xynolog/config.yaml`, so it declares no `site.domain`
-// (step 3).
+// tree commits no project file, so it declares no `site.domain` (step 3).
 func ArchivistMessagesBootNoProjectFile() string {
-	return "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
+	return "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
 }
 
 // ArchivistMessagesBootMisplacedEvents fills
 // protocol/specs/src/archivist/messages.json, /boot/1/refusal. The tree holds
 // an event file, one named as `eventFile` in
-// definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/`
-// where no stream is (step 3): `{root}` is the document's `root`, and
-// `{file}` the file's path from it, `/`-separated. Of several, any one is
-// named.
+// definitions/tables/archivist/layout.ml says, somewhere in the knowledge
+// base's folder where no stream is (step 3): `{root}` is the document's
+// `root`, and `{file}` the file's path from it, `/`-separated. Of several,
+// any one is named.
 func ArchivistMessagesBootMisplacedEvents(root string, file string) string {
 	return "The knowledge base at " + root + " holds events where no log is kept, in " + file + ". Nothing was changed. Move that log to its place, or delete it, and start again."
 }

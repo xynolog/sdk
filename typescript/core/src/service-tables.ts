@@ -26,41 +26,49 @@ export const ARCHIVIST_DEFAULT_ENTITY_TYPES: tables['ArchivistDefaultEntityTypes
 /** protocol/specs/src/archivist/layout.json, as `ArchivistLayout` types it. */
 export const ARCHIVIST_LAYOUT: tables['ArchivistLayout'] = {
   $comment:
-    "Where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it: each file's tree, `root` (the working tree) or `stateHome` (the state directory), and its path in that tree. A path's `{resourceId}` is the resource's id, `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the conversation's, the DID, or the entry's `uri`), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resource's id, whose `{principalDid}` is the principal's DID, as it is spelled, and whose `{conversationId}` is the conversation's id, and its directory, at `path`. A stream is the event files of its directory, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A conversation's directory also holds its messages' files, and no other stream's holds anything else. `chosenFiles` is where the file of a resource is when the Archivist chooses its place: a `message`'s, filed by its conversation's id, a `givenText`'s, which is not sharded, and an `anchoredText`'s, filed by the id of the resource it is of and named by the content it was read from, whose checksum is its `{contentChecksum}`. A given text's is its own. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each of `projections`, what the vocabulary's stream and the principals' add up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty.",
+    "What a knowledge base's folder is called, where each thing in it is, and where the Archivist keeps the record on disk (ARCHIVIST.md § The record on disk), as far as a reader of its files needs it. `folder` is the folder's name: it is at the top of the working tree, and a directory that holds it is a knowledge base's root. `projectFile` and `stack` are in the working tree too: the project file, which definitions/schemas/kb_identity/project_config.ml holds, and the stack's `directory` with its documents (definitions/schemas/stack/README.md), which the launcher reads and the Archivist does not. An `inference` document's `{inferenceName}` is its `metadata.name`. The rest is the record's: each file's tree, `root` (the working tree) or `stateHome` (the state directory), and its path in that tree. A path's `{resourceId}` is the resource's id, `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by (the resource id, the conversation's, the DID, or the entry's `uri`), as definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each kind of stream: its `name`, whose `{resourceId}` is the resource's id, whose `{principalDid}` is the principal's DID, as it is spelled, and whose `{conversationId}` is the conversation's id, and its directory, at `path`. A stream is the event files of its directory, named by `eventFile`, numbered from `first` in `digits` decimal digits, each holding at most `maxEvents` events, the next event opening the next file; each line of one is a stored event, compact JSON ended by a single newline, as `storedEvent` names it. A conversation's directory also holds its messages' files, and no other stream's holds anything else. `chosenFiles` is where the file of a resource is when the Archivist chooses its place: a `message`'s, filed by its conversation's id, a `givenText`'s, which is not sharded, and an `anchoredText`'s, filed by the id of the resource it is of and named by the content it was read from, whose checksum is its `{contentChecksum}`. A given text's is its own. A resource's view is JSON indented by two spaces, as `view.schema` names it, and so is each of `projections`, what the vocabulary's stream and the principals' add up to, as its `schema` names it, and each entry of the storage-uri index, as `storageUriIndex.schema` names it; a projection file that is absent reads as empty.",
+  folder: '.xyno',
+  projectFile: '.xyno/config.yaml',
+  stack: {
+    directory: '.xyno/stack',
+    knowledgeBase: '.xyno/stack/knowledge-base.yaml',
+    knowledgeIndex: '.xyno/stack/index.yaml',
+    inference: '.xyno/stack/inference/{inferenceName}.yaml',
+  },
   streams: {
     resource: {
       name: 'resources/{resourceId}',
       tree: 'root',
-      path: '.xynolog/events/{shard}/{resourceId}',
+      path: '.xyno/events/{shard}/{resourceId}',
     },
     vocabulary: {
       name: 'vocabulary',
       tree: 'root',
-      path: '.xynolog/vocabulary',
+      path: '.xyno/vocabulary',
     },
     principal: {
       name: 'principals/{principalDid}',
       tree: 'root',
-      path: '.xynolog/principals/{shard}/{didHash}',
+      path: '.xyno/principals/{shard}/{didHash}',
     },
     conversation: {
       name: 'conversations/{conversationId}',
       tree: 'root',
-      path: '.xynolog/conversations/{shard}/{conversationId}',
+      path: '.xyno/conversations/{shard}/{conversationId}',
     },
   },
   chosenFiles: {
     message: {
       tree: 'root',
-      path: '.xynolog/conversations/{shard}/{conversationId}/{resourceId}',
+      path: '.xyno/conversations/{shard}/{conversationId}/{resourceId}',
     },
     givenText: {
       tree: 'root',
-      path: '.xynolog/conversations/given/{contentChecksum}',
+      path: '.xyno/conversations/given/{contentChecksum}',
     },
     anchoredText: {
       tree: 'root',
-      path: '.xynolog/anchored-text/{shard}/{resourceId}/{contentChecksum}.json',
+      path: '.xyno/anchored-text/{shard}/{resourceId}/{contentChecksum}.json',
     },
   },
   eventFile: {
@@ -120,14 +128,14 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
     {
       name: 'no-project-file',
       situation:
-        'The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3).',
+        'The working tree commits no project file, so it declares no `site.domain` (step 3).',
       refusal:
-        'The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for',
+        'The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for',
     },
     {
       name: 'misplaced-events',
       situation:
-        "The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.",
+        "The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.",
       refusal:
         'The knowledge base at {root} holds events where no log is kept, in {file}. Nothing was changed. Move that log to its place, or delete it, and start again.',
     },
@@ -2575,7 +2583,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           'weaver',
         ],
         meaning:
-          "The DID of the knowledge base the service serves: `kb_did` of its document's `kb.domain`, or, for the Archivist, which reads what the knowledge base says of itself from its tree, of the `site.domain` its committed `.xynolog/config.yaml` names. A service that serves several knowledge bases names none in its resource, and carries `xynolog.kb` instead on each span and data point of its own rows that list it: the DID of the knowledge base whose job the work was.",
+          "The DID of the knowledge base the service serves: `kb_did` of its document's `kb.domain`, or, for the Archivist, which reads what the knowledge base says of itself from its tree, of the `site.domain` its committed project file names. A service that serves several knowledge bases names none in its resource, and carries `xynolog.kb` instead on each span and data point of its own rows that list it: the DID of the knowledge base whose job the work was.",
       },
     ],
     spans: [

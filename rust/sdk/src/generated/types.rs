@@ -1287,7 +1287,7 @@ impl ApiVersion {
 schema!(ApiVersion);
 held!(ApiVersion);
 
-/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed project file of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistConfig {
@@ -1296,7 +1296,7 @@ pub struct ArchivistConfig {
     pub gateway_url: String,
     /// The issuer the Archivist's service account signs in at, and whose tokens it admits callers of its HTTP surface by.
     pub identity: ServiceIdentity,
-    /// The knowledge base's working tree: the directory holding `.xynolog/`. The event log, the content and the committed config are under it.
+    /// The knowledge base's working tree: the directory holding its folder (definitions/tables/archivist/layout.ml). The event log, the content and the committed config are under it.
     pub root: String,
     /// The state volume, this knowledge base's alone: the Archivist keeps the knowledge base's views and projections in it, at its top.
     #[serde(rename = "stateHome")]
@@ -1476,13 +1476,20 @@ impl ArchivistHealthStatus {
     }
 }
 
-/// definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk.
+/// definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, where each thing in it is, and where the Archivist keeps the record on disk.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayout {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
+    /// What a knowledge base's folder is called. It is at the top of the working tree.
+    pub folder: String,
+    /// The project file's path in the working tree, `/`-separated, as each path here is.
+    #[serde(rename = "projectFile")]
+    pub project_file: String,
+    /// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
+    pub stack: ArchivistLayoutStack,
     /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
     pub streams: ArchivistLayoutStreams,
     /// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
@@ -1583,6 +1590,22 @@ pub struct ArchivistLayoutProjectionsFilesItem {
     pub name: String,
     /// The schema the projection is.
     pub schema: serde_json::Value,
+}
+
+/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutStack {
+    /// The directory they are in.
+    pub directory: String,
+    /// The KnowledgeBase document.
+    #[serde(rename = "knowledgeBase")]
+    pub knowledge_base: String,
+    /// The KnowledgeIndex document.
+    #[serde(rename = "knowledgeIndex")]
+    pub knowledge_index: String,
+    /// An Inference document, by its `metadata.name`.
+    pub inference: String,
 }
 
 /// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
@@ -5629,10 +5652,10 @@ pub struct CodespaceRoot {
     pub codespace: String,
     /// Whether the registry (roots.json) records it.
     pub registered: bool,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
@@ -9085,9 +9108,9 @@ pub struct DiscoveredKB {
     /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     pub did: KbDid,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
@@ -16322,14 +16345,14 @@ pub struct JobsStorageWorkers {
     pub record: String,
 }
 
-/// What a knowledge base says about itself, answered by the Archivist from the committed .xynolog/config.yaml and the working tree it holds. The only source clients use for a knowledge base's name and domain.
+/// What a knowledge base says about itself, answered by the Archivist from its committed project file and the working tree it holds. The only source clients use for a knowledge base's name and domain.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct KbDescription {
-    /// The committed project.name, or the knowledge base directory's name when it commits no .xynolog/config.yaml.
+    /// The committed project.name, or the knowledge base directory's name when it commits no project file.
     pub name: String,
-    /// The committed site.domain: the knowledge base's permanent identity. Its did is 'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this is, not which running copy: a local clone and a codespace of one repo report the same domain, so use it to verify what you connected to, never to select among copies. A knowledge base that commits no .xynolog/config.yaml declares none, and is refused with browse:kb-failed.
+    /// The committed site.domain: the knowledge base's permanent identity. Its did is 'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this is, not which running copy: a local clone and a codespace of one repo report the same domain, so use it to verify what you connected to, never to select among copies. A knowledge base that commits no project file declares none, and is refused with browse:kb-failed.
     pub domain: String,
-    /// The working tree's current git branch. Absent when the knowledge base does not sync git (`git.sync` in its committed .xynolog/config.yaml), and when its tree is not a git checkout.
+    /// The working tree's current git branch. Absent when the knowledge base does not sync git (`git.sync` in its committed project file), and when its tree is not a git checkout.
     #[serde(rename = "gitBranch")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub git_branch: Option<String>,
@@ -16473,7 +16496,7 @@ member!(KbEndpoint::LocalEndpoint(LocalEndpoint));
 schema!(KbEndpoint);
 held!(KbEndpoint);
 
-/// A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
+/// A knowledge base's committed identity (`project.name` and `site.domain` in its project file), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KbIdentity {
@@ -16835,10 +16858,10 @@ pub struct KnowledgeBaseStatus {
     /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
@@ -17843,10 +17866,10 @@ pub struct LocalRoot {
     #[serde(rename = "lastUsed")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
@@ -20911,7 +20934,7 @@ impl ProgressKind {
     }
 }
 
-/// A knowledge base's committed `.xynolog/config.yaml`: its name, whether its changes are staged in git, and its permanent identity. A deployment's documents never restate any of it.
+/// A knowledge base's committed project file, `projectFile` of definitions/tables/archivist/layout.ml: its name, whether its changes are staged in git, and its permanent identity. A deployment's documents never restate any of it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectConfig {

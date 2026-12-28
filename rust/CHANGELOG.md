@@ -271,6 +271,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a knowledge base's folder is called `.xyno`.
+  `service_tables::archivist_layout` names it, as `folder`, and says where its
+  project file and its stack's documents are, as `project_file` and `stack`.
+  `service_texts::archivist_layout_stack_inference` gives the place of an
+  Inference document by its name.
 - **Breaking:** `browse.resource_anchored_text` reads the text from the
   resource's files, and never waits (protocol#307). It is one request, for the
   resource with `Accept: application/vnd.xynolog.anchored-text+json`, and the

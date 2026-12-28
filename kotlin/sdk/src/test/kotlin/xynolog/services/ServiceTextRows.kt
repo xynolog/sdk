@@ -34,6 +34,12 @@ internal object ServiceTextRows {
     /** Each that takes no number. */
     val ROWS: List<ServiceTextRow> = listOf(
         ServiceTextRow(
+            function = "archivistLayoutStackInference",
+            table = "archivist/layout.json",
+            place = listOf("stack", "inference"),
+            filled = ServiceTexts.archivistLayoutStackInference(inferenceName = "{inferenceName}"),
+        ),
+        ServiceTextRow(
             function = "archivistLayoutStreamsResourceName",
             table = "archivist/layout.json",
             place = listOf("streams", "resource", "name"),

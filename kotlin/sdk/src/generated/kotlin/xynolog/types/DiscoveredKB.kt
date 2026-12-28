@@ -22,10 +22,10 @@ public data class DiscoveredKB(
     public val placement: KbPlacement,
     /** owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity */
     public val repo: String? = null,
-    /** The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
+    /** The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy. */
     @get:JvmExposeBoxed
     public val did: KbDid,
-    /** Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display */
+    /** Human-readable site name from the KB's project file (site.siteName), for display */
     public val siteName: String? = null,
     /** The agent that owns this entry's lifecycle (the launcher writes "xynolog-launcher"). */
     public val managedBy: String,

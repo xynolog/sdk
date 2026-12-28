@@ -183,7 +183,7 @@ public static class ControlErrorCode
     public const string TargetRequired = "control.target-required";
     /// <summary>The root the request names is the basename of several registered roots. The error's choices name each by its path; nothing was done.</summary>
     public const string TargetAmbiguous = "control.target-ambiguous";
-    /// <summary>The root the request names is not a knowledge base's clone: no such directory, no .xynolog/ in it, or a project file the launcher refuses.</summary>
+    /// <summary>The root the request names is not a knowledge base's clone: no such directory, no knowledge base's folder in it, or a project file the launcher refuses.</summary>
     public const string RootNotFound = "control.root-not-found";
     /// <summary>The root the request names is not in the registry.</summary>
     public const string RootNotRegistered = "control.root-not-registered";

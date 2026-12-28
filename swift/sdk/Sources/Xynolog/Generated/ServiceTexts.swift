@@ -2,6 +2,13 @@
 // Regenerate: make generate (codegen/lib/service_texts/swift.ml)
 import Foundation
 
+/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`.
+///
+/// protocol/specs/src/archivist/layout.json, /stack/inference.
+public func archivistLayoutStackInference(inferenceName: String) -> String {
+  return [".xyno/stack/inference/", inferenceName, ".yaml"].joined()
+}
+
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/name.
@@ -13,7 +20,7 @@ public func archivistLayoutStreamsResourceName(resourceId: String) -> String {
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/path.
 public func archivistLayoutStreamsResourcePath(shard: String, resourceId: String) -> String {
-  return [".xynolog/events/", shard, "/", resourceId].joined()
+  return [".xyno/events/", shard, "/", resourceId].joined()
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is.
@@ -27,7 +34,7 @@ public func archivistLayoutStreamsPrincipalName(principalDid: String) -> String 
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/principal/path.
 public func archivistLayoutStreamsPrincipalPath(shard: String, didHash: String) -> String {
-  return [".xynolog/principals/", shard, "/", didHash].joined()
+  return [".xyno/principals/", shard, "/", didHash].joined()
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is.
@@ -42,7 +49,7 @@ public func archivistLayoutStreamsConversationName(conversationId: String) -> St
 /// protocol/specs/src/archivist/layout.json, /streams/conversation/path.
 public func archivistLayoutStreamsConversationPath(shard: String, conversationId: String) -> String
 {
-  return [".xynolog/conversations/", shard, "/", conversationId].joined()
+  return [".xyno/conversations/", shard, "/", conversationId].joined()
 }
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated.
@@ -51,14 +58,14 @@ public func archivistLayoutStreamsConversationPath(shard: String, conversationId
 public func archivistLayoutChosenFilesMessagePath(
   shard: String, conversationId: String, resourceId: String
 ) -> String {
-  return [".xynolog/conversations/", shard, "/", conversationId, "/", resourceId].joined()
+  return [".xyno/conversations/", shard, "/", conversationId, "/", resourceId].joined()
 }
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
 public func archivistLayoutChosenFilesGivenTextPath(contentChecksum: String) -> String {
-  return [".xynolog/conversations/given/", contentChecksum].joined()
+  return [".xyno/conversations/given/", contentChecksum].joined()
 }
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated.
@@ -67,7 +74,7 @@ public func archivistLayoutChosenFilesGivenTextPath(contentChecksum: String) -> 
 public func archivistLayoutChosenFilesAnchoredTextPath(
   shard: String, resourceId: String, contentChecksum: String
 ) -> String {
-  return [".xynolog/anchored-text/", shard, "/", resourceId, "/", contentChecksum, ".json"].joined()
+  return [".xyno/anchored-text/", shard, "/", resourceId, "/", contentChecksum, ".json"].joined()
 }
 
 /// The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.
@@ -91,15 +98,15 @@ public func archivistLayoutStorageUriIndexPath(shard: String, uriHash: String) -
   return ["projections/storage-uri/", shard, "/", uriHash, ".json"].joined()
 }
 
-/// The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3).
+/// The working tree commits no project file, so it declares no `site.domain` (step 3).
 ///
 /// protocol/specs/src/archivist/messages.json, /boot/0/refusal.
 public func archivistMessagesBootNoProjectFile() -> String {
   return
-    "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
+    "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
 }
 
-/// The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.
+/// The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.
 ///
 /// protocol/specs/src/archivist/messages.json, /boot/1/refusal.
 public func archivistMessagesBootMisplacedEvents(root: String, file: String) -> String {

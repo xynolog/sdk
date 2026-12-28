@@ -10,6 +10,7 @@ internal static class ServiceTextRows
     /// <summary>Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number, by its function.</summary>
     internal static IReadOnlyDictionary<string, ServiceTextRow> Rows { get; } = new Dictionary<string, ServiceTextRow>
     {
+        ["ArchivistLayoutStackInference"] = new("archivist/layout.json", ServiceTables.ArchivistLayout, ["stack", "inference"], ServiceTexts.ArchivistLayoutStackInference("{inferenceName}")),
         ["ArchivistLayoutStreamsResourceName"] = new("archivist/layout.json", ServiceTables.ArchivistLayout, ["streams", "resource", "name"], ServiceTexts.ArchivistLayoutStreamsResourceName("{resourceId}")),
         ["ArchivistLayoutStreamsResourcePath"] = new("archivist/layout.json", ServiceTables.ArchivistLayout, ["streams", "resource", "path"], ServiceTexts.ArchivistLayoutStreamsResourcePath("{shard}", "{resourceId}")),
         ["ArchivistLayoutStreamsPrincipalName"] = new("archivist/layout.json", ServiceTables.ArchivistLayout, ["streams", "principal", "name"], ServiceTexts.ArchivistLayoutStreamsPrincipalName("{principalDid}")),

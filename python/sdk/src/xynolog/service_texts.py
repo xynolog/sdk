@@ -8,6 +8,7 @@ digits of, as an event file's, is written in them, with leading zeros.
 """
 
 __all__ = [
+    "archivist_layout_stack_inference",
     "archivist_layout_streams_resource_name",
     "archivist_layout_streams_resource_path",
     "archivist_layout_streams_principal_name",
@@ -449,6 +450,14 @@ __all__ = [
 ]
 
 
+def archivist_layout_stack_inference(*, inference_name: str) -> str:
+    """Where the stack's documents are in the working tree: the launcher reads them, and the
+    Archivist does not. An Inference document, by its `metadata.name`.
+    protocol/specs/src/archivist/layout.json, /stack/inference.
+    """
+    return ".xyno/stack/inference/" + inference_name + ".yaml"
+
+
 def archivist_layout_streams_resource_name(*, resource_id: str) -> str:
     """Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an
     event is in: what a stream of it is called, and its directory. A resource's stream. The
@@ -464,7 +473,7 @@ def archivist_layout_streams_resource_path(*, shard: str, resource_id: str) -> s
     in its tree, `/`-separated. protocol/specs/src/archivist/layout.json,
     /streams/resource/path.
     """
-    return ".xynolog/events/" + shard + "/" + resource_id
+    return ".xyno/events/" + shard + "/" + resource_id
 
 
 def archivist_layout_streams_principal_name(*, principal_did: str) -> str:
@@ -482,7 +491,7 @@ def archivist_layout_streams_principal_path(*, shard: str, did_hash: str) -> str
     agent's. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json,
     /streams/principal/path.
     """
-    return ".xynolog/principals/" + shard + "/" + did_hash
+    return ".xyno/principals/" + shard + "/" + did_hash
 
 
 def archivist_layout_streams_conversation_name(*, conversation_id: str) -> str:
@@ -502,7 +511,7 @@ def archivist_layout_streams_conversation_path(*, shard: str, conversation_id: s
     id, which is no event file's name. Its path in its tree, `/`-separated.
     protocol/specs/src/archivist/layout.json, /streams/conversation/path.
     """
-    return ".xynolog/conversations/" + shard + "/" + conversation_id
+    return ".xyno/conversations/" + shard + "/" + conversation_id
 
 
 def archivist_layout_chosen_files_message_path(*, shard: str, conversation_id: str, resource_id: str) -> str:
@@ -510,7 +519,7 @@ def archivist_layout_chosen_files_message_path(*, shard: str, conversation_id: s
     one. A message of a conversation. Its path in its tree, `/`-separated.
     protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
     """
-    return ".xynolog/conversations/" + shard + "/" + conversation_id + "/" + resource_id
+    return ".xyno/conversations/" + shard + "/" + conversation_id + "/" + resource_id
 
 
 def archivist_layout_chosen_files_given_text_path(*, content_checksum: str) -> str:
@@ -518,7 +527,7 @@ def archivist_layout_chosen_files_given_text_path(*, content_checksum: str) -> s
     one. A text given to a model: its instructions, or its tool definitions. Its path in its
     tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
     """
-    return ".xynolog/conversations/given/" + content_checksum
+    return ".xyno/conversations/given/" + content_checksum
 
 
 def archivist_layout_chosen_files_anchored_text_path(*, shard: str, resource_id: str, content_checksum: str) -> str:
@@ -527,7 +536,7 @@ def archivist_layout_chosen_files_anchored_text_path(*, shard: str, resource_id:
     the resource and by that content's checksum. Its path in its tree, `/`-separated.
     protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
     """
-    return ".xynolog/anchored-text/" + shard + "/" + resource_id + "/" + content_checksum + ".json"
+    return ".xyno/anchored-text/" + shard + "/" + resource_id + "/" + content_checksum + ".json"
 
 
 def archivist_layout_event_file_name(*, number: int) -> str:
@@ -553,17 +562,17 @@ def archivist_layout_storage_uri_index_path(*, shard: str, uri_hash: str) -> str
 
 
 def archivist_messages_boot_no_project_file() -> str:
-    """The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step
-    3). protocol/specs/src/archivist/messages.json, /boot/0/refusal.
+    """The working tree commits no project file, so it declares no `site.domain` (step 3).
+    protocol/specs/src/archivist/messages.json, /boot/0/refusal.
     """
-    return "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
+    return "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
 
 
 def archivist_messages_boot_misplaced_events(*, root: str, file: str) -> str:
     """The tree holds an event file, one named as `eventFile` in
-    definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is
-    (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it,
-    `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json,
+    definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where
+    no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from
+    it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json,
     /boot/1/refusal.
     """
     return (

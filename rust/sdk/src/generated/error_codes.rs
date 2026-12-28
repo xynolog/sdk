@@ -408,7 +408,7 @@ pub enum ControlErrorCode {
     /// The root the request names is the basename of several registered roots. The error's choices name each by its path; nothing was done.
     #[serde(rename = "control.target-ambiguous")]
     TargetAmbiguous,
-    /// The root the request names is not a knowledge base's clone: no such directory, no .xynolog/ in it, or a project file the launcher refuses.
+    /// The root the request names is not a knowledge base's clone: no such directory, no knowledge base's folder in it, or a project file the launcher refuses.
     #[serde(rename = "control.root-not-found")]
     RootNotFound,
     /// The root the request names is not in the registry.

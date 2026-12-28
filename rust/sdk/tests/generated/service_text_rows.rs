@@ -31,8 +31,14 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 437] {
+pub fn rows() -> [Row; 438] {
     [
+        Row {
+            function: "archivist_layout_stack_inference",
+            table: "archivist/layout.json",
+            place: &["stack", "inference"],
+            filled: archivist_layout_stack_inference("{inferenceName}"),
+        },
         Row {
             function: "archivist_layout_streams_resource_name",
             table: "archivist/layout.json",

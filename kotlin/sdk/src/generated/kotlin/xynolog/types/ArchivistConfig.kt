@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`). */
+/** Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed project file of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`). */
 @Generated
 @Serializable
 public data class ArchivistConfig(
@@ -14,7 +14,7 @@ public data class ArchivistConfig(
     public val gatewayUrl: String,
     /** The issuer the Archivist's service account signs in at, and whose tokens it admits callers of its HTTP surface by. */
     public val identity: ServiceIdentity,
-    /** The knowledge base's working tree: the directory holding `.xynolog/`. The event log, the content and the committed config are under it. */
+    /** The knowledge base's working tree: the directory holding its folder (definitions/tables/archivist/layout.ml). The event log, the content and the committed config are under it. */
     public val root: String,
     /** The state volume, this knowledge base's alone: the Archivist keeps the knowledge base's views and projections in it, at its top. */
     public val stateHome: String,
