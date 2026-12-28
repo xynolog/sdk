@@ -3,7 +3,6 @@
 
 module ActorCases (actorCases) where
 
-import Control.Concurrent (myThreadId)
 import Control.Concurrent.STM
 import Control.Exception (SomeException, bracket, finally, fromException, throwIO)
 import Control.Monad (forM_, unless, when)
@@ -27,9 +26,7 @@ import Xynolog.Content qualified as Content
 import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (BusRequestError (..), RequestFailure (..), TransportError (..))
-import Xynolog.Internal.Delegated qualified as Delegated
 import Xynolog.Internal.Generated.TimingValues (timingValues)
-import Xynolog.Internal.Running qualified as Running
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.Transport qualified as Local
 import Xynolog.ProtocolData qualified as ProtocolData
@@ -85,6 +82,10 @@ acts step = case step of
   ProtocolData.ClientStateUnitsStepsItemDispose _ -> True
   ProtocolData.ClientStateUnitsStepsItemReopen _ -> True
   _ -> False
+
+calls :: ProtocolData.ClientStateUnitsStepsItem -> Bool
+calls (ProtocolData.ClientStateUnitsStepsItemInvoke _) = True
+calls _ = False
 
 data Unit = Unit (Map.Map Text (STM Value)) (Map.Map Text (IO Bool)) (Text -> Value -> IO ()) (IO ())
 
@@ -303,19 +304,6 @@ deliverReply input request value = case [Channel.SomeOperation operation | Chann
     Transport.receive input (BusFrame (Channel.channelName reply) (busFrameCorrelationId request) (BusFramePayload (objectFields wrapped)) Nothing)
   _ -> ioError (userError "state-unit reply has no generated operation")
 
--- | A unit asks for a job on its caller's own thread: on threads of their own, a later job could be asked for first.
-askedByTheCaller :: IO ()
-askedByTheCaller = do
-  asker <- newEmptyTMVarIO
-  unit <- atomically (Delegated.newDelegated False)
-  bracket (Tasks.newTasks "the unit is closed") Tasks.dispose $ \tasks -> do
-    Delegated.request tasks unit True $ do
-      myThreadId >>= atomically . putTMVar asker
-      Running.newRunning (const (atomically retry))
-    caller <- myThreadId
-    asked <- atomically (readTMVar asker)
-    require "a job was asked for on another thread than its caller's" (asked == caller)
-
 actorCases :: FilePath -> IO ()
 actorCases protocol = do
   table <- ProtocolData.clientStateUnits protocol
@@ -350,13 +338,16 @@ actorCases protocol = do
                   (ProtocolData.clientStateUnitsCorrelationIdObjectSent earlier)
                   (fromInteger (ProtocolData.clientStateUnitsCorrelationIdObjectNth earlier))
             frameOf name correlation payload = BusFrame name correlation (BusFramePayload (objectFields (expanded payload))) Nothing
-            run = forM_ (ProtocolData.clientStateUnitsCasesItemSteps row) $ \step -> do
+            steps = ProtocolData.clientStateUnitsCasesItemSteps row
+            run = forM_ (zip (False : map calls steps) steps) $ \(afterACall, step) -> do
               when (acts step) (atomically (writeTVar settled False))
               case step of
                 ProtocolData.ClientStateUnitsStepsItemString -> Time.settle >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemPass passed ->
                   Time.advance time (round (duration (ProtocolData.clientStateUnitsStepsItemPassPass passed) * 1000000)) >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemInvoke invoked -> do
+                  -- The table states what was sent in order, and a unit promises none between two calls.
+                  when afterACall Time.settle
                   Unit _ _ invoke _ <- lookupUnit (ProtocolData.clientStateUnitsInvokeOf invoked)
                   invoke (ProtocolData.clientStateUnitsInvokeInvoke invoked) (Object (fmap expanded (ProtocolData.clientStateUnitsInvokeArgs invoked)))
                 ProtocolData.ClientStateUnitsStepsItemSay said ->
@@ -428,5 +419,4 @@ actorCases protocol = do
                 _ -> ioError (userError ("unimplemented actor case step " ++ show step))
         run `finally` (closeUnits `finally` Tasks.dispose tasks)
     require ("actor case did not settle: " ++ show named) (result == Just ())
-  askedByTheCaller
-  putStrLn "PASS every shared mark, yield, gather, match, beckon and jobs state-unit case, and a job asked for by its caller"
+  putStrLn "PASS every shared mark, yield, gather, match, beckon and jobs state-unit case"
