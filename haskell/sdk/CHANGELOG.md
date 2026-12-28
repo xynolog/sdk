@@ -569,6 +569,8 @@ the coming release's, and gathers its changes as they land.
   other stream waits until then.
 - A refused frame that both streams carry is told to its readers once, and one
   that names no channel is reported once. Each was told twice.
+- A registry can be closed while it is still opening a session. Its close ended
+  the opening and then threw `Registry is closed`, as if the opening had failed.
 
 ## 0.8.4
 

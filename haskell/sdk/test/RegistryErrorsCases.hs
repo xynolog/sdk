@@ -12,7 +12,7 @@ module RegistryErrorsCases (registryErrorsCases) where
 
 import Control.Concurrent.Async (Async, poll, wait, withAsync)
 import Control.Concurrent.STM
-import Control.Exception (bracket, onException, throwIO)
+import Control.Exception (SomeException, bracket, onException, throwIO, try)
 import Control.Monad (forM_, unless, void, when)
 import ControlledTime qualified as Time
 import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON)
@@ -392,6 +392,27 @@ runKeptForFirstReader = do
     afterClose <- Browser.errors browser Stream.toList_
     agreeOn dropped "heard by a reader who came after the close" (map sessionErrorMessage afterClose) []
 
+-- | A registry that closes while the session of its knowledge base is still being opened ends that opening, and has
+-- not failed: its close says nothing of the work it cut short.
+runClosedWhileOpening :: IO ()
+runClosedWhileOpening = do
+  stage <- newStage
+  time <- Time.newTime
+  http <- stageHttp stage time
+  opening <- newEmptyTMVarIO
+  let neverOpened _ = atomically (putTMVar opening ()) >> atomically retry
+  store <- Storage.newMemoryStorage
+  Browser.saveKnowledgeBases store [registered "kb-a"]
+  closed <-
+    try $
+      bracket
+        (Browser.newXynologBrowser (Browser.XynologBrowserConfig store (Factory.SessionFactory neverOpened (const (pure ()))) http Settings.protocolClientTiming (pure 1800000000)))
+        Browser.dispose
+        (const (atomically (takeTMVar opening)))
+  case closed of
+    Left problem -> failure "a registry closes while it opens a session" ("its close failed: " ++ show (problem :: SomeException))
+    Right () -> pure ()
+
 registryErrorsCases :: FilePath -> Map.Map Text Value -> IO ()
 registryErrorsCases protocol fixtures = do
   table <- ProtocolData.sessionRegistryErrorsCases protocol
@@ -400,13 +421,13 @@ registryErrorsCases protocol fixtures = do
   outcome <-
     timeout
       60000000
-      (mapM_ (runCase fixtures) cases >> mapM_ (runClosing fixtures) closing >> runRetiredClosing fixtures >> runKeptForFirstReader)
+      (mapM_ (runCase fixtures) cases >> mapM_ (runClosing fixtures) closing >> runRetiredClosing fixtures >> runClosedWhileOpening >> runKeptForFirstReader)
   maybe (ioError (userError "the registry-errors cases did not finish in a minute")) pure outcome
   putStrLn
     ( "PASS "
         ++ show (length cases)
         ++ " shared registry-errors cases and "
         ++ show (length closing)
-        ++ " of a registry's close, a close that waits for a switch to finish closing the session it retired, and what a"
+        ++ " of a registry's close, a close that waits for a switch to finish closing the session it retired, one while a session is being opened, and what a"
         ++ " registry keeps for its first reader"
     )
