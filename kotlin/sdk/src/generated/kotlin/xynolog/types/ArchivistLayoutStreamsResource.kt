@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A resource's stream. */
+/** A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. */
 @Generated
 @Serializable
 public data class ArchivistLayoutStreamsResource(

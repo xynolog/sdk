@@ -14,16 +14,20 @@ let archivist_layout_streams_resource_name ~resource_id =
 [@@ocaml.doc
   "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
    says which kind an event is in: what a stream of it is called, and its \
-   directory. A resource's stream. The stream's name: what follows the \
-   knowledge base's DID and a `/` in a link to what it is of. \
+   directory. A resource's stream. Its directory also holds the resource's \
+   anchored texts, each named by the content it was read from, which is no \
+   event file's name. The stream's name: what follows the knowledge base's DID \
+   and a `/` in a link to what it is of. \
    protocol/specs/src/archivist/layout.json, /streams/resource/name."]
 
 let archivist_layout_streams_resource_path ~shard ~resource_id =
-  String.concat "" [ ".xyno/events/"; shard; "/"; resource_id ]
+  String.concat "" [ ".xyno/resources/"; shard; "/"; resource_id ]
 [@@ocaml.doc
   "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
    says which kind an event is in: what a stream of it is called, and its \
-   directory. A resource's stream. Its path in its tree, `/`-separated. \
+   directory. A resource's stream. Its directory also holds the resource's \
+   anchored texts, each named by the content it was read from, which is no \
+   event file's name. Its path in its tree, `/`-separated. \
    protocol/specs/src/archivist/layout.json, /streams/resource/path."]
 
 let archivist_layout_streams_principal_name ~principal_did =
@@ -70,9 +74,9 @@ let archivist_layout_chosen_files_message_path ~shard ~conversation_id
     [ ".xyno/conversations/"; shard; "/"; conversation_id; "/"; resource_id ]
 [@@ocaml.doc
   "Where the file of a resource is, when the Archivist chooses its place and \
-   no sender names one. A message of a conversation. Its path in its tree, \
-   `/`-separated. protocol/specs/src/archivist/layout.json, \
-   /chosenFiles/message/path."]
+   no sender names one. A message of a conversation, in the conversation's \
+   directory. Its path in its tree, `/`-separated. \
+   protocol/specs/src/archivist/layout.json, /chosenFiles/message/path."]
 
 let archivist_layout_chosen_files_given_text_path ~content_checksum =
   String.concat "" [ ".xyno/conversations/given/"; content_checksum ]
@@ -86,7 +90,7 @@ let archivist_layout_chosen_files_anchored_text_path ~shard ~resource_id
     ~content_checksum =
   String.concat ""
     [
-      ".xyno/anchored-text/";
+      ".xyno/resources/";
       shard;
       "/";
       resource_id;
@@ -97,7 +101,7 @@ let archivist_layout_chosen_files_anchored_text_path ~shard ~resource_id
 [@@ocaml.doc
   "Where the file of a resource is, when the Archivist chooses its place and \
    no sender names one. The anchored text of one content of a resource, which \
-   has at most one: it is named by the resource and by that content's \
+   has at most one: it is in the resource's directory, named by that content's \
    checksum. Its path in its tree, `/`-separated. \
    protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path."]
 

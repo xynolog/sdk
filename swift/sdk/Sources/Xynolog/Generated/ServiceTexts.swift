@@ -9,18 +9,18 @@ public func archivistLayoutStackInference(inferenceName: String) -> String {
   return [".xyno/stack/inference/", inferenceName, ".yaml"].joined()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/name.
 public func archivistLayoutStreamsResourceName(resourceId: String) -> String {
   return ["resources/", resourceId].joined()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated.
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/path.
 public func archivistLayoutStreamsResourcePath(shard: String, resourceId: String) -> String {
-  return [".xyno/events/", shard, "/", resourceId].joined()
+  return [".xyno/resources/", shard, "/", resourceId].joined()
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is.
@@ -52,7 +52,7 @@ public func archivistLayoutStreamsConversationPath(shard: String, conversationId
   return [".xyno/conversations/", shard, "/", conversationId].joined()
 }
 
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated.
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
 public func archivistLayoutChosenFilesMessagePath(
@@ -68,13 +68,13 @@ public func archivistLayoutChosenFilesGivenTextPath(contentChecksum: String) -> 
   return [".xyno/conversations/given/", contentChecksum].joined()
 }
 
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated.
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
 public func archivistLayoutChosenFilesAnchoredTextPath(
   shard: String, resourceId: String, contentChecksum: String
 ) -> String {
-  return [".xyno/anchored-text/", shard, "/", resourceId, "/", contentChecksum, ".json"].joined()
+  return [".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json"].joined()
 }
 
 /// The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.

@@ -10,11 +10,11 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class ArchivistLayoutChosenFiles(
-    /** A message of a conversation. */
+    /** A message of a conversation, in the conversation's directory. */
     public val message: ArchivistLayoutChosenFilesMessage,
     /** A text given to a model: its instructions, or its tool definitions. */
     public val givenText: ArchivistLayoutChosenFilesGivenText,
-    /** The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. */
+    /** The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. */
     public val anchoredText: ArchivistLayoutChosenFilesAnchoredText,
 ) {
     /** How Java makes a `ArchivistLayoutChosenFiles`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

@@ -11,11 +11,11 @@ public object ServiceTexts {
     /** Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`. protocol/specs/src/archivist/layout.json, /stack/inference. */
     public fun archivistLayoutStackInference(inferenceName: String): String = ".xyno/stack/inference/" + inferenceName + ".yaml"
 
-    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name. */
+    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name. */
     public fun archivistLayoutStreamsResourceName(resourceId: String): String = "resources/" + resourceId
 
-    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path. */
-    public fun archivistLayoutStreamsResourcePath(shard: String, resourceId: String): String = ".xyno/events/" + shard + "/" + resourceId
+    /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path. */
+    public fun archivistLayoutStreamsResourcePath(shard: String, resourceId: String): String = ".xyno/resources/" + shard + "/" + resourceId
 
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/principal/name. */
     public fun archivistLayoutStreamsPrincipalName(principalDid: String): String = "principals/" + principalDid
@@ -29,14 +29,14 @@ public object ServiceTexts {
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/conversation/path. */
     public fun archivistLayoutStreamsConversationPath(shard: String, conversationId: String): String = ".xyno/conversations/" + shard + "/" + conversationId
 
-    /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path. */
+    /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path. */
     public fun archivistLayoutChosenFilesMessagePath(shard: String, conversationId: String, resourceId: String): String = ".xyno/conversations/" + shard + "/" + conversationId + "/" + resourceId
 
     /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path. */
     public fun archivistLayoutChosenFilesGivenTextPath(contentChecksum: String): String = ".xyno/conversations/given/" + contentChecksum
 
-    /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path. */
-    public fun archivistLayoutChosenFilesAnchoredTextPath(shard: String, resourceId: String, contentChecksum: String): String = ".xyno/anchored-text/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
+    /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path. */
+    public fun archivistLayoutChosenFilesAnchoredTextPath(shard: String, resourceId: String, contentChecksum: String): String = ".xyno/resources/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
 
     /** The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name. */
     public fun archivistLayoutEventFileName(number: ULong): String = "events-" + number.toString().padStart(6, '0') + ".jsonl"

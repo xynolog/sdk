@@ -240,6 +240,10 @@ the coming release's, and gathers its changes as they land.
   names it, as `folder`, and says where its project file and its stack's
   documents are, as `projectFile` and `stack`. `archivistLayoutStackInference`
   gives the place of an Inference document by its name.
+- **Breaking:** a knowledge base keeps a resource's events and the texts read
+  from its files in one folder, the resource's own.
+  `archivistLayoutStreamsResourcePath` and
+  `archivistLayoutChosenFilesAnchoredTextPath` give the paths.
 - **Breaking:** `ProtocolData`, `ProtocolDataFault` and the types they read
   Protocol's test tables as are gone from the package: only tests read
   Protocol's printed tree. The tests of Xynolog's own repositories read it

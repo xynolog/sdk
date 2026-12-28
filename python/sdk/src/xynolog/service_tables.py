@@ -116,39 +116,40 @@ ARCHIVIST_LAYOUT: Final = ArchivistLayout.model_validate_json(
     "the event files of its directory, named by `eventFile`, numbered from `first` in"
     " `digits` decimal digits, each holding at most `maxEvents` events, the next even"
     "t opening the next file; each line of one is a stored event, compact JSON ended "
-    "by a single newline, as `storedEvent` names it. A conversation's directory also "
-    "holds its messages' files, and no other stream's holds anything else. `chosenFil"
-    "es` is where the file of a resource is when the Archivist chooses its place: a `"
-    "message`'s, filed by its conversation's id, a `givenText`'s, which is not sharde"
-    "d, and an `anchoredText`'s, filed by the id of the resource it is of and named b"
-    "y the content it was read from, whose checksum is its `{contentChecksum}`. A giv"
-    "en text's is its own. A resource's view is JSON indented by two spaces, as `view"
-    ".schema` names it, and so is each of `projections`, what the vocabulary's stream"
-    " and the principals' add up to, as its `schema` names it, and each entry of the "
-    "storage-uri index, as `storageUriIndex.schema` names it; a projection file that "
-    'is absent reads as empty.","folder":".xyno","projectFile":".xyno/config.yaml","s'
-    'tack":{"directory":".xyno/stack","knowledgeBase":".xyno/stack/knowledge-base.yam'
-    'l","knowledgeIndex":".xyno/stack/index.yaml","inference":".xyno/stack/inference/'
-    '{inferenceName}.yaml"},"streams":{"resource":{"name":"resources/{resourceId}","t'
-    'ree":"root","path":".xyno/events/{shard}/{resourceId}"},"vocabulary":{"name":"vo'
-    'cabulary","tree":"root","path":".xyno/vocabulary"},"principal":{"name":"principa'
-    'ls/{principalDid}","tree":"root","path":".xyno/principals/{shard}/{didHash}"},"c'
-    'onversation":{"name":"conversations/{conversationId}","tree":"root","path":".xyn'
-    'o/conversations/{shard}/{conversationId}"}},"chosenFiles":{"message":{"tree":"ro'
-    'ot","path":".xyno/conversations/{shard}/{conversationId}/{resourceId}"},"givenTe'
-    'xt":{"tree":"root","path":".xyno/conversations/given/{contentChecksum}"},"anchor'
-    'edText":{"tree":"root","path":".xyno/anchored-text/{shard}/{resourceId}/{content'
-    'Checksum}.json"}},"eventFile":{"name":"events-{number}.jsonl","digits":6,"first"'
-    ':1,"maxEvents":10000},"storedEvent":{"$ref":"https://xynolog.org/protocol/Stored'
-    'EventResponse.json"},"view":{"tree":"stateHome","path":"resources/{shard}/{resou'
-    'rceId}.json","schema":{"$ref":"https://xynolog.org/protocol/ResourceView.json"}}'
-    ',"projections":{"tree":"stateHome","path":"projections","files":[{"name":"entity'
-    'types.json","schema":{"$ref":"https://xynolog.org/protocol/EntityTypesProjection'
-    '.json"}},{"name":"tagschemas.json","schema":{"$ref":"https://xynolog.org/protoco'
-    'l/TagSchemasProjection.json"}},{"name":"profiles.json","schema":{"$ref":"https:/'
-    '/xynolog.org/protocol/ProfilesProjection.json"}}]},"storageUriIndex":{"tree":"st'
-    'ateHome","path":"projections/storage-uri/{shard}/{uriHash}.json","schema":{"$ref'
-    '":"https://xynolog.org/protocol/StorageUriEntry.json"}}}'
+    "by a single newline, as `storedEvent` names it. `chosenFiles` is where the file "
+    "of a resource is when the Archivist chooses its place: a `message`'s, in its con"
+    "versation's directory, a `givenText`'s, which is not sharded, and an `anchoredTe"
+    "xt`'s, in the directory of the resource it is of and named by the content it was"
+    " read from, whose checksum is its `{contentChecksum}`. A given text's is its own"
+    ". Beside its events a conversation's directory holds its messages' files, and a "
+    "resource's its anchored texts; no other stream's holds anything else. A resource"
+    "'s view is JSON indented by two spaces, as `view.schema` names it, and so is eac"
+    "h of `projections`, what the vocabulary's stream and the principals' add up to, "
+    "as its `schema` names it, and each entry of the storage-uri index, as `storageUr"
+    'iIndex.schema` names it; a projection file that is absent reads as empty.","fold'
+    'er":".xyno","projectFile":".xyno/config.yaml","stack":{"directory":".xyno/stack"'
+    ',"knowledgeBase":".xyno/stack/knowledge-base.yaml","knowledgeIndex":".xyno/stack'
+    '/index.yaml","inference":".xyno/stack/inference/{inferenceName}.yaml"},"streams"'
+    ':{"resource":{"name":"resources/{resourceId}","tree":"root","path":".xyno/resour'
+    'ces/{shard}/{resourceId}"},"vocabulary":{"name":"vocabulary","tree":"root","path'
+    '":".xyno/vocabulary"},"principal":{"name":"principals/{principalDid}","tree":"ro'
+    'ot","path":".xyno/principals/{shard}/{didHash}"},"conversation":{"name":"convers'
+    'ations/{conversationId}","tree":"root","path":".xyno/conversations/{shard}/{conv'
+    'ersationId}"}},"chosenFiles":{"message":{"tree":"root","path":".xyno/conversatio'
+    'ns/{shard}/{conversationId}/{resourceId}"},"givenText":{"tree":"root","path":".x'
+    'yno/conversations/given/{contentChecksum}"},"anchoredText":{"tree":"root","path"'
+    ':".xyno/resources/{shard}/{resourceId}/{contentChecksum}.json"}},"eventFile":{"n'
+    'ame":"events-{number}.jsonl","digits":6,"first":1,"maxEvents":10000},"storedEven'
+    't":{"$ref":"https://xynolog.org/protocol/StoredEventResponse.json"},"view":{"tre'
+    'e":"stateHome","path":"resources/{shard}/{resourceId}.json","schema":{"$ref":"ht'
+    'tps://xynolog.org/protocol/ResourceView.json"}},"projections":{"tree":"stateHome'
+    '","path":"projections","files":[{"name":"entitytypes.json","schema":{"$ref":"htt'
+    'ps://xynolog.org/protocol/EntityTypesProjection.json"}},{"name":"tagschemas.json'
+    '","schema":{"$ref":"https://xynolog.org/protocol/TagSchemasProjection.json"}},{"'
+    'name":"profiles.json","schema":{"$ref":"https://xynolog.org/protocol/ProfilesPro'
+    'jection.json"}}]},"storageUriIndex":{"tree":"stateHome","path":"projections/stor'
+    'age-uri/{shard}/{uriHash}.json","schema":{"$ref":"https://xynolog.org/protocol/S'
+    'torageUriEntry.json"}}}'
 )
 """protocol/specs/src/archivist/layout.json, read as `ArchivistLayout`."""
 

@@ -1516,17 +1516,17 @@ schema!(ArchivistLayout);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFiles {
-    /// A message of a conversation.
+    /// A message of a conversation, in the conversation's directory.
     pub message: ArchivistLayoutChosenFilesMessage,
     /// A text given to a model: its instructions, or its tool definitions.
     #[serde(rename = "givenText")]
     pub given_text: ArchivistLayoutChosenFilesGivenText,
-    /// The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum.
+    /// The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
     #[serde(rename = "anchoredText")]
     pub anchored_text: ArchivistLayoutChosenFilesAnchoredText,
 }
 
-/// The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum.
+/// The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFilesAnchoredText {
@@ -1546,7 +1546,7 @@ pub struct ArchivistLayoutChosenFilesGivenText {
     pub path: String,
 }
 
-/// A message of a conversation.
+/// A message of a conversation, in the conversation's directory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFilesMessage {
@@ -1624,7 +1624,7 @@ pub struct ArchivistLayoutStorageUriIndex {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStreams {
-    /// A resource's stream.
+    /// A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
     pub resource: ArchivistLayoutStreamsResource,
     /// The vocabulary's stream. There is one, so it is not sharded.
     pub vocabulary: ArchivistLayoutStreamsVocabulary,
@@ -1658,7 +1658,7 @@ pub struct ArchivistLayoutStreamsPrincipal {
     pub path: String,
 }
 
-/// A resource's stream.
+/// A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStreamsResource {

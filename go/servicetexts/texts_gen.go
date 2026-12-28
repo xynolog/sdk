@@ -18,8 +18,10 @@ func ArchivistLayoutStackInference(inferenceName string) string {
 // protocol/specs/src/archivist/layout.json, /streams/resource/name. Each kind
 // of stream the record has, as definitions/tables/bus/registry.ml says which
 // kind an event is in: what a stream of it is called, and its directory. A
-// resource's stream. The stream's name: what follows the knowledge base's DID
-// and a `/` in a link to what it is of.
+// resource's stream. Its directory also holds the resource's anchored texts,
+// each named by the content it was read from, which is no event file's name.
+// The stream's name: what follows the knowledge base's DID and a `/` in a
+// link to what it is of.
 func ArchivistLayoutStreamsResourceName(resourceId string) string {
 	return "resources/" + resourceId
 }
@@ -28,9 +30,11 @@ func ArchivistLayoutStreamsResourceName(resourceId string) string {
 // protocol/specs/src/archivist/layout.json, /streams/resource/path. Each kind
 // of stream the record has, as definitions/tables/bus/registry.ml says which
 // kind an event is in: what a stream of it is called, and its directory. A
-// resource's stream. Its path in its tree, `/`-separated.
+// resource's stream. Its directory also holds the resource's anchored texts,
+// each named by the content it was read from, which is no event file's name.
+// Its path in its tree, `/`-separated.
 func ArchivistLayoutStreamsResourcePath(shard string, resourceId string) string {
-	return ".xyno/events/" + shard + "/" + resourceId
+	return ".xyno/resources/" + shard + "/" + resourceId
 }
 
 // ArchivistLayoutStreamsPrincipalName fills
@@ -78,8 +82,8 @@ func ArchivistLayoutStreamsConversationPath(shard string, conversationId string)
 // ArchivistLayoutChosenFilesMessagePath fills
 // protocol/specs/src/archivist/layout.json, /chosenFiles/message/path. Where
 // the file of a resource is, when the Archivist chooses its place and no
-// sender names one. A message of a conversation. Its path in its tree,
-// `/`-separated.
+// sender names one. A message of a conversation, in the conversation's
+// directory. Its path in its tree, `/`-separated.
 func ArchivistLayoutChosenFilesMessagePath(shard string, conversationId string, resourceId string) string {
 	return ".xyno/conversations/" + shard + "/" + conversationId + "/" + resourceId
 }
@@ -97,10 +101,10 @@ func ArchivistLayoutChosenFilesGivenTextPath(contentChecksum string) string {
 // protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
 // Where the file of a resource is, when the Archivist chooses its place and
 // no sender names one. The anchored text of one content of a resource, which
-// has at most one: it is named by the resource and by that content's
+// has at most one: it is in the resource's directory, named by that content's
 // checksum. Its path in its tree, `/`-separated.
 func ArchivistLayoutChosenFilesAnchoredTextPath(shard string, resourceId string, contentChecksum string) string {
-	return ".xyno/anchored-text/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
+	return ".xyno/resources/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
 }
 
 // ArchivistLayoutEventFileName fills

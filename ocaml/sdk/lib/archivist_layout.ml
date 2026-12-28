@@ -527,19 +527,20 @@ let table : t =
         directory, named by `eventFile`, numbered from `first` in `digits` \
         decimal digits, each holding at most `maxEvents` events, the next \
         event opening the next file; each line of one is a stored event, \
-        compact JSON ended by a single newline, as `storedEvent` names it. A \
-        conversation's directory also holds its messages' files, and no other \
-        stream's holds anything else. `chosenFiles` is where the file of a \
-        resource is when the Archivist chooses its place: a `message`'s, filed \
-        by its conversation's id, a `givenText`'s, which is not sharded, and \
-        an `anchoredText`'s, filed by the id of the resource it is of and \
-        named by the content it was read from, whose checksum is its \
-        `{contentChecksum}`. A given text's is its own. A resource's view is \
-        JSON indented by two spaces, as `view.schema` names it, and so is each \
-        of `projections`, what the vocabulary's stream and the principals' add \
-        up to, as its `schema` names it, and each entry of the storage-uri \
-        index, as `storageUriIndex.schema` names it; a projection file that is \
-        absent reads as empty.";
+        compact JSON ended by a single newline, as `storedEvent` names it. \
+        `chosenFiles` is where the file of a resource is when the Archivist \
+        chooses its place: a `message`'s, in its conversation's directory, a \
+        `givenText`'s, which is not sharded, and an `anchoredText`'s, in the \
+        directory of the resource it is of and named by the content it was \
+        read from, whose checksum is its `{contentChecksum}`. A given text's \
+        is its own. Beside its events a conversation's directory holds its \
+        messages' files, and a resource's its anchored texts; no other \
+        stream's holds anything else. A resource's view is JSON indented by \
+        two spaces, as `view.schema` names it, and so is each of \
+        `projections`, what the vocabulary's stream and the principals' add up \
+        to, as its `schema` names it, and each entry of the storage-uri index, \
+        as `storageUriIndex.schema` names it; a projection file that is absent \
+        reads as empty.";
      folder = ".xyno";
      project_file = ".xyno/config.yaml";
      stack =
@@ -556,7 +557,7 @@ let table : t =
             ({
                name = "resources/{resourceId}";
                tree = (Root : tree);
-               path = ".xyno/events/{shard}/{resourceId}";
+               path = ".xyno/resources/{shard}/{resourceId}";
              }
               : resource);
           vocabulary =
@@ -601,7 +602,7 @@ let table : t =
             ({
                tree = (Root : tree);
                path =
-                 ".xyno/anchored-text/{shard}/{resourceId}/{contentChecksum}.json";
+                 ".xyno/resources/{shard}/{resourceId}/{contentChecksum}.json";
              }
               : anchored_text);
         }
