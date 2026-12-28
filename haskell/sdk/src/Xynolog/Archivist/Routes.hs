@@ -23,7 +23,7 @@ data ArchivistRoute request answer where
   ArchivistStoreResource :: ArchivistRoute ResourceUpload CreateResourceResponse
   ArchivistGetResourceAnnotations :: ArchivistRoute () GetAnnotationsResponse
   ArchivistGetResourceContent :: ArchivistRoute () ByteString
-  ArchivistGetResourceJsonLd :: ArchivistRoute () GetResourceResponse
+  ArchivistGetResourceContentAsLdJson :: ArchivistRoute () GetResourceResponse
   ArchivistStoreRepresentation :: ArchivistRoute ArchivistStoreRepresentationRequest AddRepresentationResponse
 
 archivistRouteName :: ArchivistRoute request answer -> Text
@@ -40,7 +40,7 @@ archivistRouteName ArchivistGetHealth = "GetHealth"
 archivistRouteName ArchivistStoreResource = "StoreResource"
 archivistRouteName ArchivistGetResourceAnnotations = "GetResourceAnnotations"
 archivistRouteName ArchivistGetResourceContent = "GetResourceContent"
-archivistRouteName ArchivistGetResourceJsonLd = "GetResourceJsonLd"
+archivistRouteName ArchivistGetResourceContentAsLdJson = "GetResourceContentAsLdJson"
 archivistRouteName ArchivistStoreRepresentation = "StoreRepresentation"
 
 archivistRouteMethod :: ArchivistRoute request answer -> ByteString
@@ -57,7 +57,7 @@ archivistRouteMethod ArchivistGetHealth = "GET"
 archivistRouteMethod ArchivistStoreResource = "POST"
 archivistRouteMethod ArchivistGetResourceAnnotations = "GET"
 archivistRouteMethod ArchivistGetResourceContent = "GET"
-archivistRouteMethod ArchivistGetResourceJsonLd = "GET"
+archivistRouteMethod ArchivistGetResourceContentAsLdJson = "GET"
 archivistRouteMethod ArchivistStoreRepresentation = "POST"
 
 archivistRoutePath :: ArchivistRoute request answer -> Text
@@ -74,7 +74,7 @@ archivistRoutePath ArchivistGetHealth = "/health"
 archivistRoutePath ArchivistStoreResource = "/resources"
 archivistRoutePath ArchivistGetResourceAnnotations = "/resources/{id}/annotations"
 archivistRoutePath ArchivistGetResourceContent = "/resources/{id}/content"
-archivistRoutePath ArchivistGetResourceJsonLd = "/resources/{id}/jsonld"
+archivistRoutePath ArchivistGetResourceContentAsLdJson = "/resources/{id}/content"
 archivistRoutePath ArchivistStoreRepresentation = "/resources/{id}/representations"
 
 archivistRouteStatus :: ArchivistRoute request answer -> Int
@@ -91,7 +91,7 @@ archivistRouteStatus ArchivistGetHealth = 200
 archivistRouteStatus ArchivistStoreResource = 200
 archivistRouteStatus ArchivistGetResourceAnnotations = 200
 archivistRouteStatus ArchivistGetResourceContent = 200
-archivistRouteStatus ArchivistGetResourceJsonLd = 200
+archivistRouteStatus ArchivistGetResourceContentAsLdJson = 200
 archivistRouteStatus ArchivistStoreRepresentation = 200
 
 archivistRouteMediaType :: ArchivistRoute request answer -> Maybe ByteString
@@ -108,7 +108,7 @@ archivistRouteMediaType ArchivistGetHealth = Just "application/json"
 archivistRouteMediaType ArchivistStoreResource = Just "application/json"
 archivistRouteMediaType ArchivistGetResourceAnnotations = Just "application/json"
 archivistRouteMediaType ArchivistGetResourceContent = Just "*/*"
-archivistRouteMediaType ArchivistGetResourceJsonLd = Just "application/ld+json"
+archivistRouteMediaType ArchivistGetResourceContentAsLdJson = Just "application/ld+json"
 archivistRouteMediaType ArchivistStoreRepresentation = Just "application/json"
 
 archivistRouteRequestMediaType :: ArchivistRoute request answer -> Maybe ByteString
@@ -125,7 +125,7 @@ archivistRouteRequestMediaType ArchivistGetHealth = Nothing
 archivistRouteRequestMediaType ArchivistStoreResource = Just "multipart/form-data"
 archivistRouteRequestMediaType ArchivistGetResourceAnnotations = Nothing
 archivistRouteRequestMediaType ArchivistGetResourceContent = Nothing
-archivistRouteRequestMediaType ArchivistGetResourceJsonLd = Nothing
+archivistRouteRequestMediaType ArchivistGetResourceContentAsLdJson = Nothing
 archivistRouteRequestMediaType ArchivistStoreRepresentation = Just "multipart/form-data"
 
 archivistRouteAuthenticated :: ArchivistRoute request answer -> Bool
@@ -142,7 +142,7 @@ archivistRouteAuthenticated ArchivistGetHealth = False
 archivistRouteAuthenticated ArchivistStoreResource = True
 archivistRouteAuthenticated ArchivistGetResourceAnnotations = True
 archivistRouteAuthenticated ArchivistGetResourceContent = True
-archivistRouteAuthenticated ArchivistGetResourceJsonLd = True
+archivistRouteAuthenticated ArchivistGetResourceContentAsLdJson = True
 archivistRouteAuthenticated ArchivistStoreRepresentation = True
 
 archivistRouteRequiredHeaders :: ArchivistRoute request answer -> [ByteString]
@@ -159,7 +159,7 @@ archivistRouteRequiredHeaders ArchivistGetHealth = []
 archivistRouteRequiredHeaders ArchivistStoreResource = ["Xynolog-Principal", "Idempotency-Key"]
 archivistRouteRequiredHeaders ArchivistGetResourceAnnotations = []
 archivistRouteRequiredHeaders ArchivistGetResourceContent = []
-archivistRouteRequiredHeaders ArchivistGetResourceJsonLd = []
+archivistRouteRequiredHeaders ArchivistGetResourceContentAsLdJson = []
 archivistRouteRequiredHeaders ArchivistStoreRepresentation = ["Xynolog-Principal", "Idempotency-Key"]
 
 -- | \`connectSeconds\`: How long the Archivist is given to take a connection.

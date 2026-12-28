@@ -908,6 +908,152 @@ pub fn annotations_text_under_cases(root: &Path) -> Result<AnnotationsTextUnderC
     read(root, "specs/src/annotations/text-under-cases.json")
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ArchivistAcceptCasesRepresentationRel {
+    #[serde(rename = "display")]
+    Display,
+    #[serde(rename = "source")]
+    Source,
+    #[serde(rename = "thumbnail")]
+    Thumbnail,
+    #[serde(rename = "preview")]
+    Preview,
+    #[serde(rename = "optimized")]
+    Optimized,
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+    #[serde(rename = "other")]
+    Other,
+}
+
+impl ArchivistAcceptCasesRepresentationRel {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ArchivistAcceptCasesRepresentationRel::Display => "display",
+            ArchivistAcceptCasesRepresentationRel::Source => "source",
+            ArchivistAcceptCasesRepresentationRel::Thumbnail => "thumbnail",
+            ArchivistAcceptCasesRepresentationRel::Preview => "preview",
+            ArchivistAcceptCasesRepresentationRel::Optimized => "optimized",
+            ArchivistAcceptCasesRepresentationRel::AnchoredText => "anchored-text",
+            ArchivistAcceptCasesRepresentationRel::Other => "other",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesRepresentationsItem {
+    pub name: String,
+    pub rel: ArchivistAcceptCasesRepresentationRel,
+    #[serde(rename = "mediaType")]
+    pub media_type: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesGiven {
+    pub given: String,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ArchivistAcceptCasesDescribedDescribed;
+
+constant!(ArchivistAcceptCasesDescribedDescribed, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesDescribed {
+    pub described: ArchivistAcceptCasesDescribedDescribed,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ArchivistAcceptCasesRepresentationNotAcceptableCode {
+    #[serde(rename = "not-yet")]
+    NotYet,
+    #[serde(rename = "no-such-type")]
+    NoSuchType,
+}
+
+impl ArchivistAcceptCasesRepresentationNotAcceptableCode {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ArchivistAcceptCasesRepresentationNotAcceptableCode::NotYet => "not-yet",
+            ArchivistAcceptCasesRepresentationNotAcceptableCode::NoSuchType => "no-such-type",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesRefused {
+    pub refused: ArchivistAcceptCasesRepresentationNotAcceptableCode,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum ArchivistAcceptCasesAnswer {
+    Given(ArchivistAcceptCasesGiven),
+    Described(ArchivistAcceptCasesDescribed),
+    Refused(ArchivistAcceptCasesRefused),
+}
+
+impl ArchivistAcceptCasesAnswer {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["given"],
+            allowed: Some(&["given"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["described"],
+            allowed: Some(&["described"]),
+            fixed: &[("described", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["refused"],
+            allowed: Some(&["refused"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(ArchivistAcceptCasesAnswer, Given, Described, Refused);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCasesCasesItem {
+    pub why: String,
+    pub representations: Vec<ArchivistAcceptCasesRepresentationsItem>,
+    pub accept: Vec<String>,
+    pub answer: ArchivistAcceptCasesAnswer,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistAcceptCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<ArchivistAcceptCasesCasesItem>,
+}
+
+/// `specs/src/archivist/accept-cases.json`, read as `ArchivistAcceptCases`.
+pub fn archivist_accept_cases(root: &Path) -> Result<ArchivistAcceptCases, Error> {
+    read(root, "specs/src/archivist/accept-cases.json")
+}
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistConversationFileCasesMessagesItem {
@@ -17488,6 +17634,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/annotations/AnnotationsTextUnderCases.json",
     ),
     (
+        "https://xynolog.org/protocol/ArchivistAcceptCases.json",
+        "specs/src/archivist/ArchivistAcceptCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/ArchivistConfig.json",
         "specs/src/archivist/ArchivistConfig.json",
     ),
@@ -17530,10 +17680,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
         "specs/src/archivist/ArchivistStreamsResponse.json",
-    ),
-    (
-        "https://xynolog.org/protocol/RepresentationNotFound.json",
-        "specs/src/archivist/RepresentationNotFound.json",
     ),
     (
         "https://xynolog.org/protocol/BusAnswerCases.json",
@@ -19150,6 +19296,14 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/RepresentationFields.json",
         "specs/src/components/schemas/RepresentationFields.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RepresentationNotAcceptable.json",
+        "specs/src/components/schemas/RepresentationNotAcceptable.json",
+    ),
+    (
+        "https://xynolog.org/protocol/RepresentationNotFound.json",
+        "specs/src/components/schemas/RepresentationNotFound.json",
     ),
     (
         "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
@@ -21043,6 +21197,7 @@ pub const TABLES: &[&str] = &[
     "annotations_region_cases",
     "annotations_svg_size_cases",
     "annotations_text_under_cases",
+    "archivist_accept_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
@@ -21185,6 +21340,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "annotations_region_cases" => Some(annotations_region_cases(root).map(drop)),
         "annotations_svg_size_cases" => Some(annotations_svg_size_cases(root).map(drop)),
         "annotations_text_under_cases" => Some(annotations_text_under_cases(root).map(drop)),
+        "archivist_accept_cases" => Some(archivist_accept_cases(root).map(drop)),
         "archivist_conversation_file_cases" => {
             Some(archivist_conversation_file_cases(root).map(drop))
         }

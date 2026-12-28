@@ -294,188 +294,191 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["http", "12", "error"],
     filled: archivistMessagesHttpContentNoChecksum(id: "{id}", checksum: "{checksum}")),
   ServiceTextRow(
+    function: "archivistMessagesHttpContentTextNotYet", table: "archivist/messages.json",
+    place: ["http", "13", "error"], filled: archivistMessagesHttpContentTextNotYet(id: "{id}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpContentNoSuchType", table: "archivist/messages.json",
+    place: ["http", "14", "error"], filled: archivistMessagesHttpContentNoSuchType(id: "{id}")),
+  ServiceTextRow(
     function: "archivistMessagesHttpContentRangeNotSatisfiable", table: "archivist/messages.json",
-    place: ["http", "13", "error"],
+    place: ["http", "15", "error"],
     filled: archivistMessagesHttpContentRangeNotSatisfiable(length: "{length}")),
   ServiceTextRow(
-    function: "archivistMessagesHttpJsonldNotFound", table: "archivist/messages.json",
-    place: ["http", "14", "error"], filled: archivistMessagesHttpJsonldNotFound()),
-  ServiceTextRow(
     function: "archivistMessagesHttpAnnotationsNotFound", table: "archivist/messages.json",
-    place: ["http", "15", "error"], filled: archivistMessagesHttpAnnotationsNotFound()),
+    place: ["http", "16", "error"], filled: archivistMessagesHttpAnnotationsNotFound()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadUnattributed", table: "archivist/messages.json",
-    place: ["http", "16", "error"], filled: archivistMessagesHttpUploadUnattributed()),
+    place: ["http", "17", "error"], filled: archivistMessagesHttpUploadUnattributed()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadNotMultipart", table: "archivist/messages.json",
-    place: ["http", "17", "error"], filled: archivistMessagesHttpUploadNotMultipart()),
+    place: ["http", "18", "error"], filled: archivistMessagesHttpUploadNotMultipart()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadUnsupportedMedia", table: "archivist/messages.json",
-    place: ["http", "18", "error"],
+    place: ["http", "19", "error"],
     filled: archivistMessagesHttpUploadUnsupportedMedia(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadKeyReused", table: "archivist/messages.json",
-    place: ["http", "19", "error"], filled: archivistMessagesHttpUploadKeyReused()),
+    place: ["http", "20", "error"], filled: archivistMessagesHttpUploadKeyReused()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadSourceNotFound", table: "archivist/messages.json",
-    place: ["http", "20", "error"], filled: archivistMessagesHttpUploadSourceNotFound()),
+    place: ["http", "21", "error"], filled: archivistMessagesHttpUploadSourceNotFound()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadJobNotHeld", table: "archivist/messages.json",
-    place: ["http", "21", "error"],
+    place: ["http", "22", "error"],
     filled: archivistMessagesHttpUploadJobNotHeld(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadJobNotForThis", table: "archivist/messages.json",
-    place: ["http", "22", "error"],
+    place: ["http", "23", "error"],
     filled: archivistMessagesHttpUploadJobNotForThis(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadJobMadeAnother", table: "archivist/messages.json",
-    place: ["http", "23", "error"],
+    place: ["http", "24", "error"],
     filled: archivistMessagesHttpUploadJobMadeAnother(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadRefused", table: "archivist/messages.json",
-    place: ["http", "24", "error"], filled: archivistMessagesHttpUploadRefused(refusal: "{refusal}")
+    place: ["http", "25", "error"], filled: archivistMessagesHttpUploadRefused(refusal: "{refusal}")
   ),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationUnattributed", table: "archivist/messages.json",
-    place: ["http", "25", "error"], filled: archivistMessagesHttpRepresentationUnattributed()),
+    place: ["http", "26", "error"], filled: archivistMessagesHttpRepresentationUnattributed()),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationNotMultipart", table: "archivist/messages.json",
-    place: ["http", "26", "error"], filled: archivistMessagesHttpRepresentationNotMultipart()),
+    place: ["http", "27", "error"], filled: archivistMessagesHttpRepresentationNotMultipart()),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationUnsupportedMedia",
-    table: "archivist/messages.json", place: ["http", "27", "error"],
+    table: "archivist/messages.json", place: ["http", "28", "error"],
     filled: archivistMessagesHttpRepresentationUnsupportedMedia(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationNotAnAnchoredText",
-    table: "archivist/messages.json", place: ["http", "28", "error"],
+    table: "archivist/messages.json", place: ["http", "29", "error"],
     filled: archivistMessagesHttpRepresentationNotAnAnchoredText(why: "{why}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextHalfCited", table: "archivist/messages.json",
-    place: ["http", "29", "error"], filled: archivistMessagesHttpRepresentationTextHalfCited()),
+    place: ["http", "30", "error"], filled: archivistMessagesHttpRepresentationTextHalfCited()),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextUnassigned", table: "archivist/messages.json",
-    place: ["http", "30", "error"],
+    place: ["http", "31", "error"],
     filled: archivistMessagesHttpRepresentationTextUnassigned(
       resourceId: "{resourceId}", jobId: "{jobId}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextNotTheHolder",
-    table: "archivist/messages.json", place: ["http", "31", "error"],
+    table: "archivist/messages.json", place: ["http", "32", "error"],
     filled: archivistMessagesHttpRepresentationTextNotTheHolder(
       jobId: "{jobId}", holder: "{holder}", writer: "{writer}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextAttemptNotOpen",
-    table: "archivist/messages.json", place: ["http", "32", "error"],
+    table: "archivist/messages.json", place: ["http", "33", "error"],
     filled: archivistMessagesHttpRepresentationTextAttemptNotOpen(
       attempt: "{attempt}", jobId: "{jobId}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextOfAnotherJob",
-    table: "archivist/messages.json", place: ["http", "33", "error"],
+    table: "archivist/messages.json", place: ["http", "34", "error"],
     filled: archivistMessagesHttpRepresentationTextOfAnotherJob(
       jobId: "{jobId}", resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextNotDerived", table: "archivist/messages.json",
-    place: ["http", "34", "error"],
+    place: ["http", "35", "error"],
     filled: archivistMessagesHttpRepresentationTextNotDerived(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextOfOtherContent",
-    table: "archivist/messages.json", place: ["http", "35", "error"],
+    table: "archivist/messages.json", place: ["http", "36", "error"],
     filled: archivistMessagesHttpRepresentationTextOfOtherContent()),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationTextReplaced", table: "archivist/messages.json",
-    place: ["http", "36", "error"],
+    place: ["http", "37", "error"],
     filled: archivistMessagesHttpRepresentationTextReplaced(checksum: "{checksum}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationNoResource", table: "archivist/messages.json",
-    place: ["http", "37", "error"], filled: archivistMessagesHttpRepresentationNoResource()),
+    place: ["http", "38", "error"], filled: archivistMessagesHttpRepresentationNoResource()),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationRefused", table: "archivist/messages.json",
-    place: ["http", "38", "error"],
+    place: ["http", "39", "error"],
     filled: archivistMessagesHttpRepresentationRefused(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageUnattributed", table: "archivist/messages.json",
-    place: ["http", "39", "error"], filled: archivistMessagesHttpMessageUnattributed()),
+    place: ["http", "40", "error"], filled: archivistMessagesHttpMessageUnattributed()),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageNotAnId", table: "archivist/messages.json",
-    place: ["http", "40", "error"], filled: archivistMessagesHttpMessageNotAnId(name: "{name}")),
+    place: ["http", "41", "error"], filled: archivistMessagesHttpMessageNotAnId(name: "{name}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageNotMultipart", table: "archivist/messages.json",
-    place: ["http", "41", "error"], filled: archivistMessagesHttpMessageNotMultipart()),
+    place: ["http", "42", "error"], filled: archivistMessagesHttpMessageNotMultipart()),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageUnsupportedMedia", table: "archivist/messages.json",
-    place: ["http", "42", "error"],
+    place: ["http", "43", "error"],
     filled: archivistMessagesHttpMessageUnsupportedMedia(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageMisplaced", table: "archivist/messages.json",
-    place: ["http", "43", "error"],
+    place: ["http", "44", "error"],
     filled: archivistMessagesHttpMessageMisplaced(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageAnother", table: "archivist/messages.json",
-    place: ["http", "44", "error"], filled: archivistMessagesHttpMessageAnother(turnId: "{turnId}")),
+    place: ["http", "45", "error"], filled: archivistMessagesHttpMessageAnother(turnId: "{turnId}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageRefused", table: "archivist/messages.json",
-    place: ["http", "45", "error"],
+    place: ["http", "46", "error"],
     filled: archivistMessagesHttpMessageRefused(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenUnattributed", table: "archivist/messages.json",
-    place: ["http", "46", "error"], filled: archivistMessagesHttpGivenUnattributed()),
+    place: ["http", "47", "error"], filled: archivistMessagesHttpGivenUnattributed()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenNotMultipart", table: "archivist/messages.json",
-    place: ["http", "47", "error"], filled: archivistMessagesHttpGivenNotMultipart()),
+    place: ["http", "48", "error"], filled: archivistMessagesHttpGivenNotMultipart()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenNoText", table: "archivist/messages.json",
-    place: ["http", "48", "error"], filled: archivistMessagesHttpGivenNoText()),
+    place: ["http", "49", "error"], filled: archivistMessagesHttpGivenNoText()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenNotJson", table: "archivist/messages.json",
-    place: ["http", "49", "error"], filled: archivistMessagesHttpGivenNotJson()),
+    place: ["http", "50", "error"], filled: archivistMessagesHttpGivenNotJson()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenMadeOtherwise", table: "archivist/messages.json",
-    place: ["http", "50", "error"],
+    place: ["http", "51", "error"],
     filled: archivistMessagesHttpGivenMadeOtherwise(madeAs: "{madeAs}")),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenRefused", table: "archivist/messages.json",
-    place: ["http", "51", "error"], filled: archivistMessagesHttpGivenRefused(refusal: "{refusal}")),
+    place: ["http", "52", "error"], filled: archivistMessagesHttpGivenRefused(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpConversationReadNotFound", table: "archivist/messages.json",
-    place: ["http", "52", "error"], filled: archivistMessagesHttpConversationReadNotFound()),
+    place: ["http", "53", "error"], filled: archivistMessagesHttpConversationReadNotFound()),
   ServiceTextRow(
     function: "archivistMessagesHttpRunReadNoConversation", table: "archivist/messages.json",
-    place: ["http", "53", "error"], filled: archivistMessagesHttpRunReadNoConversation()),
+    place: ["http", "54", "error"], filled: archivistMessagesHttpRunReadNoConversation()),
   ServiceTextRow(
     function: "archivistMessagesHttpRunReadNotFound", table: "archivist/messages.json",
-    place: ["http", "54", "error"], filled: archivistMessagesHttpRunReadNotFound()),
+    place: ["http", "55", "error"], filled: archivistMessagesHttpRunReadNotFound()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadAnchoredTextType", table: "archivist/messages.json",
-    place: ["http", "55", "error"],
+    place: ["http", "56", "error"],
     filled: archivistMessagesHttpUploadAnchoredTextType(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadPlaceInvalid", table: "archivist/messages.json",
-    place: ["http", "56", "error"],
+    place: ["http", "57", "error"],
     filled: archivistMessagesHttpUploadPlaceInvalid(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadPlaceTaken", table: "archivist/messages.json",
-    place: ["http", "57", "error"], filled: archivistMessagesHttpUploadPlaceTaken(uri: "{uri}")),
+    place: ["http", "58", "error"], filled: archivistMessagesHttpUploadPlaceTaken(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadPlaceEmpty", table: "archivist/messages.json",
-    place: ["http", "58", "error"], filled: archivistMessagesHttpUploadPlaceEmpty(uri: "{uri}")),
+    place: ["http", "59", "error"], filled: archivistMessagesHttpUploadPlaceEmpty(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationAnchoredTextType",
-    table: "archivist/messages.json", place: ["http", "59", "error"],
+    table: "archivist/messages.json", place: ["http", "60", "error"],
     filled: archivistMessagesHttpRepresentationAnchoredTextType(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageAnchoredTextType", table: "archivist/messages.json",
-    place: ["http", "60", "error"],
+    place: ["http", "61", "error"],
     filled: archivistMessagesHttpMessageAnchoredTextType(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceInvalid", table: "archivist/messages.json",
-    place: ["http", "61", "error"],
+    place: ["http", "62", "error"],
     filled: archivistMessagesHttpRepresentationPlaceInvalid(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceTaken", table: "archivist/messages.json",
-    place: ["http", "62", "error"],
+    place: ["http", "63", "error"],
     filled: archivistMessagesHttpRepresentationPlaceTaken(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceEmpty", table: "archivist/messages.json",
-    place: ["http", "63", "error"],
+    place: ["http", "64", "error"],
     filled: archivistMessagesHttpRepresentationPlaceEmpty(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesLoggedNotAnEventFieldsWhat", table: "archivist/messages.json",

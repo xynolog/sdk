@@ -1216,6 +1216,151 @@ export function annotationsTextUnderCases(
   );
 }
 
+export type ArchivistAcceptCasesRepresentationRel =
+  | 'display'
+  | 'source'
+  | 'thumbnail'
+  | 'preview'
+  | 'optimized'
+  | 'anchored-text'
+  | 'other';
+
+export type ArchivistAcceptCasesRepresentationsItem = {
+  name: string;
+  rel: ArchivistAcceptCasesRepresentationRel;
+  mediaType: string;
+};
+
+export type ArchivistAcceptCasesGiven = {
+  given: string;
+};
+
+export type ArchivistAcceptCasesDescribed = {
+  described: true;
+};
+
+export type ArchivistAcceptCasesRepresentationNotAcceptableCode =
+  'not-yet' | 'no-such-type';
+
+export type ArchivistAcceptCasesRefused = {
+  refused: ArchivistAcceptCasesRepresentationNotAcceptableCode;
+};
+
+export type ArchivistAcceptCasesAnswer =
+  | ArchivistAcceptCasesGiven
+  | ArchivistAcceptCasesDescribed
+  | ArchivistAcceptCasesRefused;
+
+export type ArchivistAcceptCasesCasesItem = {
+  why: string;
+  representations: ArchivistAcceptCasesRepresentationsItem[];
+  accept: string[];
+  answer: ArchivistAcceptCasesAnswer;
+};
+
+export type ArchivistAcceptCasesTable = {
+  $comment: string;
+  cases: ArchivistAcceptCasesCasesItem[];
+};
+
+const archivistAcceptCasesRepresentationRelShape: Shape = {
+  kinds: ['string'],
+  enum: [
+    'display',
+    'source',
+    'thumbnail',
+    'preview',
+    'optimized',
+    'anchored-text',
+    'other',
+  ],
+};
+
+const archivistAcceptCasesRepresentationsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'rel', 'mediaType'],
+  members: {
+    name: { kinds: ['string'] },
+    rel: archivistAcceptCasesRepresentationRelShape,
+    mediaType: { kinds: ['string'] },
+  },
+  closed: ['name', 'rel', 'mediaType'],
+};
+
+const archivistAcceptCasesGivenShape: Shape = {
+  kinds: ['object'],
+  required: ['given'],
+  members: {
+    given: { kinds: ['string'] },
+  },
+  closed: ['given'],
+};
+
+const archivistAcceptCasesDescribedShape: Shape = {
+  kinds: ['object'],
+  required: ['described'],
+  members: {
+    described: { enum: [true] },
+  },
+  closed: ['described'],
+};
+
+const archivistAcceptCasesRepresentationNotAcceptableCodeShape: Shape = {
+  kinds: ['string'],
+  enum: ['not-yet', 'no-such-type'],
+};
+
+const archivistAcceptCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['refused'],
+  members: {
+    refused: archivistAcceptCasesRepresentationNotAcceptableCodeShape,
+  },
+  closed: ['refused'],
+};
+
+const archivistAcceptCasesAnswerShape: Shape = {
+  oneOf: [
+    archivistAcceptCasesGivenShape,
+    archivistAcceptCasesDescribedShape,
+    archivistAcceptCasesRefusedShape,
+  ],
+};
+
+const archivistAcceptCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'representations', 'accept', 'answer'],
+  members: {
+    why: { kinds: ['string'] },
+    representations: {
+      kinds: ['array'],
+      items: archivistAcceptCasesRepresentationsItemShape,
+    },
+    accept: { kinds: ['array'], items: { kinds: ['string'] } },
+    answer: archivistAcceptCasesAnswerShape,
+  },
+  closed: ['why', 'representations', 'accept', 'answer'],
+};
+
+const archivistAcceptCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: archivistAcceptCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/archivist/accept-cases.json, read as its table's model. */
+export function archivistAcceptCases(root: string): ArchivistAcceptCasesTable {
+  return printed<ArchivistAcceptCasesTable>(
+    root,
+    'specs/src/archivist/accept-cases.json',
+    archivistAcceptCasesTableShape,
+  );
+}
+
 export type ArchivistConversationFileCasesMessagesItem = {
   why: string;
   conversationId: string;
@@ -19504,6 +19649,7 @@ export const TABLES = {
   annotationsRegionCases: annotationsRegionCases,
   annotationsSvgSizeCases: annotationsSvgSizeCases,
   annotationsTextUnderCases: annotationsTextUnderCases,
+  archivistAcceptCases: archivistAcceptCases,
   archivistConversationFileCases: archivistConversationFileCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistLayout: archivistLayout,
@@ -19645,6 +19791,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsRegionCases.json',
   'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnnotationsTextUnderCases.json',
+  'https://xynolog.org/protocol/ArchivistAcceptCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json',
@@ -19656,7 +19803,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ArchivistStream.json',
   'https://xynolog.org/protocol/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json',
-  'https://xynolog.org/protocol/RepresentationNotFound.json',
   'https://xynolog.org/protocol/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json',
   'https://xynolog.org/protocol/BusFrameCases.json',
@@ -20061,6 +20207,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Representation.json',
   'https://xynolog.org/protocol/RepresentationAddedPayload.json',
   'https://xynolog.org/protocol/RepresentationFields.json',
+  'https://xynolog.org/protocol/RepresentationNotAcceptable.json',
+  'https://xynolog.org/protocol/RepresentationNotFound.json',
   'https://xynolog.org/protocol/RepresentationRemovedPayload.json',
   'https://xynolog.org/protocol/RepresentationUpload.json',
   'https://xynolog.org/protocol/ResourceAnnotations.json',
@@ -20431,6 +20579,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsSvgSizeCases.json',
   'https://xynolog.org/protocol/AnnotationsTextUnderCases.json':
     'specs/src/annotations/AnnotationsTextUnderCases.json',
+  'https://xynolog.org/protocol/ArchivistAcceptCases.json':
+    'specs/src/archivist/ArchivistAcceptCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json':
     'specs/src/archivist/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json':
@@ -20453,8 +20603,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json':
     'specs/src/archivist/ArchivistStreamsResponse.json',
-  'https://xynolog.org/protocol/RepresentationNotFound.json':
-    'specs/src/archivist/RepresentationNotFound.json',
   'https://xynolog.org/protocol/BusAnswerCases.json':
     'specs/src/bus/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json':
@@ -21263,6 +21411,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/RepresentationAddedPayload.json',
   'https://xynolog.org/protocol/RepresentationFields.json':
     'specs/src/components/schemas/RepresentationFields.json',
+  'https://xynolog.org/protocol/RepresentationNotAcceptable.json':
+    'specs/src/components/schemas/RepresentationNotAcceptable.json',
+  'https://xynolog.org/protocol/RepresentationNotFound.json':
+    'specs/src/components/schemas/RepresentationNotFound.json',
   'https://xynolog.org/protocol/RepresentationRemovedPayload.json':
     'specs/src/components/schemas/RepresentationRemovedPayload.json',
   'https://xynolog.org/protocol/RepresentationUpload.json':

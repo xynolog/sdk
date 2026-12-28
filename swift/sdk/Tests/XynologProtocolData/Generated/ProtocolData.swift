@@ -65,6 +65,10 @@ public enum ProtocolData: Sendable {
   {
     return try readPrinted(root, "specs/src/annotations/text-under-cases.json")
   }
+  /// specs/src/archivist/accept-cases.json of the tree laid at `root`.
+  public static func archivistAcceptCases(_ root: URL) throws -> ArchivistAcceptCasesTable {
+    return try readPrinted(root, "specs/src/archivist/accept-cases.json")
+  }
   /// specs/src/archivist/conversation-file-cases.json of the tree laid at `root`.
   public static func archivistConversationFileCases(_ root: URL) throws
     -> ArchivistConversationFileCasesTable
@@ -600,6 +604,7 @@ public enum ProtocolData: Sendable {
     Table(
       file: "specs/src/annotations/text-under-cases.json",
       load: ProtocolData.annotationsTextUnderCases),
+    Table(file: "specs/src/archivist/accept-cases.json", load: ProtocolData.archivistAcceptCases),
     Table(
       file: "specs/src/archivist/conversation-file-cases.json",
       load: ProtocolData.archivistConversationFileCases),
@@ -771,6 +776,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnnotationsRegionCases.json",
     "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
     "https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
+    "https://xynolog.org/protocol/ArchivistAcceptCases.json",
     "https://xynolog.org/protocol/ArchivistConfig.json",
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -782,7 +788,6 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ArchivistStream.json",
     "https://xynolog.org/protocol/ArchivistStreamName.json",
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
-    "https://xynolog.org/protocol/RepresentationNotFound.json",
     "https://xynolog.org/protocol/BusAnswerCases.json",
     "https://xynolog.org/protocol/BusEventIdCases.json",
     "https://xynolog.org/protocol/BusFrameCases.json",
@@ -1187,6 +1192,8 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Representation.json",
     "https://xynolog.org/protocol/RepresentationAddedPayload.json",
     "https://xynolog.org/protocol/RepresentationFields.json",
+    "https://xynolog.org/protocol/RepresentationNotAcceptable.json",
+    "https://xynolog.org/protocol/RepresentationNotFound.json",
     "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
     "https://xynolog.org/protocol/RepresentationUpload.json",
     "https://xynolog.org/protocol/ResourceAnnotations.json",
@@ -1555,6 +1562,8 @@ public enum ProtocolData: Sendable {
       "specs/src/annotations/AnnotationsSvgSizeCases.json",
     "https://xynolog.org/protocol/AnnotationsTextUnderCases.json":
       "specs/src/annotations/AnnotationsTextUnderCases.json",
+    "https://xynolog.org/protocol/ArchivistAcceptCases.json":
+      "specs/src/archivist/ArchivistAcceptCases.json",
     "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json":
       "specs/src/archivist/ArchivistConversationFileCases.json",
@@ -1573,8 +1582,6 @@ public enum ProtocolData: Sendable {
       "specs/src/archivist/ArchivistStreamName.json",
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json":
       "specs/src/archivist/ArchivistStreamsResponse.json",
-    "https://xynolog.org/protocol/RepresentationNotFound.json":
-      "specs/src/archivist/RepresentationNotFound.json",
     "https://xynolog.org/protocol/BusAnswerCases.json": "specs/src/bus/BusAnswerCases.json",
     "https://xynolog.org/protocol/BusEventIdCases.json": "specs/src/bus/BusEventIdCases.json",
     "https://xynolog.org/protocol/BusFrameCases.json": "specs/src/bus/BusFrameCases.json",
@@ -2292,6 +2299,10 @@ public enum ProtocolData: Sendable {
       "specs/src/components/schemas/RepresentationAddedPayload.json",
     "https://xynolog.org/protocol/RepresentationFields.json":
       "specs/src/components/schemas/RepresentationFields.json",
+    "https://xynolog.org/protocol/RepresentationNotAcceptable.json":
+      "specs/src/components/schemas/RepresentationNotAcceptable.json",
+    "https://xynolog.org/protocol/RepresentationNotFound.json":
+      "specs/src/components/schemas/RepresentationNotFound.json",
     "https://xynolog.org/protocol/RepresentationRemovedPayload.json":
       "specs/src/components/schemas/RepresentationRemovedPayload.json",
     "https://xynolog.org/protocol/RepresentationUpload.json":

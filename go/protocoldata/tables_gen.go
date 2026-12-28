@@ -566,6 +566,106 @@ type AnnotationsTextUnderCases struct {
 	Cases   []AnnotationsTextUnderCasesCasesItem `json:"cases"`
 }
 
+// ArchivistAcceptCasesRepresentationRel is representation_rel of
+// ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRepresentationRel string
+
+// The values of ArchivistAcceptCasesRepresentationRel.
+const (
+	ArchivistAcceptCasesRepresentationRelDisplay      ArchivistAcceptCasesRepresentationRel = "display"
+	ArchivistAcceptCasesRepresentationRelSource       ArchivistAcceptCasesRepresentationRel = "source"
+	ArchivistAcceptCasesRepresentationRelThumbnail    ArchivistAcceptCasesRepresentationRel = "thumbnail"
+	ArchivistAcceptCasesRepresentationRelPreview      ArchivistAcceptCasesRepresentationRel = "preview"
+	ArchivistAcceptCasesRepresentationRelOptimized    ArchivistAcceptCasesRepresentationRel = "optimized"
+	ArchivistAcceptCasesRepresentationRelAnchoredText ArchivistAcceptCasesRepresentationRel = "anchored-text"
+	ArchivistAcceptCasesRepresentationRelOther        ArchivistAcceptCasesRepresentationRel = "other"
+)
+
+// Valid is whether e is one of ArchivistAcceptCasesRepresentationRel's
+// values.
+func (e ArchivistAcceptCasesRepresentationRel) Valid() bool {
+	switch e {
+	case ArchivistAcceptCasesRepresentationRelDisplay, ArchivistAcceptCasesRepresentationRelSource, ArchivistAcceptCasesRepresentationRelThumbnail, ArchivistAcceptCasesRepresentationRelPreview, ArchivistAcceptCasesRepresentationRelOptimized, ArchivistAcceptCasesRepresentationRelAnchoredText, ArchivistAcceptCasesRepresentationRelOther:
+		return true
+	}
+	return false
+}
+
+// ArchivistAcceptCasesRepresentationsItem is representations_item of
+// ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRepresentationsItem struct {
+	Name      string                                `json:"name"`
+	Rel       ArchivistAcceptCasesRepresentationRel `json:"rel"`
+	MediaType string                                `json:"mediaType"`
+}
+
+// ArchivistAcceptCasesGiven is given of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesGiven struct {
+	Given string `json:"given"`
+}
+
+// ArchivistAcceptCasesDescribed is described of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesDescribed struct {
+	Described bool `json:"described"`
+}
+
+// ArchivistAcceptCasesRepresentationNotAcceptableCode is
+// representation_not_acceptable_code of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRepresentationNotAcceptableCode string
+
+// The values of ArchivistAcceptCasesRepresentationNotAcceptableCode.
+const (
+	ArchivistAcceptCasesRepresentationNotAcceptableCodeNotYet     ArchivistAcceptCasesRepresentationNotAcceptableCode = "not-yet"
+	ArchivistAcceptCasesRepresentationNotAcceptableCodeNoSuchType ArchivistAcceptCasesRepresentationNotAcceptableCode = "no-such-type"
+)
+
+// Valid is whether e is one of
+// ArchivistAcceptCasesRepresentationNotAcceptableCode's values.
+func (e ArchivistAcceptCasesRepresentationNotAcceptableCode) Valid() bool {
+	switch e {
+	case ArchivistAcceptCasesRepresentationNotAcceptableCodeNotYet, ArchivistAcceptCasesRepresentationNotAcceptableCodeNoSuchType:
+		return true
+	}
+	return false
+}
+
+// ArchivistAcceptCasesRefused is refused of ArchivistAcceptCases's model.
+type ArchivistAcceptCasesRefused struct {
+	Refused ArchivistAcceptCasesRepresentationNotAcceptableCode `json:"refused"`
+}
+
+// ArchivistAcceptCasesAnswer is answer of ArchivistAcceptCases's model: one
+// of its members, the field of the one it is set.
+type ArchivistAcceptCasesAnswer struct {
+	Given     *ArchivistAcceptCasesGiven
+	Described *ArchivistAcceptCasesDescribed
+	Refused   *ArchivistAcceptCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ArchivistAcceptCasesAnswer) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"given"}, stated: []string{"given"}, into: &v.Given},
+		{kind: kindObject, required: []string{"described"}, stated: []string{"described"}, fixed: map[string]string{"described": "true"}, into: &v.Described},
+		{kind: kindObject, required: []string{"refused"}, stated: []string{"refused"}, into: &v.Refused},
+	})
+}
+
+// ArchivistAcceptCasesCasesItem is cases_item of ArchivistAcceptCases's
+// model.
+type ArchivistAcceptCasesCasesItem struct {
+	Why             string                                    `json:"why"`
+	Representations []ArchivistAcceptCasesRepresentationsItem `json:"representations"`
+	Accept          []string                                  `json:"accept"`
+	Answer          ArchivistAcceptCasesAnswer                `json:"answer"`
+}
+
+// ArchivistAcceptCases is the table, as its schema's model states it.
+type ArchivistAcceptCases struct {
+	Comment string                          `json:"$comment"`
+	Cases   []ArchivistAcceptCasesCasesItem `json:"cases"`
+}
+
 // ArchivistConversationFileCasesMessagesItem is messages_item of
 // ArchivistConversationFileCases's model.
 type ArchivistConversationFileCasesMessagesItem struct {

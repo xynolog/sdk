@@ -11810,6 +11810,7 @@ pub struct GetResourceByTokenResponse {
 schema!(GetResourceByTokenResponse);
 held!(GetResourceByTokenResponse);
 
+/// A resource's description, in JSON-LD: its descriptor, which lists its representations, and all its annotations.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetResourceResponse {
     pub resource: ResourceDescriptor,
@@ -21851,7 +21852,61 @@ impl RepresentationFields {
 schema!(RepresentationFields);
 held!(RepresentationFields);
 
-/// The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
+/// The 406 of a read of a resource's bytes: an ErrorResponse whose `code` says why none of the resource's representations is of a media type the read's `Accept` allows, and so whether to come back.
+///
+/// `not-yet` — an anchored text would do, the resource's display is of a type whose text is derived by reading it, and nobody has added a text read from its present bytes. The same read is answered once somebody has.
+///
+/// `no-such-type` — the resource has nothing the read allows, and no text to wait for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct RepresentationNotAcceptable {
+    /// What went wrong, in a sentence.
+    pub error: String,
+    /// A machine-readable class, when the route defines one.
+    pub code: RepresentationNotAcceptableCode,
+    /// What the caller can do about it, when there is something to say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<serde_json::Value>,
+}
+
+impl RepresentationNotAcceptable {
+    /// The `RepresentationNotAcceptable` that states these and nothing else.
+    pub fn new(error: impl Into<String>, code: RepresentationNotAcceptableCode) -> Self {
+        Self {
+            error: error.into(),
+            code,
+            hint: None,
+            details: None,
+        }
+    }
+}
+
+schema!(RepresentationNotAcceptable);
+held!(RepresentationNotAcceptable);
+
+/// A machine-readable class, when the route defines one.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum RepresentationNotAcceptableCode {
+    #[serde(rename = "not-yet")]
+    NotYet,
+    #[serde(rename = "no-such-type")]
+    NoSuchType,
+}
+
+impl RepresentationNotAcceptableCode {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            RepresentationNotAcceptableCode::NotYet => "not-yet",
+            RepresentationNotAcceptableCode::NoSuchType => "no-such-type",
+        }
+    }
+}
+
+/// The 404 of a read of a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct RepresentationNotFound {
     /// What went wrong, in a sentence.

@@ -2189,6 +2189,258 @@ module Annotations_text_under_cases = struct
     | _ -> malformed ""
 end
 
+module Archivist_accept_cases = struct
+  type representation_rel =
+    | Display
+    | Source
+    | Thumbnail
+    | Preview
+    | Optimized
+    | Anchored_text
+    | Other
+
+  let representation_rel_value = function
+    | (Display : representation_rel) -> "display"
+    | (Source : representation_rel) -> "source"
+    | (Thumbnail : representation_rel) -> "thumbnail"
+    | (Preview : representation_rel) -> "preview"
+    | (Optimized : representation_rel) -> "optimized"
+    | (Anchored_text : representation_rel) -> "anchored-text"
+    | (Other : representation_rel) -> "other"
+
+  let representation_rel_json v = `String (representation_rel_value v)
+
+  let representation_rel_of_value = function
+    | "display" -> Some (Display : representation_rel)
+    | "source" -> Some (Source : representation_rel)
+    | "thumbnail" -> Some (Thumbnail : representation_rel)
+    | "preview" -> Some (Preview : representation_rel)
+    | "optimized" -> Some (Optimized : representation_rel)
+    | "anchored-text" -> Some (Anchored_text : representation_rel)
+    | "other" -> Some (Other : representation_rel)
+    | _ -> None
+
+  type representations_item = {
+    name : string;
+    rel : representation_rel;
+    media_type : string;
+  }
+
+  let representations_item_json (r : representations_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some ("rel", representation_rel_json r.rel);
+           Option.Some ("mediaType", (fun s -> `String s) r.media_type);
+         ])
+
+  let representations_item_of_json :
+      Yojson.Safe.t -> (representations_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "name"; "rel"; "mediaType" ] members in
+        let* v_name = required string "name" members in
+        let* v_rel =
+          required (enum representation_rel_of_value) "rel" members
+        in
+        let* v_media_type = required string "mediaType" members in
+        Ok
+          ({ name = v_name; rel = v_rel; media_type = v_media_type }
+            : representations_item)
+    | _ -> malformed ""
+
+  type given = { given : string }
+
+  let given_json (r : given) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("given", (fun s -> `String s) r.given) ])
+
+  let given_of_json : Yojson.Safe.t -> (given, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "given" ] members in
+        let* v_given = required string "given" members in
+        Ok ({ given = v_given } : given)
+    | _ -> malformed ""
+
+  type described = { described : bool }
+
+  let described_json (r : described) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("described", (fun b -> `Bool b) r.described) ])
+
+  let described_of_json : Yojson.Safe.t -> (described, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "described" ] members in
+        let* v_described =
+          required (constant (`Bool true) bool) "described" members
+        in
+        Ok ({ described = v_described } : described)
+    | _ -> malformed ""
+
+  type representation_not_acceptable_code = Not_yet | No_such_type
+
+  let representation_not_acceptable_code_value = function
+    | (Not_yet : representation_not_acceptable_code) -> "not-yet"
+    | (No_such_type : representation_not_acceptable_code) -> "no-such-type"
+
+  let representation_not_acceptable_code_json v =
+    `String (representation_not_acceptable_code_value v)
+
+  let representation_not_acceptable_code_of_value = function
+    | "not-yet" -> Some (Not_yet : representation_not_acceptable_code)
+    | "no-such-type" -> Some (No_such_type : representation_not_acceptable_code)
+    | _ -> None
+
+  type refused = { refused : representation_not_acceptable_code }
+
+  let refused_json (r : refused) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some
+             ("refused", representation_not_acceptable_code_json r.refused);
+         ])
+
+  let refused_of_json : Yojson.Safe.t -> (refused, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "refused" ] members in
+        let* v_refused =
+          required
+            (enum representation_not_acceptable_code_of_value)
+            "refused" members
+        in
+        Ok ({ refused = v_refused } : refused)
+    | _ -> malformed ""
+
+  type answer = Given of given | Described of described | Refused of refused
+
+  let answer_json = function
+    | (Given v : answer) -> given_json v
+    | (Described v : answer) -> described_json v
+    | (Refused v : answer) -> refused_json v
+
+  let answer_of_json : Yojson.Safe.t -> (answer, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "given" ];
+            stated = [ "given" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Given v : answer))
+                  ((record given_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "described" ];
+            stated = [ "described" ];
+            fixed = [ ("described", `Bool true) ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Described v : answer))
+                  ((record described_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "refused" ];
+            stated = [ "refused" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Refused v : answer))
+                  ((record refused_of_json) "" json));
+          };
+      ]
+      ""
+
+  type cases_item = {
+    why : string;
+    representations : representations_item list;
+    accept : string list;
+    answer : answer;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "representations",
+               (fun l -> `List (List.map representations_item_json l))
+                 r.representations );
+           Option.Some
+             ( "accept",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.accept );
+           Option.Some ("answer", answer_json r.answer);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "why"; "representations"; "accept"; "answer" ] members
+        in
+        let* v_why = required string "why" members in
+        let* v_representations =
+          required
+            (list (record representations_item_of_json))
+            "representations" members
+        in
+        let* v_accept = required (list string) "accept" members in
+        let* v_answer = required (record answer_of_json) "answer" members in
+        Ok
+          ({
+             why = v_why;
+             representations = v_representations;
+             accept = v_accept;
+             answer = v_answer;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
 module Archivist_conversation_file_cases = struct
   type messages_item = {
     why : string;
@@ -33875,6 +34127,10 @@ let annotations_text_under_cases root =
   Printed_tree.decoded root "specs/src/annotations/text-under-cases.json"
     Annotations_text_under_cases.t_of_json
 
+let archivist_accept_cases root =
+  Printed_tree.decoded root "specs/src/archivist/accept-cases.json"
+    Archivist_accept_cases.t_of_json
+
 let archivist_conversation_file_cases root =
   Printed_tree.decoded root "specs/src/archivist/conversation-file-cases.json"
     Archivist_conversation_file_cases.t_of_json
@@ -34481,6 +34737,15 @@ let tables : table list =
       stated =
         (fun root ->
           Printed_tree.json root "specs/src/annotations/text-under-cases.json");
+    };
+    {
+      path = "specs/src/archivist/accept-cases.json";
+      read =
+        (fun root ->
+          Archivist_accept_cases.t_json (archivist_accept_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/archivist/accept-cases.json");
     };
     {
       path = "specs/src/archivist/conversation-file-cases.json";
@@ -35491,6 +35756,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/AnnotationsRegionCases.json";
     "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json";
     "https://xynolog.org/protocol/AnnotationsTextUnderCases.json";
+    "https://xynolog.org/protocol/ArchivistAcceptCases.json";
     "https://xynolog.org/protocol/ArchivistConfig.json";
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json";
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json";
@@ -35502,7 +35768,6 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/ArchivistStream.json";
     "https://xynolog.org/protocol/ArchivistStreamName.json";
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json";
-    "https://xynolog.org/protocol/RepresentationNotFound.json";
     "https://xynolog.org/protocol/BusAnswerCases.json";
     "https://xynolog.org/protocol/BusEventIdCases.json";
     "https://xynolog.org/protocol/BusFrameCases.json";
@@ -35907,6 +36172,8 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/Representation.json";
     "https://xynolog.org/protocol/RepresentationAddedPayload.json";
     "https://xynolog.org/protocol/RepresentationFields.json";
+    "https://xynolog.org/protocol/RepresentationNotAcceptable.json";
+    "https://xynolog.org/protocol/RepresentationNotFound.json";
     "https://xynolog.org/protocol/RepresentationRemovedPayload.json";
     "https://xynolog.org/protocol/RepresentationUpload.json";
     "https://xynolog.org/protocol/ResourceAnnotations.json";
@@ -36281,6 +36548,8 @@ let schema root id =
         "specs/src/annotations/AnnotationsSvgSizeCases.json"
     | "https://xynolog.org/protocol/AnnotationsTextUnderCases.json" ->
         "specs/src/annotations/AnnotationsTextUnderCases.json"
+    | "https://xynolog.org/protocol/ArchivistAcceptCases.json" ->
+        "specs/src/archivist/ArchivistAcceptCases.json"
     | "https://xynolog.org/protocol/ArchivistConfig.json" ->
         "specs/src/archivist/ArchivistConfig.json"
     | "https://xynolog.org/protocol/ArchivistConversationFileCases.json" ->
@@ -36303,8 +36572,6 @@ let schema root id =
         "specs/src/archivist/ArchivistStreamName.json"
     | "https://xynolog.org/protocol/ArchivistStreamsResponse.json" ->
         "specs/src/archivist/ArchivistStreamsResponse.json"
-    | "https://xynolog.org/protocol/RepresentationNotFound.json" ->
-        "specs/src/archivist/RepresentationNotFound.json"
     | "https://xynolog.org/protocol/BusAnswerCases.json" ->
         "specs/src/bus/BusAnswerCases.json"
     | "https://xynolog.org/protocol/BusEventIdCases.json" ->
@@ -37113,6 +37380,10 @@ let schema root id =
         "specs/src/components/schemas/RepresentationAddedPayload.json"
     | "https://xynolog.org/protocol/RepresentationFields.json" ->
         "specs/src/components/schemas/RepresentationFields.json"
+    | "https://xynolog.org/protocol/RepresentationNotAcceptable.json" ->
+        "specs/src/components/schemas/RepresentationNotAcceptable.json"
+    | "https://xynolog.org/protocol/RepresentationNotFound.json" ->
+        "specs/src/components/schemas/RepresentationNotFound.json"
     | "https://xynolog.org/protocol/RepresentationRemovedPayload.json" ->
         "specs/src/components/schemas/RepresentationRemovedPayload.json"
     | "https://xynolog.org/protocol/RepresentationUpload.json" ->

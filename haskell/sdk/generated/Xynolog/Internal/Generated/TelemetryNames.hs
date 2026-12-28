@@ -27,7 +27,8 @@ spanBusRecv = "bus.recv:{channel}"
 spanContentPut :: Text
 spanContentPut = "content.put"
 
--- | A read of a resource's bytes.
+-- | A read of a resource's bytes, or of its anchored text, which is one of its
+-- files.
 spanContentGet :: Text
 spanContentGet = "content.get"
 

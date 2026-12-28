@@ -51,6 +51,10 @@ public object ProtocolData {
     @JvmStatic
     public fun annotationsTextUnderCases(root: Path): AnnotationsTextUnderCasesTable = readTable(root, "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable.serializer())
 
+    /** specs/src/archivist/accept-cases.json of the tree laid at `root`, read as `ArchivistAcceptCasesTable`. */
+    @JvmStatic
+    public fun archivistAcceptCases(root: Path): ArchivistAcceptCasesTable = readTable(root, "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable.serializer())
+
     /** specs/src/archivist/conversation-file-cases.json of the tree laid at `root`, read as `ArchivistConversationFileCasesTable`. */
     @JvmStatic
     public fun archivistConversationFileCases(root: Path): ArchivistConversationFileCasesTable = readTable(root, "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable.serializer())
@@ -562,6 +566,7 @@ public object ProtocolData {
             Table("annotationsRegionCases", "specs/src/annotations/region-cases.json", AnnotationsRegionCasesTable.serializer()),
             Table("annotationsSvgSizeCases", "specs/src/annotations/svg-size-cases.json", AnnotationsSvgSizeCasesTable.serializer()),
             Table("annotationsTextUnderCases", "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable.serializer()),
+            Table("archivistAcceptCases", "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable.serializer()),
             Table("archivistConversationFileCases", "specs/src/archivist/conversation-file-cases.json", ArchivistConversationFileCasesTable.serializer()),
             Table("archivistDefaultEntityTypes", "specs/src/archivist/default-entity-types.json", xynolog.types.ArchivistDefaultEntityTypes.serializer()),
             Table("archivistLayout", "specs/src/archivist/layout.json", xynolog.types.ArchivistLayout.serializer()),
@@ -706,6 +711,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsRegionCases.json",
             "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnnotationsTextUnderCases.json",
+            "https://xynolog.org/protocol/ArchivistAcceptCases.json",
             "https://xynolog.org/protocol/ArchivistConfig.json",
             "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
             "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
@@ -717,7 +723,6 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ArchivistStream.json",
             "https://xynolog.org/protocol/ArchivistStreamName.json",
             "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
-            "https://xynolog.org/protocol/RepresentationNotFound.json",
             "https://xynolog.org/protocol/BusAnswerCases.json",
             "https://xynolog.org/protocol/BusEventIdCases.json",
             "https://xynolog.org/protocol/BusFrameCases.json",
@@ -1122,6 +1127,8 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Representation.json",
             "https://xynolog.org/protocol/RepresentationAddedPayload.json",
             "https://xynolog.org/protocol/RepresentationFields.json",
+            "https://xynolog.org/protocol/RepresentationNotAcceptable.json",
+            "https://xynolog.org/protocol/RepresentationNotFound.json",
             "https://xynolog.org/protocol/RepresentationRemovedPayload.json",
             "https://xynolog.org/protocol/RepresentationUpload.json",
             "https://xynolog.org/protocol/ResourceAnnotations.json",
@@ -1482,6 +1489,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/AnnotationsRegionCases.json" to "specs/src/annotations/AnnotationsRegionCases.json",
             "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json" to "specs/src/annotations/AnnotationsSvgSizeCases.json",
             "https://xynolog.org/protocol/AnnotationsTextUnderCases.json" to "specs/src/annotations/AnnotationsTextUnderCases.json",
+            "https://xynolog.org/protocol/ArchivistAcceptCases.json" to "specs/src/archivist/ArchivistAcceptCases.json",
             "https://xynolog.org/protocol/ArchivistConfig.json" to "specs/src/archivist/ArchivistConfig.json",
             "https://xynolog.org/protocol/ArchivistConversationFileCases.json" to "specs/src/archivist/ArchivistConversationFileCases.json",
             "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json" to "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -1493,7 +1501,6 @@ public object ProtocolData {
             "https://xynolog.org/protocol/ArchivistStream.json" to "specs/src/archivist/ArchivistStream.json",
             "https://xynolog.org/protocol/ArchivistStreamName.json" to "specs/src/archivist/ArchivistStreamName.json",
             "https://xynolog.org/protocol/ArchivistStreamsResponse.json" to "specs/src/archivist/ArchivistStreamsResponse.json",
-            "https://xynolog.org/protocol/RepresentationNotFound.json" to "specs/src/archivist/RepresentationNotFound.json",
             "https://xynolog.org/protocol/BusAnswerCases.json" to "specs/src/bus/BusAnswerCases.json",
             "https://xynolog.org/protocol/BusEventIdCases.json" to "specs/src/bus/BusEventIdCases.json",
             "https://xynolog.org/protocol/BusFrameCases.json" to "specs/src/bus/BusFrameCases.json",
@@ -1898,6 +1905,8 @@ public object ProtocolData {
             "https://xynolog.org/protocol/Representation.json" to "specs/src/components/schemas/Representation.json",
             "https://xynolog.org/protocol/RepresentationAddedPayload.json" to "specs/src/components/schemas/RepresentationAddedPayload.json",
             "https://xynolog.org/protocol/RepresentationFields.json" to "specs/src/components/schemas/RepresentationFields.json",
+            "https://xynolog.org/protocol/RepresentationNotAcceptable.json" to "specs/src/components/schemas/RepresentationNotAcceptable.json",
+            "https://xynolog.org/protocol/RepresentationNotFound.json" to "specs/src/components/schemas/RepresentationNotFound.json",
             "https://xynolog.org/protocol/RepresentationRemovedPayload.json" to "specs/src/components/schemas/RepresentationRemovedPayload.json",
             "https://xynolog.org/protocol/RepresentationUpload.json" to "specs/src/components/schemas/RepresentationUpload.json",
             "https://xynolog.org/protocol/ResourceAnnotations.json" to "specs/src/components/schemas/ResourceAnnotations.json",

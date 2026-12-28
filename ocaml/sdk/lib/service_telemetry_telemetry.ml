@@ -551,7 +551,7 @@ let table : t =
             services = [ (Gateway : services_item) ];
             kind = (Server : kind);
             when_ = (Traffic : when_);
-            meaning = "A read of a resource's bytes.";
+            meaning = "A read of a resource's bytes, or of its description.";
             attributes =
               [
                 ({ key = "resource.id"; only = None; values = None }
@@ -574,23 +574,6 @@ let table : t =
             kind = (Client : kind);
             when_ = (Traffic : when_);
             meaning = "An upload forwarded to the Archivist.";
-            attributes =
-              [
-                ({
-                   key = "peer.service";
-                   only = None;
-                   values = Some [ (String "archivist" : values_item) ];
-                 }
-                  : attributes_item);
-              ];
-          }
-           : spans_item);
-         ({
-            name = "archivist.resources.describe";
-            services = [ (Gateway : services_item) ];
-            kind = (Client : kind);
-            when_ = (Traffic : when_);
-            meaning = "A JSON-LD description asked of the Archivist.";
             attributes =
               [
                 ({
@@ -641,7 +624,8 @@ let table : t =
             services = [ (Gateway : services_item) ];
             kind = (Client : kind);
             when_ = (Traffic : when_);
-            meaning = "Bytes read from the Archivist.";
+            meaning =
+              "A resource's bytes, or its description, read from the Archivist.";
             attributes =
               [
                 ({

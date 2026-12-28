@@ -517,6 +517,7 @@ val reply_event_id : [ `ReplyEventId ] descriptor
 val representation : [ `Representation ] descriptor
 val representation_added_payload : [ `RepresentationAddedPayload ] descriptor
 val representation_fields : [ `RepresentationFields ] descriptor
+val representation_not_acceptable : [ `RepresentationNotAcceptable ] descriptor
 val representation_not_found : [ `RepresentationNotFound ] descriptor
 
 val representation_removed_payload :

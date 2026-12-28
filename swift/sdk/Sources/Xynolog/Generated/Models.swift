@@ -23143,6 +23143,45 @@ extension RepresentationFields: Held {
   public static var heldShape: Shape { Shape(ref: "RepresentationFields") }
 }
 
+public struct RepresentationNotAcceptable: Codable, Sendable, Hashable {
+  public var error: String
+  public var code: RepresentationNotAcceptableCode
+  public var hint: String?
+  public var details: JSONValue?
+  public init(
+    error: String, code: RepresentationNotAcceptableCode, hint: String? = nil,
+    details: JSONValue? = nil
+  ) {
+    self.error = error
+    self.code = code
+    self.hint = hint
+    self.details = details
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    self.error = try c.value("error")
+    self.code = try c.value("code")
+    self.hint = try c.ifPresent("hint")
+    self.details = try c.ifPresent("details")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.error, as: "error")
+    try c.encode(self.code, as: "code")
+    try c.encodeIfPresent(self.hint, as: "hint")
+    try c.encodeIfPresent(self.details, as: "details")
+  }
+}
+
+extension RepresentationNotAcceptable: Held {
+  public static var heldShape: Shape { Shape(ref: "RepresentationNotAcceptable") }
+}
+
+public enum RepresentationNotAcceptableCode: String, Codable, Sendable, CaseIterable {
+  case notYet = "not-yet"
+  case noSuchType = "no-such-type"
+}
+
 public struct RepresentationNotFound: Codable, Sendable, Hashable {
   public var error: String
   public var code: RepresentationNotFoundCode
@@ -33636,8 +33675,9 @@ public let telemetrySpans: [SpecTelemetrySpansItem] = [
       SpecTelemetrySpansItemAttributesItem(
         key: "thread.id",
         only: "when the host OpenTelemetry API supplies its runtime thread identity"),
-    ], kind: "client", meaning: "A read of a resource's bytes.", name: "content.get",
-    transport: "content"),
+    ], kind: "client",
+    meaning: "A read of a resource's bytes, or of its anchored text, which is one of its files.",
+    name: "content.get", transport: "content"),
   SpecTelemetrySpansItem(
     attributes: [
       SpecTelemetrySpansItemAttributesItem(key: "resource.id"),
@@ -43610,6 +43650,17 @@ internal let requiredSchemas: [String: Shape] = {
       "format": Shape(kinds: [.string]), "instrument": Shape(kinds: [.string]),
       "language": Shape(kinds: [.string]), "rel": Shape(ref: "AddedRepresentationRole"),
       "storageUri": Shape(kinds: [.string]),
+    ])
+  table["RepresentationNotAcceptable"] = Shape(
+    kinds: [.object],
+    allOf: [
+      Shape(ref: "ErrorResponse"),
+      Shape(
+        kinds: [.object], required: ["code"],
+        members: [
+          "code": Shape(
+            kinds: [.string], enumeration: [.string("not-yet"), .string("no-such-type")])
+        ]),
     ])
   table["RepresentationNotFound"] = Shape(
     kinds: [.object],

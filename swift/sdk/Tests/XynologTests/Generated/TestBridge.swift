@@ -507,6 +507,7 @@ func roundTripModel(_ name: String, _ value: JSONValue) throws -> Data {
   case "Representation": return try roundTrip(Representation.self, value)
   case "RepresentationAddedPayload": return try roundTrip(RepresentationAddedPayload.self, value)
   case "RepresentationFields": return try roundTrip(RepresentationFields.self, value)
+  case "RepresentationNotAcceptable": return try roundTrip(RepresentationNotAcceptable.self, value)
   case "RepresentationNotFound": return try roundTrip(RepresentationNotFound.self, value)
   case "RepresentationRemovedPayload":
     return try roundTrip(RepresentationRemovedPayload.self, value)

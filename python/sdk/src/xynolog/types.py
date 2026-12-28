@@ -814,6 +814,8 @@ __all__ = [
     "Representation",
     "RepresentationAddedPayload",
     "RepresentationFields",
+    "RepresentationNotAcceptable",
+    "RepresentationNotAcceptableCode",
     "RepresentationNotFound",
     "RepresentationNotFoundCode",
     "RepresentationRel",
@@ -7942,6 +7944,10 @@ class GetResourceByTokenResponse(WireModel, frozen=True):
 
 
 class GetResourceResponse(WireModel, frozen=True):
+    """
+    A resource's description, in JSON-LD: its descriptor, which lists its representations, and all its annotations.
+    """
+
     resource: ResourceDescriptor
     annotations: Annotated[
         list[Annotation], Field(description="All annotations for the resource (highlights, references, assessments, etc.)")
@@ -12149,6 +12155,26 @@ class RepresentationFields(WireModel, frozen=True):
     ] = None
 
 
+type RepresentationNotAcceptableCode = Annotated[
+    Literal["not-yet", "no-such-type"], Field(description="A machine-readable class, when the route defines one.")
+]
+
+
+class RepresentationNotAcceptable(WireModel, frozen=True):
+    """
+    The 406 of a read of a resource's bytes: an ErrorResponse whose `code` says why none of the resource's representations is of a media type the read's `Accept` allows, and so whether to come back.
+
+    `not-yet` — an anchored text would do, the resource's display is of a type whose text is derived by reading it, and nobody has added a text read from its present bytes. The same read is answered once somebody has.
+
+    `no-such-type` — the resource has nothing the read allows, and no text to wait for.
+    """
+
+    error: Annotated[str, Field(description="What went wrong, in a sentence.")]
+    code: RepresentationNotAcceptableCode
+    hint: Annotated[str | None, Field(description="What the caller can do about it, when there is something to say.")] = None
+    details: JsonValue | None = None
+
+
 type RepresentationNotFoundCode = Annotated[
     Literal["resource", "representation"], Field(description="A machine-readable class, when the route defines one.")
 ]
@@ -12156,7 +12182,7 @@ type RepresentationNotFoundCode = Annotated[
 
 class RepresentationNotFound(WireModel, frozen=True):
     """
-    The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
+    The 404 of a read of a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
     """
 
     error: Annotated[str, Field(description="What went wrong, in a sentence.")]

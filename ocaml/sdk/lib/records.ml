@@ -4482,6 +4482,100 @@ module Protected_resource_metadata = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Representation_not_acceptable = struct
+  module Code = struct
+    type t = Not_yet | No_such_type
+
+    let to_string = function
+      | Not_yet -> "not-yet"
+      | No_such_type -> "no-such-type"
+
+    let of_string = function
+      | "not-yet" -> Some Not_yet
+      | "no-such-type" -> Some No_such_type
+      | _ -> None
+  end
+
+  type t = {
+    error : string;
+    code : Code.t;
+    hint : string option;
+    details : Yojson.Raw.t Types.presence;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      error = required reader string "error";
+      code = required reader (enum Code.of_string) "code";
+      hint = maybe reader string "hint";
+      details = optional reader raw "details";
+    }
+
+  let of_model (model : [ `RepresentationNotAcceptable ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("error", Some (json_string value.error));
+        ("code", Some ((json_enum Code.to_string) value.code));
+        ("hint", Option.map json_string value.hint);
+        ("details", present json_raw value.details);
+      ]
+
+  let to_model value =
+    Models.decode Models.representation_not_acceptable
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Representation_not_found = struct
+  module Code = struct
+    type t = Resource | Representation
+
+    let to_string = function
+      | Resource -> "resource"
+      | Representation -> "representation"
+
+    let of_string = function
+      | "resource" -> Some Resource
+      | "representation" -> Some Representation
+      | _ -> None
+  end
+
+  type t = {
+    error : string;
+    code : Code.t;
+    hint : string option;
+    details : Yojson.Raw.t Types.presence;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      error = required reader string "error";
+      code = required reader (enum Code.of_string) "code";
+      hint = maybe reader string "hint";
+      details = optional reader raw "details";
+    }
+
+  let of_model (model : [ `RepresentationNotFound ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("error", Some (json_string value.error));
+        ("code", Some ((json_enum Code.to_string) value.code));
+        ("hint", Option.map json_string value.hint);
+        ("details", present json_raw value.details);
+      ]
+
+  let to_model value =
+    Models.decode Models.representation_not_found
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Representation_fields = struct
   type t = {
     format : string;
@@ -6669,53 +6763,6 @@ module Archivist_stream = struct
 
   let to_model value =
     Models.decode Models.archivist_stream (Yojson.Raw.to_string (to_json value))
-end
-
-module Representation_not_found = struct
-  module Code = struct
-    type t = Resource | Representation
-
-    let to_string = function
-      | Resource -> "resource"
-      | Representation -> "representation"
-
-    let of_string = function
-      | "resource" -> Some Resource
-      | "representation" -> Some Representation
-      | _ -> None
-  end
-
-  type t = {
-    error : string;
-    code : Code.t;
-    hint : string option;
-    details : Yojson.Raw.t Types.presence;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      error = required reader string "error";
-      code = required reader (enum Code.of_string) "code";
-      hint = maybe reader string "hint";
-      details = optional reader raw "details";
-    }
-
-  let of_model (model : [ `RepresentationNotFound ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("error", Some (json_string value.error));
-        ("code", Some ((json_enum Code.to_string) value.code));
-        ("hint", Option.map json_string value.hint);
-        ("details", present json_raw value.details);
-      ]
-
-  let to_model value =
-    Models.decode Models.representation_not_found
-      (Yojson.Raw.to_string (to_json value))
 end
 
 module Retry_budget = struct

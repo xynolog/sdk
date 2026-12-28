@@ -1872,6 +1872,50 @@ module Protected_resource_metadata : sig
     t -> ([ `ProtectedResourceMetadata ] Models.t, Models.decode_error) result
 end
 
+module Representation_not_acceptable : sig
+  module Code : sig
+    type t = Not_yet | No_such_type
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    error : string;
+    code : Code.t;
+    hint : string option;
+    details : Yojson.Raw.t Types.presence;
+  }
+
+  val of_model : [ `RepresentationNotAcceptable ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RepresentationNotAcceptable ] Models.t, Models.decode_error) result
+end
+
+module Representation_not_found : sig
+  module Code : sig
+    type t = Resource | Representation
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    error : string;
+    code : Code.t;
+    hint : string option;
+    details : Yojson.Raw.t Types.presence;
+  }
+
+  val of_model : [ `RepresentationNotFound ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `RepresentationNotFound ] Models.t, Models.decode_error) result
+end
+
 module Representation_fields : sig
   type t = {
     format : string;
@@ -2836,28 +2880,6 @@ module Archivist_stream : sig
 
   val to_model :
     t -> ([ `ArchivistStream ] Models.t, Models.decode_error) result
-end
-
-module Representation_not_found : sig
-  module Code : sig
-    type t = Resource | Representation
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = {
-    error : string;
-    code : Code.t;
-    hint : string option;
-    details : Yojson.Raw.t Types.presence;
-  }
-
-  val of_model : [ `RepresentationNotFound ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-
-  val to_model :
-    t -> ([ `RepresentationNotFound ] Models.t, Models.decode_error) result
 end
 
 module Retry_budget : sig

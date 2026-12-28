@@ -1368,6 +1368,161 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `representation_rel` of the model `archivist_accept_cases`.
+  public enum ArchivistAcceptCasesRepresentationRel: String, Codable, Sendable, CaseIterable {
+    case display = "display"
+    case source = "source"
+    case thumbnail = "thumbnail"
+    case preview = "preview"
+    case optimized = "optimized"
+    case anchoredText = "anchored-text"
+    case other = "other"
+  }
+  /// `representations_item` of the model `archivist_accept_cases`.
+  public struct ArchivistAcceptCasesRepresentationsItem: Codable, Sendable, Hashable {
+    public let name: String
+    public let rel: ArchivistAcceptCasesRepresentationRel
+    public let mediaType: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["name", "rel", "mediaType"], in: "ProtocolData.ArchivistAcceptCasesRepresentationsItem")
+      self.name = try c.value("name")
+      self.rel = try c.value("rel")
+      self.mediaType = try c.value("mediaType")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.name, as: "name")
+      try c.encode(self.rel, as: "rel")
+      try c.encode(self.mediaType, as: "mediaType")
+    }
+  }
+  /// `given` of the model `archivist_accept_cases`.
+  public struct ArchivistAcceptCasesGiven: Codable, Sendable, Hashable {
+    public let given: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["given"], in: "ProtocolData.ArchivistAcceptCasesGiven")
+      self.given = try c.value("given")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.given, as: "given")
+    }
+  }
+  /// `described` of the model `archivist_accept_cases`.
+  public struct ArchivistAcceptCasesDescribed: Codable, Sendable, Hashable {
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["described"], in: "ProtocolData.ArchivistAcceptCasesDescribed")
+      try c.fixed("described", true)
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(true, as: "described")
+    }
+  }
+  /// `representation_not_acceptable_code` of the model `archivist_accept_cases`.
+  public enum ArchivistAcceptCasesRepresentationNotAcceptableCode: String, Codable, Sendable,
+    CaseIterable
+  {
+    case notYet = "not-yet"
+    case noSuchType = "no-such-type"
+  }
+  /// `refused` of the model `archivist_accept_cases`.
+  public struct ArchivistAcceptCasesRefused: Codable, Sendable, Hashable {
+    public let refused: ArchivistAcceptCasesRepresentationNotAcceptableCode
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["refused"], in: "ProtocolData.ArchivistAcceptCasesRefused")
+      self.refused = try c.value("refused")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.refused, as: "refused")
+    }
+  }
+  /// `answer` of the model `archivist_accept_cases`: one of its members, read as the one UnionSignature finds.
+  public indirect enum ArchivistAcceptCasesAnswer: Codable, Sendable, Hashable {
+    case given(ArchivistAcceptCasesGiven)
+    case described(ArchivistAcceptCasesDescribed)
+    case refused(ArchivistAcceptCasesRefused)
+    static let members: [[UnionSignature]] = [
+      [
+        UnionSignature(
+          kind: .object, required: ["given"], allowed: ["given"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["described"], allowed: ["described"],
+          fixed: [.init(property: "described", values: [.boolean(true)])], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["refused"], allowed: ["refused"], fixed: [], values: nil)
+      ],
+    ]
+    public init(from decoder: any Decoder) throws {
+      self = try UnionSignature.decode(
+        from: decoder, union: "ProtocolData.ArchivistAcceptCasesAnswer", members: Self.members,
+        variants: [
+          ("given", { decoder in try Self.given(ArchivistAcceptCasesGiven(from: decoder)) }),
+          (
+            "described",
+            { decoder in try Self.described(ArchivistAcceptCasesDescribed(from: decoder)) }
+          ),
+          ("refused", { decoder in try Self.refused(ArchivistAcceptCasesRefused(from: decoder)) }),
+        ])
+    }
+    public func encode(to encoder: any Encoder) throws {
+      switch self {
+      case .given(let value): try value.encode(to: encoder)
+      case .described(let value): try value.encode(to: encoder)
+      case .refused(let value): try value.encode(to: encoder)
+      }
+    }
+  }
+  /// `cases_item` of the model `archivist_accept_cases`.
+  public struct ArchivistAcceptCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let representations: [ArchivistAcceptCasesRepresentationsItem]
+    public let accept: [String]
+    public let answer: ArchivistAcceptCasesAnswer
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "representations", "accept", "answer"],
+        in: "ProtocolData.ArchivistAcceptCasesCasesItem")
+      self.why = try c.value("why")
+      self.representations = try c.value("representations")
+      self.accept = try c.value("accept")
+      self.answer = try c.value("answer")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.representations, as: "representations")
+      try c.encode(self.accept, as: "accept")
+      try c.encode(self.answer, as: "answer")
+    }
+  }
+  /// The table, as its schema's model `archivist_accept_cases` states it.
+  public struct ArchivistAcceptCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [ArchivistAcceptCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.ArchivistAcceptCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `messages_item` of the model `archivist_conversation_file_cases`.
   public struct ArchivistConversationFileCasesMessagesItem: Codable, Sendable, Hashable {
     public let why: String

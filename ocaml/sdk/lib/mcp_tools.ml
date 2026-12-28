@@ -2232,7 +2232,10 @@ let tools : tool list =
            a PDF, 't=12.5,17' of audio or \
            video)\",\"type\":\"string\",\"examples\":[\"page=1&viewrect=100,200,50,30\",\"t=12.5,17\"]},\"conformsTo\":{\"description\":\"URI \
            identifying the fragment syntax \
-           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
+           specification\",\"type\":\"string\",\"examples\":[\"http://tools.ietf.org/rfc/rfc3778\",\"http://www.w3.org/TR/media-frags/\"]}},\"required\":[\"type\",\"value\"]},\"GetResourceResponse\":{\"description\":\"A \
+           resource's description, in JSON-LD: its descriptor, which lists its \
+           representations, and all its \
+           annotations.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/$defs/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
            annotations for the resource (highlights, references, assessments, \
            etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"IncomingReference\":{\"description\":\"What \
            refers to a resource from elsewhere: an annotation, or a \

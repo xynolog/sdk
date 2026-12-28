@@ -8263,6 +8263,8 @@ type GetResourceByTokenResponse struct {
 	ExpiresAt string `json:"expiresAt"`
 }
 
+// GetResourceResponse A resource's description, in JSON-LD: its descriptor,
+// which lists its representations, and all its annotations.
 type GetResourceResponse struct {
 	Resource ResourceDescriptor `json:"resource"`
 	// Annotations All annotations for the resource (highlights, references,
@@ -15149,7 +15151,44 @@ type RepresentationFields struct {
 	Instrument *string `json:"instrument,omitempty"`
 }
 
-// RepresentationNotFound The Archivist's 404 for a resource's bytes: an
+// RepresentationNotAcceptable The 406 of a read of a resource's bytes: an
+// ErrorResponse whose `code` says why none of the resource's representations
+// is of a media type the read's `Accept` allows, and so whether to come back.
+// `not-yet` — an anchored text would do, the resource's display is of a type
+// whose text is derived by reading it, and nobody has added a text read from
+// its present bytes. The same read is answered once somebody has.
+// `no-such-type` — the resource has nothing the read allows, and no text to
+// wait for.
+type RepresentationNotAcceptable struct {
+	// Error What went wrong, in a sentence.
+	Error string `json:"error"`
+	// Code A machine-readable class, when the route defines one.
+	Code RepresentationNotAcceptableCode `json:"code"`
+	// Hint What the caller can do about it, when there is something to say.
+	Hint    *string `json:"hint,omitempty"`
+	Details any     `json:"details,omitempty"`
+}
+
+// RepresentationNotAcceptableCode A machine-readable class, when the route
+// defines one.
+type RepresentationNotAcceptableCode string
+
+// The values of RepresentationNotAcceptableCode.
+const (
+	RepresentationNotAcceptableCodeNotYet     RepresentationNotAcceptableCode = "not-yet"
+	RepresentationNotAcceptableCodeNoSuchType RepresentationNotAcceptableCode = "no-such-type"
+)
+
+// Valid is whether e is one of RepresentationNotAcceptableCode's values.
+func (e RepresentationNotAcceptableCode) Valid() bool {
+	switch e {
+	case RepresentationNotAcceptableCodeNotYet, RepresentationNotAcceptableCodeNoSuchType:
+		return true
+	}
+	return false
+}
+
+// RepresentationNotFound The 404 of a read of a resource's bytes: an
 // ErrorResponse whose `code` says which half of the lookup failed —
 // `resource` when the record holds no such resource, `representation` when it
 // holds the resource but not its bytes, or no representation with the

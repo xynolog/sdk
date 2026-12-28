@@ -14307,6 +14307,20 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['format', 'instrument', 'language', 'rel', 'storageUri'],
   },
+  RepresentationNotAcceptable: {
+    kinds: ['object'],
+    allOf: [
+      { ref: 'ErrorResponse' },
+      {
+        kinds: ['object'],
+        required: ['code'],
+        members: {
+          code: { kinds: ['string'], enum: ['not-yet', 'no-such-type'] },
+        },
+        held: ['code'],
+      },
+    ],
+  },
   RepresentationNotFound: {
     kinds: ['object'],
     allOf: [

@@ -2917,6 +2917,10 @@ export interface components {
       /** ISO 8601 timestamp when token expires */
       expiresAt: string;
     };
+    /**
+     * A resource's description, in JSON-LD: its descriptor, which lists its
+     * representations, and all its annotations.
+     */
     GetResourceResponse: {
       resource: components['schemas']['ResourceDescriptor'];
       /**
@@ -6297,7 +6301,21 @@ export interface components {
       instrument?: string;
     };
     /**
-     * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
+     * The 406 of a read of a resource's bytes: an ErrorResponse whose `code`
+     * says why none of the resource's representations is of a media type the
+     * read's `Accept` allows, and so whether to come back.
+     *
+     * `not-yet` — an anchored text would do, the resource's display is of a
+     * type whose text is derived by reading it, and nobody has added a text
+     * read from its present bytes. The same read is answered once somebody has.
+     *
+     * `no-such-type` — the resource has nothing the read allows, and no text to
+     * wait for.
+     */
+    RepresentationNotAcceptable: components['schemas']['ErrorResponse'] &
+      RepresentationNotAcceptableValue;
+    /**
+     * The 404 of a read of a resource's bytes: an ErrorResponse whose `code`
      * says which half of the lookup failed — `resource` when the record holds
      * no such resource, `representation` when it holds the resource but not its
      * bytes, or no representation with the checksum asked for. Each reader
@@ -12412,6 +12430,10 @@ export type GetReferencedByResponse =
 export type GetResourceByTokenResponse =
   components['schemas']['GetResourceByTokenResponse'];
 
+/**
+ * A resource's description, in JSON-LD: its descriptor, which lists its
+ * representations, and all its annotations.
+ */
 export type GetResourceResponse = components['schemas']['GetResourceResponse'];
 
 export type GetTagSchemasResponse =
@@ -13715,10 +13737,25 @@ export type RepresentationFields =
   components['schemas']['RepresentationFields'];
 
 /**
- * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
- * says which half of the lookup failed — `resource` when the record holds no
- * such resource, `representation` when it holds the resource but not its bytes,
- * or no representation with the checksum asked for. Each reader answers the two
+ * The 406 of a read of a resource's bytes: an ErrorResponse whose `code` says
+ * why none of the resource's representations is of a media type the read's
+ * `Accept` allows, and so whether to come back.
+ *
+ * `not-yet` — an anchored text would do, the resource's display is of a type
+ * whose text is derived by reading it, and nobody has added a text read from
+ * its present bytes. The same read is answered once somebody has.
+ *
+ * `no-such-type` — the resource has nothing the read allows, and no text to
+ * wait for.
+ */
+export type RepresentationNotAcceptable =
+  components['schemas']['RepresentationNotAcceptable'];
+
+/**
+ * The 404 of a read of a resource's bytes: an ErrorResponse whose `code` says
+ * which half of the lookup failed — `resource` when the record holds no such
+ * resource, `representation` when it holds the resource but not its bytes, or
+ * no representation with the checksum asked for. Each reader answers the two
  * differently.
  */
 export type RepresentationNotFound =
@@ -19518,6 +19555,12 @@ export type RepresentationRel =
   | 'optimized'
   | 'anchored-text'
   | 'other';
+
+export type RepresentationNotAcceptableValue = {
+  code: RepresentationNotAcceptableValueCode;
+};
+
+export type RepresentationNotAcceptableValueCode = 'not-yet' | 'no-such-type';
 
 export type RepresentationNotFoundValue = {
   code: RepresentationNotFoundValueCode;

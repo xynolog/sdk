@@ -15,10 +15,14 @@ let subscribe_to_bus = ("POST", "/bus/subscribe")
 let emit_on_bus = ("POST", "/bus/emit")
 let upload_resource = ("POST", "/resources")
 let get_resource_representation = ("GET", "/resources/{id}")
+let get_resource_representation_as_ld_json = ("GET", "/resources/{id}")
 let upload_representation = ("POST", "/resources/{id}/representations")
-let get_resource_json_ld = ("GET", "/resources/{id}/jsonld")
 let get_resource_annotations = ("GET", "/resources/{id}/annotations")
 let get_resource_representation_with_media_token = ("GET", "/api/resources/{id}")
+
+let get_resource_representation_with_media_token_as_ld_json =
+  ("GET", "/api/resources/{id}")
+
 let get_conversation = ("GET", "/conversations/{conversationId}")
 let upload_message = ("PUT", "/conversations/{conversationId}/turns/{turnId}")
 
@@ -44,11 +48,15 @@ module Media = struct
   let upload_resource_sends = "multipart/form-data"
   let upload_resource_answers = "application/json"
   let get_resource_representation_answers = "*/*"
+  let get_resource_representation_as_ld_json_answers = "application/ld+json"
   let upload_representation_sends = "multipart/form-data"
   let upload_representation_answers = "application/json"
-  let get_resource_json_ld_answers = "application/ld+json"
   let get_resource_annotations_answers = "application/json"
   let get_resource_representation_with_media_token_answers = "*/*"
+
+  let get_resource_representation_with_media_token_as_ld_json_answers =
+    "application/ld+json"
+
   let get_conversation_answers = "application/json"
   let upload_message_sends = "multipart/form-data"
   let upload_message_answers = "application/json"
@@ -69,9 +77,10 @@ module Response_header = struct
   let accept_ranges = "Accept-Ranges"
   let cache_control = "Cache-Control"
   let content_length = "Content-Length"
+  let content_location = "Content-Location"
   let content_range = "Content-Range"
-  let link = "Link"
   let retry_after = "Retry-After"
+  let vary = "Vary"
   let www_authenticate = "WWW-Authenticate"
 end
 

@@ -32,14 +32,11 @@ public enum class ArchivistRoute(
     /** Store an upload and record the resource */
     StoreResource("POST", "/resources"),
 
-    /** A resource's bytes */
+    /** A resource's bytes, or its description */
     GetResourceContent("GET", "/resources/{id}/content"),
 
     /** Store a file and add it to a resource */
     StoreRepresentation("POST", "/resources/{id}/representations"),
-
-    /** A resource's linked-data description */
-    GetResourceJsonLd("GET", "/resources/{id}/jsonld"),
 
     /** A resource's annotations */
     GetResourceAnnotations("GET", "/resources/{id}/annotations"),

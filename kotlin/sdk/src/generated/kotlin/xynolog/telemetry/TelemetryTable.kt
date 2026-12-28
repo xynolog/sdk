@@ -23,7 +23,7 @@ internal object TelemetryTable {
     val CONTENT_PUT: SpanRow = SpanRow("content.put", SpanKind.CLIENT)
 
     /**
-     * A read of a resource's bytes.
+     * A read of a resource's bytes, or of its anchored text, which is one of its files.
      */
     val CONTENT_GET: SpanRow = SpanRow("content.get", SpanKind.CLIENT)
 

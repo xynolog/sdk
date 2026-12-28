@@ -21461,6 +21461,32 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "RepresentationNotAcceptable",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            all_of: &[
+                reference("ErrorResponse"),
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["code"],
+                    members: &[(
+                        "code",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[
+                                Listed::Text("not-yet"),
+                                Listed::Text("no-such-type"),
+                            ]),
+                            ..NONE
+                        },
+                    )],
+                    ..NONE
+                },
+            ],
+            ..NONE
+        },
+    ),
+    (
         "RepresentationNotFound",
         Shape {
             kinds: Some(&[Kind::Object]),

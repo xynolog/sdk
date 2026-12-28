@@ -633,8 +633,9 @@ let archivist_messages_http_content_no_representation ~id =
   String.concat ""
     [ "Resource representation not found: no storageUri for "; id ]
 [@@ocaml.doc
-  "A view with no display, or one with no storage URI: `\\{id\\}` is the \
-   path's id. protocol/specs/src/archivist/messages.json, /http/11/error."]
+  "A view with no display, or one with no storage URI, and a read whose \
+   `Accept` does not name `application/ld+json`: `\\{id\\}` is the path's id. \
+   protocol/specs/src/archivist/messages.json, /http/11/error."]
 
 let archivist_messages_http_content_no_checksum ~id ~checksum =
   String.concat ""
@@ -649,6 +650,31 @@ let archivist_messages_http_content_no_checksum ~id ~checksum =
    the path's id, and `\\{checksum\\}` the checksum as it was asked. \
    protocol/specs/src/archivist/messages.json, /http/12/error."]
 
+let archivist_messages_http_content_text_not_yet ~id =
+  String.concat ""
+    [
+      "Not acceptable: no anchored text of ";
+      id;
+      " has been read from its present content";
+    ]
+[@@ocaml.doc
+  "A read with no `checksum` whose `Accept` allows an anchored text and \
+   nothing the resource has, where the text of its display's type is derived \
+   and none has been read from its present bytes: `\\{id\\}` is the path's id. \
+   protocol/specs/src/archivist/messages.json, /http/13/error."]
+
+let archivist_messages_http_content_no_such_type ~id =
+  String.concat ""
+    [
+      "Not acceptable: ";
+      id;
+      " holds no representation of a media type that Accept allows";
+    ]
+[@@ocaml.doc
+  "Any other read with no `checksum` whose `Accept` allows nothing the \
+   resource has: `\\{id\\}` is the path's id. \
+   protocol/specs/src/archivist/messages.json, /http/14/error."]
+
 let archivist_messages_http_content_range_not_satisfiable ~length =
   String.concat ""
     [ "Range not satisfiable: the representation holds "; length; " bytes" ]
@@ -656,37 +682,32 @@ let archivist_messages_http_content_range_not_satisfiable ~length =
   "A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md \194\167 A \
    range of a resource's bytes: `\\{length\\}` is how many bytes the \
    representation holds. protocol/specs/src/archivist/messages.json, \
-   /http/13/error."]
-
-let archivist_messages_http_jsonld_not_found () = "Resource not found"
-[@@ocaml.doc
-  "A resource with no events. protocol/specs/src/archivist/messages.json, \
-   /http/14/error."]
+   /http/15/error."]
 
 let archivist_messages_http_annotations_not_found () = "Resource not found"
 [@@ocaml.doc
   "No view of the resource, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/15/error."]
+   protocol/specs/src/archivist/messages.json, /http/16/error."]
 
 let archivist_messages_http_upload_unattributed () =
   "Xynolog-Principal is required: the record attributes every resource to \
    someone"
 [@@ocaml.doc
   "An upload without `Xynolog-Principal`. \
-   protocol/specs/src/archivist/messages.json, /http/16/error."]
+   protocol/specs/src/archivist/messages.json, /http/17/error."]
 
 let archivist_messages_http_upload_not_multipart () =
   "The body is not multipart/form-data"
 [@@ocaml.doc
   "A body that is not `multipart/form-data`. \
-   protocol/specs/src/archivist/messages.json, /http/17/error."]
+   protocol/specs/src/archivist/messages.json, /http/18/error."]
 
 let archivist_messages_http_upload_unsupported_media ~type_ =
   String.concat "" [ "Unsupported media type: "; type_ ]
 [@@ocaml.doc
   "A `format`, the display's or a further file's, whose media type is not one \
    Xynolog knows: `\\{type\\}` is the media type. \
-   protocol/specs/src/archivist/messages.json, /http/18/error."]
+   protocol/specs/src/archivist/messages.json, /http/19/error."]
 
 let archivist_messages_http_upload_key_reused () =
   "This Idempotency-Key names a resource recorded from other fields or other \
@@ -695,12 +716,12 @@ let archivist_messages_http_upload_key_reused () =
   "An `Idempotency-Key` whose resource was recorded from other fields or other \
    bytes of the display, a copy's key sent with no clone token, or a new \
    resource's sent with one. protocol/specs/src/archivist/messages.json, \
-   /http/19/error."]
+   /http/20/error."]
 
 let archivist_messages_http_upload_source_not_found () = "Resource not found"
 [@@ocaml.doc
   "An upload that names an annotation it was made for, on a resource with no \
-   events. protocol/specs/src/archivist/messages.json, /http/20/error."]
+   events. protocol/specs/src/archivist/messages.json, /http/21/error."]
 
 let archivist_messages_http_upload_job_not_held ~refusal =
   String.concat "" [ refusal ]
@@ -709,7 +730,7 @@ let archivist_messages_http_upload_job_not_held ~refusal =
    over: `\\{refusal\\}` is the refusal's message, as `refusals` states it of \
    `yield:create` for `unassigned-job`, `not-the-holder` or \
    `attempt-not-open`. protocol/specs/src/archivist/messages.json, \
-   /http/21/error."]
+   /http/22/error."]
 
 let archivist_messages_http_upload_job_not_for_this ~refusal =
   String.concat "" [ refusal ]
@@ -719,7 +740,7 @@ let archivist_messages_http_upload_job_not_for_this ~refusal =
    `\\{refusal\\}` is the refusal's message, as `refusals` states it of \
    `yield:create` for `job-half-cited`, `sourceless-create` or \
    `job-not-for-this`. protocol/specs/src/archivist/messages.json, \
-   /http/22/error."]
+   /http/23/error."]
 
 let archivist_messages_http_upload_job_made_another ~refusal =
   String.concat "" [ refusal ]
@@ -727,7 +748,7 @@ let archivist_messages_http_upload_job_made_another ~refusal =
   "An upload for a job that has made its resource, from other fields or other \
    bytes of the display: `\\{refusal\\}` is the refusal's message, as \
    `refusals` states it of `yield:create` for `job-made-another`. \
-   protocol/specs/src/archivist/messages.json, /http/23/error."]
+   protocol/specs/src/archivist/messages.json, /http/24/error."]
 
 let archivist_messages_http_upload_refused ~refusal =
   String.concat "" [ refusal ]
@@ -737,39 +758,39 @@ let archivist_messages_http_upload_refused ~refusal =
    link's among them: `\\{refusal\\}` says why. For a file that could not be \
    stored it has the file's `storageUri`, and for a refused copy it is as \
    `refusals` states it for `yield:clone-create`. \
-   protocol/specs/src/archivist/messages.json, /http/24/error."]
+   protocol/specs/src/archivist/messages.json, /http/25/error."]
 
 let archivist_messages_http_representation_unattributed () =
   "Xynolog-Principal is required: the record attributes every resource to \
    someone"
 [@@ocaml.doc
   "A file added without `Xynolog-Principal`. \
-   protocol/specs/src/archivist/messages.json, /http/25/error."]
+   protocol/specs/src/archivist/messages.json, /http/26/error."]
 
 let archivist_messages_http_representation_not_multipart () =
   "The body is not multipart/form-data"
 [@@ocaml.doc
   "A body that is not `multipart/form-data`. \
-   protocol/specs/src/archivist/messages.json, /http/26/error."]
+   protocol/specs/src/archivist/messages.json, /http/27/error."]
 
 let archivist_messages_http_representation_unsupported_media ~type_ =
   String.concat "" [ "Unsupported media type: "; type_ ]
 [@@ocaml.doc
   "A `format` whose media type is not one Xynolog knows: `\\{type\\}` is the \
-   media type. protocol/specs/src/archivist/messages.json, /http/27/error."]
+   media type. protocol/specs/src/archivist/messages.json, /http/28/error."]
 
 let archivist_messages_http_representation_not_an_anchored_text ~why =
   String.concat "" [ "The file is not an anchored text: "; why ]
 [@@ocaml.doc
   "An anchored text whose bytes do not unpack, as \
    definitions/tables/text/unpack_cases.ml says: `\\{why\\}` is why, which \
-   varies. protocol/specs/src/archivist/messages.json, /http/28/error."]
+   varies. protocol/specs/src/archivist/messages.json, /http/29/error."]
 
 let archivist_messages_http_representation_text_half_cited () =
   "A text for a job names both `jobId` and `attempt`"
 [@@ocaml.doc
   "An anchored text whose upload has one of `jobId` and `attempt` and not the \
-   other. protocol/specs/src/archivist/messages.json, /http/29/error."]
+   other. protocol/specs/src/archivist/messages.json, /http/30/error."]
 
 let archivist_messages_http_representation_text_unassigned ~resource_id ~job_id
     =
@@ -785,7 +806,7 @@ let archivist_messages_http_representation_text_unassigned ~resource_id ~job_id
   "An anchored text citing a job that the resource's log holds no \
    `job:assigned` of, and that did not make the resource: `\\{jobId\\}` is the \
    cited job, and `\\{resourceId\\}` the resource. \
-   protocol/specs/src/archivist/messages.json, /http/30/error."]
+   protocol/specs/src/archivist/messages.json, /http/31/error."]
 
 let archivist_messages_http_representation_text_not_the_holder ~job_id ~holder
     ~writer =
@@ -795,7 +816,7 @@ let archivist_messages_http_representation_text_not_the_holder ~job_id ~holder
   "An anchored text citing a job that its sender was not the last to take: \
    `\\{jobId\\}` is the cited job, `\\{holder\\}` the `holder` of its last \
    `job:assigned`, and `\\{writer\\}` the upload's sender. \
-   protocol/specs/src/archivist/messages.json, /http/31/error."]
+   protocol/specs/src/archivist/messages.json, /http/32/error."]
 
 let archivist_messages_http_representation_text_attempt_not_open ~attempt
     ~job_id =
@@ -803,7 +824,7 @@ let archivist_messages_http_representation_text_attempt_not_open ~attempt
 [@@ocaml.doc
   "An anchored text citing an attempt of its sender's that is not the job's \
    last, or is over: `\\{attempt\\}` is the attempt, and `\\{jobId\\}` the \
-   cited job. protocol/specs/src/archivist/messages.json, /http/32/error."]
+   cited job. protocol/specs/src/archivist/messages.json, /http/33/error."]
 
 let archivist_messages_http_representation_text_of_another_job ~job_id
     ~resource_id =
@@ -813,21 +834,21 @@ let archivist_messages_http_representation_text_of_another_job ~job_id
   "An anchored text citing a job that is not for the text of this resource \
    (ARCHIVIST.md \194\167 What a job is for): `\\{jobId\\}` is the cited job, \
    and `\\{resourceId\\}` the resource. \
-   protocol/specs/src/archivist/messages.json, /http/33/error."]
+   protocol/specs/src/archivist/messages.json, /http/34/error."]
 
 let archivist_messages_http_representation_text_not_derived ~type_ =
   String.concat "" [ "This resource's text is not derived: "; type_ ]
 [@@ocaml.doc
   "An anchored text for a resource whose display has none: `\\{type\\}` is the \
    display's media type, or `no display`. \
-   protocol/specs/src/archivist/messages.json, /http/34/error."]
+   protocol/specs/src/archivist/messages.json, /http/35/error."]
 
 let archivist_messages_http_representation_text_of_other_content () =
   "This text was read from content the resource never had"
 [@@ocaml.doc
   "An anchored text whose `contentChecksum` is that of no content the \
    resource's log has given its display. \
-   protocol/specs/src/archivist/messages.json, /http/35/error."]
+   protocol/specs/src/archivist/messages.json, /http/36/error."]
 
 let archivist_messages_http_representation_text_replaced ~checksum =
   String.concat "" [ "This content has another anchored text: "; checksum ]
@@ -835,45 +856,45 @@ let archivist_messages_http_representation_text_replaced ~checksum =
   "An anchored text whose `replaces` is not the checksum of the one its \
    content has, or that has none where its content has one: `\\{checksum\\}` \
    is the checksum of the one that content has, or `none`. \
-   protocol/specs/src/archivist/messages.json, /http/36/error."]
+   protocol/specs/src/archivist/messages.json, /http/37/error."]
 
 let archivist_messages_http_representation_no_resource () = "Resource not found"
 [@@ocaml.doc
   "No view of the resource, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/37/error."]
+   protocol/specs/src/archivist/messages.json, /http/38/error."]
 
 let archivist_messages_http_representation_refused ~refusal =
   String.concat "" [ refusal ]
 [@@ocaml.doc
   "Bytes that could not be stored, or a record that is refused: \
    `\\{refusal\\}` says why, and has the `storageUri` of a file that could not \
-   be stored. protocol/specs/src/archivist/messages.json, /http/38/error."]
+   be stored. protocol/specs/src/archivist/messages.json, /http/39/error."]
 
 let archivist_messages_http_message_unattributed () =
   "Xynolog-Principal is required: the record attributes every resource to \
    someone"
 [@@ocaml.doc
   "A message without `Xynolog-Principal`. \
-   protocol/specs/src/archivist/messages.json, /http/39/error."]
+   protocol/specs/src/archivist/messages.json, /http/40/error."]
 
 let archivist_messages_http_message_not_an_id ~name =
   String.concat "" [ name; " is not an id" ]
 [@@ocaml.doc
   "An id of the path that is not one: `\\{name\\}` is the path's parameter, \
    `conversationId` or `turnId`. protocol/specs/src/archivist/messages.json, \
-   /http/40/error."]
+   /http/41/error."]
 
 let archivist_messages_http_message_not_multipart () =
   "The body is not multipart/form-data"
 [@@ocaml.doc
   "A body that is not `multipart/form-data`. \
-   protocol/specs/src/archivist/messages.json, /http/41/error."]
+   protocol/specs/src/archivist/messages.json, /http/42/error."]
 
 let archivist_messages_http_message_unsupported_media ~type_ =
   String.concat "" [ "Unsupported media type: "; type_ ]
 [@@ocaml.doc
   "A `format` whose media type is not one Xynolog knows: `\\{type\\}` is the \
-   media type. protocol/specs/src/archivist/messages.json, /http/42/error."]
+   media type. protocol/specs/src/archivist/messages.json, /http/43/error."]
 
 let archivist_messages_http_message_misplaced ~refusal =
   String.concat "" [ refusal ]
@@ -881,7 +902,7 @@ let archivist_messages_http_message_misplaced ~refusal =
   "A turn the conversation cannot take: `\\{refusal\\}` is as `refusals` \
    states it for `yield:add-turn`, where that is `turn-not-found`, \
    `run-not-found`, `run-over` or `answer-elsewhere`. \
-   protocol/specs/src/archivist/messages.json, /http/43/error."]
+   protocol/specs/src/archivist/messages.json, /http/44/error."]
 
 let archivist_messages_http_message_another ~turn_id =
   String.concat "" [ "Another turn is recorded under this id: "; turn_id ]
@@ -889,76 +910,76 @@ let archivist_messages_http_message_another ~turn_id =
   "A turn the conversation has, sent by another principal, with other fields \
    or with other bytes: `\\{turnId\\}` is the turn. What was sent with the \
    same two ids and recorded without its turn is held to the same. \
-   protocol/specs/src/archivist/messages.json, /http/44/error."]
+   protocol/specs/src/archivist/messages.json, /http/45/error."]
 
 let archivist_messages_http_message_refused ~refusal =
   String.concat "" [ refusal ]
 [@@ocaml.doc
   "Bytes that could not be stored, or a record that is refused: \
    `\\{refusal\\}` says why. protocol/specs/src/archivist/messages.json, \
-   /http/45/error."]
+   /http/46/error."]
 
 let archivist_messages_http_given_unattributed () =
   "Xynolog-Principal is required: the record attributes every resource to \
    someone"
 [@@ocaml.doc
   "A text without `Xynolog-Principal`. \
-   protocol/specs/src/archivist/messages.json, /http/46/error."]
+   protocol/specs/src/archivist/messages.json, /http/47/error."]
 
 let archivist_messages_http_given_not_multipart () =
   "The body is not multipart/form-data"
 [@@ocaml.doc
   "A body that is not `multipart/form-data`. \
-   protocol/specs/src/archivist/messages.json, /http/47/error."]
+   protocol/specs/src/archivist/messages.json, /http/48/error."]
 
 let archivist_messages_http_given_no_text () =
   "The text is empty, or is not UTF-8"
 [@@ocaml.doc
   "A text that is empty or not UTF-8. \
-   protocol/specs/src/archivist/messages.json, /http/48/error."]
+   protocol/specs/src/archivist/messages.json, /http/49/error."]
 
 let archivist_messages_http_given_not_json () =
   "The tool definitions are not JSON"
 [@@ocaml.doc
   "Tool definitions that are not JSON. \
-   protocol/specs/src/archivist/messages.json, /http/49/error."]
+   protocol/specs/src/archivist/messages.json, /http/50/error."]
 
 let archivist_messages_http_given_made_otherwise ~made_as =
   String.concat "" [ "This text is recorded as another kind: "; made_as ]
 [@@ocaml.doc
   "A text the record holds as the other kind: `\\{madeAs\\}` is what it was \
-   made as. protocol/specs/src/archivist/messages.json, /http/50/error."]
+   made as. protocol/specs/src/archivist/messages.json, /http/51/error."]
 
 let archivist_messages_http_given_refused ~refusal =
   String.concat "" [ refusal ]
 [@@ocaml.doc
   "A text that could not be stored, or a record that is refused: \
    `\\{refusal\\}` says why. protocol/specs/src/archivist/messages.json, \
-   /http/51/error."]
+   /http/52/error."]
 
 let archivist_messages_http_conversation_read_not_found () =
   "Conversation not found"
 [@@ocaml.doc
   "A conversation that has no turn, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/52/error."]
+   protocol/specs/src/archivist/messages.json, /http/53/error."]
 
 let archivist_messages_http_run_read_no_conversation () =
   "Conversation not found"
 [@@ocaml.doc
   "A conversation that has no turn, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/53/error."]
+   protocol/specs/src/archivist/messages.json, /http/54/error."]
 
 let archivist_messages_http_run_read_not_found () = "Run not found"
 [@@ocaml.doc
   "A run the conversation does not have, or an id that is not one. \
-   protocol/specs/src/archivist/messages.json, /http/54/error."]
+   protocol/specs/src/archivist/messages.json, /http/55/error."]
 
 let archivist_messages_http_upload_anchored_text_type ~type_ =
   String.concat "" [ "This media type is an anchored text's: "; type_ ]
 [@@ocaml.doc
   "The display, or a further, file whose `format` is the media type of an \
    anchored text, and which is not added as one: `\\{type\\}` is the media \
-   type. protocol/specs/src/archivist/messages.json, /http/55/error."]
+   type. protocol/specs/src/archivist/messages.json, /http/56/error."]
 
 let archivist_messages_http_upload_place_invalid ~refusal =
   String.concat "" [ refusal ]
@@ -967,7 +988,7 @@ let archivist_messages_http_upload_place_invalid ~refusal =
    place an upload may: `\\{refusal\\}` is the refusal's message, as \
    `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or \
    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, \
-   /http/56/error."]
+   /http/57/error."]
 
 let archivist_messages_http_upload_place_taken ~uri =
   String.concat "" [ "Another file is at this storage URI: "; uri ]
@@ -978,7 +999,7 @@ let archivist_messages_http_upload_place_taken ~uri =
    these bytes nor an empty one, or a file or a link to nothing where one of \
    its directories would be. Another file of the same upload that is to be \
    there, inside it or around it, is such a file too. `\\{uri\\}` is the URI. \
-   protocol/specs/src/archivist/messages.json, /http/57/error."]
+   protocol/specs/src/archivist/messages.json, /http/58/error."]
 
 let archivist_messages_http_upload_place_empty ~uri =
   String.concat "" [ "An empty file is at this storage URI: "; uri ]
@@ -986,21 +1007,21 @@ let archivist_messages_http_upload_place_empty ~uri =
   "The display's, or a `representation` part's, `storageUri` where an empty \
    file is that no resource holds, and the bytes sent are not empty. \
    `\\{uri\\}` is the URI. protocol/specs/src/archivist/messages.json, \
-   /http/58/error."]
+   /http/59/error."]
 
 let archivist_messages_http_representation_anchored_text_type ~type_ =
   String.concat "" [ "This media type is an anchored text's: "; type_ ]
 [@@ocaml.doc
   "A file whose `format` is the media type of an anchored text, and which is \
    not added as one: `\\{type\\}` is the media type. \
-   protocol/specs/src/archivist/messages.json, /http/59/error."]
+   protocol/specs/src/archivist/messages.json, /http/60/error."]
 
 let archivist_messages_http_message_anchored_text_type ~type_ =
   String.concat "" [ "This media type is an anchored text's: "; type_ ]
 [@@ocaml.doc
   "A message's file whose `format` is the media type of an anchored text, and \
    which is not added as one: `\\{type\\}` is the media type. \
-   protocol/specs/src/archivist/messages.json, /http/60/error."]
+   protocol/specs/src/archivist/messages.json, /http/61/error."]
 
 let archivist_messages_http_representation_place_invalid ~refusal =
   String.concat "" [ refusal ]
@@ -1008,7 +1029,7 @@ let archivist_messages_http_representation_place_invalid ~refusal =
   "A `storageUri` that names no place an upload may: `\\{refusal\\}` is the \
    refusal's message, as `refusals` states it for `storage-uri-scheme`, \
    `storage-uri-outside` or `storage-uri-hidden`. \
-   protocol/specs/src/archivist/messages.json, /http/61/error."]
+   protocol/specs/src/archivist/messages.json, /http/62/error."]
 
 let archivist_messages_http_representation_place_taken ~uri =
   String.concat "" [ "Another file is at this storage URI: "; uri ]
@@ -1017,14 +1038,14 @@ let archivist_messages_http_representation_place_taken ~uri =
    storage-uri index has an entry for it, or the working tree has something \
    there that is neither a file of these bytes nor an empty one, or a file or \
    a link to nothing where one of its directories would be. `\\{uri\\}` is the \
-   URI. protocol/specs/src/archivist/messages.json, /http/62/error."]
+   URI. protocol/specs/src/archivist/messages.json, /http/63/error."]
 
 let archivist_messages_http_representation_place_empty ~uri =
   String.concat "" [ "An empty file is at this storage URI: "; uri ]
 [@@ocaml.doc
   "A `storageUri` where an empty file is that no resource holds, and the bytes \
    sent are not empty. `\\{uri\\}` is the URI. \
-   protocol/specs/src/archivist/messages.json, /http/63/error."]
+   protocol/specs/src/archivist/messages.json, /http/64/error."]
 
 let archivist_messages_logged_not_an_event_fields_what ~path ~line =
   String.concat "" [ path; " line "; line; " is not an event" ]

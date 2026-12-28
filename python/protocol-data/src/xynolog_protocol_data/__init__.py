@@ -126,6 +126,15 @@ __all__ = [
     "AnnotationsTextUnderCasesPdfCoordinate",
     "AnnotationsTextUnderCasesRefused",
     "AnnotationsTextUnderCasesTable",
+    "ArchivistAcceptCasesAnswer",
+    "ArchivistAcceptCasesCasesItem",
+    "ArchivistAcceptCasesDescribed",
+    "ArchivistAcceptCasesGiven",
+    "ArchivistAcceptCasesRefused",
+    "ArchivistAcceptCasesRepresentationNotAcceptableCode",
+    "ArchivistAcceptCasesRepresentationRel",
+    "ArchivistAcceptCasesRepresentationsItem",
+    "ArchivistAcceptCasesTable",
     "ArchivistConversationFileCasesGivenItem",
     "ArchivistConversationFileCasesGivenTextKind",
     "ArchivistConversationFileCasesMessagesItem",
@@ -963,6 +972,7 @@ __all__ = [
     "annotations_region_cases",
     "annotations_svg_size_cases",
     "annotations_text_under_cases",
+    "archivist_accept_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
     "archivist_layout",
@@ -1461,6 +1471,45 @@ type AnnotationsTextUnderCasesCasesItem = AnnotationsTextUnderCasesAnswered | An
 class AnnotationsTextUnderCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
     cases: list[AnnotationsTextUnderCasesCasesItem]
+
+
+type ArchivistAcceptCasesRepresentationRel = Literal["display", "source", "thumbnail", "preview", "optimized", "anchored-text", "other"]
+
+
+class ArchivistAcceptCasesRepresentationsItem(WireModel, frozen=True, extra="forbid"):
+    name: str
+    rel: ArchivistAcceptCasesRepresentationRel
+    media_type: Annotated[str, Field(alias="mediaType")]
+
+
+class ArchivistAcceptCasesGiven(WireModel, frozen=True, extra="forbid"):
+    given: str
+
+
+class ArchivistAcceptCasesDescribed(WireModel, frozen=True, extra="forbid"):
+    described: Literal[True]
+
+
+type ArchivistAcceptCasesRepresentationNotAcceptableCode = Literal["not-yet", "no-such-type"]
+
+
+class ArchivistAcceptCasesRefused(WireModel, frozen=True, extra="forbid"):
+    refused: ArchivistAcceptCasesRepresentationNotAcceptableCode
+
+
+type ArchivistAcceptCasesAnswer = ArchivistAcceptCasesGiven | ArchivistAcceptCasesDescribed | ArchivistAcceptCasesRefused
+
+
+class ArchivistAcceptCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    representations: list[ArchivistAcceptCasesRepresentationsItem]
+    accept: list[str]
+    answer: ArchivistAcceptCasesAnswer
+
+
+class ArchivistAcceptCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ArchivistAcceptCasesCasesItem]
 
 
 class ArchivistConversationFileCasesMessagesItem(WireModel, frozen=True, extra="forbid"):
@@ -6483,6 +6532,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationsRegionCases.json": "specs/src/annotations/AnnotationsRegionCases.json",
         "https://xynolog.org/protocol/AnnotationsSvgSizeCases.json": "specs/src/annotations/AnnotationsSvgSizeCases.json",
         "https://xynolog.org/protocol/AnnotationsTextUnderCases.json": "specs/src/annotations/AnnotationsTextUnderCases.json",
+        "https://xynolog.org/protocol/ArchivistAcceptCases.json": "specs/src/archivist/ArchivistAcceptCases.json",
         "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
         "https://xynolog.org/protocol/ArchivistConversationFileCases.json": "specs/src/archivist/ArchivistConversationFileCases.json",
         "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json": "specs/src/archivist/ArchivistDefaultEntityTypes.json",
@@ -6494,7 +6544,6 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ArchivistStream.json": "specs/src/archivist/ArchivistStream.json",
         "https://xynolog.org/protocol/ArchivistStreamName.json": "specs/src/archivist/ArchivistStreamName.json",
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json": "specs/src/archivist/ArchivistStreamsResponse.json",
-        "https://xynolog.org/protocol/RepresentationNotFound.json": "specs/src/archivist/RepresentationNotFound.json",
         "https://xynolog.org/protocol/BusAnswerCases.json": "specs/src/bus/BusAnswerCases.json",
         "https://xynolog.org/protocol/BusEventIdCases.json": "specs/src/bus/BusEventIdCases.json",
         "https://xynolog.org/protocol/BusFrameCases.json": "specs/src/bus/BusFrameCases.json",
@@ -6899,6 +6948,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Representation.json": "specs/src/components/schemas/Representation.json",
         "https://xynolog.org/protocol/RepresentationAddedPayload.json": "specs/src/components/schemas/RepresentationAddedPayload.json",
         "https://xynolog.org/protocol/RepresentationFields.json": "specs/src/components/schemas/RepresentationFields.json",
+        "https://xynolog.org/protocol/RepresentationNotAcceptable.json": "specs/src/components/schemas/RepresentationNotAcceptable.json",
+        "https://xynolog.org/protocol/RepresentationNotFound.json": "specs/src/components/schemas/RepresentationNotFound.json",
         "https://xynolog.org/protocol/RepresentationRemovedPayload.json": "specs/src/components/schemas/RepresentationRemovedPayload.json",
         "https://xynolog.org/protocol/RepresentationUpload.json": "specs/src/components/schemas/RepresentationUpload.json",
         "https://xynolog.org/protocol/ResourceAnnotations.json": "specs/src/components/schemas/ResourceAnnotations.json",
@@ -7480,6 +7531,11 @@ def annotations_svg_size_cases(root: Path) -> AnnotationsSvgSizeCasesTable:
 def annotations_text_under_cases(root: Path) -> AnnotationsTextUnderCasesTable:
     """`annotations/text-under-cases.json`, read as `AnnotationsTextUnderCasesTable`."""
     return read_model(root, "specs/src/annotations/text-under-cases.json", AnnotationsTextUnderCasesTable)
+
+
+def archivist_accept_cases(root: Path) -> ArchivistAcceptCasesTable:
+    """`archivist/accept-cases.json`, read as `ArchivistAcceptCasesTable`."""
+    return read_model(root, "specs/src/archivist/accept-cases.json", ArchivistAcceptCasesTable)
 
 
 def archivist_conversation_file_cases(root: Path) -> ArchivistConversationFileCasesTable:
@@ -8139,6 +8195,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "annotations_region_cases": annotations_region_cases,
         "annotations_svg_size_cases": annotations_svg_size_cases,
         "annotations_text_under_cases": annotations_text_under_cases,
+        "archivist_accept_cases": archivist_accept_cases,
         "archivist_conversation_file_cases": archivist_conversation_file_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
         "archivist_layout": archivist_layout,

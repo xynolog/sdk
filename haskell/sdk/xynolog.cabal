@@ -728,6 +728,7 @@ library internal
     Xynolog.Internal.Generated.Models.Representation
     Xynolog.Internal.Generated.Models.RepresentationAddedPayload
     Xynolog.Internal.Generated.Models.RepresentationFields
+    Xynolog.Internal.Generated.Models.RepresentationNotAcceptable
     Xynolog.Internal.Generated.Models.RepresentationNotFound
     Xynolog.Internal.Generated.Models.RepresentationRemovedPayload
     Xynolog.Internal.Generated.Models.RepresentationUpload
