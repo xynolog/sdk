@@ -611,7 +611,9 @@ the coming release's, and gathers its changes as they land.
   resource, where nothing had come on the scope before. That gap carries no
   `lastEventId`, so `last_seen_id` of a `Records.Bus_resume_gap.t` is a
   `string option`. `metadata`, a `Records.Bus_resume_gap_metadata.t option`,
-  is new, and its `sequence_number` is the last event the gap stands for.
+  is new, and its `sequence_number` is the last event the gap stands for. A
+  client takes that place from the gap's id, as from any frame of a scope: it
+  took one only on the channels of recorded events, and so passed over a gap's.
 
 ### Removed
 
