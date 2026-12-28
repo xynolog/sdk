@@ -254,6 +254,64 @@ type AnnotationsMediaFragmentCases struct {
 	Written []AnnotationsMediaFragmentCasesWrittenItem `json:"written"`
 }
 
+// AnnotationsPdfFragmentCasesPdfCoordinate is pdf_coordinate of
+// AnnotationsPdfFragmentCases's model.
+type AnnotationsPdfFragmentCasesPdfCoordinate struct {
+	Page   int     `json:"page"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// AnnotationsPdfFragmentCasesReadItem is read_item of
+// AnnotationsPdfFragmentCases's model.
+type AnnotationsPdfFragmentCasesReadItem struct {
+	Why       string                                    `json:"why"`
+	Selector  json.RawMessage                           `json:"selector"`
+	Rectangle *AnnotationsPdfFragmentCasesPdfCoordinate `json:"rectangle"`
+}
+
+// AnnotationsPdfFragmentCasesWritten is written of
+// AnnotationsPdfFragmentCases's model.
+type AnnotationsPdfFragmentCasesWritten struct {
+	Why       string                                   `json:"why"`
+	Rectangle AnnotationsPdfFragmentCasesPdfCoordinate `json:"rectangle"`
+	Selector  json.RawMessage                          `json:"selector"`
+}
+
+// AnnotationsPdfFragmentCasesRefused is refused of
+// AnnotationsPdfFragmentCases's model.
+type AnnotationsPdfFragmentCasesRefused struct {
+	Why       string          `json:"why"`
+	Rectangle json.RawMessage `json:"rectangle"`
+	Refused   bool            `json:"refused"`
+}
+
+// AnnotationsPdfFragmentCasesWrittenItem is written_item of
+// AnnotationsPdfFragmentCases's model: one of its members, the field of the
+// one it is set.
+type AnnotationsPdfFragmentCasesWrittenItem struct {
+	Written *AnnotationsPdfFragmentCasesWritten
+	Refused *AnnotationsPdfFragmentCasesRefused
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *AnnotationsPdfFragmentCasesWrittenItem) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"why", "rectangle", "selector"}, stated: []string{"why", "rectangle", "selector"}, into: &v.Written},
+		{kind: kindObject, required: []string{"why", "rectangle", "refused"}, stated: []string{"why", "rectangle", "refused"}, fixed: map[string]string{"refused": "true"}, into: &v.Refused},
+	})
+}
+
+// AnnotationsPdfFragmentCases is the table, as its schema's model states it.
+type AnnotationsPdfFragmentCases struct {
+	Comment   string                                   `json:"$comment"`
+	Functions []string                                 `json:"functions"`
+	Read      []AnnotationsPdfFragmentCasesReadItem    `json:"read"`
+	Written   []AnnotationsPdfFragmentCasesWrittenItem `json:"written"`
+}
+
 // AnnotationsPdfLocateCasesSpan is span of AnnotationsPdfLocateCases's model.
 type AnnotationsPdfLocateCasesSpan struct {
 	Start int `json:"start"`
@@ -429,30 +487,11 @@ type AnnotationsRegionCasesWrittenItem struct {
 	Svg   string                      `json:"svg"`
 }
 
-// AnnotationsRegionCasesPdfCoordinate is pdf_coordinate of
-// AnnotationsRegionCases's model.
-type AnnotationsRegionCasesPdfCoordinate struct {
-	Page   int     `json:"page"`
-	X      float64 `json:"x"`
-	Y      float64 `json:"y"`
-	Width  float64 `json:"width"`
-	Height float64 `json:"height"`
-}
-
-// AnnotationsRegionCasesFragmentsItem is fragments_item of
-// AnnotationsRegionCases's model.
-type AnnotationsRegionCasesFragmentsItem struct {
-	Why      string                               `json:"why"`
-	Fragment string                               `json:"fragment"`
-	Region   *AnnotationsRegionCasesPdfCoordinate `json:"region"`
-}
-
 // AnnotationsRegionCases is the table, as its schema's model states it.
 type AnnotationsRegionCases struct {
-	Comment   string                                `json:"$comment"`
-	Shapes    []AnnotationsRegionCasesShapesItem    `json:"shapes"`
-	Written   []AnnotationsRegionCasesWrittenItem   `json:"written"`
-	Fragments []AnnotationsRegionCasesFragmentsItem `json:"fragments"`
+	Comment string                              `json:"$comment"`
+	Shapes  []AnnotationsRegionCasesShapesItem  `json:"shapes"`
+	Written []AnnotationsRegionCasesWrittenItem `json:"written"`
 }
 
 // AnnotationsSvgSizeCasesSize is size of AnnotationsSvgSizeCases's model.

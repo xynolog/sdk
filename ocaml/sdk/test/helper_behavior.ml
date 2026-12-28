@@ -628,7 +628,9 @@ let pdf (row : Locate.cases_item) =
     (List.map actual rectangles);
   Alcotest.(check (list string))
     "fragments" row.fragments
-    (List.map A.fragment rectangles)
+    (List.map
+       (fun rectangle -> (A.pdf_fragment rectangle).Selector.value)
+       rectangles)
 
 (* Each row, a test case by its why. *)
 let cases rows why test =

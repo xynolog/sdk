@@ -460,6 +460,90 @@ pub fn annotations_media_fragment_cases(
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct AnnotationsPdfFragmentCasesPdfCoordinate {
+    pub page: i64,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsPdfFragmentCasesReadItem {
+    pub why: String,
+    pub selector: Value,
+    #[serde(deserialize_with = "nullable")]
+    pub rectangle: Option<AnnotationsPdfFragmentCasesPdfCoordinate>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsPdfFragmentCasesWritten {
+    pub why: String,
+    pub rectangle: AnnotationsPdfFragmentCasesPdfCoordinate,
+    pub selector: Value,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct AnnotationsPdfFragmentCasesRefusedRefused;
+
+constant!(AnnotationsPdfFragmentCasesRefusedRefused, bool, true);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsPdfFragmentCasesRefused {
+    pub why: String,
+    pub rectangle: Value,
+    pub refused: AnnotationsPdfFragmentCasesRefusedRefused,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum AnnotationsPdfFragmentCasesWrittenItem {
+    Written(AnnotationsPdfFragmentCasesWritten),
+    Refused(AnnotationsPdfFragmentCasesRefused),
+}
+
+impl AnnotationsPdfFragmentCasesWrittenItem {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "rectangle", "selector"],
+            allowed: Some(&["why", "rectangle", "selector"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["why", "rectangle", "refused"],
+            allowed: Some(&["why", "rectangle", "refused"]),
+            fixed: &[("refused", &[Literal::Boolean(true)])],
+            values: None,
+        }],
+    ];
+}
+
+union!(AnnotationsPdfFragmentCasesWrittenItem, Written, Refused);
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsPdfFragmentCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub functions: Vec<String>,
+    pub read: Vec<AnnotationsPdfFragmentCasesReadItem>,
+    pub written: Vec<AnnotationsPdfFragmentCasesWrittenItem>,
+}
+
+/// `specs/src/annotations/pdf-fragment-cases.json`, read as `AnnotationsPdfFragmentCases`.
+pub fn annotations_pdf_fragment_cases(root: &Path) -> Result<AnnotationsPdfFragmentCases, Error> {
+    read(root, "specs/src/annotations/pdf-fragment-cases.json")
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct AnnotationsPdfLocateCasesSpan {
     pub start: i64,
     pub end: i64,
@@ -708,31 +792,11 @@ pub struct AnnotationsRegionCasesWrittenItem {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct AnnotationsRegionCasesPdfCoordinate {
-    pub page: i64,
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnnotationsRegionCasesFragmentsItem {
-    pub why: String,
-    pub fragment: String,
-    #[serde(deserialize_with = "nullable")]
-    pub region: Option<AnnotationsRegionCasesPdfCoordinate>,
-}
-
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
 pub struct AnnotationsRegionCases {
     #[serde(rename = "$comment")]
     pub _comment: String,
     pub shapes: Vec<AnnotationsRegionCasesShapesItem>,
     pub written: Vec<AnnotationsRegionCasesWrittenItem>,
-    pub fragments: Vec<AnnotationsRegionCasesFragmentsItem>,
 }
 
 /// `specs/src/annotations/region-cases.json`, read as `AnnotationsRegionCases`.
@@ -17354,6 +17418,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/annotations/AnnotationsMediaFragmentCases.json",
     ),
     (
+        "https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json",
+        "specs/src/annotations/AnnotationsPdfFragmentCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
         "specs/src/annotations/AnnotationsPdfLocateCases.json",
     ),
@@ -20846,6 +20914,7 @@ pub const TABLES: &[&str] = &[
     "annotations_builder_cases",
     "annotations_id_cases",
     "annotations_media_fragment_cases",
+    "annotations_pdf_fragment_cases",
     "annotations_pdf_locate_cases",
     "annotations_reader_cases",
     "annotations_reconcile_cases",
@@ -20986,6 +21055,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "annotations_media_fragment_cases" => {
             Some(annotations_media_fragment_cases(root).map(drop))
         }
+        "annotations_pdf_fragment_cases" => Some(annotations_pdf_fragment_cases(root).map(drop)),
         "annotations_pdf_locate_cases" => Some(annotations_pdf_locate_cases(root).map(drop)),
         "annotations_reader_cases" => Some(annotations_reader_cases(root).map(drop)),
         "annotations_reconcile_cases" => Some(annotations_reconcile_cases(root).map(drop)),

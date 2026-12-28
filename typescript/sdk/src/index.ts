@@ -230,6 +230,12 @@ export {
   isTag,
 } from '@xynolog/core';
 
+// A rectangle on a page of a PDF, read from the FragmentSelector that holds it
+// and written as one, so that no program takes a fragment apart or puts one
+// together by hand. Every SDK has the two, and
+// protocol/specs/src/annotations/pdf-fragment-cases.json holds them to one answer.
+export { pdfFragment, pdfRectangle } from '@xynolog/core';
+
 // The annotation builders. A worker finds the words its model quoted in a
 // text (`reconcile`), builds the annotation of the span (`annotationOfSpan`),
 // or of a resource as a whole (`annotationOfResource`), and commits it

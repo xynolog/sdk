@@ -158,11 +158,8 @@ export type {
   FragmentSelector,
 } from './web-annotation-utils';
 
-// PDF viewrect FragmentSelector codec (peer of the W3C FragmentSelector wrapper)
-export {
-  createFragmentSelector,
-  parseFragmentSelector,
-} from './pdf-coordinates';
+// A rectangle on a page of a PDF, as a FragmentSelector and back
+export { pdfFragment, pdfRectangle } from './pdf-coordinates';
 
 // PDF text <-> geometry anchoring (locate/textUnder are inverses)
 export { locate, textUnder } from './pdf-anchoring';

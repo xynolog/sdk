@@ -60,28 +60,9 @@ public sealed record AnnotationsRegionCasesWrittenItem
 }
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record AnnotationsRegionCasesPdfCoordinate
-{
-    [global::Xynolog.Serialization.Wire("page")] public required long Page { get; init; }
-    [global::Xynolog.Serialization.Wire("x")] public required double X { get; init; }
-    [global::Xynolog.Serialization.Wire("y")] public required double Y { get; init; }
-    [global::Xynolog.Serialization.Wire("width")] public required double Width { get; init; }
-    [global::Xynolog.Serialization.Wire("height")] public required double Height { get; init; }
-}
-
-[global::Xynolog.Serialization.WireObject]
-public sealed record AnnotationsRegionCasesFragmentsItem
-{
-    [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
-    [global::Xynolog.Serialization.Wire("fragment")] public required string Fragment { get; init; }
-    [global::Xynolog.Serialization.Wire("region")] public required global::Xynolog.Tests.AnnotationsRegionCasesPdfCoordinate? Region { get; init; }
-}
-
-[global::Xynolog.Serialization.WireObject]
 public sealed record AnnotationsRegionCasesTable
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
     [global::Xynolog.Serialization.Wire("shapes")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.AnnotationsRegionCasesShapesItem> Shapes { get; init; }
     [global::Xynolog.Serialization.Wire("written")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.AnnotationsRegionCasesWrittenItem> Written { get; init; }
-    [global::Xynolog.Serialization.Wire("fragments")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.AnnotationsRegionCasesFragmentsItem> Fragments { get; init; }
 }

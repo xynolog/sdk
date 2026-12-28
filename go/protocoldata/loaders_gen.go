@@ -22,6 +22,7 @@ var Tables = []Table{
 	{Name: "AnnotationsBuilderCases", Load: untyped(LoadAnnotationsBuilderCases)},
 	{Name: "AnnotationsIdCases", Load: untyped(LoadAnnotationsIdCases)},
 	{Name: "AnnotationsMediaFragmentCases", Load: untyped(LoadAnnotationsMediaFragmentCases)},
+	{Name: "AnnotationsPdfFragmentCases", Load: untyped(LoadAnnotationsPdfFragmentCases)},
 	{Name: "AnnotationsPdfLocateCases", Load: untyped(LoadAnnotationsPdfLocateCases)},
 	{Name: "AnnotationsReaderCases", Load: untyped(LoadAnnotationsReaderCases)},
 	{Name: "AnnotationsReconcileCases", Load: untyped(LoadAnnotationsReconcileCases)},
@@ -169,6 +170,12 @@ func LoadAnnotationsIdCases(root string) AnnotationsIdCases {
 // specs/src/annotations/media-fragment-cases.json of the tree laid at root.
 func LoadAnnotationsMediaFragmentCases(root string) AnnotationsMediaFragmentCases {
 	return load[AnnotationsMediaFragmentCases](root, "specs/src/annotations/media-fragment-cases.json")
+}
+
+// LoadAnnotationsPdfFragmentCases is
+// specs/src/annotations/pdf-fragment-cases.json of the tree laid at root.
+func LoadAnnotationsPdfFragmentCases(root string) AnnotationsPdfFragmentCases {
+	return load[AnnotationsPdfFragmentCases](root, "specs/src/annotations/pdf-fragment-cases.json")
 }
 
 // LoadAnnotationsPdfLocateCases is
@@ -935,6 +942,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/AnnotationsBuilderCases.json",
 	"https://xynolog.org/protocol/AnnotationsIdCases.json",
 	"https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json",
+	"https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json",
 	"https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json",
@@ -1692,6 +1700,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/AnnotationsBuilderCases.json":           "specs/src/annotations/AnnotationsBuilderCases.json",
 	"https://xynolog.org/protocol/AnnotationsIdCases.json":                "specs/src/annotations/AnnotationsIdCases.json",
 	"https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json":     "specs/src/annotations/AnnotationsMediaFragmentCases.json",
+	"https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json":       "specs/src/annotations/AnnotationsPdfFragmentCases.json",
 	"https://xynolog.org/protocol/AnnotationsPdfLocateCases.json":         "specs/src/annotations/AnnotationsPdfLocateCases.json",
 	"https://xynolog.org/protocol/AnnotationsReaderCases.json":            "specs/src/annotations/AnnotationsReaderCases.json",
 	"https://xynolog.org/protocol/AnnotationsReconcileCases.json":         "specs/src/annotations/AnnotationsReconcileCases.json",

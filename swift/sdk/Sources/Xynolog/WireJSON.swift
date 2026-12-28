@@ -77,6 +77,23 @@ func stringText(_ text: String) -> String {
 /// writes a number (§ 3.2.2.3), in the fewest significant digits that read back as `value`.
 func numberText(_ value: Double) -> String {
   precondition(value.isFinite, "JSON holds no \(value)")
+  return laidOut(value) { digits, point in
+    if -6 < point && point <= 21 { return withNoExponent(digits, point) }
+    let fraction = digits.count > 1 ? "." + String(digits[1...]) : ""
+    let shift = point - 1
+    return String(digits[0]) + fraction + "e" + (shift < 0 ? "-" : "+") + String(shift.magnitude)
+  }
+}
+
+/// `value`, which is finite, in the digits a payload writes it in, and never with an exponent: what a
+/// fragment's `viewrect` holds, which has no form for one.
+func decimalText(_ value: Double) -> String {
+  laidOut(value, by: withNoExponent)
+}
+
+/// `value`, which is finite, as `layout` lays out the fewest digits d1…dk that read back as it and
+/// the point that makes it 0.d1…dk × 10^point. Zero has none, and is `0`.
+private func laidOut(_ value: Double, by layout: ([Character], Int) -> String) -> String {
   if value == 0 { return "0" }
   // Swift's description is the fewest digits that read back as the double, with a point, and an
   // exponent where it chooses one.
@@ -86,7 +103,6 @@ func numberText(_ value: Double) -> String {
     preconditionFailure("\(value) is described with no exponent Swift reads")
   }
   var digits = Array(mantissa.filter { $0 != "." })
-  // The value is 0.d1…dk × 10^point.
   let pointAt = mantissa.firstIndex(of: ".") ?? mantissa.endIndex
   var point = exponent + mantissa.distance(from: mantissa.startIndex, to: pointAt)
   while digits.first == "0" {
@@ -94,18 +110,14 @@ func numberText(_ value: Double) -> String {
     point -= 1
   }
   while digits.last == "0" { digits.removeLast() }
-  let count = digits.count
-  let text: String
-  if count <= point && point <= 21 {
-    text = String(digits) + String(repeating: "0", count: point - count)
-  } else if 0 < point && point <= 21 {
-    text = String(digits[..<point]) + "." + String(digits[point...])
-  } else if -6 < point && point <= 0 {
-    text = "0." + String(repeating: "0", count: -point) + String(digits)
-  } else {
-    let fraction = count > 1 ? "." + String(digits[1...]) : ""
-    let shift = point - 1
-    text = String(digits[0]) + fraction + "e" + (shift < 0 ? "-" : "+") + String(shift.magnitude)
+  return (value < 0 ? "-" : "") + layout(digits, point)
+}
+
+/// 0.d1…dk × 10^point as its digits, with zeros before them or after them as far as the point.
+private func withNoExponent(_ digits: [Character], _ point: Int) -> String {
+  if digits.count <= point {
+    return String(digits) + String(repeating: "0", count: point - digits.count)
   }
-  return value < 0 ? "-" + text : text
+  if 0 < point { return String(digits[..<point]) + "." + String(digits[point...]) }
+  return "0." + String(repeating: "0", count: -point) + String(digits)
 }

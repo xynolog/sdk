@@ -2,7 +2,8 @@
  * PDF Canvas Coordinate Transform Tests
  *
  * Property-based tests for the canvas↔PDF coordinate transforms (Y-flip + scale).
- * The viewrect FragmentSelector codec is in @xynolog/core; its tests live in
+ * The pair that writes a rectangle as a FragmentSelector and reads it back is in
+ * @xynolog/core; its tests live in
  * typescript/core/src/__tests__/pdf-coordinates.test.ts.
  *
  * AXIOMS FOR PDF COORDINATE TRANSFORMATIONS:

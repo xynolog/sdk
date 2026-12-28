@@ -19,9 +19,6 @@ import (
 	"github.com/xynolog/sdk/go/api"
 )
 
-// pdfFragments is what a PDF's fragment conforms to.
-const pdfFragments = "http://tools.ietf.org/rfc/rfc3778"
-
 // SpanRefusedError is a span AnnotationOfSpan refused, which is not the
 // text's. Code names the refusal.
 type SpanRefusedError struct {
@@ -91,12 +88,13 @@ func fragments(anchored api.AnchoredText, text offsets, span api.TextSpan) ([]ap
 	if !strings.Contains(collapsed(text.between(least, greatest)), collapsed(span.Exact)) {
 		return nil, refused(api.SpanRefusalExactNotCovered, "the items that overlap offsets %d to %d do not cover the span's words", span.Start, span.End)
 	}
-	conformsTo := pdfFragments
 	selectors := make([]api.Selector, len(rectangles))
 	for i, at := range rectangles {
-		if err := selectors[i].From(api.FragmentSelector{
-			Type: api.FragmentSelectorTypeFragmentSelector, ConformsTo: &conformsTo, Value: fragmentOf(at),
-		}); err != nil {
+		fragment, err := PdfFragment(at)
+		if err != nil {
+			return nil, err
+		}
+		if err := selectors[i].From(fragment); err != nil {
 			return nil, err
 		}
 	}

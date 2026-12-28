@@ -626,7 +626,9 @@ program that proposes a place.
 
 A PDF is annotated through its anchored text, its text with the place of each word, which is kept as one of the
 PDF's files. `Browse.ResourceAnchoredTextAsync` finds that file, reads it and unpacks it. The words are found in its
-`Text`, and `AnnotationTools.TextUnder` gives the ones under a rectangle a person drew.
+`Text`, and `AnnotationTools.TextUnder` gives the ones under a rectangle a person drew. `AnnotationTools.PdfFragment`
+writes the `FragmentSelector` that holds such a rectangle, and `AnnotationTools.PdfRectangle` reads one back, or gives
+null where a selector finds none.
 
 An anchored text may not be there yet, and reading it never waits for one. The `AnchoredTextAnswer` is an
 `ExtractedText`, an `ExtractionDeclined` that says why there is no text to read, or an `AnchoredTextAbsent` when nobody

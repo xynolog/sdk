@@ -246,21 +246,81 @@ let locate_pdf (items : Records.Pdf_text_item.t list) start end_ =
   in
   (overlap, List.concat_map on_page pages)
 
-let fragment (rectangle : Records.Pdf_coordinate.t) =
-  let decimal value =
-    let rec shortest precision =
-      let rendered = Printf.sprintf "%.*g" precision value in
-      if float_of_string rendered = value || precision = 17 then rendered
-      else shortest (precision + 1)
-    in
-    if Float.is_integer value then
-      Printf.sprintf "%.0f" (if value = 0. then 0. else value)
-    else shortest 1
+(* A rectangle on a page of a PDF, written as a FragmentSelector and read from
+   one. A rectangle is in PDF points from the bottom-left corner of its page, y
+   growing upward. A selector's value has the parameters of RFC 3778, page and
+   viewrect, and not its rectangle, which the RFC measures from the page's top
+   left corner. How a value is written and read is Protocol's own rule:
+   protocol/specs/src/annotations/pdf-fragment-cases.json holds it, for this and
+   for every other SDK. *)
+
+(* Whether [page] is one that a rectangle is on. *)
+let is_page page = 1 <= page && page <= 9007199254740991
+
+let pdf_fragment (rectangle : Records.Pdf_coordinate.t) =
+  let { Records.Pdf_coordinate.page; x; y; width; height } = rectangle in
+  let viewrect = [ x; y; width; height ] in
+  if not (is_page page) then
+    invalid_arg
+      (Printf.sprintf
+         "Annotations.pdf_fragment: %d is no page of a PDF: the first is 1, \
+          and the last 9007199254740991"
+         page);
+  if not (List.for_all Float.is_finite viewrect) then
+    invalid_arg "Annotations.pdf_fragment: a rectangle's numbers are finite";
+  let numbers = List.map Record_reader.decimal_text viewrect in
+  {
+    Selector.value =
+      Printf.sprintf "page=%d&viewrect=%s" page (String.concat "," numbers);
+    conforms_to = Some "http://tools.ietf.org/rfc/rfc3778";
+  }
+
+(* What follows [prefix] in a text that begins with it. *)
+let after prefix text =
+  if String.starts_with ~prefix text then
+    let length = String.length prefix in
+    Some (String.sub text length (String.length text - length))
+  else None
+
+let is_digits text =
+  text <> "" && String.for_all (function '0' .. '9' -> true | _ -> false) text
+
+(* The number of a viewrect that [text] is: a minus sign or not, digits, and a
+   point and digits or not. OCaml reads more than that as a number, such as 1_0
+   and 0x10, and one past the greatest float as an infinity: each is none. *)
+let viewrect_number text =
+  let magnitude = Option.value (after "-" text) ~default:text in
+  let in_digits =
+    match String.split_on_char '.' magnitude with
+    | [ whole ] -> is_digits whole
+    | [ whole; fraction ] -> is_digits whole && is_digits fraction
+    | _ -> false
   in
-  Printf.sprintf "page=%d&viewrect=%s" rectangle.page
-    (String.concat ","
-       (List.map decimal
-          [ rectangle.x; rectangle.y; rectangle.width; rectangle.height ]))
+  if in_digits then
+    let number = float_of_string text in
+    if Float.is_finite number then Some number else None
+  else None
+
+let pdf_rectangle (selector : Selector.fragment_selector) =
+  let parameter name =
+    List.find_map (after (name ^ "=")) (String.split_on_char '&' selector.value)
+  in
+  let page =
+    match parameter "page" with
+    | Some digits when is_digits digits -> int_of_string_opt digits
+    | _ -> None
+  in
+  let numbers =
+    Option.map
+      (fun viewrect ->
+        List.map viewrect_number (String.split_on_char ',' viewrect))
+      (parameter "viewrect")
+  in
+  match (page, numbers) with
+  | Some page, Some [ Some x; Some y; Some width; Some height ]
+    when is_page page ->
+      Some { Records.Pdf_coordinate.page; x; y; width; height }
+  | _ -> None
 
 let is_stretch source start end_ =
   start >= 0 && end_ >= start && end_ <= Array.length source
@@ -340,12 +400,7 @@ let annotation_of_span ~created ~resource ~motivation ?body content
           not (contains (collapse (between source left right)) (collapse exact))
         then refuse Error_codes.Span_refusal.Exact_not_covered;
         List.map
-          (fun rectangle ->
-            Selector.FragmentSelector
-              {
-                value = fragment rectangle;
-                conforms_to = Some "http://tools.ietf.org/rfc/rfc3778";
-              })
+          (fun rectangle -> Selector.FragmentSelector (pdf_fragment rectangle))
           rectangles
   in
   Option.iter

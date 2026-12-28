@@ -1614,10 +1614,12 @@ let gateway_openapi =
    `wasAttributedTo`, the requester as the knowledge base recorded it (only \
    when tracked is \
    true)\",\"type\":\"string\"}},\"required\":[\"type\",\"name\",\"path\",\"size\",\"mtime\",\"tracked\"],\"additionalProperties\":false},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
-   fragment, or of audio or video, named by a Media Fragments one. The \
-   resource's media type says which of the two its value is read as, whether \
-   or not `conformsTo` \
+   Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's \
+   parameters `page` and `viewrect`, or of audio or video, named by a Media \
+   Fragments fragment. A `viewrect` here is measured from the page's bottom \
+   left corner, and not from the top left as in the RFC \
+   (contract/W3C-SELECTORS.md). The resource's media type says which of the \
+   two its value is read as, whether or not `conformsTo` \
    does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
    fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
    't=12.5,17' of audio or \
@@ -4928,10 +4930,12 @@ let archivist_openapi =
    fields.\",\"type\":\"object\",\"properties\":{\"sequenceNumber\":{\"description\":\"Monotonic \
    position in the event log (ordering \
    authority)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"]},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
-   fragment, or of audio or video, named by a Media Fragments one. The \
-   resource's media type says which of the two its value is read as, whether \
-   or not `conformsTo` \
+   Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's \
+   parameters `page` and `viewrect`, or of audio or video, named by a Media \
+   Fragments fragment. A `viewrect` here is measured from the page's bottom \
+   left corner, and not from the top left as in the RFC \
+   (contract/W3C-SELECTORS.md). The resource's media type says which of the \
+   two its value is read as, whether or not `conformsTo` \
    does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
    fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
    't=12.5,17' of audio or \
@@ -6530,10 +6534,12 @@ let service_schemas =
    started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"streamDrops\":{\"description\":\"How \
    many times its stream has dropped since it \
    started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"sweep\",\"stopped\",\"refused\",\"streamDrops\"],\"additionalProperties\":false},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
-   fragment, or of audio or video, named by a Media Fragments one. The \
-   resource's media type says which of the two its value is read as, whether \
-   or not `conformsTo` \
+   Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's \
+   parameters `page` and `viewrect`, or of audio or video, named by a Media \
+   Fragments fragment. A `viewrect` here is measured from the page's bottom \
+   left corner, and not from the top left as in the RFC \
+   (contract/W3C-SELECTORS.md). The resource's media type says which of the \
+   two its value is read as, whether or not `conformsTo` \
    does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
    fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
    't=12.5,17' of audio or \

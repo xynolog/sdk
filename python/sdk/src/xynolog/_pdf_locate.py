@@ -1,8 +1,7 @@
 """Where a span of a PDF's text is on its pages.
 
 An annotation of a PDF is anchored by rectangles on its pages, so a span of
-the PDF's anchored text is located: one rectangle for each line it touches,
-each written as an RFC 3778 fragment.
+the PDF's anchored text is located: one rectangle for each line it touches.
 `protocol/specs/src/annotations/pdf-locate-cases.json` holds the rule, for this and for
 every other SDK.
 
@@ -10,7 +9,6 @@ A span's offsets and an item's count code points. Coordinates are PDF points
 from the bottom-left corner of the page, `y` growing upward.
 """
 
-from decimal import Decimal
 from typing import Final
 
 from xynolog.errors import SpanRefusedError
@@ -87,20 +85,3 @@ def locate(anchored: AnchoredText, start: int, end: int) -> tuple[list[PdfTextIt
     for item in overlapping:
         pages.setdefault(item.page, []).append(item)
     return overlapping, [_spanning(page, line, start, end) for page, items in pages.items() for line in _lines(items)]
-
-
-def _decimal(number: float) -> str:
-    """A number as the shortest decimal that reads back as it: a whole number has no point.
-
-    `repr` is that decimal, but for a small number it is written with an
-    exponent, which a fragment has no form for.
-    """
-    return str(int(number)) if number.is_integer() else format(Decimal(repr(number)), "f")
-
-
-def fragment_of(rectangle: PdfCoordinate) -> str:
-    """A rectangle as the value of a `FragmentSelector`: `page=P&viewrect=X,Y,W,H`."""
-    return (
-        f"page={rectangle.page}"
-        f"&viewrect={_decimal(rectangle.x)},{_decimal(rectangle.y)},{_decimal(rectangle.width)},{_decimal(rectangle.height)}"
-    )

@@ -22,8 +22,8 @@ actor WorkerDriver {
   var worker: Worker?
   var claims: Claims?
   /// The job the worker last came to hold, the span it is run in, and what says that it was
-  /// signalled.
-  var held: (job: any HeldJob, span: any Span, signalled: Task<Void, Never>)?
+  /// claimed, and then that it was signalled.
+  var held: (job: any HeldJob, span: any Span, said: Task<Void, Never>)?
   var scopes: [ResourceHold] = []
   var reporters: [Task<Void, Never>] = []
 
@@ -102,16 +102,19 @@ actor WorkerDriver {
       "job:\(job.jobType.rawValue)", kind: .consumer, continuing: job.trace,
       attributes: ["job.id": .string(job.jobId.value)])
     held?.span.end()
-    await output.say(.claimed(ConformanceDriverLineClaimed(claimed: heldJob(of: job))))
     let output = output
+    let line = ConformanceDriverLineClaimed(claimed: heldJob(of: job))
     let (cancelled, jobId) = (job.cancelled, job.jobId.value)
-    let signalled = Task {
+    // The suite may say what to do with the job as soon as it has read that it is claimed, so nothing
+    // is waited for between saying so and holding it.
+    let said = Task {
+      await output.say(.claimed(line))
       for await signal in cancelled where signal {
         await output.say(.signalled(ConformanceDriverLineSignalled(signalled: jobId)))
         break
       }
     }
-    held = (job, span, signalled)
+    held = (job, span, said)
   }
 
   /// Claim for the worker `args` describe, or for the one made last where they name none.
@@ -197,7 +200,7 @@ actor WorkerDriver {
     case "open": try await open(args)
     case "close":
       await claims?.stop()
-      if let held, held.job.settled { await held.signalled.value }
+      if let held, held.job.settled { await held.said.value }
       await closeClient()
     case "claim": try startClaims(args)
     case "limits": try made().setLimits(args.decoded("limits", as: InferenceLimits.self))
@@ -263,7 +266,7 @@ actor WorkerDriver {
     client?.dispose()
     for reporter in reporters { reporter.cancel() }
     for reporter in reporters { await reporter.value }
-    held?.signalled.cancel()
+    held?.said.cancel()
     held?.span.end()
     held = nil
   }

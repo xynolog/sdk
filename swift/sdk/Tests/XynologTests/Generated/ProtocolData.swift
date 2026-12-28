@@ -32,6 +32,12 @@ public enum ProtocolData: Sendable {
   {
     return try readPrinted(root, "specs/src/annotations/media-fragment-cases.json")
   }
+  /// specs/src/annotations/pdf-fragment-cases.json of the tree laid at `root`.
+  public static func annotationsPdfFragmentCases(_ root: URL) throws
+    -> AnnotationsPdfFragmentCasesTable
+  {
+    return try readPrinted(root, "specs/src/annotations/pdf-fragment-cases.json")
+  }
   /// specs/src/annotations/pdf-locate-cases.json of the tree laid at `root`.
   public static func annotationsPdfLocateCases(_ root: URL) throws -> AnnotationsPdfLocateCasesTable
   {
@@ -573,6 +579,9 @@ public enum ProtocolData: Sendable {
       file: "specs/src/annotations/media-fragment-cases.json",
       load: ProtocolData.annotationsMediaFragmentCases),
     Table(
+      file: "specs/src/annotations/pdf-fragment-cases.json",
+      load: ProtocolData.annotationsPdfFragmentCases),
+    Table(
       file: "specs/src/annotations/pdf-locate-cases.json",
       load: ProtocolData.annotationsPdfLocateCases),
     Table(
@@ -750,6 +759,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
     "https://xynolog.org/protocol/AnnotationsIdCases.json",
     "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json",
+    "https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json",
     "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json",
     "https://xynolog.org/protocol/AnnotationsReaderCases.json",
     "https://xynolog.org/protocol/AnnotationsReconcileCases.json",
@@ -1509,6 +1519,8 @@ public enum ProtocolData: Sendable {
       "specs/src/annotations/AnnotationsIdCases.json",
     "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json":
       "specs/src/annotations/AnnotationsMediaFragmentCases.json",
+    "https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json":
+      "specs/src/annotations/AnnotationsPdfFragmentCases.json",
     "https://xynolog.org/protocol/AnnotationsPdfLocateCases.json":
       "specs/src/annotations/AnnotationsPdfLocateCases.json",
     "https://xynolog.org/protocol/AnnotationsReaderCases.json":

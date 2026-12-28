@@ -7126,9 +7126,11 @@ func (e FollowerFollowingSweep) Valid() bool {
 }
 
 // FragmentSelector W3C Web Annotation FragmentSelector: a part of a PDF,
-// named by an RFC 3778 fragment, or of audio or video, named by a Media
-// Fragments one. The resource's media type says which of the two its value is
-// read as, whether or not `conformsTo` does.
+// named by RFC 3778's parameters `page` and `viewrect`, or of audio or video,
+// named by a Media Fragments fragment. A `viewrect` here is measured from the
+// page's bottom left corner, and not from the top left as in the RFC
+// (contract/W3C-SELECTORS.md). The resource's media type says which of the
+// two its value is read as, whether or not `conformsTo` does.
 type FragmentSelector struct {
 	Type FragmentSelectorType `json:"type"`
 	// Value The fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30'
@@ -14049,15 +14051,16 @@ func (e PdfClass) Valid() bool {
 	return false
 }
 
-// PdfCoordinate A rectangle on a page of a PDF, in PDF points, from the
-// page's bottom-left corner with y increasing upward: what an RFC 3778
-// fragment selector names.
+// PdfCoordinate A rectangle on a page of a PDF, in PDF points from the page's
+// bottom-left corner, y increasing upward: what the value of a PDF's
+// FragmentSelector names. RFC 3778, whose parameters that value has, measures
+// from the top left corner instead.
 type PdfCoordinate struct {
 	// Page The page the rectangle is on.
 	Page int `json:"page"`
-	// X The rectangle's x.
+	// X The rectangle's left edge.
 	X float64 `json:"x"`
-	// Y The rectangle's y.
+	// Y The rectangle's bottom edge.
 	Y float64 `json:"y"`
 	// Width The rectangle's width.
 	Width float64 `json:"width"`

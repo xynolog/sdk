@@ -3,7 +3,7 @@
 import type { ResourceId } from '@xynolog/core';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Annotation, AnchorRect, AnchoredText } from '@xynolog/core';
-import { createFragmentSelector, textUnder } from '@xynolog/core';
+import { pdfFragment, textUnder } from '@xynolog/core';
 import type { XynologSession } from '@xynolog/sdk';
 import { useHoverDwell } from '../../hooks/useHoverDwell';
 import { toViewportAnchorRect } from '../../lib/anchor-rect';
@@ -334,9 +334,6 @@ export function PdfPageView({
       1.0, // Use scale 1.0 since we already scaled to native coords
     );
 
-    // Create FragmentSelector
-    const fragmentSelector = createFragmentSelector(pdfCoord);
-
     // What the box was drawn around. Without it the annotation is a rectangle
     // with no memory of its own content: the panel entry is blank, search over
     // annotation text misses it, and an export has nothing to print. Empty in
@@ -350,11 +347,7 @@ export function PdfPageView({
       session.client.mark.request(
         resourceUri,
         [
-          {
-            type: 'FragmentSelector',
-            conformsTo: 'http://tools.ietf.org/rfc/rfc3778',
-            value: fragmentSelector,
-          },
+          pdfFragment(pdfCoord),
           ...(quoted
             ? [{ type: 'TextQuoteSelector' as const, exact: quoted }]
             : []),

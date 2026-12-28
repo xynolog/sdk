@@ -121,11 +121,7 @@ public static partial class AnnotationTools
         var words = ScalarText.Collapse(span.Exact);
         if (words.Length == 0 || !ScalarText.Collapse(covered).Contains(words, StringComparison.Ordinal))
             throw Refused(SpanRefusal.ExactNotCovered);
-        return rectangles.Select(rectangle => (Selector)new Selector.FragmentSelector(new FragmentSelector
-        {
-            ConformsTo = "http://tools.ietf.org/rfc/rfc3778",
-            Value = PdfLocation.Fragment(rectangle),
-        })).ToList();
+        return rectangles.Select(rectangle => (Selector)new Selector.FragmentSelector(PdfFragment(rectangle))).ToList();
     }
 
     private static Annotation Build(AnnotationTarget target, Motivation motivation, string anchor, AnnotationBodies? body,

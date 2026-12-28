@@ -196,6 +196,10 @@ the coming release's, and gathers its changes as they land.
 - `Xynolog.Annotations.textUnder`: the text under a rectangle on a page, for the
   quote of an annotation drawn there. It refuses a text with an item outside it,
   as `annotationOfSpan` does.
+- `Xynolog.Annotations.pdfFragment` and `pdfRectangle`: the `FragmentSelector`
+  that holds a rectangle on a page of a PDF, and the rectangle one holds, or
+  `Nothing` (protocol#329). A rectangle that no reader would find is refused with
+  a `Left` that says why.
 - `job:ask`, by which a service has the queue hold a job that a rule asks for,
   and `JobRule`, the rule: a job's metadata, its assignment and its end name it
   where nobody asked for the job (protocol#311). `Xynolog.ServiceTables` gains

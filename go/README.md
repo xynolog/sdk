@@ -925,6 +925,10 @@ every SDK reads and builds them, case for case
   `client.Browse.ResourceAnchoredText` finds that file, reads it and unpacks it.
   The words are found in its `Text`, and `annotations.TextUnder` gives the ones
   under a rectangle a person drew.
+- **A rectangle on a page of a PDF** is held in a `FragmentSelector`.
+  `annotations.PdfFragment` writes the selector of an `api.PdfCoordinate`, for an
+  annotation drawn on the page, and `annotations.PdfRectangle` reads the
+  rectangle back, or says that a selector finds none.
 - **An anchored text may not be there yet**, and reading it never waits for one:
   the answer is the text, a decline that says why there is none to read, or that
   nobody has added one. `client.Yield.DelegateAnchoredText` asks a worker to

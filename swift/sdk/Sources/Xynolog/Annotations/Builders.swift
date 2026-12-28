@@ -123,10 +123,7 @@ public func annotationOfSpan(_ of: OfSpan) throws -> Annotation {
     guard ScalarText(collapsed(text.text(first, last))).contains(collapsed(span.exact)) else {
       throw refused(.exactNotCovered)
     }
-    selectors = rectangles.map {
-      .fragmentSelector(
-        FragmentSelector(value: fragmentOf($0), conformsTo: "http://tools.ietf.org/rfc/rfc3778"))
-    }
+    selectors = try rectangles.map { .fragmentSelector(try pdfFragment($0)) }
   } else {
     guard text.text(span.start, span.end).unicodeScalars.elementsEqual(span.exact.unicodeScalars)
     else { throw refused(.exactMismatch) }

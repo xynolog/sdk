@@ -313,9 +313,22 @@ internal sealed class WireNumberConverter : JsonConverter<double>
     internal static string Text(double value)
     {
         if (!double.IsFinite(value)) throw new JsonException(value.ToString(CultureInfo.InvariantCulture) + " is no JSON number.");
+        return LaidOut(value, (digits, point) => -6 < point && point <= 21
+            ? WithNoExponent(digits, point)
+            : digits[..1] + (digits.Length == 1 ? "" : "." + digits[1..]) + (point > 0 ? "e+" : "e-")
+                + Math.Abs(point - 1).ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary><paramref name="value"/>, which is finite, in the digits a payload writes it in, and never with an
+    /// exponent: what a fragment's <c>viewrect</c> holds, which has no form for one.</summary>
+    internal static string DecimalText(double value) => LaidOut(value, WithNoExponent);
+
+    /// <summary><paramref name="value"/>, which is finite, as <paramref name="layout"/> lays out the shortest digits that
+    /// read back as it and the point that makes it 0.digits × 10^point. Zero has none, and is <c>0</c>.</summary>
+    private static string LaidOut(double value, Func<string, int, string> layout)
+    {
         if (value == 0) return "0";
-        // .NET writes the shortest digits that read back as the double, with or without an exponent; the value is
-        // 0.digits × 10^point.
+        // .NET writes the shortest digits that read back as the double, with or without an exponent.
         var shortest = Math.Abs(value).ToString("R", CultureInfo.InvariantCulture);
         var e = shortest.IndexOf('E');
         var mantissa = e < 0 ? shortest : shortest[..e];
@@ -325,15 +338,14 @@ internal sealed class WireNumberConverter : JsonConverter<double>
         var significant = spelled.TrimStart('0');
         var point = whole.Length - (spelled.Length - significant.Length)
             + (e < 0 ? 0 : int.Parse(shortest[(e + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
-        var digits = significant.TrimEnd('0');
-        var count = digits.Length;
-        var text = count <= point && point <= 21 ? digits + new string('0', point - count)
-            : 0 < point && point <= 21 ? digits[..point] + "." + digits[point..]
-            : -6 < point && point <= 0 ? "0." + new string('0', -point) + digits
-            : digits[..1] + (count == 1 ? "" : "." + digits[1..]) + (point > 0 ? "e+" : "e-")
-                + Math.Abs(point - 1).ToString(CultureInfo.InvariantCulture);
-        return value < 0 ? "-" + text : text;
+        return (value < 0 ? "-" : "") + layout(significant.TrimEnd('0'), point);
     }
+
+    /// <summary>0.digits × 10^point as its digits, with zeros before them or after them as far as the point.</summary>
+    private static string WithNoExponent(string digits, int point) =>
+        digits.Length <= point ? digits + new string('0', point - digits.Length)
+        : 0 < point ? digits[..point] + "." + digits[point..]
+        : "0." + new string('0', -point) + digits;
 }
 
 /// <summary>

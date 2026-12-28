@@ -465,6 +465,126 @@ export function annotationsMediaFragmentCases(
   );
 }
 
+export type AnnotationsPdfFragmentCasesPdfCoordinate = {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type AnnotationsPdfFragmentCasesReadItem = {
+  why: string;
+  selector: Json;
+  rectangle: AnnotationsPdfFragmentCasesPdfCoordinate | null;
+};
+
+export type AnnotationsPdfFragmentCasesWritten = {
+  why: string;
+  rectangle: AnnotationsPdfFragmentCasesPdfCoordinate;
+  selector: Json;
+};
+
+export type AnnotationsPdfFragmentCasesRefused = {
+  why: string;
+  rectangle: Json;
+  refused: true;
+};
+
+export type AnnotationsPdfFragmentCasesWrittenItem =
+  AnnotationsPdfFragmentCasesWritten | AnnotationsPdfFragmentCasesRefused;
+
+export type AnnotationsPdfFragmentCasesTable = {
+  $comment: string;
+  functions: string[];
+  read: AnnotationsPdfFragmentCasesReadItem[];
+  written: AnnotationsPdfFragmentCasesWrittenItem[];
+};
+
+const annotationsPdfFragmentCasesPdfCoordinateShape: Shape = {
+  kinds: ['object'],
+  required: ['page', 'x', 'y', 'width', 'height'],
+  members: {
+    page: { kinds: ['integer'] },
+    x: { kinds: ['number'] },
+    y: { kinds: ['number'] },
+    width: { kinds: ['number'] },
+    height: { kinds: ['number'] },
+  },
+  closed: ['page', 'x', 'y', 'width', 'height'],
+};
+
+const annotationsPdfFragmentCasesReadItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'selector', 'rectangle'],
+  members: {
+    why: { kinds: ['string'] },
+    selector: {},
+    rectangle: {
+      oneOf: [
+        annotationsPdfFragmentCasesPdfCoordinateShape,
+        { kinds: ['null'] },
+      ],
+    },
+  },
+  closed: ['why', 'selector', 'rectangle'],
+};
+
+const annotationsPdfFragmentCasesWrittenShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'rectangle', 'selector'],
+  members: {
+    why: { kinds: ['string'] },
+    rectangle: annotationsPdfFragmentCasesPdfCoordinateShape,
+    selector: {},
+  },
+  closed: ['why', 'rectangle', 'selector'],
+};
+
+const annotationsPdfFragmentCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'rectangle', 'refused'],
+  members: {
+    why: { kinds: ['string'] },
+    rectangle: {},
+    refused: { enum: [true] },
+  },
+  closed: ['why', 'rectangle', 'refused'],
+};
+
+const annotationsPdfFragmentCasesWrittenItemShape: Shape = {
+  oneOf: [
+    annotationsPdfFragmentCasesWrittenShape,
+    annotationsPdfFragmentCasesRefusedShape,
+  ],
+};
+
+const annotationsPdfFragmentCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'functions', 'read', 'written'],
+  members: {
+    $comment: { kinds: ['string'] },
+    functions: { kinds: ['array'], items: { kinds: ['string'] } },
+    read: { kinds: ['array'], items: annotationsPdfFragmentCasesReadItemShape },
+    written: {
+      kinds: ['array'],
+      items: annotationsPdfFragmentCasesWrittenItemShape,
+    },
+  },
+  closed: ['$comment', 'functions', 'read', 'written'],
+};
+
+/** protocol/specs/src/annotations/pdf-fragment-cases.json, read as its table's model. */
+export function annotationsPdfFragmentCases(
+  root: string,
+): AnnotationsPdfFragmentCasesTable {
+  return printed<AnnotationsPdfFragmentCasesTable>(
+    root,
+    'specs/src/annotations/pdf-fragment-cases.json',
+    annotationsPdfFragmentCasesTableShape,
+  );
+}
+
 export type AnnotationsPdfLocateCasesSpan = {
   start: number;
   end: number;
@@ -836,25 +956,10 @@ export type AnnotationsRegionCasesWrittenItem = {
   svg: string;
 };
 
-export type AnnotationsRegionCasesPdfCoordinate = {
-  page: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-export type AnnotationsRegionCasesFragmentsItem = {
-  why: string;
-  fragment: string;
-  region: AnnotationsRegionCasesPdfCoordinate | null;
-};
-
 export type AnnotationsRegionCasesTable = {
   $comment: string;
   shapes: AnnotationsRegionCasesShapesItem[];
   written: AnnotationsRegionCasesWrittenItem[];
-  fragments: AnnotationsRegionCasesFragmentsItem[];
 };
 
 const annotationsRegionCasesRectShape: Shape = {
@@ -929,35 +1034,9 @@ const annotationsRegionCasesWrittenItemShape: Shape = {
   closed: ['why', 'shape', 'svg'],
 };
 
-const annotationsRegionCasesPdfCoordinateShape: Shape = {
-  kinds: ['object'],
-  required: ['page', 'x', 'y', 'width', 'height'],
-  members: {
-    page: { kinds: ['integer'] },
-    x: { kinds: ['number'] },
-    y: { kinds: ['number'] },
-    width: { kinds: ['number'] },
-    height: { kinds: ['number'] },
-  },
-  closed: ['page', 'x', 'y', 'width', 'height'],
-};
-
-const annotationsRegionCasesFragmentsItemShape: Shape = {
-  kinds: ['object'],
-  required: ['why', 'fragment', 'region'],
-  members: {
-    why: { kinds: ['string'] },
-    fragment: { kinds: ['string'] },
-    region: {
-      oneOf: [annotationsRegionCasesPdfCoordinateShape, { kinds: ['null'] }],
-    },
-  },
-  closed: ['why', 'fragment', 'region'],
-};
-
 const annotationsRegionCasesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'shapes', 'written', 'fragments'],
+  required: ['$comment', 'shapes', 'written'],
   members: {
     $comment: { kinds: ['string'] },
     shapes: { kinds: ['array'], items: annotationsRegionCasesShapesItemShape },
@@ -965,12 +1044,8 @@ const annotationsRegionCasesTableShape: Shape = {
       kinds: ['array'],
       items: annotationsRegionCasesWrittenItemShape,
     },
-    fragments: {
-      kinds: ['array'],
-      items: annotationsRegionCasesFragmentsItemShape,
-    },
   },
-  closed: ['$comment', 'shapes', 'written', 'fragments'],
+  closed: ['$comment', 'shapes', 'written'],
 };
 
 /** protocol/specs/src/annotations/region-cases.json, read as its table's model. */
@@ -19362,6 +19437,7 @@ export const TABLES = {
   annotationsBuilderCases: annotationsBuilderCases,
   annotationsIdCases: annotationsIdCases,
   annotationsMediaFragmentCases: annotationsMediaFragmentCases,
+  annotationsPdfFragmentCases: annotationsPdfFragmentCases,
   annotationsPdfLocateCases: annotationsPdfLocateCases,
   annotationsReaderCases: annotationsReaderCases,
   annotationsReconcileCases: annotationsReconcileCases,
@@ -19501,6 +19577,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json',
   'https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json',
+  'https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json',
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json',
   'https://xynolog.org/protocol/AnnotationsReaderCases.json',
   'https://xynolog.org/protocol/AnnotationsReconcileCases.json',
@@ -20262,6 +20339,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsIdCases.json',
   'https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json':
     'specs/src/annotations/AnnotationsMediaFragmentCases.json',
+  'https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json':
+    'specs/src/annotations/AnnotationsPdfFragmentCases.json',
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json':
     'specs/src/annotations/AnnotationsPdfLocateCases.json',
   'https://xynolog.org/protocol/AnnotationsReaderCases.json':

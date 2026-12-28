@@ -15,7 +15,6 @@ import xynolog.types.AnnotationTarget
 import xynolog.types.AnnotationTargetType
 import xynolog.types.AnnotationTargetValue
 import xynolog.types.BodyPurpose
-import xynolog.types.FragmentSelector
 import xynolog.types.Motivation
 import xynolog.types.QuotedText
 import xynolog.types.ReconciledSpan
@@ -164,9 +163,6 @@ public fun ReconciledSpan.toTextSpan(): TextSpan = when (this) {
     is ReconciledSpanFuzzyMatch -> TextSpan(start, end, exact, prefix, suffix)
 }
 
-/** What a PDF's fragment conforms to. */
-private const val PDF_FRAGMENTS = "http://tools.ietf.org/rfc/rfc3778"
-
 /** Whether two offsets are a span of a text of `length` code points: in order, inside the text. */
 internal fun isASpanOf(length: Int, start: Long, end: Long): Boolean = start in 0..end && end <= length
 
@@ -178,7 +174,7 @@ private fun fragmentsOf(anchored: AnchoredText, whole: IntArray, span: TextSpan)
     if (collapsed(span.exact) !in collapsed(covered)) {
         throw SpanRefusedError(SpanRefusal.ExactNotCovered, "the items that overlap offsets ${span.start} to ${span.end} do not cover the span's words")
     }
-    return rectangles.map { FragmentSelector(value = fragmentOf(it), conformsTo = PDF_FRAGMENTS) }
+    return rectangles.map { pdfFragment(it) }
 }
 
 /** The annotation of `target`, built now, with the id of what it is. It states what it was given and nothing else. */

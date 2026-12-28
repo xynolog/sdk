@@ -19,6 +19,7 @@ let rec normal : Yojson.Safe.t -> Yojson.Safe.t = function
            (List.map (fun (name, value) -> (name, normal value)) members))
   | `List values -> `List (List.map normal values)
   | `Int n -> `Float (float_of_int n)
+  | `Intlit digits -> `Float (float_of_string digits)
   | value -> value
 
 let json = Alcotest.testable Yojson.Safe.pretty_print Yojson.Safe.equal

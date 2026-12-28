@@ -182,6 +182,11 @@
  (libraries protocol_data protocol_root xynolog yojson alcotest))
 
 (test
+ (name pdf_fragment_behavior)
+ (modules pdf_fragment_behavior)
+ (libraries protocol_data protocol_root xynolog yojson alcotest))
+
+(test
  (name anchored_text_behavior)
  (modules anchored_text_behavior)
  (libraries protocol_data unread_gateway protocol_root xynolog served_body eio.mock yojson digestif alcotest))

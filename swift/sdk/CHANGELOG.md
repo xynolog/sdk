@@ -196,6 +196,9 @@ the coming release's, and gathers its changes as they land.
 - `textUnder`: the text under a rectangle on a page, for the quote of an
   annotation drawn there. It refuses a text with an item outside it, as
   `annotationOfSpan` does.
+- `pdfFragment` and `pdfRectangle`: the `FragmentSelector` that holds a rectangle
+  on a page of a PDF, and the rectangle one holds, or nil (protocol#329). A
+  rectangle that no reader would find is an `InvalidRectangle`.
 - `Operations.jobAsk`, by which a service has the queue hold a job that a rule
   asks for, and `JobRule`, the rule: a job's `metadata`, its assignment and its
   end name it where nobody asked for the job (protocol#311). `serviceTables`
@@ -554,6 +557,9 @@ the coming release's, and gathers its changes as they land.
   Emits go one at a time, so the next waits for it, for `Timings.emitTimeoutMs`
   at most. A request that times out or is abandoned, and a transport that is
   disposed, still give up an emit in flight.
+- No number in the `viewrect` of an annotation that `annotationOfSpan` builds is
+  written with an exponent, which no reader takes. A very small one was written
+  as `5e-05`, and the annotation was then shown nowhere.
 
 ## 0.8.4
 

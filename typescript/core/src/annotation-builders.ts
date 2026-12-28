@@ -23,7 +23,7 @@ import { annotationIdFor } from './annotation-id';
 import { findBestTextMatch, buildContentCache } from './fuzzy-anchor';
 import type { SpanRefusal } from './error-codes';
 import { locate } from './pdf-anchoring';
-import { createFragmentSelector } from './pdf-coordinates';
+import { pdfFragment } from './pdf-coordinates';
 import { isStretchOf, SpanRefusedError, strayItem } from './span-refusal';
 import { contextOf } from './text-context';
 import {
@@ -343,14 +343,7 @@ function selectorsInPdf(
   }
   holdContextToText(anchored.text, offsets, span, of);
 
-  return [
-    ...rects.map((rect) => ({
-      type: 'FragmentSelector' as const,
-      conformsTo: 'http://tools.ietf.org/rfc/rfc3778',
-      value: createFragmentSelector(rect),
-    })),
-    quoteOf(span),
-  ];
+  return [...rects.map(pdfFragment), quoteOf(span)];
 }
 
 /** A span's quote: its words, and its context where it has any. */

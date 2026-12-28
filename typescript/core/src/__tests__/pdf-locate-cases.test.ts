@@ -8,7 +8,7 @@
 
 import { describe, it, expect, inject } from 'vitest';
 import { locate } from '../pdf-anchoring';
-import { createFragmentSelector } from '../pdf-coordinates';
+import { pdfFragment } from '../pdf-coordinates';
 import type { AnchoredText } from '../types';
 import * as protocolData from '@xynolog/protocol-data';
 
@@ -31,9 +31,10 @@ describe('locating a span of a PDF', () => {
       const located = locate(anchored as AnchoredText, span.start, span.end);
       expect(located.overlap, 'overlapping').toStrictEqual(overlapping);
       expect(located.rects, 'rects').toStrictEqual(rects);
-      expect(rects.map(createFragmentSelector), 'fragments').toStrictEqual(
-        fragments,
-      );
+      expect(
+        rects.map((rect) => pdfFragment(rect).value),
+        'fragments',
+      ).toStrictEqual(fragments);
     });
   }
 });

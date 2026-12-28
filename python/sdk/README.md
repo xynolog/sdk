@@ -870,6 +870,10 @@ def describe(annotation: Annotation) -> str:
   nothing a knowledge base relies on rests on them.
 - **An offset counts Unicode code points**, which is what a `str` is indexed
   by: `text[span.start:span.end]` is `span.exact`.
+- **A rectangle on a page of a PDF** is held in a `FragmentSelector`.
+  `pdf_fragment` writes the selector of a `PdfCoordinate`, for an annotation
+  drawn on the page, and `pdf_rectangle` reads the rectangle back, or gives
+  `None` where a selector finds none.
 - **The text it is counted in is `client.browse.resource_content`'s**: the
   resource's bytes read as a browser reads them, by
   [the rule every Xynolog reader keeps][resource-text]. The charset is the one
@@ -1366,7 +1370,7 @@ resource is cloned by, `password`, `apiKey` and the rest of the
 | `xynolog.client` | `XynologClient`, and the timing it keeps to |
 | `xynolog.namespaces` | The methods of each namespace; and in `xynolog.namespaces.follow`, `Delegation`, what a delegated job returns |
 | `xynolog.running`, `xynolog.cached` | `Running[T]` and `Cached[T]`: what long-running operations and queries return |
-| `xynolog.annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is, whatever shape its target, its selector and its body take. And the builders of one: `reconcile`, `annotation_of_span` and `annotation_of_resource`, with `QuotedText`, `TextSpan`, `ReconciledSpan` and `SpanRefusedError` |
+| `xynolog.annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is, whatever shape its target, its selector and its body take. The builders of one: `reconcile`, `annotation_of_span` and `annotation_of_resource`, with `QuotedText`, `TextSpan`, `ReconciledSpan` and `SpanRefusedError`. And a rectangle on a page of a PDF as the selector that holds it, and back: `pdf_fragment` and `pdf_rectangle` |
 | `xynolog.knowledge_graph_views` | The views of a knowledge graph's main resource (`derive_views`): what it is connected to, what cites it and the entity types the other annotations on it carry, as the generated `KnowledgeGraphViews`, with `GraphConnection` and `GraphCiter` |
 | `xynolog.claims`, `xynolog.job_filter`, `xynolog.job_description` | A worker's side of the queue: the `Worker`, the `Claims` that `job.claim` returns, the jobs it holds, and the channels its stream names; whether a job matches a filter; and what a job asks for, read from the job |
 | `xynolog.cache`, `xynolog.refresh`, `xynolog.resume` | The cache queries answer from, which queries each event asks again, and where a stream resumes after a restart |

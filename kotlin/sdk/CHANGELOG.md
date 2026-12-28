@@ -214,6 +214,10 @@ the coming release's, and gathers its changes as they land.
 - `xynolog.annotations.textUnder(anchored, rectangle)`: the text under a
   rectangle on a page, for the quote of an annotation drawn there. It refuses a
   text with an item outside it, as `annotationOfSpan` does.
+- `xynolog.annotations.pdfFragment(rectangle)` and `pdfRectangle(selector)`: the
+  `FragmentSelector` that holds a rectangle on a page of a PDF, and the rectangle
+  one holds, or null (protocol#329). A rectangle that no reader would find is
+  refused with an `IllegalArgumentException`.
 - `InMemoryContent` takes an anchored text, records what it was given as a
   `PutAnchoredText`, and refuses one as a knowledge base does. Its
   `representations(resourceId)` gives what a resource holds, for a test to answer

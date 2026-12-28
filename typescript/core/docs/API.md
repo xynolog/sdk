@@ -133,7 +133,7 @@ import {
 } from '@xynolog/core';
 ```
 
-Selector helpers cover text position, text quote, SVG, and PDF-viewrect fragment selectors (`getTextPositionSelector`, `getSvgSelector`, `createFragmentSelector`, `parseSvgSelector`, …).
+Selector helpers cover text position, text quote, SVG, and a rectangle on a page of a PDF (`getTextPositionSelector`, `getSvgSelector`, `parseSvgSelector`, `pdfFragment`, …).
 
 ## Anchoring
 
@@ -170,6 +170,23 @@ const { rects } = locate(anchored, match.start, match.end);
 // A person drew a box; find its text. '' when it covers no words.
 const quote = textUnder(anchored, pdfCoordinate);
 ```
+
+A rectangle is kept in an annotation as a `FragmentSelector`, which
+`pdfFragment` writes and `pdfRectangle` reads:
+
+```typescript
+import { pdfFragment, pdfRectangle } from '@xynolog/core';
+
+// { type: 'FragmentSelector', conformsTo: …, value: 'page=3&viewrect=72,700.5,240,12' }
+const selector = pdfFragment({ page: 3, x: 72, y: 700.5, width: 240, height: 12 });
+
+// The same rectangle, or null where a selector finds none on a page of a PDF.
+const rectangle = pdfRectangle(selector);
+```
+
+`pdfFragment` throws a `RangeError` for a rectangle that no reader would find:
+one on a page that is no whole number from 1, or with a number that is not
+finite.
 
 Coordinates are PDF points, origin bottom-left, Y increasing upward; the flip to
 canvas pixels happens in the browser. `textUnder` counts a word as covered at
