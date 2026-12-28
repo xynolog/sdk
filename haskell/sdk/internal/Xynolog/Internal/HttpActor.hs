@@ -118,7 +118,7 @@ runActor http = do
                             outcome <- waitCatchSTM worker
                             case outcome of
                               Left exception -> throwSTM exception
-                              Right () -> throwSTM (HttpFailure (TransportError Code.TransportError "HTTP stream ended before attachment" Nothing Nothing) False)
+                              Right () -> throwSTM (HttpFailure (TransportError Code.TransportError "HTTP stream ended before attachment" Nothing Nothing) False Nothing)
                         )
               outcome <- case live of
                 Nothing -> awaitOpen
@@ -207,7 +207,7 @@ runActor http = do
               let media = Char8.map toLower . Char8.dropWhileEnd isSpace . Char8.dropWhile isSpace . Char8.takeWhile (/= ';')
               unless
                 (fmap media (lookup "Content-Type" (responseHeaders response)) == Just (routeMediaType SubscribeToBus))
-                (throwIO (HttpFailure (TransportError Code.TransportError "HTTP subscribe did not return an event stream" (Just (routeStatus SubscribeToBus)) Nothing) False))
+                (throwIO (HttpFailure (TransportError Code.TransportError "HTTP subscribe did not return an event stream" (Just (routeStatus SubscribeToBus)) Nothing) False Nothing))
               atomically (putTMVar opened (Right ()))
               readChunks retired seen SSE.newParser response
         result <- try (openScoped http (Settings.streamOpenTimeoutMs (httpTiming (options http))) asked consume)

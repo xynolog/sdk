@@ -304,6 +304,7 @@ inProcessClient time answer = do
           (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)
+          (\_ -> unexpected)
           (\_ _ -> unexpected)
           (pure ())
       options =

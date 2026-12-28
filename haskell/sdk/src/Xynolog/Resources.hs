@@ -1,11 +1,10 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Resources (getPrimaryRepresentation, getPrimaryMediaType, getResourceEntityTypes, decodeRepresentation, anchoredTextChecksum, unpackAnchoredText) where
+module Xynolog.Resources (getPrimaryRepresentation, getPrimaryMediaType, getResourceEntityTypes, decodeRepresentation, unpackAnchoredText) where
 
-import Control.Monad (guard, zipWithM)
+import Control.Monad (zipWithM)
 import Data.Aeson (Result (..), fromJSON)
 import Data.ByteString (ByteString)
-import Data.Foldable (asum)
 import Data.List (find)
 import Data.Scientific (toBoundedInteger)
 import Data.Text (Text)
@@ -14,7 +13,6 @@ import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.ReadJson (readJson)
 import Xynolog.Internal.Text (decodeRepresentation)
-import Xynolog.MediaTypes (derivesTextOf)
 import Xynolog.Types
 
 representationsOf :: ResourceDescriptor -> [Representation]
@@ -31,26 +29,6 @@ getPrimaryMediaType = fmap representationMediaType . getPrimaryRepresentation
 
 getResourceEntityTypes :: ResourceDescriptor -> [Text]
 getResourceEntityTypes = maybe [] id . resourceDescriptorEntityTypes
-
--- | The checksum of the anchored text a reader of the resource takes, or why
--- there is none to take. The one to take says it was read from the display's
--- bytes, wherever it is among the representations. One read from other bytes
--- would put its words where they are not, and is passed over. There is none to
--- take of a display whose media type has no anchored text (@no-map@), nor where
--- none was read from its bytes (@not-yet@).
-anchoredTextChecksum :: ResourceDescriptor -> Either AnchoredTextAbsent Text
-anchoredTextChecksum resource = case getPrimaryRepresentation resource of
-  Just display
-    | derivesTextOf (representationMediaType display) ->
-        maybe (absent AnchoredTextAbsentKindNotYet) Right (representationChecksum display >>= readFrom)
-  _ -> absent AnchoredTextAbsentKindNoMap
-  where
-    absent = Left . AnchoredTextAbsent
-    readFrom content = asum (map (takenFrom content) (representationsOf resource))
-    takenFrom content representation = do
-      guard (representationRel representation == Just RepresentationRelAnchoredText)
-      guard (representationContentChecksum representation == Just content)
-      representationChecksum representation
 
 -- | The bytes of an anchored text unpacked: the text with an item for each
 -- word, in the file's order, and what the file says of how it was read; or the

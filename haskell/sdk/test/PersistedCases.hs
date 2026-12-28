@@ -187,6 +187,7 @@ forgottenByTheRegistry fixtures table jo row = do
               (\_ -> unexpected)
               (\_ -> unexpected)
               (\_ -> unexpected)
+              (\_ -> unexpected)
               (\_ _ -> unexpected)
               (pure ()),
             Nothing

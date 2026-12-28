@@ -72,6 +72,7 @@ newRig timing = do
           (\_ -> unexpected)
           (\_ -> unexpected)
           (\_ -> unexpected)
+          (\_ -> unexpected)
           (\_ _ -> unexpected)
           (pure ())
   (carrier, source) <- Transport.newTransport (Transport.TransportOptions "local://jobs" (Set.fromList Channel.channelNames) send (pure ()))

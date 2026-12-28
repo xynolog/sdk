@@ -40,7 +40,7 @@ where
 
 import Control.Concurrent.Async (mapConcurrently_)
 import Control.Concurrent.STM
-import Control.Exception (SomeAsyncException, SomeException, catch, fromException, throwIO, try)
+import Control.Exception (SomeAsyncException, SomeException, catch, fromException, throwIO)
 import Control.Monad (forever, void)
 import Data.Aeson (FromJSON (..), ToJSON (..))
 import Data.List (find)
@@ -55,7 +55,6 @@ import Xynolog.Errors (TransportError (..))
 import Xynolog.Internal.Cache qualified as Cache
 import Xynolog.Internal.CacheDocument (Whole (..))
 import Xynolog.Internal.Coupled qualified as Coupled
-import Xynolog.Internal.Digest (sha256Hex)
 import Xynolog.Internal.Generated.CachePersistence qualified as Persisted
 import Xynolog.Internal.Generated.CacheRefresh qualified as Fact
 import Xynolog.Internal.Generated.Namespaces
@@ -213,30 +212,8 @@ resourceContent namespace identity = do
 resourceGraph :: BrowseNamespace -> BrowseNamespaceResourceGraph
 resourceGraph namespace identity = Content.getResourceGraph (content namespace) identity
 
--- | The resource's anchored text, as its description names it now. It is one
--- of the resource's files, and may be written over between the description and
--- the read: a file that is gone, or holds other bytes, is read once more as a
--- new description names it. It answers at once: nothing is waited for.
 resourceAnchoredText :: BrowseNamespace -> BrowseNamespaceResourceAnchoredText
-resourceAnchoredText namespace identity = readTaken >>= either (const (readTaken >>= either throwIO pure)) pure
-  where
-    readTaken = do
-      described <- browseResourceResultResponseResource . browseResourceResultResponse <$> Bus.request (wire namespace) BrowseResourceRequestedOperation (BrowseResourceRequest identity) Nothing
-      case Resources.anchoredTextChecksum described of
-        Left absent -> pure (Right (AnchoredTextAnswerAnchoredTextAbsent absent))
-        Right checksum ->
-          try (Content.getBinary (content namespace) identity (Just checksum)) >>= \found -> case found of
-            Left gone
-              | transportErrorCode gone == Code.TransportNotFound -> pure (Left gone)
-              | otherwise -> throwIO gone
-            Right file
-              | sha256Hex bytes == checksum -> either throwIO (pure . Right . answered) (Resources.unpackAnchoredText bytes)
-              | otherwise -> pure (Left (TransportError Code.TransportError ("The file read as " <> resourceIdValue identity <> "'s anchored text is not the one of checksum " <> checksum) Nothing Nothing))
-              where
-                bytes = binaryValue (resourceRepresentationData file)
-    answered outcome = case outcome of
-      ExtractionOutcomeExtractedText extracted -> AnchoredTextAnswerExtractedText extracted
-      ExtractionOutcomeExtractionDeclined declined -> AnchoredTextAnswerExtractionDeclined declined
+resourceAnchoredText namespace = Content.getAnchoredText (content namespace)
 
 resourceRepresentation :: BrowseNamespace -> BrowseNamespaceResourceRepresentation
 resourceRepresentation namespace = Content.getBinary (content namespace)

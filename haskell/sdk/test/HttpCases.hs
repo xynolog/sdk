@@ -911,6 +911,7 @@ httpCases root protocol samples = do
           removeFile heldPath
           severalFileCases peer client queries fixtures supplied renewals clock waits
           conversationCases peer client fixtures supplied renewals clock waits
+          anchoredTextReads peer client resource
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
           malformedAnswer <- try (Content.getResourceGraph contents malformed) :: IO (Either TransportError GetResourceResponse)
           require "malformed HTTP JSON was accepted" (either ((== Code.TransportError) . transportErrorCode) (const False) malformedAnswer)
@@ -1283,6 +1284,46 @@ everyMessageForm =
       messageUploadRunId = Just (identified (mkRunId "run-1")),
       messageUploadInstrument = Just "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\"}]"
     }
+
+-- | A resource's anchored text is one request, for its media type. Why there is none is an answer, and no failure; what
+-- does not say so is a failure of the read, told once. A description is asked for by its media type at the same address.
+anchoredTextReads :: Peer -> Client.Client -> ResourceId -> IO ()
+anchoredTextReads peer client resource = do
+  reach peer "a resource's anchored text by its media type"
+  let contents = Client.content client
+      absent = Right . AnchoredTextAnswerAnchoredTextAbsent . AnchoredTextAbsent
+      said code = object ["error" .= ("No" :: Text), "code" .= (code :: Text)]
+      wordless = object ["error" .= ("No" :: Text)]
+      reads' =
+        [ (200, object ["declined" .= ("no-text-layer" :: Text)], Right (AnchoredTextAnswerExtractionDeclined (ExtractionDeclined ExtractionDeclinedKindDeclined ExtractionDeclinedReasonNoTextLayer))),
+          (406, said "not-yet", absent AnchoredTextAbsentKindNotYet),
+          (406, said "no-such-type", absent AnchoredTextAbsentKindNoMap),
+          (404, said "representation", absent AnchoredTextAbsentKindNoMap),
+          (404, said "resource", Left Code.TransportNotFound),
+          (404, wordless, Left Code.TransportNotFound),
+          (404, String "no such page", Left Code.TransportNotFound),
+          (404, said "not-yet", Left Code.TransportNotFound),
+          (406, wordless, Left Code.TransportError),
+          (403, said "representation", Left Code.TransportForbidden),
+          (200, String "no text at all", Left Code.TransportError)
+        ] ::
+          [(Int, Value, Either Code.TransportCode AnchoredTextAnswer)]
+  asked <- length . values "requests" <$> readState peer
+  postControl peer "/test/config" (object ["textAnswers" .= [(status, answer) | (status, answer, _) <- reads']])
+  Transport.errors (Client.transport client) $ \failures -> do
+    refused <- fmap concat . forM reads' $ \(status, answer, expected) -> do
+      found <- try (Content.getAnchoredText contents resource)
+      require ("an anchored text answered " ++ show (status, answer) ++ " was read otherwise: " ++ show found) (either (Left . transportErrorCode) Right found == expected)
+      pure (either pure (const []) found)
+    told <- Stream.toList_ (Stream.take (length refused) failures)
+    require ("the reads that failed are not the ones told of: " ++ show (refused, told)) (told == refused)
+  _ <- Content.getResourceGraph contents resource
+  sent <- drop asked . values "requests" <$> readState peer
+  require
+    ("a text or a description was asked for otherwise: " ++ show sent)
+    ( [(field "path" request, field "headers" request >>= field "accept") | request <- sent]
+        == [(Just (String ("/resources/" <> resourceIdValue resource)), Just (String accept)) | accept <- map (const "application/vnd.xynolog.anchored-text+json") reads' ++ ["application/ld+json"]]
+    )
 
 -- | The uploads of a message and of a text a model is given, and the reads of a conversation and of a run.
 conversationCases :: Peer -> Client.Client -> Map.Map Text Value -> TVar (Maybe Text) -> IORef [Text] -> TVar Integer -> TVar (Set.Set Integer) -> IO ()

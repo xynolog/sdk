@@ -22,6 +22,7 @@ import Data.Text.Encoding (decodeUtf8, decodeUtf8With, encodeUtf8)
 import Data.Text.Encoding.Error (lenientDecode)
 import Data.UUID.Types qualified as UUID
 import Network.HTTP.Client (GivesPopper, NeedsPopper, Popper, RequestBody (..), brConsume, brRead, responseBody, responseHeaders)
+import Network.HTTP.Types (Query, RequestHeaders, hAccept)
 import Numeric (showHex)
 import OpenTelemetry.Attributes (toAttribute)
 import OpenTelemetry.Trace.Core qualified as Trace
@@ -40,26 +41,41 @@ import Xynolog.Internal.Http
 import Xynolog.Internal.Lifetime qualified as Lifetime
 import Xynolog.Internal.Telemetry qualified as Telemetry
 import Xynolog.Internal.Transport qualified as Transport
+import Xynolog.Resources (unpackAnchoredText)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types
 import Xynolog.WireJson (wireJson)
+import Xynolog.WireJson qualified as Json
 
 newContent :: Http -> IO Content.ContentTransport
 newContent http = do
   life <- Lifetime.newLifetime "HTTP transport is closed"
   let owned :: IO result -> IO result
       owned = Lifetime.run life
+      -- A read of a resource's content, in its span.
+      getting :: Bool -> ResourceId -> IO result -> IO result
+      getting streaming resource =
+        owned
+          . report http
+          . Telemetry.withSpan
+            Trace.Client
+            spanContentGet
+            ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
       stream :: Bool -> ResourceId -> Maybe Text.Text -> (Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO result) -> IO result
-      stream streaming resource checksum consume = owned
-        $ report http
-        $ Telemetry.withSpan
-          Trace.Client
-          spanContentGet
-          ((attributeResourceId, toAttribute (resourceIdValue resource)) : [(attributeContentStream, toAttribute True) | streaming])
-        $ do
+      stream streaming resource checksum =
+        getting streaming resource
+          . chunksOf
+            resource
+            (["checksum" .= value | Just value <- [checksum]] <> ["stream" .= True | streaming])
+            [(queryChecksum, Just (encodeUtf8 value)) | Just value <- [checksum]]
+            []
+      -- The bytes of one of a resource's files, asked for by the query and the headers given, with what its bus log
+      -- line says of that.
+      chunksOf :: ResourceId -> [Pair] -> Query -> RequestHeaders -> (Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO result) -> IO result
+      chunksOf resource logged query headers consume = do
           trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object (("resourceId" .= resource) : ["checksum" .= value | Just value <- [checksum]] <> ["stream" .= True | streaming])) (Telemetry.sentTrace trace)
-          exchange http GetResourceRepresentation [OfResource resource] [(queryChecksum, Just (encodeUtf8 value)) | Just value <- [checksum]] (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace [] $ \response -> do
+          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ("resourceId" .= resource : logged)) (Telemetry.sentTrace trace)
+          exchange http GetResourceRepresentation [OfResource resource] query (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace headers $ \response -> do
             media <-
               maybe
                 (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))
@@ -73,6 +89,18 @@ newContent http = do
                     brRead (responseBody response)
                   unless (Bytes.null bytes) (Stream.yield bytes >> chunks)
             bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
+      whole :: Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO ResourceRepresentation
+      whole media chunks = deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)
+      -- Which of the resource's files the text is, the knowledge base says.
+      textOf :: ResourceId -> IO AnchoredTextAnswer
+      textOf resource = getting False resource $ do
+        found <- try (chunksOf resource ["accept" .= packedText] [] [(hAccept, encodeUtf8 packedText)] whole)
+        case found of
+          Right file -> either throwIO (pure . unpacked) (unpackAnchoredText (binaryValue (resourceRepresentationData file)))
+          Left refused -> maybe (throwIO refused) (pure . AnchoredTextAnswerAnchoredTextAbsent . AnchoredTextAbsent) (whyAbsent refused)
+      unpacked outcome = case outcome of
+        ExtractionOutcomeExtractedText extracted -> AnchoredTextAnswerExtractedText extracted
+        ExtractionOutcomeExtractionDeclined declined -> AnchoredTextAnswerExtractionDeclined declined
   -- A read of JSON, written in the trace its request is sent with. Its bus log line is what it reads (asked).
   let answered :: (FromJSON answer) => [Pair] -> HttpRoute () answer -> [PathId] -> IO answer
       answered asked route ids = do
@@ -92,13 +120,32 @@ newContent http = do
         Content.putMessage = \conversation turn asked -> owned . upload http (messageUpload conversation turn asked),
         Content.putGivenText = \asked -> owned . upload http (givenTextUpload asked),
         Content.getBinaryStream = \resource checksum consume -> stream True resource checksum (\media chunks -> consume ResourceRepresentationStream {resourceRepresentationStreamStream = chunks, resourceRepresentationStreamContentType = media}),
-        Content.getBinary = \resource checksum -> stream False resource checksum (\media chunks -> deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)),
-        Content.getResourceGraph = \resource -> owned (reading spanContentGetGraph "graph" GetResourceJsonLd resource),
+        Content.getBinary = \resource checksum -> stream False resource checksum whole,
+        Content.getResourceGraph = \resource -> owned (reading spanContentGetGraph "graph" GetResourceRepresentationAsLdJson resource),
         Content.getAnnotations = \resource -> owned (reading spanContentGetAnnotations "annotations" GetResourceAnnotations resource),
+        Content.getAnchoredText = textOf,
         Content.getConversation = \conversation -> owned (answered ["conversationId" .= conversation] GetConversation [OfConversation conversation]),
         Content.getConversationRun = \conversation run -> owned (answered ["conversationId" .= conversation, "runId" .= run] GetConversationRun [OfConversation conversation, OfRun run]),
         Content.dispose = Lifetime.close life
       }
+
+-- | The media type of a packed anchored text: what one is uploaded as, and
+-- asked for by.
+packedText :: Text.Text
+packedText = anchoredTextFieldsFormatText AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson
+
+-- | Why a resource has no anchored text to give, where a refusal says so.
+whyAbsent :: HttpFailure -> Maybe AnchoredTextAbsentKind
+whyAbsent refused = case httpStatus (failure refused) of
+  Just 406 -> kindOf . representationNotAcceptableCode <$> said
+  Just 404 -> said >>= \answer -> if representationNotFoundCode answer == RepresentationNotFoundCodeRepresentation then Just AnchoredTextAbsentKindNoMap else Nothing
+  _ -> Nothing
+  where
+    said :: (FromJSON answer) => Maybe answer
+    said = refusedWith refused >>= either (const Nothing) Just . Json.readJson
+    kindOf code = case code of
+      RepresentationNotAcceptableCodeNotYet -> AnchoredTextAbsentKindNotYet
+      RepresentationNotAcceptableCodeNoSuchType -> AnchoredTextAbsentKindNoMap
 
 -- | One upload: where it goes, its form, and what is said of it.
 data Upload form answer = Upload
@@ -158,14 +205,13 @@ anchoredTextUpload resource asked =
   Upload
     { uploadRoute = UploadRepresentation,
       uploadTarget = [OfResource resource],
-      uploadFormat = format,
-      uploadLogged = ["resourceId" .= resource, "format" .= format, "rel" .= rel, "contentChecksum" .= putAnchoredTextRequestContentChecksum asked],
+      uploadFormat = packedText,
+      uploadLogged = ["resourceId" .= resource, "format" .= packedText, "rel" .= rel, "contentChecksum" .= putAnchoredTextRequestContentChecksum asked],
       uploadFields = anchoredTextFields asked >>= membersBefore,
-      uploadFiles = [FilePart {partName = "file", partFilename = rel, partFormat = format, partSource = putAnchoredTextRequestFile asked}],
+      uploadFiles = [FilePart {partName = "file", partFilename = rel, partFormat = packedText, partSource = putAnchoredTextRequestFile asked}],
       uploadAnswered = const resource
     }
   where
-    format = anchoredTextFieldsFormatText AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson
     rel = anchoredTextFieldsRelText AnchoredTextFieldsRelAnchoredText
 
 messageUpload :: ConversationId -> TurnId -> PutMessageRequest -> Upload MessageUpload CreateResourceResponse
