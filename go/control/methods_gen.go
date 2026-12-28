@@ -146,7 +146,7 @@ var (
 	ServiceRun = Method[api.ServiceRunParams, api.ServiceRunResult]{MethodRow: MethodRow{Name: "service.run", Exclusive: true, Sends: []string{"notifications/progress", "notifications/serviceStarted", "notifications/serviceOutput"}, ParamsSchema: "https://xynolog.org/protocol/ServiceRunParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceRunResult.json"}}
 
 	// ServiceSignal: Send a run's instance SIGTERM, then SIGKILL if it outlives
-	// 15 seconds, or SIGKILL at once: xynolog signal.
+	// 30 seconds, or SIGKILL at once: xynolog signal.
 	ServiceSignal = Method[api.ServiceSignalParams, api.ServiceSignalResult]{MethodRow: MethodRow{Name: "service.signal", Exclusive: false, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/ServiceSignalParams.json", ResultSchema: "https://xynolog.org/protocol/ServiceSignalResult.json"}}
 )
 

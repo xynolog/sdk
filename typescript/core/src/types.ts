@@ -2159,7 +2159,10 @@ export interface components {
      */
     Engine: {
       provider: components['schemas']['InferenceProvider'];
-      /** The model identifier, as the provider names it. */
+      /**
+       * The model identifier, as the provider names it: at most 256 code
+       * points.
+       */
       model: string;
     };
     /**
@@ -2776,8 +2779,8 @@ export interface components {
        */
       yields: 'resource';
       /**
-       * Title of the generated resource. Not empty: the gateway refuses a
-       * `job:create` whose title is.
+       * What the resource it makes is called. Not empty, and at most 1024 code
+       * points.
        */
       title: string;
       /**
@@ -3322,18 +3325,22 @@ export interface components {
     Instrument: {
       /**
        * What the thing is called. A model's is the identifier its provider
-       * gives it (e.g. gemma2:27b, claude-sonnet-5).
+       * gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points.
        */
       name: string;
-      /** Who serves the thing, where somebody does (e.g. ollama, anthropic). */
+      /**
+       * Who serves the thing, where somebody does (e.g. ollama, anthropic). At
+       * most 256 code points.
+       */
       provider?: string;
-      /** Which version of the thing it was. */
+      /** Which version of the thing it was. At most 256 code points. */
       version?: string;
       /**
-       * How the thing was set (e.g. temperature, maxTokens): names of the
-       * writer's choosing, each with a number, true or false, or a text of at
-       * most 256 code points. A name a credential goes by is refused; a
-       * credential under any other name is recorded as any setting is.
+       * How the thing was set (e.g. temperature, maxTokens): at most 64
+       * settings, by names of the writer's choosing of at most 64 code points,
+       * each a number, true or false, or a text of at most 256 code points. A
+       * name a credential goes by is refused; a credential under any other name
+       * is recorded as any setting is.
        */
       settings?: { [key: string]: InstrumentSettingsValue };
     };
@@ -6596,7 +6603,10 @@ export interface components {
      * `wasAttributedTo` from the verified uploader and the cited job.
      */
     ResourceUpload: {
-      /** Human-readable resource name */
+      /**
+       * What the resource is called, for people to read. Not empty, and at most
+       * 1024 code points.
+       */
       name: string;
       /** The bytes, as the part carries them: the resource's display. */
       file: components['schemas']['Binary'];
@@ -7219,7 +7229,7 @@ export interface components {
       runtime?: components['schemas']['Runtime'];
       instance: components['schemas']['RunInstance'];
       /**
-       * term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill:
+       * term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill:
        * SIGKILL, so nothing it would settle on the way out is settled.
        */
       signal: ServiceSignalParamsSignal;
@@ -8936,6 +8946,7 @@ export interface components {
        */
       instrument?: components['schemas']['Instrument'][];
       token: string;
+      /** What the copy is called. Not empty, and at most 1024 code points. */
       name: string;
       /**
        * Where the caller already wrote the clone's bytes — an instruction, not
@@ -8986,6 +8997,7 @@ export interface components {
        * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
       instrument?: components['schemas']['Instrument'][];
+      /** What the copy is called. Not empty, and at most 1024 code points. */
       name: string;
       /**
        * The caller's instruction for WHERE the bytes are: a file that is there
@@ -9056,6 +9068,9 @@ export interface components {
        * holds. With `jobId`, and never without.
        */
       attempt?: components['schemas']['JobAttempt'];
+      /**
+       * What the resource is called. Not empty, and at most 1024 code points.
+       */
       name: string;
       /**
        * The caller's instruction for WHERE the bytes are — not a copy of the
@@ -9545,6 +9560,7 @@ export interface records {
    */
   CreateFromTokenOptions: {
     token: string;
+    /** What the copy is called. Not empty, and at most 1024 code points. */
     name: string;
     /** The clone's text, uploaded as its content. */
     content: string;
@@ -15281,7 +15297,10 @@ export type PutAnchoredTextRequest = {
  * ResourceUpload is the multipart body the content transport sends of it.
  */
 export type PutBinaryRequest = {
-  /** Human-readable resource name */
+  /**
+   * What the resource is called, for people to read. Not empty, and at most
+   * 1024 code points.
+   */
   name: string;
   /**
    * The bytes of the resource's display, opened for each sending of the upload:
@@ -19641,7 +19660,7 @@ export type SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem =
   string | boolean;
 
 /**
- * term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill:
+ * term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill:
  * SIGKILL, so nothing it would settle on the way out is settled.
  */
 export type ServiceSignalParamsSignal = 'term' | 'kill';

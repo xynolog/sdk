@@ -358,7 +358,7 @@ impl ControlMethod for ServiceRun {
     type Result = crate::types::ServiceRunResult;
 }
 
-/// `service.signal`: Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once: xynolog signal.
+/// `service.signal`: Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or SIGKILL at once: xynolog signal.
 pub struct ServiceSignal;
 impl ControlMethod for ServiceSignal {
     const NAME: &'static str = "service.signal";

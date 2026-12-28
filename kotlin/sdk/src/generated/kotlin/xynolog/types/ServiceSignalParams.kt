@@ -19,7 +19,7 @@ public data class ServiceSignalParams(
     public val runtime: Runtime? = null,
     @get:JvmExposeBoxed
     public val instance: RunInstance,
-    /** term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled. */
+    /** term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled. */
     public val signal: ServiceSignalParamsSignal,
 ) {
     /** How Java makes a `ServiceSignalParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

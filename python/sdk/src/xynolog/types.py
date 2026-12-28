@@ -1252,15 +1252,17 @@ class Instrument(WireModel, frozen=True, extra="forbid"):
     name: Annotated[
         str,
         Field(
-            description="What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5)."
+            description="What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points."
         ),
     ]
-    provider: Annotated[str | None, Field(description="Who serves the thing, where somebody does (e.g. ollama, anthropic).")] = None
-    version: Annotated[str | None, Field(description="Which version of the thing it was.")] = None
+    provider: Annotated[
+        str | None, Field(description="Who serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 code points.")
+    ] = None
+    version: Annotated[str | None, Field(description="Which version of the thing it was. At most 256 code points.")] = None
     settings: Annotated[
         dict[str, float | bool | str] | None,
         Field(
-            description="How the thing was set (e.g. temperature, maxTokens): names of the writer's choosing, each with a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is."
+            description="How the thing was set (e.g. temperature, maxTokens): at most 64 settings, by names of the writer's choosing of at most 64 code points, each a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is."
         ),
     ] = None
 
@@ -1937,7 +1939,7 @@ class Engine(WireModel, frozen=True, extra="forbid"):
     """
 
     provider: InferenceProvider
-    model: Annotated[str, Field(description="The model identifier, as the provider names it.")]
+    model: Annotated[str, Field(description="The model identifier, as the provider names it: at most 256 code points.")]
 
 
 class ArchivistEnginesJobsMark(WireModel, frozen=True, extra="forbid"):
@@ -5577,9 +5579,7 @@ class GenerationJobRequest(WireModel, frozen=True):
         Literal["resource"],
         Field(description="What the job yields: a resource. A job that yields a resource's anchored text takes other parameters."),
     ]
-    title: Annotated[
-        str, Field(description="Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.")
-    ]
+    title: Annotated[str, Field(description="What the resource it makes is called. Not empty, and at most 1024 code points.")]
     storage_uri: Annotated[
         str,
         Field(
@@ -6635,7 +6635,7 @@ class CreateFromTokenOptions(WireModel, frozen=True, extra="forbid"):
     """
 
     token: str
-    name: str
+    name: Annotated[str, Field(description="What the copy is called. Not empty, and at most 1024 code points.")]
     content: Annotated[str, Field(description="The clone's text, uploaded as its content.")]
     storage_uri: Annotated[
         str,
@@ -11959,7 +11959,7 @@ class PutBinaryRequest:
     """
 
     name: str
-    """Human-readable resource name"""
+    """What the resource is called, for people to read. Not empty, and at most 1024 code points."""
     file: ByteSource
     """The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time."""
     format: str
@@ -12399,7 +12399,7 @@ class ResourceUpload(WireModel, frozen=True):
     The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. Who made the resource and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified uploader and the cited job.
     """
 
-    name: Annotated[str, Field(description="Human-readable resource name")]
+    name: Annotated[str, Field(description="What the resource is called, for people to read. Not empty, and at most 1024 code points.")]
     file: Annotated[Binary, Field(description="The bytes, as the part carries them: the resource's display.")]
     representation: Annotated[
         list[Binary] | None,
@@ -13076,7 +13076,7 @@ class ServiceRunResult(WireModel, frozen=True, extra="forbid"):
 type ServiceSignalParamsSignal = Annotated[
     Literal["term", "kill"],
     Field(
-        description="term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled."
+        description="term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled."
     ),
 ]
 
@@ -15483,7 +15483,7 @@ class YieldCloneCreateCommand(WireModel, frozen=True):
         ),
     ] = None
     token: str
-    name: str
+    name: Annotated[str, Field(description="What the copy is called. Not empty, and at most 1024 code points.")]
     storage_uri: Annotated[
         str,
         Field(
@@ -15534,7 +15534,7 @@ class YieldClonePersistCommand(WireModel, frozen=True):
             description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
-    name: str
+    name: Annotated[str, Field(description="What the copy is called. Not empty, and at most 1024 code points.")]
     storage_uri: Annotated[
         str,
         Field(
@@ -15617,7 +15617,7 @@ class YieldCreateCommand(WireModel, frozen=True):
         JobAttempt | None,
         Field(description="The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without."),
     ] = None
-    name: str
+    name: Annotated[str, Field(description="What the resource is called. Not empty, and at most 1024 code points.")]
     storage_uri: Annotated[
         str,
         Field(

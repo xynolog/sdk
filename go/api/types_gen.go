@@ -5866,7 +5866,8 @@ type CreateAnnotationRequest struct {
 // with, and whether the source is archived once the clone exists.
 type CreateFromTokenOptions struct {
 	Token string `json:"token"`
-	Name  string `json:"name"`
+	// Name What the copy is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// Content The clone's text, uploaded as its content.
 	Content string `json:"content"`
 	// StorageUri Where the content lives (file://... for local). Required — the
@@ -6365,7 +6366,8 @@ func (EmptyObject) memberOfJobStoredProgress() {}
 // person who does a job uses none.
 type Engine struct {
 	Provider InferenceProvider `json:"provider"`
-	// Model The model identifier, as the provider names it.
+	// Model The model identifier, as the provider names it: at most 256 code
+	// points.
 	Model string `json:"model"`
 }
 
@@ -8008,8 +8010,8 @@ type GenerationJobParams struct {
 	// Yields What the job yields: a resource. A job that yields a resource's
 	// anchored text takes other parameters.
 	Yields GenerationJobRequestYields `json:"yields"`
-	// Title Title of the generated resource. Not empty: the gateway refuses a
-	// `job:create` whose title is.
+	// Title What the resource it makes is called. Not empty, and at most 1024
+	// code points.
 	Title string `json:"title"`
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
@@ -8086,8 +8088,8 @@ type GenerationJobRequest struct {
 	// Yields What the job yields: a resource. A job that yields a resource's
 	// anchored text takes other parameters.
 	Yields GenerationJobRequestYields `json:"yields"`
-	// Title Title of the generated resource. Not empty: the gateway refuses a
-	// `job:create` whose title is.
+	// Title What the resource it makes is called. Not empty, and at most 1024
+	// code points.
 	Title string `json:"title"`
 	// StorageUri Storage URI for the generated resource's content —
 	// AUTHORITATIVE: the worker writes exactly here and never derives a location
@@ -9125,17 +9127,18 @@ type InferenceSpec struct {
 // `userId`, which the gateway verified.
 type Instrument struct {
 	// Name What the thing is called. A model's is the identifier its provider
-	// gives it (e.g. gemma2:27b, claude-sonnet-5).
+	// gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points.
 	Name string `json:"name"`
 	// Provider Who serves the thing, where somebody does (e.g. ollama,
-	// anthropic).
+	// anthropic). At most 256 code points.
 	Provider *string `json:"provider,omitempty"`
-	// Version Which version of the thing it was.
+	// Version Which version of the thing it was. At most 256 code points.
 	Version *string `json:"version,omitempty"`
-	// Settings How the thing was set (e.g. temperature, maxTokens): names of the
-	// writer's choosing, each with a number, true or false, or a text of at most
-	// 256 code points. A name a credential goes by is refused; a credential
-	// under any other name is recorded as any setting is.
+	// Settings How the thing was set (e.g. temperature, maxTokens): at most 64
+	// settings, by names of the writer's choosing of at most 64 code points,
+	// each a number, true or false, or a text of at most 256 code points. A name
+	// a credential goes by is refused; a credential under any other name is
+	// recorded as any setting is.
 	Settings *map[string]InstrumentSettingsValue `json:"settings,omitempty"`
 }
 
@@ -14598,7 +14601,8 @@ type PutAnchoredTextRequest struct {
 // caller holds it; ResourceUpload is the multipart body the content transport
 // sends of it.
 type PutBinaryRequest struct {
-	// Name Human-readable resource name
+	// Name What the resource is called, for people to read. Not empty, and at
+	// most 1024 code points.
 	Name string
 	// File The bytes of the resource's display, opened for each sending of the
 	// upload: the multipart body's `file` part each time.
@@ -15801,7 +15805,8 @@ type ResourceUpdatedPayload struct {
 // are never sent: the knowledge base derives `generator`, `creator` and
 // `wasAttributedTo` from the verified uploader and the cited job.
 type ResourceUpload struct {
-	// Name Human-readable resource name
+	// Name What the resource is called, for people to read. Not empty, and at
+	// most 1024 code points.
 	Name string `json:"name"`
 	// File The bytes, as the part carries them: the resource's display.
 	File Binary `json:"file"`
@@ -17069,12 +17074,12 @@ type ServiceSignalParams struct {
 	// one the stack's record names, else the first installed one.
 	Runtime  *Runtime    `json:"runtime,omitempty"`
 	Instance RunInstance `json:"instance"`
-	// Signal term: SIGTERM, and SIGKILL 15 seconds later if it has not exited.
+	// Signal term: SIGTERM, and SIGKILL 30 seconds later if it has not exited.
 	// kill: SIGKILL, so nothing it would settle on the way out is settled.
 	Signal ServiceSignalParamsSignal `json:"signal"`
 }
 
-// ServiceSignalParamsSignal term: SIGTERM, and SIGKILL 15 seconds later if it
+// ServiceSignalParamsSignal term: SIGTERM, and SIGKILL 30 seconds later if it
 // has not exited. kill: SIGKILL, so nothing it would settle on the way out is
 // settled.
 type ServiceSignalParamsSignal string
@@ -21368,7 +21373,8 @@ type YieldCloneCreateCommand struct {
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
 	Token      string        `json:"token"`
-	Name       string        `json:"name"`
+	// Name What the copy is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// StorageUri Where the caller already wrote the clone's bytes — an
 	// instruction, not a copy of the stored fact (that lives on the clone's
 	// display). It names a file that is there already and that no resource
@@ -21407,7 +21413,8 @@ type YieldClonePersistCommand struct {
 	// each event this command appends, beside the emitter's DID, as their own
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-	Name       string        `json:"name"`
+	// Name What the copy is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are: a file that
 	// is there already and that no resource holds, by whatever name of the
 	// place, though the file be gone. The stored location lives on the clone's
@@ -21464,7 +21471,8 @@ type YieldCreateCommand struct {
 	// Attempt The attempt of that job in which this is written, which its sender
 	// holds. With `jobId`, and never without.
 	Attempt *JobAttempt `json:"attempt,omitempty"`
-	Name    string      `json:"name"`
+	// Name What the resource is called. Not empty, and at most 1024 code points.
+	Name string `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are — not a copy
 	// of the stored fact. The stored location lives on the resource's display
 	// (`Representation.storageUri`), which is its single home; this field is the

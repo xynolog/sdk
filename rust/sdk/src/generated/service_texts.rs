@@ -1177,7 +1177,7 @@ pub fn dispatcher_messages_refusals_yield_parameter(params: &str) -> String {
     ["a yield job takes no parameter ", params].concat()
 }
 
-/// A job that no message could carry to its holder, with its `context` and with all it can gain by its end (check 6).
+/// A job that no message could carry to its holder, with its `context` and with all it can gain by its end (check 6). And a `job:settle` that says a job is completed, with a result that the job has no room for.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
 pub fn dispatcher_messages_refusals_job_too_large() -> String {

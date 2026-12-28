@@ -550,6 +550,14 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `ControlCode` has `ControlUnknownWorker` and
   `ControlWorkerNameTaken`, so a `case` that names every constructor of it
   names those too (protocol#295).
+- A resource's name has at least one character and at most 1,024
+  (protocol#338): `putBinaryRequestName` and `createFromTokenOptionsName`, and
+  `generationJobRequestTitle`, which the document a job writes is called by.
+  What an act was done with is bounded too: at most 16 of `Instrument`, each
+  with at most 64 `instrumentSettings`, whose names have at most 64 characters,
+  and at most 256 characters in its `instrumentName`, its `instrumentProvider`,
+  its `instrumentVersion` and each text among its settings. `engineModel` has
+  at most 256 too. A knowledge base refuses what is longer.
 
 ### Removed
 

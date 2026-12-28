@@ -539,6 +539,14 @@ the coming release's, and gathers its changes as they land.
   `lastEventId`, so `LastSeenId` of a `BusResumeGap` is a `string?`.
   `Metadata`, a `BusResumeGapMetadata?`, is new, and its `SequenceNumber` is
   the last event the gap stands for.
+- A resource's name has at least one character and at most 1,024
+  (protocol#338): the `Name` of a `PutBinaryRequest` and of a
+  `CreateFromTokenOptions`, and the `Title` of a `GenerationJobRequest`, which
+  the document a job writes is called by. What an act was done with is bounded
+  too: at most 16 of `Instrument`, each with at most 64 `Settings`, whose names
+  have at most 64 characters, and at most 256 characters in its `Name`, its
+  `Provider`, its `Version` and each text among its settings. The `Model` of an
+  `Engine` has at most 256 too. A knowledge base refuses what is longer.
 
 ### Removed
 

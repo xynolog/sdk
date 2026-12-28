@@ -17,7 +17,7 @@ public data class GenerationJobParams(
     /** What the job yields: a resource. A job that yields a resource's anchored text takes other parameters. */
     @EncodeDefault
     public val yields: GenerationJobRequestYields = GenerationJobRequestYields.Resource,
-    /** Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is. */
+    /** What the resource it makes is called. Not empty, and at most 1024 code points. */
     public val title: String,
     /** Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made. */
     public val storageUri: String,

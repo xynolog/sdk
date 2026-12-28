@@ -11,6 +11,7 @@ import xynolog.Generated
 @Serializable
 public data class CreateFromTokenOptions(
     public val token: String,
+    /** What the copy is called. Not empty, and at most 1024 code points. */
     public val name: String,
     /** The clone's text, uploaded as its content. */
     public val content: String,

@@ -1451,7 +1451,8 @@ def dispatcher_messages_refusals_yield_parameter(*, params: str) -> str:
 
 def dispatcher_messages_refusals_job_too_large() -> str:
     """A job that no message could carry to its holder, with its `context` and with all it can gain
-    by its end (check 6). protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
+    by its end (check 6). And a `job:settle` that says a job is completed, with a result that
+    the job has no room for. protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
     """
     return "The job is too large to be told of"
 

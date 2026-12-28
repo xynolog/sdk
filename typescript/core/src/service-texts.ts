@@ -1522,7 +1522,8 @@ export function dispatcherMessagesRefusalsYieldParameter(placeholders: {
 
 /**
  * A job that no message could carry to its holder, with its `context` and with
- * all it can gain by its end (check 6).
+ * all it can gain by its end (check 6). And a `job:settle` that says a job is
+ * completed, with a result that the job has no room for.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
  */

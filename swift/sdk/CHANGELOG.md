@@ -531,6 +531,14 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** `ControlErrorCode` has `controlUnknownWorker` and
   `controlWorkerNameTaken`, so a `switch` that names every case of it names
   those too (protocol#295).
+- A resource's name has at least one character and at most 1,024
+  (protocol#338): the `name` of a `PutBinaryRequest` and of a
+  `CreateFromTokenOptions`, and the `title` of a `GenerationJobRequest`, which
+  the document a job writes is called by. What an act was done with is bounded
+  too: at most 16 of `Instrument`, each with at most 64 `settings`, whose names
+  have at most 64 characters, and at most 256 characters in its `name`, its
+  `provider`, its `version` and each text among its settings. The `model` of an
+  `Engine` has at most 256 too. A knowledge base refuses what is longer.
 
 ### Removed
 

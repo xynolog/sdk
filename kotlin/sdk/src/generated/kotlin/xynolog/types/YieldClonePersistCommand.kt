@@ -30,6 +30,7 @@ public data class YieldClonePersistCommand(
     public val userId: UserId? = null,
     /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
     public val instrument: kotlin.collections.List<Instrument>? = null,
+    /** What the copy is called. Not empty, and at most 1024 code points. */
     public val name: String,
     /** The caller's instruction for WHERE the bytes are: a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. The stored location lives on the clone's display, the one home of a storage URI. */
     public val storageUri: String,

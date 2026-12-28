@@ -384,6 +384,7 @@ let shape_18 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("modified", { any with kinds = Some [ String ] });
@@ -1909,6 +1910,7 @@ let shape_52 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ( "operations",
@@ -5204,6 +5206,7 @@ let shape_121 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -7060,6 +7063,7 @@ let shape_138 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("runId", { any with reference = Some "RunId" });
@@ -7084,6 +7088,7 @@ let shape_139 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("outcome", { any with reference = Some "RunEnd" });
@@ -7490,6 +7495,7 @@ let shape_143 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("outcome", { any with reference = Some "ToolCallOutcome" });
@@ -7540,6 +7546,7 @@ let shape_144 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("reason", { any with kinds = Some [ String ]; min_length = Some 1 });
@@ -7627,6 +7634,7 @@ let shape_147 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("runId", { any with reference = Some "RunId" });
@@ -7683,6 +7691,7 @@ let shape_149 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("message", { any with reference = Some "ResourceAtChecksum" });
@@ -7731,9 +7740,16 @@ let shape_151 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
-        ("name", { any with kinds = Some [ String ] });
+        ( "name",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 1024;
+          } );
         ("storageUri", { any with kinds = Some [ String ] });
         ("token", { any with kinds = Some [ String ] });
       ];
@@ -8066,7 +8082,13 @@ let shape_164 () =
     required = [ "provider"; "model" ];
     members =
       [
-        ("model", { any with kinds = Some [ String ]; min_length = Some 1 });
+        ( "model",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 256;
+          } );
         ("provider", { any with reference = Some "InferenceProvider" });
       ];
     closed = Some [ "model"; "provider" ];
@@ -9547,6 +9569,7 @@ let shape_186 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -9775,6 +9798,7 @@ let shape_193 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("tag", { any with kinds = Some [ String ] });
@@ -9814,6 +9838,7 @@ let shape_196 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("schema", { any with reference = Some "TagSchema" });
@@ -10465,7 +10490,13 @@ let shape_214 () =
         ("structure", { any with kinds = Some [ String ] });
         ("task", { any with kinds = Some [ String ] });
         ("temperature", { any with kinds = Some [ Number ] });
-        ("title", { any with kinds = Some [ String ]; min_length = Some 1 });
+        ( "title",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 1024;
+          } );
         ( "yields",
           {
             any with
@@ -11592,8 +11623,20 @@ let shape_257 () =
     required = [ "name" ];
     members =
       [
-        ("name", { any with kinds = Some [ String ]; min_length = Some 1 });
-        ("provider", { any with kinds = Some [ String ]; min_length = Some 1 });
+        ( "name",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 256;
+          } );
+        ( "provider",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 256;
+          } );
         ( "settings",
           {
             any with
@@ -11634,8 +11677,17 @@ let shape_257 () =
                 { any with not_all = [ [ "x-goog-api-key" ] ] };
               ];
             min_members = Some 1;
+            max_members = Some 64;
+            names =
+              Some { any with kinds = Some [ String ]; max_length = Some 64 };
           } );
-        ("version", { any with kinds = Some [ String ]; min_length = Some 1 });
+        ( "version",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 256;
+          } );
       ];
     closed = Some [ "name"; "provider"; "settings"; "version" ];
   }
@@ -11975,6 +12027,7 @@ let shape_268 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -12056,6 +12109,7 @@ let shape_270 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -12122,6 +12176,7 @@ let shape_271 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -12208,6 +12263,7 @@ let shape_274 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -12331,6 +12387,7 @@ let shape_277 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("worker", { any with reference = Some "JobWorkerId" });
@@ -12426,6 +12483,7 @@ let shape_281 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -12683,6 +12741,7 @@ let shape_289 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -13510,6 +13569,7 @@ let shape_319 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -13739,6 +13799,7 @@ let shape_331 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -15602,6 +15663,7 @@ let shape_381 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
@@ -15629,6 +15691,7 @@ let shape_382 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -15712,6 +15775,7 @@ let shape_386 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -15735,6 +15799,7 @@ let shape_387 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
@@ -15916,6 +15981,7 @@ let shape_394 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("name", { any with kinds = Some [ String ]; min_length = Some 1 });
@@ -15965,6 +16031,7 @@ let shape_397 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
@@ -16011,6 +16078,7 @@ let shape_399 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("resourceId", { any with reference = Some "ResourceId" });
@@ -19290,6 +19358,7 @@ let shape_456 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("jobId", { any with reference = Some "JobId" });
@@ -19372,6 +19441,7 @@ let shape_458 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("language", { any with kinds = Some [ String ] });
@@ -19798,6 +19868,7 @@ let shape_471 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("isDraft", { any with kinds = Some [ Boolean ] });
@@ -20004,7 +20075,13 @@ let shape_481 () =
         ("isDraft", { any with kinds = Some [ String ] });
         ("jobId", { any with reference = Some "JobId" });
         ("language", { any with kinds = Some [ String ] });
-        ("name", { any with kinds = Some [ String ] });
+        ( "name",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 1024;
+          } );
         ("originatedFrom", { any with kinds = Some [ String ] });
         ( "representation",
           {
@@ -23379,6 +23456,7 @@ let shape_566 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("metadata", { any with reference = Some "EventMetadata" });
@@ -24013,6 +24091,7 @@ let shape_588 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("outcome", { any with reference = Some "ToolCallOutcome" });
@@ -24043,6 +24122,7 @@ let shape_589 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("said", { any with kinds = Some [ String ]; min_length = Some 1 });
@@ -25417,6 +25497,7 @@ let shape_629 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("priorTurnId", { any with reference = Some "TurnId" });
@@ -25461,9 +25542,16 @@ let shape_630 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
-        ("name", { any with kinds = Some [ String ] });
+        ( "name",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 1024;
+          } );
         ("storageUri", { any with kinds = Some [ String ] });
         ("token", { any with kinds = Some [ String ] });
       ];
@@ -25527,10 +25615,17 @@ let shape_632 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("language", { any with kinds = Some [ String ] });
-        ("name", { any with kinds = Some [ String ] });
+        ( "name",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 1024;
+          } );
         ("parentResourceId", { any with reference = Some "ResourceId" });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
@@ -25618,12 +25713,19 @@ let shape_636 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("isDraft", { any with kinds = Some [ Boolean ] });
         ("jobId", { any with reference = Some "JobId" });
         ("language", { any with kinds = Some [ String ] });
-        ("name", { any with kinds = Some [ String ] });
+        ( "name",
+          {
+            any with
+            kinds = Some [ String ];
+            min_length = Some 1;
+            max_length = Some 1024;
+          } );
         ("originatedFrom", { any with reference = Some "ResourceOrigin" });
         ("storageUri", { any with kinds = Some [ String ] });
       ];
@@ -25873,6 +25975,7 @@ let shape_644 () =
             any with
             kinds = Some [ Array ];
             min_items = Some 1;
+            max_items = Some 16;
             items = Some { any with reference = Some "Instrument" };
           } );
         ("resourceId", { any with reference = Some "ResourceId" });

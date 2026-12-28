@@ -8780,6 +8780,7 @@ held!(CreateAnnotationRequest);
 #[serde(deny_unknown_fields)]
 pub struct CreateFromTokenOptions {
     pub token: String,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The clone's text, uploaded as its content.
     pub content: String,
@@ -9416,7 +9417,7 @@ pub struct EmptyObject {}
 #[serde(deny_unknown_fields)]
 pub struct Engine {
     pub provider: InferenceProvider,
-    /// The model identifier, as the provider names it.
+    /// The model identifier, as the provider names it: at most 256 code points.
     pub model: String,
 }
 
@@ -11546,7 +11547,7 @@ impl GatheredContextSemanticContext {
 pub struct GenerationJobParams {
     /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
     pub yields: GenerationJobRequestYields,
-    /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
+    /// What the resource it makes is called. Not empty, and at most 1024 code points.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
@@ -11624,7 +11625,7 @@ held!(GenerationJobParams);
 pub struct GenerationJobRequest {
     /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
     pub yields: GenerationJobRequestYields,
-    /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
+    /// What the resource it makes is called. Not empty, and at most 1024 code points.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
@@ -12847,15 +12848,15 @@ pub struct InferenceSpec {
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Instrument {
-    /// What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5).
+    /// What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points.
     pub name: String,
-    /// Who serves the thing, where somebody does (e.g. ollama, anthropic).
+    /// Who serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 code points.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
-    /// Which version of the thing it was.
+    /// Which version of the thing it was. At most 256 code points.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
-    /// How the thing was set (e.g. temperature, maxTokens): names of the writer's choosing, each with a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is.
+    /// How the thing was set (e.g. temperature, maxTokens): at most 64 settings, by names of the writer's choosing of at most 64 code points, each a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settings: Option<std::collections::BTreeMap<String, InstrumentSettingsValue>>,
 }
@@ -21057,7 +21058,7 @@ impl PutAnchoredTextRequest {
 /// What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
 #[derive(Debug, Clone)]
 pub struct PutBinaryRequest {
-    /// Human-readable resource name
+    /// What the resource is called, for people to read. Not empty, and at most 1024 code points.
     pub name: String,
     /// The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time.
     pub file: ByteSource,
@@ -22801,7 +22802,7 @@ held!(ResourceUpdatedPayload);
 /// The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. Who made the resource and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified uploader and the cited job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ResourceUpload {
-    /// Human-readable resource name
+    /// What the resource is called, for people to read. Not empty, and at most 1024 code points.
     pub name: String,
     /// The bytes, as the part carries them: the resource's display.
     pub file: Binary,
@@ -24577,7 +24578,7 @@ pub struct ServiceSignalParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<Runtime>,
     pub instance: RunInstance,
-    /// term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
+    /// term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
     pub signal: ServiceSignalParamsSignal,
 }
 
@@ -24602,7 +24603,7 @@ impl ServiceSignalParams {
 schema!(ServiceSignalParams);
 held!(ServiceSignalParams);
 
-/// term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
+/// term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -30769,6 +30770,7 @@ pub struct YieldCloneCreateCommand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
     pub token: String,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported.
     #[serde(rename = "storageUri")]
@@ -30835,6 +30837,7 @@ pub struct YieldClonePersistCommand {
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The caller's instruction for WHERE the bytes are: a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. The stored location lives on the clone's display, the one home of a storage URI.
     #[serde(rename = "storageUri")]
@@ -30929,6 +30932,7 @@ pub struct YieldCreateCommand {
     /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attempt: Option<JobAttempt>,
+    /// What the resource is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).
     #[serde(rename = "storageUri")]

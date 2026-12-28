@@ -149,17 +149,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
            a resource was made as, when it was made for a conversation: a \
            `message` of one, or a text a model was given, its `instructions` \
            or its `tool-definitions`. It is the Archivist's word, written when \
@@ -238,7 +240,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -273,7 +275,7 @@ let tools : tool list =
            display. A clone's is its own, and never its source's. A descriptor \
            read from the record carries it when one was stated. One read from \
            the graph, as a search's may be, does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -390,17 +392,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
            a resource was made as, when it was made for a conversation: a \
            `message` of one, or a text a model was given, its `instructions` \
            or its `tool-definitions`. It is the Archivist's word, written when \
@@ -479,7 +483,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -514,7 +518,7 @@ let tools : tool list =
            display. A clone's is its own, and never its source's. A descriptor \
            read from the record carries it when one was stated. One read from \
            the graph, as a search's may be, does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -635,17 +639,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
            a resource was made as, when it was made for a conversation: a \
            `message` of one, or a text a model was given, its `instructions` \
            or its `tool-definitions`. It is the Archivist's word, written when \
@@ -724,7 +730,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -759,7 +765,7 @@ let tools : tool list =
            display. A clone's is its own, and never its source's. A descriptor \
            read from the record carries it when one was stated. One read from \
            the graph, as a search's may be, does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -905,7 +911,7 @@ let tools : tool list =
            that made the annotation: a write states it beside the annotation, \
            and one that carries it here is refused. Xynolog's own member: the \
            Web Annotation model has none for \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -960,17 +966,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Motivation\":{\"description\":\"Xynolog-supported \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Motivation\":{\"description\":\"Xynolog-supported \
            W3C Web Annotation motivations - \
            https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
            Agent, or a non-empty list of them: the parties PROV-O and the Web \
@@ -1144,7 +1152,7 @@ let tools : tool list =
            that made the annotation: a write states it beside the annotation, \
            and one that carries it here is refused. Xynolog's own member: the \
            Web Annotation model has none for \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -1288,17 +1296,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"KnowledgeGraph\":{\"description\":\"Knowledge \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
            (optionally bidirectional) edges. The flat views the matcher and \
@@ -1398,7 +1408,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1433,7 +1443,7 @@ let tools : tool list =
            display. A clone's is its own, and never its source's. A descriptor \
            read from the record carries it when one was stated. One read from \
            the graph, as a search's may be, does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -1646,7 +1656,7 @@ let tools : tool list =
            that made the annotation: a write states it beside the annotation, \
            and one that carries it here is refused. Xynolog's own member: the \
            Web Annotation model has none for \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -1790,17 +1800,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"KnowledgeGraph\":{\"description\":\"Knowledge \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"KnowledgeGraph\":{\"description\":\"Knowledge \
            graph gathered for an LLM context \226\128\148 a shared backbone in \
            which resources AND annotations are typed nodes, connected by typed \
            (optionally bidirectional) edges. The flat views the matcher and \
@@ -1900,7 +1912,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1935,7 +1947,7 @@ let tools : tool list =
            display. A clone's is its own, and never its source's. A descriptor \
            read from the record carries it when one was stated. One read from \
            the graph, as a search's may be, does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -2145,7 +2157,7 @@ let tools : tool list =
            that made the annotation: a write states it beside the annotation, \
            and one that carries it here is refused. Xynolog's own member: the \
            Web Annotation model has none for \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
            an annotation's `body` holds: one body, or a non-empty list of \
            them. There is no empty list: an annotation with nothing to say has \
            no \
@@ -2232,17 +2244,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
            a resource was made as, when it was made for a conversation: a \
            `message` of one, or a text a model was given, its `instructions` \
            or its `tool-definitions`. It is the Archivist's word, written when \
@@ -2323,7 +2337,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -2358,7 +2372,7 @@ let tools : tool list =
            display. A clone's is its own, and never its source's. A descriptor \
            read from the record carries it when one was stated. One read from \
            the graph, as a search's may be, does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -3192,17 +3206,19 @@ let tools : tool list =
            event's `userId`, which the gateway \
            verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
            the thing is called. A model's is the identifier its provider gives \
-           it (e.g. gemma2:27b, \
-           claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-           serves the thing, where somebody does (e.g. ollama, \
-           anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-           version of the thing it \
-           was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-           the thing was set (e.g. temperature, maxTokens): names of the \
-           writer's choosing, each with a number, true or false, or a text of \
-           at most 256 code points. A name a credential goes by is refused; a \
-           credential under any other name is recorded as any setting \
-           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
+           it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+           serves the thing, where somebody does (e.g. ollama, anthropic). At \
+           most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+           version of the thing it was. At most 256 code \
+           points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+           the thing was set (e.g. temperature, maxTokens): at most 64 \
+           settings, by names of the writer's choosing of at most 64 code \
+           points, each a number, true or false, or a text of at most 256 code \
+           points. A name a credential goes by is refused; a credential under \
+           any other name is recorded as any setting \
+           is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"MadeAs\":{\"description\":\"What \
            a resource was made as, when it was made for a conversation: a \
            `message` of one, or a text a model was given, its `instructions` \
            or its `tool-definitions`. It is the Archivist's word, written when \
@@ -3281,7 +3297,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -3316,7 +3332,7 @@ let tools : tool list =
            display. A clone's is its own, and never its source's. A descriptor \
            read from the record carries it when one was stated. One read from \
            the graph, as a search's may be, does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/$defs/OneOrMoreUris\",\"description\":\"Profile/shape \
            URI this resource description conforms \
            to.\"},\"availableFormats\":{\"description\":\"Convenience set \
            summarizing media types across \
@@ -3481,9 +3497,10 @@ let tools : tool list =
          knowledge base the call is for, by the key knowledge_bases gives it: \
          `local:<did-key>`, or `codespace:<owner>/<name>`. It may be left out \
          when exactly one knowledge base is signed \
-         in.\",\"type\":\"string\"},\"name\":{\"description\":\"Human-readable \
-         resource \
-         name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/$defs/Binary\",\"description\":\"The \
+         in.\",\"type\":\"string\"},\"name\":{\"description\":\"What the \
+         resource is called, for people to read. Not empty, and at most 1024 \
+         code \
+         points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"file\":{\"$ref\":\"#/$defs/Binary\",\"description\":\"The \
          bytes, as the part carries them: the resource's \
          display.\"},\"format\":{\"description\":\"Media type of the content \
          (e.g. text/plain, text/markdown, \
@@ -3532,10 +3549,9 @@ let tools : tool list =
          ResourceId of the resource the annotation belongs \
          to\"},\"annotationId\":{\"$ref\":\"#/$defs/AnnotationId\",\"description\":\"Branded \
          AnnotationId of the annotation to gather context \
-         for\"},\"gather\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"},\"title\":{\"description\":\"Title \
-         of the generated resource. Not empty: the gateway refuses a \
-         `job:create` whose title \
-         is.\",\"type\":\"string\",\"minLength\":1},\"storageUri\":{\"description\":\"Storage \
+         for\"},\"gather\":{\"$ref\":\"#/$defs/GatherAnnotationOptions\"},\"title\":{\"description\":\"What \
+         the resource it makes is called. Not empty, and at most 1024 code \
+         points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"Storage \
          URI for the generated resource's content \226\128\148 AUTHORITATIVE: \
          the worker writes exactly here and never derives a location from the \
          title. Not empty, and there is no fallback: the gateway refuses a \

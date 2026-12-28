@@ -28,6 +28,7 @@ public data class YieldCreateCommand(
     /** The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. */
     @get:JvmExposeBoxed
     public val attempt: JobAttempt? = null,
+    /** What the resource is called. Not empty, and at most 1024 code points. */
     public val name: String,
     /** The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
     public val storageUri: String,

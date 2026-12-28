@@ -431,6 +431,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -2580,6 +2581,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -5884,6 +5886,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -8099,6 +8102,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -8129,6 +8133,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -8640,6 +8645,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -8682,6 +8688,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -8778,6 +8785,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -8825,6 +8833,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -8872,11 +8881,20 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
                 ),
-                ("name", of(&[Kind::String])),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        max_length: Some(1024),
+                        ..NONE
+                    },
+                ),
                 ("storageUri", of(&[Kind::String])),
                 ("token", of(&[Kind::String])),
             ],
@@ -9270,6 +9288,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         min_length: Some(1),
+                        max_length: Some(256),
                         ..NONE
                     },
                 ),
@@ -11070,6 +11089,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -11322,6 +11342,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -11361,6 +11382,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -12067,6 +12089,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         min_length: Some(1),
+                        max_length: Some(1024),
                         ..NONE
                     },
                 ),
@@ -13314,6 +13337,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         min_length: Some(1),
+                        max_length: Some(256),
                         ..NONE
                     },
                 ),
@@ -13322,6 +13346,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         min_length: Some(1),
+                        max_length: Some(256),
                         ..NONE
                     },
                 ),
@@ -13409,6 +13434,12 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             },
                         ],
                         min_members: Some(1),
+                        max_members: Some(64),
+                        names: Some(&Shape {
+                            kinds: Some(&[Kind::String]),
+                            max_length: Some(64),
+                            ..NONE
+                        }),
                         ..NONE
                     },
                 ),
@@ -13417,6 +13448,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::String]),
                         min_length: Some(1),
+                        max_length: Some(256),
                         ..NONE
                     },
                 ),
@@ -13795,6 +13827,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -13860,6 +13893,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -13911,6 +13945,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -14003,6 +14038,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -14120,6 +14156,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -14217,6 +14254,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -14480,6 +14518,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -15322,6 +15361,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -15542,6 +15582,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -17960,6 +18001,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -17990,6 +18032,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -18065,6 +18108,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -18089,6 +18133,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -18276,6 +18321,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -18331,6 +18377,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -18381,6 +18428,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -21212,6 +21260,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -21336,6 +21385,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -21737,6 +21787,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -21968,7 +22019,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("isDraft", of(&[Kind::String])),
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
-                ("name", of(&[Kind::String])),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        max_length: Some(1024),
+                        ..NONE
+                    },
+                ),
                 ("originatedFrom", of(&[Kind::String])),
                 (
                     "representation",
@@ -26175,6 +26234,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -26839,6 +26899,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -26873,6 +26934,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -28477,6 +28539,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -28520,11 +28583,20 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
                 ),
-                ("name", of(&[Kind::String])),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        max_length: Some(1024),
+                        ..NONE
+                    },
+                ),
                 ("storageUri", of(&[Kind::String])),
                 ("token", of(&[Kind::String])),
             ],
@@ -28578,12 +28650,21 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
                 ),
                 ("language", of(&[Kind::String])),
-                ("name", of(&[Kind::String])),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        max_length: Some(1024),
+                        ..NONE
+                    },
+                ),
                 ("parentResourceId", reference("ResourceId")),
                 ("storageUri", of(&[Kind::String])),
             ],
@@ -28667,6 +28748,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },
@@ -28674,7 +28756,15 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("isDraft", of(&[Kind::Boolean])),
                 ("jobId", reference("JobId")),
                 ("language", of(&[Kind::String])),
-                ("name", of(&[Kind::String])),
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        max_length: Some(1024),
+                        ..NONE
+                    },
+                ),
                 ("originatedFrom", reference("ResourceOrigin")),
                 ("storageUri", of(&[Kind::String])),
             ],
@@ -28907,6 +28997,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     Shape {
                         kinds: Some(&[Kind::Array]),
                         min_items: Some(1),
+                        max_items: Some(16),
                         items: Some(&reference("Instrument")),
                         ..NONE
                     },

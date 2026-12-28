@@ -145,7 +145,7 @@ serviceHost = ControlMethod {controlMethodName = "service.host", controlMethodEx
 serviceRun :: ControlMethod ServiceRunParams ServiceRunResult
 serviceRun = ControlMethod {controlMethodName = "service.run", controlMethodExclusive = True, controlMethodSends = ["notifications/progress", "notifications/serviceStarted", "notifications/serviceOutput"], controlMethodParamsSchema = "https://xynolog.org/protocol/ServiceRunParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/ServiceRunResult.json"}
 
--- | Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once: xynolog signal.
+-- | Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or SIGKILL at once: xynolog signal.
 serviceSignal :: ControlMethod ServiceSignalParams ServiceSignalResult
 serviceSignal = ControlMethod {controlMethodName = "service.signal", controlMethodExclusive = False, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/ServiceSignalParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/ServiceSignalResult.json"}
 

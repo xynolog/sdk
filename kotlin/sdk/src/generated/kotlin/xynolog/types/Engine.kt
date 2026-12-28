@@ -11,7 +11,7 @@ import xynolog.Generated
 @Serializable
 public data class Engine(
     public val provider: InferenceProvider,
-    /** The model identifier, as the provider names it. */
+    /** The model identifier, as the provider names it: at most 256 code points. */
     public val model: String,
 ) {
     /** How Java makes a `Engine`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

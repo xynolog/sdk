@@ -386,7 +386,7 @@ public static class ServiceTexts
     /// <summary>A `yield` job that yields a resource, given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `. protocol/specs/src/dispatcher/messages.json, /refusals/3/message.</summary>
     public static string DispatcherMessagesRefusalsYieldParameter(string @params) => global::System.String.Concat("a yield job takes no parameter ", @params);
 
-    /// <summary>A job that no message could carry to its holder, with its `context` and with all it can gain by its end (check 6). protocol/specs/src/dispatcher/messages.json, /refusals/4/message.</summary>
+    /// <summary>A job that no message could carry to its holder, with its `context` and with all it can gain by its end (check 6). And a `job:settle` that says a job is completed, with a result that the job has no room for. protocol/specs/src/dispatcher/messages.json, /refusals/4/message.</summary>
     public static string DispatcherMessagesRefusalsJobTooLarge() => "The job is too large to be told of";
 
     /// <summary>A `job:claim` for a worker that takes none of the jobs that wait: a decline, not an error. protocol/specs/src/dispatcher/messages.json, /refusals/5/message.</summary>

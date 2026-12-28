@@ -16,7 +16,7 @@ import xynolog.identifiers.ResourceId
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class ResourceUpload(
-    /** Human-readable resource name */
+    /** What the resource is called, for people to read. Not empty, and at most 1024 code points. */
     public val name: String,
     /** The bytes, as the part carries them: the resource's display. */
     public val file: Binary,

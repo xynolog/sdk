@@ -36358,7 +36358,8 @@ internal let requiredSchemas: [String: Shape] = {
       "body": Shape(ref: "AnnotationBodies"), "created": Shape(kinds: [.string]),
       "creator": Shape(ref: "Agent"), "generator": Shape(ref: "Agent"),
       "id": Shape(ref: "AnnotationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "modified": Shape(kinds: [.string]), "motivation": Shape(ref: "Motivation"),
       "target": Shape(
         kinds: [.object, .string],
@@ -37117,7 +37118,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["annotationId", "resourceId", "operations"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "operations": Shape(kinds: [.array], items: Shape(ref: "BindBodyOperation")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
@@ -38332,7 +38334,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["jobId", "attempt", "outcome"],
     members: [
       "_userId": Shape(ref: "UserId"), "attempt": Shape(ref: "JobAttempt"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "outcome": Shape(kinds: [.string], enumeration: [.string("completed")]),
       "result": Shape(ref: "JobResult"),
@@ -39016,14 +39019,16 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"),
       "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCall")),
       "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "runId": Shape(ref: "RunId"), "said": Shape(kinds: [.string], minLength: 1),
     ])
   table["ConversationEndRunCommand"] = Shape(
     kinds: [.object], required: ["conversationId", "runId", "outcome"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "outcome": Shape(ref: "RunEnd"), "reason": Shape(kinds: [.string], minLength: 1),
       "runId": Shape(ref: "RunId"),
     ])
@@ -39244,7 +39249,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "callId": Shape(ref: "CallId"),
       "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "outcome": Shape(ref: "ToolCallOutcome"), "runId": Shape(ref: "RunId"),
       "told": Shape(kinds: [.string]),
     ])
@@ -39255,7 +39261,8 @@ internal let requiredSchemas: [String: Shape] = {
       "answersTurnId": Shape(ref: "TurnId"), "by": Shape(ref: "Agent"),
       "callsShownFromTurnId": Shape(ref: "TurnId"), "ended": Shape(kinds: [.string]),
       "given": Shape(kinds: [.array], items: Shape(ref: "ResourceAtChecksum")),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "reason": Shape(kinds: [.string], minLength: 1), "runId": Shape(ref: "RunId"),
       "shownFromTurnId": Shape(ref: "TurnId"), "started": Shape(kinds: [.string]),
       "state": Shape(ref: "ConversationRunState"),
@@ -39280,7 +39287,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "answersTurnId": Shape(ref: "TurnId"),
       "callsShownFromTurnId": Shape(ref: "TurnId"), "conversationId": Shape(ref: "ConversationId"),
       "givenResourceIds": Shape(kinds: [.array], items: Shape(ref: "ResourceId")),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "runId": Shape(ref: "RunId"), "shownFromTurnId": Shape(ref: "TurnId"),
     ])
   table["ConversationSummary"] = Shape(
@@ -39294,7 +39302,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["turnId", "message", "by", "added"],
     members: [
       "added": Shape(kinds: [.string]), "by": Shape(ref: "Agent"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "message": Shape(ref: "ResourceAtChecksum"), "priorTurnId": Shape(ref: "TurnId"),
       "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
     ], closed: ["added", "by", "instrument", "message", "priorTurnId", "runId", "turnId"])
@@ -39308,9 +39317,10 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["token", "name", "content", "storageUri"],
     members: [
       "archiveOriginal": Shape(kinds: [.boolean]), "content": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
-      "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
-      "token": Shape(kinds: [.string]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
+      "storageUri": Shape(kinds: [.string]), "token": Shape(kinds: [.string]),
     ], closed: ["archiveOriginal", "content", "instrument", "name", "storageUri", "token"])
   table["CreateResourceResponse"] = Shape(
     kinds: [.object], required: ["resourceId"], members: ["resourceId": Shape(ref: "ResourceId")])
@@ -39405,7 +39415,8 @@ internal let requiredSchemas: [String: Shape] = {
   table["Engine"] = Shape(
     kinds: [.object], required: ["provider", "model"],
     members: [
-      "model": Shape(kinds: [.string], minLength: 1), "provider": Shape(ref: "InferenceProvider"),
+      "model": Shape(kinds: [.string], minLength: 1, maxLength: 256),
+      "provider": Shape(ref: "InferenceProvider"),
     ], closed: ["model", "provider"])
   table["EngineEntry"] = Shape(
     kinds: [.object], required: ["engine"], members: ["engine": Shape(ref: "Engine")],
@@ -40023,7 +40034,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "attempt": Shape(ref: "JobAttempt"),
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "error": Shape(ref: "JobError"), "failureClass": Shape(ref: "FailureClass"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "outcome": Shape(kinds: [.string], enumeration: [.string("failed")]),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
@@ -40099,7 +40111,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["tag"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "tag": Shape(kinds: [.string]),
     ])
   table["FrameAddOk"] = Shape(
@@ -40111,7 +40124,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["schema"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "schema": Shape(ref: "TagSchema"),
     ])
   table["FrameRefusal"] = Shape(
@@ -40325,7 +40339,7 @@ internal let requiredSchemas: [String: Shape] = {
       "sourceLanguage": Shape(kinds: [.string]),
       "storageUri": Shape(kinds: [.string], minLength: 1), "structure": Shape(kinds: [.string]),
       "task": Shape(kinds: [.string]), "temperature": Shape(kinds: [.number]),
-      "title": Shape(kinds: [.string], minLength: 1),
+      "title": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "yields": Shape(kinds: [.string], enumeration: [.string("resource")]),
     ])
   table["GetAnnotationHistoryResponse"] = Shape(
@@ -40691,8 +40705,8 @@ internal let requiredSchemas: [String: Shape] = {
   table["Instrument"] = Shape(
     kinds: [.object], required: ["name"],
     members: [
-      "name": Shape(kinds: [.string], minLength: 1),
-      "provider": Shape(kinds: [.string], minLength: 1),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 256),
+      "provider": Shape(kinds: [.string], minLength: 1, maxLength: 256),
       "settings": Shape(
         kinds: [.object],
         values: Shape(
@@ -40710,7 +40724,8 @@ internal let requiredSchemas: [String: Shape] = {
           Shape(notAll: [["secret"]]), Shape(notAll: [["password"]]),
           Shape(notAll: [["authorization"]]), Shape(notAll: [["Authorization"]]),
           Shape(notAll: [["x-api-key"]]), Shape(notAll: [["x-goog-api-key"]]),
-        ], minMembers: 1), "version": Shape(kinds: [.string], minLength: 1),
+        ], minMembers: 1, maxMembers: 64, names: Shape(kinds: [.string], maxLength: 64)),
+      "version": Shape(kinds: [.string], minLength: 1, maxLength: 256),
     ], closed: ["name", "provider", "settings", "version"])
   table["IssuedTokens"] = Shape(
     kinds: [.object], required: ["access", "refresh"],
@@ -40821,7 +40836,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "askedOf": Shape(ref: "UserId"),
       "attempt": Shape(ref: "JobAttempt"), "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "requester": Shape(ref: "UserId"), "rule": Shape(ref: "JobRule"),
       "yields": Shape(ref: "JobYield"),
@@ -40841,7 +40857,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "cancelRequestedBy": Shape(ref: "UserId"), "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "yields": Shape(ref: "JobYield"),
     ],
@@ -40858,7 +40875,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["jobId"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
     ], closed: ["_userId", "instrument", "jobId"])
   table["JobCancelResult"] = Shape(
@@ -40888,7 +40906,8 @@ internal let requiredSchemas: [String: Shape] = {
       "annotationId": Shape(ref: "AnnotationId"), "askedOf": Shape(ref: "UserId"),
       "attempt": Shape(ref: "JobAttempt"), "cancelRequestedBy": Shape(ref: "UserId"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"), "made": Shape(ref: "JobMade"),
       "requester": Shape(ref: "UserId"), "rule": Shape(ref: "JobRule"),
       "yields": Shape(ref: "JobYield"),
@@ -40920,7 +40939,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["worker"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "worker": Shape(ref: "JobWorkerId"),
     ], closed: ["_userId", "instrument", "worker"])
   table["JobClaimReply"] = Shape(
@@ -40952,7 +40972,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"), "made": Shape(ref: "JobMade"),
       "result": Shape(ref: "JobResult"), "yields": Shape(ref: "JobYield"),
     ],
@@ -41032,7 +41053,8 @@ internal let requiredSchemas: [String: Shape] = {
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "error": Shape(kinds: [.string]), "failureClass": Shape(ref: "FailureClass"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"), "made": Shape(ref: "JobMade"),
       "willRetry": Shape(kinds: [.boolean]), "yields": Shape(ref: "JobYield"),
     ],
@@ -41256,7 +41278,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "annotationId": Shape(ref: "AnnotationId"), "attempt": Shape(ref: "JobAttempt"),
       "holder": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "jobType": Shape(ref: "JobType"),
       "yields": Shape(ref: "JobYield"),
     ],
@@ -41329,7 +41352,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["jobId", "lastAttempt"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "lastAttempt": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
     ], closed: ["_userId", "instrument", "jobId", "lastAttempt"])
@@ -42092,7 +42116,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkCommitCommand"] = Shape(
@@ -42101,7 +42126,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"),
       "annotations": Shape(kinds: [.array], items: Shape(ref: "Annotation")),
       "attempt": Shape(ref: "JobAttempt"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkCommitOk"] = Shape(
@@ -42124,7 +42150,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId", "request"],
     members: [
       "attempt": Shape(ref: "JobAttempt"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"), "request": Shape(ref: "CreateAnnotationRequest"),
       "resourceId": Shape(ref: "ResourceId"),
     ])
@@ -42132,7 +42159,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["annotationId"],
     members: [
       "_userId": Shape(ref: "UserId"), "annotationId": Shape(ref: "AnnotationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkDeleteOk"] = Shape(
@@ -42183,7 +42211,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["conversationId", "name"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "name": Shape(kinds: [.string], minLength: 1),
     ])
   table["MarkRequestedEvent"] = Shape(
@@ -42202,7 +42231,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
     ])
   table["MarkUpdateBodyCommand"] = Shape(
@@ -42217,7 +42247,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"),
       "currentEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"),
       "updatedEntityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
     ])
@@ -43521,7 +43552,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "_userId": Shape(ref: "UserId"), "attempt": Shape(ref: "JobAttempt"),
       "completedUnits": Shape(kinds: [.array], items: Shape(kinds: [.string])),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "jobId": Shape(ref: "JobId"),
       "outcome": Shape(kinds: [.string], enumeration: [.string("released")]),
       "unitCursors": Shape(kinds: [.object], values: Shape(ref: "UnitCursor")),
@@ -43549,7 +43581,8 @@ internal let requiredSchemas: [String: Shape] = {
       "duration": Shape(kinds: [.number], minimum: 0.0), "encoding": Shape(kinds: [.string]),
       "filename": Shape(kinds: [.string]), "generator": Shape(ref: "Agent"),
       "height": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "language": Shape(kinds: [.string]), "mediaType": Shape(kinds: [.string]),
       "modified": Shape(kinds: [.string]),
       "rel": Shape(
@@ -43677,7 +43710,9 @@ internal let requiredSchemas: [String: Shape] = {
               "@id": Shape(kinds: [.string]), "scheme": Shape(kinds: [.string]),
               "value": Shape(kinds: [.string]),
             ]),
-        ]), "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+        ]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "isDraft": Shape(kinds: [.boolean]),
       "isPartOf": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "license": Shape(kinds: [.string]), "madeAs": Shape(ref: "MadeAs"),
@@ -43741,7 +43776,8 @@ internal let requiredSchemas: [String: Shape] = {
       "file": Shape(ref: "Binary"), "format": Shape(kinds: [.string]),
       "generationPrompt": Shape(kinds: [.string]), "instrument": Shape(kinds: [.string]),
       "isDraft": Shape(kinds: [.string]), "jobId": Shape(ref: "JobId"),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "language": Shape(kinds: [.string]),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "originatedFrom": Shape(kinds: [.string]),
       "representation": Shape(kinds: [.array], items: Shape(ref: "Binary")),
       "representationFields": Shape(kinds: [.string]),
@@ -44978,7 +45014,8 @@ internal let requiredSchemas: [String: Shape] = {
     required: ["id", "type", "timestamp", "userId", "version", "payload", "metadata"],
     members: [
       "id": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "metadata": Shape(ref: "EventMetadata"), "payload": Shape(kinds: [.object]),
       "resourceId": Shape(ref: "ResourceId"), "timestamp": Shape(kinds: [.string]),
       "type": Shape(kinds: [.string]), "userId": Shape(ref: "UserId"),
@@ -45176,7 +45213,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["outcome", "told", "by", "returned"],
     members: [
       "by": Shape(ref: "Agent"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "outcome": Shape(ref: "ToolCallOutcome"), "returned": Shape(kinds: [.string]),
       "told": Shape(kinds: [.string]),
     ], closed: ["by", "instrument", "outcome", "returned", "told"])
@@ -45185,7 +45223,8 @@ internal let requiredSchemas: [String: Shape] = {
     members: [
       "by": Shape(ref: "Agent"), "called": Shape(kinds: [.string]),
       "calls": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "ToolCallMade")),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "said": Shape(kinds: [.string], minLength: 1),
     ], closed: ["by", "called", "calls", "instrument", "said"])
   table["ToolReturnedPayload"] = Shape(
@@ -45663,7 +45702,8 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.object], required: ["conversationId", "turnId", "resourceId"],
     members: [
       "_userId": Shape(ref: "UserId"), "conversationId": Shape(ref: "ConversationId"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "priorTurnId": Shape(ref: "TurnId"), "resourceId": Shape(ref: "ResourceId"),
       "runId": Shape(ref: "RunId"), "turnId": Shape(ref: "TurnId"),
     ])
@@ -45674,9 +45714,10 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"), "archiveOriginal": Shape(kinds: [.boolean]),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]), "format": Shape(ref: "ContentFormat"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
-      "name": Shape(kinds: [.string]), "storageUri": Shape(kinds: [.string]),
-      "token": Shape(kinds: [.string]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
+      "storageUri": Shape(kinds: [.string]), "token": Shape(kinds: [.string]),
     ])
   table["YieldCloneCreated"] = Shape(
     kinds: [.object], required: ["response"], members: ["response": Shape(ref: "YieldedResource")])
@@ -45689,8 +45730,10 @@ internal let requiredSchemas: [String: Shape] = {
       "contentChecksum": Shape(kinds: [.string]),
       "entityTypes": Shape(kinds: [.array], items: Shape(kinds: [.string])),
       "format": Shape(ref: "ContentFormat"),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
+      "language": Shape(kinds: [.string]),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "parentResourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
   table["YieldClonePersistOk"] = Shape(
@@ -45712,9 +45755,11 @@ internal let requiredSchemas: [String: Shape] = {
         members: [
           "annotationId": Shape(ref: "AnnotationId"), "resourceId": Shape(ref: "ResourceId"),
         ]), "generationPrompt": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "isDraft": Shape(kinds: [.boolean]), "jobId": Shape(ref: "JobId"),
-      "language": Shape(kinds: [.string]), "name": Shape(kinds: [.string]),
+      "language": Shape(kinds: [.string]),
+      "name": Shape(kinds: [.string], minLength: 1, maxLength: 1024),
       "originatedFrom": Shape(ref: "ResourceOrigin"), "storageUri": Shape(kinds: [.string]),
     ])
   table["YieldCreateOk"] = Shape(
@@ -45786,7 +45831,8 @@ internal let requiredSchemas: [String: Shape] = {
       "_userId": Shape(ref: "UserId"),
       "byteSize": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0),
       "contentChecksum": Shape(kinds: [.string]),
-      "instrument": Shape(kinds: [.array], minItems: 1, items: Shape(ref: "Instrument")),
+      "instrument": Shape(
+        kinds: [.array], minItems: 1, maxItems: 16, items: Shape(ref: "Instrument")),
       "resourceId": Shape(ref: "ResourceId"), "storageUri": Shape(kinds: [.string]),
     ])
   table["YieldUpdateOk"] = Shape(
@@ -46456,7 +46502,7 @@ public enum Control {
       "notifications/progress", "notifications/serviceStarted", "notifications/serviceOutput",
     ], paramsSchema: "https://xynolog.org/protocol/ServiceRunParams.json",
     resultSchema: "https://xynolog.org/protocol/ServiceRunResult.json")
-  /// Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once:
+  /// Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or SIGKILL at once:
   /// xynolog signal.
   public static let serviceSignal: ControlMethod<ServiceSignalParams, ServiceSignalResult> = .init(
     name: "service.signal", exclusive: false, sends: ["notifications/progress"],

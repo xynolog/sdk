@@ -554,7 +554,7 @@ SERVICE_SIGNAL: Final = ControlMethod[ServiceSignalParams, ServiceSignalResult](
     exclusive=False,
     sends=(NOTIFICATIONS_PROGRESS,),
 )
-"""Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once:
+"""Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or SIGKILL at once:
 xynolog signal.
 """
 

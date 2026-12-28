@@ -602,32 +602,34 @@ DISPATCHER_MESSAGES: Final = DispatcherMessages.model_validate_json(
     "esource, given parameters GenerationJobParams does not name (check 4): `{params}"
     '` is each, in the order the job gives them, joined by `, `.","message":"a yield '
     'job takes no parameter {params}"},{"name":"job-too-large","operations":["job:cre'
-    'ate","job:ask"],"situation":"A job that no message could carry to its holder, wi'
-    'th its `context` and with all it can gain by its end (check 6).","message":"The '
-    'job is too large to be told of"},{"name":"none-pending","operations":["job:claim'
-    '"],"code":"none-pending","situation":"A `job:claim` for a worker that takes none'
-    ' of the jobs that wait: a decline, not an error.","message":"No pending job matc'
-    'hes the claim"},{"name":"not-registered","operations":["job:claim"],"code":"not-'
-    'registered","situation":"A `job:claim` for a worker that its account has not reg'
-    'istered, or no longer.","message":"The worker is not registered"},{"name":"job-n'
-    'ot-found","operations":["job:status-requested","job:take","job:settle","job:canc'
-    'el-requested"],"code":"not-found","situation":"A request naming a job the queue '
-    "holds no record of, never created or let go of, or one it keeps no longer and ha"
-    's yet to delete.","message":"Job not found"},{"name":"result-of-another","operat'
-    'ions":["job:settle"],"situation":"A `job:settle` that says a job is completed, w'
-    'ith the result of another kind of job than it is.","message":"The result is anot'
-    'her kind of job\'s"},{"name":"no-answer-in-time","operations":["job:take","job:cl'
-    'aim","job:settle","job:cancel-requested"],"code":"peer-unavailable","situation":'
-    "\"The Archivist did not answer in time, or the queue's own store did not: `{who}`"
-    " is `Archivist` or `queue's store`. Where the Archivist answers that it cannot w"
-    'rite, the refusal has this code and the Archivist\'s words.","message":"The {who}'
-    ' did not answer in time"},{"name":"list-not-sent","operations":["job:list-reques'
-    'ted"],"situation":"A page of a `job:list-requested` that could not be sent, once'
-    ' the transport gives up: `{why}` is why.","message":"The page could not be sent:'
-    ' {why}"}],"errors":[{"name":"given-back-once-made","situation":"Whoever held a j'
-    "ob that makes a resource gave it back, with no stop asked for, once its resource"
-    ' was made. Nobody else could make it again, or finish it.","error":"The job was '
-    'given back after its resource was made","failureClass":"deterministic"}]}'
+    'ate","job:ask","job:settle"],"situation":"A job that no message could carry to i'
+    "ts holder, with its `context` and with all it can gain by its end (check 6). And"
+    " a `job:settle` that says a job is completed, with a result that the job has no "
+    'room for.","message":"The job is too large to be told of"},{"name":"none-pending'
+    '","operations":["job:claim"],"code":"none-pending","situation":"A `job:claim` fo'
+    'r a worker that takes none of the jobs that wait: a decline, not an error.","mes'
+    'sage":"No pending job matches the claim"},{"name":"not-registered","operations":'
+    '["job:claim"],"code":"not-registered","situation":"A `job:claim` for a worker th'
+    'at its account has not registered, or no longer.","message":"The worker is not r'
+    'egistered"},{"name":"job-not-found","operations":["job:status-requested","job:ta'
+    'ke","job:settle","job:cancel-requested"],"code":"not-found","situation":"A reque'
+    "st naming a job the queue holds no record of, never created or let go of, or one"
+    ' it keeps no longer and has yet to delete.","message":"Job not found"},{"name":"'
+    'result-of-another","operations":["job:settle"],"situation":"A `job:settle` that '
+    'says a job is completed, with the result of another kind of job than it is.","me'
+    'ssage":"The result is another kind of job\'s"},{"name":"no-answer-in-time","opera'
+    'tions":["job:take","job:claim","job:settle","job:cancel-requested"],"code":"peer'
+    '-unavailable","situation":"The Archivist did not answer in time, or the queue\'s '
+    "own store did not: `{who}` is `Archivist` or `queue's store`. Where the Archivis"
+    "t answers that it cannot write, the refusal has this code and the Archivist's wo"
+    'rds.","message":"The {who} did not answer in time"},{"name":"list-not-sent","ope'
+    'rations":["job:list-requested"],"situation":"A page of a `job:list-requested` th'
+    'at could not be sent, once the transport gives up: `{why}` is why.","message":"T'
+    'he page could not be sent: {why}"}],"errors":[{"name":"given-back-once-made","si'
+    'tuation":"Whoever held a job that makes a resource gave it back, with no stop as'
+    "ked for, once its resource was made. Nobody else could make it again, or finish "
+    'it.","error":"The job was given back after its resource was made","failureClass"'
+    ':"deterministic"}]}'
 )
 """protocol/specs/src/dispatcher/messages.json, read as `DispatcherMessages`."""
 

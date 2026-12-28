@@ -92,7 +92,7 @@ public static class ControlMethods
     /// <summary>Run one instance of a knowledge base's own service once, from the image its stack documents name, unsupervised, on the caller's document, arguments, environment and mounts, and answer when it exits: xynolog run. Exclusive until its container runs; the wait for its exit is not.</summary>
     public static ControlMethod<global::Xynolog.Types.ServiceRunParams, global::Xynolog.Types.ServiceRunResult> ServiceRun { get; } = new("service.run", true, ["notifications/progress", "notifications/serviceStarted", "notifications/serviceOutput"], "https://xynolog.org/protocol/ServiceRunParams.json", "https://xynolog.org/protocol/ServiceRunResult.json");
 
-    /// <summary>Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or SIGKILL at once: xynolog signal.</summary>
+    /// <summary>Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or SIGKILL at once: xynolog signal.</summary>
     public static ControlMethod<global::Xynolog.Types.ServiceSignalParams, global::Xynolog.Types.ServiceSignalResult> ServiceSignal { get; } = new("service.signal", false, ["notifications/progress"], "https://xynolog.org/protocol/ServiceSignalParams.json", "https://xynolog.org/protocol/ServiceSignalResult.json");
 
     /// <summary>A line of what a request is doing.</summary>

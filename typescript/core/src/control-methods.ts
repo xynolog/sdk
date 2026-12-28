@@ -412,7 +412,7 @@ export const CONTROL_METHODS = {
     ],
   },
   /**
-   * Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or
+   * Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or
    * SIGKILL at once: xynolog signal.
    */
   'service.signal': {

@@ -288,6 +288,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       modified: { kinds: ['string'] },
@@ -1733,6 +1734,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       operations: { kinds: ['array'], items: { ref: 'BindBodyOperation' } },
@@ -3934,6 +3936,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -5347,6 +5350,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       runId: { ref: 'RunId' },
@@ -5363,6 +5367,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'RunEnd' },
@@ -5844,6 +5849,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'ToolCallOutcome' },
@@ -5880,6 +5886,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       reason: { kinds: ['string'], minLength: 1 },
@@ -5934,6 +5941,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       runId: { ref: 'RunId' },
@@ -5971,6 +5979,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       message: { ref: 'ResourceAtChecksum' },
@@ -6007,9 +6016,10 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
@@ -6221,7 +6231,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['provider', 'model'],
     members: {
-      model: { kinds: ['string'], minLength: 1 },
+      model: { kinds: ['string'], minLength: 1, maxLength: 256 },
       provider: { ref: 'InferenceProvider' },
     },
     closed: ['model', 'provider'],
@@ -7313,6 +7323,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -7449,6 +7460,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       tag: { kinds: ['string'] },
@@ -7475,6 +7487,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       schema: { ref: 'TagSchema' },
@@ -7898,7 +7911,7 @@ export const REQUIRED_SCHEMAS: {
       structure: { kinds: ['string'] },
       task: { kinds: ['string'] },
       temperature: { kinds: ['number'] },
-      title: { kinds: ['string'], minLength: 1 },
+      title: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       yields: { kinds: ['string'], enum: ['resource'] },
     },
     held: [
@@ -8588,8 +8601,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name'],
     members: {
-      name: { kinds: ['string'], minLength: 1 },
-      provider: { kinds: ['string'], minLength: 1 },
+      name: { kinds: ['string'], minLength: 1, maxLength: 256 },
+      provider: { kinds: ['string'], minLength: 1, maxLength: 256 },
       settings: {
         kinds: ['object'],
         values: {
@@ -8619,8 +8632,10 @@ export const REQUIRED_SCHEMAS: {
           { notAll: [['x-goog-api-key']] },
         ],
         minMembers: 1,
+        maxMembers: 64,
+        names: { kinds: ['string'], maxLength: 64 },
       },
-      version: { kinds: ['string'], minLength: 1 },
+      version: { kinds: ['string'], minLength: 1, maxLength: 256 },
     },
     closed: ['name', 'provider', 'settings', 'version'],
   },
@@ -8832,6 +8847,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -8879,6 +8895,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -8918,6 +8935,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -8983,6 +9001,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -9050,6 +9069,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       worker: { ref: 'JobWorkerId' },
@@ -9120,6 +9140,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -9296,6 +9317,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -9745,6 +9767,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -9889,6 +9912,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -11350,6 +11374,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11366,6 +11391,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -11420,6 +11446,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -11437,6 +11464,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11542,6 +11570,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       name: { kinds: ['string'], minLength: 1 },
@@ -11577,6 +11606,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11603,6 +11633,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -14151,6 +14182,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
@@ -14218,6 +14250,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       language: { kinds: ['string'] },
@@ -14494,6 +14527,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       isDraft: { kinds: ['boolean'] },
@@ -14626,7 +14660,7 @@ export const REQUIRED_SCHEMAS: {
       isDraft: { kinds: ['string'] },
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       originatedFrom: { kinds: ['string'] },
       representation: { kinds: ['array'], items: { ref: 'Binary' } },
       representationFields: { kinds: ['string'] },
@@ -17089,6 +17123,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       metadata: { ref: 'EventMetadata' },
@@ -17502,6 +17537,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'ToolCallOutcome' },
@@ -17520,6 +17556,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       said: { kinds: ['string'], minLength: 1 },
@@ -18485,6 +18522,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       priorTurnId: { ref: 'TurnId' },
@@ -18521,9 +18559,10 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
@@ -18564,10 +18603,11 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       parentResourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
@@ -18624,12 +18664,13 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       isDraft: { kinds: ['boolean'] },
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       originatedFrom: { ref: 'ResourceOrigin' },
       storageUri: { kinds: ['string'] },
     },
@@ -18772,6 +18813,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },

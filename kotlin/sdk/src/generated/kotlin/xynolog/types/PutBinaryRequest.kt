@@ -12,7 +12,7 @@ import xynolog.identifiers.ResourceId
 /** What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it. */
 @Generated
 public data class PutBinaryRequest(
-    /** Human-readable resource name */
+    /** What the resource is called, for people to read. Not empty, and at most 1024 code points. */
     public val name: String,
     /** The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time. */
     public val file: ByteSource,
