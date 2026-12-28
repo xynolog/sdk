@@ -83,6 +83,10 @@ acts step = case step of
   ProtocolData.ClientStateUnitsStepsItemReopen _ -> True
   _ -> False
 
+calls :: ProtocolData.ClientStateUnitsStepsItem -> Bool
+calls (ProtocolData.ClientStateUnitsStepsItemInvoke _) = True
+calls _ = False
+
 data Unit = Unit (Map.Map Text (STM Value)) (Map.Map Text (IO Bool)) (Text -> Value -> IO ()) (IO ())
 
 property :: (ToJSON value) => Text -> State.StateValue value -> (Text, STM Value, IO Bool)
@@ -334,13 +338,16 @@ actorCases protocol = do
                   (ProtocolData.clientStateUnitsCorrelationIdObjectSent earlier)
                   (fromInteger (ProtocolData.clientStateUnitsCorrelationIdObjectNth earlier))
             frameOf name correlation payload = BusFrame name correlation (BusFramePayload (objectFields (expanded payload))) Nothing
-            run = forM_ (ProtocolData.clientStateUnitsCasesItemSteps row) $ \step -> do
+            steps = ProtocolData.clientStateUnitsCasesItemSteps row
+            run = forM_ (zip (False : map calls steps) steps) $ \(afterACall, step) -> do
               when (acts step) (atomically (writeTVar settled False))
               case step of
                 ProtocolData.ClientStateUnitsStepsItemString -> Time.settle >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemPass passed ->
                   Time.advance time (round (duration (ProtocolData.clientStateUnitsStepsItemPassPass passed) * 1000000)) >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemInvoke invoked -> do
+                  -- The table states what was sent in order, and a unit promises none between two calls.
+                  when afterACall Time.settle
                   Unit _ _ invoke _ <- lookupUnit (ProtocolData.clientStateUnitsInvokeOf invoked)
                   invoke (ProtocolData.clientStateUnitsInvokeInvoke invoked) (Object (fmap expanded (ProtocolData.clientStateUnitsInvokeArgs invoked)))
                 ProtocolData.ClientStateUnitsStepsItemSay said ->
