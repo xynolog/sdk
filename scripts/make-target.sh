@@ -656,6 +656,13 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
         tar -C /tmp/checkout -xf -
         cd /tmp/checkout/protocol
         manifest=/opt/xynolog/conformance/run.implementations.json
+        touch /tmp/trial-control
+        xynolog-conformance sdk --implementations "$manifest" -s only-0- > /tmp/raw.txt 2>&1 || true
+        sed "s/\x1b\[[0-9;]*[A-Za-z]//g" /tmp/raw.txt | cut -c1-400 > /tmp/round.txt
+        echo "=== the control"; tail -500 /tmp/round.txt
+        if ! grep -q "the end of what the trial says" /tmp/round.txt; then
+          echo "The control told nothing, so a stall would not either."; exit 1
+        fi
         cases=0 stalls=0 others=0
         for arm in only among; do
           for round in $(seq 1 60); do

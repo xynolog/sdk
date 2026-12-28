@@ -12,11 +12,11 @@ jobs:
   trial:
     name: ${{ matrix.target }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        target: [test-swift, conformance-swift]
+        target: [conformance-swift]
     steps:
       - uses: actions/checkout@v7.0.1
         with:

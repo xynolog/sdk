@@ -1,16 +1,17 @@
 diff -ruN a/gateway/src/emit_keys.rs b/gateway/src/emit_keys.rs
 --- a/gateway/src/emit_keys.rs	2026-12-27 16:00:15
-+++ b/gateway/src/emit_keys.rs	2026-12-27 20:20:00
-@@ -110,6 +110,8 @@
++++ b/gateway/src/emit_keys.rs	2026-12-27 21:02:01
+@@ -110,6 +110,9 @@
      where
          F: Future<Output = Result<BusEmitAccepted, ApiError>> + Send + 'static,
      {
 +        let _in_hand = crate::trial::in_hand(key.to_owned());
++        crate::trial::control().await;
 +        crate::trial::step(format!("emit {key}: taking its key"));
          let id = table_key(principal, key);
          let digest = digest(&request);
          let held = match self.take(&id, &digest).await {
-@@ -117,6 +119,7 @@
+@@ -117,6 +120,7 @@
              Ok(Taken::Answered(answer)) => return answer,
              Err(refusal) => return refusal.into_response(),
          };
@@ -18,7 +19,7 @@ diff -ruN a/gateway/src/emit_keys.rs b/gateway/src/emit_keys.rs
          let emit = carry_out(request);
          let settled = tokio::spawn(async move {
              let outcome = emit.await.and_then(|accepted| {
-@@ -127,7 +130,9 @@
+@@ -127,7 +131,9 @@
                  Ok(accepted) => (StatusCode::ACCEPTED, accepted.clone()),
                  Err(refusal) => (refusal.status(), refusal.body().clone()),
              };
@@ -167,8 +168,8 @@ diff -ruN a/gateway/src/signal/nats.rs b/gateway/src/signal/nats.rs
                  Err(error) => Err(xynolog_logging::chain(&error)),
 diff -ruN a/gateway/src/trial.rs b/gateway/src/trial.rs
 --- a/gateway/src/trial.rs	1969-12-31 19:00:00
-+++ b/gateway/src/trial.rs	2026-12-27 20:20:00
-@@ -0,0 +1,160 @@
++++ b/gateway/src/trial.rs	2026-12-27 21:02:01
+@@ -0,0 +1,172 @@
 +//! A trial, never to be merged. The gateway's last steps, kept so that an emit
 +//! that stalls tells where it stopped. A thread outside the runtime watches.
 +
@@ -217,6 +218,18 @@ diff -ruN a/gateway/src/trial.rs b/gateway/src/trial.rs
 +    }
 +}
 +
++/// The control: the first emit of the one gateway that takes the file is held
++/// for longer than a case waits, so that what a stall tells is seen to be told.
++pub async fn control() {
++    static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++    if !ASKED.swap(true, std::sync::atomic::Ordering::Relaxed)
++        && std::fs::remove_file("/tmp/trial-control").is_ok()
++    {
++        step("the control holds this emit");
++        tokio::time::sleep(Duration::from_secs(25)).await;
++    }
++}
++
 +/// Started on the runtime, once the broker is connected.
 +pub fn watch(broker: async_nats::Client) {
 +    let _ = BROKER.set(broker);
@@ -260,15 +273,15 @@ diff -ruN a/gateway/src/trial.rs b/gateway/src/trial.rs
 +fn connection() {
 +    if let Some(broker) = BROKER.get() {
 +        let s = broker.statistics();
-+        let read = |n: &std::sync::atomic::AtomicU64| n.load(std::sync::atomic::Ordering::Relaxed);
++        let relaxed = std::sync::atomic::Ordering::Relaxed;
 +        say(&format!(
 +            "broker {:?}: in {} messages {} bytes, out {} messages {} bytes, connects {}",
 +            broker.connection_state(),
-+            read(&s.in_messages),
-+            read(&s.in_bytes),
-+            read(&s.out_messages),
-+            read(&s.out_bytes),
-+            read(&s.connects),
++            s.in_messages.load(relaxed),
++            s.in_bytes.load(relaxed),
++            s.out_messages.load(relaxed),
++            s.out_bytes.load(relaxed),
++            s.connects.load(relaxed),
 +        ));
 +    }
 +    if let Some(runtime) = RUNTIME.get() {
