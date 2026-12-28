@@ -2,10 +2,10 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Control (ControlMethod (..), ControlNotification (..), controlErrorDataSchema, launcherAbout, runtimesStatus, runtimeStart, rootsList, rootsInit, rootsForget, statusSnapshot, stackStart, stackStop, authLogin, authLogout, identityUseradd, identityUsersList, logsFollow, settingsList, settingsGet, settingsSet, settingsUnset, settingsPath, serviceHost, serviceRun, serviceSignal, notificationsProgress, notificationsUserAction, notificationsLog, notificationsServiceStarted, notificationsServiceOutput, notificationsCancelled) where
+module Xynolog.Control (ControlMethod (..), ControlNotification (..), controlErrorDataSchema, launcherAbout, runtimesStatus, runtimeStart, rootsList, rootsInit, rootsForget, statusSnapshot, stackStart, stackStop, authLogin, authLogout, identityUseradd, identityUsersList, identityWorkersList, identityWorkersGrant, identityWorkersRevoke, workersList, workersAdd, workersRemove, workersGive, workersWithdraw, logsFollow, settingsList, settingsGet, settingsSet, settingsUnset, settingsPath, serviceHost, serviceRun, serviceSignal, notificationsProgress, notificationsUserAction, notificationsLog, notificationsServiceStarted, notificationsServiceOutput, notificationsCancelled) where
 
 import Data.Text (Text)
-import Xynolog.Types (AboutParams, AboutResult, AuthLoginParams, AuthLoginResult, AuthLogoutParams, AuthLogoutResult, Cancelled, ControlSender (..), IdentityUseraddParams, IdentityUseraddResult, IdentityUsersListParams, IdentityUsersListResult, LogRecord, LogsFollowParams, LogsFollowResult, Progress, RootsForgetParams, RootsForgetResult, RootsInitParams, RootsInitResult, RootsListParams, RootsListResult, RuntimeStartParams, RuntimeStartResult, RuntimesStatusParams, RuntimesStatusResult, ServiceHostParams, ServiceHostResult, ServiceOutput, ServiceRunParams, ServiceRunResult, ServiceSignalParams, ServiceSignalResult, ServiceStarted, Setting, SettingsGetParams, SettingsListParams, SettingsListResult, SettingsPathParams, SettingsPathResult, SettingsSetParams, SettingsUnsetParams, StackStartParams, StackStartResult, StackStopParams, StackStopResult, StatusSnapshotParams, StatusSnapshotResult, UserAction)
+import Xynolog.Types (AboutParams, AboutResult, AuthLoginParams, AuthLoginResult, AuthLogoutParams, AuthLogoutResult, Cancelled, ControlSender (..), IdentityUseraddParams, IdentityUseraddResult, IdentityUsersListParams, IdentityUsersListResult, IdentityWorkersGrantParams, IdentityWorkersGrantResult, IdentityWorkersListParams, IdentityWorkersListResult, IdentityWorkersRevokeParams, LogRecord, LogsFollowParams, LogsFollowResult, MachineWorker, Progress, RootsForgetParams, RootsForgetResult, RootsInitParams, RootsInitResult, RootsListParams, RootsListResult, RuntimeStartParams, RuntimeStartResult, RuntimesStatusParams, RuntimesStatusResult, ServiceHostParams, ServiceHostResult, ServiceOutput, ServiceRunParams, ServiceRunResult, ServiceSignalParams, ServiceSignalResult, ServiceStarted, Setting, SettingsGetParams, SettingsListParams, SettingsListResult, SettingsPathParams, SettingsPathResult, SettingsSetParams, SettingsUnsetParams, StackStartParams, StackStartResult, StackStopParams, StackStopResult, StatusSnapshotParams, StatusSnapshotResult, UserAction, WorkersAddParams, WorkersGiveParams, WorkersListParams, WorkersListResult, WorkersRemoveParams, WorkersWithdrawParams)
 
 -- | A method of the control API: a request whose params are its type variable params, answered with its type variable result. Its params schema is the \$id of the schema a request's params are read against, a key of Xynolog.SchemaTexts.controlSchemas, and its result schema the \$id of the schema its result is read against.
 data ControlMethod params result = ControlMethod
@@ -80,6 +80,38 @@ identityUseradd = ControlMethod {controlMethodName = "identity.useradd", control
 -- | List accounts in one local knowledge base's launcher-managed Keycloak realm. Passwords and tokens are never returned.
 identityUsersList :: ControlMethod IdentityUsersListParams IdentityUsersListResult
 identityUsersList = ControlMethod {controlMethodName = "identity.users.list", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/IdentityUsersListParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/IdentityUsersListResult.json"}
+
+-- | List the workers other people run that one local knowledge base's launcher-managed Keycloak realm lets in: xynolog identity workers. A worker is not listed as a person, and no key is returned.
+identityWorkersList :: ControlMethod IdentityWorkersListParams IdentityWorkersListResult
+identityWorkersList = ControlMethod {controlMethodName = "identity.workers.list", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/IdentityWorkersListParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/IdentityWorkersListResult.json"}
+
+-- | Let in a worker somebody else runs, by the public half of its key: xynolog identity grant. Granting a name again gives its account the key stated.
+identityWorkersGrant :: ControlMethod IdentityWorkersGrantParams IdentityWorkersGrantResult
+identityWorkersGrant = ControlMethod {controlMethodName = "identity.workers.grant", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/IdentityWorkersGrantParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/IdentityWorkersGrantResult.json"}
+
+-- | Take a worker somebody else runs out of the realm, account and all, and answer those that remain: xynolog identity revoke.
+identityWorkersRevoke :: ControlMethod IdentityWorkersRevokeParams IdentityWorkersListResult
+identityWorkersRevoke = ControlMethod {controlMethodName = "identity.workers.revoke", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/IdentityWorkersListResult.json"}
+
+-- | The workers this machine can run, whoever defines each, with the knowledge bases each is switched on for: xynolog worker list.
+workersList :: ControlMethod WorkersListParams WorkersListResult
+workersList = ControlMethod {controlMethodName = "workers.list", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/WorkersListParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/WorkersListResult.json"}
+
+-- | Add a worker this machine provides, with a key of its own and the models it is given: xynolog worker add. It does not run yet, and is off at every knowledge base that has started before: xynolog worker kb add switches it on.
+workersAdd :: ControlMethod WorkersAddParams MachineWorker
+workersAdd = ControlMethod {controlMethodName = "workers.add", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/WorkersAddParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/MachineWorker.json"}
+
+-- | Remove a worker this machine provides, and answer those that remain: xynolog worker remove. It is stopped, gives back what it holds wherever a stack runs, its accounts here are locked, and its key is destroyed. What it did stays in each record under its name.
+workersRemove :: ControlMethod WorkersRemoveParams WorkersListResult
+workersRemove = ControlMethod {controlMethodName = "workers.remove", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/WorkersRemoveParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/WorkersListResult.json"}
+
+-- | Switch a worker on for one local knowledge base: xynolog worker kb add. Where that stack runs, the worker has its account and works there when this is answered; where it does not, from its next start.
+workersGive :: ControlMethod WorkersGiveParams MachineWorker
+workersGive = ControlMethod {controlMethodName = "workers.give", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/WorkersGiveParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/MachineWorker.json"}
+
+-- | Switch a worker off for one local knowledge base: xynolog worker kb remove. It gives back what it holds there and its account there is locked, at once where that stack runs, and otherwise when it next starts. At an issuer somebody else runs, its account is theirs to lock, and a warning in the progress says so. Switched on again, it is the same worker in the record.
+workersWithdraw :: ControlMethod WorkersWithdrawParams MachineWorker
+workersWithdraw = ControlMethod {controlMethodName = "workers.withdraw", controlMethodExclusive = True, controlMethodSends = ["notifications/progress"], controlMethodParamsSchema = "https://xynolog.org/protocol/WorkersWithdrawParams.json", controlMethodResultSchema = "https://xynolog.org/protocol/MachineWorker.json"}
 
 -- | Follow a stack's service logs until the client cancels or every source ends: xynolog logs. Exclusive while it finds the containers; the follow is not.
 logsFollow :: ControlMethod LogsFollowParams LogsFollowResult

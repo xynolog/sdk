@@ -241,6 +241,24 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods, for the workers of a
+  machine (protocol#295). `control::WorkersList`, `control::WorkersAdd`,
+  `control::WorkersRemove`, `control::WorkersGive` and
+  `control::WorkersWithdraw` are for the workers this machine runs: each is a
+  `types::MachineWorker`, which can be added, removed, and switched on or off
+  for one knowledge base. `control::IdentityWorkersList`,
+  `control::IdentityWorkersGrant` and `control::IdentityWorkersRevoke` are for
+  the workers that other people run and one knowledge base lets in, each an
+  `types::IdentityWorker`.
+- `types::StackStartParams`, `types::StackStopParams` and
+  `types::LogsFollowParams` take a `worker`, the name of the one worker that is
+  meant. `types::ServiceStatus` and `types::LogRecord` have it too, for a
+  worker's row and a worker's line (protocol#295).
+- `types::WorkerPool` states the `workers` a machine provides beside those of
+  its knowledge bases, each with the engine of each kind of job, as
+  `types::JobEngines` has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
 
 ### Changed
 
@@ -600,6 +618,13 @@ the coming release's, and gathers its changes as they land.
   no `lastEventId`, so `last_seen_id` of a `types::BusResumeGap` is an
   `Option`. `metadata`, an `Option<types::BusResumeGapMetadata>`, is new, and
   its `sequence_number` is the last event the gap stands for.
+- **Breaking:** a struct literal of each of these states its new member: a
+  `types::StackStartParams`, a `types::StackStopParams`, a
+  `types::LogsFollowParams`, a `types::ServiceStatus` and a `types::LogRecord`
+  its `worker`, and a `types::WorkerPoolSpec` its `workers` (protocol#295).
+- **Breaking:** `ControlErrorCode` has `UnknownWorker` and `WorkerNameTaken`,
+  so a `match` that names every one of its codes names those too
+  (protocol#295).
 
 ### Removed
 

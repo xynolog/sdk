@@ -233,6 +233,24 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods, for the workers of a
+  machine (protocol#295). `ControlMethods.WORKERS_LIST`,
+  `ControlMethods.WORKERS_ADD`, `ControlMethods.WORKERS_REMOVE`,
+  `ControlMethods.WORKERS_GIVE` and `ControlMethods.WORKERS_WITHDRAW` are for
+  the workers this machine runs: each is a `MachineWorker`, which can be added,
+  removed, and switched on or off for one knowledge base.
+  `ControlMethods.IDENTITY_WORKERS_LIST`,
+  `ControlMethods.IDENTITY_WORKERS_GRANT` and
+  `ControlMethods.IDENTITY_WORKERS_REVOKE` are for the workers that other
+  people run and one knowledge base lets in, each an `IdentityWorker`.
+- `StackStartParams`, `StackStopParams` and `LogsFollowParams` take a `worker`,
+  the name of the one worker that is meant. `ServiceStatus` and `LogRecord`
+  have it too, for a worker's row and a worker's line (protocol#295).
+- `WorkerPool` states the `workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as `JobEngines`
+  has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
 
 ### Changed
 
@@ -560,6 +578,12 @@ the coming release's, and gathers its changes as they land.
   `metadata`, a `BusResumeGapMetadata?`, is new, and its `sequenceNumber` is
   the last event the gap stands for. `BusResumeGap.builder` takes neither:
   each has a function of the builder's.
+- **Breaking:** the constructor, `copy` and `componentN` of `StackStartParams`
+  and `StackStopParams` take `worker` after `group`, those of `LogRecord` after
+  `service`, and those of `ServiceStatus` after `role`, so a later argument
+  given by position shifts (protocol#295).
+- **Breaking:** `ControlErrorCode` has `UnknownWorker` and `WorkerNameTaken`,
+  so a `when` that names every one of its codes names those too (protocol#295).
 
 ### Removed
 

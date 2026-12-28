@@ -19558,6 +19558,30 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/control/IdentityUsersListResult.json",
     ),
     (
+        "https://xynolog.org/protocol/IdentityWorker.json",
+        "specs/src/control/IdentityWorker.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+        "specs/src/control/IdentityWorkersGrantParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+        "specs/src/control/IdentityWorkersGrantResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+        "specs/src/control/IdentityWorkersListParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+        "specs/src/control/IdentityWorkersListResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+        "specs/src/control/IdentityWorkersRevokeParams.json",
+    ),
+    (
         "https://xynolog.org/protocol/KbPlacement.json",
         "specs/src/control/KbPlacement.json",
     ),
@@ -19584,6 +19608,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/LogsFollowResult.json",
         "specs/src/control/LogsFollowResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/MachineWorker.json",
+        "specs/src/control/MachineWorker.json",
     ),
     (
         "https://xynolog.org/protocol/OutputStream.json",
@@ -19780,6 +19808,34 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/UserAction.json",
         "specs/src/control/UserAction.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkerKnowledgeBase.json",
+        "specs/src/control/WorkerKnowledgeBase.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersAddParams.json",
+        "specs/src/control/WorkersAddParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersGiveParams.json",
+        "specs/src/control/WorkersGiveParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersListParams.json",
+        "specs/src/control/WorkersListParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersListResult.json",
+        "specs/src/control/WorkersListResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersRemoveParams.json",
+        "specs/src/control/WorkersRemoveParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkersWithdrawParams.json",
+        "specs/src/control/WorkersWithdrawParams.json",
     ),
     (
         "https://xynolog.org/protocol/WorkloadStatus.json",
@@ -20194,6 +20250,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/stack/Issuer.json",
     ),
     (
+        "https://xynolog.org/protocol/JobEngines.json",
+        "specs/src/stack/JobEngines.json",
+    ),
+    (
         "https://xynolog.org/protocol/KnowledgeIndex.json",
         "specs/src/stack/KnowledgeIndex.json",
     ),
@@ -20236,6 +20296,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/VectorStore.json",
         "specs/src/stack/VectorStore.json",
+    ),
+    (
+        "https://xynolog.org/protocol/WorkerName.json",
+        "specs/src/stack/WorkerName.json",
     ),
     (
         "https://xynolog.org/protocol/WorkerPool.json",

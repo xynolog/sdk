@@ -150,7 +150,7 @@
     "lib/client_timing.mli": "66be37dc04b765ba4028eded69102d20e5dcf5ebbd7025f4d941eeef8537d3c2",
     "lib/clock.ml": "71063b036aa3069ad2ed649ba8a73505b4eb4a00631c48af43a01f732c6623ab",
     "lib/clock.mli": "5333b1d2447f81415c54bfc99d87ae98362a4ce249695d7783c35df41cdab364",
-    "lib/control.ml": "654b4ba5e39280a5d41d2cce664fbd169a7ca7c6daf3d181be56b7a583a860eb",
+    "lib/control.ml": "7073cec1da42ec3fc7a84607d67da6db533d4606322e34e3bbf2e035a87dc03c",
     "lib/control_service_groups.ml": "335438eee682ba640994704e1542a4f3de753902326ec1b1c309fea9458b23c1",
     "lib/conversation.ml": "d27df97504163cf1e5c0b5cc3ebd7dd470c2cb10c94f6584d684d1cb4a2e0bb5",
     "lib/delegated.ml": "5272507b6299eec910e3d5d5d018d8e973be29d9902a8c7d6f2ef5c516148366",
@@ -162,7 +162,7 @@
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
     "lib/ending.ml": "4daa0101a8c591364d301049687604b96144d716f0edaec7949fda454986dcfc",
     "lib/enums.ml": "f09677f544a0921ebcc72f2af9fd6ef3b736a80d2da9874a86ce4ea9478b89aa",
-    "lib/error_codes.ml": "2bc24a8de117da1eef0ccf60aff34e4d0e3b4a4c6ed5f660849f59300f8851c5",
+    "lib/error_codes.ml": "707f8df688d628c9125ee34fdb28b94a4556d510bff36d38381f4204a0b3cf18",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
     "lib/frame.ml": "e4a4175b2e6af07a650ff50a3ae33ab2d73405e10fed8afacde5abbe70fee2bd",
@@ -227,8 +227,8 @@
     "lib/media_facts.ml": "70ec1dbfd308abd2195b71753f194ae9f9dfd532afcaf952b26e27863679227d",
     "lib/media_types.ml": "14ca284dffc453ccacfdb01973524be8e12e881d6f8a5c355a386be63d7851ee",
     "lib/media_types.mli": "ba7353e32df4bdfdf30c8fe3e9a4960f05003ec423c78554d57d952fc2644451",
-    "lib/models.ml": "83df1e244349cda806c62e0601b1d269e297eccaff61e1df7feb9b12e3750e42",
-    "lib/models.mli": "21e00b892f7f2bef0dae3907286dd6736740c5ace35126f3cbe3db9f4321def9",
+    "lib/models.ml": "3dfaf8a229af2eb8499817df6318b4152d3a2c8416cf86b98ada595da0eafbac",
+    "lib/models.mli": "5b7d80c06e3c8037e743fee7320524b5665907b4c697ad52c43565e0f6a0798d",
     "lib/namespace_types.ml": "15688ad84f6a9d773c4cf41c5951c3f662096b5dc6382041f226b453b58925e4",
     "lib/oauth.ml": "caf0ec9f6d486a494ab00c145c3da3e5a49cea46055f6bce4eaf643bb1be4aea",
     "lib/oauth.mli": "f187bfe76a0515700a2053593323358b34311f3a282b384982676979afffebcc",
@@ -240,8 +240,8 @@
     "lib/random_id.ml": "b0ee79051a3d1262ba0424cc154552d09461b14e586d5b4c1c248b771932a655",
     "lib/record_reader.ml": "372b6eb006cb6c4ad660a1e8ea9f00bbaf5b9566bd25cc2bfaea97f0cfab6694",
     "lib/record_reader.mli": "ee4f556b152ab2f456d981b9e8896871a8a0ebe7268186a0e9cb8179d607fb9c",
-    "lib/records.ml": "dfd01d08702736c07349be7e91f2b415d45258c18436d1b7b98cc6e64cf2062f",
-    "lib/records.mli": "59d78c2ee0a8d00a8b4039b5260e4088e8a836dd389270c932d795225912d5ac",
+    "lib/records.ml": "f4553787ed1cb0eb477c86914dda4a0cfdb33f8720d5ba061856faeabd78a430",
+    "lib/records.mli": "ef2910e64264323514e60fe17a41f47f96451828eb421baaf16e93c10bc65a9d",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "92ab0a773536042fd04236479c699998dc8a06a80afa71a3727234619488002f",
@@ -261,8 +261,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "0b9c8b8b57b00d0e7f267860b49fba6251fc297cce8fed88ea9d9d367a39dc56",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "96ecd3b6edccfadff24e3be3a852fcd5a7e8ab88b397b1a90ee6dd8250b58ee5",
-    "lib/schema_texts.ml": "c961d8ac6dadaf13ab5d9f65bf9be5d1b95f9be172035b55fb41babf9d63779e",
+    "lib/schema_shapes.ml": "3766d11bba59d831eadcbb4213284c138158ad0c511713c5e6cf684a40083836",
+    "lib/schema_texts.ml": "40d2170e686f38897238ba8f0a776c0dff9892939cea21c22c1151c1b1393f8e",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -9504,6 +9504,36 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.identity_worker",
+      "declaration": "val identity_worker : [ `IdentityWorker ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.identity_workers_grant_params",
+      "declaration": "val identity_workers_grant_params :\n  [ `IdentityWorkersGrantParams ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.identity_workers_grant_result",
+      "declaration": "val identity_workers_grant_result :\n  [ `IdentityWorkersGrantResult ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.identity_workers_list_params",
+      "declaration": "val identity_workers_list_params : [ `IdentityWorkersListParams ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.identity_workers_list_result",
+      "declaration": "val identity_workers_list_result : [ `IdentityWorkersListResult ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.identity_workers_revoke_params",
+      "declaration": "val identity_workers_revoke_params :\n  [ `IdentityWorkersRevokeParams ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.image",
       "declaration": "val image : [ `Image ] descriptor"
     },
@@ -9681,6 +9711,11 @@
       "kind": "value",
       "path": "Xynolog.Models.job_description",
       "declaration": "val job_description : [ `JobDescription ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.job_engines",
+      "declaration": "val job_engines : [ `JobEngines ] descriptor"
     },
     {
       "kind": "value",
@@ -10136,6 +10171,11 @@
       "kind": "value",
       "path": "Xynolog.Models.logs_follow_result",
       "declaration": "val logs_follow_result : [ `LogsFollowResult ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.machine_worker",
+      "declaration": "val machine_worker : [ `MachineWorker ] descriptor"
     },
     {
       "kind": "value",
@@ -11314,6 +11354,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.worker_knowledge_base",
+      "declaration": "val worker_knowledge_base : [ `WorkerKnowledgeBase ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.worker_knowledge_base_config",
       "declaration": "val worker_knowledge_base_config : [ `WorkerKnowledgeBaseConfig ] descriptor"
     },
@@ -11329,6 +11374,11 @@
     },
     {
       "kind": "value",
+      "path": "Xynolog.Models.worker_name",
+      "declaration": "val worker_name : [ `WorkerName ] descriptor"
+    },
+    {
+      "kind": "value",
       "path": "Xynolog.Models.worker_pool",
       "declaration": "val worker_pool : [ `WorkerPool ] descriptor"
     },
@@ -11341,6 +11391,36 @@
       "kind": "value",
       "path": "Xynolog.Models.worker_vitals",
       "declaration": "val worker_vitals : [ `WorkerVitals ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.workers_add_params",
+      "declaration": "val workers_add_params : [ `WorkersAddParams ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.workers_give_params",
+      "declaration": "val workers_give_params : [ `WorkersGiveParams ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.workers_list_params",
+      "declaration": "val workers_list_params : [ `WorkersListParams ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.workers_list_result",
+      "declaration": "val workers_list_result : [ `WorkersListResult ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.workers_remove_params",
+      "declaration": "val workers_remove_params : [ `WorkersRemoveParams ] descriptor"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Models.workers_withdraw_params",
+      "declaration": "val workers_withdraw_params : [ `WorkersWithdrawParams ] descriptor"
     },
     {
       "kind": "value",
@@ -13092,6 +13172,37 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Tool_argument.to_json",
+      "declaration": "val to_json : t -> Yojson.Safe.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Worker_name",
+      "declaration": "module Worker_name :\n  sig\n    type t = Worker_name of string\n    val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result\n    val to_json : t -> Yojson.Safe.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Worker_name.t",
+      "declaration": "type t = Worker_name of string",
+      "representation": "variant",
+      "constructors": [
+        "Worker_name"
+      ],
+      "variants": [
+        {
+          "name": "Worker_name",
+          "fields": [],
+          "unit": false
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_name.of_json",
+      "declaration": "val of_json : Yojson.Safe.t -> (t, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_name.to_json",
       "declaration": "val to_json : t -> Yojson.Safe.t"
     },
     {
@@ -20550,6 +20661,37 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Identity_worker",
+      "declaration": "module Identity_worker :\n  sig\n    type t = { name : Worker_name.t; identity : string; enabled : bool; }\n    val of_model : [ `IdentityWorker ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `IdentityWorker ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Identity_worker.t",
+      "declaration": "type t = { name : Worker_name.t; identity : string; enabled : bool; }",
+      "representation": "record",
+      "fields": [
+        "name",
+        "identity",
+        "enabled"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_worker.of_model",
+      "declaration": "val of_model : [ `IdentityWorker ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_worker.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_worker.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `IdentityWorker ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Local_root",
       "declaration": "module Local_root :\n  sig\n    module Placement :\n      sig\n        type t = Local\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Current :\n      sig\n        type t = Cwd | Xynolog_root\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      placement : Placement.t;\n      path : string;\n      present : bool;\n      current : Current.t option;\n      registered : bool;\n      recorded : bool;\n      last_used : string option;\n      did : string option;\n      site_name : string option;\n      identity_error : string option;\n      config : string option;\n      configs : string list option;\n    }\n    val of_model : [ `LocalRoot ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `LocalRoot ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -21582,6 +21724,134 @@
       "kind": "value",
       "path": "Xynolog.Records.Target.to_model",
       "declaration": "val to_model :\n  t -> ([ `Target ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Workers_add_params",
+      "declaration": "module Workers_add_params :\n  sig\n    module Inference :\n      sig\n        type t = Anthropic | Ollama\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      name : Worker_name.t;\n      inference : Inference.t;\n      model : string option;\n    }\n    val of_model : [ `WorkersAddParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkersAddParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Workers_add_params.Inference",
+      "declaration": "module Inference :\n  sig\n    type t = Anthropic | Ollama\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Workers_add_params.Inference.t",
+      "declaration": "type t = Anthropic | Ollama",
+      "representation": "variant",
+      "constructors": [
+        "Anthropic",
+        "Ollama"
+      ],
+      "variants": [
+        {
+          "name": "Anthropic",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Ollama",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_add_params.Inference.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_add_params.Inference.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Workers_add_params.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  name : Worker_name.t;\n  inference : Inference.t;\n  model : string option;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "name",
+        "inference",
+        "model"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_add_params.of_model",
+      "declaration": "val of_model : [ `WorkersAddParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_add_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_add_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkersAddParams ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Workers_list_params",
+      "declaration": "module Workers_list_params :\n  sig\n    type t = { api_version : Xynolog__.Enums.Api_version.t; }\n    val of_model : [ `WorkersListParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkersListParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Workers_list_params.t",
+      "declaration": "type t = { api_version : Xynolog__.Enums.Api_version.t; }",
+      "representation": "record",
+      "fields": [
+        "api_version"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_list_params.of_model",
+      "declaration": "val of_model : [ `WorkersListParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_list_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_list_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkersListParams ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Workers_remove_params",
+      "declaration": "module Workers_remove_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      name : Worker_name.t;\n    }\n    val of_model : [ `WorkersRemoveParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkersRemoveParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Workers_remove_params.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  name : Worker_name.t;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "name"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_remove_params.of_model",
+      "declaration": "val of_model : [ `WorkersRemoveParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_remove_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_remove_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkersRemoveParams ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -27690,17 +27960,173 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Identity_workers_grant_params",
+      "declaration": "module Identity_workers_grant_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Local_target.t;\n      name : Worker_name.t;\n      key : string;\n    }\n    val of_model : [ `IdentityWorkersGrantParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `IdentityWorkersGrantParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Identity_workers_grant_params.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Local_target.t;\n  name : Worker_name.t;\n  key : string;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "target",
+        "name",
+        "key"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_grant_params.of_model",
+      "declaration": "val of_model : [ `IdentityWorkersGrantParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_grant_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_grant_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `IdentityWorkersGrantParams ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Identity_workers_grant_result",
+      "declaration": "module Identity_workers_grant_result :\n  sig\n    type t = {\n      worker : Identity_worker.t;\n      created : bool;\n      did : string;\n      gateway : string;\n      client_id : string;\n    }\n    val of_model : [ `IdentityWorkersGrantResult ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `IdentityWorkersGrantResult ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Identity_workers_grant_result.t",
+      "declaration": "type t = {\n  worker : Identity_worker.t;\n  created : bool;\n  did : string;\n  gateway : string;\n  client_id : string;\n}",
+      "representation": "record",
+      "fields": [
+        "worker",
+        "created",
+        "did",
+        "gateway",
+        "client_id"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_grant_result.of_model",
+      "declaration": "val of_model : [ `IdentityWorkersGrantResult ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_grant_result.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_grant_result.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `IdentityWorkersGrantResult ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Identity_workers_list_params",
+      "declaration": "module Identity_workers_list_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Local_target.t;\n    }\n    val of_model : [ `IdentityWorkersListParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `IdentityWorkersListParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Identity_workers_list_params.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Local_target.t;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "target"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_list_params.of_model",
+      "declaration": "val of_model : [ `IdentityWorkersListParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_list_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_list_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `IdentityWorkersListParams ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Identity_workers_list_result",
+      "declaration": "module Identity_workers_list_result :\n  sig\n    type t = { workers : Identity_worker.t list; }\n    val of_model : [ `IdentityWorkersListResult ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `IdentityWorkersListResult ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Identity_workers_list_result.t",
+      "declaration": "type t = { workers : Identity_worker.t list; }",
+      "representation": "record",
+      "fields": [
+        "workers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_list_result.of_model",
+      "declaration": "val of_model : [ `IdentityWorkersListResult ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_list_result.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_list_result.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `IdentityWorkersListResult ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Identity_workers_revoke_params",
+      "declaration": "module Identity_workers_revoke_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Local_target.t;\n      name : Worker_name.t;\n    }\n    val of_model : [ `IdentityWorkersRevokeParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `IdentityWorkersRevokeParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Identity_workers_revoke_params.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Local_target.t;\n  name : Worker_name.t;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "target",
+        "name"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_revoke_params.of_model",
+      "declaration": "val of_model : [ `IdentityWorkersRevokeParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_revoke_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Identity_workers_revoke_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `IdentityWorkersRevokeParams ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Log_record",
-      "declaration": "module Log_record :\n  sig\n    type t = {\n      request_id : Request_id.t;\n      service : Xynolog__.Enums.Service_role.t;\n      stream : Xynolog__.Enums.Output_stream.t;\n      line : string;\n      received_at : string;\n    }\n    val of_model : [ `LogRecord ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `LogRecord ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Log_record :\n  sig\n    type t = {\n      request_id : Request_id.t;\n      service : Xynolog__.Enums.Service_role.t;\n      worker : Worker_name.t option;\n      stream : Xynolog__.Enums.Output_stream.t;\n      line : string;\n      received_at : string;\n    }\n    val of_model : [ `LogRecord ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `LogRecord ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Log_record.t",
-      "declaration": "type t = {\n  request_id : Request_id.t;\n  service : Xynolog__.Enums.Service_role.t;\n  stream : Xynolog__.Enums.Output_stream.t;\n  line : string;\n  received_at : string;\n}",
+      "declaration": "type t = {\n  request_id : Request_id.t;\n  service : Xynolog__.Enums.Service_role.t;\n  worker : Worker_name.t option;\n  stream : Xynolog__.Enums.Output_stream.t;\n  line : string;\n  received_at : string;\n}",
       "representation": "record",
       "fields": [
         "request_id",
         "service",
+        "worker",
         "stream",
         "line",
         "received_at"
@@ -27724,18 +28150,19 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Logs_follow_params",
-      "declaration": "module Logs_follow_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Target.t option;\n      runtime : Xynolog__.Enums.Runtime.t option;\n      service : string option;\n    }\n    val of_model : [ `LogsFollowParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `LogsFollowParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Logs_follow_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Target.t option;\n      runtime : Xynolog__.Enums.Runtime.t option;\n      service : string option;\n      worker : Worker_name.t option;\n    }\n    val of_model : [ `LogsFollowParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `LogsFollowParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Logs_follow_params.t",
-      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Target.t option;\n  runtime : Xynolog__.Enums.Runtime.t option;\n  service : string option;\n}",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Target.t option;\n  runtime : Xynolog__.Enums.Runtime.t option;\n  service : string option;\n  worker : Worker_name.t option;\n}",
       "representation": "record",
       "fields": [
         "api_version",
         "target",
         "runtime",
-        "service"
+        "service",
+        "worker"
       ]
     },
     {
@@ -28077,7 +28504,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Service_status",
-      "declaration": "module Service_status :\n  sig\n    module State :\n      sig\n        type t =\n            Running\n          | Stopped\n          | Reachable\n          | Unreachable\n          | Absent\n          | Not_configured\n          | Unknown\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      role : Xynolog__.Enums.Service_role.t;\n      group : Xynolog__.Enums.Service_group.t;\n      product : string option;\n      runs_on : string option;\n      state : State.t;\n      container_state : string option;\n      container : Service_container.t option;\n      healthy : bool;\n      counted : bool;\n      probe : string option;\n      page : string option;\n      realm : string option;\n      serves : string list option;\n    }\n    val of_model : [ `ServiceStatus ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ServiceStatus ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Service_status :\n  sig\n    module State :\n      sig\n        type t =\n            Running\n          | Stopped\n          | Reachable\n          | Unreachable\n          | Absent\n          | Not_configured\n          | Unknown\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      role : Xynolog__.Enums.Service_role.t;\n      worker : Worker_name.t option;\n      group : Xynolog__.Enums.Service_group.t;\n      product : string option;\n      runs_on : string option;\n      state : State.t;\n      container_state : string option;\n      container : Service_container.t option;\n      healthy : bool;\n      counted : bool;\n      probe : string option;\n      page : string option;\n      realm : string option;\n      serves : string list option;\n    }\n    val of_model : [ `ServiceStatus ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ServiceStatus ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
@@ -28149,10 +28576,11 @@
     {
       "kind": "type",
       "path": "Xynolog.Records.Service_status.t",
-      "declaration": "type t = {\n  role : Xynolog__.Enums.Service_role.t;\n  group : Xynolog__.Enums.Service_group.t;\n  product : string option;\n  runs_on : string option;\n  state : State.t;\n  container_state : string option;\n  container : Service_container.t option;\n  healthy : bool;\n  counted : bool;\n  probe : string option;\n  page : string option;\n  realm : string option;\n  serves : string list option;\n}",
+      "declaration": "type t = {\n  role : Xynolog__.Enums.Service_role.t;\n  worker : Worker_name.t option;\n  group : Xynolog__.Enums.Service_group.t;\n  product : string option;\n  runs_on : string option;\n  state : State.t;\n  container_state : string option;\n  container : Service_container.t option;\n  healthy : bool;\n  counted : bool;\n  probe : string option;\n  page : string option;\n  realm : string option;\n  serves : string list option;\n}",
       "representation": "record",
       "fields": [
         "role",
+        "worker",
         "group",
         "product",
         "runs_on",
@@ -28256,7 +28684,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Stack_start_params",
-      "declaration": "module Stack_start_params :\n  sig\n    module Ollama_cache :\n      sig\n        type t = Host | Volume\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Target.t option;\n      runtime : Xynolog__.Enums.Runtime.t option;\n      config : string option;\n      service : string option;\n      group : Xynolog__.Enums.Service_group.t option;\n      codespace_name : string option;\n      machine : string option;\n      idle_timeout : string option;\n      retention_period : string option;\n      observe : bool option;\n      ollama_cache : Ollama_cache.t option;\n      dry_run : bool option;\n    }\n    val of_model : [ `StackStartParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `StackStartParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Stack_start_params :\n  sig\n    module Ollama_cache :\n      sig\n        type t = Host | Volume\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Target.t option;\n      runtime : Xynolog__.Enums.Runtime.t option;\n      config : string option;\n      service : string option;\n      group : Xynolog__.Enums.Service_group.t option;\n      worker : Worker_name.t option;\n      codespace_name : string option;\n      machine : string option;\n      idle_timeout : string option;\n      retention_period : string option;\n      observe : bool option;\n      ollama_cache : Ollama_cache.t option;\n      dry_run : bool option;\n    }\n    val of_model : [ `StackStartParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `StackStartParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
@@ -28298,7 +28726,7 @@
     {
       "kind": "type",
       "path": "Xynolog.Records.Stack_start_params.t",
-      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Target.t option;\n  runtime : Xynolog__.Enums.Runtime.t option;\n  config : string option;\n  service : string option;\n  group : Xynolog__.Enums.Service_group.t option;\n  codespace_name : string option;\n  machine : string option;\n  idle_timeout : string option;\n  retention_period : string option;\n  observe : bool option;\n  ollama_cache : Ollama_cache.t option;\n  dry_run : bool option;\n}",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Target.t option;\n  runtime : Xynolog__.Enums.Runtime.t option;\n  config : string option;\n  service : string option;\n  group : Xynolog__.Enums.Service_group.t option;\n  worker : Worker_name.t option;\n  codespace_name : string option;\n  machine : string option;\n  idle_timeout : string option;\n  retention_period : string option;\n  observe : bool option;\n  ollama_cache : Ollama_cache.t option;\n  dry_run : bool option;\n}",
       "representation": "record",
       "fields": [
         "api_version",
@@ -28307,6 +28735,7 @@
         "config",
         "service",
         "group",
+        "worker",
         "codespace_name",
         "machine",
         "idle_timeout",
@@ -28334,12 +28763,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Stack_stop_params",
-      "declaration": "module Stack_stop_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Target.t option;\n      runtime : Xynolog__.Enums.Runtime.t option;\n      service : string option;\n      group : Xynolog__.Enums.Service_group.t option;\n      delete : bool option;\n      delete_confirmed : bool option;\n      dry_run : bool option;\n    }\n    val of_model : [ `StackStopParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `StackStopParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Stack_stop_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      target : Target.t option;\n      runtime : Xynolog__.Enums.Runtime.t option;\n      service : string option;\n      group : Xynolog__.Enums.Service_group.t option;\n      worker : Worker_name.t option;\n      delete : bool option;\n      delete_confirmed : bool option;\n      dry_run : bool option;\n    }\n    val of_model : [ `StackStopParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `StackStopParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Stack_stop_params.t",
-      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Target.t option;\n  runtime : Xynolog__.Enums.Runtime.t option;\n  service : string option;\n  group : Xynolog__.Enums.Service_group.t option;\n  delete : bool option;\n  delete_confirmed : bool option;\n  dry_run : bool option;\n}",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  target : Target.t option;\n  runtime : Xynolog__.Enums.Runtime.t option;\n  service : string option;\n  group : Xynolog__.Enums.Service_group.t option;\n  worker : Worker_name.t option;\n  delete : bool option;\n  delete_confirmed : bool option;\n  dry_run : bool option;\n}",
       "representation": "record",
       "fields": [
         "api_version",
@@ -28347,6 +28776,7 @@
         "runtime",
         "service",
         "group",
+        "worker",
         "delete",
         "delete_confirmed",
         "dry_run"
@@ -28430,6 +28860,68 @@
       "kind": "value",
       "path": "Xynolog.Records.User_action.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `UserAction ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Workers_give_params",
+      "declaration": "module Workers_give_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      name : Worker_name.t;\n      target : Local_target.t;\n    }\n    val of_model : [ `WorkersGiveParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkersGiveParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Workers_give_params.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  name : Worker_name.t;\n  target : Local_target.t;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "name",
+        "target"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_give_params.of_model",
+      "declaration": "val of_model : [ `WorkersGiveParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_give_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_give_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkersGiveParams ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Workers_withdraw_params",
+      "declaration": "module Workers_withdraw_params :\n  sig\n    type t = {\n      api_version : Xynolog__.Enums.Api_version.t;\n      name : Worker_name.t;\n      target : Local_target.t;\n    }\n    val of_model : [ `WorkersWithdrawParams ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkersWithdrawParams ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Workers_withdraw_params.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Api_version.t;\n  name : Worker_name.t;\n  target : Local_target.t;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "name",
+        "target"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_withdraw_params.of_model",
+      "declaration": "val of_model : [ `WorkersWithdrawParams ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_withdraw_params.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_withdraw_params.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkersWithdrawParams ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
     },
     {
       "kind": "module",
@@ -30112,6 +30604,48 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Control_cli_commands_value_flags_value.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Job_engines_mark",
+      "declaration": "module Job_engines_mark :\n  sig\n    type t = {\n      highlighting : Engine.t option;\n      commenting : Engine.t option;\n      assessing : Engine.t option;\n      linking : Engine.t option;\n      tagging : Engine.t option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Job_engines_mark.t",
+      "declaration": "type t = {\n  highlighting : Engine.t option;\n  commenting : Engine.t option;\n  assessing : Engine.t option;\n  linking : Engine.t option;\n  tagging : Engine.t option;\n}",
+      "representation": "record",
+      "fields": [
+        "highlighting",
+        "commenting",
+        "assessing",
+        "linking",
+        "tagging"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_engines_mark.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Job_engines_yield",
+      "declaration": "module Job_engines_yield :\n  sig\n    type t = { resource : Engine.t option; }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Job_engines_yield.t",
+      "declaration": "type t = { resource : Engine.t option; }",
+      "representation": "record",
+      "fields": [
+        "resource"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_engines_yield.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -33154,6 +33688,36 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Job_engines",
+      "declaration": "module Job_engines :\n  sig\n    type t = {\n      mark : Job_engines_mark.t option;\n      yield : Job_engines_yield.t option;\n    }\n    val of_model : [ `JobEngines ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `JobEngines ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Job_engines.t",
+      "declaration": "type t = {\n  mark : Job_engines_mark.t option;\n  yield : Job_engines_yield.t option;\n}",
+      "representation": "record",
+      "fields": [
+        "mark",
+        "yield"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_engines.of_model",
+      "declaration": "val of_model : [ `JobEngines ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_engines.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Job_engines.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `JobEngines ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Weaver_config",
       "declaration": "module Weaver_config :\n  sig\n    type t = {\n      kb : Kb_identity.t;\n      gateway_url : string;\n      identity : Service_identity.t;\n      archivist : Service_address.t;\n      graph : Graph_config.t;\n      cursors_path : Cursors_path.t;\n      port : int;\n      log_level : Xynolog__.Enums.Log_level.t;\n      log_format : Xynolog__.Enums.Log_format.t;\n    }\n    val of_model : [ `WeaverConfig ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WeaverConfig ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -36023,6 +36587,38 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Worker_knowledge_base",
+      "declaration": "module Worker_knowledge_base :\n  sig\n    type t = {\n      did : string;\n      root : string option;\n      on : bool;\n      jobs : Job_engines.t;\n    }\n    val of_model : [ `WorkerKnowledgeBase ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkerKnowledgeBase ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Worker_knowledge_base.t",
+      "declaration": "type t = {\n  did : string;\n  root : string option;\n  on : bool;\n  jobs : Job_engines.t;\n}",
+      "representation": "record",
+      "fields": [
+        "did",
+        "root",
+        "on",
+        "jobs"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_knowledge_base.of_model",
+      "declaration": "val of_model : [ `WorkerKnowledgeBase ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_knowledge_base.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_knowledge_base.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkerKnowledgeBase ] Xynolog__.Models.t,\n   Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Sdk_telemetry_telemetry",
       "declaration": "module Sdk_telemetry_telemetry :\n  sig\n    type t = {\n      field_comment : string;\n      spans : Sdk_telemetry_telemetry_spans_item.t list;\n      metrics : Sdk_telemetry_telemetry_metrics_item.t list;\n    }\n    val of_model : [ `SdkTelemetryTelemetry ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `SdkTelemetryTelemetry ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -36785,22 +37381,23 @@
     },
     {
       "kind": "module",
-      "path": "Xynolog.Records.Worker_pool_spec",
-      "declaration": "module Worker_pool_spec :\n  sig\n    type t = {\n      log_level : Xynolog__.Enums.Log_level.t;\n      worker : Worker_pool_spec_worker.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+      "path": "Xynolog.Records.Worker_pool_spec_workers_item",
+      "declaration": "module Worker_pool_spec_workers_item :\n  sig\n    type t = {\n      name : Worker_name.t;\n      providers : (Xynolog__.Enums.Inference_provider.t * Provider.t) list;\n      jobs : Job_engines.t;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
     },
     {
       "kind": "type",
-      "path": "Xynolog.Records.Worker_pool_spec.t",
-      "declaration": "type t = {\n  log_level : Xynolog__.Enums.Log_level.t;\n  worker : Worker_pool_spec_worker.t;\n}",
+      "path": "Xynolog.Records.Worker_pool_spec_workers_item.t",
+      "declaration": "type t = {\n  name : Worker_name.t;\n  providers : (Xynolog__.Enums.Inference_provider.t * Provider.t) list;\n  jobs : Job_engines.t;\n}",
       "representation": "record",
       "fields": [
-        "log_level",
-        "worker"
+        "name",
+        "providers",
+        "jobs"
       ]
     },
     {
       "kind": "value",
-      "path": "Xynolog.Records.Worker_pool_spec.to_json",
+      "path": "Xynolog.Records.Worker_pool_spec_workers_item.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -37696,6 +38293,74 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Machine_worker",
+      "declaration": "module Machine_worker :\n  sig\n    module Defined_by :\n      sig\n        type t = Machine | Knowledge_base\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      name : Worker_name.t;\n      defined_by : Defined_by.t;\n      knowledge_bases : Worker_knowledge_base.t list;\n    }\n    val of_model : [ `MachineWorker ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `MachineWorker ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Machine_worker.Defined_by",
+      "declaration": "module Defined_by :\n  sig\n    type t = Machine | Knowledge_base\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Machine_worker.Defined_by.t",
+      "declaration": "type t = Machine | Knowledge_base",
+      "representation": "variant",
+      "constructors": [
+        "Machine",
+        "Knowledge_base"
+      ],
+      "variants": [
+        {
+          "name": "Machine",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Knowledge_base",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Machine_worker.Defined_by.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Machine_worker.Defined_by.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Machine_worker.t",
+      "declaration": "type t = {\n  name : Worker_name.t;\n  defined_by : Defined_by.t;\n  knowledge_bases : Worker_knowledge_base.t list;\n}",
+      "representation": "record",
+      "fields": [
+        "name",
+        "defined_by",
+        "knowledge_bases"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Machine_worker.of_model",
+      "declaration": "val of_model : [ `MachineWorker ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Machine_worker.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Machine_worker.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `MachineWorker ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Errors_codes",
       "declaration": "module Errors_codes :\n  sig\n    type t = {\n      field_comment : string;\n      bus_request : Errors_codes_bus_request.t;\n      transport : Errors_codes_transport.t;\n      job : Errors_codes_job.t;\n      session : Errors_codes_job.t;\n      sign_in : Errors_codes_job.t;\n      kb_identity : Errors_codes_job.t;\n      span_refusal : Errors_codes_job.t;\n      control : Errors_codes_control.t;\n    }\n    val of_model : [ `ErrorsCodes ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `ErrorsCodes ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -37919,69 +38584,6 @@
       "kind": "value",
       "path": "Xynolog.Records.Stack_knowledge_base.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `StackKnowledgeBase ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Worker_pool",
-      "declaration": "module Worker_pool :\n  sig\n    module Kind :\n      sig\n        type t = WorkerPool\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Stack_api_version.t;\n      kind : Kind.t;\n      metadata : Metadata.t;\n      spec : Worker_pool_spec.t;\n    }\n    val of_model : [ `WorkerPool ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkerPool ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
-    },
-    {
-      "kind": "module",
-      "path": "Xynolog.Records.Worker_pool.Kind",
-      "declaration": "module Kind :\n  sig\n    type t = WorkerPool\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Worker_pool.Kind.t",
-      "declaration": "type t = WorkerPool",
-      "representation": "variant",
-      "constructors": [
-        "WorkerPool"
-      ],
-      "variants": [
-        {
-          "name": "WorkerPool",
-          "fields": [],
-          "unit": true
-        }
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Worker_pool.Kind.to_string",
-      "declaration": "val to_string : t -> string"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Worker_pool.Kind.of_string",
-      "declaration": "val of_string : string -> t option"
-    },
-    {
-      "kind": "type",
-      "path": "Xynolog.Records.Worker_pool.t",
-      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Stack_api_version.t;\n  kind : Kind.t;\n  metadata : Metadata.t;\n  spec : Worker_pool_spec.t;\n}",
-      "representation": "record",
-      "fields": [
-        "api_version",
-        "kind",
-        "metadata",
-        "spec"
-      ]
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Worker_pool.of_model",
-      "declaration": "val of_model : [ `WorkerPool ] Xynolog__.Models.t -> t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Worker_pool.to_json",
-      "declaration": "val to_json : t -> Yojson.Raw.t"
-    },
-    {
-      "kind": "value",
-      "path": "Xynolog.Records.Worker_pool.to_model",
-      "declaration": "val to_model :\n  t ->\n  ([ `WorkerPool ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
     },
     {
       "kind": "module",
@@ -38267,6 +38869,27 @@
     {
       "kind": "value",
       "path": "Xynolog.Records.Inference_spec.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Worker_pool_spec",
+      "declaration": "module Worker_pool_spec :\n  sig\n    type t = {\n      log_level : Xynolog__.Enums.Log_level.t;\n      worker : Worker_pool_spec_worker.t;\n      workers : Worker_pool_spec_workers_item.t list option;\n    }\n    val to_json : t -> Yojson.Raw.t\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Worker_pool_spec.t",
+      "declaration": "type t = {\n  log_level : Xynolog__.Enums.Log_level.t;\n  worker : Worker_pool_spec_worker.t;\n  workers : Worker_pool_spec_workers_item.t list option;\n}",
+      "representation": "record",
+      "fields": [
+        "log_level",
+        "worker",
+        "workers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_pool_spec.to_json",
       "declaration": "val to_json : t -> Yojson.Raw.t"
     },
     {
@@ -38908,6 +39531,35 @@
     },
     {
       "kind": "module",
+      "path": "Xynolog.Records.Workers_list_result",
+      "declaration": "module Workers_list_result :\n  sig\n    type t = { workers : Machine_worker.t list; }\n    val of_model : [ `WorkersListResult ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkersListResult ] Xynolog__.Models.t,\n       Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Workers_list_result.t",
+      "declaration": "type t = { workers : Machine_worker.t list; }",
+      "representation": "record",
+      "fields": [
+        "workers"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_list_result.of_model",
+      "declaration": "val of_model : [ `WorkersListResult ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_list_result.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Workers_list_result.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkersListResult ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n  result"
+    },
+    {
+      "kind": "module",
       "path": "Xynolog.Records.Inference",
       "declaration": "module Inference :\n  sig\n    module Kind :\n      sig\n        type t = Inference\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Stack_api_version.t;\n      kind : Kind.t;\n      metadata : Metadata.t;\n      spec : Inference_spec.t;\n    }\n    val of_model : [ `Inference ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `Inference ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
@@ -38968,6 +39620,69 @@
       "kind": "value",
       "path": "Xynolog.Records.Inference.to_model",
       "declaration": "val to_model :\n  t ->\n  ([ `Inference ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Worker_pool",
+      "declaration": "module Worker_pool :\n  sig\n    module Kind :\n      sig\n        type t = WorkerPool\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      api_version : Xynolog__.Enums.Stack_api_version.t;\n      kind : Kind.t;\n      metadata : Metadata.t;\n      spec : Worker_pool_spec.t;\n    }\n    val of_model : [ `WorkerPool ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `WorkerPool ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+    },
+    {
+      "kind": "module",
+      "path": "Xynolog.Records.Worker_pool.Kind",
+      "declaration": "module Kind :\n  sig\n    type t = WorkerPool\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Worker_pool.Kind.t",
+      "declaration": "type t = WorkerPool",
+      "representation": "variant",
+      "constructors": [
+        "WorkerPool"
+      ],
+      "variants": [
+        {
+          "name": "WorkerPool",
+          "fields": [],
+          "unit": true
+        }
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_pool.Kind.to_string",
+      "declaration": "val to_string : t -> string"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_pool.Kind.of_string",
+      "declaration": "val of_string : string -> t option"
+    },
+    {
+      "kind": "type",
+      "path": "Xynolog.Records.Worker_pool.t",
+      "declaration": "type t = {\n  api_version : Xynolog__.Enums.Stack_api_version.t;\n  kind : Kind.t;\n  metadata : Metadata.t;\n  spec : Worker_pool_spec.t;\n}",
+      "representation": "record",
+      "fields": [
+        "api_version",
+        "kind",
+        "metadata",
+        "spec"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_pool.of_model",
+      "declaration": "val of_model : [ `WorkerPool ] Xynolog__.Models.t -> t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_pool.to_json",
+      "declaration": "val to_json : t -> Yojson.Raw.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Records.Worker_pool.to_model",
+      "declaration": "val to_model :\n  t ->\n  ([ `WorkerPool ] Xynolog__.Models.t, Xynolog__.Models.decode_error) result"
     },
     {
       "kind": "module",
@@ -42621,12 +43336,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Error_codes.Control",
-      "declaration": "module Control :\n  sig\n    type t =\n        Invalid_params\n      | Unsupported_api_version\n      | Invalid_request\n      | Invalid_service\n      | Invalid_value\n      | Unknown_setting\n      | Target_required\n      | Target_ambiguous\n      | Root_not_found\n      | Root_not_registered\n      | Stack_not_recorded\n      | Stack_recorded\n      | Start_in_progress\n      | Runtime_unavailable\n      | Runtime_not_running\n      | Runtime_not_answering\n      | Runtime_not_startable\n      | Image_missing\n      | Dependency_unavailable\n      | Unreachable\n      | Instance_in_use\n      | Instance_not_found\n      | Confirmation_required\n      | Unreadable_state\n      | Already_signed_in\n      | Sign_in_failed\n      | Cancelled\n      | Failed\n    val code : t -> string\n    val of_code : string -> t option\n  end"
+      "declaration": "module Control :\n  sig\n    type t =\n        Invalid_params\n      | Unsupported_api_version\n      | Invalid_request\n      | Invalid_service\n      | Invalid_value\n      | Unknown_setting\n      | Unknown_worker\n      | Worker_name_taken\n      | Target_required\n      | Target_ambiguous\n      | Root_not_found\n      | Root_not_registered\n      | Stack_not_recorded\n      | Stack_recorded\n      | Start_in_progress\n      | Runtime_unavailable\n      | Runtime_not_running\n      | Runtime_not_answering\n      | Runtime_not_startable\n      | Image_missing\n      | Dependency_unavailable\n      | Unreachable\n      | Instance_in_use\n      | Instance_not_found\n      | Confirmation_required\n      | Unreadable_state\n      | Already_signed_in\n      | Sign_in_failed\n      | Cancelled\n      | Failed\n    val code : t -> string\n    val of_code : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Error_codes.Control.t",
-      "declaration": "type t =\n    Invalid_params\n  | Unsupported_api_version\n  | Invalid_request\n  | Invalid_service\n  | Invalid_value\n  | Unknown_setting\n  | Target_required\n  | Target_ambiguous\n  | Root_not_found\n  | Root_not_registered\n  | Stack_not_recorded\n  | Stack_recorded\n  | Start_in_progress\n  | Runtime_unavailable\n  | Runtime_not_running\n  | Runtime_not_answering\n  | Runtime_not_startable\n  | Image_missing\n  | Dependency_unavailable\n  | Unreachable\n  | Instance_in_use\n  | Instance_not_found\n  | Confirmation_required\n  | Unreadable_state\n  | Already_signed_in\n  | Sign_in_failed\n  | Cancelled\n  | Failed",
+      "declaration": "type t =\n    Invalid_params\n  | Unsupported_api_version\n  | Invalid_request\n  | Invalid_service\n  | Invalid_value\n  | Unknown_setting\n  | Unknown_worker\n  | Worker_name_taken\n  | Target_required\n  | Target_ambiguous\n  | Root_not_found\n  | Root_not_registered\n  | Stack_not_recorded\n  | Stack_recorded\n  | Start_in_progress\n  | Runtime_unavailable\n  | Runtime_not_running\n  | Runtime_not_answering\n  | Runtime_not_startable\n  | Image_missing\n  | Dependency_unavailable\n  | Unreachable\n  | Instance_in_use\n  | Instance_not_found\n  | Confirmation_required\n  | Unreadable_state\n  | Already_signed_in\n  | Sign_in_failed\n  | Cancelled\n  | Failed",
       "representation": "variant",
       "constructors": [
         "Invalid_params",
@@ -42635,6 +43350,8 @@
         "Invalid_service",
         "Invalid_value",
         "Unknown_setting",
+        "Unknown_worker",
+        "Worker_name_taken",
         "Target_required",
         "Target_ambiguous",
         "Root_not_found",
@@ -42686,6 +43403,16 @@
         },
         {
           "name": "Unknown_setting",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Unknown_worker",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Worker_name_taken",
           "fields": [],
           "unit": true
         },
@@ -55243,6 +55970,46 @@
       "kind": "value",
       "path": "Xynolog.Control.identity_users_list",
       "declaration": "val identity_users_list :\n  ([ `IdentityUsersListParams ], [ `IdentityUsersListResult ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.identity_workers_list",
+      "declaration": "val identity_workers_list :\n  ([ `IdentityWorkersListParams ], [ `IdentityWorkersListResult ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.identity_workers_grant",
+      "declaration": "val identity_workers_grant :\n  ([ `IdentityWorkersGrantParams ], [ `IdentityWorkersGrantResult ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.identity_workers_revoke",
+      "declaration": "val identity_workers_revoke :\n  ([ `IdentityWorkersRevokeParams ], [ `IdentityWorkersListResult ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.workers_list",
+      "declaration": "val workers_list : ([ `WorkersListParams ], [ `WorkersListResult ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.workers_add",
+      "declaration": "val workers_add : ([ `WorkersAddParams ], [ `MachineWorker ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.workers_remove",
+      "declaration": "val workers_remove :\n  ([ `WorkersRemoveParams ], [ `WorkersListResult ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.workers_give",
+      "declaration": "val workers_give : ([ `WorkersGiveParams ], [ `MachineWorker ]) Method.t"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Control.workers_withdraw",
+      "declaration": "val workers_withdraw :\n  ([ `WorkersWithdrawParams ], [ `MachineWorker ]) Method.t"
     },
     {
       "kind": "value",

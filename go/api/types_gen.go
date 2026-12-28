@@ -8850,6 +8850,80 @@ func (v IdentityUsersListResult) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
+// IdentityWorker The account of a worker somebody else runs, in a knowledge
+// base's launcher-managed identity realm. Its key is never included.
+type IdentityWorker struct {
+	Name WorkerName `json:"name"`
+	// Identity The identity the account acts under in Xynolog.
+	Identity string `json:"identity"`
+	// Enabled Whether the identity provider currently allows this account to
+	// sign in.
+	Enabled bool `json:"enabled"`
+}
+
+// IdentityWorkersGrantParams Let a worker somebody else runs in to one local
+// knowledge base's launcher-managed Keycloak realm, by the public half of its
+// key.
+type IdentityWorkersGrantParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion  `json:"apiVersion"`
+	Target     LocalTarget `json:"target"`
+	// Name What the worker is called at this knowledge base. A name this
+	// machine's own worker has there is refused.
+	Name WorkerName `json:"name"`
+	// Key The public half of the worker's key, as xynolog worker key prints it
+	// on the machine that runs the worker: a JWK Set of one RSA key, or its PEM.
+	// A private key is refused, and nothing is registered.
+	Key string `json:"key"`
+}
+
+// IdentityWorkersGrantResult The account the worker was let in by, and what
+// whoever runs it needs to have it serve this knowledge base: xynolog worker
+// kb add takes the last three. None of it is secret.
+type IdentityWorkersGrantResult struct {
+	Worker IdentityWorker `json:"worker"`
+	// Created Whether the account is new. false: the name had one, which now
+	// holds this key, and the worker is the same one in the record.
+	Created bool  `json:"created"`
+	Did     KbDid `json:"did"`
+	// Gateway The base URL the knowledge base's documents state for its gateway.
+	Gateway string `json:"gateway"`
+	// ClientId The client the worker signs in as there.
+	ClientId string `json:"clientId"`
+}
+
+// IdentityWorkersListParams List the workers other people run that one local
+// knowledge base's launcher-managed Keycloak realm lets in.
+type IdentityWorkersListParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion  `json:"apiVersion"`
+	Target     LocalTarget `json:"target"`
+}
+
+// IdentityWorkersListResult The workers other people run that the selected
+// knowledge base lets in. This machine's own are workers.list's.
+type IdentityWorkersListResult struct {
+	// Workers Their accounts, sorted by name.
+	Workers []IdentityWorker `json:"workers"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v IdentityWorkersListResult) MarshalJSON() ([]byte, error) {
+	type written IdentityWorkersListResult
+	v.Workers = listOf(v.Workers)
+	return json.Marshal(written(v))
+}
+
+// IdentityWorkersRevokeParams Take back what identity.workers.grant gave.
+type IdentityWorkersRevokeParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion  `json:"apiVersion"`
+	Target     LocalTarget `json:"target"`
+	// Name The worker, as this knowledge base calls it.
+	Name WorkerName `json:"name"`
+}
+
 // Image The container image a service runs, as a registry names it:
 // `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 type Image string
@@ -9807,6 +9881,30 @@ func (u JobDescription) Member() (any, error) {
 var jobDescriptionMembers = []unionMember{
 	{"MarkJobDescription", readAs[MarkJobDescription], []signature{{kind: objectKind, required: []string{"jobType", "resourceId", "params"}, allowed: []string{"jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
 	{"YieldJobDescription", readAs[YieldJobDescription], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
+}
+
+// JobEngines The engine each job is done with when software does it, keyed as
+// a job description is: by `jobType`, for `mark` by motivation, and for
+// `yield` by what is yielded.
+type JobEngines struct {
+	// Mark The engine for `mark` jobs of each motivation.
+	Mark *JobEnginesMark `json:"mark,omitempty"`
+	// Yield The engine for `yield` jobs of each thing a model yields.
+	Yield *JobEnginesYield `json:"yield,omitempty"`
+}
+
+// JobEnginesMark The engine for `mark` jobs of each motivation.
+type JobEnginesMark struct {
+	Highlighting *Engine `json:"highlighting,omitempty"`
+	Commenting   *Engine `json:"commenting,omitempty"`
+	Assessing    *Engine `json:"assessing,omitempty"`
+	Linking      *Engine `json:"linking,omitempty"`
+	Tagging      *Engine `json:"tagging,omitempty"`
+}
+
+// JobEnginesYield The engine for `yield` jobs of each thing a model yields.
+type JobEnginesYield struct {
+	Resource *Engine `json:"resource,omitempty"`
 }
 
 // JobError What went wrong with a job, in words, for whoever asked for it. A
@@ -12406,6 +12504,8 @@ type LogRecord struct {
 	RequestId RequestId `json:"requestId"`
 	// Service The role whose container wrote the line.
 	Service ServiceRole `json:"service"`
+	// Worker For the role worker: which of the machine's workers wrote the line.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// Stream Which of the container's streams the line was on.
 	Stream OutputStream `json:"stream"`
 	// Line The line, without its newline.
@@ -12427,6 +12527,9 @@ type LogsFollowParams struct {
 	// Service Just this service's container, as --service names it. Absent: each
 	// Xynolog service the stack runs.
 	Service *string `json:"service,omitempty"`
+	// Worker Just this one worker, as --worker names it. Refused beside service,
+	// whose worker is every worker.
+	Worker *WorkerName `json:"worker,omitempty"`
 }
 
 // LogsFollowResult A follow whose every source ended on its own. A follow the
@@ -12442,6 +12545,52 @@ func (v LogsFollowResult) MarshalJSON() ([]byte, error) {
 	type written LogsFollowResult
 	v.Services = listOf(v.Services)
 	return json.Marshal(written(v))
+}
+
+// MachineWorker One worker this machine can run, and the knowledge bases here
+// it can serve. Whether it runs is its service's, in status.snapshot.
+type MachineWorker struct {
+	Name WorkerName `json:"name"`
+	// DefinedBy Whose file states its models. machine: this machine's WorkerPool
+	// document, which gives it the same models everywhere. knowledge-base: each
+	// knowledge base's own Inference document. The worker local does a knowledge
+	// base's jobs with the document its stack starts on, and any other with the
+	// document of its own name, where the stack starts on another.
+	DefinedBy MachineWorkerDefinedBy `json:"definedBy"`
+	// KnowledgeBases Each knowledge base it serves or can be switched on for.
+	// Empty: there is none.
+	KnowledgeBases []WorkerKnowledgeBase `json:"knowledgeBases"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v MachineWorker) MarshalJSON() ([]byte, error) {
+	type written MachineWorker
+	v.KnowledgeBases = listOf(v.KnowledgeBases)
+	return json.Marshal(written(v))
+}
+
+// MachineWorkerDefinedBy Whose file states its models. machine: this
+// machine's WorkerPool document, which gives it the same models everywhere.
+// knowledge-base: each knowledge base's own Inference document. The worker
+// local does a knowledge base's jobs with the document its stack starts on,
+// and any other with the document of its own name, where the stack starts on
+// another.
+type MachineWorkerDefinedBy string
+
+// The values of MachineWorkerDefinedBy.
+const (
+	MachineWorkerDefinedByMachine       MachineWorkerDefinedBy = "machine"
+	MachineWorkerDefinedByKnowledgeBase MachineWorkerDefinedBy = "knowledge-base"
+)
+
+// Valid is whether e is one of MachineWorkerDefinedBy's values.
+func (e MachineWorkerDefinedBy) Valid() bool {
+	switch e {
+	case MachineWorkerDefinedByMachine, MachineWorkerDefinedByKnowledgeBase:
+		return true
+	}
+	return false
 }
 
 // MadeAs What a resource was made as, when it was made for a conversation: a
@@ -16975,6 +17124,9 @@ type ServiceStarted struct {
 type ServiceStatus struct {
 	// Role The service, as xynolog status names it.
 	Role ServiceRole `json:"role"`
+	// Worker For the role worker: which of the machine's workers, each of which
+	// is a service of its own here.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// Group The group it belongs to: its role's, as
 	// definitions/tables/control/service_groups.ml states it.
 	Group ServiceGroup `json:"group"`
@@ -18490,6 +18642,9 @@ type StackStartParams struct {
 	Service *string `json:"service,omitempty"`
 	// Group Just this one group of services, as --group names it.
 	Group *ServiceGroup `json:"group,omitempty"`
+	// Worker Just this one worker, as --worker names it. Refused beside service
+	// or group, whose worker is every worker.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// CodespaceName For a codespace target: which of the repository's
 	// codespaces, as --codespace names it.
 	CodespaceName *string `json:"codespaceName,omitempty"`
@@ -18564,6 +18719,9 @@ type StackStopParams struct {
 	Service *string `json:"service,omitempty"`
 	// Group Just this one group of services, as --group names it.
 	Group *ServiceGroup `json:"group,omitempty"`
+	// Worker Just this one worker, as --worker names it. Refused beside service
+	// or group, whose worker is every worker.
+	Worker *WorkerName `json:"worker,omitempty"`
 	// Delete For a codespace target: destroy the codespace, state and all, and
 	// forget its record. The command line's --delete. Refused without
 	// deleteConfirmed.
@@ -20479,11 +20637,12 @@ type WorkerAnswerFormatsFormatsItem struct {
 }
 
 // WorkerConfig Everything a worker reads at boot: nothing in it is defaulted
-// by the worker. The launcher writes it for the machine's worker, from the
-// knowledge bases on that worker's list: each local knowledge base as its
+// by the worker. The launcher writes one for each worker of the machine, from
+// the knowledge bases that worker is switched on for: each local one as its
 // start places it, from its stack documents, and each added by `xynolog
-// worker kb add`, offered the engines of the local one it was added from. The
-// worker reads it from the path its `--config` flag names (its image passes
+// worker kb add`. The models are the worker's own where the machine defines
+// it, and the knowledge base's where that does. The worker reads it from the
+// path its `--config` flag names (its image passes
 // `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the
 // same document: this schema is the contract, and a worker needs no launcher.
 // Started without `--config`, or with a path that names no file, the worker
@@ -20652,6 +20811,26 @@ func (e WorkerHealthStatus) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// WorkerKnowledgeBase What one worker of this machine is to one knowledge
+// base: whether it is switched on there, and the models it does the jobs
+// with.
+type WorkerKnowledgeBase struct {
+	Did KbDid `json:"did"`
+	// Root Its clone on this machine. Absent for a knowledge base somebody else
+	// runs, which xynolog worker kb add put on the worker's list.
+	Root *string `json:"root,omitempty"`
+	// On Whether the worker is switched on there. Where it is not, its account
+	// there is locked, so it signs in to nothing and reads nothing; at an issuer
+	// somebody else runs, that is theirs to do. For a knowledge base that has
+	// never started, it is what its first start will do: local, and each worker
+	// this machine provides whose every provider the knowledge base's own
+	// document names, are on.
+	On bool `json:"on"`
+	// Jobs The model it does each job with there, of the jobs a model does. It
+	// claims none of those that is absent here.
+	Jobs JobEngines `json:"jobs"`
 }
 
 // WorkerKnowledgeBaseConfig One knowledge base a worker does jobs for: which
@@ -20933,17 +21112,27 @@ func (v WorkerModelEngineConfig) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// WorkerPool The shared worker that does knowledge bases' jobs: its image,
-// its memory and its log level. They are shared, not any knowledge base's, so
-// its document is kept in the launcher's state home, in `stack/workers.yaml`,
-// not in a knowledge base's repository. A knowledge base's jobs are done when
-// its Inference document gives a job an engine. A worker needs only the
-// Gateway, and an account of its own at each knowledge base's issuer.
+// WorkerName What a worker is called: one to forty lower-case letters, digits
+// and inner hyphens. It names one worker of a machine, its container there,
+// and its account at each knowledge base it serves, whose issuer calls it by
+// this name.
+type WorkerName string
+
+// WorkerPool The workers that do knowledge bases' jobs on one machine: how
+// each runs, and those the machine itself provides. They are shared, not any
+// knowledge base's, so their document is kept in the launcher's state home,
+// in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge
+// base's Inference documents define the others: `local`, which does its jobs
+// with the one its stack starts on, and one for each other document that
+// gives a job an engine and whose name a worker can have, called by that
+// name. Each worker is a process and an account of its own, and serves the
+// knowledge bases it is switched on for. A worker needs only the Gateway, and
+// an account of its own at each knowledge base's issuer.
 type WorkerPool struct {
 	ApiVersion StackApiVersion `json:"apiVersion"`
 	Kind       WorkerPoolKind  `json:"kind"`
 	Metadata   Metadata        `json:"metadata"`
-	// Spec How the worker runs.
+	// Spec How each worker runs, and the workers this machine provides.
 	Spec WorkerPoolSpec `json:"spec"`
 }
 
@@ -20963,17 +21152,33 @@ func (e WorkerPoolKind) Valid() bool {
 	return false
 }
 
-// WorkerPoolSpec How the worker runs.
+// WorkerPoolSpec How each worker runs, and the workers this machine provides.
 type WorkerPoolSpec struct {
 	LogLevel LogLevel `json:"logLevel"`
-	// Worker The Worker.
+	// Worker What each worker of this machine runs, whoever defines it.
 	Worker WorkerPoolSpecWorker `json:"worker"`
+	// Workers The workers this machine provides, each with models of its own,
+	// the same at every knowledge base. Absent: there are only those the
+	// knowledge bases define. The launcher refuses a name stated twice here or
+	// defined by a knowledge base on this machine, an engine whose provider the
+	// worker states none of, and a worker with no engine.
+	Workers *[]WorkerPoolSpecWorkersItem `json:"workers,omitempty"`
 }
 
-// WorkerPoolSpecWorker The Worker.
+// WorkerPoolSpecWorker What each worker of this machine runs, whoever defines
+// it.
 type WorkerPoolSpecWorker struct {
 	Image     Image     `json:"image"`
 	Resources Resources `json:"resources"`
+}
+
+// WorkerPoolSpecWorkersItem A worker.
+type WorkerPoolSpecWorkersItem struct {
+	// Name What it is called. `local` is each knowledge base's own.
+	Name WorkerName `json:"name"`
+	// Providers Each provider an engine names, and how it is reached.
+	Providers map[InferenceProvider]Provider `json:"providers"`
+	Jobs      JobEngines                     `json:"jobs"`
 }
 
 // WorkerReaderEngineConfig An engine a worker runs that reads files for their
@@ -21017,18 +21222,82 @@ type WorkerVitals struct {
 	JobsCompleted int `json:"jobsCompleted"`
 }
 
+// WorkersAddParams workers.add's params: a worker's name, and the models it
+// is given. The launcher writes both into this machine's WorkerPool document,
+// where a person can change them.
+type WorkersAddParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name What the new worker is called. A name that a worker of this machine
+	// has, or one a knowledge base here defines, is refused.
+	Name WorkerName `json:"name"`
+	// Inference The provider of its models.
+	Inference RootsInitParamsInference `json:"inference"`
+	// Model The model it does each job with. Absent: the one roots.init binds
+	// for the provider.
+	Model *string `json:"model,omitempty"`
+}
+
+// WorkersGiveParams workers.give's params.
+type WorkersGiveParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name The worker to switch on.
+	Name   WorkerName  `json:"name"`
+	Target LocalTarget `json:"target"`
+}
+
+// WorkersListParams workers.list's params.
+type WorkersListParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+}
+
+// WorkersListResult The workers this machine can run: those its WorkerPool
+// document states, and those the knowledge bases registered here define.
+type WorkersListResult struct {
+	// Workers Each worker once: local first, then the others by name.
+	Workers []MachineWorker `json:"workers"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v WorkersListResult) MarshalJSON() ([]byte, error) {
+	type written WorkersListResult
+	v.Workers = listOf(v.Workers)
+	return json.Marshal(written(v))
+}
+
+// WorkersRemoveParams workers.remove's params.
+type WorkersRemoveParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name The worker to remove: one this machine's document states. One a
+	// knowledge base defines is switched off with workers.withdraw.
+	Name WorkerName `json:"name"`
+}
+
+// WorkersWithdrawParams workers.withdraw's params.
+type WorkersWithdrawParams struct {
+	// ApiVersion The version of the control API the request is written to.
+	ApiVersion ApiVersion `json:"apiVersion"`
+	// Name The worker to switch off.
+	Name   WorkerName  `json:"name"`
+	Target LocalTarget `json:"target"`
+}
+
 // WorkloadStatus A knowledge base's operational readings from Collector
 // metrics. Request-tracking occupancy and queue depth are current gauges;
-// completed and failed are worker counters since that worker process started.
-// Missing readings are unknown, never zero.
+// completed and failed are the workers' counters, each since its own process
+// started. Missing readings are unknown, never zero.
 type WorkloadStatus struct {
 	// Ledger The Gateway's request tracking: correlation IDs it currently holds
 	// so replies can be routed to the app client that sent each request, and the
 	// tracking capacity.
 	Ledger *WorkloadStatusLedger `json:"ledger,omitempty"`
-	// Queue Current Dispatcher depth and, when the worker has emitted counters,
-	// completed and failed work since worker start. These are different
-	// measurements and time windows.
+	// Queue Current Dispatcher depth and, when a worker has emitted counters,
+	// the work completed and failed, summed over the workers of this machine.
+	// These are different measurements and time windows.
 	Queue *WorkloadStatusQueue `json:"queue,omitempty"`
 }
 
@@ -21045,17 +21314,17 @@ type WorkloadStatusLedger struct {
 	Capacity int `json:"capacity"`
 }
 
-// WorkloadStatusQueue Current Dispatcher depth and, when the worker has
-// emitted counters, completed and failed work since worker start. These are
-// different measurements and time windows.
+// WorkloadStatusQueue Current Dispatcher depth and, when a worker has emitted
+// counters, the work completed and failed, summed over the workers of this
+// machine. These are different measurements and time windows.
 type WorkloadStatusQueue struct {
-	// Pending Jobs currently waiting for a worker.
+	// Pending Jobs that nobody holds yet.
 	Pending int `json:"pending"`
-	// Running Jobs currently claimed by workers.
+	// Running Jobs that somebody holds, a worker or a person.
 	Running int `json:"running"`
-	// Completed Jobs completed since worker start.
+	// Completed Jobs completed, by each worker since it started.
 	Completed *int `json:"completed,omitempty"`
-	// Failed Jobs finally failed since worker start.
+	// Failed Jobs finally failed, by each worker since it started.
 	Failed *int `json:"failed,omitempty"`
 }
 

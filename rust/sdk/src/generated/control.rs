@@ -156,6 +156,108 @@ impl ControlMethod for IdentityUsersList {
     type Result = crate::types::IdentityUsersListResult;
 }
 
+/// `identity.workers.list`: List the workers other people run that one local knowledge base's launcher-managed Keycloak realm lets in: xynolog identity workers. A worker is not listed as a person, and no key is returned.
+pub struct IdentityWorkersList;
+impl ControlMethod for IdentityWorkersList {
+    const NAME: &'static str = "identity.workers.list";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str =
+        "https://xynolog.org/protocol/IdentityWorkersListParams.json";
+    const RESULT_SCHEMA: &'static str =
+        "https://xynolog.org/protocol/IdentityWorkersListResult.json";
+    type Params = crate::types::IdentityWorkersListParams;
+    type Result = crate::types::IdentityWorkersListResult;
+}
+
+/// `identity.workers.grant`: Let in a worker somebody else runs, by the public half of its key: xynolog identity grant. Granting a name again gives its account the key stated.
+pub struct IdentityWorkersGrant;
+impl ControlMethod for IdentityWorkersGrant {
+    const NAME: &'static str = "identity.workers.grant";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str =
+        "https://xynolog.org/protocol/IdentityWorkersGrantParams.json";
+    const RESULT_SCHEMA: &'static str =
+        "https://xynolog.org/protocol/IdentityWorkersGrantResult.json";
+    type Params = crate::types::IdentityWorkersGrantParams;
+    type Result = crate::types::IdentityWorkersGrantResult;
+}
+
+/// `identity.workers.revoke`: Take a worker somebody else runs out of the realm, account and all, and answer those that remain: xynolog identity revoke.
+pub struct IdentityWorkersRevoke;
+impl ControlMethod for IdentityWorkersRevoke {
+    const NAME: &'static str = "identity.workers.revoke";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str =
+        "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json";
+    const RESULT_SCHEMA: &'static str =
+        "https://xynolog.org/protocol/IdentityWorkersListResult.json";
+    type Params = crate::types::IdentityWorkersRevokeParams;
+    type Result = crate::types::IdentityWorkersListResult;
+}
+
+/// `workers.list`: The workers this machine can run, whoever defines each, with the knowledge bases each is switched on for: xynolog worker list.
+pub struct WorkersList;
+impl ControlMethod for WorkersList {
+    const NAME: &'static str = "workers.list";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/WorkersListParams.json";
+    const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/WorkersListResult.json";
+    type Params = crate::types::WorkersListParams;
+    type Result = crate::types::WorkersListResult;
+}
+
+/// `workers.add`: Add a worker this machine provides, with a key of its own and the models it is given: xynolog worker add. It does not run yet, and is off at every knowledge base that has started before: xynolog worker kb add switches it on.
+pub struct WorkersAdd;
+impl ControlMethod for WorkersAdd {
+    const NAME: &'static str = "workers.add";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/WorkersAddParams.json";
+    const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/MachineWorker.json";
+    type Params = crate::types::WorkersAddParams;
+    type Result = crate::types::MachineWorker;
+}
+
+/// `workers.remove`: Remove a worker this machine provides, and answer those that remain: xynolog worker remove. It is stopped, gives back what it holds wherever a stack runs, its accounts here are locked, and its key is destroyed. What it did stays in each record under its name.
+pub struct WorkersRemove;
+impl ControlMethod for WorkersRemove {
+    const NAME: &'static str = "workers.remove";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/WorkersRemoveParams.json";
+    const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/WorkersListResult.json";
+    type Params = crate::types::WorkersRemoveParams;
+    type Result = crate::types::WorkersListResult;
+}
+
+/// `workers.give`: Switch a worker on for one local knowledge base: xynolog worker kb add. Where that stack runs, the worker has its account and works there when this is answered; where it does not, from its next start.
+pub struct WorkersGive;
+impl ControlMethod for WorkersGive {
+    const NAME: &'static str = "workers.give";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/WorkersGiveParams.json";
+    const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/MachineWorker.json";
+    type Params = crate::types::WorkersGiveParams;
+    type Result = crate::types::MachineWorker;
+}
+
+/// `workers.withdraw`: Switch a worker off for one local knowledge base: xynolog worker kb remove. It gives back what it holds there and its account there is locked, at once where that stack runs, and otherwise when it next starts. At an issuer somebody else runs, its account is theirs to lock, and a warning in the progress says so. Switched on again, it is the same worker in the record.
+pub struct WorkersWithdraw;
+impl ControlMethod for WorkersWithdraw {
+    const NAME: &'static str = "workers.withdraw";
+    const EXCLUSIVE: bool = true;
+    const SENDS: &'static [&'static str] = &["notifications/progress"];
+    const PARAMS_SCHEMA: &'static str = "https://xynolog.org/protocol/WorkersWithdrawParams.json";
+    const RESULT_SCHEMA: &'static str = "https://xynolog.org/protocol/MachineWorker.json";
+    type Params = crate::types::WorkersWithdrawParams;
+    type Result = crate::types::MachineWorker;
+}
+
 /// `logs.follow`: Follow a stack's service logs until the client cancels or every source ends: xynolog logs. Exclusive while it finds the containers; the follow is not.
 pub struct LogsFollow;
 impl ControlMethod for LogsFollow {
@@ -413,6 +515,62 @@ pub const CONTROL_METHODS: &[ControlMethodRow] = &[
         sends: &["notifications/progress"],
         params_schema: "https://xynolog.org/protocol/IdentityUsersListParams.json",
         result_schema: "https://xynolog.org/protocol/IdentityUsersListResult.json",
+    },
+    ControlMethodRow {
+        name: "identity.workers.list",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+        result_schema: "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+    },
+    ControlMethodRow {
+        name: "identity.workers.grant",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+        result_schema: "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+    },
+    ControlMethodRow {
+        name: "identity.workers.revoke",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+        result_schema: "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+    },
+    ControlMethodRow {
+        name: "workers.list",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/WorkersListParams.json",
+        result_schema: "https://xynolog.org/protocol/WorkersListResult.json",
+    },
+    ControlMethodRow {
+        name: "workers.add",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/WorkersAddParams.json",
+        result_schema: "https://xynolog.org/protocol/MachineWorker.json",
+    },
+    ControlMethodRow {
+        name: "workers.remove",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/WorkersRemoveParams.json",
+        result_schema: "https://xynolog.org/protocol/WorkersListResult.json",
+    },
+    ControlMethodRow {
+        name: "workers.give",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/WorkersGiveParams.json",
+        result_schema: "https://xynolog.org/protocol/MachineWorker.json",
+    },
+    ControlMethodRow {
+        name: "workers.withdraw",
+        exclusive: true,
+        sends: &["notifications/progress"],
+        params_schema: "https://xynolog.org/protocol/WorkersWithdrawParams.json",
+        result_schema: "https://xynolog.org/protocol/MachineWorker.json",
     },
     ControlMethodRow {
         name: "logs.follow",

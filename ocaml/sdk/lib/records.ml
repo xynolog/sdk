@@ -1508,6 +1508,18 @@ module Tool_argument = struct
     fun (Tool_argument value) -> json_any value
 end
 
+module Worker_name = struct
+  type t = Worker_name of string
+
+  let of_json : Yojson.Safe.t -> (t, Fault.t) result =
+    let open Table_codec in
+    fun json -> Result.map (fun value -> Worker_name value) (string "" json)
+
+  let to_json : t -> Yojson.Safe.t =
+    let open Table_codec in
+    fun (Worker_name value) -> json_string value
+end
+
 module Sign_in_outcome = struct
   type t = { kb : [ `KnowledgeBase ] Models.t; expected : Expected.t option }
 
@@ -7124,6 +7136,32 @@ module Identity_useradd_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Identity_worker = struct
+  type t = { name : Worker_name.t; identity : string; enabled : bool }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader (tabled Worker_name.of_json) "name";
+      identity = required reader string "identity";
+      enabled = required reader bool "enabled";
+    }
+
+  let of_model (model : [ `IdentityWorker ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+        ("identity", Some (json_string value.identity));
+        ("enabled", Some (json_bool value.enabled));
+      ]
+
+  let to_model value =
+    Models.decode Models.identity_worker (Yojson.Raw.to_string (to_json value))
+end
+
 module Local_root = struct
   module Placement = struct
     type t = Local
@@ -7957,6 +7995,105 @@ module Target = struct
 
   let to_model value =
     Models.decode Models.target (Yojson.Raw.to_string (to_json value))
+end
+
+module Workers_add_params = struct
+  module Inference = struct
+    type t = Anthropic | Ollama
+
+    let to_string = function Anthropic -> "anthropic" | Ollama -> "ollama"
+
+    let of_string = function
+      | "anthropic" -> Some Anthropic
+      | "ollama" -> Some Ollama
+      | _ -> None
+  end
+
+  type t = {
+    api_version : Enums.Api_version.t;
+    name : Worker_name.t;
+    inference : Inference.t;
+    model : string option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      name = required reader (tabled Worker_name.of_json) "name";
+      inference = required reader (enum Inference.of_string) "inference";
+      model = maybe reader string "model";
+    }
+
+  let of_model (model : [ `WorkersAddParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+        ("inference", Some ((json_enum Inference.to_string) value.inference));
+        ("model", Option.map json_string value.model);
+      ]
+
+  let to_model value =
+    Models.decode Models.workers_add_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Workers_list_params = struct
+  type t = { api_version : Enums.Api_version.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+    }
+
+  let of_model (model : [ `WorkersListParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+      ]
+
+  let to_model value =
+    Models.decode Models.workers_list_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Workers_remove_params = struct
+  type t = { api_version : Enums.Api_version.t; name : Worker_name.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      name = required reader (tabled Worker_name.of_json) "name";
+    }
+
+  let of_model (model : [ `WorkersRemoveParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+      ]
+
+  let to_model value =
+    Models.decode Models.workers_remove_params
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Dispatcher_health = struct
@@ -12984,10 +13121,166 @@ module Identity_users_list_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Identity_workers_grant_params = struct
+  type t = {
+    api_version : Enums.Api_version.t;
+    target : Local_target.t;
+    name : Worker_name.t;
+    key : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      target = required reader (record Local_target.project) "target";
+      name = required reader (tabled Worker_name.of_json) "name";
+      key = required reader string "key";
+    }
+
+  let of_model (model : [ `IdentityWorkersGrantParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("target", Some (Local_target.to_json value.target));
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+        ("key", Some (json_string value.key));
+      ]
+
+  let to_model value =
+    Models.decode Models.identity_workers_grant_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Identity_workers_grant_result = struct
+  type t = {
+    worker : Identity_worker.t;
+    created : bool;
+    did : string;
+    gateway : string;
+    client_id : string;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      worker = required reader (record Identity_worker.project) "worker";
+      created = required reader bool "created";
+      did = required reader string "did";
+      gateway = required reader string "gateway";
+      client_id = required reader string "clientId";
+    }
+
+  let of_model (model : [ `IdentityWorkersGrantResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("worker", Some (Identity_worker.to_json value.worker));
+        ("created", Some (json_bool value.created));
+        ("did", Some (json_string value.did));
+        ("gateway", Some (json_string value.gateway));
+        ("clientId", Some (json_string value.client_id));
+      ]
+
+  let to_model value =
+    Models.decode Models.identity_workers_grant_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Identity_workers_list_params = struct
+  type t = { api_version : Enums.Api_version.t; target : Local_target.t }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      target = required reader (record Local_target.project) "target";
+    }
+
+  let of_model (model : [ `IdentityWorkersListParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("target", Some (Local_target.to_json value.target));
+      ]
+
+  let to_model value =
+    Models.decode Models.identity_workers_list_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Identity_workers_list_result = struct
+  type t = { workers : Identity_worker.t list }
+
+  let project fields =
+    let reader = start fields in
+    {
+      workers =
+        required reader (list (record Identity_worker.project)) "workers";
+    }
+
+  let of_model (model : [ `IdentityWorkersListResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("workers", Some ((json_list Identity_worker.to_json) value.workers)) ]
+
+  let to_model value =
+    Models.decode Models.identity_workers_list_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Identity_workers_revoke_params = struct
+  type t = {
+    api_version : Enums.Api_version.t;
+    target : Local_target.t;
+    name : Worker_name.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      target = required reader (record Local_target.project) "target";
+      name = required reader (tabled Worker_name.of_json) "name";
+    }
+
+  let of_model (model : [ `IdentityWorkersRevokeParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("target", Some (Local_target.to_json value.target));
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+      ]
+
+  let to_model value =
+    Models.decode Models.identity_workers_revoke_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Log_record = struct
   type t = {
     request_id : Request_id.t;
     service : Enums.Service_role.t;
+    worker : Worker_name.t option;
     stream : Enums.Output_stream.t;
     line : string;
     received_at : string;
@@ -12998,6 +13291,7 @@ module Log_record = struct
     {
       request_id = required reader Request_id.read "requestId";
       service = required reader (enum Enums.Service_role.of_string) "service";
+      worker = maybe reader (tabled Worker_name.of_json) "worker";
       stream = required reader (enum Enums.Output_stream.of_string) "stream";
       line = required reader string "line";
       received_at = required reader string "receivedAt";
@@ -13012,6 +13306,7 @@ module Log_record = struct
         ("requestId", Some (Request_id.to_json value.request_id));
         ( "service",
           Some ((json_enum Enums.Service_role.to_string) value.service) );
+        ("worker", Option.map (json_tabled Worker_name.to_json) value.worker);
         ("stream", Some ((json_enum Enums.Output_stream.to_string) value.stream));
         ("line", Some (json_string value.line));
         ("receivedAt", Some (json_string value.received_at));
@@ -13027,6 +13322,7 @@ module Logs_follow_params = struct
     target : Target.t option;
     runtime : Enums.Runtime.t option;
     service : string option;
+    worker : Worker_name.t option;
   }
 
   let project fields =
@@ -13037,6 +13333,7 @@ module Logs_follow_params = struct
       target = maybe reader (record Target.project) "target";
       runtime = maybe reader (enum Enums.Runtime.of_string) "runtime";
       service = maybe reader string "service";
+      worker = maybe reader (tabled Worker_name.of_json) "worker";
     }
 
   let of_model (model : [ `LogsFollowParams ] Models.t) =
@@ -13050,6 +13347,7 @@ module Logs_follow_params = struct
         ("target", Option.map Target.to_json value.target);
         ("runtime", Option.map (json_enum Enums.Runtime.to_string) value.runtime);
         ("service", Option.map json_string value.service);
+        ("worker", Option.map (json_tabled Worker_name.to_json) value.worker);
       ]
 
   let to_model value =
@@ -13364,6 +13662,7 @@ module Service_status = struct
 
   type t = {
     role : Enums.Service_role.t;
+    worker : Worker_name.t option;
     group : Enums.Service_group.t;
     product : string option;
     runs_on : string option;
@@ -13382,6 +13681,7 @@ module Service_status = struct
     let reader = start fields in
     {
       role = required reader (enum Enums.Service_role.of_string) "role";
+      worker = maybe reader (tabled Worker_name.of_json) "worker";
       group = required reader (enum Enums.Service_group.of_string) "group";
       product = maybe reader string "product";
       runs_on = maybe reader string "runsOn";
@@ -13403,6 +13703,7 @@ module Service_status = struct
     write
       [
         ("role", Some ((json_enum Enums.Service_role.to_string) value.role));
+        ("worker", Option.map (json_tabled Worker_name.to_json) value.worker);
         ("group", Some ((json_enum Enums.Service_group.to_string) value.group));
         ("product", Option.map json_string value.product);
         ("runsOn", Option.map json_string value.runs_on);
@@ -13492,6 +13793,7 @@ module Stack_start_params = struct
     config : string option;
     service : string option;
     group : Enums.Service_group.t option;
+    worker : Worker_name.t option;
     codespace_name : string option;
     machine : string option;
     idle_timeout : string option;
@@ -13511,6 +13813,7 @@ module Stack_start_params = struct
       config = maybe reader string "config";
       service = maybe reader string "service";
       group = maybe reader (enum Enums.Service_group.of_string) "group";
+      worker = maybe reader (tabled Worker_name.of_json) "worker";
       codespace_name = maybe reader string "codespaceName";
       machine = maybe reader string "machine";
       idle_timeout = maybe reader string "idleTimeout";
@@ -13534,6 +13837,7 @@ module Stack_start_params = struct
         ("service", Option.map json_string value.service);
         ( "group",
           Option.map (json_enum Enums.Service_group.to_string) value.group );
+        ("worker", Option.map (json_tabled Worker_name.to_json) value.worker);
         ("codespaceName", Option.map json_string value.codespace_name);
         ("machine", Option.map json_string value.machine);
         ("idleTimeout", Option.map json_string value.idle_timeout);
@@ -13556,6 +13860,7 @@ module Stack_stop_params = struct
     runtime : Enums.Runtime.t option;
     service : string option;
     group : Enums.Service_group.t option;
+    worker : Worker_name.t option;
     delete : bool option;
     delete_confirmed : bool option;
     dry_run : bool option;
@@ -13570,6 +13875,7 @@ module Stack_stop_params = struct
       runtime = maybe reader (enum Enums.Runtime.of_string) "runtime";
       service = maybe reader string "service";
       group = maybe reader (enum Enums.Service_group.of_string) "group";
+      worker = maybe reader (tabled Worker_name.of_json) "worker";
       delete = maybe reader bool "delete";
       delete_confirmed = maybe reader bool "deleteConfirmed";
       dry_run = maybe reader bool "dryRun";
@@ -13588,6 +13894,7 @@ module Stack_stop_params = struct
         ("service", Option.map json_string value.service);
         ( "group",
           Option.map (json_enum Enums.Service_group.to_string) value.group );
+        ("worker", Option.map (json_tabled Worker_name.to_json) value.worker);
         ("delete", Option.map json_bool value.delete);
         ("deleteConfirmed", Option.map json_bool value.delete_confirmed);
         ("dryRun", Option.map json_bool value.dry_run);
@@ -13666,6 +13973,72 @@ module User_action = struct
 
   let to_model value =
     Models.decode Models.user_action (Yojson.Raw.to_string (to_json value))
+end
+
+module Workers_give_params = struct
+  type t = {
+    api_version : Enums.Api_version.t;
+    name : Worker_name.t;
+    target : Local_target.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      name = required reader (tabled Worker_name.of_json) "name";
+      target = required reader (record Local_target.project) "target";
+    }
+
+  let of_model (model : [ `WorkersGiveParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+        ("target", Some (Local_target.to_json value.target));
+      ]
+
+  let to_model value =
+    Models.decode Models.workers_give_params
+      (Yojson.Raw.to_string (to_json value))
+end
+
+module Workers_withdraw_params = struct
+  type t = {
+    api_version : Enums.Api_version.t;
+    name : Worker_name.t;
+    target : Local_target.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Api_version.of_string) "apiVersion";
+      name = required reader (tabled Worker_name.of_json) "name";
+      target = required reader (record Local_target.project) "target";
+    }
+
+  let of_model (model : [ `WorkersWithdrawParams ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Api_version.to_string) value.api_version) );
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+        ("target", Some (Local_target.to_json value.target));
+      ]
+
+  let to_model value =
+    Models.decode Models.workers_withdraw_params
+      (Yojson.Raw.to_string (to_json value))
 end
 
 module Workload_status = struct
@@ -15657,6 +16030,47 @@ module Control_cli_commands_value_flags_value = struct
         Control_cli_commands_value_flags_value_method.to_json value
     | CliOnly value ->
         Control_cli_commands_value_flags_value_cli_only.to_json value
+end
+
+module Job_engines_mark = struct
+  type t = {
+    highlighting : Engine.t option;
+    commenting : Engine.t option;
+    assessing : Engine.t option;
+    linking : Engine.t option;
+    tagging : Engine.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      highlighting = maybe reader (record Engine.project) "highlighting";
+      commenting = maybe reader (record Engine.project) "commenting";
+      assessing = maybe reader (record Engine.project) "assessing";
+      linking = maybe reader (record Engine.project) "linking";
+      tagging = maybe reader (record Engine.project) "tagging";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ("highlighting", Option.map Engine.to_json value.highlighting);
+        ("commenting", Option.map Engine.to_json value.commenting);
+        ("assessing", Option.map Engine.to_json value.assessing);
+        ("linking", Option.map Engine.to_json value.linking);
+        ("tagging", Option.map Engine.to_json value.tagging);
+      ]
+end
+
+module Job_engines_yield = struct
+  type t = { resource : Engine.t option }
+
+  let project fields =
+    let reader = start fields in
+    { resource = maybe reader (record Engine.project) "resource" }
+
+  let to_json (value : t) =
+    write [ ("resource", Option.map Engine.to_json value.resource) ]
 end
 
 module Root = struct
@@ -19218,6 +19632,33 @@ module Smelter_config = struct
     Models.decode Models.smelter_config (Yojson.Raw.to_string (to_json value))
 end
 
+module Job_engines = struct
+  type t = {
+    mark : Job_engines_mark.t option;
+    yield : Job_engines_yield.t option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      mark = maybe reader (record Job_engines_mark.project) "mark";
+      yield = maybe reader (record Job_engines_yield.project) "yield";
+    }
+
+  let of_model (model : [ `JobEngines ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("mark", Option.map Job_engines_mark.to_json value.mark);
+        ("yield", Option.map Job_engines_yield.to_json value.yield);
+      ]
+
+  let to_model value =
+    Models.decode Models.job_engines (Yojson.Raw.to_string (to_json value))
+end
+
 module Weaver_config = struct
   type t = {
     kb : Kb_identity.t;
@@ -22080,6 +22521,40 @@ module Status_snapshot_result = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Worker_knowledge_base = struct
+  type t = {
+    did : string;
+    root : string option;
+    on : bool;
+    jobs : Job_engines.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      did = required reader string "did";
+      root = maybe reader string "root";
+      on = required reader bool "on";
+      jobs = required reader (record Job_engines.project) "jobs";
+    }
+
+  let of_model (model : [ `WorkerKnowledgeBase ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("did", Some (json_string value.did));
+        ("root", Option.map json_string value.root);
+        ("on", Some (json_bool value.on));
+        ("jobs", Some (Job_engines.to_json value.jobs));
+      ]
+
+  let to_model value =
+    Models.decode Models.worker_knowledge_base
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Sdk_telemetry_telemetry = struct
   type t = {
     field_comment : string;
@@ -23259,22 +23734,33 @@ module Stack_knowledge_base_spec = struct
       ]
 end
 
-module Worker_pool_spec = struct
-  type t = { log_level : Enums.Log_level.t; worker : Worker_pool_spec_worker.t }
+module Worker_pool_spec_workers_item = struct
+  type t = {
+    name : Worker_name.t;
+    providers : (Enums.Inference_provider.t * Provider.t) list;
+    jobs : Job_engines.t;
+  }
 
   let project fields =
     let reader = start fields in
     {
-      log_level = required reader (enum Enums.Log_level.of_string) "logLevel";
-      worker = required reader (record Worker_pool_spec_worker.project) "worker";
+      name = required reader (tabled Worker_name.of_json) "name";
+      providers =
+        required reader
+          (enum_map Enums.Inference_provider.of_string (record Provider.project))
+          "providers";
+      jobs = required reader (record Job_engines.project) "jobs";
     }
 
   let to_json (value : t) =
     write
       [
-        ( "logLevel",
-          Some ((json_enum Enums.Log_level.to_string) value.log_level) );
-        ("worker", Some (Worker_pool_spec_worker.to_json value.worker));
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+        ( "providers",
+          Some
+            ((json_enum_map Enums.Inference_provider.to_string Provider.to_json)
+               value.providers) );
+        ("jobs", Some (Job_engines.to_json value.jobs));
       ]
 end
 
@@ -24286,6 +24772,54 @@ module Conformance_case = struct
     Models.decode Models.conformance_case (Yojson.Raw.to_string (to_json value))
 end
 
+module Machine_worker = struct
+  module Defined_by = struct
+    type t = Machine | Knowledge_base
+
+    let to_string = function
+      | Machine -> "machine"
+      | Knowledge_base -> "knowledge-base"
+
+    let of_string = function
+      | "machine" -> Some Machine
+      | "knowledge-base" -> Some Knowledge_base
+      | _ -> None
+  end
+
+  type t = {
+    name : Worker_name.t;
+    defined_by : Defined_by.t;
+    knowledge_bases : Worker_knowledge_base.t list;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      name = required reader (tabled Worker_name.of_json) "name";
+      defined_by = required reader (enum Defined_by.of_string) "definedBy";
+      knowledge_bases =
+        required reader
+          (list (record Worker_knowledge_base.project))
+          "knowledgeBases";
+    }
+
+  let of_model (model : [ `MachineWorker ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("name", Some ((json_tabled Worker_name.to_json) value.name));
+        ("definedBy", Some ((json_enum Defined_by.to_string) value.defined_by));
+        ( "knowledgeBases",
+          Some ((json_list Worker_knowledge_base.to_json) value.knowledge_bases)
+        );
+      ]
+
+  let to_model value =
+    Models.decode Models.machine_worker (Yojson.Raw.to_string (to_json value))
+end
+
 module Errors_codes = struct
   type t = {
     field_comment : string;
@@ -24469,49 +25003,6 @@ module Stack_knowledge_base = struct
   let to_model value =
     Models.decode Models.stack_knowledge_base
       (Yojson.Raw.to_string (to_json value))
-end
-
-module Worker_pool = struct
-  module Kind = struct
-    type t = WorkerPool
-
-    let to_string = function WorkerPool -> "WorkerPool"
-    let of_string = function "WorkerPool" -> Some WorkerPool | _ -> None
-  end
-
-  type t = {
-    api_version : Enums.Stack_api_version.t;
-    kind : Kind.t;
-    metadata : Metadata.t;
-    spec : Worker_pool_spec.t;
-  }
-
-  let project fields =
-    let reader = start fields in
-    {
-      api_version =
-        required reader (enum Enums.Stack_api_version.of_string) "apiVersion";
-      kind = required reader (enum Kind.of_string) "kind";
-      metadata = required reader (record Metadata.project) "metadata";
-      spec = required reader (record Worker_pool_spec.project) "spec";
-    }
-
-  let of_model (model : [ `WorkerPool ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ( "apiVersion",
-          Some ((json_enum Enums.Stack_api_version.to_string) value.api_version)
-        );
-        ("kind", Some ((json_enum Kind.to_string) value.kind));
-        ("metadata", Some (Metadata.to_json value.metadata));
-        ("spec", Some (Worker_pool_spec.to_json value.spec));
-      ]
-
-  let to_model value =
-    Models.decode Models.worker_pool (Yojson.Raw.to_string (to_json value))
 end
 
 module Worker_knowledge_base_health = struct
@@ -24882,6 +25373,37 @@ module Inference_spec = struct
             ((json_enum_map Enums.Inference_provider.to_string Provider.to_json)
                value.providers) );
         ("engines", Some (Archivist_engines.to_json value.engines));
+      ]
+end
+
+module Worker_pool_spec = struct
+  type t = {
+    log_level : Enums.Log_level.t;
+    worker : Worker_pool_spec_worker.t;
+    workers : Worker_pool_spec_workers_item.t list option;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      log_level = required reader (enum Enums.Log_level.of_string) "logLevel";
+      worker = required reader (record Worker_pool_spec_worker.project) "worker";
+      workers =
+        maybe reader
+          (list (record Worker_pool_spec_workers_item.project))
+          "workers";
+    }
+
+  let to_json (value : t) =
+    write
+      [
+        ( "logLevel",
+          Some ((json_enum Enums.Log_level.to_string) value.log_level) );
+        ("worker", Some (Worker_pool_spec_worker.to_json value.worker));
+        ( "workers",
+          Option.map
+            (json_list Worker_pool_spec_workers_item.to_json)
+            value.workers );
       ]
 end
 
@@ -25395,6 +25917,27 @@ module Conversation_run_detail = struct
       (Yojson.Raw.to_string (to_json value))
 end
 
+module Workers_list_result = struct
+  type t = { workers : Machine_worker.t list }
+
+  let project fields =
+    let reader = start fields in
+    {
+      workers = required reader (list (record Machine_worker.project)) "workers";
+    }
+
+  let of_model (model : [ `WorkersListResult ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [ ("workers", Some ((json_list Machine_worker.to_json) value.workers)) ]
+
+  let to_model value =
+    Models.decode Models.workers_list_result
+      (Yojson.Raw.to_string (to_json value))
+end
+
 module Inference = struct
   module Kind = struct
     type t = Inference
@@ -25436,6 +25979,49 @@ module Inference = struct
 
   let to_model value =
     Models.decode Models.inference (Yojson.Raw.to_string (to_json value))
+end
+
+module Worker_pool = struct
+  module Kind = struct
+    type t = WorkerPool
+
+    let to_string = function WorkerPool -> "WorkerPool"
+    let of_string = function "WorkerPool" -> Some WorkerPool | _ -> None
+  end
+
+  type t = {
+    api_version : Enums.Stack_api_version.t;
+    kind : Kind.t;
+    metadata : Metadata.t;
+    spec : Worker_pool_spec.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      api_version =
+        required reader (enum Enums.Stack_api_version.of_string) "apiVersion";
+      kind = required reader (enum Kind.of_string) "kind";
+      metadata = required reader (record Metadata.project) "metadata";
+      spec = required reader (record Worker_pool_spec.project) "spec";
+    }
+
+  let of_model (model : [ `WorkerPool ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ( "apiVersion",
+          Some ((json_enum Enums.Stack_api_version.to_string) value.api_version)
+        );
+        ("kind", Some ((json_enum Kind.to_string) value.kind));
+        ("metadata", Some (Metadata.to_json value.metadata));
+        ("spec", Some (Worker_pool_spec.to_json value.spec));
+      ]
+
+  let to_model value =
+    Models.decode Models.worker_pool (Yojson.Raw.to_string (to_json value))
 end
 
 module Worker_health = struct

@@ -16,9 +16,15 @@ import xynolog.types.IdentityUseraddParams
 import xynolog.types.IdentityUseraddResult
 import xynolog.types.IdentityUsersListParams
 import xynolog.types.IdentityUsersListResult
+import xynolog.types.IdentityWorkersGrantParams
+import xynolog.types.IdentityWorkersGrantResult
+import xynolog.types.IdentityWorkersListParams
+import xynolog.types.IdentityWorkersListResult
+import xynolog.types.IdentityWorkersRevokeParams
 import xynolog.types.LogRecord
 import xynolog.types.LogsFollowParams
 import xynolog.types.LogsFollowResult
+import xynolog.types.MachineWorker
 import xynolog.types.Progress
 import xynolog.types.RootsForgetParams
 import xynolog.types.RootsForgetResult
@@ -53,6 +59,12 @@ import xynolog.types.StackStopResult
 import xynolog.types.StatusSnapshotParams
 import xynolog.types.StatusSnapshotResult
 import xynolog.types.UserAction
+import xynolog.types.WorkersAddParams
+import xynolog.types.WorkersGiveParams
+import xynolog.types.WorkersListParams
+import xynolog.types.WorkersListResult
+import xynolog.types.WorkersRemoveParams
+import xynolog.types.WorkersWithdrawParams
 
 /** The launcher's control API: each of its notifications, and each of its methods, with the serializers of what each carries. A request that fails carries a `ErrorData` as its error's data, and every request's params state its `ApiVersion`. */
 @Generated
@@ -344,6 +356,134 @@ public object ControlMethods {
         )
 
     /**
+     * List the workers other people run that one local knowledge base's launcher-managed Keycloak realm lets in: xynolog identity workers. A worker is not listed as a person, and no key is returned.
+     */
+    @Generated
+    @JvmField
+    public val IDENTITY_WORKERS_LIST: ControlMethod<IdentityWorkersListParams, IdentityWorkersListResult> =
+        ControlMethod(
+            name = "identity.workers.list",
+            params = IdentityWorkersListParams.serializer(),
+            result = IdentityWorkersListResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+            resultSchema = "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
+     * Let in a worker somebody else runs, by the public half of its key: xynolog identity grant. Granting a name again gives its account the key stated.
+     */
+    @Generated
+    @JvmField
+    public val IDENTITY_WORKERS_GRANT: ControlMethod<IdentityWorkersGrantParams, IdentityWorkersGrantResult> =
+        ControlMethod(
+            name = "identity.workers.grant",
+            params = IdentityWorkersGrantParams.serializer(),
+            result = IdentityWorkersGrantResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+            resultSchema = "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
+     * Take a worker somebody else runs out of the realm, account and all, and answer those that remain: xynolog identity revoke.
+     */
+    @Generated
+    @JvmField
+    public val IDENTITY_WORKERS_REVOKE: ControlMethod<IdentityWorkersRevokeParams, IdentityWorkersListResult> =
+        ControlMethod(
+            name = "identity.workers.revoke",
+            params = IdentityWorkersRevokeParams.serializer(),
+            result = IdentityWorkersListResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+            resultSchema = "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
+     * The workers this machine can run, whoever defines each, with the knowledge bases each is switched on for: xynolog worker list.
+     */
+    @Generated
+    @JvmField
+    public val WORKERS_LIST: ControlMethod<WorkersListParams, WorkersListResult> =
+        ControlMethod(
+            name = "workers.list",
+            params = WorkersListParams.serializer(),
+            result = WorkersListResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/WorkersListParams.json",
+            resultSchema = "https://xynolog.org/protocol/WorkersListResult.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
+     * Add a worker this machine provides, with a key of its own and the models it is given: xynolog worker add. It does not run yet, and is off at every knowledge base that has started before: xynolog worker kb add switches it on.
+     */
+    @Generated
+    @JvmField
+    public val WORKERS_ADD: ControlMethod<WorkersAddParams, MachineWorker> =
+        ControlMethod(
+            name = "workers.add",
+            params = WorkersAddParams.serializer(),
+            result = MachineWorker.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/WorkersAddParams.json",
+            resultSchema = "https://xynolog.org/protocol/MachineWorker.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
+     * Remove a worker this machine provides, and answer those that remain: xynolog worker remove. It is stopped, gives back what it holds wherever a stack runs, its accounts here are locked, and its key is destroyed. What it did stays in each record under its name.
+     */
+    @Generated
+    @JvmField
+    public val WORKERS_REMOVE: ControlMethod<WorkersRemoveParams, WorkersListResult> =
+        ControlMethod(
+            name = "workers.remove",
+            params = WorkersRemoveParams.serializer(),
+            result = WorkersListResult.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/WorkersRemoveParams.json",
+            resultSchema = "https://xynolog.org/protocol/WorkersListResult.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
+     * Switch a worker on for one local knowledge base: xynolog worker kb add. Where that stack runs, the worker has its account and works there when this is answered; where it does not, from its next start.
+     */
+    @Generated
+    @JvmField
+    public val WORKERS_GIVE: ControlMethod<WorkersGiveParams, MachineWorker> =
+        ControlMethod(
+            name = "workers.give",
+            params = WorkersGiveParams.serializer(),
+            result = MachineWorker.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/WorkersGiveParams.json",
+            resultSchema = "https://xynolog.org/protocol/MachineWorker.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
+     * Switch a worker off for one local knowledge base: xynolog worker kb remove. It gives back what it holds there and its account there is locked, at once where that stack runs, and otherwise when it next starts. At an issuer somebody else runs, its account is theirs to lock, and a warning in the progress says so. Switched on again, it is the same worker in the record.
+     */
+    @Generated
+    @JvmField
+    public val WORKERS_WITHDRAW: ControlMethod<WorkersWithdrawParams, MachineWorker> =
+        ControlMethod(
+            name = "workers.withdraw",
+            params = WorkersWithdrawParams.serializer(),
+            result = MachineWorker.serializer(),
+            paramsSchema = "https://xynolog.org/protocol/WorkersWithdrawParams.json",
+            resultSchema = "https://xynolog.org/protocol/MachineWorker.json",
+            exclusive = true,
+            sends = listOf(NOTIFICATIONS_PROGRESS),
+        )
+
+    /**
      * Follow a stack's service logs until the client cancels or every source ends: xynolog logs. Exclusive while it finds the containers; the follow is not.
      */
     @Generated
@@ -522,6 +662,14 @@ public object ControlMethods {
             "auth.logout" to AUTH_LOGOUT,
             "identity.useradd" to IDENTITY_USERADD,
             "identity.users.list" to IDENTITY_USERS_LIST,
+            "identity.workers.list" to IDENTITY_WORKERS_LIST,
+            "identity.workers.grant" to IDENTITY_WORKERS_GRANT,
+            "identity.workers.revoke" to IDENTITY_WORKERS_REVOKE,
+            "workers.list" to WORKERS_LIST,
+            "workers.add" to WORKERS_ADD,
+            "workers.remove" to WORKERS_REMOVE,
+            "workers.give" to WORKERS_GIVE,
+            "workers.withdraw" to WORKERS_WITHDRAW,
             "logs.follow" to LOGS_FOLLOW,
             "settings.list" to SETTINGS_LIST,
             "settings.get" to SETTINGS_GET,

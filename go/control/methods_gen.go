@@ -66,6 +66,49 @@ var (
 	// launcher-managed Keycloak realm. Passwords and tokens are never returned.
 	IdentityUsersList = Method[api.IdentityUsersListParams, api.IdentityUsersListResult]{MethodRow: MethodRow{Name: "identity.users.list", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/IdentityUsersListParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityUsersListResult.json"}}
 
+	// IdentityWorkersList: List the workers other people run that one local
+	// knowledge base's launcher-managed Keycloak realm lets in: xynolog identity
+	// workers. A worker is not listed as a person, and no key is returned.
+	IdentityWorkersList = Method[api.IdentityWorkersListParams, api.IdentityWorkersListResult]{MethodRow: MethodRow{Name: "identity.workers.list", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/IdentityWorkersListParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityWorkersListResult.json"}}
+
+	// IdentityWorkersGrant: Let in a worker somebody else runs, by the public
+	// half of its key: xynolog identity grant. Granting a name again gives its
+	// account the key stated.
+	IdentityWorkersGrant = Method[api.IdentityWorkersGrantParams, api.IdentityWorkersGrantResult]{MethodRow: MethodRow{Name: "identity.workers.grant", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/IdentityWorkersGrantParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityWorkersGrantResult.json"}}
+
+	// IdentityWorkersRevoke: Take a worker somebody else runs out of the realm,
+	// account and all, and answer those that remain: xynolog identity revoke.
+	IdentityWorkersRevoke = Method[api.IdentityWorkersRevokeParams, api.IdentityWorkersListResult]{MethodRow: MethodRow{Name: "identity.workers.revoke", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json", ResultSchema: "https://xynolog.org/protocol/IdentityWorkersListResult.json"}}
+
+	// WorkersList: The workers this machine can run, whoever defines each, with
+	// the knowledge bases each is switched on for: xynolog worker list.
+	WorkersList = Method[api.WorkersListParams, api.WorkersListResult]{MethodRow: MethodRow{Name: "workers.list", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/WorkersListParams.json", ResultSchema: "https://xynolog.org/protocol/WorkersListResult.json"}}
+
+	// WorkersAdd: Add a worker this machine provides, with a key of its own and
+	// the models it is given: xynolog worker add. It does not run yet, and is
+	// off at every knowledge base that has started before: xynolog worker kb add
+	// switches it on.
+	WorkersAdd = Method[api.WorkersAddParams, api.MachineWorker]{MethodRow: MethodRow{Name: "workers.add", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/WorkersAddParams.json", ResultSchema: "https://xynolog.org/protocol/MachineWorker.json"}}
+
+	// WorkersRemove: Remove a worker this machine provides, and answer those
+	// that remain: xynolog worker remove. It is stopped, gives back what it
+	// holds wherever a stack runs, its accounts here are locked, and its key is
+	// destroyed. What it did stays in each record under its name.
+	WorkersRemove = Method[api.WorkersRemoveParams, api.WorkersListResult]{MethodRow: MethodRow{Name: "workers.remove", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/WorkersRemoveParams.json", ResultSchema: "https://xynolog.org/protocol/WorkersListResult.json"}}
+
+	// WorkersGive: Switch a worker on for one local knowledge base: xynolog
+	// worker kb add. Where that stack runs, the worker has its account and works
+	// there when this is answered; where it does not, from its next start.
+	WorkersGive = Method[api.WorkersGiveParams, api.MachineWorker]{MethodRow: MethodRow{Name: "workers.give", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/WorkersGiveParams.json", ResultSchema: "https://xynolog.org/protocol/MachineWorker.json"}}
+
+	// WorkersWithdraw: Switch a worker off for one local knowledge base: xynolog
+	// worker kb remove. It gives back what it holds there and its account there
+	// is locked, at once where that stack runs, and otherwise when it next
+	// starts. At an issuer somebody else runs, its account is theirs to lock,
+	// and a warning in the progress says so. Switched on again, it is the same
+	// worker in the record.
+	WorkersWithdraw = Method[api.WorkersWithdrawParams, api.MachineWorker]{MethodRow: MethodRow{Name: "workers.withdraw", Exclusive: true, Sends: []string{"notifications/progress"}, ParamsSchema: "https://xynolog.org/protocol/WorkersWithdrawParams.json", ResultSchema: "https://xynolog.org/protocol/MachineWorker.json"}}
+
 	// LogsFollow: Follow a stack's service logs until the client cancels or
 	// every source ends: xynolog logs. Exclusive while it finds the containers;
 	// the follow is not.
@@ -146,6 +189,14 @@ var Methods = []MethodRow{
 	AuthLogout.MethodRow,
 	IdentityUseradd.MethodRow,
 	IdentityUsersList.MethodRow,
+	IdentityWorkersList.MethodRow,
+	IdentityWorkersGrant.MethodRow,
+	IdentityWorkersRevoke.MethodRow,
+	WorkersList.MethodRow,
+	WorkersAdd.MethodRow,
+	WorkersRemove.MethodRow,
+	WorkersGive.MethodRow,
+	WorkersWithdraw.MethodRow,
 	LogsFollow.MethodRow,
 	SettingsList.MethodRow,
 	SettingsGet.MethodRow,

@@ -214,6 +214,21 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods in `Xynolog.Control`, for
+  the workers of a machine (protocol#295). `workersList`, `workersAdd`,
+  `workersRemove`, `workersGive` and `workersWithdraw` are for the workers this
+  machine runs: each is a `MachineWorker`, which can be added, removed, and
+  switched on or off for one knowledge base. `identityWorkersList`,
+  `identityWorkersGrant` and `identityWorkersRevoke` are for the workers that
+  other people run and one knowledge base lets in, each an `IdentityWorker`.
+- `StackStartParams`, `StackStopParams` and `LogsFollowParams` take a `worker`,
+  the name of the one worker that is meant. `ServiceStatus` and `LogRecord`
+  have it too, for a worker's row and a worker's line (protocol#295).
+- `WorkerPool` states the `workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as `JobEngines`
+  has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
 
 ### Changed
 
@@ -527,6 +542,14 @@ the coming release's, and gathers its changes as they land.
   `Maybe Text`. `busResumeGapMetadata`, a `Maybe BusResumeGapMetadata`, is
   new, and its `busResumeGapMetadataSequenceNumber` is the last event the gap
   stands for.
+- **Breaking:** a record built whole states each member it gained, and one
+  built by position shifts: `StackStartParams` and `StackStopParams` their
+  worker, after their group, `LogRecord` its worker, after its service,
+  `ServiceStatus` its worker, after its role, `LogsFollowParams` its worker,
+  last, and `WorkerPoolSpec` its workers, last (protocol#295).
+- **Breaking:** `ControlCode` has `ControlUnknownWorker` and
+  `ControlWorkerNameTaken`, so a `case` that names every constructor of it
+  names those too (protocol#295).
 
 ### Removed
 

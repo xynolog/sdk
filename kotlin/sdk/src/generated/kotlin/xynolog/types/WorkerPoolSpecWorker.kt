@@ -7,7 +7,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** The Worker. */
+/** What each worker of this machine runs, whoever defines it. */
 @Generated
 @Serializable
 public data class WorkerPoolSpecWorker(

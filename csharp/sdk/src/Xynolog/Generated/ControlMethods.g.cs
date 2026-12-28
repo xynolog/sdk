@@ -44,6 +44,30 @@ public static class ControlMethods
     /// <summary>List accounts in one local knowledge base's launcher-managed Keycloak realm. Passwords and tokens are never returned.</summary>
     public static ControlMethod<global::Xynolog.Types.IdentityUsersListParams, global::Xynolog.Types.IdentityUsersListResult> IdentityUsersList { get; } = new("identity.users.list", true, ["notifications/progress"], "https://xynolog.org/protocol/IdentityUsersListParams.json", "https://xynolog.org/protocol/IdentityUsersListResult.json");
 
+    /// <summary>List the workers other people run that one local knowledge base's launcher-managed Keycloak realm lets in: xynolog identity workers. A worker is not listed as a person, and no key is returned.</summary>
+    public static ControlMethod<global::Xynolog.Types.IdentityWorkersListParams, global::Xynolog.Types.IdentityWorkersListResult> IdentityWorkersList { get; } = new("identity.workers.list", true, ["notifications/progress"], "https://xynolog.org/protocol/IdentityWorkersListParams.json", "https://xynolog.org/protocol/IdentityWorkersListResult.json");
+
+    /// <summary>Let in a worker somebody else runs, by the public half of its key: xynolog identity grant. Granting a name again gives its account the key stated.</summary>
+    public static ControlMethod<global::Xynolog.Types.IdentityWorkersGrantParams, global::Xynolog.Types.IdentityWorkersGrantResult> IdentityWorkersGrant { get; } = new("identity.workers.grant", true, ["notifications/progress"], "https://xynolog.org/protocol/IdentityWorkersGrantParams.json", "https://xynolog.org/protocol/IdentityWorkersGrantResult.json");
+
+    /// <summary>Take a worker somebody else runs out of the realm, account and all, and answer those that remain: xynolog identity revoke.</summary>
+    public static ControlMethod<global::Xynolog.Types.IdentityWorkersRevokeParams, global::Xynolog.Types.IdentityWorkersListResult> IdentityWorkersRevoke { get; } = new("identity.workers.revoke", true, ["notifications/progress"], "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json", "https://xynolog.org/protocol/IdentityWorkersListResult.json");
+
+    /// <summary>The workers this machine can run, whoever defines each, with the knowledge bases each is switched on for: xynolog worker list.</summary>
+    public static ControlMethod<global::Xynolog.Types.WorkersListParams, global::Xynolog.Types.WorkersListResult> WorkersList { get; } = new("workers.list", true, ["notifications/progress"], "https://xynolog.org/protocol/WorkersListParams.json", "https://xynolog.org/protocol/WorkersListResult.json");
+
+    /// <summary>Add a worker this machine provides, with a key of its own and the models it is given: xynolog worker add. It does not run yet, and is off at every knowledge base that has started before: xynolog worker kb add switches it on.</summary>
+    public static ControlMethod<global::Xynolog.Types.WorkersAddParams, global::Xynolog.Types.MachineWorker> WorkersAdd { get; } = new("workers.add", true, ["notifications/progress"], "https://xynolog.org/protocol/WorkersAddParams.json", "https://xynolog.org/protocol/MachineWorker.json");
+
+    /// <summary>Remove a worker this machine provides, and answer those that remain: xynolog worker remove. It is stopped, gives back what it holds wherever a stack runs, its accounts here are locked, and its key is destroyed. What it did stays in each record under its name.</summary>
+    public static ControlMethod<global::Xynolog.Types.WorkersRemoveParams, global::Xynolog.Types.WorkersListResult> WorkersRemove { get; } = new("workers.remove", true, ["notifications/progress"], "https://xynolog.org/protocol/WorkersRemoveParams.json", "https://xynolog.org/protocol/WorkersListResult.json");
+
+    /// <summary>Switch a worker on for one local knowledge base: xynolog worker kb add. Where that stack runs, the worker has its account and works there when this is answered; where it does not, from its next start.</summary>
+    public static ControlMethod<global::Xynolog.Types.WorkersGiveParams, global::Xynolog.Types.MachineWorker> WorkersGive { get; } = new("workers.give", true, ["notifications/progress"], "https://xynolog.org/protocol/WorkersGiveParams.json", "https://xynolog.org/protocol/MachineWorker.json");
+
+    /// <summary>Switch a worker off for one local knowledge base: xynolog worker kb remove. It gives back what it holds there and its account there is locked, at once where that stack runs, and otherwise when it next starts. At an issuer somebody else runs, its account is theirs to lock, and a warning in the progress says so. Switched on again, it is the same worker in the record.</summary>
+    public static ControlMethod<global::Xynolog.Types.WorkersWithdrawParams, global::Xynolog.Types.MachineWorker> WorkersWithdraw { get; } = new("workers.withdraw", true, ["notifications/progress"], "https://xynolog.org/protocol/WorkersWithdrawParams.json", "https://xynolog.org/protocol/MachineWorker.json");
+
     /// <summary>Follow a stack's service logs until the client cancels or every source ends: xynolog logs. Exclusive while it finds the containers; the follow is not.</summary>
     public static ControlMethod<global::Xynolog.Types.LogsFollowParams, global::Xynolog.Types.LogsFollowResult> LogsFollow { get; } = new("logs.follow", true, ["notifications/progress", "notifications/log"], "https://xynolog.org/protocol/LogsFollowParams.json", "https://xynolog.org/protocol/LogsFollowResult.json");
 

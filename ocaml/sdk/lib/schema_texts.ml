@@ -9327,21 +9327,21 @@ let service_schemas =
    it was handed the \
    job.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"jobId\",\"type\",\"since\"],\"additionalProperties\":false},\"WorkerConfig\":{\"description\":\"Everything \
    a worker reads at boot: nothing in it is defaulted by the worker. The \
-   launcher writes it for the machine's worker, from the knowledge bases on \
-   that worker's list: each local knowledge base as its start places it, from \
-   its stack documents, and each added by `xynolog worker kb add`, offered the \
-   engines of the local one it was added from. The worker reads it from the \
-   path its `--config` flag names (its image passes \
-   `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the \
-   same document: this schema is the contract, and a worker needs no launcher. \
-   Started without `--config`, or with a path that names no file, the worker \
-   refuses to start and says which. No secret is a value here: a provider's \
-   key is named by the environment variable that holds it, and the key the \
-   worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` \
-   in its environment, an RSA private key; each knowledge base names the \
-   client that holds its public half there. A document that is not this \
-   schema's is refused at boot, by its first fault \
-   (definitions/tables/service_environment/boot_refusals.ml's \
+   launcher writes one for each worker of the machine, from the knowledge \
+   bases that worker is switched on for: each local one as its start places \
+   it, from its stack documents, and each added by `xynolog worker kb add`. \
+   The models are the worker's own where the machine defines it, and the \
+   knowledge base's where that does. The worker reads it from the path its \
+   `--config` flag names (its image passes `/etc/xynolog/worker.json`). \
+   Whoever starts a worker another way writes the same document: this schema \
+   is the contract, and a worker needs no launcher. Started without \
+   `--config`, or with a path that names no file, the worker refuses to start \
+   and says which. No secret is a value here: a provider's key is named by the \
+   environment variable that holds it, and the key the worker signs in with at \
+   every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an \
+   RSA private key; each knowledge base names the client that holds its public \
+   half there. A document that is not this schema's is refused at boot, by its \
+   first fault (definitions/tables/service_environment/boot_refusals.ml's \
    `invalid`).\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
    knowledge bases this worker does jobs for. At each it signs in, confirms \
    which knowledge base it reached and claims for its engines, apart from \
@@ -9621,6 +9621,16 @@ let service_schemas =
 
 let control_schemas : (string * string) list =
   [
+    ( "https://xynolog.org/protocol/Engine.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Engine.json\",\"description\":\"An \
+       engine: an inference provider and a model, which software does a job or \
+       an actor's step with. An engine is not a principal: the principal that \
+       used one names it on each write it produced with it (`instrument`). A \
+       person who does a job uses \
+       none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"https://xynolog.org/protocol/InferenceProvider.json\"},\"model\":{\"description\":\"The \
+       model identifier, as the provider names \
+       it.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/HttpEndpoint.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/HttpEndpoint.json\",\"description\":\"A \
        knowledge base reached through its gateway, over HTTP. The gateway's \
@@ -9634,6 +9644,15 @@ let control_schemas : (string * string) list =
        port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
        the gateway is reached \
        over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]}"
+    );
+    ( "https://xynolog.org/protocol/InferenceProvider.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/InferenceProvider.json\",\"description\":\"The \
+       inference provider: who serves the model. `anthropic`, `google`, \
+       `openai` and `together` are those companies' own APIs. `llamacpp`, \
+       `ollama` and `vllm` are servers a deployment runs or reaches, each \
+       named for the server's software. Which of them take a key, and what \
+       each is called, is definitions/tables/inference/provider_keys.ml's to \
+       say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]}"
     );
     ( "https://xynolog.org/protocol/KbDid.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"A \
@@ -9873,6 +9892,65 @@ let control_schemas : (string * string) list =
        sorted by sign-in \
        name.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/IdentityUser.json\"}}},\"required\":[\"users\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/IdentityWorker.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorker.json\",\"title\":\"IdentityWorker\",\"description\":\"The \
+       account of a worker somebody else runs, in a knowledge base's \
+       launcher-managed identity realm. Its key is never \
+       included.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\"},\"identity\":{\"$ref\":\"https://xynolog.org/protocol/IdentityUser.json#/properties/identity\"},\"enabled\":{\"$ref\":\"https://xynolog.org/protocol/IdentityUser.json#/properties/enabled\"}},\"required\":[\"name\",\"identity\",\"enabled\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersGrantParams.json\",\"title\":\"IdentityWorkersGrantParams\",\"description\":\"Let \
+       a worker somebody else runs in to one local knowledge base's \
+       launcher-managed Keycloak realm, by the public half of its \
+       key.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"What \
+       the worker is called at this knowledge base. A name this machine's own \
+       worker has there is refused.\"},\"key\":{\"description\":\"The public \
+       half of the worker's key, as xynolog worker key prints it on the \
+       machine that runs the worker: a JWK Set of one RSA key, or its PEM. A \
+       private key is refused, and nothing is \
+       registered.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"apiVersion\",\"target\",\"name\",\"key\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersGrantResult.json\",\"title\":\"IdentityWorkersGrantResult\",\"description\":\"The \
+       account the worker was let in by, and what whoever runs it needs to \
+       have it serve this knowledge base: xynolog worker kb add takes the last \
+       three. None of it is \
+       secret.\",\"type\":\"object\",\"properties\":{\"worker\":{\"$ref\":\"https://xynolog.org/protocol/IdentityWorker.json\"},\"created\":{\"description\":\"Whether \
+       the account is new. false: the name had one, which now holds this key, \
+       and the worker is the same one in the \
+       record.\",\"type\":\"boolean\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\"},\"gateway\":{\"description\":\"The \
+       base URL the knowledge base's documents state for its \
+       gateway.\",\"type\":\"string\"},\"clientId\":{\"description\":\"The \
+       client the worker signs in as \
+       there.\",\"type\":\"string\"}},\"required\":[\"worker\",\"created\",\"did\",\"gateway\",\"clientId\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersListParams.json\",\"title\":\"IdentityWorkersListParams\",\"description\":\"List \
+       the workers other people run that one local knowledge base's \
+       launcher-managed Keycloak realm lets \
+       in.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"}},\"required\":[\"apiVersion\",\"target\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersListResult.json\",\"title\":\"IdentityWorkersListResult\",\"description\":\"The \
+       workers other people run that the selected knowledge base lets in. This \
+       machine's own are \
+       workers.list's.\",\"type\":\"object\",\"properties\":{\"workers\":{\"description\":\"Their \
+       accounts, sorted by \
+       name.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/IdentityWorker.json\"}}},\"required\":[\"workers\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersRevokeParams.json\",\"title\":\"IdentityWorkersRevokeParams\",\"description\":\"Take \
+       back what identity.workers.grant \
+       gave.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker, as this knowledge base calls \
+       it.\"}},\"required\":[\"apiVersion\",\"target\",\"name\"],\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/KbPlacement.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbPlacement.json\",\"title\":\"KbPlacement\",\"description\":\"Where \
        a knowledge base's stack runs: on this machine (local), or in a GitHub \
@@ -9973,6 +10051,8 @@ let control_schemas : (string * string) list =
        wrote is the client's to handle. The launcher keeps no \
        copy.\",\"type\":\"object\",\"properties\":{\"requestId\":{\"$ref\":\"https://xynolog.org/protocol/RequestId.json\"},\"service\":{\"$ref\":\"https://xynolog.org/protocol/ServiceRole.json\",\"description\":\"The \
        role whose container wrote the \
+       line.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"For \
+       the role worker: which of the machine's workers wrote the \
        line.\"},\"stream\":{\"$ref\":\"https://xynolog.org/protocol/OutputStream.json\",\"description\":\"Which \
        of the container's streams the line was \
        on.\"},\"line\":{\"description\":\"The line, without its \
@@ -9992,7 +10072,10 @@ let control_schemas : (string * string) list =
        to the local stacks, as --runtime \
        does.\"},\"service\":{\"description\":\"Just this service's container, \
        as --service names it. Absent: each Xynolog service the stack \
-       runs.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}"
+       runs.\",\"type\":\"string\",\"minLength\":1},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"Just \
+       this one worker, as --worker names it. Refused beside service, whose \
+       worker is every \
+       worker.\"}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/LogsFollowResult.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/LogsFollowResult.json\",\"title\":\"LogsFollowResult\",\"description\":\"A \
@@ -10001,6 +10084,20 @@ let control_schemas : (string * string) list =
        control.cancelled.\",\"type\":\"object\",\"properties\":{\"services\":{\"description\":\"The \
        roles whose containers were \
        followed.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/ServiceRole.json\"}}},\"required\":[\"services\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/MachineWorker.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/MachineWorker.json\",\"title\":\"MachineWorker\",\"description\":\"One \
+       worker this machine can run, and the knowledge bases here it can serve. \
+       Whether it runs is its service's, in \
+       status.snapshot.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\"},\"definedBy\":{\"description\":\"Whose \
+       file states its models. machine: this machine's WorkerPool document, \
+       which gives it the same models everywhere. knowledge-base: each \
+       knowledge base's own Inference document. The worker local does a \
+       knowledge base's jobs with the document its stack starts on, and any \
+       other with the document of its own name, where the stack starts on \
+       another.\",\"type\":\"string\",\"enum\":[\"machine\",\"knowledge-base\"]},\"knowledgeBases\":{\"description\":\"Each \
+       knowledge base it serves or can be switched on for. Empty: there is \
+       none.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/WorkerKnowledgeBase.json\"}}},\"required\":[\"name\",\"definedBy\",\"knowledgeBases\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/OutputStream.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/OutputStream.json\",\"title\":\"OutputStream\",\"description\":\"Which \
@@ -10340,7 +10437,10 @@ let control_schemas : (string * string) list =
        descriptor names one, and a page to open only when the service \
        answers.\",\"type\":\"object\",\"properties\":{\"role\":{\"$ref\":\"https://xynolog.org/protocol/ServiceRole.json\",\"description\":\"The \
        service, as xynolog status names \
-       it.\"},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"The \
+       it.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"For \
+       the role worker: which of the machine's workers, each of which is a \
+       service of its own \
+       here.\"},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"The \
        group it belongs to: its role's, as \
        definitions/tables/control/service_groups.ml states \
        it.\"},\"product\":{\"description\":\"The product its driver names \
@@ -10519,7 +10619,10 @@ let control_schemas : (string * string) list =
        this one service, as --service names \
        it.\",\"type\":\"string\",\"minLength\":1},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"Just \
        this one group of services, as --group names \
-       it.\"},\"codespaceName\":{\"description\":\"For a codespace target: \
+       it.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"Just \
+       this one worker, as --worker names it. Refused beside service or group, \
+       whose worker is every \
+       worker.\"},\"codespaceName\":{\"description\":\"For a codespace target: \
        which of the repository's codespaces, as --codespace names \
        it.\",\"type\":\"string\",\"minLength\":1},\"machine\":{\"description\":\"For \
        a codespace target being created: its VM class, as --machine names \
@@ -10570,9 +10673,11 @@ let control_schemas : (string * string) list =
        --service names \
        it.\",\"type\":\"string\",\"minLength\":1},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"Just \
        this one group of services, as --group names \
-       it.\"},\"delete\":{\"description\":\"For a codespace target: destroy \
-       the codespace, state and all, and forget its record. The command line's \
-       --delete. Refused without \
+       it.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"Just \
+       this one worker, as --worker names it. Refused beside service or group, \
+       whose worker is every worker.\"},\"delete\":{\"description\":\"For a \
+       codespace target: destroy the codespace, state and all, and forget its \
+       record. The command line's --delete. Refused without \
        deleteConfirmed.\",\"type\":\"boolean\"},\"deleteConfirmed\":{\"description\":\"That \
        the person confirmed the deletion: delete is refused with \
        control.confirmation-required without \
@@ -10650,12 +10755,84 @@ let control_schemas : (string * string) list =
        long the code is good for, from when it was \
        issued.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"requestId\",\"verificationUri\",\"userCode\",\"expiresInSeconds\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/WorkerKnowledgeBase.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerKnowledgeBase.json\",\"title\":\"WorkerKnowledgeBase\",\"description\":\"What \
+       one worker of this machine is to one knowledge base: whether it is \
+       switched on there, and the models it does the jobs \
+       with.\",\"type\":\"object\",\"properties\":{\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\"},\"root\":{\"description\":\"Its \
+       clone on this machine. Absent for a knowledge base somebody else runs, \
+       which xynolog worker kb add put on the worker's \
+       list.\",\"type\":\"string\"},\"on\":{\"description\":\"Whether the \
+       worker is switched on there. Where it is not, its account there is \
+       locked, so it signs in to nothing and reads nothing; at an issuer \
+       somebody else runs, that is theirs to do. For a knowledge base that has \
+       never started, it is what its first start will do: local, and each \
+       worker this machine provides whose every provider the knowledge base's \
+       own document names, are \
+       on.\",\"type\":\"boolean\"},\"jobs\":{\"$ref\":\"https://xynolog.org/protocol/JobEngines.json\",\"description\":\"The \
+       model it does each job with there, of the jobs a model does. It claims \
+       none of those that is absent \
+       here.\"}},\"required\":[\"did\",\"on\",\"jobs\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersAddParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersAddParams.json\",\"title\":\"WorkersAddParams\",\"description\":\"workers.add's \
+       params: a worker's name, and the models it is given. The launcher \
+       writes both into this machine's WorkerPool document, where a person can \
+       change \
+       them.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"What \
+       the new worker is called. A name that a worker of this machine has, or \
+       one a knowledge base here defines, is \
+       refused.\"},\"inference\":{\"$ref\":\"https://xynolog.org/protocol/RootsInitParams.json#/properties/inference\",\"description\":\"The \
+       provider of its models.\"},\"model\":{\"description\":\"The model it \
+       does each job with. Absent: the one roots.init binds for the \
+       provider.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"apiVersion\",\"name\",\"inference\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersGiveParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersGiveParams.json\",\"title\":\"WorkersGiveParams\",\"description\":\"workers.give's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker to switch \
+       on.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"}},\"required\":[\"apiVersion\",\"name\",\"target\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersListParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersListParams.json\",\"title\":\"WorkersListParams\",\"description\":\"workers.list's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}" );
+    ( "https://xynolog.org/protocol/WorkersListResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersListResult.json\",\"title\":\"WorkersListResult\",\"description\":\"The \
+       workers this machine can run: those its WorkerPool document states, and \
+       those the knowledge bases registered here \
+       define.\",\"type\":\"object\",\"properties\":{\"workers\":{\"description\":\"Each \
+       worker once: local first, then the others by \
+       name.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/MachineWorker.json\"}}},\"required\":[\"workers\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersRemoveParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersRemoveParams.json\",\"title\":\"WorkersRemoveParams\",\"description\":\"workers.remove's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker to remove: one this machine's document states. One a knowledge \
+       base defines is switched off with \
+       workers.withdraw.\"}},\"required\":[\"apiVersion\",\"name\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersWithdrawParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersWithdrawParams.json\",\"title\":\"WorkersWithdrawParams\",\"description\":\"workers.withdraw's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker to switch \
+       off.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"}},\"required\":[\"apiVersion\",\"name\",\"target\"],\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/WorkloadStatus.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkloadStatus.json\",\"title\":\"WorkloadStatus\",\"description\":\"A \
        knowledge base's operational readings from Collector metrics. \
        Request-tracking occupancy and queue depth are current gauges; \
-       completed and failed are worker counters since that worker process \
-       started. Missing readings are unknown, never \
+       completed and failed are the workers' counters, each since its own \
+       process started. Missing readings are unknown, never \
        zero.\",\"type\":\"object\",\"properties\":{\"ledger\":{\"description\":\"The \
        Gateway's request tracking: correlation IDs it currently holds so \
        replies can be routed to the app client that sent each request, and the \
@@ -10667,28 +10844,46 @@ let control_schemas : (string * string) list =
        window.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"capacity\":{\"description\":\"The \
        maximum number of IDs held in this Gateway's local tracking \
        projection.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"claims\",\"capacity\"],\"additionalProperties\":false},\"queue\":{\"description\":\"Current \
-       Dispatcher depth and, when the worker has emitted counters, completed \
-       and failed work since worker start. These are different measurements \
-       and time \
+       Dispatcher depth and, when a worker has emitted counters, the work \
+       completed and failed, summed over the workers of this machine. These \
+       are different measurements and time \
        windows.\",\"type\":\"object\",\"properties\":{\"pending\":{\"description\":\"Jobs \
-       currently waiting for a \
-       worker.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"running\":{\"description\":\"Jobs \
-       currently claimed by \
-       workers.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completed\":{\"description\":\"Jobs \
-       completed since worker \
-       start.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"failed\":{\"description\":\"Jobs \
-       finally failed since worker \
-       start.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pending\",\"running\"],\"additionalProperties\":false}},\"additionalProperties\":false}"
+       that nobody holds \
+       yet.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"running\":{\"description\":\"Jobs \
+       that somebody holds, a worker or a \
+       person.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completed\":{\"description\":\"Jobs \
+       completed, by each worker since it \
+       started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"failed\":{\"description\":\"Jobs \
+       finally failed, by each worker since it \
+       started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pending\",\"running\"],\"additionalProperties\":false}},\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/Image.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Image.json\",\"title\":\"Image\",\"description\":\"The \
        container image a service runs, as a registry names it: \
        `ghcr.io/xynolog/xynolog-gateway:26.12.0`.\",\"type\":\"string\",\"minLength\":1}"
     );
+    ( "https://xynolog.org/protocol/JobEngines.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/JobEngines.json\",\"title\":\"JobEngines\",\"description\":\"The \
+       engine each job is done with when software does it, keyed as a job \
+       description is: by `jobType`, for `mark` by motivation, and for `yield` \
+       by what is \
+       yielded.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
+       engine for `mark` jobs of each \
+       motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"commenting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"assessing\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"linking\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"tagging\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false},\"yield\":{\"description\":\"The \
+       engine for `yield` jobs of each thing a model \
+       yields.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false}},\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/MemoryLimit.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/MemoryLimit.json\",\"title\":\"MemoryLimit\",\"description\":\"The \
        memory ceiling: a whole number of gigabytes or megabytes, `8G` or \
        `512M`.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]*[GM]$\"}" );
+    ( "https://xynolog.org/protocol/WorkerName.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerName.json\",\"title\":\"WorkerName\",\"description\":\"What \
+       a worker is called: one to forty lower-case letters, digits and inner \
+       hyphens. It names one worker of a machine, its container there, and its \
+       account at each knowledge base it serves, whose issuer calls it by this \
+       name.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$\"}"
+    );
   ]
 [@@ocaml.doc
   "The text of every schema a control message is read against, and of every \
@@ -10843,6 +11038,17 @@ let stack_schemas : (string * string) list =
        reach.\",\"type\":\"string\",\"minLength\":1},\"port\":{\"description\":\"The \
        port it listens \
        on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"password\":{\"$ref\":\"https://xynolog.org/protocol/SecretRef.json\"}},\"required\":[\"host\",\"port\",\"password\"],\"additionalProperties\":false}},\"required\":[\"type\",\"name\",\"user\"],\"additionalProperties\":false,\"allOf\":[{\"$ref\":\"https://xynolog.org/protocol/Runner.json\"},{\"oneOf\":[{\"required\":[\"port\"],\"not\":{\"required\":[\"external\"]}},{\"required\":[\"external\"],\"not\":{\"required\":[\"port\"]}}]}]}},\"required\":[\"type\",\"image\",\"resources\",\"port\",\"database\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/JobEngines.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/JobEngines.json\",\"title\":\"JobEngines\",\"description\":\"The \
+       engine each job is done with when software does it, keyed as a job \
+       description is: by `jobType`, for `mark` by motivation, and for `yield` \
+       by what is \
+       yielded.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
+       engine for `mark` jobs of each \
+       motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"commenting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"assessing\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"linking\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"tagging\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false},\"yield\":{\"description\":\"The \
+       engine for `yield` jobs of each thing a model \
+       yields.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false}},\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/KnowledgeIndex.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KnowledgeIndex.json\",\"title\":\"KnowledgeIndex\",\"description\":\"What \
@@ -11049,18 +11255,40 @@ let stack_schemas : (string * string) list =
        knowledge base's Smelter and Librarian reach \
        it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"type\",\"image\",\"resources\",\"port\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/WorkerName.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerName.json\",\"title\":\"WorkerName\",\"description\":\"What \
+       a worker is called: one to forty lower-case letters, digits and inner \
+       hyphens. It names one worker of a machine, its container there, and its \
+       account at each knowledge base it serves, whose issuer calls it by this \
+       name.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$\"}"
+    );
     ( "https://xynolog.org/protocol/WorkerPool.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerPool.json\",\"title\":\"WorkerPool\",\"description\":\"The \
-       shared worker that does knowledge bases' jobs: its image, its memory \
-       and its log level. They are shared, not any knowledge base's, so its \
-       document is kept in the launcher's state home, in `stack/workers.yaml`, \
-       not in a knowledge base's repository. A knowledge base's jobs are done \
-       when its Inference document gives a job an engine. A worker needs only \
-       the Gateway, and an account of its own at each knowledge base's \
+       workers that do knowledge bases' jobs on one machine: how each runs, \
+       and those the machine itself provides. They are shared, not any \
+       knowledge base's, so their document is kept in the launcher's state \
+       home, in `stack/workers.yaml`, not in a knowledge base's repository. A \
+       knowledge base's Inference documents define the others: `local`, which \
+       does its jobs with the one its stack starts on, and one for each other \
+       document that gives a job an engine and whose name a worker can have, \
+       called by that name. Each worker is a process and an account of its \
+       own, and serves the knowledge bases it is switched on for. A worker \
+       needs only the Gateway, and an account of its own at each knowledge \
+       base's \
        issuer.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/StackApiVersion.json\"},\"kind\":{\"type\":\"string\",\"const\":\"WorkerPool\"},\"metadata\":{\"$ref\":\"https://xynolog.org/protocol/Metadata.json\"},\"spec\":{\"description\":\"How \
-       the worker \
-       runs.\",\"type\":\"object\",\"properties\":{\"logLevel\":{\"$ref\":\"https://xynolog.org/protocol/LogLevel.json\"},\"worker\":{\"description\":\"The \
-       Worker.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"}},\"required\":[\"image\",\"resources\"],\"additionalProperties\":false}},\"required\":[\"logLevel\",\"worker\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
+       each worker runs, and the workers this machine \
+       provides.\",\"type\":\"object\",\"properties\":{\"logLevel\":{\"$ref\":\"https://xynolog.org/protocol/LogLevel.json\"},\"worker\":{\"description\":\"What \
+       each worker of this machine runs, whoever defines \
+       it.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"}},\"required\":[\"image\",\"resources\"],\"additionalProperties\":false},\"workers\":{\"description\":\"The \
+       workers this machine provides, each with models of its own, the same at \
+       every knowledge base. Absent: there are only those the knowledge bases \
+       define. The launcher refuses a name stated twice here or defined by a \
+       knowledge base on this machine, an engine whose provider the worker \
+       states none of, and a worker with no \
+       engine.\",\"type\":\"array\",\"items\":{\"description\":\"A \
+       worker.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"What \
+       it is called. `local` is each knowledge base's \
+       own.\",\"not\":{\"const\":\"local\"}},\"providers\":{\"$ref\":\"https://xynolog.org/protocol/Inference.json#/properties/spec/properties/providers\"},\"jobs\":{\"$ref\":\"https://xynolog.org/protocol/JobEngines.json\"}},\"required\":[\"name\",\"providers\",\"jobs\"],\"additionalProperties\":false},\"minItems\":1}},\"required\":[\"logLevel\",\"worker\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
   ]
 [@@ocaml.doc

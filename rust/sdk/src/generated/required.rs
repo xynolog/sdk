@@ -9441,6 +9441,8 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             Listed::Text("control.invalid-service"),
                             Listed::Text("control.invalid-value"),
                             Listed::Text("control.unknown-setting"),
+                            Listed::Text("control.unknown-worker"),
+                            Listed::Text("control.worker-name-taken"),
                             Listed::Text("control.target-required"),
                             Listed::Text("control.target-ambiguous"),
                             Listed::Text("control.root-not-found"),
@@ -13070,6 +13072,102 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "IdentityWorker",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["name", "identity", "enabled"],
+            members: &[
+                ("enabled", of(&[Kind::Boolean])),
+                ("identity", of(&[Kind::String])),
+                ("name", reference("WorkerName")),
+            ],
+            closed: Some(&["enabled", "identity", "name"]),
+            ..NONE
+        },
+    ),
+    (
+        "IdentityWorkersGrantParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "target", "name", "key"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                (
+                    "key",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("name", reference("WorkerName")),
+                ("target", reference("LocalTarget")),
+            ],
+            closed: Some(&["apiVersion", "key", "name", "target"]),
+            ..NONE
+        },
+    ),
+    (
+        "IdentityWorkersGrantResult",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["worker", "created", "did", "gateway", "clientId"],
+            members: &[
+                ("clientId", of(&[Kind::String])),
+                ("created", of(&[Kind::Boolean])),
+                ("did", reference("KbDid")),
+                ("gateway", of(&[Kind::String])),
+                ("worker", reference("IdentityWorker")),
+            ],
+            closed: Some(&["clientId", "created", "did", "gateway", "worker"]),
+            ..NONE
+        },
+    ),
+    (
+        "IdentityWorkersListParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "target"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                ("target", reference("LocalTarget")),
+            ],
+            closed: Some(&["apiVersion", "target"]),
+            ..NONE
+        },
+    ),
+    (
+        "IdentityWorkersListResult",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["workers"],
+            members: &[(
+                "workers",
+                Shape {
+                    kinds: Some(&[Kind::Array]),
+                    items: Some(&reference("IdentityWorker")),
+                    ..NONE
+                },
+            )],
+            closed: Some(&["workers"]),
+            ..NONE
+        },
+    ),
+    (
+        "IdentityWorkersRevokeParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "target", "name"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                ("name", reference("WorkerName")),
+                ("target", reference("LocalTarget")),
+            ],
+            closed: Some(&["apiVersion", "name", "target"]),
+            ..NONE
+        },
+    ),
+    (
         "Image",
         Shape {
             kinds: Some(&[Kind::String]),
@@ -14253,6 +14351,46 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 property: "jobType",
                 mapping: &[("mark", 0), ("yield", 1)],
             }),
+            ..NONE
+        },
+    ),
+    (
+        "JobEngines",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            members: &[
+                (
+                    "mark",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        members: &[
+                            ("assessing", reference("Engine")),
+                            ("commenting", reference("Engine")),
+                            ("highlighting", reference("Engine")),
+                            ("linking", reference("Engine")),
+                            ("tagging", reference("Engine")),
+                        ],
+                        closed: Some(&[
+                            "assessing",
+                            "commenting",
+                            "highlighting",
+                            "linking",
+                            "tagging",
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "yield",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        members: &[("resource", reference("Engine"))],
+                        closed: Some(&["resource"]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["mark", "yield"]),
             ..NONE
         },
     ),
@@ -17698,8 +17836,16 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ("requestId", reference("RequestId")),
                 ("service", reference("ServiceRole")),
                 ("stream", reference("OutputStream")),
+                ("worker", reference("WorkerName")),
             ],
-            closed: Some(&["line", "receivedAt", "requestId", "service", "stream"]),
+            closed: Some(&[
+                "line",
+                "receivedAt",
+                "requestId",
+                "service",
+                "stream",
+                "worker",
+            ]),
             ..NONE
         },
     ),
@@ -17720,8 +17866,9 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("target", reference("Target")),
+                ("worker", reference("WorkerName")),
             ],
-            closed: Some(&["apiVersion", "runtime", "service", "target"]),
+            closed: Some(&["apiVersion", "runtime", "service", "target", "worker"]),
             ..NONE
         },
     ),
@@ -17739,6 +17886,37 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 },
             )],
             closed: Some(&["services"]),
+            ..NONE
+        },
+    ),
+    (
+        "MachineWorker",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["name", "definedBy", "knowledgeBases"],
+            members: &[
+                (
+                    "definedBy",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[
+                            Listed::Text("machine"),
+                            Listed::Text("knowledge-base"),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "knowledgeBases",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        items: Some(&reference("WorkerKnowledgeBase")),
+                        ..NONE
+                    },
+                ),
+                ("name", reference("WorkerName")),
+            ],
+            closed: Some(&["definedBy", "knowledgeBases", "name"]),
             ..NONE
         },
     ),
@@ -23758,6 +23936,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                         ..NONE
                     },
                 ),
+                ("worker", reference("WorkerName")),
             ],
             closed: Some(&[
                 "container",
@@ -23773,6 +23952,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "runsOn",
                 "serves",
                 "state",
+                "worker",
             ]),
             ..NONE
         },
@@ -25788,6 +25968,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("target", reference("Target")),
+                ("worker", reference("WorkerName")),
             ],
             closed: Some(&[
                 "apiVersion",
@@ -25803,6 +25984,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "runtime",
                 "service",
                 "target",
+                "worker",
             ]),
             ..NONE
         },
@@ -25849,6 +26031,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                     },
                 ),
                 ("target", reference("Target")),
+                ("worker", reference("WorkerName")),
             ],
             closed: Some(&[
                 "apiVersion",
@@ -25859,6 +26042,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "runtime",
                 "service",
                 "target",
+                "worker",
             ]),
             ..NONE
         },
@@ -27767,6 +27951,21 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "WorkerKnowledgeBase",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["did", "on", "jobs"],
+            members: &[
+                ("did", reference("KbDid")),
+                ("jobs", reference("JobEngines")),
+                ("on", of(&[Kind::Boolean])),
+                ("root", of(&[Kind::String])),
+            ],
+            closed: Some(&["did", "jobs", "on", "root"]),
+            ..NONE
+        },
+    ),
+    (
         "WorkerKnowledgeBaseConfig",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -27915,6 +28114,36 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "WorkerName",
+        Shape {
+            kinds: Some(&[Kind::String]),
+            pattern: Some(&[
+                Term::Step(Step {
+                    of: &[(48, 57), (97, 122)],
+                    min: 1,
+                    max: Some(1),
+                }),
+                Term::Group(Group {
+                    either: &[&[
+                        Term::Step(Step {
+                            of: &[(45, 45), (48, 57), (97, 122)],
+                            min: 0,
+                            max: Some(38),
+                        }),
+                        Term::Step(Step {
+                            of: &[(48, 57), (97, 122)],
+                            min: 1,
+                            max: Some(1),
+                        }),
+                    ]],
+                    min: 0,
+                    max: Some(1),
+                }),
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "WorkerPool",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -27950,8 +28179,36 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                                     ..NONE
                                 },
                             ),
+                            (
+                                "workers",
+                                Shape {
+                                    kinds: Some(&[Kind::Array]),
+                                    min_items: Some(1),
+                                    items: Some(&Shape {
+                                        kinds: Some(&[Kind::Object]),
+                                        required: &["name", "providers", "jobs"],
+                                        members: &[
+                                            ("jobs", reference("JobEngines")),
+                                            ("name", reference("WorkerName")),
+                                            (
+                                                "providers",
+                                                Shape {
+                                                    kinds: Some(&[Kind::Object]),
+                                                    values: Some(&reference("Provider")),
+                                                    min_members: Some(1),
+                                                    names: Some(&reference("InferenceProvider")),
+                                                    ..NONE
+                                                },
+                                            ),
+                                        ],
+                                        closed: Some(&["jobs", "name", "providers"]),
+                                        ..NONE
+                                    }),
+                                    ..NONE
+                                },
+                            ),
                         ],
-                        closed: Some(&["logLevel", "worker"]),
+                        closed: Some(&["logLevel", "worker", "workers"]),
                         ..NONE
                     },
                 ),
@@ -28021,6 +28278,103 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 "lastFinishedAt",
                 "lastQueuedEventAt",
             ]),
+            ..NONE
+        },
+    ),
+    (
+        "WorkersAddParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "name", "inference"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                (
+                    "inference",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("anthropic"), Listed::Text("ollama")]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "model",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("name", reference("WorkerName")),
+            ],
+            closed: Some(&["apiVersion", "inference", "model", "name"]),
+            ..NONE
+        },
+    ),
+    (
+        "WorkersGiveParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "name", "target"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                ("name", reference("WorkerName")),
+                ("target", reference("LocalTarget")),
+            ],
+            closed: Some(&["apiVersion", "name", "target"]),
+            ..NONE
+        },
+    ),
+    (
+        "WorkersListParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion"],
+            members: &[("apiVersion", reference("ApiVersion"))],
+            closed: Some(&["apiVersion"]),
+            ..NONE
+        },
+    ),
+    (
+        "WorkersListResult",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["workers"],
+            members: &[(
+                "workers",
+                Shape {
+                    kinds: Some(&[Kind::Array]),
+                    items: Some(&reference("MachineWorker")),
+                    ..NONE
+                },
+            )],
+            closed: Some(&["workers"]),
+            ..NONE
+        },
+    ),
+    (
+        "WorkersRemoveParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "name"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                ("name", reference("WorkerName")),
+            ],
+            closed: Some(&["apiVersion", "name"]),
+            ..NONE
+        },
+    ),
+    (
+        "WorkersWithdrawParams",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["apiVersion", "name", "target"],
+            members: &[
+                ("apiVersion", reference("ApiVersion")),
+                ("name", reference("WorkerName")),
+                ("target", reference("LocalTarget")),
+            ],
+            closed: Some(&["apiVersion", "name", "target"]),
             ..NONE
         },
     ),

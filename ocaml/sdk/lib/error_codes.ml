@@ -192,6 +192,8 @@ module Control = struct
     | Invalid_service
     | Invalid_value
     | Unknown_setting
+    | Unknown_worker
+    | Worker_name_taken
     | Target_required
     | Target_ambiguous
     | Root_not_found
@@ -222,6 +224,8 @@ module Control = struct
     | Invalid_service -> "control.invalid-service"
     | Invalid_value -> "control.invalid-value"
     | Unknown_setting -> "control.unknown-setting"
+    | Unknown_worker -> "control.unknown-worker"
+    | Worker_name_taken -> "control.worker-name-taken"
     | Target_required -> "control.target-required"
     | Target_ambiguous -> "control.target-ambiguous"
     | Root_not_found -> "control.root-not-found"
@@ -252,6 +256,8 @@ module Control = struct
     | "control.invalid-service" -> Some Invalid_service
     | "control.invalid-value" -> Some Invalid_value
     | "control.unknown-setting" -> Some Unknown_setting
+    | "control.unknown-worker" -> Some Unknown_worker
+    | "control.worker-name-taken" -> Some Worker_name_taken
     | "control.target-required" -> Some Target_required
     | "control.target-ambiguous" -> Some Target_ambiguous
     | "control.root-not-found" -> Some Root_not_found
@@ -335,6 +341,8 @@ let control_rpc = function
   | Control.Invalid_service -> Control_rpc.operation_failed
   | Control.Invalid_value -> Control_rpc.operation_failed
   | Control.Unknown_setting -> Control_rpc.operation_failed
+  | Control.Unknown_worker -> Control_rpc.operation_failed
+  | Control.Worker_name_taken -> Control_rpc.operation_failed
   | Control.Target_required -> Control_rpc.operation_failed
   | Control.Target_ambiguous -> Control_rpc.operation_failed
   | Control.Root_not_found -> Control_rpc.operation_failed
@@ -365,6 +373,8 @@ let control_retryable = function
   | Control.Invalid_service -> false
   | Control.Invalid_value -> false
   | Control.Unknown_setting -> false
+  | Control.Unknown_worker -> false
+  | Control.Worker_name_taken -> false
   | Control.Target_required -> false
   | Control.Target_ambiguous -> false
   | Control.Root_not_found -> false
@@ -453,6 +463,8 @@ let code_vocabularies : (string * string list) list =
         "control.invalid-service";
         "control.invalid-value";
         "control.unknown-setting";
+        "control.unknown-worker";
+        "control.worker-name-taken";
         "control.target-required";
         "control.target-ambiguous";
         "control.root-not-found";

@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -12,6 +13,9 @@ import xynolog.Generated
 public data class ServiceStatus(
     /** The service, as xynolog status names it. */
     public val role: ServiceRole,
+    /** For the role worker: which of the machine's workers, each of which is a service of its own here. */
+    @get:JvmExposeBoxed
+    public val worker: WorkerName? = null,
     /** The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it. */
     public val group: ServiceGroup,
     /** The product its driver names (Neo4j, Keycloak), when its record names a driver. */
@@ -45,6 +49,7 @@ public data class ServiceStatus(
         private val healthy: Boolean,
         private val counted: Boolean,
     ) {
+        private var worker: WorkerName? = null
         private var product: String? = null
         private var runsOn: String? = null
         private var containerState: String? = null
@@ -53,6 +58,9 @@ public data class ServiceStatus(
         private var page: String? = null
         private var realm: String? = null
         private var serves: kotlin.collections.List<String>? = null
+
+        @JvmExposeBoxed
+        public fun worker(worker: WorkerName?): Builder = apply { this.worker = worker }
 
         public fun product(product: String?): Builder = apply { this.product = product }
         public fun runsOn(runsOn: String?): Builder = apply { this.runsOn = runsOn }
@@ -63,7 +71,7 @@ public data class ServiceStatus(
         public fun realm(realm: String?): Builder = apply { this.realm = realm }
         public fun serves(serves: kotlin.collections.List<String>?): Builder = apply { this.serves = serves }
 
-        public fun build(): ServiceStatus = ServiceStatus(role = role, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, container = container, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, serves = serves)
+        public fun build(): ServiceStatus = ServiceStatus(role = role, worker = worker, group = group, product = product, runsOn = runsOn, state = state, containerState = containerState, container = container, healthy = healthy, counted = counted, probe = probe, page = page, realm = realm, serves = serves)
     }
 
     public companion object {

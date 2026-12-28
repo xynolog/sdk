@@ -213,6 +213,22 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods, for the workers of a
+  machine (protocol#295). `Control.workersList`, `Control.workersAdd`,
+  `Control.workersRemove`, `Control.workersGive` and `Control.workersWithdraw`
+  are for the workers this machine runs: each is a `MachineWorker`, which can
+  be added, removed, and switched on or off for one knowledge base.
+  `Control.identityWorkersList`, `Control.identityWorkersGrant` and
+  `Control.identityWorkersRevoke` are for the workers that other people run and
+  one knowledge base lets in, each an `IdentityWorker`.
+- `StackStartParams`, `StackStopParams` and `LogsFollowParams` take a `worker`,
+  the name of the one worker that is meant. `ServiceStatus` and `LogRecord`
+  have it too, for a worker's row and a worker's line (protocol#295).
+- `WorkerPool` states the `workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as `JobEngines`
+  has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
 
 ### Changed
 
@@ -512,6 +528,9 @@ the coming release's, and gathers its changes as they land.
   `lastEventId`, so `lastSeenId` of a `BusResumeGap` is a `String?`.
   `metadata`, a `BusResumeGapMetadata?`, is new, and its `sequenceNumber` is
   the last event the gap stands for.
+- **Breaking:** `ControlErrorCode` has `controlUnknownWorker` and
+  `controlWorkerNameTaken`, so a `switch` that names every case of it names
+  those too (protocol#295).
 
 ### Removed
 

@@ -219,6 +219,23 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods, for the workers of a
+  machine (protocol#295). `control.WorkersList`, `control.WorkersAdd`,
+  `control.WorkersRemove`, `control.WorkersGive` and `control.WorkersWithdraw`
+  are for the workers this machine runs: each is an `api.MachineWorker`, which
+  can be added, removed, and switched on or off for one knowledge base.
+  `control.IdentityWorkersList`, `control.IdentityWorkersGrant` and
+  `control.IdentityWorkersRevoke` are for the workers that other people run and
+  one knowledge base lets in, each an `api.IdentityWorker`.
+- `api.StackStartParams`, `api.StackStopParams` and `api.LogsFollowParams` take
+  a `Worker`, the name of the one worker that is meant. `api.ServiceStatus` and
+  `api.LogRecord` have it too, for a worker's row and a worker's line
+  (protocol#295).
+- `api.WorkerPool` states the `Workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as
+  `api.JobEngines` has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
 
 ### Changed
 

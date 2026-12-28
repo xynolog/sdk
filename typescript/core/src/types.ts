@@ -3147,6 +3147,82 @@ export interface components {
       users: components['schemas']['IdentityUser'][];
     };
     /**
+     * The account of a worker somebody else runs, in a knowledge base's
+     * launcher-managed identity realm. Its key is never included.
+     */
+    IdentityWorker: {
+      name: components['schemas']['WorkerName'];
+      /** The identity the account acts under in Xynolog. */
+      identity: string;
+      /**
+       * Whether the identity provider currently allows this account to sign in.
+       */
+      enabled: boolean;
+    };
+    /**
+     * Let a worker somebody else runs in to one local knowledge base's
+     * launcher-managed Keycloak realm, by the public half of its key.
+     */
+    IdentityWorkersGrantParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      target: components['schemas']['LocalTarget'];
+      /**
+       * What the worker is called at this knowledge base. A name this machine's
+       * own worker has there is refused.
+       */
+      name: components['schemas']['WorkerName'];
+      /**
+       * The public half of the worker's key, as xynolog worker key prints it on
+       * the machine that runs the worker: a JWK Set of one RSA key, or its PEM.
+       * A private key is refused, and nothing is registered.
+       */
+      key: string;
+    };
+    /**
+     * The account the worker was let in by, and what whoever runs it needs to
+     * have it serve this knowledge base: xynolog worker kb add takes the last
+     * three. None of it is secret.
+     */
+    IdentityWorkersGrantResult: {
+      worker: components['schemas']['IdentityWorker'];
+      /**
+       * Whether the account is new. false: the name had one, which now holds
+       * this key, and the worker is the same one in the record.
+       */
+      created: boolean;
+      did: components['schemas']['KbDid'];
+      /** The base URL the knowledge base's documents state for its gateway. */
+      gateway: string;
+      /** The client the worker signs in as there. */
+      clientId: string;
+    };
+    /**
+     * List the workers other people run that one local knowledge base's
+     * launcher-managed Keycloak realm lets in.
+     */
+    IdentityWorkersListParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      target: components['schemas']['LocalTarget'];
+    };
+    /**
+     * The workers other people run that the selected knowledge base lets in.
+     * This machine's own are workers.list's.
+     */
+    IdentityWorkersListResult: {
+      /** Their accounts, sorted by name. */
+      workers: components['schemas']['IdentityWorker'][];
+    };
+    /** Take back what identity.workers.grant gave. */
+    IdentityWorkersRevokeParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      target: components['schemas']['LocalTarget'];
+      /** The worker, as this knowledge base calls it. */
+      name: components['schemas']['WorkerName'];
+    };
+    /**
      * The container image a service runs, as a registry names it:
      * `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
      */
@@ -3789,6 +3865,17 @@ export interface components {
     JobDescription:
       | components['schemas']['MarkJobDescription']
       | components['schemas']['YieldJobDescription'];
+    /**
+     * The engine each job is done with when software does it, keyed as a job
+     * description is: by `jobType`, for `mark` by motivation, and for `yield`
+     * by what is yielded.
+     */
+    JobEngines: {
+      /** The engine for `mark` jobs of each motivation. */
+      mark?: JobEnginesMark;
+      /** The engine for `yield` jobs of each thing a model yields. */
+      yield?: JobEnginesYield;
+    };
     /**
      * What went wrong with a job, in words, for whoever asked for it. A client
      * that has more to say cuts it to this.
@@ -5064,6 +5151,8 @@ export interface components {
       requestId: components['schemas']['RequestId'];
       /** The role whose container wrote the line. */
       service: components['schemas']['ServiceRole'];
+      /** For the role worker: which of the machine's workers wrote the line. */
+      worker?: components['schemas']['WorkerName'];
       /** Which of the container's streams the line was on. */
       stream: components['schemas']['OutputStream'];
       /** The line, without its newline. */
@@ -5090,6 +5179,11 @@ export interface components {
        * Xynolog service the stack runs.
        */
       service?: string;
+      /**
+       * Just this one worker, as --worker names it. Refused beside service,
+       * whose worker is every worker.
+       */
+      worker?: components['schemas']['WorkerName'];
     };
     /**
      * A follow whose every source ended on its own. A follow the client cancels
@@ -5098,6 +5192,27 @@ export interface components {
     LogsFollowResult: {
       /** The roles whose containers were followed. */
       services: components['schemas']['ServiceRole'][];
+    };
+    /**
+     * One worker this machine can run, and the knowledge bases here it can
+     * serve. Whether it runs is its service's, in status.snapshot.
+     */
+    MachineWorker: {
+      name: components['schemas']['WorkerName'];
+      /**
+       * Whose file states its models. machine: this machine's WorkerPool
+       * document, which gives it the same models everywhere. knowledge-base:
+       * each knowledge base's own Inference document. The worker local does a
+       * knowledge base's jobs with the document its stack starts on, and any
+       * other with the document of its own name, where the stack starts on
+       * another.
+       */
+      definedBy: MachineWorkerDefinedBy;
+      /**
+       * Each knowledge base it serves or can be switched on for. Empty: there
+       * is none.
+       */
+      knowledgeBases: components['schemas']['WorkerKnowledgeBase'][];
     };
     /**
      * What a resource was made as, when it was made for a conversation: a
@@ -7150,6 +7265,11 @@ export interface components {
       /** The service, as xynolog status names it. */
       role: components['schemas']['ServiceRole'];
       /**
+       * For the role worker: which of the machine's workers, each of which is a
+       * service of its own here.
+       */
+      worker?: components['schemas']['WorkerName'];
+      /**
        * The group it belongs to: its role's, as
        * definitions/tables/control/service_groups.ml states it.
        */
@@ -7634,6 +7754,11 @@ export interface components {
       /** Just this one group of services, as --group names it. */
       group?: components['schemas']['ServiceGroup'];
       /**
+       * Just this one worker, as --worker names it. Refused beside service or
+       * group, whose worker is every worker.
+       */
+      worker?: components['schemas']['WorkerName'];
+      /**
        * For a codespace target: which of the repository's codespaces, as
        * --codespace names it.
        */
@@ -7708,6 +7833,11 @@ export interface components {
       service?: string;
       /** Just this one group of services, as --group names it. */
       group?: components['schemas']['ServiceGroup'];
+      /**
+       * Just this one worker, as --worker names it. Refused beside service or
+       * group, whose worker is every worker.
+       */
+      worker?: components['schemas']['WorkerName'];
       /**
        * For a codespace target: destroy the codespace, state and all, and
        * forget its record. The command line's --delete. Refused without
@@ -8446,17 +8576,18 @@ export interface components {
     };
     /**
      * Everything a worker reads at boot: nothing in it is defaulted by the
-     * worker. The launcher writes it for the machine's worker, from the
-     * knowledge bases on that worker's list: each local knowledge base as its
+     * worker. The launcher writes one for each worker of the machine, from the
+     * knowledge bases that worker is switched on for: each local one as its
      * start places it, from its stack documents, and each added by `xynolog
-     * worker kb add`, offered the engines of the local one it was added from.
-     * The worker reads it from the path its `--config` flag names (its image
-     * passes `/etc/xynolog/worker.json`). Whoever starts a worker another way
-     * writes the same document: this schema is the contract, and a worker needs
-     * no launcher. Started without `--config`, or with a path that names no
-     * file, the worker refuses to start and says which. No secret is a value
-     * here: a provider's key is named by the environment variable that holds
-     * it, and the key the worker signs in with at every knowledge base is
+     * worker kb add`. The models are the worker's own where the machine defines
+     * it, and the knowledge base's where that does. The worker reads it from
+     * the path its `--config` flag names (its image passes
+     * `/etc/xynolog/worker.json`). Whoever starts a worker another way writes
+     * the same document: this schema is the contract, and a worker needs no
+     * launcher. Started without `--config`, or with a path that names no file,
+     * the worker refuses to start and says which. No secret is a value here: a
+     * provider's key is named by the environment variable that holds it, and
+     * the key the worker signs in with at every knowledge base is
      * `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each
      * knowledge base names the client that holds its public half there. A
      * document that is not this schema's is refused at boot, by its first fault
@@ -8535,6 +8666,32 @@ export interface components {
       knowledgeBases: components['schemas']['WorkerKnowledgeBaseHealth'][];
     };
     /**
+     * What one worker of this machine is to one knowledge base: whether it is
+     * switched on there, and the models it does the jobs with.
+     */
+    WorkerKnowledgeBase: {
+      did: components['schemas']['KbDid'];
+      /**
+       * Its clone on this machine. Absent for a knowledge base somebody else
+       * runs, which xynolog worker kb add put on the worker's list.
+       */
+      root?: string;
+      /**
+       * Whether the worker is switched on there. Where it is not, its account
+       * there is locked, so it signs in to nothing and reads nothing; at an
+       * issuer somebody else runs, that is theirs to do. For a knowledge base
+       * that has never started, it is what its first start will do: local, and
+       * each worker this machine provides whose every provider the knowledge
+       * base's own document names, are on.
+       */
+      on: boolean;
+      /**
+       * The model it does each job with there, of the jobs a model does. It
+       * claims none of those that is absent here.
+       */
+      jobs: components['schemas']['JobEngines'];
+    };
+    /**
      * One knowledge base a worker does jobs for: which it is, where its gateway
      * is, the account the worker signs in as there, and the engines it offers
      * it. The worker signs in, confirms the knowledge base and claims at each
@@ -8607,18 +8764,29 @@ export interface components {
       apiKeyEnv?: string;
     };
     /**
-     * The shared worker that does knowledge bases' jobs: its image, its memory
-     * and its log level. They are shared, not any knowledge base's, so its
-     * document is kept in the launcher's state home, in `stack/workers.yaml`,
-     * not in a knowledge base's repository. A knowledge base's jobs are done
-     * when its Inference document gives a job an engine. A worker needs only
-     * the Gateway, and an account of its own at each knowledge base's issuer.
+     * What a worker is called: one to forty lower-case letters, digits and
+     * inner hyphens. It names one worker of a machine, its container there, and
+     * its account at each knowledge base it serves, whose issuer calls it by
+     * this name.
+     */
+    WorkerName: string & { readonly __brand: 'WorkerName' };
+    /**
+     * The workers that do knowledge bases' jobs on one machine: how each runs,
+     * and those the machine itself provides. They are shared, not any knowledge
+     * base's, so their document is kept in the launcher's state home, in
+     * `stack/workers.yaml`, not in a knowledge base's repository. A knowledge
+     * base's Inference documents define the others: `local`, which does its
+     * jobs with the one its stack starts on, and one for each other document
+     * that gives a job an engine and whose name a worker can have, called by
+     * that name. Each worker is a process and an account of its own, and serves
+     * the knowledge bases it is switched on for. A worker needs only the
+     * Gateway, and an account of its own at each knowledge base's issuer.
      */
     WorkerPool: {
       apiVersion: components['schemas']['StackApiVersion'];
       kind: 'WorkerPool';
       metadata: components['schemas']['Metadata'];
-      /** How the worker runs. */
+      /** How each worker runs, and the workers this machine provides. */
       spec: WorkerPoolSpec;
     };
     /**
@@ -8635,10 +8803,70 @@ export interface components {
       reads: components['schemas']['DerivedTextMediaType'][];
     };
     /**
+     * workers.add's params: a worker's name, and the models it is given. The
+     * launcher writes both into this machine's WorkerPool document, where a
+     * person can change them.
+     */
+    WorkersAddParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /**
+       * What the new worker is called. A name that a worker of this machine
+       * has, or one a knowledge base here defines, is refused.
+       */
+      name: components['schemas']['WorkerName'];
+      /** The provider of its models. */
+      inference: RootsInitParamsInference;
+      /**
+       * The model it does each job with. Absent: the one roots.init binds for
+       * the provider.
+       */
+      model?: string;
+    };
+    /** workers.give's params. */
+    WorkersGiveParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /** The worker to switch on. */
+      name: components['schemas']['WorkerName'];
+      target: components['schemas']['LocalTarget'];
+    };
+    /** workers.list's params. */
+    WorkersListParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+    };
+    /**
+     * The workers this machine can run: those its WorkerPool document states,
+     * and those the knowledge bases registered here define.
+     */
+    WorkersListResult: {
+      /** Each worker once: local first, then the others by name. */
+      workers: components['schemas']['MachineWorker'][];
+    };
+    /** workers.remove's params. */
+    WorkersRemoveParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /**
+       * The worker to remove: one this machine's document states. One a
+       * knowledge base defines is switched off with workers.withdraw.
+       */
+      name: components['schemas']['WorkerName'];
+    };
+    /** workers.withdraw's params. */
+    WorkersWithdrawParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /** The worker to switch off. */
+      name: components['schemas']['WorkerName'];
+      target: components['schemas']['LocalTarget'];
+    };
+    /**
      * A knowledge base's operational readings from Collector metrics.
      * Request-tracking occupancy and queue depth are current gauges; completed
-     * and failed are worker counters since that worker process started. Missing
-     * readings are unknown, never zero.
+     * and failed are the workers' counters, each since its own process started.
+     * Missing readings are unknown, never zero.
      */
     WorkloadStatus: {
       /**
@@ -8648,9 +8876,9 @@ export interface components {
        */
       ledger?: WorkloadStatusLedger;
       /**
-       * Current Dispatcher depth and, when the worker has emitted counters,
-       * completed and failed work since worker start. These are different
-       * measurements and time windows.
+       * Current Dispatcher depth and, when a worker has emitted counters, the
+       * work completed and failed, summed over the workers of this machine.
+       * These are different measurements and time windows.
        */
       queue?: WorkloadStatusQueue;
     };
@@ -12282,6 +12510,45 @@ export type IdentityUsersListResult =
   components['schemas']['IdentityUsersListResult'];
 
 /**
+ * The account of a worker somebody else runs, in a knowledge base's
+ * launcher-managed identity realm. Its key is never included.
+ */
+export type IdentityWorker = components['schemas']['IdentityWorker'];
+
+/**
+ * Let a worker somebody else runs in to one local knowledge base's
+ * launcher-managed Keycloak realm, by the public half of its key.
+ */
+export type IdentityWorkersGrantParams =
+  components['schemas']['IdentityWorkersGrantParams'];
+
+/**
+ * The account the worker was let in by, and what whoever runs it needs to have
+ * it serve this knowledge base: xynolog worker kb add takes the last three.
+ * None of it is secret.
+ */
+export type IdentityWorkersGrantResult =
+  components['schemas']['IdentityWorkersGrantResult'];
+
+/**
+ * List the workers other people run that one local knowledge base's
+ * launcher-managed Keycloak realm lets in.
+ */
+export type IdentityWorkersListParams =
+  components['schemas']['IdentityWorkersListParams'];
+
+/**
+ * The workers other people run that the selected knowledge base lets in. This
+ * machine's own are workers.list's.
+ */
+export type IdentityWorkersListResult =
+  components['schemas']['IdentityWorkersListResult'];
+
+/** Take back what identity.workers.grant gave. */
+export type IdentityWorkersRevokeParams =
+  components['schemas']['IdentityWorkersRevokeParams'];
+
+/**
  * What refers to a resource from elsewhere: an annotation, or a conversation.
  * Tell them apart by `kind`.
  */
@@ -12506,6 +12773,13 @@ export type JobDeclined = components['schemas']['JobDeclined'];
  * `yield` job says what it yields, and names its context or its resource.
  */
 export type JobDescription = components['schemas']['JobDescription'];
+
+/**
+ * The engine each job is done with when software does it, keyed as a job
+ * description is: by `jobType`, for `mark` by motivation, and for `yield` by
+ * what is yielded.
+ */
+export type JobEngines = components['schemas']['JobEngines'];
 
 /**
  * A job that failed and is not tried again. One that nobody took is one whose
@@ -13029,6 +13303,12 @@ export type LogsFollowParams = components['schemas']['LogsFollowParams'];
  * answered with control.cancelled.
  */
 export type LogsFollowResult = components['schemas']['LogsFollowResult'];
+
+/**
+ * One worker this machine can run, and the knowledge bases here it can serve.
+ * Whether it runs is its service's, in status.snapshot.
+ */
+export type MachineWorker = components['schemas']['MachineWorker'];
 
 /**
  * What a resource was made as, when it was made for a conversation: a `message`
@@ -14227,20 +14507,21 @@ export type WorkerActiveJob = components['schemas']['WorkerActiveJob'];
 
 /**
  * Everything a worker reads at boot: nothing in it is defaulted by the worker.
- * The launcher writes it for the machine's worker, from the knowledge bases on
- * that worker's list: each local knowledge base as its start places it, from
- * its stack documents, and each added by `xynolog worker kb add`, offered the
- * engines of the local one it was added from. The worker reads it from the path
- * its `--config` flag names (its image passes `/etc/xynolog/worker.json`).
- * Whoever starts a worker another way writes the same document: this schema is
- * the contract, and a worker needs no launcher. Started without `--config`, or
- * with a path that names no file, the worker refuses to start and says which.
- * No secret is a value here: a provider's key is named by the environment
- * variable that holds it, and the key the worker signs in with at every
- * knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA
- * private key; each knowledge base names the client that holds its public half
- * there. A document that is not this schema's is refused at boot, by its first
- * fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+ * The launcher writes one for each worker of the machine, from the knowledge
+ * bases that worker is switched on for: each local one as its start places it,
+ * from its stack documents, and each added by `xynolog worker kb add`. The
+ * models are the worker's own where the machine defines it, and the knowledge
+ * base's where that does. The worker reads it from the path its `--config` flag
+ * names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker
+ * another way writes the same document: this schema is the contract, and a
+ * worker needs no launcher. Started without `--config`, or with a path that
+ * names no file, the worker refuses to start and says which. No secret is a
+ * value here: a provider's key is named by the environment variable that holds
+ * it, and the key the worker signs in with at every knowledge base is
+ * `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each
+ * knowledge base names the client that holds its public half there. A document
+ * that is not this schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type WorkerConfig = components['schemas']['WorkerConfig'];
 
@@ -14263,6 +14544,12 @@ export type WorkerEngineHealth = components['schemas']['WorkerEngineHealth'];
  * somewhere.
  */
 export type WorkerHealth = components['schemas']['WorkerHealth'];
+
+/**
+ * What one worker of this machine is to one knowledge base: whether it is
+ * switched on there, and the models it does the jobs with.
+ */
+export type WorkerKnowledgeBase = components['schemas']['WorkerKnowledgeBase'];
 
 /**
  * One knowledge base a worker does jobs for: which it is, where its gateway is,
@@ -14288,12 +14575,16 @@ export type WorkerModelEngineConfig =
   components['schemas']['WorkerModelEngineConfig'];
 
 /**
- * The shared worker that does knowledge bases' jobs: its image, its memory and
- * its log level. They are shared, not any knowledge base's, so its document is
- * kept in the launcher's state home, in `stack/workers.yaml`, not in a
- * knowledge base's repository. A knowledge base's jobs are done when its
- * Inference document gives a job an engine. A worker needs only the Gateway,
- * and an account of its own at each knowledge base's issuer.
+ * The workers that do knowledge bases' jobs on one machine: how each runs, and
+ * those the machine itself provides. They are shared, not any knowledge base's,
+ * so their document is kept in the launcher's state home, in
+ * `stack/workers.yaml`, not in a knowledge base's repository. A knowledge
+ * base's Inference documents define the others: `local`, which does its jobs
+ * with the one its stack starts on, and one for each other document that gives
+ * a job an engine and whose name a worker can have, called by that name. Each
+ * worker is a process and an account of its own, and serves the knowledge bases
+ * it is switched on for. A worker needs only the Gateway, and an account of its
+ * own at each knowledge base's issuer.
  */
 export type WorkerPool = components['schemas']['WorkerPool'];
 
@@ -14306,9 +14597,35 @@ export type WorkerReaderEngineConfig =
   components['schemas']['WorkerReaderEngineConfig'];
 
 /**
+ * workers.add's params: a worker's name, and the models it is given. The
+ * launcher writes both into this machine's WorkerPool document, where a person
+ * can change them.
+ */
+export type WorkersAddParams = components['schemas']['WorkersAddParams'];
+
+/** workers.give's params. */
+export type WorkersGiveParams = components['schemas']['WorkersGiveParams'];
+
+/** workers.list's params. */
+export type WorkersListParams = components['schemas']['WorkersListParams'];
+
+/**
+ * The workers this machine can run: those its WorkerPool document states, and
+ * those the knowledge bases registered here define.
+ */
+export type WorkersListResult = components['schemas']['WorkersListResult'];
+
+/** workers.remove's params. */
+export type WorkersRemoveParams = components['schemas']['WorkersRemoveParams'];
+
+/** workers.withdraw's params. */
+export type WorkersWithdrawParams =
+  components['schemas']['WorkersWithdrawParams'];
+
+/**
  * A knowledge base's operational readings from Collector metrics.
  * Request-tracking occupancy and queue depth are current gauges; completed and
- * failed are worker counters since that worker process started. Missing
+ * failed are the workers' counters, each since its own process started. Missing
  * readings are unknown, never zero.
  */
 export type WorkloadStatus = components['schemas']['WorkloadStatus'];
@@ -18519,6 +18836,20 @@ export type IssuerSpecDatabaseExternal = {
 export type JobDeclinedReason =
   'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large' | 'empty';
 
+/** The engine for `mark` jobs of each motivation. */
+export type JobEnginesMark = {
+  highlighting?: components['schemas']['Engine'];
+  commenting?: components['schemas']['Engine'];
+  assessing?: components['schemas']['Engine'];
+  linking?: components['schemas']['Engine'];
+  tagging?: components['schemas']['Engine'];
+};
+
+/** The engine for `yield` jobs of each thing a model yields. */
+export type JobEnginesYield = {
+  resource?: components['schemas']['Engine'];
+};
+
 /**
  * What the run is working on right now. `kind` is a CODE the client renders a
  * localized name for; `value` is KB data (an entity type, a tag category) shown
@@ -18845,6 +19176,15 @@ export type LimitRefusalValue = {
  * it (cwd), or XYNOLOG_ROOT.
  */
 export type LocalRootCurrent = 'cwd' | 'xynolog-root';
+
+/**
+ * Whose file states its models. machine: this machine's WorkerPool document,
+ * which gives it the same models everywhere. knowledge-base: each knowledge
+ * base's own Inference document. The worker local does a knowledge base's jobs
+ * with the document its stack starts on, and any other with the document of its
+ * own name, where the stack starts on another.
+ */
+export type MachineWorkerDefinedBy = 'machine' | 'knowledge-base';
 
 /** What the commit persisted. */
 export type MarkCommitOkResponse = {
@@ -19681,17 +20021,39 @@ export type WorkerKnowledgeBaseConfigIdentity = {
  */
 export type WorkerKnowledgeBaseHealthState = 'starting' | 'working' | 'refused';
 
-/** How the worker runs. */
+/** How each worker runs, and the workers this machine provides. */
 export type WorkerPoolSpec = {
   logLevel: components['schemas']['LogLevel'];
-  /** The Worker. */
+  /** What each worker of this machine runs, whoever defines it. */
   worker: WorkerPoolSpecWorker;
+  /**
+   * The workers this machine provides, each with models of its own, the same at
+   * every knowledge base. Absent: there are only those the knowledge bases
+   * define. The launcher refuses a name stated twice here or defined by a
+   * knowledge base on this machine, an engine whose provider the worker states
+   * none of, and a worker with no engine.
+   */
+  workers?: WorkerPoolSpecWorkersItem[];
 };
 
-/** The Worker. */
+/** What each worker of this machine runs, whoever defines it. */
 export type WorkerPoolSpecWorker = {
   image: components['schemas']['Image'];
   resources: components['schemas']['Resources'];
+};
+
+/** A worker. */
+export type WorkerPoolSpecWorkersItem = {
+  /** What it is called. `local` is each knowledge base's own. */
+  name: components['schemas']['WorkerName'];
+  /** Each provider an engine names, and how it is reached. */
+  providers: Partial<
+    Record<
+      components['schemas']['InferenceProvider'],
+      components['schemas']['Provider']
+    >
+  >;
+  jobs: components['schemas']['JobEngines'];
 };
 
 /**
@@ -19713,18 +20075,18 @@ export type WorkloadStatusLedger = {
 };
 
 /**
- * Current Dispatcher depth and, when the worker has emitted counters, completed
- * and failed work since worker start. These are different measurements and time
- * windows.
+ * Current Dispatcher depth and, when a worker has emitted counters, the work
+ * completed and failed, summed over the workers of this machine. These are
+ * different measurements and time windows.
  */
 export type WorkloadStatusQueue = {
-  /** Jobs currently waiting for a worker. */
+  /** Jobs that nobody holds yet. */
   pending: number;
-  /** Jobs currently claimed by workers. */
+  /** Jobs that somebody holds, a worker or a person. */
   running: number;
-  /** Jobs completed since worker start. */
+  /** Jobs completed, by each worker since it started. */
   completed?: number;
-  /** Jobs finally failed since worker start. */
+  /** Jobs finally failed, by each worker since it started. */
   failed?: number;
 };
 

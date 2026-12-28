@@ -243,6 +243,24 @@ the coming release's, and gathers its changes as they land.
 - The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
   Protocol's `sdk/wire/content-add-anchored-text` and
   `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods, for the workers of a
+  machine (protocol#295). `Control.workers_list`, `Control.workers_add`,
+  `Control.workers_remove`, `Control.workers_give` and
+  `Control.workers_withdraw` are for the workers this machine runs: each is a
+  `Machine_worker`, which can be added, removed, and switched on or off for one
+  knowledge base. `Control.identity_workers_list`,
+  `Control.identity_workers_grant` and `Control.identity_workers_revoke` are
+  for the workers that other people run and one knowledge base lets in, each an
+  `Identity_worker`.
+- `Stack_start_params`, `Stack_stop_params` and `Logs_follow_params` take a
+  `worker`, the name of the one worker that is meant. `Service_status` and
+  `Log_record` have it too, for a worker's row and a worker's line
+  (protocol#295).
+- `Worker_pool` states the `workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as `Job_engines`
+  has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
 
 ### Changed
 
@@ -614,6 +632,14 @@ the coming release's, and gathers its changes as they land.
   is new, and its `sequence_number` is the last event the gap stands for. A
   client takes that place from the gap's id, as from any frame of a scope: it
   took one only on the channels of recorded events, and so passed over a gap's.
+- **Breaking:** a record literal states each member its record gains: a
+  `Records.Stack_start_params.t`, a `Records.Stack_stop_params.t`, a
+  `Records.Logs_follow_params.t`, a `Records.Service_status.t` and a
+  `Records.Log_record.t` its `worker`, and a `Records.Worker_pool_spec.t` its
+  `workers` (protocol#295).
+- **Breaking:** `Error_codes.Control.t` has `Unknown_worker` and
+  `Worker_name_taken`, so a match that names every constructor of it names
+  those too (protocol#295).
 
 ### Removed
 

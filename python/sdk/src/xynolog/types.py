@@ -500,6 +500,12 @@ __all__ = [
     "IdentityUseraddResult",
     "IdentityUsersListParams",
     "IdentityUsersListResult",
+    "IdentityWorker",
+    "IdentityWorkersGrantParams",
+    "IdentityWorkersGrantResult",
+    "IdentityWorkersListParams",
+    "IdentityWorkersListResult",
+    "IdentityWorkersRevokeParams",
     "Image",
     "IncomingReference",
     "Inference",
@@ -547,6 +553,9 @@ __all__ = [
     "JobDeclined",
     "JobDeclinedReason",
     "JobDescription",
+    "JobEngines",
+    "JobEnginesMark",
+    "JobEnginesYield",
     "JobError",
     "JobFailed",
     "JobFailedPayload",
@@ -685,6 +694,8 @@ __all__ = [
     "LogRecord",
     "LogsFollowParams",
     "LogsFollowResult",
+    "MachineWorker",
+    "MachineWorkerDefinedBy",
     "MadeAs",
     "MarkAnnotationRequest",
     "MarkArchiveCommand",
@@ -1080,6 +1091,7 @@ __all__ = [
     "WorkerGenerationChoicesTasksItem",
     "WorkerHealth",
     "WorkerHealthStatus",
+    "WorkerKnowledgeBase",
     "WorkerKnowledgeBaseConfig",
     "WorkerKnowledgeBaseConfigIdentity",
     "WorkerKnowledgeBaseHealth",
@@ -1096,12 +1108,20 @@ __all__ = [
     "WorkerMessagesStopDetailsItem",
     "WorkerMessagesWaitsItem",
     "WorkerModelEngineConfig",
+    "WorkerName",
     "WorkerPool",
     "WorkerPoolKind",
     "WorkerPoolSpec",
     "WorkerPoolSpecWorker",
+    "WorkerPoolSpecWorkersItem",
     "WorkerReaderEngineConfig",
     "WorkerVitals",
+    "WorkersAddParams",
+    "WorkersGiveParams",
+    "WorkersListParams",
+    "WorkersListResult",
+    "WorkersRemoveParams",
+    "WorkersWithdrawParams",
     "WorkloadStatus",
     "WorkloadStatusLedger",
     "WorkloadStatusQueue",
@@ -8323,6 +8343,85 @@ class IdentityUsersListResult(WireModel, frozen=True, extra="forbid"):
     users: Annotated[list[IdentityUser], Field(description="Accounts, sorted by sign-in name.")]
 
 
+WorkerName = NewType("WorkerName", str)
+"""
+What a worker is called: one to forty lower-case letters, digits and inner hyphens. It names one worker of a machine, its container there, and its account at each knowledge base it serves, whose issuer calls it by this name.
+"""
+
+
+class IdentityWorker(WireModel, frozen=True, extra="forbid"):
+    """
+    The account of a worker somebody else runs, in a knowledge base's launcher-managed identity realm. Its key is never included.
+    """
+
+    name: WorkerName
+    identity: Annotated[str, Field(description="The identity the account acts under in Xynolog.")]
+    enabled: Annotated[bool, Field(description="Whether the identity provider currently allows this account to sign in.")]
+
+
+class IdentityWorkersGrantParams(WireModel, frozen=True, extra="forbid"):
+    """
+    Let a worker somebody else runs in to one local knowledge base's launcher-managed Keycloak realm, by the public half of its key.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    target: LocalTarget
+    name: Annotated[
+        WorkerName,
+        Field(description="What the worker is called at this knowledge base. A name this machine's own worker has there is refused."),
+    ]
+    key: Annotated[
+        str,
+        Field(
+            description="The public half of the worker's key, as xynolog worker key prints it on the machine that runs the worker: a JWK Set of one RSA key, or its PEM. A private key is refused, and nothing is registered."
+        ),
+    ]
+
+
+class IdentityWorkersGrantResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The account the worker was let in by, and what whoever runs it needs to have it serve this knowledge base: xynolog worker kb add takes the last three. None of it is secret.
+    """
+
+    worker: IdentityWorker
+    created: Annotated[
+        bool,
+        Field(
+            description="Whether the account is new. false: the name had one, which now holds this key, and the worker is the same one in the record."
+        ),
+    ]
+    did: KbDid
+    gateway: Annotated[str, Field(description="The base URL the knowledge base's documents state for its gateway.")]
+    client_id: Annotated[str, Field(alias="clientId", description="The client the worker signs in as there.")]
+
+
+class IdentityWorkersListParams(WireModel, frozen=True, extra="forbid"):
+    """
+    List the workers other people run that one local knowledge base's launcher-managed Keycloak realm lets in.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    target: LocalTarget
+
+
+class IdentityWorkersListResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The workers other people run that the selected knowledge base lets in. This machine's own are workers.list's.
+    """
+
+    workers: Annotated[list[IdentityWorker], Field(description="Their accounts, sorted by name.")]
+
+
+class IdentityWorkersRevokeParams(WireModel, frozen=True, extra="forbid"):
+    """
+    Take back what identity.workers.grant gave.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    target: LocalTarget
+    name: Annotated[WorkerName, Field(description="The worker, as this knowledge base calls it.")]
+
+
 Image = NewType("Image", str)
 """
 The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
@@ -9257,6 +9356,35 @@ class JobCreatedResult(WireModel, frozen=True, extra="forbid"):
     response: Job
 
 
+class JobEnginesMark(WireModel, frozen=True, extra="forbid"):
+    """
+    The engine for `mark` jobs of each motivation.
+    """
+
+    highlighting: Engine | None = None
+    commenting: Engine | None = None
+    assessing: Engine | None = None
+    linking: Engine | None = None
+    tagging: Engine | None = None
+
+
+class JobEnginesYield(WireModel, frozen=True, extra="forbid"):
+    """
+    The engine for `yield` jobs of each thing a model yields.
+    """
+
+    resource: Engine | None = None
+
+
+class JobEngines(WireModel, frozen=True, extra="forbid"):
+    """
+    The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
+    """
+
+    mark: JobEnginesMark | None = None
+    yield_: Annotated[JobEnginesYield | None, Field(alias="yield")] = None
+
+
 class JobFailure(WireModel, frozen=True, extra="forbid"):
     """
     What an attempt that failed states beside its error: what it had reached, and the failure's class when its holder knows it.
@@ -9927,6 +10055,10 @@ class ServiceStatus(WireModel, frozen=True, extra="forbid"):
     """
 
     role: Annotated[ServiceRole, Field(description="The service, as xynolog status names it.")]
+    worker: Annotated[
+        WorkerName | None,
+        Field(description="For the role worker: which of the machine's workers, each of which is a service of its own here."),
+    ] = None
     group: Annotated[
         ServiceGroup, Field(description="The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it.")
     ]
@@ -9990,18 +10122,18 @@ class WorkloadStatusLedger(WireModel, frozen=True, extra="forbid"):
 
 class WorkloadStatusQueue(WireModel, frozen=True, extra="forbid"):
     """
-    Current Dispatcher depth and, when the worker has emitted counters, completed and failed work since worker start. These are different measurements and time windows.
+    Current Dispatcher depth and, when a worker has emitted counters, the work completed and failed, summed over the workers of this machine. These are different measurements and time windows.
     """
 
-    pending: Annotated[int, Field(description="Jobs currently waiting for a worker.")]
-    running: Annotated[int, Field(description="Jobs currently claimed by workers.")]
-    completed: Annotated[int | None, Field(description="Jobs completed since worker start.")] = None
-    failed: Annotated[int | None, Field(description="Jobs finally failed since worker start.")] = None
+    pending: Annotated[int, Field(description="Jobs that nobody holds yet.")]
+    running: Annotated[int, Field(description="Jobs that somebody holds, a worker or a person.")]
+    completed: Annotated[int | None, Field(description="Jobs completed, by each worker since it started.")] = None
+    failed: Annotated[int | None, Field(description="Jobs finally failed, by each worker since it started.")] = None
 
 
 class WorkloadStatus(WireModel, frozen=True, extra="forbid"):
     """
-    A knowledge base's operational readings from Collector metrics. Request-tracking occupancy and queue depth are current gauges; completed and failed are worker counters since that worker process started. Missing readings are unknown, never zero.
+    A knowledge base's operational readings from Collector metrics. Request-tracking occupancy and queue depth are current gauges; completed and failed are the workers' counters, each since its own process started. Missing readings are unknown, never zero.
     """
 
     ledger: WorkloadStatusLedger | None = None
@@ -10625,6 +10757,7 @@ class LogRecord(WireModel, frozen=True, extra="forbid"):
 
     request_id: Annotated[RequestId, Field(alias="requestId")]
     service: Annotated[ServiceRole, Field(description="The role whose container wrote the line.")]
+    worker: Annotated[WorkerName | None, Field(description="For the role worker: which of the machine's workers wrote the line.")] = None
     stream: Annotated[OutputStream, Field(description="Which of the container's streams the line was on.")]
     line: Annotated[str, Field(description="The line, without its newline.")]
     received_at: Annotated[
@@ -10652,6 +10785,10 @@ class LogsFollowParams(WireModel, frozen=True, extra="forbid"):
     service: Annotated[
         str | None, Field(description="Just this service's container, as --service names it. Absent: each Xynolog service the stack runs.")
     ] = None
+    worker: Annotated[
+        WorkerName | None,
+        Field(description="Just this one worker, as --worker names it. Refused beside service, whose worker is every worker."),
+    ] = None
 
 
 class LogsFollowResult(WireModel, frozen=True, extra="forbid"):
@@ -10660,6 +10797,51 @@ class LogsFollowResult(WireModel, frozen=True, extra="forbid"):
     """
 
     services: Annotated[list[ServiceRole], Field(description="The roles whose containers were followed.")]
+
+
+type MachineWorkerDefinedBy = Annotated[
+    Literal["machine", "knowledge-base"],
+    Field(
+        description="Whose file states its models. machine: this machine's WorkerPool document, which gives it the same models everywhere. knowledge-base: each knowledge base's own Inference document. The worker local does a knowledge base's jobs with the document its stack starts on, and any other with the document of its own name, where the stack starts on another."
+    ),
+]
+
+
+class WorkerKnowledgeBase(WireModel, frozen=True, extra="forbid"):
+    """
+    What one worker of this machine is to one knowledge base: whether it is switched on there, and the models it does the jobs with.
+    """
+
+    did: KbDid
+    root: Annotated[
+        str | None,
+        Field(
+            description="Its clone on this machine. Absent for a knowledge base somebody else runs, which xynolog worker kb add put on the worker's list."
+        ),
+    ] = None
+    on: Annotated[
+        bool,
+        Field(
+            description="Whether the worker is switched on there. Where it is not, its account there is locked, so it signs in to nothing and reads nothing; at an issuer somebody else runs, that is theirs to do. For a knowledge base that has never started, it is what its first start will do: local, and each worker this machine provides whose every provider the knowledge base's own document names, are on."
+        ),
+    ]
+    jobs: Annotated[
+        JobEngines,
+        Field(description="The model it does each job with there, of the jobs a model does. It claims none of those that is absent here."),
+    ]
+
+
+class MachineWorker(WireModel, frozen=True, extra="forbid"):
+    """
+    One worker this machine can run, and the knowledge bases here it can serve. Whether it runs is its service's, in status.snapshot.
+    """
+
+    name: WorkerName
+    defined_by: Annotated[MachineWorkerDefinedBy, Field(alias="definedBy")]
+    knowledge_bases: Annotated[
+        list[WorkerKnowledgeBase],
+        Field(alias="knowledgeBases", description="Each knowledge base it serves or can be switched on for. Empty: there is none."),
+    ]
 
 
 class MarkAnnotationRequest(WireModel, frozen=True, extra="forbid"):
@@ -13864,6 +14046,10 @@ class StackStartParams(WireModel, frozen=True, extra="forbid"):
     ] = None
     service: Annotated[str | None, Field(description="Just this one service, as --service names it.")] = None
     group: Annotated[ServiceGroup | None, Field(description="Just this one group of services, as --group names it.")] = None
+    worker: Annotated[
+        WorkerName | None,
+        Field(description="Just this one worker, as --worker names it. Refused beside service or group, whose worker is every worker."),
+    ] = None
     codespace_name: Annotated[
         str | None,
         Field(alias="codespaceName", description="For a codespace target: which of the repository's codespaces, as --codespace names it."),
@@ -13934,6 +14120,10 @@ class StackStopParams(WireModel, frozen=True, extra="forbid"):
     ] = None
     service: Annotated[str | None, Field(description="Just this one service, as --service names it.")] = None
     group: Annotated[ServiceGroup | None, Field(description="Just this one group of services, as --group names it.")] = None
+    worker: Annotated[
+        WorkerName | None,
+        Field(description="Just this one worker, as --worker names it. Refused beside service or group, whose worker is every worker."),
+    ] = None
     delete: Annotated[
         bool | None,
         Field(
@@ -14897,7 +15087,7 @@ class WorkerKnowledgeBaseConfig(WireModel, frozen=True, extra="forbid"):
 
 class WorkerConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes it for the machine's worker, from the knowledge bases on that worker's list: each local knowledge base as its start places it, from its stack documents, and each added by `xynolog worker kb add`, offered the engines of the local one it was added from. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+    Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes one for each worker of the machine, from the knowledge bases that worker is switched on for: each local one as its start places it, from its stack documents, and each added by `xynolog worker kb add`. The models are the worker's own where the machine defines it, and the knowledge base's where that does. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     knowledge_bases: Annotated[
@@ -15117,25 +15307,41 @@ type WorkerPoolKind = Literal["WorkerPool"]
 
 class WorkerPoolSpecWorker(WireModel, frozen=True, extra="forbid"):
     """
-    The Worker.
+    What each worker of this machine runs, whoever defines it.
     """
 
     image: Image
     resources: Resources
 
 
+class WorkerPoolSpecWorkersItem(WireModel, frozen=True, extra="forbid"):
+    """
+    A worker.
+    """
+
+    name: Annotated[WorkerName, Field(description="What it is called. `local` is each knowledge base's own.")]
+    providers: Annotated[dict[InferenceProvider, Provider], Field(description="Each provider an engine names, and how it is reached.")]
+    jobs: JobEngines
+
+
 class WorkerPoolSpec(WireModel, frozen=True, extra="forbid"):
     """
-    How the worker runs.
+    How each worker runs, and the workers this machine provides.
     """
 
     log_level: Annotated[LogLevel, Field(alias="logLevel")]
     worker: WorkerPoolSpecWorker
+    workers: Annotated[
+        list[WorkerPoolSpecWorkersItem] | None,
+        Field(
+            description="The workers this machine provides, each with models of its own, the same at every knowledge base. Absent: there are only those the knowledge bases define. The launcher refuses a name stated twice here or defined by a knowledge base on this machine, an engine whose provider the worker states none of, and a worker with no engine."
+        ),
+    ] = None
 
 
 class WorkerPool(WireModel, frozen=True, extra="forbid"):
     """
-    The shared worker that does knowledge bases' jobs: its image, its memory and its log level. They are shared, not any knowledge base's, so its document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's jobs are done when its Inference document gives a job an engine. A worker needs only the Gateway, and an account of its own at each knowledge base's issuer.
+    The workers that do knowledge bases' jobs on one machine: how each runs, and those the machine itself provides. They are shared, not any knowledge base's, so their document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's Inference documents define the others: `local`, which does its jobs with the one its stack starts on, and one for each other document that gives a job an engine and whose name a worker can have, called by that name. Each worker is a process and an account of its own, and serves the knowledge bases it is switched on for. A worker needs only the Gateway, and an account of its own at each knowledge base's issuer.
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
@@ -15160,6 +15366,74 @@ class WorkerVitals(WireModel, frozen=True, extra="forbid"):
     last_activity_at: Annotated[str | None, Field(alias="lastActivityAt", description="When it was last active, or null.")]
     active_job: Annotated[WorkerActiveJob | None, Field(alias="activeJob", description="The job it holds, or null.")]
     jobs_completed: Annotated[int, Field(alias="jobsCompleted", description="How many jobs it has completed since the service started.")]
+
+
+class WorkersAddParams(WireModel, frozen=True, extra="forbid"):
+    """
+    workers.add's params: a worker's name, and the models it is given. The launcher writes both into this machine's WorkerPool document, where a person can change them.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    name: Annotated[
+        WorkerName,
+        Field(
+            description="What the new worker is called. A name that a worker of this machine has, or one a knowledge base here defines, is refused."
+        ),
+    ]
+    inference: Annotated[RootsInitParamsInference, Field(description="The provider of its models.")]
+    model: Annotated[
+        str | None, Field(description="The model it does each job with. Absent: the one roots.init binds for the provider.")
+    ] = None
+
+
+class WorkersGiveParams(WireModel, frozen=True, extra="forbid"):
+    """
+    workers.give's params.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    name: Annotated[WorkerName, Field(description="The worker to switch on.")]
+    target: LocalTarget
+
+
+class WorkersListParams(WireModel, frozen=True, extra="forbid"):
+    """
+    workers.list's params.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+
+
+class WorkersListResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The workers this machine can run: those its WorkerPool document states, and those the knowledge bases registered here define.
+    """
+
+    workers: Annotated[list[MachineWorker], Field(description="Each worker once: local first, then the others by name.")]
+
+
+class WorkersRemoveParams(WireModel, frozen=True, extra="forbid"):
+    """
+    workers.remove's params.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    name: Annotated[
+        WorkerName,
+        Field(
+            description="The worker to remove: one this machine's document states. One a knowledge base defines is switched off with workers.withdraw."
+        ),
+    ]
+
+
+class WorkersWithdrawParams(WireModel, frozen=True, extra="forbid"):
+    """
+    workers.withdraw's params.
+    """
+
+    api_version: Annotated[ApiVersion, Field(alias="apiVersion", description="The version of the control API the request is written to.")]
+    name: Annotated[WorkerName, Field(description="The worker to switch off.")]
+    target: LocalTarget
 
 
 class YieldAddTurnCommand(WireModel, frozen=True):

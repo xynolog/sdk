@@ -217,6 +217,14 @@ let () =
     (Model.code Model.Unknown_setting);
   Alcotest.check Alcotest.bool "Control of_code" true
     (Model.of_code "control.unknown-setting" = Some Model.Unknown_setting);
+  Alcotest.check Alcotest.string "Control code" "control.unknown-worker"
+    (Model.code Model.Unknown_worker);
+  Alcotest.check Alcotest.bool "Control of_code" true
+    (Model.of_code "control.unknown-worker" = Some Model.Unknown_worker);
+  Alcotest.check Alcotest.string "Control code" "control.worker-name-taken"
+    (Model.code Model.Worker_name_taken);
+  Alcotest.check Alcotest.bool "Control of_code" true
+    (Model.of_code "control.worker-name-taken" = Some Model.Worker_name_taken);
   Alcotest.check Alcotest.string "Control code" "control.target-required"
     (Model.code Model.Target_required);
   Alcotest.check Alcotest.bool "Control of_code" true

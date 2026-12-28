@@ -6,17 +6,17 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** Current Dispatcher depth and, when the worker has emitted counters, completed and failed work since worker start. These are different measurements and time windows. */
+/** Current Dispatcher depth and, when a worker has emitted counters, the work completed and failed, summed over the workers of this machine. These are different measurements and time windows. */
 @Generated
 @Serializable
 public data class WorkloadStatusQueue(
-    /** Jobs currently waiting for a worker. */
+    /** Jobs that nobody holds yet. */
     public val pending: Long,
-    /** Jobs currently claimed by workers. */
+    /** Jobs that somebody holds, a worker or a person. */
     public val running: Long,
-    /** Jobs completed since worker start. */
+    /** Jobs completed, by each worker since it started. */
     public val completed: Long? = null,
-    /** Jobs finally failed since worker start. */
+    /** Jobs finally failed, by each worker since it started. */
     public val failed: Long? = null,
 ) {
     /** How Java makes a `WorkloadStatusQueue`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

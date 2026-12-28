@@ -1294,6 +1294,12 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/IdentityUseraddResult.json",
     "https://xynolog.org/protocol/IdentityUsersListParams.json",
     "https://xynolog.org/protocol/IdentityUsersListResult.json",
+    "https://xynolog.org/protocol/IdentityWorker.json",
+    "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+    "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+    "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+    "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+    "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
     "https://xynolog.org/protocol/KbPlacement.json",
     "https://xynolog.org/protocol/KnowledgeBaseStatus.json",
     "https://xynolog.org/protocol/LocalRoot.json",
@@ -1301,6 +1307,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/LogRecord.json",
     "https://xynolog.org/protocol/LogsFollowParams.json",
     "https://xynolog.org/protocol/LogsFollowResult.json",
+    "https://xynolog.org/protocol/MachineWorker.json",
     "https://xynolog.org/protocol/OutputStream.json",
     "https://xynolog.org/protocol/Progress.json",
     "https://xynolog.org/protocol/RequestId.json",
@@ -1350,6 +1357,13 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/StatusSnapshotResult.json",
     "https://xynolog.org/protocol/Target.json",
     "https://xynolog.org/protocol/UserAction.json",
+    "https://xynolog.org/protocol/WorkerKnowledgeBase.json",
+    "https://xynolog.org/protocol/WorkersAddParams.json",
+    "https://xynolog.org/protocol/WorkersGiveParams.json",
+    "https://xynolog.org/protocol/WorkersListParams.json",
+    "https://xynolog.org/protocol/WorkersListResult.json",
+    "https://xynolog.org/protocol/WorkersRemoveParams.json",
+    "https://xynolog.org/protocol/WorkersWithdrawParams.json",
     "https://xynolog.org/protocol/WorkloadStatus.json",
     "https://xynolog.org/protocol/DispatcherConfig.json",
     "https://xynolog.org/protocol/DispatcherHealth.json",
@@ -1453,6 +1467,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Image.json",
     "https://xynolog.org/protocol/Inference.json",
     "https://xynolog.org/protocol/Issuer.json",
+    "https://xynolog.org/protocol/JobEngines.json",
     "https://xynolog.org/protocol/KnowledgeIndex.json",
     "https://xynolog.org/protocol/MemoryLimit.json",
     "https://xynolog.org/protocol/Metadata.json",
@@ -1464,6 +1479,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/StackCases.json",
     "https://xynolog.org/protocol/StackKnowledgeBase.json",
     "https://xynolog.org/protocol/VectorStore.json",
+    "https://xynolog.org/protocol/WorkerName.json",
     "https://xynolog.org/protocol/WorkerPool.json",
     "https://xynolog.org/protocol/StewardFollowed.json",
     "https://xynolog.org/protocol/StewardIdCases.json",
@@ -2468,6 +2484,17 @@ public enum ProtocolData: Sendable {
       "specs/src/control/IdentityUsersListParams.json",
     "https://xynolog.org/protocol/IdentityUsersListResult.json":
       "specs/src/control/IdentityUsersListResult.json",
+    "https://xynolog.org/protocol/IdentityWorker.json": "specs/src/control/IdentityWorker.json",
+    "https://xynolog.org/protocol/IdentityWorkersGrantParams.json":
+      "specs/src/control/IdentityWorkersGrantParams.json",
+    "https://xynolog.org/protocol/IdentityWorkersGrantResult.json":
+      "specs/src/control/IdentityWorkersGrantResult.json",
+    "https://xynolog.org/protocol/IdentityWorkersListParams.json":
+      "specs/src/control/IdentityWorkersListParams.json",
+    "https://xynolog.org/protocol/IdentityWorkersListResult.json":
+      "specs/src/control/IdentityWorkersListResult.json",
+    "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json":
+      "specs/src/control/IdentityWorkersRevokeParams.json",
     "https://xynolog.org/protocol/KbPlacement.json": "specs/src/control/KbPlacement.json",
     "https://xynolog.org/protocol/KnowledgeBaseStatus.json":
       "specs/src/control/KnowledgeBaseStatus.json",
@@ -2476,6 +2503,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/LogRecord.json": "specs/src/control/LogRecord.json",
     "https://xynolog.org/protocol/LogsFollowParams.json": "specs/src/control/LogsFollowParams.json",
     "https://xynolog.org/protocol/LogsFollowResult.json": "specs/src/control/LogsFollowResult.json",
+    "https://xynolog.org/protocol/MachineWorker.json": "specs/src/control/MachineWorker.json",
     "https://xynolog.org/protocol/OutputStream.json": "specs/src/control/OutputStream.json",
     "https://xynolog.org/protocol/Progress.json": "specs/src/control/Progress.json",
     "https://xynolog.org/protocol/RequestId.json": "specs/src/control/RequestId.json",
@@ -2544,6 +2572,19 @@ public enum ProtocolData: Sendable {
       "specs/src/control/StatusSnapshotResult.json",
     "https://xynolog.org/protocol/Target.json": "specs/src/control/Target.json",
     "https://xynolog.org/protocol/UserAction.json": "specs/src/control/UserAction.json",
+    "https://xynolog.org/protocol/WorkerKnowledgeBase.json":
+      "specs/src/control/WorkerKnowledgeBase.json",
+    "https://xynolog.org/protocol/WorkersAddParams.json": "specs/src/control/WorkersAddParams.json",
+    "https://xynolog.org/protocol/WorkersGiveParams.json":
+      "specs/src/control/WorkersGiveParams.json",
+    "https://xynolog.org/protocol/WorkersListParams.json":
+      "specs/src/control/WorkersListParams.json",
+    "https://xynolog.org/protocol/WorkersListResult.json":
+      "specs/src/control/WorkersListResult.json",
+    "https://xynolog.org/protocol/WorkersRemoveParams.json":
+      "specs/src/control/WorkersRemoveParams.json",
+    "https://xynolog.org/protocol/WorkersWithdrawParams.json":
+      "specs/src/control/WorkersWithdrawParams.json",
     "https://xynolog.org/protocol/WorkloadStatus.json": "specs/src/control/WorkloadStatus.json",
     "https://xynolog.org/protocol/DispatcherConfig.json":
       "specs/src/dispatcher/DispatcherConfig.json",
@@ -2703,6 +2744,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/Image.json": "specs/src/stack/Image.json",
     "https://xynolog.org/protocol/Inference.json": "specs/src/stack/Inference.json",
     "https://xynolog.org/protocol/Issuer.json": "specs/src/stack/Issuer.json",
+    "https://xynolog.org/protocol/JobEngines.json": "specs/src/stack/JobEngines.json",
     "https://xynolog.org/protocol/KnowledgeIndex.json": "specs/src/stack/KnowledgeIndex.json",
     "https://xynolog.org/protocol/MemoryLimit.json": "specs/src/stack/MemoryLimit.json",
     "https://xynolog.org/protocol/Metadata.json": "specs/src/stack/Metadata.json",
@@ -2715,6 +2757,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/StackKnowledgeBase.json":
       "specs/src/stack/StackKnowledgeBase.json",
     "https://xynolog.org/protocol/VectorStore.json": "specs/src/stack/VectorStore.json",
+    "https://xynolog.org/protocol/WorkerName.json": "specs/src/stack/WorkerName.json",
     "https://xynolog.org/protocol/WorkerPool.json": "specs/src/stack/WorkerPool.json",
     "https://xynolog.org/protocol/StewardFollowed.json": "specs/src/steward/StewardFollowed.json",
     "https://xynolog.org/protocol/StewardIdCases.json": "specs/src/steward/StewardIdCases.json",

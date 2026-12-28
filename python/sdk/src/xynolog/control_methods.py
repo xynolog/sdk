@@ -25,9 +25,15 @@ from xynolog.types import (
     IdentityUseraddResult,
     IdentityUsersListParams,
     IdentityUsersListResult,
+    IdentityWorkersGrantParams,
+    IdentityWorkersGrantResult,
+    IdentityWorkersListParams,
+    IdentityWorkersListResult,
+    IdentityWorkersRevokeParams,
     LogRecord,
     LogsFollowParams,
     LogsFollowResult,
+    MachineWorker,
     Progress,
     RootsForgetParams,
     RootsForgetResult,
@@ -62,6 +68,12 @@ from xynolog.types import (
     StatusSnapshotParams,
     StatusSnapshotResult,
     UserAction,
+    WorkersAddParams,
+    WorkersGiveParams,
+    WorkersListParams,
+    WorkersListResult,
+    WorkersRemoveParams,
+    WorkersWithdrawParams,
 )
 
 __all__ = [
@@ -73,6 +85,9 @@ __all__ = [
     "CONTROL_NOTIFICATIONS",
     "IDENTITY_USERADD",
     "IDENTITY_USERS_LIST",
+    "IDENTITY_WORKERS_GRANT",
+    "IDENTITY_WORKERS_LIST",
+    "IDENTITY_WORKERS_REVOKE",
     "LAUNCHER_ABOUT",
     "LOGS_FOLLOW",
     "NOTIFICATIONS_CANCELLED",
@@ -97,6 +112,11 @@ __all__ = [
     "STACK_START",
     "STACK_STOP",
     "STATUS_SNAPSHOT",
+    "WORKERS_ADD",
+    "WORKERS_GIVE",
+    "WORKERS_LIST",
+    "WORKERS_REMOVE",
+    "WORKERS_WITHDRAW",
 ]
 
 CONTROL_API_VERSION: Final[ApiVersion] = "control.xynolog.org/v1alpha1"
@@ -319,6 +339,116 @@ IDENTITY_USERS_LIST: Final = ControlMethod[IdentityUsersListParams, IdentityUser
 tokens are never returned.
 """
 
+IDENTITY_WORKERS_LIST: Final = ControlMethod[IdentityWorkersListParams, IdentityWorkersListResult](
+    name="identity.workers.list",
+    params=IdentityWorkersListParams,
+    result=IdentityWorkersListResult,
+    params_schema="https://xynolog.org/protocol/IdentityWorkersListParams.json",
+    result_schema="https://xynolog.org/protocol/IdentityWorkersListResult.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""List the workers other people run that one local knowledge base's launcher-managed Keycloak
+realm lets in: xynolog identity workers. A worker is not listed as a person, and no key is
+returned.
+"""
+
+IDENTITY_WORKERS_GRANT: Final = ControlMethod[IdentityWorkersGrantParams, IdentityWorkersGrantResult](
+    name="identity.workers.grant",
+    params=IdentityWorkersGrantParams,
+    result=IdentityWorkersGrantResult,
+    params_schema="https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+    result_schema="https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""Let in a worker somebody else runs, by the public half of its key: xynolog identity grant.
+Granting a name again gives its account the key stated.
+"""
+
+IDENTITY_WORKERS_REVOKE: Final = ControlMethod[IdentityWorkersRevokeParams, IdentityWorkersListResult](
+    name="identity.workers.revoke",
+    params=IdentityWorkersRevokeParams,
+    result=IdentityWorkersListResult,
+    params_schema="https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+    result_schema="https://xynolog.org/protocol/IdentityWorkersListResult.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""Take a worker somebody else runs out of the realm, account and all, and answer those that
+remain: xynolog identity revoke.
+"""
+
+WORKERS_LIST: Final = ControlMethod[WorkersListParams, WorkersListResult](
+    name="workers.list",
+    params=WorkersListParams,
+    result=WorkersListResult,
+    params_schema="https://xynolog.org/protocol/WorkersListParams.json",
+    result_schema="https://xynolog.org/protocol/WorkersListResult.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""The workers this machine can run, whoever defines each, with the knowledge bases each is
+switched on for: xynolog worker list.
+"""
+
+WORKERS_ADD: Final = ControlMethod[WorkersAddParams, MachineWorker](
+    name="workers.add",
+    params=WorkersAddParams,
+    result=MachineWorker,
+    params_schema="https://xynolog.org/protocol/WorkersAddParams.json",
+    result_schema="https://xynolog.org/protocol/MachineWorker.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""Add a worker this machine provides, with a key of its own and the models it is given: xynolog
+worker add. It does not run yet, and is off at every knowledge base that has started before:
+xynolog worker kb add switches it on.
+"""
+
+WORKERS_REMOVE: Final = ControlMethod[WorkersRemoveParams, WorkersListResult](
+    name="workers.remove",
+    params=WorkersRemoveParams,
+    result=WorkersListResult,
+    params_schema="https://xynolog.org/protocol/WorkersRemoveParams.json",
+    result_schema="https://xynolog.org/protocol/WorkersListResult.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""Remove a worker this machine provides, and answer those that remain: xynolog worker remove. It
+is stopped, gives back what it holds wherever a stack runs, its accounts here are locked, and
+its key is destroyed. What it did stays in each record under its name.
+"""
+
+WORKERS_GIVE: Final = ControlMethod[WorkersGiveParams, MachineWorker](
+    name="workers.give",
+    params=WorkersGiveParams,
+    result=MachineWorker,
+    params_schema="https://xynolog.org/protocol/WorkersGiveParams.json",
+    result_schema="https://xynolog.org/protocol/MachineWorker.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""Switch a worker on for one local knowledge base: xynolog worker kb add. Where that stack runs,
+the worker has its account and works there when this is answered; where it does not, from its
+next start.
+"""
+
+WORKERS_WITHDRAW: Final = ControlMethod[WorkersWithdrawParams, MachineWorker](
+    name="workers.withdraw",
+    params=WorkersWithdrawParams,
+    result=MachineWorker,
+    params_schema="https://xynolog.org/protocol/WorkersWithdrawParams.json",
+    result_schema="https://xynolog.org/protocol/MachineWorker.json",
+    exclusive=True,
+    sends=(NOTIFICATIONS_PROGRESS,),
+)
+"""Switch a worker off for one local knowledge base: xynolog worker kb remove. It gives back what
+it holds there and its account there is locked, at once where that stack runs, and otherwise
+when it next starts. At an issuer somebody else runs, its account is theirs to lock, and a
+warning in the progress says so. Switched on again, it is the same worker in the record.
+"""
+
 LOGS_FOLLOW: Final = ControlMethod[LogsFollowParams, LogsFollowResult](
     name="logs.follow",
     params=LogsFollowParams,
@@ -456,6 +586,14 @@ CONTROL_METHODS: Final[Mapping[str, AnyControlMethod]] = MappingProxyType(
         "auth.logout": AUTH_LOGOUT,
         "identity.useradd": IDENTITY_USERADD,
         "identity.users.list": IDENTITY_USERS_LIST,
+        "identity.workers.list": IDENTITY_WORKERS_LIST,
+        "identity.workers.grant": IDENTITY_WORKERS_GRANT,
+        "identity.workers.revoke": IDENTITY_WORKERS_REVOKE,
+        "workers.list": WORKERS_LIST,
+        "workers.add": WORKERS_ADD,
+        "workers.remove": WORKERS_REMOVE,
+        "workers.give": WORKERS_GIVE,
+        "workers.withdraw": WORKERS_WITHDRAW,
         "logs.follow": LOGS_FOLLOW,
         "settings.list": SETTINGS_LIST,
         "settings.get": SETTINGS_GET,

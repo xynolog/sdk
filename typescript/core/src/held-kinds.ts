@@ -228,3 +228,13 @@ export const ToolArguments = heldKind<
   ToolArguments,
   { [key: string]: components['schemas']['ToolArgument'] }
 >();
+
+/**
+ * What a worker is called: one to forty lower-case letters, digits and inner
+ * hyphens. It names one worker of a machine, its container there, and its
+ * account at each knowledge base it serves, whose issuer calls it by this name.
+ */
+export type WorkerName = components['schemas']['WorkerName'];
+
+/** `value` held as the type `WorkerName`, unchecked: a value is held to its schema where it is read. */
+export const WorkerName = heldKind<WorkerName, string>();

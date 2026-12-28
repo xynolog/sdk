@@ -160,6 +160,10 @@ export type ControlErrorCode =
   | 'control.invalid-value'
   /** The request names a setting the launcher does not keep. */
   | 'control.unknown-setting'
+  /** The request names a worker there is none of: on this machine, or, for identity.workers.revoke, among those the knowledge base lets in. Nothing was done. */
+  | 'control.unknown-worker'
+  /** The request would call a worker by a name another has: on this machine, in a knowledge base's documents, or at the knowledge base's issuer. Nothing was done. */
+  | 'control.worker-name-taken'
   /** Several stacks could be meant and the request names none of them. The error's choices name each; nothing was done. */
   | 'control.target-required'
   /** The root the request names is the basename of several registered roots. The error's choices name each by its path; nothing was done. */
@@ -248,6 +252,14 @@ export const controlErrorCodeAnswers = {
     retryable: false,
   },
   'control.unknown-setting': {
+    rpc: controlRpcCodes.operationFailed,
+    retryable: false,
+  },
+  'control.unknown-worker': {
+    rpc: controlRpcCodes.operationFailed,
+    retryable: false,
+  },
+  'control.worker-name-taken': {
     rpc: controlRpcCodes.operationFailed,
     retryable: false,
   },
@@ -420,6 +432,8 @@ export const codeVocabularies: ReadonlyMap<string, readonly string[]> = new Map(
         'control.invalid-service',
         'control.invalid-value',
         'control.unknown-setting',
+        'control.unknown-worker',
+        'control.worker-name-taken',
         'control.target-required',
         'control.target-ambiguous',
         'control.root-not-found',

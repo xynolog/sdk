@@ -6312,6 +6312,8 @@ export const REQUIRED_SCHEMAS: {
           'control.invalid-service',
           'control.invalid-value',
           'control.unknown-setting',
+          'control.unknown-worker',
+          'control.worker-name-taken',
           'control.target-required',
           'control.target-ambiguous',
           'control.root-not-found',
@@ -8443,6 +8445,66 @@ export const REQUIRED_SCHEMAS: {
     members: { users: { kinds: ['array'], items: { ref: 'IdentityUser' } } },
     closed: ['users'],
   },
+  IdentityWorker: {
+    kinds: ['object'],
+    required: ['name', 'identity', 'enabled'],
+    members: {
+      enabled: { kinds: ['boolean'] },
+      identity: { kinds: ['string'] },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['enabled', 'identity', 'name'],
+  },
+  IdentityWorkersGrantParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target', 'name', 'key'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      key: { kinds: ['string'], minLength: 1 },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'key', 'name', 'target'],
+  },
+  IdentityWorkersGrantResult: {
+    kinds: ['object'],
+    required: ['worker', 'created', 'did', 'gateway', 'clientId'],
+    members: {
+      clientId: { kinds: ['string'] },
+      created: { kinds: ['boolean'] },
+      did: { ref: 'KbDid' },
+      gateway: { kinds: ['string'] },
+      worker: { ref: 'IdentityWorker' },
+    },
+    closed: ['clientId', 'created', 'did', 'gateway', 'worker'],
+  },
+  IdentityWorkersListParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'target'],
+  },
+  IdentityWorkersListResult: {
+    kinds: ['object'],
+    required: ['workers'],
+    members: {
+      workers: { kinds: ['array'], items: { ref: 'IdentityWorker' } },
+    },
+    closed: ['workers'],
+  },
+  IdentityWorkersRevokeParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target', 'name'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
+  },
   Image: { kinds: ['string'], minLength: 1 },
   IncomingReference: {
     kinds: ['object'],
@@ -9153,6 +9215,34 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     oneOf: [{ ref: 'MarkJobDescription' }, { ref: 'YieldJobDescription' }],
     discriminator: { property: 'jobType', mapping: { mark: 0, yield: 1 } },
+  },
+  JobEngines: {
+    kinds: ['object'],
+    members: {
+      mark: {
+        kinds: ['object'],
+        members: {
+          assessing: { ref: 'Engine' },
+          commenting: { ref: 'Engine' },
+          highlighting: { ref: 'Engine' },
+          linking: { ref: 'Engine' },
+          tagging: { ref: 'Engine' },
+        },
+        closed: [
+          'assessing',
+          'commenting',
+          'highlighting',
+          'linking',
+          'tagging',
+        ],
+      },
+      yield: {
+        kinds: ['object'],
+        members: { resource: { ref: 'Engine' } },
+        closed: ['resource'],
+      },
+    },
+    closed: ['mark', 'yield'],
   },
   JobError: { kinds: ['string'], minLength: 1, maxLength: 2000 },
   JobFailed: {
@@ -11201,8 +11291,9 @@ export const REQUIRED_SCHEMAS: {
       requestId: { ref: 'RequestId' },
       service: { ref: 'ServiceRole' },
       stream: { ref: 'OutputStream' },
+      worker: { ref: 'WorkerName' },
     },
-    closed: ['line', 'receivedAt', 'requestId', 'service', 'stream'],
+    closed: ['line', 'receivedAt', 'requestId', 'service', 'stream', 'worker'],
   },
   LogsFollowParams: {
     kinds: ['object'],
@@ -11212,14 +11303,28 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
-    closed: ['apiVersion', 'runtime', 'service', 'target'],
+    closed: ['apiVersion', 'runtime', 'service', 'target', 'worker'],
   },
   LogsFollowResult: {
     kinds: ['object'],
     required: ['services'],
     members: { services: { kinds: ['array'], items: { ref: 'ServiceRole' } } },
     closed: ['services'],
+  },
+  MachineWorker: {
+    kinds: ['object'],
+    required: ['name', 'definedBy', 'knowledgeBases'],
+    members: {
+      definedBy: { kinds: ['string'], enum: ['machine', 'knowledge-base'] },
+      knowledgeBases: {
+        kinds: ['array'],
+        items: { ref: 'WorkerKnowledgeBase' },
+      },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['definedBy', 'knowledgeBases', 'name'],
   },
   MadeAs: {
     kinds: ['string'],
@@ -15718,6 +15823,7 @@ export const REQUIRED_SCHEMAS: {
           'unknown',
         ],
       },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'container',
@@ -15733,6 +15839,7 @@ export const REQUIRED_SCHEMAS: {
       'runsOn',
       'serves',
       'state',
+      'worker',
     ],
   },
   Session: {
@@ -16850,6 +16957,7 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'apiVersion',
@@ -16865,6 +16973,7 @@ export const REQUIRED_SCHEMAS: {
       'runtime',
       'service',
       'target',
+      'worker',
     ],
   },
   StackStartResult: {
@@ -16889,6 +16998,7 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'apiVersion',
@@ -16899,6 +17009,7 @@ export const REQUIRED_SCHEMAS: {
       'runtime',
       'service',
       'target',
+      'worker',
     ],
   },
   StackStopResult: {
@@ -18084,6 +18195,17 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['knowledgeBases', 'status'],
   },
+  WorkerKnowledgeBase: {
+    kinds: ['object'],
+    required: ['did', 'on', 'jobs'],
+    members: {
+      did: { ref: 'KbDid' },
+      jobs: { ref: 'JobEngines' },
+      on: { kinds: ['boolean'] },
+      root: { kinds: ['string'] },
+    },
+    closed: ['did', 'jobs', 'on', 'root'],
+  },
   WorkerKnowledgeBaseConfig: {
     kinds: ['object'],
     required: ['domain', 'gatewayUrl', 'identity', 'engines'],
@@ -18133,6 +18255,44 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['apiKeyEnv', 'baseUrl', 'engine', 'jobs'],
   },
+  WorkerName: {
+    kinds: ['string'],
+    pattern: [
+      {
+        of: [
+          [48, 57],
+          [97, 122],
+        ],
+        min: 1,
+        max: 1,
+      },
+      {
+        either: [
+          [
+            {
+              of: [
+                [45, 45],
+                [48, 57],
+                [97, 122],
+              ],
+              min: 0,
+              max: 38,
+            },
+            {
+              of: [
+                [48, 57],
+                [97, 122],
+              ],
+              min: 1,
+              max: 1,
+            },
+          ],
+        ],
+        min: 0,
+        max: 1,
+      },
+    ],
+  },
   WorkerPool: {
     kinds: ['object'],
     required: ['apiVersion', 'kind', 'metadata', 'spec'],
@@ -18154,8 +18314,27 @@ export const REQUIRED_SCHEMAS: {
             },
             closed: ['image', 'resources'],
           },
+          workers: {
+            kinds: ['array'],
+            minItems: 1,
+            items: {
+              kinds: ['object'],
+              required: ['name', 'providers', 'jobs'],
+              members: {
+                jobs: { ref: 'JobEngines' },
+                name: { ref: 'WorkerName' },
+                providers: {
+                  kinds: ['object'],
+                  values: { ref: 'Provider' },
+                  minMembers: 1,
+                  names: { ref: 'InferenceProvider' },
+                },
+              },
+              closed: ['jobs', 'name', 'providers'],
+            },
+          },
         },
-        closed: ['logLevel', 'worker'],
+        closed: ['logLevel', 'worker', 'workers'],
       },
     },
     closed: ['apiVersion', 'kind', 'metadata', 'spec'],
@@ -18205,6 +18384,55 @@ export const REQUIRED_SCHEMAS: {
       'lastFinishedAt',
       'lastQueuedEventAt',
     ],
+  },
+  WorkersAddParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'inference'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      inference: { kinds: ['string'], enum: ['anthropic', 'ollama'] },
+      model: { kinds: ['string'], minLength: 1 },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['apiVersion', 'inference', 'model', 'name'],
+  },
+  WorkersGiveParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
+  },
+  WorkersListParams: {
+    kinds: ['object'],
+    required: ['apiVersion'],
+    members: { apiVersion: { ref: 'ApiVersion' } },
+    closed: ['apiVersion'],
+  },
+  WorkersListResult: {
+    kinds: ['object'],
+    required: ['workers'],
+    members: { workers: { kinds: ['array'], items: { ref: 'MachineWorker' } } },
+    closed: ['workers'],
+  },
+  WorkersRemoveParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name'],
+    members: { apiVersion: { ref: 'ApiVersion' }, name: { ref: 'WorkerName' } },
+    closed: ['apiVersion', 'name'],
+  },
+  WorkersWithdrawParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
   },
   WorkloadStatus: {
     kinds: ['object'],
