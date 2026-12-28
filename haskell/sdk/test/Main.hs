@@ -55,6 +55,7 @@ import RegistryRuntimeCases (registryRuntimeCases)
 import ResourceCases (resourceCases)
 import Runtime (runtimeCases)
 import SessionCases (sessionCases, sessionClockCases)
+import SettleCases (settleCases)
 import ShapeCases (shapeCases)
 import SignInStoreCases (signInStoreCases, storeWriter)
 import StateUnitCases (stateUnitCases)
@@ -602,6 +603,7 @@ runCases root = do
   identityCases protocol
   annotationCases protocol
   deriveViewsCases protocol
+  settleCases
   stateUnitCases protocol
   flowCases protocol
   actorCases protocol

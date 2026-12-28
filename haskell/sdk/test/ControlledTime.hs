@@ -2,10 +2,14 @@ module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, awaite
 
 import Control.Concurrent (yield)
 import Control.Concurrent.STM
-import Control.Exception (BlockedIndefinitelyOnMVar (..), BlockedIndefinitelyOnSTM (..), Handler (..), bracket, catches)
+import Control.Exception (BlockedIndefinitelyOnMVar (..), BlockedIndefinitelyOnSTM (..), Handler (..), bracket, bracket_, catches)
 import Control.Monad (unless, when)
 import Data.Map.Strict qualified as Map
 import Foreign.C.Types (CInt (..))
+
+foreign import ccall unsafe "xynolog_test_count_begins" countBegins :: IO ()
+
+foreign import ccall unsafe "xynolog_test_count_ends" countEnds :: IO ()
 
 foreign import ccall safe "xynolog_test_running_threads" runningThreads :: IO CInt
 
@@ -41,10 +45,11 @@ awaited (ControlledTime _ _ waiting) = Map.size <$> readTVarIO waiting
 -- Settle the real IO runtime; no elapsed time and no fixed number of yields
 -- stand in for a worker reaching its next blocking wait. The threads are
 -- counted at one moment, not asked one after another: one that has been asked
--- can be woken by one that has not, which then stops before its turn.
+-- can be woken by one that has not, which then stops before its turn. One in a
+-- system call, for random bytes say, has not stopped.
 settle :: IO ()
 settle = do
-  running <- runningThreads
+  running <- bracket_ countBegins countEnds runningThreads
   unless (running == 0) (yield >> settle)
 
 advance :: ControlledTime -> Integer -> IO ()
