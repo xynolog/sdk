@@ -1,10 +1,12 @@
 //! What a program does with a resource's anchored text: the text of a PDF, or
 //! of another file whose text is not its bytes, with the place of each word.
 //!
-//! It is one of the resource's files. [`anchored_text_checksum`] says which,
-//! by protocol/specs/src/text/anchored-text-cases.json. [`unpack_anchored_text`]
+//! It is one of the resource's files, which the knowledge base gives a reader
+//! that asks for it: `browse.resource_anchored_text`. [`unpack_anchored_text`]
 //! reads that file's bytes, by protocol/specs/src/text/unpack-cases.json.
-//! `browse.resource_anchored_text` finds the file, reads it and unpacks it.
+//! [`anchored_text_checksum`] tells it by the resource's description, for a
+//! program that has to know which it is without reading it, by
+//! protocol/specs/src/text/anchored-text-cases.json.
 //!
 //! A person annotates a PDF by drawing a rectangle on one of its pages, and
 //! the annotation quotes the text under it: [`text_under`].

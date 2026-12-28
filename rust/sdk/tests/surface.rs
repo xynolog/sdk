@@ -838,6 +838,7 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
             resource_id,
             checksum,
         } => ("getBinaryStream", read_of(resource_id, checksum.as_deref())),
+        ContentCall::GetAnchoredText(id) => ("getAnchoredText", json!({ "resourceId": id })),
         ContentCall::GetResourceGraph(id) => ("getResourceGraph", json!({ "resourceId": id })),
         ContentCall::GetAnnotations(id) => ("getAnnotations", json!({ "resourceId": id })),
         ContentCall::GetConversation(id) => ("getConversation", json!({ "conversationId": id })),

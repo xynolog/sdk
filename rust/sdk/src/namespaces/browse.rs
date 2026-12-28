@@ -11,7 +11,6 @@
 //! (protocol/contract/CACHE-SEMANTICS.md B12–B13b, B19, B20).
 
 use super::refresher::Subject;
-use crate::anchored_text::{anchored_text_checksum, unpack_anchored_text};
 use crate::bus::{self, LIMITS_OPERATIONS, Operation, operation};
 use crate::cache::{
     Cache, CacheKey, CachePersister, CacheValue, Persistence, Refused, StoragePersister,
@@ -25,31 +24,28 @@ use crate::channels::{
     BrowseTagSchemasRequested,
 };
 use crate::client::{CachePersistence, Links, Owner};
-use crate::errors::{
-    BusRequestError, BusRequestErrorCode, SessionErrorCode, TransportError, TransportErrorCode,
-    XynologError,
-};
+use crate::errors::{BusRequestError, BusRequestErrorCode, SessionErrorCode, XynologError};
 use crate::locked;
 use crate::option_defaults::{BROWSE_FILES_DIR_PATH, BROWSE_FILES_SORT};
 use crate::prelude::BrowseNamespace;
 use crate::refresh::CacheQuery;
 use crate::required::Held;
-use crate::resources::{checksum_of, decode_representation, refusal};
+use crate::resources::decode_representation;
 use crate::session::{WHOLE_KEY, cache_key};
 use crate::state_unit::StateUnit;
 use crate::transport::{BoxFuture, ContentTransport};
 use crate::types::{
-    Agent, AnchorRect, AnchoredTextAbsent, AnchoredTextAnswer, Annotation, AttributedEvent,
+    Agent, AnchorRect, AnchoredTextAnswer, Annotation, AttributedEvent,
     BrowseAnnotationHistoryRequest, BrowseAnnotationRequest, BrowseClickEvent,
     BrowseConversationsRequest, BrowseDirectoryRequest, BrowseDirectoryRequestSort,
     BrowseDirectoryResultResponse, BrowseEnginesRequest, BrowseEntityTypesRequest,
     BrowseEventsRequest, BrowseKbRequest, BrowseProfilesRequest, BrowseResourceOpenEvent,
     BrowseResourceRequest, BrowseResourceViewedEvent, BrowseResourcesRequest,
     BrowseTagSchemasRequest, CacheState, Conversation, ConversationRunDetail, EngineEntry,
-    EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope, ExtractionOutcome,
-    GetAnnotationHistoryResponse, GetAnnotationsResponse, GetResourceResponse,
-    InferenceLimitsResult, KbDescription, ListConversationsResponse, ListResourcesResponse,
-    ResourceDescriptor, ResourceRepresentationStream, TagSchema,
+    EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope, GetAnnotationHistoryResponse,
+    GetAnnotationsResponse, GetResourceResponse, InferenceLimitsResult, KbDescription,
+    ListConversationsResponse, ListResourcesResponse, ResourceDescriptor,
+    ResourceRepresentationStream, TagSchema,
 };
 use crate::types::{
     AnnotationId, ConversationId, ResourceId, ResourceRepresentation, RunId, UserId,
@@ -790,45 +786,6 @@ impl Browse {
         }
     }
 
-    /// The anchored text that a resource's description names now. The inner
-    /// failure is of a file that is not there, or holds other bytes than the
-    /// description says: a newer description may name another.
-    async fn described_text(
-        &self,
-        resource_id: &ResourceId,
-    ) -> Result<Result<AnchoredTextAnswer, TransportError>, XynologError> {
-        let described = self
-            .links
-            .request::<BrowseResourceRequested>(&BrowseResourceRequest {
-                resource_id: resource_id.clone(),
-            })
-            .await?;
-        let checksum = match anchored_text_checksum(&described.response.resource) {
-            Ok(checksum) => checksum,
-            Err(kind) => {
-                return Ok(Ok(AnchoredTextAnswer::AnchoredTextAbsent(
-                    AnchoredTextAbsent { kind },
-                )));
-            }
-        };
-        let bytes = match self.content.get_binary(resource_id, Some(checksum)).await {
-            Ok(content) => content.data.0,
-            Err(gone) if gone.code == TransportErrorCode::NotFound => return Ok(Err(gone)),
-            Err(failed) => return Err(failed.into()),
-        };
-        if checksum_of(&bytes) != checksum {
-            return Ok(Err(refusal(format!(
-                "The file read as {resource_id}'s anchored text is not the one of checksum {checksum}"
-            ))));
-        }
-        Ok(Ok(match unpack_anchored_text(&bytes)? {
-            ExtractionOutcome::ExtractedText(text) => AnchoredTextAnswer::ExtractedText(text),
-            ExtractionOutcome::ExtractionDeclined(declined) => {
-                AnchoredTextAnswer::ExtractionDeclined(declined)
-            }
-        }))
-    }
-
     /// What each cache the client's storage keeps is doing.
     fn kept(&self) -> impl Iterator<Item = Persistence> + '_ {
         self.live
@@ -1048,11 +1005,9 @@ impl BrowseNamespace for Browse {
     /// it has none. Where nobody has added one yet, or the resource can have
     /// none, the answer says that.
     ///
-    /// The resource's description names it, and its bytes are read by their
-    /// checksum and are that checksum's. A newer text of the same content is
-    /// written over the older one before the record says so: where the file is
-    /// gone, or holds other bytes, the read begins again from the description,
-    /// once, and a second time fails.
+    /// It is one read, which asks for the text by its media type: which of the
+    /// resource's files that is, the knowledge base says. Bytes that are no
+    /// anchored text fail, and are not read again.
     ///
     /// It never waits for a text. Whoever wants to know when one is there
     /// reads again as the resource's `yield:representation-added` and
@@ -1061,10 +1016,7 @@ impl BrowseNamespace for Browse {
         &self,
         resource_id: &ResourceId,
     ) -> Result<AnchoredTextAnswer, XynologError> {
-        if let Ok(answer) = self.described_text(resource_id).await? {
-            return Ok(answer);
-        }
-        Ok(self.described_text(resource_id).await??)
+        Ok(self.content.get_anchored_text(resource_id).await?)
     }
 
     /// A resource's bytes, unchanged, with their media type: its display's,

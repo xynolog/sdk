@@ -458,7 +458,7 @@ The SDK states three contracts a client needs of the wire
 | Contract | Type here | Carries |
 |---|---|---|
 | `Transport` | `HttpTransport` | The bus: what the client sends, and the one stream of what it receives |
-| `ContentTransport` | `HttpContentTransport` | A resource's bytes, up and down, its anchored text up, and its description as linked data |
+| `ContentTransport` | `HttpContentTransport` | A resource's bytes and its anchored text, up and down, and its description as linked data |
 | `GatewayOperations` | `HttpTransport` | The gateway's plain operations: who a token is, the address that opens one file of a resource, which issuer the knowledge base trusts, its health and status |
 
 `client(config, options)` is the SDK's `XynologClient` over all three, so

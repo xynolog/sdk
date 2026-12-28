@@ -213,7 +213,8 @@ the coming release's, and gathers its changes as they land.
   file for its text, and follows the job (protocol#308). Its result, a
   `types::AnchoredTextJobDone`, says what became of the text.
 - `anchored_text::anchored_text_checksum`: which of a resource's files is the
-  text of what it now shows, or why there is none.
+  text of what it now shows, or why there is none, for a program that has to know
+  without reading it.
 - `anchored_text::unpack_anchored_text`: the text and the place of each word
   that such a file holds, or the decline that says why there is none.
 - `anchored_text::text_under`: the text under a rectangle on a page, for the
@@ -263,11 +264,13 @@ the coming release's, and gathers its changes as they land.
 ### Changed
 
 - **Breaking:** `browse.resource_anchored_text` reads the text from the
-  resource's files, and never waits (protocol#307). It asks for the resource's
-  description, reads the anchored text that says it was read from the display's
-  present bytes, and unpacks it. Where the file is gone or holds other bytes, it
-  begins again, once. An answer is never `unknown`: a resource nobody has is a
+  resource's files, and never waits (protocol#307). It is one request, for the
+  resource with `Accept: application/vnd.xynolog.anchored-text+json`, and the
+  knowledge base chooses the text that was read from the display's present bytes
+  (protocol#339). An answer is never `unknown`: a resource nobody has is a
   request that fails.
+- `browse.resource_graph` asks for the resource with `Accept:
+  application/ld+json` (protocol#339). What it gives is the same.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). A `claims::HeldYieldJob`'s `description` is a
   `types::YieldJobParams`, the `params` of a `types::YieldJobDescription` are
@@ -642,14 +645,17 @@ the coming release's, and gathers its changes as they land.
 
 ### Removed
 
-- **Breaking:** the separate store of anchored texts (protocol#307):
-  `ContentTransport::get_anchored_text`, the gateway's route it read, and the
-  Archivist's five; `types::AnchoredTextEntry` and the other types of an entry,
+- **Breaking:** the path `/resources/{id}/jsonld` and the `Link` header that
+  named it (protocol#339), with `gateway_http::GET_RESOURCE_JSON_LD`,
+  `archivist_http`'s, and `gateway_http::RESPONSE_HEADER_LINK`. A resource's own
+  address gives its description to who asks for `application/ld+json`:
+  `gateway_http::GET_RESOURCE_REPRESENTATION_AS_LD_JSON`.
+- **Breaking:** the separate store of anchored texts (protocol#307): the
+  gateway's route that read it, and the Archivist's five; `types::AnchoredTextEntry` and the other types of an entry,
   its stamp and its write; the word `Unknown` of `types::AnchoredTextAbsentKind`;
   `timing::ANCHORED_TEXT_REASK` and `timing::GENERATED_TEXT_ASKS_COUNT`; the
   channels `smelt:rebuild-anchors`, `-ok` and `-failed`; `pdfs_at_once` and
-  `anchored_text_dir` of the services' settings;
-  `testing::InMemoryContent::seed_anchored_text`; and the functions of
+  `anchored_text_dir` of the services' settings; and the functions of
   `service_texts` for what is gone, `archivist_layout_anchored_text_entry_path`,
   `archivist_messages_http_anchored_text_*`,
   `smelter_messages_refusals_rebuild_incomplete`,

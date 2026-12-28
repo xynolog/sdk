@@ -317,6 +317,21 @@ impl Shared {
         .await
     }
 
+    /// A read of what `path` holds in the one media type `accept`, sent as
+    /// `send` sends one. Some of what the gateway refuses is an answer to it,
+    /// so its caller is told what the gateway said, and reports what is none.
+    pub async fn read_as(&self, path: &str, accept: &str) -> Result<reqwest::Response, Refused> {
+        self.exchanged(
+            reqwest::Method::GET,
+            path,
+            true,
+            Some(self.timing.http_request_timeout),
+            Resent::AsTheRuleSays,
+            |builder| std::future::ready(Ok(builder.header(reqwest::header::ACCEPT, accept))),
+        )
+        .await
+    }
+
     /// `send`, with the deadline stated, `None` waiting for as long as it
     /// takes, and each sending's request made by `build`, which may fail
     /// before anything is sent: its failure is reported and returned, and
@@ -333,14 +348,30 @@ impl Shared {
     where
         Built: Future<Output = Result<reqwest::RequestBuilder, TransportError>>,
     {
+        self.exchanged(method, path, authenticated, deadline, resent, build)
+            .await
+            .map_err(|refused| self.failed(refused.failure))
+    }
+
+    /// `exchange`, whose failure is not reported yet.
+    async fn exchanged<Built>(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        authenticated: bool,
+        deadline: Option<Duration>,
+        resent: Resent,
+        build: impl Fn(reqwest::RequestBuilder) -> Built,
+    ) -> Result<reqwest::Response, Refused>
+    where
+        Built: Future<Output = Result<reqwest::RequestBuilder, TransportError>>,
+    {
         let url = format!("{}{path}", self.base_url);
         let mut token = self.current_token();
         let mut retried = false;
         let mut renewed = false;
         loop {
-            let mut request = build(self.http.request(method.clone(), &url))
-                .await
-                .map_err(|failed| self.failed(failed))?;
+            let mut request = build(self.http.request(method.clone(), &url)).await?;
             if authenticated && let Some(token) = &token {
                 request = request.bearer_auth(token);
             }
@@ -369,7 +400,7 @@ impl Shared {
             let sent = match deadline {
                 Some(deadline) => match tokio::time::timeout(deadline, sending).await {
                     Ok(sent) => sent,
-                    Err(_) => return Err(self.failed(unanswered(&method, path, deadline))),
+                    Err(_) => return Err(unanswered(&method, path, deadline).into()),
                 },
                 None => sending.await,
             };
@@ -379,7 +410,7 @@ impl Shared {
                     // What the body failed with is its source's, never the
                     // network's, and a source that failed fails again.
                     if let Some(failed) = body_failure(&error) {
-                        return Err(self.failed(failed));
+                        return Err(failed.into());
                     }
                     if !retried
                         && retry::TRANSPORT.retryable(&RetryFacts {
@@ -393,10 +424,11 @@ impl Shared {
                         tokio::time::sleep(timing::REQUEST_RETRY_PAUSE).await;
                         continue;
                     }
-                    return Err(self.failed(TransportError::without_response(
+                    return Err(TransportError::without_response(
                         format!("{method} {path} got no answer: {error}"),
                         TransportErrorCode::Unavailable,
-                    )));
+                    )
+                    .into());
                 }
             };
             if response.status().is_success() {
@@ -421,8 +453,8 @@ impl Shared {
                     .unwrap_or_default();
                 format!("HTTP {status}: {reason}")
             });
-            let refused = refusal(message, status, stated_wait, body.as_ref());
-            if refused.code == TransportErrorCode::Unauthorized {
+            let failure = refusal(message, status, stated_wait, body.as_ref());
+            if failure.code == TransportErrorCode::Unauthorized {
                 if !renewed && let Some(fresh) = self.renewal(token.as_deref()).await {
                     token = Some(fresh);
                     renewed = true;
@@ -444,7 +476,10 @@ impl Shared {
                 .await;
                 continue;
             }
-            return Err(self.failed(refused));
+            return Err(Refused {
+                failure,
+                said: body,
+            });
         }
     }
 
@@ -639,6 +674,23 @@ impl Shared {
     }
 }
 
+/// A request that came to no success: what it fails as, and what the gateway
+/// said in refusing it, when it answered in JSON. It is not on the error
+/// stream yet.
+pub struct Refused {
+    pub failure: TransportError,
+    pub said: Option<Value>,
+}
+
+impl From<TransportError> for Refused {
+    fn from(failure: TransportError) -> Refused {
+        Refused {
+            failure,
+            said: None,
+        }
+    }
+}
+
 /// The failure a request's body gave while it was sent: an upload's source's,
 /// which reqwest holds among the causes of its own error.
 fn body_failure(error: &reqwest::Error) -> Option<TransportError> {
@@ -702,6 +754,17 @@ pub(crate) fn method_of(route: &Route) -> reqwest::Method {
         Method::Get => reqwest::Method::GET,
         Method::Put => reqwest::Method::PUT,
         Method::Post => reqwest::Method::POST,
+    }
+}
+
+/// `request`, asking for the media type `route` answers in.
+pub(crate) fn accepting(
+    request: reqwest::RequestBuilder,
+    route: &Route,
+) -> reqwest::RequestBuilder {
+    match route.answers {
+        Some(media) => request.header(reqwest::header::ACCEPT, media),
+        None => request,
     }
 }
 
