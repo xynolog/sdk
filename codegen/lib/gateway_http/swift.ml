@@ -18,7 +18,7 @@ let docs text = Text.wrapped ~lead:"/// " ~width:100 text
 let member_docs text = Text.wrapped ~lead:"  /// " ~width:100 text
 let uncapitalized = String.uncapitalize_ascii
 let operation_name operation_id = uncapitalized (Text.pascal operation_id)
-let route_name (r : Model.route) = operation_name r.operation_id
+let route_name (r : Model.route) = operation_name r.name
 
 let header_name h =
   uncapitalized
@@ -74,7 +74,7 @@ let routes (m : Model.t) =
     ~members:[ ("keyed", "Bool") ]
     (List.map
        (fun (r : Model.route) ->
-         ( r.operation_id,
+         ( r.name,
            r.method_,
            r.path,
            [ { S.label = Some "keyed"; value = S.Bool r.keyed } ] ))

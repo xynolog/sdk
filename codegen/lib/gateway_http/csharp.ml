@@ -11,7 +11,7 @@
 module C = Csharp_syntax
 
 let path = "csharp/sdk/src/Xynolog/Generated/GatewayHttp.g.cs"
-let route_name (r : Model.route) = Text.pascal r.operation_id
+let route_name (r : Model.route) = Text.pascal r.name
 let string = C.T "string"
 
 let header_name h =

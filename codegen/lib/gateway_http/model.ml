@@ -2,7 +2,8 @@
    each operation of openapi.json's paths, by its operationId, with its
    method, its path (a parameter left as [{name}], for the SDK to fill),
    whether it is asked with an [Idempotency-Key], the media type it sends and
-   the one it answers with; every header the
+   the one it answers with; an operation that answers in several, once for
+   each ([Operation_success.answers]); every header the
    gateway's operations name, those they are asked with apart from those they
    answer with, a header of both in both; every query parameter they take; the
    members of each upload, the multipart form an operation is sent; the form a service account posts with a client secret
@@ -16,7 +17,9 @@
 let ( let* ) = Result.bind
 
 type route = {
-  operation_id : string;
+  name : string;
+      (** Its operationId, or the name of one of its answers
+          ([Operation_success.answers]). *)
   method_ : string;  (** Upper case, as it goes on the wire. *)
   path : string;
   keyed : bool;  (** Whether it is asked with an [Idempotency-Key]. *)
@@ -151,23 +154,22 @@ let route spec file path method_ (operation : Openapi.operation) =
     | Some body ->
         one_media file (at ^ "/requestBody") "its request" (Some body.content)
   in
-  let* answers =
-    match Operation_success.of_operation operation with
-    | Some (status, r) ->
-        let pointer = at ^ "/responses/" ^ status in
-        let* r = response spec file pointer r in
-        one_media file pointer "its success" r.content
-    | None -> Error [ refusal file at "states other than one success" ]
+  let answered (name, answers) =
+    { name; method_; path; keyed; sends; answers }
   in
-  Ok
-    {
-      operation_id = operation.operation_id;
-      method_;
-      path;
-      keyed;
-      sends;
-      answers;
-    }
+  match Operation_success.of_operation operation with
+  | None -> Error [ refusal file at "states other than one success" ]
+  | Some (status, r) -> (
+      let pointer = at ^ "/responses/" ^ status in
+      let* r = response spec file pointer r in
+      match r.content with
+      | None | Some [] -> Ok [ answered (operation.operation_id, None) ]
+      | Some content ->
+          Ok
+            (List.map
+               (fun (a : Operation_success.answer) ->
+                 answered (a.name, Some a.media))
+               (Operation_success.answers operation content)))
 
 let operations (spec : Spec.t) =
   each
@@ -404,6 +406,7 @@ let derive (spec : Spec.t) =
       (fun (file, path, method_, operation) ->
         route spec file path method_ operation)
       operations
+    |> Result.map List.concat
   in
   let* answered = answered spec operations in
   let* uploads = uploads spec operations in

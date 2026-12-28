@@ -38,10 +38,10 @@ let methods (m : Model.t) =
 let route (r : Model.route) =
   R.Const
     {
-      doc = [ "`" ^ r.operation_id ^ "`." ];
+      doc = [ "`" ^ r.name ^ "`." ];
       attrs = [];
       vis = Pub;
-      name = route_name r.operation_id;
+      name = route_name r.name;
       ty = R.named "Route";
       value =
         R.Struct

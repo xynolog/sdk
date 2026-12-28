@@ -1,5 +1,6 @@
 (* The Haskell SDK's HTTP routes: one constructor of HttpRoute for each of the
-   gateway's operations, typed by what it is asked and answers, with its
+   gateway's operations, or for each of its answers where it has several
+   ([Operation_success.answers]), typed by what it is asked and answers, with its
    method, path, status, media types, whether it needs a credential and the
    headers it requires; the schemas of what an operation states in place,
    which the models name after it; and the bus's event name. The Archivist's operations are ArchivistRoute's constructors, each
@@ -49,10 +50,11 @@ let one what = function [ x ] -> Ok x | _ -> Error ("HTTP " ^ what)
 let base_name (r : Decode.reference) =
   Filename.remove_extension (Filename.basename r.target)
 
-(* What names an operation's route: its operationId, capitalized, after the
-   document's prefix, which is none for the gateway's. *)
-let route_name operation_id = String.capitalize_ascii operation_id
-let constructor ~prefix operation_id = prefix ^ route_name operation_id
+(* What names a route: its answer's name, which is its operationId where it has
+   one, capitalized, after the document's prefix, which is none for the
+   gateway's. *)
+let route_name = String.capitalize_ascii
+let constructor ~prefix name = prefix ^ route_name name
 let gateway_prefix = ""
 let archivist_prefix = "Archivist"
 
@@ -75,8 +77,6 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
         in
         each
           (fun (method_, (operation : Openapi.operation)) ->
-            let name = route_name operation.operation_id in
-            let constructor = constructor ~prefix operation.operation_id in
             let* status, response =
               Option.to_result ~none:"HTTP operation needs one success status"
                 (Operation_success.of_operation operation)
@@ -86,24 +86,29 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
               | Openapi.Inline r -> Ok r
               | Ref _ -> refused "success has no content"
             in
-            let* media, output, extra =
+            let* answers =
               match response.content with
-              | Some content -> (
-                  let* media, answer =
-                    one "success needs one content type" content
-                  in
-                  match answer.schema with
-                  | Schema { ref_ = Some r; _ } ->
-                      Ok (Some media, base_name r, [])
-                  | Schema { format = Some Binary; _ } ->
-                      Ok (Some media, "ByteString", [])
-                  | schema ->
-                      Ok
-                        ( Some media,
-                          constructor ^ "Response",
-                          [ (constructor ^ "Response", schema) ] ))
-              | None when no_content -> Ok (None, "()", [])
-              | None -> refused "HTTP success has no content"
+              | Some (_ :: _ as content) ->
+                  Ok
+                    (List.map
+                       (fun (a : Operation_success.answer) ->
+                         let answered output extra =
+                           (a.name, Some a.media, output, extra)
+                         in
+                         match a.schema with
+                         | Schema { ref_ = Some r; _ } ->
+                             answered (base_name r) []
+                         | Schema { format = Some Binary; _ } ->
+                             answered "ByteString" []
+                         | schema ->
+                             let named =
+                               constructor ~prefix a.name ^ "Response"
+                             in
+                             answered named [ (named, schema) ])
+                       (Operation_success.answers operation content))
+              | None when no_content ->
+                  Ok [ (operation.operation_id, None, "()", []) ]
+              | None | Some [] -> refused "HTTP success has no content"
             in
             let authenticated =
               operation.security <> [] && not (List.mem [] operation.security)
@@ -132,10 +137,10 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
                       else
                         refused "constrained HTTP body reference needs a model"
                   | schema ->
-                      Ok
-                        ( constructor ^ "Request",
-                          Some media,
-                          [ (constructor ^ "Request", schema) ] ))
+                      let named =
+                        constructor ~prefix operation.operation_id ^ "Request"
+                      in
+                      Ok (named, Some media, [ (named, schema) ]))
             in
             let headers =
               List.filter_map
@@ -144,21 +149,25 @@ let routes ~prefix ~no_content (spec : Spec.t) (document : Openapi.document) =
                 (Operation_parameters.of_operation spec operation)
             in
             Ok
-              ( {
-                  name;
-                  constructor;
-                  method_ = String.uppercase_ascii method_;
-                  path;
-                  input;
-                  output;
-                  input_media;
-                  output_media = media;
-                  status;
-                  authenticated;
-                  headers;
-                },
-                extra @ request_extra ))
-          operations)
+              (List.mapi
+                 (fun at (name, output_media, output, extra) ->
+                   ( {
+                       name = route_name name;
+                       constructor = constructor ~prefix name;
+                       method_ = String.uppercase_ascii method_;
+                       path;
+                       input;
+                       output;
+                       input_media;
+                       output_media;
+                       status;
+                       authenticated;
+                       headers;
+                     },
+                     if at = 0 then extra @ request_extra else extra ))
+                 answers))
+          operations
+        |> Result.map List.concat)
       (List.sort
          (fun (a, _) (b, _) -> String.compare a b)
          document.Openapi.paths)
