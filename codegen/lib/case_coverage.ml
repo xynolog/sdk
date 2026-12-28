@@ -72,11 +72,13 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "react-ui plays a recording, and neither marks nor draws a span of \
              one; pdfRectangle reads a PDF's fragment alone."
-      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml ->
           Absent
             "Marking and drawing a span of a recording is a viewer's; this SDK \
              reads and writes a PDF's fragments alone \
-             (pdf-fragment-cases.json)." );
+             (pdf-fragment-cases.json)."
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/MediaFragmentTests.swift" ] );
     ( "annotations/pdf-fragment-cases.json",
       function
       | Typescript ->
@@ -167,11 +169,17 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       function
       | Typescript ->
           Run_by [ "typescript/core/src/__tests__/region-cases.test.ts" ]
-      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml ->
           Absent
             "Drawing a selector's region is a viewer's; this SDK reads no \
              SvgSelector's markup, and of a FragmentSelector the rectangle \
-             alone (pdf-fragment-cases.json)." );
+             alone (pdf-fragment-cases.json)."
+      | Swift ->
+          Absent
+            "Drawing a selector's region is a viewer's; this SDK reads no \
+             SvgSelector's markup, and of a FragmentSelector a PDF's rectangle \
+             (pdf-fragment-cases.json) and the part of a recording \
+             (media-fragment-cases.json)." );
     ( "annotations/svg-size-cases.json",
       function
       | Typescript ->

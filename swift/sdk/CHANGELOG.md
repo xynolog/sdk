@@ -199,6 +199,10 @@ the coming release's, and gathers its changes as they land.
 - `pdfFragment` and `pdfRectangle`: the `FragmentSelector` that holds a rectangle
   on a page of a PDF, and the rectangle one holds, or nil (protocol#329). A
   rectangle that no reader would find is an `InvalidRectangle`.
+- `mediaFragment` and `mediaPart`: the `FragmentSelector` that holds a span of a
+  recording, in seconds, and the part of a recording one finds, a `MediaPart`:
+  its `start`, its `end`, and the `region` of a video's picture where the
+  selector states one (protocol#284). Each is nil where there is no such span.
 - `Operations.jobAsk`, by which a service has the queue hold a job that a rule
   asks for, and `JobRule`, the rule: a job's `metadata`, its assignment and its
   end name it where nobody asked for the job (protocol#311). `serviceTables`
@@ -333,6 +337,11 @@ the coming release's, and gathers its changes as they land.
 - Audio and video can be annotated, at a span of their time (Protocol 869db68,
   protocol#284): in `mediaTypes` the `render` of each of their types is `audio`
   or `video` and its `anchoring` `media-fragment`, where both were `none`.
+- **Breaking:** the `render` of a row of `mediaTypes` is a `RenderMode`, `.text`,
+  `.image`, `.pdf`, `.audio`, `.video` or `.none`, and its `anchoring` an
+  `AnchoringModel`, `.textSelector`, `.spatial`, `.mediaFragment` or `.none`.
+  Each was a `String`, and a comparison with one, such as `"image"`, no longer
+  compiles.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
   which `SupportedMediaType` gains as `audioMp4`. A `switch` that names every
   case names it too.
