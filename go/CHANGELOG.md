@@ -604,7 +604,9 @@ the coming release's, and gathers its changes as they land.
   released before this still names the role in its status, so a program that
   reads one moves with its launcher.
 - **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
-  named it (protocol#339): `RouteGetResourceJsonLd`. A resource's own address
+  named it (protocol#339): `RouteGetResourceJsonLd`,
+  `ArchivistRouteGetResourceJsonLd`, `ResponseHeaderLink` and
+  `servicetexts.ArchivistMessagesHttpJsonldNotFound`. A resource's own address
   gives its description to who asks for `application/ld+json`, by
   `RouteGetResourceRepresentationAsLdJson`.
 - **Breaking:** the separate store of anchored texts (protocol#307): the

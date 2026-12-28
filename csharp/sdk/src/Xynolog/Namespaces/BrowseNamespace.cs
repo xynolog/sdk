@@ -2,7 +2,6 @@ using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
-using Xynolog.Resources;
 using Xynolog.Types;
 
 namespace Xynolog.Namespaces;

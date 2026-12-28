@@ -609,9 +609,12 @@ the coming release's, and gathers its changes as they land.
   before this still names the role in its status, so a program that reads one
   moves with its launcher.
 - **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
-  named it (protocol#339): `xynolog.http.gateway_http.GET_RESOURCE_JSON_LD`. A
-  resource's own address gives its description to who asks for
-  `application/ld+json`, by `GET_RESOURCE_REPRESENTATION_AS_LD_JSON`.
+  named it (protocol#339): `GET_RESOURCE_JSON_LD`,
+  `GET_RESOURCE_JSON_LD_ANSWERS` and `RESPONSE_HEADER_LINK` of
+  `xynolog.http.gateway_http`, `GET_RESOURCE_JSON_LD` of `archivist_http`, and
+  `archivist_messages_http_jsonld_not_found` of `service_texts`. A resource's
+  own address gives its description to who asks for `application/ld+json`, by
+  `GET_RESOURCE_REPRESENTATION_AS_LD_JSON`.
 - **Breaking:** the separate store of anchored texts (protocol#307): the
   gateway's route that read it, and the Archivist's five;
   `xynolog.types.AnchoredTextEntry` and the other types of an

@@ -25,7 +25,6 @@ use crate::errors::TransportError;
 use crate::gateway_http::given_text_format;
 use crate::locked;
 use crate::media_types::derives_text_of;
-use crate::resources::checksum_of;
 use crate::service_texts::{
     archivist_messages_http_representation_place_taken,
     archivist_messages_http_representation_text_not_derived,
@@ -43,6 +42,7 @@ use crate::types::{
     ResourceRepresentation, ResourceRepresentationStream, RunId, TurnId, UploadProgress,
     UploadProgressProgress, UploadProgressStarted,
 };
+use ring::digest::{SHA256, digest};
 use serde_json::json;
 use std::collections::HashMap;
 use std::pin::Pin;
@@ -101,6 +101,16 @@ pub enum ContentCall {
     GetAnnotations(ResourceId),
     GetConversation(ConversationId),
     GetConversationRun(ConversationId, RunId),
+}
+
+/// The checksum a representation states of its bytes: their SHA-256, in
+/// lowercase hexadecimal.
+fn checksum_of(bytes: &[u8]) -> String {
+    digest(&SHA256, bytes)
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// A file a resource holds: what the resource says of it, and its bytes.

@@ -24,7 +24,6 @@ use crate::media_types::{TextSource, base_media_type, derives_text_of, text_sour
 use crate::types::{
     Representation, RepresentationRel, ResourceDescriptor, ResourceDescriptorRepresentations,
 };
-use ring::digest::{SHA256, digest};
 
 /// Each of a resource's representations, in its order.
 pub(crate) fn representations(resource: &ResourceDescriptor) -> &[Representation] {
@@ -41,16 +40,6 @@ pub fn primary_representation(resource: &ResourceDescriptor) -> Option<&Represen
     representations(resource)
         .iter()
         .find(|representation| representation.rel == Some(RepresentationRel::Display))
-}
-
-/// The checksum a representation states of its bytes: their SHA-256, in
-/// lowercase hexadecimal.
-pub(crate) fn checksum_of(bytes: &[u8]) -> String {
-    digest(&SHA256, bytes)
-        .as_ref()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
 }
 
 /// The media type of a resource's display.

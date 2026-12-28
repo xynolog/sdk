@@ -677,7 +677,7 @@ impl Shared {
 /// A request that came to no success: what it fails as, and what the gateway
 /// said in refusing it, when it answered in JSON. It is not on the error
 /// stream yet.
-pub struct Refused {
+pub(crate) struct Refused {
     pub failure: TransportError,
     pub said: Option<Value>,
 }

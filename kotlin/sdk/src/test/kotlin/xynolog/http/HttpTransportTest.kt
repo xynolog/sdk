@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.TransportTiming
 import xynolog.errors.TransportError
+import xynolog.errors.TransportErrorCode
 import xynolog.errors.XynologError
 import xynolog.identifiers.ResourceId
 import xynolog.types.ConnectionState
@@ -245,14 +246,15 @@ class HttpTransportTest {
             realm.script("/api/users/me", Said(200, JsonObject(user + ("image" to JsonNull))))
             realm.script("/api/users/me", Said(200, JsonObject(user + ("domain" to JsonPrimitive("example.org")) + ("image" to JsonPrimitive(7)))))
             HttpTransport(realm.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
-                val said = List(2) { assertThrows(TransportError::class.java) { runBlocking { transport.getCurrentUser() } }.message }
+                val failures = List(2) { assertThrows(TransportError::class.java) { runBlocking { transport.getCurrentUser() } } }
                 assertEquals(
                     listOf(
                         "GET /api/users/me answered what is not its declared body: it has no `domain`",
                         "GET /api/users/me answered what is not its declared body: its `image` is malformed",
                     ),
-                    said,
+                    failures.map { it.message },
                 )
+                assertEquals(listOf(TransportErrorCode.Error to 200, TransportErrorCode.Error to 200), failures.map { it.reason to it.status })
             }
         }
     }

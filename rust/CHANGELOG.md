@@ -647,7 +647,8 @@ the coming release's, and gathers its changes as they land.
 
 - **Breaking:** the path `/resources/{id}/jsonld` and the `Link` header that
   named it (protocol#339), with `gateway_http::GET_RESOURCE_JSON_LD`,
-  `archivist_http`'s, and `gateway_http::RESPONSE_HEADER_LINK`. A resource's own
+  `archivist_http`'s, `gateway_http::RESPONSE_HEADER_LINK` and
+  `service_texts::archivist_messages_http_jsonld_not_found`. A resource's own
   address gives its description to who asks for `application/ld+json`:
   `gateway_http::GET_RESOURCE_REPRESENTATION_AS_LD_JSON`.
 - **Breaking:** the separate store of anchored texts (protocol#307): the

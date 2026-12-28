@@ -583,6 +583,10 @@ the coming release's, and gathers its changes as they land.
   document's types, `Browser` and `BrowserSpec`. A launcher released before
   this still names the role in its status, so a program that reads one moves
   with its launcher.
+- **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
+  named it (protocol#339): `ArchivistRoutes.GetResourceJsonLd` and
+  `ServiceTexts.ArchivistMessagesHttpJsonldNotFound`. A resource's own address
+  gives its description to who asks for `application/ld+json`.
 - **Breaking:** the separate store of anchored texts (protocol#307): the
   gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
   stamp and its write; the reason `Unknown` for a text's absence; the channels

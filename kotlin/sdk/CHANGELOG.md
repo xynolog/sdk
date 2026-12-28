@@ -630,8 +630,9 @@ the coming release's, and gathers its changes as they land.
   this still names the role in its status, so a program that reads one moves
   with its launcher.
 - **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
-  named it (protocol#339). A resource's own address gives its description to who
-  asks for `application/ld+json`.
+  named it (protocol#339): `ArchivistRoute.GetResourceJsonLd` and
+  `ServiceTexts.archivistMessagesHttpJsonldNotFound`. A resource's own address
+  gives its description to who asks for `application/ld+json`.
 - **Breaking:** the separate store of anchored texts (protocol#307): the
   gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its
   stamp and its write; the reason `Unknown` for a text's absence; the channels
@@ -642,6 +643,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
+- An answer that is not its declared body fails with the status it came with. Its
+  `TransportError` had none, as a request that nothing answered has.
 - A reader of `HttpTransport.state` is told each time the stream opens again.
   When a stream dropped while its replacement was opening, and the replacement
   opened before the reader looked, the reader was told nothing. It is now told
