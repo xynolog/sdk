@@ -21,7 +21,6 @@ while IFS= read -r file; do
       if sed -E 's/-> Task<[^{]*\{//g' "$file" | grep -nE '(^|[^[:alnum:]_])Task(\.detached|\.immediate)?[[:space:]]*(<[^>]*>)?[[:space:]]*[({]'; then exit 1; fi;;
     esac;;
   # A test's wait is bounded by testDeadlineMs alone, which withinTestDeadline keeps.
-  ./Tests/XynologTests/TestDeadline.swift) ;;
   ./Tests/*)
     if grep -nE '(^|[^[:alnum:]_])within\(' "$file"; then exit 1; fi;;
   esac
