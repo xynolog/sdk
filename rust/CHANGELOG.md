@@ -260,6 +260,14 @@ the coming release's, and gathers its changes as they land.
   `types::JobEngines` has them (protocol#295).
 - The control API's codes `control.unknown-worker` and
   `control.worker-name-taken` (protocol#295).
+- `types::RepresentationNotAcceptable` and its
+  `RepresentationNotAcceptableCode`: a 406's body, which says why a resource has
+  nothing of the media type asked for (protocol#339), with the words of its two
+  reasons in `service_texts`, `archivist_messages_http_content_text_not_yet` and
+  `archivist_messages_http_content_no_such_type`. `gateway_http` names the
+  headers `RESPONSE_HEADER_CONTENT_LOCATION` and `RESPONSE_HEADER_VARY`, and a
+  description read with a media token,
+  `GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON`.
 
 ### Changed
 

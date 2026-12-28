@@ -248,6 +248,12 @@ the coming release's, and gathers its changes as they land.
   has them (protocol#295).
 - The control API's codes `control.unknown-worker` and
   `control.worker-name-taken` (protocol#295).
+- `RepresentationNotAcceptable`: a 406's body, which says why a resource has
+  nothing of the media type asked for (protocol#339), with the words of its two
+  reasons in `service-texts`, `archivistMessagesHttpContentTextNotYet` and
+  `archivistMessagesHttpContentNoSuchType`. `gatewayResponseHeaders` names
+  `contentLocation` and `vary`, and `gatewayRoutes` a description read with a
+  media token, `getResourceRepresentationWithMediaTokenAsLdJson`.
 
 ### Changed
 
@@ -792,8 +798,8 @@ the coming release's, and gathers its changes as they land.
 
 ### Fixed
 
-- A read of a resource's bytes whose connection is lost part way fails as
-  `unavailable`, and is on `errors$`. It failed with the runtime's own
+- A resource's bytes, read whole, whose connection is lost part way fail as
+  `unavailable`, and are on `errors$`. They failed with the runtime's own
   `TypeError`, and nothing was reported.
 - A shape drawn on a picture is counted in that picture's own size. Where
   `SvgDrawingCanvas` was given another resource's picture, a shape drawn before

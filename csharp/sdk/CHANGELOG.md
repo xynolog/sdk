@@ -243,6 +243,8 @@ the coming release's, and gathers its changes as they land.
   has them (protocol#295).
 - The control API's codes `control.unknown-worker` and
   `control.worker-name-taken` (protocol#295).
+- `RepresentationNotAcceptable`: a 406's body, which says why a resource has
+  nothing of the media type asked for (protocol#339).
 
 ### Changed
 

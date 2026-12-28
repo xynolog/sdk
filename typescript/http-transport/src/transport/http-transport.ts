@@ -190,11 +190,13 @@ function unansweredOf(request: Request, error: Error): APIError {
  * ky makes its request before any hook of its own runs, and the runtime
  * refuses to make one of a token that is no header value, or of an address
  * that is no URL or carries a credential. ky rejects with the refusal as the
- * runtime made it, a `TypeError`, the way `fetch` reports one. So a
- * `TypeError` is a request that was never made, which got no answer
- * (`APIError.unanswered`): ky's own errors are none, and by then its hooks
- * have made each of them the error the caller is given. `unanswered` is told
- * of it before it is thrown. Anything else is handed back as it is.
+ * runtime made it, a `TypeError`, the way `fetch` reports one. An `ask` that
+ * reads the answer's body too rejects with one where the body stops coming. So
+ * a `TypeError` is a request that was never made, or whose answer never came
+ * whole, and either got no answer (`APIError.unanswered`): ky's own errors are
+ * none, and by then its hooks have made each of them the error the caller is
+ * given. `unanswered` is told of it before it is thrown. Anything else is
+ * handed back as it is.
  */
 async function asked<T>(
   method: string,
