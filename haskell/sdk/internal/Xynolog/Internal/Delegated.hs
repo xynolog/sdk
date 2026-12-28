@@ -36,9 +36,11 @@ newDelegated :: way -> STM (Delegated way)
 newDelegated none = Delegated none <$> State.newStateValue none <*> State.newStateValue Nothing <*> State.newStateValue Nothing <*> newTVar 0
 
 -- | Asks for a job, and shows it in place of the one before, as under way until
--- it ends.
+-- it ends. The asking is made ready on the caller's own thread, so jobs asked
+-- for one after another are sent in that order.
 request :: Tasks -> Delegated way -> way -> IO (Running Job JobComplete) -> IO ()
 request tasks delegated way asking = do
+  running <- asking
   turn <- atomically $ do
     over <- Tasks.closed tasks
     if over
@@ -55,7 +57,6 @@ request tasks delegated way asking = do
           mapM_ (State.update (failure delegated) . Just) why
           State.update (underWay delegated) (idle delegated)
         follows = do
-          running <- asking
           withReports running (void . Stream.mapM_ (liftIO . whileLast . State.update (job delegated) . Just))
           ended Nothing
     Tasks.fork tasks $
