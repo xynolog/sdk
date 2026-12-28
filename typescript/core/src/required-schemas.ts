@@ -2141,12 +2141,25 @@ export const REQUIRED_SCHEMAS: {
   },
   BusResumeGap: {
     kinds: ['object'],
-    required: ['scope', 'lastSeenId', 'reason'],
+    required: ['scope', 'reason'],
     members: {
       lastSeenId: { kinds: ['string'] },
+      metadata: {
+        kinds: ['object'],
+        required: ['sequenceNumber'],
+        members: {
+          sequenceNumber: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
+        },
+        closed: ['sequenceNumber'],
+      },
       reason: {
         kinds: ['string'],
         enum: [
+          'no-last-event-id',
           'unparseable-last-event-id',
           'scope-mismatch',
           'retention-exceeded',
@@ -2155,7 +2168,38 @@ export const REQUIRED_SCHEMAS: {
       },
       scope: { ref: 'ResourceId' },
     },
-    closed: ['lastSeenId', 'reason', 'scope'],
+    closed: ['lastSeenId', 'metadata', 'reason', 'scope'],
+    oneOf: [
+      {
+        kinds: ['object'],
+        required: ['metadata'],
+        members: { reason: { kinds: ['string'], enum: ['no-last-event-id'] } },
+        held: ['reason'],
+        notAll: [['lastSeenId']],
+      },
+      {
+        kinds: ['object'],
+        required: ['lastSeenId'],
+        members: {
+          reason: {
+            kinds: ['string'],
+            enum: [
+              'unparseable-last-event-id',
+              'scope-mismatch',
+              'retention-exceeded',
+            ],
+          },
+        },
+        held: ['reason'],
+        notAll: [['metadata']],
+      },
+      {
+        kinds: ['object'],
+        members: { reason: { kinds: ['string'], enum: ['query-error'] } },
+        held: ['reason'],
+        notAll: [['metadata']],
+      },
+    ],
   },
   BusStreamMessage: {
     kinds: ['object'],

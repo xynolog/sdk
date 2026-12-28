@@ -176,8 +176,9 @@ export const Neo4jUri = heldKind<Neo4jUri, string>();
 
 /**
  * `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a
- * scoped subscription. Resumable: send it back as that scope's `lastEventId`.
- * Stable across connections, so a client dedups by it.
+ * scoped subscription, or of the `bus:resume-gap` that stands for every event
+ * up to that one. Resumable: send it back as that scope's `lastEventId`. Stable
+ * across connections, so a client dedups by it.
  */
 export type PersistedEventId = components['schemas']['PersistedEventId'];
 

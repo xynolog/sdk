@@ -3072,6 +3072,15 @@ public enum ProtocolData: Sendable {
       CorpusCase(
         name: "reconnect", json: try readPrinted(root, "conformance/sdk/live/reconnect.json")),
       CorpusCase(
+        name: "recorded-before-the-scope",
+        json: try readPrinted(root, "conformance/sdk/live/recorded-before-the-scope.json")),
+      CorpusCase(
+        name: "recorded-while-away",
+        json: try readPrinted(root, "conformance/sdk/live/recorded-while-away.json")),
+      CorpusCase(
+        name: "recorded-while-down",
+        json: try readPrinted(root, "conformance/sdk/live/recorded-while-down.json")),
+      CorpusCase(
         name: "refresh-failure-keeps-value",
         json: try readPrinted(root, "conformance/sdk/live/refresh-failure-keeps-value.json")),
       CorpusCase(

@@ -38119,6 +38119,22 @@ let sdk_suite : string -> corpus_case list =
       json = Printed_tree.json root "conformance/sdk/live/reconnect.json";
     };
     {
+      name = "recorded-before-the-scope";
+      json =
+        Printed_tree.json root
+          "conformance/sdk/live/recorded-before-the-scope.json";
+    };
+    {
+      name = "recorded-while-away";
+      json =
+        Printed_tree.json root "conformance/sdk/live/recorded-while-away.json";
+    };
+    {
+      name = "recorded-while-down";
+      json =
+        Printed_tree.json root "conformance/sdk/live/recorded-while-down.json";
+    };
+    {
       name = "refresh-failure-keeps-value";
       json =
         Printed_tree.json root

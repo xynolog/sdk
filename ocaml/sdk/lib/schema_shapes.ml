@@ -2634,10 +2634,27 @@ let shape_100 () =
   {
     any with
     kinds = Some [ Object ];
-    required = [ "scope"; "lastSeenId"; "reason" ];
+    required = [ "scope"; "reason" ];
     members =
       [
         ("lastSeenId", { any with kinds = Some [ String ] });
+        ( "metadata",
+          {
+            any with
+            kinds = Some [ Object ];
+            required = [ "sequenceNumber" ];
+            members =
+              [
+                ( "sequenceNumber",
+                  {
+                    any with
+                    kinds = Some [ Integer ];
+                    minimum = Some "0";
+                    maximum = Some "9007199254740991";
+                  } );
+              ];
+            closed = Some [ "sequenceNumber" ];
+          } );
         ( "reason",
           {
             any with
@@ -2645,6 +2662,7 @@ let shape_100 () =
             enum =
               Some
                 [
+                  `Stringlit "\"no-last-event-id\"";
                   `Stringlit "\"unparseable-last-event-id\"";
                   `Stringlit "\"scope-mismatch\"";
                   `Stringlit "\"retention-exceeded\"";
@@ -2653,7 +2671,63 @@ let shape_100 () =
           } );
         ("scope", { any with reference = Some "ResourceId" });
       ];
-    closed = Some [ "lastSeenId"; "reason"; "scope" ];
+    closed = Some [ "lastSeenId"; "metadata"; "reason"; "scope" ];
+    variants =
+      [
+        {
+          any with
+          kinds = Some [ Object ];
+          required = [ "metadata" ];
+          members =
+            [
+              ( "reason",
+                {
+                  any with
+                  kinds = Some [ String ];
+                  enum = Some [ `Stringlit "\"no-last-event-id\"" ];
+                } );
+            ];
+          held = Some [ "reason" ];
+          not_all = [ [ "lastSeenId" ] ];
+        };
+        {
+          any with
+          kinds = Some [ Object ];
+          required = [ "lastSeenId" ];
+          members =
+            [
+              ( "reason",
+                {
+                  any with
+                  kinds = Some [ String ];
+                  enum =
+                    Some
+                      [
+                        `Stringlit "\"unparseable-last-event-id\"";
+                        `Stringlit "\"scope-mismatch\"";
+                        `Stringlit "\"retention-exceeded\"";
+                      ];
+                } );
+            ];
+          held = Some [ "reason" ];
+          not_all = [ [ "metadata" ] ];
+        };
+        {
+          any with
+          kinds = Some [ Object ];
+          members =
+            [
+              ( "reason",
+                {
+                  any with
+                  kinds = Some [ String ];
+                  enum = Some [ `Stringlit "\"query-error\"" ];
+                } );
+            ];
+          held = Some [ "reason" ];
+          not_all = [ [ "metadata" ] ];
+        };
+      ];
   }
 
 let shape_101 () =

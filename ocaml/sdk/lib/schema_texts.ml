@@ -63,15 +63,17 @@ let gateway_openapi =
    within its resource scope. One connection holds any number of scopes up to \
    the cap.\\n\\n**Messages** are BusStreamMessage: `bus-event` messages \
    carrying a BusFrame, and `ping` heartbeats. Each `data:` is one \
-   line.\\n\\n**Order.** For each scoped entry that carries a `lastEventId`, \
-   in the order the entries were sent: that scope's persisted events after the \
-   watermark, on the entry's channels, in sequence order \226\128\148 or a \
+   line.\\n\\n**Order.** For each scoped entry, in the order the entries were \
+   sent. One that carries a `lastEventId`: that scope's persisted events after \
+   the watermark, on the entry's channels, in sequence order \226\128\148 or a \
    scoped `bus:resume-gap` when the watermark cannot be honoured (for \
-   `retention-exceeded`, the gap and then what the record still holds). Then \
-   every retained reply named by `pendingReplies`. Then the live frames that \
-   arrived meanwhile, less any persisted event the replay already delivered. \
-   Then the live tail. An entry without a watermark is a fresh subscription: \
-   no replay and no gap.\\n\\n**Delivery.** A frame on a correlated channel (a \
+   `retention-exceeded`, the gap and then what the record still holds). One \
+   that carries none: a `bus:resume-gap` for `no-last-event-id`, which stands \
+   at the resource's last event, or just before the first live event that has \
+   already arrived for the scope. Then every retained reply named by \
+   `pendingReplies`. Then the live frames that arrived meanwhile, less any \
+   persisted event that the replay already delivered or the gap stands for. \
+   Then the live tail.\\n\\n**Delivery.** A frame on a correlated channel (a \
    registry operation's result or failure) reaches only connections whose \
    `clientId` and principal emitted the request it answers; every other frame \
    reaches every connection subscribed to its channel (and scope). Delivery is \
@@ -81,8 +83,8 @@ let gateway_openapi =
    principal's DID>, connectionId}`.\\n\\n**Bounds.** A connection that has \
    `x-xynolog-limits.pendingWriteBytes` of frames written but not yet taken by \
    the client, or that receives more than `replayBufferEvents` live frames \
-   while its replay runs, is closed; the client reconnects with its watermarks \
-   and \
+   before its catch-up ends, is closed; the client reconnects with its \
+   watermarks and \
    `pendingReplies`.\",\"tags\":[\"Bus\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/BusSubscribeRequest\"}}}},\"responses\":{\"200\":{\"description\":\"The \
    stream\",\"content\":{\"text/event-stream\":{\"schema\":{\"$ref\":\"#/components/schemas/BusStreamMessage\"}}}},\"400\":{\"description\":\"The \
    body is not JSON or does not match BusSubscribeRequest, or two scoped \
@@ -1144,18 +1146,29 @@ let gateway_openapi =
    `x-xynolog-limits.heartbeatSeconds`. It carries no id, so it never disturbs \
    a client's last-seen \
    ids.\",\"type\":\"object\",\"properties\":{\"event\":{\"type\":\"string\",\"enum\":[\"ping\"]},\"data\":{\"type\":\"string\",\"maxLength\":0}},\"required\":[\"event\",\"data\"],\"additionalProperties\":false},\"BusResumeGap\":{\"description\":\"The \
-   payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, \
-   so the client cannot trust that it has every persisted event of that scope \
-   and must refetch what it caches for it. Written by the gateway, never by a \
+   payload of `bus:resume-gap`: the client cannot trust that it has every \
+   persisted event of a scope and must refetch what it caches for it. Either \
+   the scope's `lastEventId` could not be honoured, or its entry carried none, \
+   and events may have been recorded after the client last asked and before \
+   the stream carried the scope. Written by the gateway, never by a \
    participant.\",\"type\":\"object\",\"properties\":{\"scope\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   scope of the subscription entry whose watermark \
-   failed.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
-   carried.\",\"type\":\"string\"},\"reason\":{\"description\":\"`unparseable-last-event-id`: \
-   the watermark is not a PersistedEventId. `scope-mismatch`: it names another \
-   scope. `retention-exceeded`: the record no longer holds the events after it \
-   (what it still holds is replayed first). `query-error`: the record could \
-   not be \
-   read.\",\"type\":\"string\",\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"lastSeenId\",\"reason\"],\"additionalProperties\":false},\"BusStreamMessage\":{\"description\":\"Every \
+   scope of the subscription entry it is \
+   about.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
+   carried. Absent when it carried \
+   none.\",\"type\":\"string\"},\"metadata\":{\"description\":\"Where the gap \
+   stands in the resource's record. Stated with `no-last-event-id`, and with \
+   no other \
+   reason.\",\"type\":\"object\",\"properties\":{\"sequenceNumber\":{\"description\":\"The \
+   gap stands for every event up to this one, and those after it follow on the \
+   stream. The message's id carries it (PersistedEventId), so it is sent back \
+   as the scope's `lastEventId`. 0 when the gap stands before the first \
+   event.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"],\"additionalProperties\":false},\"reason\":{\"description\":\"`no-last-event-id`: \
+   the entry carried no watermark. `unparseable-last-event-id`: the watermark \
+   is not a PersistedEventId. `scope-mismatch`: it names another scope. \
+   `retention-exceeded`: the record no longer holds the events after it (what \
+   it still holds is replayed first). `query-error`: the record could not be \
+   read, for an entry with a watermark or with \
+   none.\",\"type\":\"string\",\"enum\":[\"no-last-event-id\",\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"reason\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"reason\":{\"enum\":[\"no-last-event-id\"]}},\"required\":[\"metadata\"],\"not\":{\"required\":[\"lastSeenId\"]}},{\"properties\":{\"reason\":{\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\"]}},\"required\":[\"lastSeenId\"],\"not\":{\"required\":[\"metadata\"]}},{\"properties\":{\"reason\":{\"enum\":[\"query-error\"]}},\"not\":{\"required\":[\"metadata\"]}}]},\"BusStreamMessage\":{\"description\":\"Every \
    message the bus stream carries. A client ignores an `event` it does not \
    know; the gateway writes no \
    other.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/BusEventMessage\"},{\"$ref\":\"#/components/schemas/BusPingMessage\"}]},\"BusSubscribeRequest\":{\"description\":\"Subscription \
@@ -1183,8 +1196,10 @@ let gateway_openapi =
    scope's last-seen PersistedEventId. The gateway replays this scope's \
    persisted events after it \226\128\148 those on the entry's channels \
    \226\128\148 before the live tail, and writes a scoped `bus:resume-gap` \
-   (BusResumeGap) when it cannot cover the \
-   gap.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
+   (BusResumeGap) when it cannot cover the gap. Absent for a scope the client \
+   has been given no such id on: the gateway then writes a `bus:resume-gap` \
+   whose id is \
+   one.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
    address for correlated replies: a UUID minted once per bus-client lifetime \
    \226\128\148 per actor, not per connection, so it survives a reconnect and \
    two overlapping connections share it. A correlated reply is delivered to a \
@@ -3248,7 +3263,8 @@ let gateway_openapi =
    page \
    number.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"}},\"required\":[\"start\",\"end\",\"page\",\"x\",\"y\",\"width\",\"height\"]},\"PersistedEventId\":{\"description\":\"`p-<scope>-<sequenceNumber>` \
    \226\128\148 the id of a persisted event delivered on a scoped \
-   subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
+   subscription, or of the `bus:resume-gap` that stands for every event up to \
+   that one. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
    it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalDid\":{\"description\":\"A \
    principal's DID, a person's or an agent's: `did:web:`, the domain of the \
@@ -4306,8 +4322,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"resourceId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource whose stream is read; \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
@@ -4327,8 +4344,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
    first sequence number wanted, \
    inclusive.\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}],\"responses\":{\"200\":{\"description\":\"The \
@@ -4346,8 +4364,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"principalDid\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    DID of the person or the agent whose stream is read; percent-encoded, so \
    the `%` of its own escapes is written \
@@ -4368,8 +4387,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    conversation whose stream is \
    read.\",\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
@@ -5986,18 +6006,29 @@ let service_schemas =
    `x-xynolog-limits.heartbeatSeconds`. It carries no id, so it never disturbs \
    a client's last-seen \
    ids.\",\"type\":\"object\",\"properties\":{\"event\":{\"type\":\"string\",\"enum\":[\"ping\"]},\"data\":{\"type\":\"string\",\"maxLength\":0}},\"required\":[\"event\",\"data\"],\"additionalProperties\":false},\"BusResumeGap\":{\"description\":\"The \
-   payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, \
-   so the client cannot trust that it has every persisted event of that scope \
-   and must refetch what it caches for it. Written by the gateway, never by a \
+   payload of `bus:resume-gap`: the client cannot trust that it has every \
+   persisted event of a scope and must refetch what it caches for it. Either \
+   the scope's `lastEventId` could not be honoured, or its entry carried none, \
+   and events may have been recorded after the client last asked and before \
+   the stream carried the scope. Written by the gateway, never by a \
    participant.\",\"type\":\"object\",\"properties\":{\"scope\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   scope of the subscription entry whose watermark \
-   failed.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
-   carried.\",\"type\":\"string\"},\"reason\":{\"description\":\"`unparseable-last-event-id`: \
-   the watermark is not a PersistedEventId. `scope-mismatch`: it names another \
-   scope. `retention-exceeded`: the record no longer holds the events after it \
-   (what it still holds is replayed first). `query-error`: the record could \
-   not be \
-   read.\",\"type\":\"string\",\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"lastSeenId\",\"reason\"],\"additionalProperties\":false},\"BusStreamMessage\":{\"description\":\"Every \
+   scope of the subscription entry it is \
+   about.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
+   carried. Absent when it carried \
+   none.\",\"type\":\"string\"},\"metadata\":{\"description\":\"Where the gap \
+   stands in the resource's record. Stated with `no-last-event-id`, and with \
+   no other \
+   reason.\",\"type\":\"object\",\"properties\":{\"sequenceNumber\":{\"description\":\"The \
+   gap stands for every event up to this one, and those after it follow on the \
+   stream. The message's id carries it (PersistedEventId), so it is sent back \
+   as the scope's `lastEventId`. 0 when the gap stands before the first \
+   event.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"],\"additionalProperties\":false},\"reason\":{\"description\":\"`no-last-event-id`: \
+   the entry carried no watermark. `unparseable-last-event-id`: the watermark \
+   is not a PersistedEventId. `scope-mismatch`: it names another scope. \
+   `retention-exceeded`: the record no longer holds the events after it (what \
+   it still holds is replayed first). `query-error`: the record could not be \
+   read, for an entry with a watermark or with \
+   none.\",\"type\":\"string\",\"enum\":[\"no-last-event-id\",\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"reason\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"reason\":{\"enum\":[\"no-last-event-id\"]}},\"required\":[\"metadata\"],\"not\":{\"required\":[\"lastSeenId\"]}},{\"properties\":{\"reason\":{\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\"]}},\"required\":[\"lastSeenId\"],\"not\":{\"required\":[\"metadata\"]}},{\"properties\":{\"reason\":{\"enum\":[\"query-error\"]}},\"not\":{\"required\":[\"metadata\"]}}]},\"BusStreamMessage\":{\"description\":\"Every \
    message the bus stream carries. A client ignores an `event` it does not \
    know; the gateway writes no \
    other.\",\"oneOf\":[{\"$ref\":\"#/definitions/BusEventMessage\"},{\"$ref\":\"#/definitions/BusPingMessage\"}]},\"BusSubscribeRequest\":{\"description\":\"Subscription \
@@ -6025,8 +6056,10 @@ let service_schemas =
    scope's last-seen PersistedEventId. The gateway replays this scope's \
    persisted events after it \226\128\148 those on the entry's channels \
    \226\128\148 before the live tail, and writes a scoped `bus:resume-gap` \
-   (BusResumeGap) when it cannot cover the \
-   gap.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
+   (BusResumeGap) when it cannot cover the gap. Absent for a scope the client \
+   has been given no such id on: the gateway then writes a `bus:resume-gap` \
+   whose id is \
+   one.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
    address for correlated replies: a UUID minted once per bus-client lifetime \
    \226\128\148 per actor, not per connection, so it survives a reconnect and \
    two overlapping connections share it. A correlated reply is delivered to a \
@@ -8339,7 +8372,8 @@ let service_schemas =
    page \
    number.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"}},\"required\":[\"start\",\"end\",\"page\",\"x\",\"y\",\"width\",\"height\"]},\"PersistedEventId\":{\"description\":\"`p-<scope>-<sequenceNumber>` \
    \226\128\148 the id of a persisted event delivered on a scoped \
-   subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
+   subscription, or of the `bus:resume-gap` that stands for every event up to \
+   that one. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
    it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalDid\":{\"description\":\"A \
    principal's DID, a person's or an agent's: `did:web:`, the domain of the \

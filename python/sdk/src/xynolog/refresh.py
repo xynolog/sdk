@@ -242,8 +242,9 @@ CACHE_REFRESH: Final[Mapping[CacheRefreshTrigger, tuple[CacheRefresh, ...]]] = M
                 ),
             ),
         ),
-        # The gateway could not replay what a scope missed: everything held of that resource,
-        # and of its annotations, is asked for again.
+        # The gateway could not replay what a scope missed, or the stream carries the scope for
+        # the first time and something may have been recorded before it did: everything held of
+        # that resource, and of its annotations, is asked for again.
         "bus:resume-gap": (
             CacheRefresh(
                 reach="subject", names_resource=("scope",), refetches=("annotations", "annotation", "resource", "events", "referencedBy")

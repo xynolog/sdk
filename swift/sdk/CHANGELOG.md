@@ -502,6 +502,16 @@ the coming release's, and gathers its changes as they land.
   `SupportedMediaType`.
 - `bridgedChannels` and `resourceScopedChannels` name the channels they did, in
   the order of the bus registry's event map.
+- **Breaking:** a client learns of what was added to a resource just as it
+  opened it (protocol#333). The gateway says where a resource's scope begins
+  on the first stream that carries it, in a `bus:resume-gap` for a new reason,
+  `noLastEventId`. The client asks once more for what it holds of the
+  resource, and resumes from there afterwards. It learns the same way of what
+  was recorded while its stream was down, or while nobody observed the
+  resource, where nothing had come on the scope before. That gap carries no
+  `lastEventId`, so `lastSeenId` of a `BusResumeGap` is a `String?`.
+  `metadata`, a `BusResumeGapMetadata?`, is new, and its `sequenceNumber` is
+  the last event the gap stands for.
 
 ### Removed
 

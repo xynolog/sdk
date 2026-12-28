@@ -20698,6 +20698,18 @@ const SDK_SUITE: &[(&str, &str)] = &[
     ),
     ("reconnect", "conformance/sdk/live/reconnect.json"),
     (
+        "recorded-before-the-scope",
+        "conformance/sdk/live/recorded-before-the-scope.json",
+    ),
+    (
+        "recorded-while-away",
+        "conformance/sdk/live/recorded-while-away.json",
+    ),
+    (
+        "recorded-while-down",
+        "conformance/sdk/live/recorded-while-down.json",
+    ),
+    (
         "refresh-failure-keeps-value",
         "conformance/sdk/live/refresh-failure-keeps-value.json",
     ),

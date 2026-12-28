@@ -2395,32 +2395,50 @@ type BusReplyBoundsRepliesValueValueNever struct {
 
 func (BusReplyBoundsRepliesValueValueNever) memberOfBusReplyBoundsRepliesValueValue() {}
 
-// BusResumeGap The payload of `bus:resume-gap`: a scope's `lastEventId` could
-// not be honoured, so the client cannot trust that it has every persisted
-// event of that scope and must refetch what it caches for it. Written by the
-// gateway, never by a participant.
+// BusResumeGap The payload of `bus:resume-gap`: the client cannot trust that
+// it has every persisted event of a scope and must refetch what it caches for
+// it. Either the scope's `lastEventId` could not be honoured, or its entry
+// carried none, and events may have been recorded after the client last asked
+// and before the stream carried the scope. Written by the gateway, never by a
+// participant.
 type BusResumeGap struct {
-	// Scope The scope of the subscription entry whose watermark failed.
+	// Scope The scope of the subscription entry it is about.
 	Scope ResourceId `json:"scope"`
-	// LastSeenId The watermark the entry carried.
-	LastSeenId string `json:"lastSeenId"`
-	// Reason `unparseable-last-event-id`: the watermark is not a
-	// PersistedEventId. `scope-mismatch`: it names another scope.
-	// `retention-exceeded`: the record no longer holds the events after it (what
-	// it still holds is replayed first). `query-error`: the record could not be
-	// read.
+	// LastSeenId The watermark the entry carried. Absent when it carried none.
+	LastSeenId *string `json:"lastSeenId,omitempty"`
+	// Metadata Where the gap stands in the resource's record. Stated with
+	// `no-last-event-id`, and with no other reason.
+	Metadata *BusResumeGapMetadata `json:"metadata,omitempty"`
+	// Reason `no-last-event-id`: the entry carried no watermark.
+	// `unparseable-last-event-id`: the watermark is not a PersistedEventId.
+	// `scope-mismatch`: it names another scope. `retention-exceeded`: the record
+	// no longer holds the events after it (what it still holds is replayed
+	// first). `query-error`: the record could not be read, for an entry with a
+	// watermark or with none.
 	Reason BusResumeGapReason `json:"reason"`
 }
 
-// BusResumeGapReason `unparseable-last-event-id`: the watermark is not a
-// PersistedEventId. `scope-mismatch`: it names another scope.
-// `retention-exceeded`: the record no longer holds the events after it (what
-// it still holds is replayed first). `query-error`: the record could not be
-// read.
+// BusResumeGapMetadata Where the gap stands in the resource's record. Stated
+// with `no-last-event-id`, and with no other reason.
+type BusResumeGapMetadata struct {
+	// SequenceNumber The gap stands for every event up to this one, and those
+	// after it follow on the stream. The message's id carries it
+	// (PersistedEventId), so it is sent back as the scope's `lastEventId`. 0
+	// when the gap stands before the first event.
+	SequenceNumber int `json:"sequenceNumber"`
+}
+
+// BusResumeGapReason `no-last-event-id`: the entry carried no watermark.
+// `unparseable-last-event-id`: the watermark is not a PersistedEventId.
+// `scope-mismatch`: it names another scope. `retention-exceeded`: the record
+// no longer holds the events after it (what it still holds is replayed
+// first). `query-error`: the record could not be read, for an entry with a
+// watermark or with none.
 type BusResumeGapReason string
 
 // The values of BusResumeGapReason.
 const (
+	BusResumeGapReasonNoLastEventId          BusResumeGapReason = "no-last-event-id"
 	BusResumeGapReasonUnparseableLastEventId BusResumeGapReason = "unparseable-last-event-id"
 	BusResumeGapReasonScopeMismatch          BusResumeGapReason = "scope-mismatch"
 	BusResumeGapReasonRetentionExceeded      BusResumeGapReason = "retention-exceeded"
@@ -2430,7 +2448,7 @@ const (
 // Valid is whether e is one of BusResumeGapReason's values.
 func (e BusResumeGapReason) Valid() bool {
 	switch e {
-	case BusResumeGapReasonUnparseableLastEventId, BusResumeGapReasonScopeMismatch, BusResumeGapReasonRetentionExceeded, BusResumeGapReasonQueryError:
+	case BusResumeGapReasonNoLastEventId, BusResumeGapReasonUnparseableLastEventId, BusResumeGapReasonScopeMismatch, BusResumeGapReasonRetentionExceeded, BusResumeGapReasonQueryError:
 		return true
 	}
 	return false
@@ -2496,7 +2514,8 @@ type BusSubscribeRequestScopedItem struct {
 	// LastEventId This scope's last-seen PersistedEventId. The gateway replays
 	// this scope's persisted events after it — those on the entry's channels —
 	// before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap)
-	// when it cannot cover the gap.
+	// when it cannot cover the gap. Absent for a scope the client has been given
+	// no such id on: the gateway then writes a `bus:resume-gap` whose id is one.
 	LastEventId *string `json:"lastEventId,omitempty"`
 }
 
@@ -14151,7 +14170,8 @@ type PermissionDenied struct {
 }
 
 // PersistedEventId `p-<scope>-<sequenceNumber>` — the id of a persisted event
-// delivered on a scoped subscription. Resumable: send it back as that scope's
+// delivered on a scoped subscription, or of the `bus:resume-gap` that stands
+// for every event up to that one. Resumable: send it back as that scope's
 // `lastEventId`. Stable across connections, so a client dedups by it.
 type PersistedEventId string
 

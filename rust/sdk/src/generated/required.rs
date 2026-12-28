@@ -3323,14 +3323,33 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "BusResumeGap",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["scope", "lastSeenId", "reason"],
+            required: &["scope", "reason"],
             members: &[
                 ("lastSeenId", of(&[Kind::String])),
+                (
+                    "metadata",
+                    Shape {
+                        kinds: Some(&[Kind::Object]),
+                        required: &["sequenceNumber"],
+                        members: &[(
+                            "sequenceNumber",
+                            Shape {
+                                kinds: Some(&[Kind::Integer]),
+                                minimum: Some(0.0),
+                                maximum: Some(9007199254740991.0),
+                                ..NONE
+                            },
+                        )],
+                        closed: Some(&["sequenceNumber"]),
+                        ..NONE
+                    },
+                ),
                 (
                     "reason",
                     Shape {
                         kinds: Some(&[Kind::String]),
                         enumeration: Some(&[
+                            Listed::Text("no-last-event-id"),
                             Listed::Text("unparseable-last-event-id"),
                             Listed::Text("scope-mismatch"),
                             Listed::Text("retention-exceeded"),
@@ -3341,7 +3360,54 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
                 ("scope", reference("ResourceId")),
             ],
-            closed: Some(&["lastSeenId", "reason", "scope"]),
+            closed: Some(&["lastSeenId", "metadata", "reason", "scope"]),
+            one_of: &[
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["metadata"],
+                    members: &[(
+                        "reason",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("no-last-event-id")]),
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["lastSeenId"]],
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    required: &["lastSeenId"],
+                    members: &[(
+                        "reason",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[
+                                Listed::Text("unparseable-last-event-id"),
+                                Listed::Text("scope-mismatch"),
+                                Listed::Text("retention-exceeded"),
+                            ]),
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["metadata"]],
+                    ..NONE
+                },
+                Shape {
+                    kinds: Some(&[Kind::Object]),
+                    members: &[(
+                        "reason",
+                        Shape {
+                            kinds: Some(&[Kind::String]),
+                            enumeration: Some(&[Listed::Text("query-error")]),
+                            ..NONE
+                        },
+                    )],
+                    not_all: &[&["metadata"]],
+                    ..NONE
+                },
+            ],
             ..NONE
         },
     ),

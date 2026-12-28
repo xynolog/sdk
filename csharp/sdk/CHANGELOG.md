@@ -512,6 +512,16 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** an `ExtractionMethod` may be `Transcribed`, a text somebody wrote
   out, and is no longer `TextPassthrough` (protocol#307). The anchored text's own
   type, `application/vnd.xynolog.anchored-text+json`, is a `SupportedMediaType`.
+- **Breaking:** a client learns of what was added to a resource just as it
+  opened it (protocol#333). The gateway says where a resource's scope begins
+  on the first stream that carries it, in a `bus:resume-gap` for a new reason,
+  `no-last-event-id`. The client asks once more for what it holds of the
+  resource, and resumes from there afterwards. It learns the same way of what
+  was recorded while its stream was down, or while nobody observed the
+  resource, where nothing had come on the scope before. That gap carries no
+  `lastEventId`, so `LastSeenId` of a `BusResumeGap` is a `string?`.
+  `Metadata`, a `BusResumeGapMetadata?`, is new, and its `SequenceNumber` is
+  the last event the gap stands for.
 
 ### Removed
 

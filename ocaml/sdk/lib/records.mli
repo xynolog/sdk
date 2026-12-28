@@ -2247,25 +2247,6 @@ module Bus_ping_message : sig
   val to_model : t -> ([ `BusPingMessage ] Models.t, Models.decode_error) result
 end
 
-module Bus_resume_gap : sig
-  module Reason : sig
-    type t =
-      | Unparseable_last_event_id
-      | Scope_mismatch
-      | Retention_exceeded
-      | Query_error
-
-    val to_string : t -> string
-    val of_string : string -> t option
-  end
-
-  type t = { scope : string; last_seen_id : string; reason : Reason.t }
-
-  val of_model : [ `BusResumeGap ] Models.t -> t
-  val to_json : t -> Yojson.Raw.t
-  val to_model : t -> ([ `BusResumeGap ] Models.t, Models.decode_error) result
-end
-
 module Kb_identity : sig
   type t = { name : string; domain : string }
 
@@ -3883,6 +3864,12 @@ module Yield_create_command_generated_from : sig
   val to_json : t -> Yojson.Raw.t
 end
 
+module Bus_resume_gap_metadata : sig
+  type t = { sequence_number : int }
+
+  val to_json : t -> Yojson.Raw.t
+end
+
 module Archivist_config_staging : sig
   type t = { flush_ms : int; max_wait_ms : int }
 
@@ -5109,6 +5096,31 @@ module Bus_event_message : sig
 
   val to_model :
     t -> ([ `BusEventMessage ] Models.t, Models.decode_error) result
+end
+
+module Bus_resume_gap : sig
+  module Reason : sig
+    type t =
+      | No_last_event_id
+      | Unparseable_last_event_id
+      | Scope_mismatch
+      | Retention_exceeded
+      | Query_error
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    scope : string;
+    last_seen_id : string option;
+    metadata : Bus_resume_gap_metadata.t option;
+    reason : Reason.t;
+  }
+
+  val of_model : [ `BusResumeGap ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `BusResumeGap ] Models.t, Models.decode_error) result
 end
 
 module Job_metadata : sig

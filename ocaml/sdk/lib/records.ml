@@ -5311,53 +5311,6 @@ module Bus_ping_message = struct
     Models.decode Models.bus_ping_message (Yojson.Raw.to_string (to_json value))
 end
 
-module Bus_resume_gap = struct
-  module Reason = struct
-    type t =
-      | Unparseable_last_event_id
-      | Scope_mismatch
-      | Retention_exceeded
-      | Query_error
-
-    let to_string = function
-      | Unparseable_last_event_id -> "unparseable-last-event-id"
-      | Scope_mismatch -> "scope-mismatch"
-      | Retention_exceeded -> "retention-exceeded"
-      | Query_error -> "query-error"
-
-    let of_string = function
-      | "unparseable-last-event-id" -> Some Unparseable_last_event_id
-      | "scope-mismatch" -> Some Scope_mismatch
-      | "retention-exceeded" -> Some Retention_exceeded
-      | "query-error" -> Some Query_error
-      | _ -> None
-  end
-
-  type t = { scope : string; last_seen_id : string; reason : Reason.t }
-
-  let project fields =
-    let reader = start fields in
-    {
-      scope = required reader string "scope";
-      last_seen_id = required reader string "lastSeenId";
-      reason = required reader (enum Reason.of_string) "reason";
-    }
-
-  let of_model (model : [ `BusResumeGap ] Models.t) =
-    project (fields_of (Models.json model))
-
-  let to_json (value : t) =
-    write
-      [
-        ("scope", Some (json_string value.scope));
-        ("lastSeenId", Some (json_string value.last_seen_id));
-        ("reason", Some ((json_enum Reason.to_string) value.reason));
-      ]
-
-  let to_model value =
-    Models.decode Models.bus_resume_gap (Yojson.Raw.to_string (to_json value))
-end
-
 module Kb_identity = struct
   type t = { name : string; domain : string }
 
@@ -9286,6 +9239,17 @@ module Yield_create_command_generated_from = struct
       ]
 end
 
+module Bus_resume_gap_metadata = struct
+  type t = { sequence_number : int }
+
+  let project fields =
+    let reader = start fields in
+    { sequence_number = required reader int "sequenceNumber" }
+
+  let to_json (value : t) =
+    write [ ("sequenceNumber", Some (json_int value.sequence_number)) ]
+end
+
 module Archivist_config_staging = struct
   type t = { flush_ms : int; max_wait_ms : int }
 
@@ -12379,6 +12343,64 @@ module Bus_event_message = struct
   let to_model value =
     Models.decode Models.bus_event_message
       (Yojson.Raw.to_string (to_json value))
+end
+
+module Bus_resume_gap = struct
+  module Reason = struct
+    type t =
+      | No_last_event_id
+      | Unparseable_last_event_id
+      | Scope_mismatch
+      | Retention_exceeded
+      | Query_error
+
+    let to_string = function
+      | No_last_event_id -> "no-last-event-id"
+      | Unparseable_last_event_id -> "unparseable-last-event-id"
+      | Scope_mismatch -> "scope-mismatch"
+      | Retention_exceeded -> "retention-exceeded"
+      | Query_error -> "query-error"
+
+    let of_string = function
+      | "no-last-event-id" -> Some No_last_event_id
+      | "unparseable-last-event-id" -> Some Unparseable_last_event_id
+      | "scope-mismatch" -> Some Scope_mismatch
+      | "retention-exceeded" -> Some Retention_exceeded
+      | "query-error" -> Some Query_error
+      | _ -> None
+  end
+
+  type t = {
+    scope : string;
+    last_seen_id : string option;
+    metadata : Bus_resume_gap_metadata.t option;
+    reason : Reason.t;
+  }
+
+  let project fields =
+    let reader = start fields in
+    {
+      scope = required reader string "scope";
+      last_seen_id = maybe reader string "lastSeenId";
+      metadata =
+        maybe reader (record Bus_resume_gap_metadata.project) "metadata";
+      reason = required reader (enum Reason.of_string) "reason";
+    }
+
+  let of_model (model : [ `BusResumeGap ] Models.t) =
+    project (fields_of (Models.json model))
+
+  let to_json (value : t) =
+    write
+      [
+        ("scope", Some (json_string value.scope));
+        ("lastSeenId", Option.map json_string value.last_seen_id);
+        ("metadata", Option.map Bus_resume_gap_metadata.to_json value.metadata);
+        ("reason", Some ((json_enum Reason.to_string) value.reason));
+      ]
+
+  let to_model value =
+    Models.decode Models.bus_resume_gap (Yojson.Raw.to_string (to_json value))
 end
 
 module Job_metadata = struct

@@ -3845,24 +3845,31 @@ public struct BusReplyBoundsRepliesValueValueNever: Codable, Sendable, Hashable 
 
 public struct BusResumeGap: Codable, Sendable, Hashable {
   public var scope: ResourceId
-  public var lastSeenId: String
+  public var lastSeenId: String?
+  public var metadata: BusResumeGapMetadata?
   public var reason: BusResumeGapReason
-  public init(scope: ResourceId, lastSeenId: String, reason: BusResumeGapReason) {
+  public init(
+    scope: ResourceId, lastSeenId: String? = nil, metadata: BusResumeGapMetadata? = nil,
+    reason: BusResumeGapReason
+  ) {
     self.scope = scope
     self.lastSeenId = lastSeenId
+    self.metadata = metadata
     self.reason = reason
   }
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: WireKey.self)
-    try c.refuseUnknown(["scope", "lastSeenId", "reason"], in: "BusResumeGap")
+    try c.refuseUnknown(["scope", "lastSeenId", "metadata", "reason"], in: "BusResumeGap")
     self.scope = try c.value("scope")
-    self.lastSeenId = try c.value("lastSeenId")
+    self.lastSeenId = try c.ifPresent("lastSeenId")
+    self.metadata = try c.ifPresent("metadata")
     self.reason = try c.value("reason")
   }
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.scope, as: "scope")
-    try c.encode(self.lastSeenId, as: "lastSeenId")
+    try c.encodeIfPresent(self.lastSeenId, as: "lastSeenId")
+    try c.encodeIfPresent(self.metadata, as: "metadata")
     try c.encode(self.reason, as: "reason")
   }
 }
@@ -3871,7 +3878,24 @@ extension BusResumeGap: Held {
   public static var heldShape: Shape { Shape(ref: "BusResumeGap") }
 }
 
+public struct BusResumeGapMetadata: Codable, Sendable, Hashable {
+  public var sequenceNumber: Int
+  public init(sequenceNumber: Int) {
+    self.sequenceNumber = sequenceNumber
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(["sequenceNumber"], in: "BusResumeGapMetadata")
+    self.sequenceNumber = try c.value("sequenceNumber")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.sequenceNumber, as: "sequenceNumber")
+  }
+}
+
 public enum BusResumeGapReason: String, Codable, Sendable, CaseIterable {
+  case noLastEventId = "no-last-event-id"
   case unparseableLastEventId = "unparseable-last-event-id"
   case scopeMismatch = "scope-mismatch"
   case retentionExceeded = "retention-exceeded"
@@ -34179,10 +34203,10 @@ public enum Channels {
     name: "settings:locale-changed")
   public static let settingsHoverDelayChanged: Channel<SettingsHoverDelayChangedEvent> = .init(
     name: "settings:hover-delay-changed")
-  /// Written by the `/bus/subscribe` handler when a scoped entry's `lastEventId` cannot be honoured
-  /// — the watermark is unparseable or names another scope, the record no longer holds the events
-  /// after it, or the record could not be read. The client falls back to invalidating what it
-  /// caches for that scope and re-reading it.
+  /// Written by the `/bus/subscribe` handler when a scoped entry carries no `lastEventId`, and when
+  /// it cannot be honoured — the watermark is unparseable or names another scope, the record no
+  /// longer holds the events after it, or the record could not be read. The client falls back to
+  /// invalidating what it caches for that scope and re-reading it.
   public static let busResumeGap: Channel<BusResumeGap> = .init(name: "bus:resume-gap")
   public static let sessionJoined: Channel<SessionJoinedEvent> = .init(name: "session:joined")
   public static let sessionLeft: Channel<SessionLeftEvent> = .init(name: "session:left")
@@ -36765,16 +36789,41 @@ internal let requiredSchemas: [String: Shape] = {
       "event": Shape(kinds: [.string], enumeration: [.string("ping")]),
     ], closed: ["data", "event"])
   table["BusResumeGap"] = Shape(
-    kinds: [.object], required: ["scope", "lastSeenId", "reason"],
+    kinds: [.object], required: ["scope", "reason"],
     members: [
       "lastSeenId": Shape(kinds: [.string]),
+      "metadata": Shape(
+        kinds: [.object], required: ["sequenceNumber"],
+        members: [
+          "sequenceNumber": Shape(kinds: [.integer], minimum: 0.0, maximum: 9007199254740991.0)
+        ], closed: ["sequenceNumber"]),
       "reason": Shape(
         kinds: [.string],
         enumeration: [
-          .string("unparseable-last-event-id"), .string("scope-mismatch"),
-          .string("retention-exceeded"), .string("query-error"),
+          .string("no-last-event-id"), .string("unparseable-last-event-id"),
+          .string("scope-mismatch"), .string("retention-exceeded"), .string("query-error"),
         ]), "scope": Shape(ref: "ResourceId"),
-    ], closed: ["lastSeenId", "reason", "scope"])
+    ], closed: ["lastSeenId", "metadata", "reason", "scope"],
+    oneOf: [
+      Shape(
+        kinds: [.object], required: ["metadata"],
+        members: ["reason": Shape(kinds: [.string], enumeration: [.string("no-last-event-id")])],
+        notAll: [["lastSeenId"]]),
+      Shape(
+        kinds: [.object], required: ["lastSeenId"],
+        members: [
+          "reason": Shape(
+            kinds: [.string],
+            enumeration: [
+              .string("unparseable-last-event-id"), .string("scope-mismatch"),
+              .string("retention-exceeded"),
+            ])
+        ], notAll: [["metadata"]]),
+      Shape(
+        kinds: [.object],
+        members: ["reason": Shape(kinds: [.string], enumeration: [.string("query-error")])],
+        notAll: [["metadata"]]),
+    ])
   table["BusStreamMessage"] = Shape(
     kinds: [.object], oneOf: [Shape(ref: "BusEventMessage"), Shape(ref: "BusPingMessage")])
   table["BusSubscribeRequest"] = Shape(

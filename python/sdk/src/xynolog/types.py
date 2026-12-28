@@ -172,6 +172,7 @@ __all__ = [
     "BusReplyBoundsRepliesValueValueGrows",
     "BusReplyBoundsRepliesValueValueNever",
     "BusResumeGap",
+    "BusResumeGapMetadata",
     "BusResumeGapReason",
     "BusStreamMessage",
     "BusSubscribeRequest",
@@ -3454,7 +3455,7 @@ type BusEventMessageEvent = Literal["bus-event"]
 
 PersistedEventId = NewType("PersistedEventId", str)
 """
-`p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
+`p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription, or of the `bus:resume-gap` that stands for every event up to that one. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
 """
 
 ReplyEventId = NewType("ReplyEventId", str)
@@ -3557,21 +3558,38 @@ class BusReplyBounds(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class BusResumeGapMetadata(WireModel, frozen=True, extra="forbid"):
+    """
+    Where the gap stands in the resource's record. Stated with `no-last-event-id`, and with no other reason.
+    """
+
+    sequence_number: Annotated[
+        int,
+        Field(
+            alias="sequenceNumber",
+            description="The gap stands for every event up to this one, and those after it follow on the stream. The message's id carries it (PersistedEventId), so it is sent back as the scope's `lastEventId`. 0 when the gap stands before the first event.",
+        ),
+    ]
+
+
 type BusResumeGapReason = Annotated[
-    Literal["unparseable-last-event-id", "scope-mismatch", "retention-exceeded", "query-error"],
+    Literal["no-last-event-id", "unparseable-last-event-id", "scope-mismatch", "retention-exceeded", "query-error"],
     Field(
-        description="`unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read."
+        description="`no-last-event-id`: the entry carried no watermark. `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read, for an entry with a watermark or with none."
     ),
 ]
 
 
 class BusResumeGap(WireModel, frozen=True, extra="forbid"):
     """
-    The payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, so the client cannot trust that it has every persisted event of that scope and must refetch what it caches for it. Written by the gateway, never by a participant.
+    The payload of `bus:resume-gap`: the client cannot trust that it has every persisted event of a scope and must refetch what it caches for it. Either the scope's `lastEventId` could not be honoured, or its entry carried none, and events may have been recorded after the client last asked and before the stream carried the scope. Written by the gateway, never by a participant.
     """
 
-    scope: Annotated[ResourceId, Field(description="The scope of the subscription entry whose watermark failed.")]
-    last_seen_id: Annotated[str, Field(alias="lastSeenId", description="The watermark the entry carried.")]
+    scope: Annotated[ResourceId, Field(description="The scope of the subscription entry it is about.")]
+    last_seen_id: Annotated[
+        str | None, Field(alias="lastSeenId", description="The watermark the entry carried. Absent when it carried none.")
+    ] = None
+    metadata: BusResumeGapMetadata | None = None
     reason: BusResumeGapReason
 
 
@@ -3588,7 +3606,7 @@ class BusSubscribeRequestScopedItem(WireModel, frozen=True, extra="forbid"):
         str | None,
         Field(
             alias="lastEventId",
-            description="This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap.",
+            description="This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap. Absent for a scope the client has been given no such id on: the gateway then writes a `bus:resume-gap` whose id is one.",
         ),
     ] = None
 

@@ -590,6 +590,16 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the `job_status_poll` of `ClientTiming` is `job_ask_again`, and
   how long a `state::JobsStateUnit` waits to list again after a failure that may
   pass, as before (protocol#309).
+- **Breaking:** a client learns of what was added to a resource just as it
+  opened it (protocol#333). The gateway says where a resource's scope begins
+  on the first stream that carries it, in a `bus:resume-gap` for a new reason,
+  `BusResumeGapReason::NoLastEventId`. The client asks once more for what it
+  holds of the resource, and resumes from there afterwards. It learns the same
+  way of what was recorded while its stream was down, or while nobody observed
+  the resource, where nothing had come on the scope before. That gap carries
+  no `lastEventId`, so `last_seen_id` of a `types::BusResumeGap` is an
+  `Option`. `metadata`, an `Option<types::BusResumeGapMetadata>`, is new, and
+  its `sequence_number` is the last event the gap stands for.
 
 ### Removed
 

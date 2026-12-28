@@ -2682,7 +2682,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         kind: 'client',
         when: 'traffic',
         meaning:
-          "A scope's persisted events read from the Archivist for a replay.",
+          "A scope's persisted events read from the Archivist: those a replay sends, or none and the number of the last, which is where the scope begins.",
         attributes: [
           {
             key: 'peer.service',
@@ -2846,7 +2846,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         services: ['gateway'],
         instrument: 'counter',
         when: 'traffic',
-        meaning: "Resumes answered with a gap, by the gap's reason.",
+        meaning: "Gaps the streams' scopes were sent, by the gap's reason.",
         attributes: [
           {
             key: 'bus.resume_gap.reason',

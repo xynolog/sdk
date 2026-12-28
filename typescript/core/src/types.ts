@@ -1122,21 +1122,30 @@ export interface components {
       data: string;
     };
     /**
-     * The payload of `bus:resume-gap`: a scope's `lastEventId` could not be
-     * honoured, so the client cannot trust that it has every persisted event of
-     * that scope and must refetch what it caches for it. Written by the
-     * gateway, never by a participant.
+     * The payload of `bus:resume-gap`: the client cannot trust that it has
+     * every persisted event of a scope and must refetch what it caches for it.
+     * Either the scope's `lastEventId` could not be honoured, or its entry
+     * carried none, and events may have been recorded after the client last
+     * asked and before the stream carried the scope. Written by the gateway,
+     * never by a participant.
      */
     BusResumeGap: {
-      /** The scope of the subscription entry whose watermark failed. */
+      /** The scope of the subscription entry it is about. */
       scope: components['schemas']['ResourceId'];
-      /** The watermark the entry carried. */
-      lastSeenId: string;
+      /** The watermark the entry carried. Absent when it carried none. */
+      lastSeenId?: string;
       /**
+       * Where the gap stands in the resource's record. Stated with
+       * `no-last-event-id`, and with no other reason.
+       */
+      metadata?: BusResumeGapMetadata;
+      /**
+       * `no-last-event-id`: the entry carried no watermark.
        * `unparseable-last-event-id`: the watermark is not a PersistedEventId.
        * `scope-mismatch`: it names another scope. `retention-exceeded`: the
        * record no longer holds the events after it (what it still holds is
-       * replayed first). `query-error`: the record could not be read.
+       * replayed first). `query-error`: the record could not be read, for an
+       * entry with a watermark or with none.
        */
       reason: BusResumeGapReason;
     };
@@ -5809,7 +5818,8 @@ export interface components {
     };
     /**
      * `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a
-     * scoped subscription. Resumable: send it back as that scope's
+     * scoped subscription, or of the `bus:resume-gap` that stands for every
+     * event up to that one. Resumable: send it back as that scope's
      * `lastEventId`. Stable across connections, so a client dedups by it.
      */
     PersistedEventId: string & { readonly __brand: 'PersistedEventId' };
@@ -11476,10 +11486,11 @@ export type BusFrame = components['schemas']['BusFrame'];
 export type BusPingMessage = components['schemas']['BusPingMessage'];
 
 /**
- * The payload of `bus:resume-gap`: a scope's `lastEventId` could not be
- * honoured, so the client cannot trust that it has every persisted event of
- * that scope and must refetch what it caches for it. Written by the gateway,
- * never by a participant.
+ * The payload of `bus:resume-gap`: the client cannot trust that it has every
+ * persisted event of a scope and must refetch what it caches for it. Either the
+ * scope's `lastEventId` could not be honoured, or its entry carried none, and
+ * events may have been recorded after the client last asked and before the
+ * stream carried the scope. Written by the gateway, never by a participant.
  */
 export type BusResumeGap = components['schemas']['BusResumeGap'];
 
@@ -16822,12 +16833,29 @@ export type BusEventMessageId =
   | components['schemas']['EphemeralEventId'];
 
 /**
+ * Where the gap stands in the resource's record. Stated with
+ * `no-last-event-id`, and with no other reason.
+ */
+export type BusResumeGapMetadata = {
+  /**
+   * The gap stands for every event up to this one, and those after it follow on
+   * the stream. The message's id carries it (PersistedEventId), so it is sent
+   * back as the scope's `lastEventId`. 0 when the gap stands before the first
+   * event.
+   */
+  sequenceNumber: number;
+};
+
+/**
+ * `no-last-event-id`: the entry carried no watermark.
  * `unparseable-last-event-id`: the watermark is not a PersistedEventId.
  * `scope-mismatch`: it names another scope. `retention-exceeded`: the record no
  * longer holds the events after it (what it still holds is replayed first).
- * `query-error`: the record could not be read.
+ * `query-error`: the record could not be read, for an entry with a watermark or
+ * with none.
  */
 export type BusResumeGapReason =
+  | 'no-last-event-id'
   | 'unparseable-last-event-id'
   | 'scope-mismatch'
   | 'retention-exceeded'
@@ -16842,7 +16870,8 @@ export type BusSubscribeRequestScopedItem = {
    * This scope's last-seen PersistedEventId. The gateway replays this scope's
    * persisted events after it — those on the entry's channels — before the live
    * tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot
-   * cover the gap.
+   * cover the gap. Absent for a scope the client has been given no such id on:
+   * the gateway then writes a `bus:resume-gap` whose id is one.
    */
   lastEventId?: string;
 };

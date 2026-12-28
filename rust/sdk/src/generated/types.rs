@@ -3393,27 +3393,54 @@ pub struct BusReplyBoundsRepliesValueValueNever {
     pub never: String,
 }
 
-/// The payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, so the client cannot trust that it has every persisted event of that scope and must refetch what it caches for it. Written by the gateway, never by a participant.
+/// The payload of `bus:resume-gap`: the client cannot trust that it has every persisted event of a scope and must refetch what it caches for it. Either the scope's `lastEventId` could not be honoured, or its entry carried none, and events may have been recorded after the client last asked and before the stream carried the scope. Written by the gateway, never by a participant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusResumeGap {
-    /// The scope of the subscription entry whose watermark failed.
+    /// The scope of the subscription entry it is about.
     pub scope: ResourceId,
-    /// The watermark the entry carried.
+    /// The watermark the entry carried. Absent when it carried none.
     #[serde(rename = "lastSeenId")]
-    pub last_seen_id: String,
-    /// `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_seen_id: Option<String>,
+    /// Where the gap stands in the resource's record. Stated with `no-last-event-id`, and with no other reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<BusResumeGapMetadata>,
+    /// `no-last-event-id`: the entry carried no watermark. `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read, for an entry with a watermark or with none.
     pub reason: BusResumeGapReason,
+}
+
+impl BusResumeGap {
+    /// The `BusResumeGap` that states these and nothing else.
+    pub fn new(scope: ResourceId, reason: BusResumeGapReason) -> Self {
+        Self {
+            scope,
+            last_seen_id: None,
+            metadata: None,
+            reason,
+        }
+    }
 }
 
 schema!(BusResumeGap);
 held!(BusResumeGap);
 
-/// `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read.
+/// Where the gap stands in the resource's record. Stated with `no-last-event-id`, and with no other reason.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusResumeGapMetadata {
+    /// The gap stands for every event up to this one, and those after it follow on the stream. The message's id carries it (PersistedEventId), so it is sent back as the scope's `lastEventId`. 0 when the gap stands before the first event.
+    #[serde(rename = "sequenceNumber")]
+    pub sequence_number: u64,
+}
+
+/// `no-last-event-id`: the entry carried no watermark. `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read, for an entry with a watermark or with none.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum BusResumeGapReason {
+    #[serde(rename = "no-last-event-id")]
+    NoLastEventId,
     #[serde(rename = "unparseable-last-event-id")]
     UnparseableLastEventId,
     #[serde(rename = "scope-mismatch")]
@@ -3428,6 +3455,7 @@ impl BusResumeGapReason {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
+            BusResumeGapReason::NoLastEventId => "no-last-event-id",
             BusResumeGapReason::UnparseableLastEventId => "unparseable-last-event-id",
             BusResumeGapReason::ScopeMismatch => "scope-mismatch",
             BusResumeGapReason::RetentionExceeded => "retention-exceeded",
@@ -3511,7 +3539,7 @@ pub struct BusSubscribeRequestScopedItem {
     pub scope: ResourceId,
     /// Channels to subscribe within this scope.
     pub channels: Vec<String>,
-    /// This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap.
+    /// This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap. Absent for a scope the client has been given no such id on: the gateway then writes a `bus:resume-gap` whose id is one.
     #[serde(rename = "lastEventId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_event_id: Option<String>,
@@ -20432,7 +20460,7 @@ pub struct PermissionDenied {
 schema!(PermissionDenied);
 held!(PermissionDenied);
 
-/// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
+/// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription, or of the `bus:resume-gap` that stands for every event up to that one. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]

@@ -21944,6 +21944,9 @@ export const SDK_SUITE = [
   'missed-while-down',
   'patch-while-fetching',
   'reconnect',
+  'recorded-before-the-scope',
+  'recorded-while-away',
+  'recorded-while-down',
   'refresh-failure-keeps-value',
   'rehydration',
   'removed',
@@ -22075,6 +22078,10 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'missed-while-down': 'conformance/sdk/live/missed-while-down.json',
   'patch-while-fetching': 'conformance/sdk/live/patch-while-fetching.json',
   reconnect: 'conformance/sdk/live/reconnect.json',
+  'recorded-before-the-scope':
+    'conformance/sdk/live/recorded-before-the-scope.json',
+  'recorded-while-away': 'conformance/sdk/live/recorded-while-away.json',
+  'recorded-while-down': 'conformance/sdk/live/recorded-while-down.json',
   'refresh-failure-keeps-value':
     'conformance/sdk/live/refresh-failure-keeps-value.json',
   rehydration: 'conformance/sdk/live/rehydration.json',
