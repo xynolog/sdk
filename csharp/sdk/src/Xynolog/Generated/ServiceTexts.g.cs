@@ -8,11 +8,11 @@ public static class ServiceTexts
     /// <summary>Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`. protocol/specs/src/archivist/layout.json, /stack/inference.</summary>
     public static string ArchivistLayoutStackInference(string inferenceName) => global::System.String.Concat(".xyno/stack/inference/", inferenceName, ".yaml");
 
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name.</summary>
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name.</summary>
     public static string ArchivistLayoutStreamsResourceName(string resourceId) => global::System.String.Concat("resources/", resourceId);
 
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path.</summary>
-    public static string ArchivistLayoutStreamsResourcePath(string shard, string resourceId) => global::System.String.Concat(".xyno/events/", shard, "/", resourceId);
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path.</summary>
+    public static string ArchivistLayoutStreamsResourcePath(string shard, string resourceId) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/principal/name.</summary>
     public static string ArchivistLayoutStreamsPrincipalName(string principalDid) => global::System.String.Concat("principals/", principalDid);
@@ -26,14 +26,14 @@ public static class ServiceTexts
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/conversation/path.</summary>
     public static string ArchivistLayoutStreamsConversationPath(string shard, string conversationId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId);
 
-    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.</summary>
+    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.</summary>
     public static string ArchivistLayoutChosenFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId, "/", resourceId);
 
     /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.</summary>
     public static string ArchivistLayoutChosenFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xyno/conversations/given/", contentChecksum);
 
-    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.</summary>
-    public static string ArchivistLayoutChosenFilesAnchoredTextPath(string shard, string resourceId, string contentChecksum) => global::System.String.Concat(".xyno/anchored-text/", shard, "/", resourceId, "/", contentChecksum, ".json");
+    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.</summary>
+    public static string ArchivistLayoutChosenFilesAnchoredTextPath(string shard, string resourceId, string contentChecksum) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json");
 
     /// <summary>The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name.</summary>
     public static string ArchivistLayoutEventFileName(ulong number) => global::System.String.Concat("events-", number.ToString("D6", global::System.Globalization.CultureInfo.InvariantCulture), ".jsonl");

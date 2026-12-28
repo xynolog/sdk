@@ -460,20 +460,23 @@ def archivist_layout_stack_inference(*, inference_name: str) -> str:
 
 def archivist_layout_streams_resource_name(*, resource_id: str) -> str:
     """Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an
-    event is in: what a stream of it is called, and its directory. A resource's stream. The
-    stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
-    protocol/specs/src/archivist/layout.json, /streams/resource/name.
+    event is in: what a stream of it is called, and its directory. A resource's stream. Its
+    directory also holds the resource's anchored texts, each named by the content it was read
+    from, which is no event file's name. The stream's name: what follows the knowledge base's
+    DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json,
+    /streams/resource/name.
     """
     return "resources/" + resource_id
 
 
 def archivist_layout_streams_resource_path(*, shard: str, resource_id: str) -> str:
     """Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an
-    event is in: what a stream of it is called, and its directory. A resource's stream. Its path
-    in its tree, `/`-separated. protocol/specs/src/archivist/layout.json,
-    /streams/resource/path.
+    event is in: what a stream of it is called, and its directory. A resource's stream. Its
+    directory also holds the resource's anchored texts, each named by the content it was read
+    from, which is no event file's name. Its path in its tree, `/`-separated.
+    protocol/specs/src/archivist/layout.json, /streams/resource/path.
     """
-    return ".xyno/events/" + shard + "/" + resource_id
+    return ".xyno/resources/" + shard + "/" + resource_id
 
 
 def archivist_layout_streams_principal_name(*, principal_did: str) -> str:
@@ -516,8 +519,8 @@ def archivist_layout_streams_conversation_path(*, shard: str, conversation_id: s
 
 def archivist_layout_chosen_files_message_path(*, shard: str, conversation_id: str, resource_id: str) -> str:
     """Where the file of a resource is, when the Archivist chooses its place and no sender names
-    one. A message of a conversation. Its path in its tree, `/`-separated.
-    protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
+    one. A message of a conversation, in the conversation's directory. Its path in its tree,
+    `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
     """
     return ".xyno/conversations/" + shard + "/" + conversation_id + "/" + resource_id
 
@@ -532,11 +535,11 @@ def archivist_layout_chosen_files_given_text_path(*, content_checksum: str) -> s
 
 def archivist_layout_chosen_files_anchored_text_path(*, shard: str, resource_id: str, content_checksum: str) -> str:
     """Where the file of a resource is, when the Archivist chooses its place and no sender names
-    one. The anchored text of one content of a resource, which has at most one: it is named by
-    the resource and by that content's checksum. Its path in its tree, `/`-separated.
+    one. The anchored text of one content of a resource, which has at most one: it is in the
+    resource's directory, named by that content's checksum. Its path in its tree, `/`-separated.
     protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
     """
-    return ".xyno/anchored-text/" + shard + "/" + resource_id + "/" + content_checksum + ".json"
+    return ".xyno/resources/" + shard + "/" + resource_id + "/" + content_checksum + ".json"
 
 
 def archivist_layout_event_file_name(*, number: int) -> str:

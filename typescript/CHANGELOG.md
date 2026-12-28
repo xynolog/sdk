@@ -261,6 +261,10 @@ the coming release's, and gathers its changes as they land.
   names it, as `folder`, and says where its project file and its stack's
   documents are, as `projectFile` and `stack`. `archivistLayoutStackInference`
   gives the place of an Inference document by its name.
+- **Breaking:** a knowledge base keeps a resource's events and the texts read
+  from its files in one folder, the resource's own.
+  `archivistLayoutStreamsResourcePath` and
+  `archivistLayoutChosenFilesAnchoredTextPath` give the paths.
 - **Breaking:** `@xynolog/core/testing/axioms` needs `fast-check` 5.0.1 or
   later in 5, where it needed 4.8. It is an optional peer of `@xynolog/core`:
   a program that does not import the axioms needs none.

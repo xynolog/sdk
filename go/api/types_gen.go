@@ -1080,19 +1080,20 @@ type ArchivistLayout struct {
 // ArchivistLayoutChosenFiles Where the file of a resource is, when the
 // Archivist chooses its place and no sender names one.
 type ArchivistLayoutChosenFiles struct {
-	// Message A message of a conversation.
+	// Message A message of a conversation, in the conversation's directory.
 	Message ArchivistLayoutChosenFilesMessage `json:"message"`
 	// GivenText A text given to a model: its instructions, or its tool
 	// definitions.
 	GivenText ArchivistLayoutChosenFilesGivenText `json:"givenText"`
 	// AnchoredText The anchored text of one content of a resource, which has at
-	// most one: it is named by the resource and by that content's checksum.
+	// most one: it is in the resource's directory, named by that content's
+	// checksum.
 	AnchoredText ArchivistLayoutChosenFilesAnchoredText `json:"anchoredText"`
 }
 
 // ArchivistLayoutChosenFilesAnchoredText The anchored text of one content of
-// a resource, which has at most one: it is named by the resource and by that
-// content's checksum.
+// a resource, which has at most one: it is in the resource's directory, named
+// by that content's checksum.
 type ArchivistLayoutChosenFilesAnchoredText struct {
 	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
 	// the state directory.
@@ -1111,7 +1112,8 @@ type ArchivistLayoutChosenFilesGivenText struct {
 	Path string `json:"path"`
 }
 
-// ArchivistLayoutChosenFilesMessage A message of a conversation.
+// ArchivistLayoutChosenFilesMessage A message of a conversation, in the
+// conversation's directory.
 type ArchivistLayoutChosenFilesMessage struct {
 	// Tree The tree the file is in: `root`, the working tree, or `stateHome`,
 	// the state directory.
@@ -1191,7 +1193,9 @@ type ArchivistLayoutStorageUriIndex struct {
 // definitions/tables/bus/registry.ml says which kind an event is in: what a
 // stream of it is called, and its directory.
 type ArchivistLayoutStreams struct {
-	// Resource A resource's stream.
+	// Resource A resource's stream. Its directory also holds the resource's
+	// anchored texts, each named by the content it was read from, which is no
+	// event file's name.
 	Resource ArchivistLayoutStreamsResource `json:"resource"`
 	// Vocabulary The vocabulary's stream. There is one, so it is not sharded.
 	Vocabulary ArchivistLayoutStreamsVocabulary `json:"vocabulary"`
@@ -1227,7 +1231,9 @@ type ArchivistLayoutStreamsPrincipal struct {
 	Path string `json:"path"`
 }
 
-// ArchivistLayoutStreamsResource A resource's stream.
+// ArchivistLayoutStreamsResource A resource's stream. Its directory also
+// holds the resource's anchored texts, each named by the content it was read
+// from, which is no event file's name.
 type ArchivistLayoutStreamsResource struct {
 	// Name The stream's name: what follows the knowledge base's DID and a `/` in
 	// a link to what it is of.

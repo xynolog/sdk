@@ -253,6 +253,10 @@ the coming release's, and gathers its changes as they land.
   project file and its stack's documents are, as `ProjectFile` and `Stack`.
   `ServiceTexts.ArchivistLayoutStackInference` gives the place of an Inference
   document by its name.
+- **Breaking:** a knowledge base keeps a resource's events and the texts read
+  from its files in one folder, the resource's own.
+  `ServiceTexts.ArchivistLayoutStreamsResourcePath` and
+  `ServiceTexts.ArchivistLayoutChosenFilesAnchoredTextPath` give the paths.
 - **Breaking:** `Xynolog.Protocol.ProtocolData` and the types it reads
   Protocol's test tables as are gone from the package: only this repository's
   tests read Protocol's printed tree, through a loader of their own. The types

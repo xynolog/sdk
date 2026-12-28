@@ -10,7 +10,7 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class ArchivistLayoutStreams(
-    /** A resource's stream. */
+    /** A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. */
     public val resource: ArchivistLayoutStreamsResource,
     /** The vocabulary's stream. There is one, so it is not sharded. */
     public val vocabulary: ArchivistLayoutStreamsVocabulary,

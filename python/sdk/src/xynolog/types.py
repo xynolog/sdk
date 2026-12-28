@@ -2156,7 +2156,7 @@ type ArchivistLayoutStreamsResourceTree = Annotated[
 
 class ArchivistLayoutStreamsResource(WireModel, frozen=True, extra="forbid"):
     """
-    A resource's stream.
+    A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
     """
 
     name: Annotated[
@@ -2218,7 +2218,7 @@ class ArchivistLayoutStreams(WireModel, frozen=True, extra="forbid"):
 
 class ArchivistLayoutChosenFilesMessage(WireModel, frozen=True, extra="forbid"):
     """
-    A message of a conversation.
+    A message of a conversation, in the conversation's directory.
     """
 
     tree: Annotated[
@@ -2242,7 +2242,7 @@ class ArchivistLayoutChosenFilesGivenText(WireModel, frozen=True, extra="forbid"
 
 class ArchivistLayoutChosenFilesAnchoredText(WireModel, frozen=True, extra="forbid"):
     """
-    The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum.
+    The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
     """
 
     tree: Annotated[

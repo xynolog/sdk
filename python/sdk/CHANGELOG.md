@@ -256,6 +256,10 @@ the coming release's, and gathers its changes as they land.
   documents are, as `project_file` and `stack`.
   `archivist_layout_stack_inference` gives the place of an Inference document by
   its name.
+- **Breaking:** a knowledge base keeps a resource's events and the texts read
+  from its files in one folder, the resource's own.
+  `archivist_layout_streams_resource_path` and
+  `archivist_layout_chosen_files_anchored_text_path` give the paths.
 - **Breaking:** the module `xynolog.protocol_data` is gone from the
   distribution: only tests read Protocol's printed tree. The tests of Xynolog's
   own repositories read it through `xynolog-protocol-data`, imported as

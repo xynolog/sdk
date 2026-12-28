@@ -15555,7 +15555,11 @@ export type ArchivistLayoutStack = {
  * directory.
  */
 export type ArchivistLayoutStreams = {
-  /** A resource's stream. */
+  /**
+   * A resource's stream. Its directory also holds the resource's anchored
+   * texts, each named by the content it was read from, which is no event file's
+   * name.
+   */
   resource: ArchivistLayoutStreamsResource;
   /** The vocabulary's stream. There is one, so it is not sharded. */
   vocabulary: ArchivistLayoutStreamsVocabulary;
@@ -15569,7 +15573,10 @@ export type ArchivistLayoutStreams = {
   conversation: ArchivistLayoutStreamsConversation;
 };
 
-/** A resource's stream. */
+/**
+ * A resource's stream. Its directory also holds the resource's anchored texts,
+ * each named by the content it was read from, which is no event file's name.
+ */
 export type ArchivistLayoutStreamsResource = {
   /**
    * The stream's name: what follows the knowledge base's DID and a `/` in a
@@ -15639,18 +15646,18 @@ export type ArchivistLayoutStreamsConversation = {
  * sender names one.
  */
 export type ArchivistLayoutChosenFiles = {
-  /** A message of a conversation. */
+  /** A message of a conversation, in the conversation's directory. */
   message: ArchivistLayoutChosenFilesMessage;
   /** A text given to a model: its instructions, or its tool definitions. */
   givenText: ArchivistLayoutChosenFilesGivenText;
   /**
    * The anchored text of one content of a resource, which has at most one: it
-   * is named by the resource and by that content's checksum.
+   * is in the resource's directory, named by that content's checksum.
    */
   anchoredText: ArchivistLayoutChosenFilesAnchoredText;
 };
 
-/** A message of a conversation. */
+/** A message of a conversation, in the conversation's directory. */
 export type ArchivistLayoutChosenFilesMessage = {
   /**
    * The tree the file is in: `root`, the working tree, or `stateHome`, the
@@ -15674,7 +15681,7 @@ export type ArchivistLayoutChosenFilesGivenText = {
 
 /**
  * The anchored text of one content of a resource, which has at most one: it is
- * named by the resource and by that content's checksum.
+ * in the resource's directory, named by that content's checksum.
  */
 export type ArchivistLayoutChosenFilesAnchoredText = {
   /**

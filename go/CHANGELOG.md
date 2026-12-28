@@ -245,6 +245,10 @@ the coming release's, and gathers its changes as they land.
   project file and its stack's documents are, as `ProjectFile` and `Stack`.
   `servicetexts.ArchivistLayoutStackInference` gives the place of an Inference
   document by its name.
+- **Breaking:** a knowledge base keeps a resource's events and the texts read
+  from its files in one folder, the resource's own.
+  `servicetexts.ArchivistLayoutStreamsResourcePath` and
+  `servicetexts.ArchivistLayoutChosenFilesAnchoredTextPath` give the paths.
 - **Breaking:** a `FrameHub` hands each reply to the request that awaits it:
   `NewFrameHub` takes the `ReplyRouter`, whose `Route` and `RouteRefusal` are
   gone. A transport of a program's own, or a test double of one, gives what it

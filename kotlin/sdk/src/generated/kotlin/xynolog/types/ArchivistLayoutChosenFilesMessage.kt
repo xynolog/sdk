@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A message of a conversation. */
+/** A message of a conversation, in the conversation's directory. */
 @Generated
 @Serializable
 public data class ArchivistLayoutChosenFilesMessage(

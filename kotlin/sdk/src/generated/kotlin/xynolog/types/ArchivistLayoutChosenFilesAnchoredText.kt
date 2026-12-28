@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. */
+/** The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. */
 @Generated
 @Serializable
 public data class ArchivistLayoutChosenFilesAnchoredText(

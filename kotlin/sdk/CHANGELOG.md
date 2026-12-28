@@ -258,6 +258,10 @@ the coming release's, and gathers its changes as they land.
   project file and its stack's documents are, as `projectFile` and `stack`.
   `ServiceTexts.archivistLayoutStackInference` gives the place of an Inference
   document by its name.
+- **Breaking:** a knowledge base keeps a resource's events and the texts read
+  from its files in one folder, the resource's own.
+  `ServiceTexts.archivistLayoutStreamsResourcePath` and
+  `ServiceTexts.archivistLayoutChosenFilesAnchoredTextPath` give the paths.
 - **Breaking:** the package `xynolog.protocoldata` is gone from the artifact:
   only this repository's tests read Protocol's printed tree, through a loader of
   their own. The types of the tables the SDK carries stay, in `xynolog.types`.
