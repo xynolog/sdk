@@ -315,7 +315,7 @@ pub struct AnchoredTextAbsent {
     ///
     /// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
     ///
-    /// `no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type.
+    /// `no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display.
     pub kind: AnchoredTextAbsentKind,
 }
 
@@ -326,7 +326,7 @@ held!(AnchoredTextAbsent);
 ///
 /// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
 ///
-/// `no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type.
+/// `no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]

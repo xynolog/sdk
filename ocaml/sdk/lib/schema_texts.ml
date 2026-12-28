@@ -250,13 +250,13 @@ let gateway_openapi =
    of another. Nothing is transcoded: the bytes are the stored file's, which \
    hashes to the representation's registered checksum unless somebody has \
    changed it since. A `Range` asks for one range of them (\194\167 A range of \
-   a resource's bytes).\\n\\nA read whose `Accept` names \
-   `application/ld+json`, and prefers no other type to it, is given the \
-   resource's description in JSON-LD: its descriptor and all its annotations. \
-   A read that only allows that type among others, by `application/*` or \
-   `*/*`, never is.\\n\\nA read that names no `checksum` is of the resource as \
-   it is now, and no cache answers it unasked. A reader that must have the \
-   same bytes again names their \
+   a resource's bytes).\\n\\nA read whose `Accept` names `application/ld+json` \
+   is given the resource's description in JSON-LD, unless a representation \
+   weighs more: its descriptor and all its annotations. A read that only \
+   allows that type among others, by `application/*` or `*/*`, never \
+   is.\\n\\nA read that names no `checksum` is of the resource as it is now, \
+   and no cache answers it unasked. A reader that must have the same bytes \
+   again names their \
    `checksum`.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
    description gives it, whatever the read's `Accept`. Absent, the one its \
@@ -274,16 +274,16 @@ let gateway_openapi =
    answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
    Content-Type (`application/octet-stream` when none is recorded); or the \
-   resource's description. A representation may be in `application/ld+json` \
-   too: one has a `Content-Location`, and the description has \
-   none.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a read that \
-   names a `checksum`, `private, max-age=31536000, immutable`: the reader's \
-   own cache may keep the bytes for a year and not ask for them again. Of one \
-   that names none, `private, no-cache`: it asks each time, since the resource \
-   may be given new content, a representation the read's `Accept` prefers, or \
-   an annotation that its description tells of. `private`: no shared cache may \
-   keep them, since it answers other people too, and would give them the bytes \
-   once the credential has expired, or with no credential at \
+   resource's description, which is in `application/ld+json` as no \
+   representation is.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a \
+   read that names a `checksum`, `private, max-age=31536000, immutable`: the \
+   reader's own cache may keep the bytes for a year and not ask for them \
+   again. Of one that names none, `private, no-cache`: it asks each time, \
+   since the resource may be given new content, a representation the read's \
+   `Accept` prefers, or an annotation that its description tells of. \
+   `private`: no shared cache may keep them, since it answers other people \
+   too, and would give them the bytes once the credential has expired, or with \
+   no credential at \
    all.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
    max-age=31536000, immutable\",\"private, \
    no-cache\"]}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
@@ -434,16 +434,16 @@ let gateway_openapi =
    answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
    Content-Type (`application/octet-stream` when none is recorded); or the \
-   resource's description. A representation may be in `application/ld+json` \
-   too: one has a `Content-Location`, and the description has \
-   none.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a read that \
-   names a `checksum`, `private, max-age=31536000, immutable`: the reader's \
-   own cache may keep the bytes for a year and not ask for them again. Of one \
-   that names none, `private, no-cache`: it asks each time, since the resource \
-   may be given new content, a representation the read's `Accept` prefers, or \
-   an annotation that its description tells of. `private`: no shared cache may \
-   keep them, since it answers other people too, and would give them the bytes \
-   once the credential has expired, or with no credential at \
+   resource's description, which is in `application/ld+json` as no \
+   representation is.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a \
+   read that names a `checksum`, `private, max-age=31536000, immutable`: the \
+   reader's own cache may keep the bytes for a year and not ask for them \
+   again. Of one that names none, `private, no-cache`: it asks each time, \
+   since the resource may be given new content, a representation the read's \
+   `Accept` prefers, or an annotation that its description tells of. \
+   `private`: no shared cache may keep them, since it answers other people \
+   too, and would give them the bytes once the credential has expired, or with \
+   no credential at \
    all.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
    max-age=31536000, immutable\",\"private, \
    no-cache\"]}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
@@ -714,9 +714,9 @@ let gateway_openapi =
    resource's media type has text that is derived by reading its content, and \
    nobody has added a text read from the display's present bytes. \
    RETRY.\\n\\n`no-map` \226\128\148 the resource's media type has no derived \
-   text, or the resource has no display. TERMINAL, while its display is of \
-   that \
-   type.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
+   text, or the resource has no display, or none with stored bytes. TERMINAL, \
+   until it has another \
+   display.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
    a reader gets when it asks for a resource's coordinate map: the map, a \
    decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` on \
    purpose. That type is what an extractor RETURNS, which can never be 'not \
@@ -4522,9 +4522,9 @@ let archivist_openapi =
    `Accept` prefers (contract/TRANSPORT-HTTP.md \194\167 Which representation \
    is answered), streamed, with the media type the record stores: the whole, \
    or the range a `Range` asks for (\194\167 A range of a resource's bytes). A \
-   read whose `Accept` names `application/ld+json`, and prefers no other type \
-   to it, is given the resource's \
-   description.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   read whose `Accept` names `application/ld+json` is given the resource's \
+   description, unless a representation weighs \
+   more.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource, \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
@@ -5557,9 +5557,9 @@ let service_schemas =
    resource's media type has text that is derived by reading its content, and \
    nobody has added a text read from the display's present bytes. \
    RETRY.\\n\\n`no-map` \226\128\148 the resource's media type has no derived \
-   text, or the resource has no display. TERMINAL, while its display is of \
-   that \
-   type.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
+   text, or the resource has no display, or none with stored bytes. TERMINAL, \
+   until it has another \
+   display.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
    a reader gets when it asks for a resource's coordinate map: the map, a \
    decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` on \
    purpose. That type is what an extractor RETURNS, which can never be 'not \

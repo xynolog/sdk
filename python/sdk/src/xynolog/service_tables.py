@@ -1933,537 +1933,537 @@ WORKER_MESSAGES: Final = WorkerMessages.model_validate_json(
     " job a worker held when its work at the knowledge base ended for any other troub"
     'le (WORKER-SERVICE.md R3): `{why}` is what the trouble was.","error":"The worker'
     ' had to start again while it did the job: {why}"},{"name":"display-changed","sit'
-    'uation":"A mark job on a resource whose text was derived by the description the '
-    'job read first, and is not by a later one: `{resourceId}` is the resource.","err'
-    'or":"Cannot run {job} on resource {resourceId}: its content was replaced while t'
-    'he job was reading it"},{"name":"reader-unstarted","situation":"A job for a reso'
-    "urce's anchored text, where a process that reads the file cannot be started (WOR"
-    "KER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's na"
-    'me, and `{why}` the system\'s reason, which varies.","error":"Cannot run {job} on'
-    ' resource {resourceId}: {program} could not be started: {why}"},{"name":"reader-'
-    'ended-again","situation":"A job for a resource\'s anchored text, where a process '
-    "that reads the file ended before its answer was whole, or was ended, and so did "
-    "the one started after it (WORKER-SERVICE.md W6): `{resourceId}` is the resource,"
-    " `{program}` the program's name, and `{why}` how the second ended, which varies."
-    '","error":"Cannot run {job} on resource {resourceId}: {program} ended twice befo'
-    're its answer was whole: {why}"},{"name":"document-overdue","situation":"A job f'
-    "or a resource's anchored text, where the document was not read to its end in the"
-    " time it has, which goes by its pages and by the size of its images (WORKER-SERV"
-    "ICE.md W6): `{resourceId}` is the resource, and `{pages}` how many pages it has,"
-    ' in decimal digits.","error":"Cannot run {job} on resource {resourceId}: it was '
-    'not read to its end in the time that its {pages} pages have"},{"name":"not-serve'
-    'd","situation":"A job the filters of the engine that took it do not take.","erro'
-    'r":"Worker not configured for job: {job}"},{"name":"no-processor","situation":"A'
-    ' tagging job handed over without the schema it names.","error":"No processor for'
-    ' job: {job}"},{"name":"window-too-small","situation":"A model whose window leave'
-    "s a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens}"
-    "` the tokens of the prompt without its piece, and `{inputBudget}` what is left, "
-    'each in decimal digits.","error":"Inference window too small for detection: cont'
-    "ext {contextTokens} tokens minus scaffold {scaffoldTokens} leaves an input budge"
-    "t of {inputBudget} (need > 64). Use a model with a larger context window or redu"
-    'ce the prompt scaffold."},{"name":"refused","situation":"A generation the provid'
-    "er refused: `{called}` is the provider's `called` in definitions/tables/inferenc"
-    "e/provider_keys.ml, `{status}` the refusal's status, in decimal digits, and `{me"
-    "ssage}` the words of its body's `error.message`, or the body as it was sent wher"
-    'e it is not JSON whose `error` has a `message` that is a text.","error":"{called'
-    '} API error ({status}): {message}"},{"name":"generation-unanswered","situation":'
-    '"A generation that ended with no status and no whole answer, on every asking it '
-    "was given (WORKER-SERVICE.md F10): its connection was not made, or ended first, "
-    "as one that ends part of the way through a stream does, or with no message in it"
-    ", or it held an event that is not JSON. `{model}` is the model, and `{called}` i"
-    's the provider\'s `called` in definitions/tables/inference/provider_keys.ml.","er'
-    'ror":"Failed to generate with \'{model}\' from {called}: no whole answer came"},{"'
-    'name":"generation-failed","situation":"A generation the provider says failed, fo'
-    "r a reason that withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer with"
-    " a `status` of `failed`, or an `error` event in the stream an Anthropic answer i"
-    "s. `{called}` is the provider's `called` in definitions/tables/inference/provide"
-    "r_keys.ml, `{code}` the OpenAI answer's `error.code` or the Anthropic event's `e"
-    "rror.type`, or `unknown` where it states none, and `{why}` `stopDetails`' `expla"
-    'nation`, where its situation holds.","error":"{called} reported that the generat'
-    'ion failed: {code}{why}"},{"name":"unreadable","situation":"An answer that canno'
-    "t be read: `{detail}` is one of `details`, and `{stopReason}` why the model stop"
-    "ped: `end_turn` where it finished, `max_tokens` where it was cut off, the provid"
-    "er's own word for any other reason, and `unknown` where the provider states none"
-    '.","error":"Structured response could not be read: {detail} (stop_reason: {stopR'
-    'eason})"},{"name":"wait-stated","situation":"A refusal whose stated wait is over'
-    " 120 seconds: `{failure}` is the refusal's error, `refused` or `limits-refused`,"
-    ' and `{said}` one of `waits`.","error":"{failure}; the provider said to wait ({s'
-    'aid}), which is longer than the 120 seconds this driver waits"},{"name":"withhel'
-    'd","situation":"An answer the provider withheld (WORKER-SERVICE.md F12): `{reaso'
-    "n}` is the provider's word for why, and `{why}` is made of `stopDetails`' parts,"
-    " each where its situation holds. The word is `refusal` of an Anthropic answer wh"
-    "ose `stop_reason` is that, and of an OpenAI answer that holds a part of `type` `"
-    "refusal`; `content_filter` of an OpenAI answer that is incomplete for that reaso"
-    "n, and the `error.code` of one that failed for what was asked; and of a Google a"
-    "nswer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A str"
-    "eamed Anthropic answer states its `stop_details` on its `message_delta` event, b"
-    'eside its `stop_reason`.","error":"The provider withheld its answer: {reason}{wh'
-    'y}"},{"name":"no-structured-outputs","situation":"A mark job on an Anthropic mod'
-    "el the Models API does not report strict structured outputs for: `{model}` is th"
-    'e model.","error":"Model \'{model}\' does not report support for strict structured'
-    " outputs (Models API capabilities.structured_outputs). It is refused: a generati"
-    "on the provider does not hold to the schema can come back unreadable. Give the a"
-    'gent that does this work a model that reports supported: true."},{"name":"catalo'
-    'gue-no-structured-outputs","situation":"A generation of an array of objects on a'
-    " Google, an OpenAI or a Together engine whose model the model catalogue does not"
-    " say holds a reply to a schema, whether it says that it does not or says nothing"
-    ' of it: `{model}` is the model.","error":"Model \'{model}\' is not known to hold a'
-    " reply to a JSON Schema: the model catalogue does not say that it does. It is re"
-    "fused: a generation the provider does not hold to the schema can come back unrea"
-    "dable. Give the agent that does this work a model the catalogue says holds a rep"
-    'ly to a schema."},{"name":"limits-refused","situation":"A request that learns a '
-    "model's limits refused: `{model}` is the model, `{source}` what was asked, `said"
-    "`'s row for the provider, `{status}` the status, in decimal digits, and `{messag"
-    'e}` what `refused` fills its `{message}` with.","error":"Failed to discover mode'
-    "l limits for '{model}' from {source}: refused with status {status}: {message}\"},"
-    '{"name":"limits-unanswered","situation":"A request that learns a model\'s limits '
-    "that ended with no status and no whole answer, on every asking it was given: `{m"
+    'uation":"A mark job on a resource whose text is derived by the description the j'
+    "ob read, and that has no derived text (`no-map`) by the time the job asks for it"
+    ': `{resourceId}` is the resource.","error":"Cannot run {job} on resource {resour'
+    'ceId}: its content was replaced while the job was reading it"},{"name":"reader-u'
+    'nstarted","situation":"A job for a resource\'s anchored text, where a process tha'
+    "t reads the file cannot be started (WORKER-SERVICE.md W6): `{resourceId}` is the"
+    " resource, `{program}` the program's name, and `{why}` the system's reason, whic"
+    'h varies.","error":"Cannot run {job} on resource {resourceId}: {program} could n'
+    'ot be started: {why}"},{"name":"reader-ended-again","situation":"A job for a res'
+    "ource's anchored text, where a process that reads the file ended before its answ"
+    "er was whole, or was ended, and so did the one started after it (WORKER-SERVICE."
+    "md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{wh"
+    'y}` how the second ended, which varies.","error":"Cannot run {job} on resource {'
+    'resourceId}: {program} ended twice before its answer was whole: {why}"},{"name":'
+    '"document-overdue","situation":"A job for a resource\'s anchored text, where the '
+    "document was not read to its end in the time it has, which goes by its pages and"
+    " by the size of its images (WORKER-SERVICE.md W6): `{resourceId}` is the resourc"
+    'e, and `{pages}` how many pages it has, in decimal digits.","error":"Cannot run '
+    "{job} on resource {resourceId}: it was not read to its end in the time that its "
+    '{pages} pages have"},{"name":"not-served","situation":"A job the filters of the '
+    'engine that took it do not take.","error":"Worker not configured for job: {job}"'
+    '},{"name":"no-processor","situation":"A tagging job handed over without the sche'
+    'ma it names.","error":"No processor for job: {job}"},{"name":"window-too-small",'
+    '"situation":"A model whose window leaves a piece 64 tokens or fewer: `{contextTo'
+    "kens}` is the window, `{scaffoldTokens}` the tokens of the prompt without its pi"
+    'ece, and `{inputBudget}` what is left, each in decimal digits.","error":"Inferen'
+    "ce window too small for detection: context {contextTokens} tokens minus scaffold"
+    " {scaffoldTokens} leaves an input budget of {inputBudget} (need > 64). Use a mod"
+    'el with a larger context window or reduce the prompt scaffold."},{"name":"refuse'
+    'd","situation":"A generation the provider refused: `{called}` is the provider\'s '
+    "`called` in definitions/tables/inference/provider_keys.ml, `{status}` the refusa"
+    "l's status, in decimal digits, and `{message}` the words of its body's `error.me"
+    "ssage`, or the body as it was sent where it is not JSON whose `error` has a `mes"
+    'sage` that is a text.","error":"{called} API error ({status}): {message}"},{"nam'
+    'e":"generation-unanswered","situation":"A generation that ended with no status a'
+    "nd no whole answer, on every asking it was given (WORKER-SERVICE.md F10): its co"
+    "nnection was not made, or ended first, as one that ends part of the way through "
+    "a stream does, or with no message in it, or it held an event that is not JSON. `"
+    "{model}` is the model, and `{called}` is the provider's `called` in definitions/"
+    'tables/inference/provider_keys.ml.","error":"Failed to generate with \'{model}\' f'
+    'rom {called}: no whole answer came"},{"name":"generation-failed","situation":"A '
+    "generation the provider says failed, for a reason that withholds nothing (WORKER"
+    "-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an `error` ev"
+    "ent in the stream an Anthropic answer is. `{called}` is the provider's `called` "
+    "in definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `"
+    "error.code` or the Anthropic event's `error.type`, or `unknown` where it states "
+    'none, and `{why}` `stopDetails`\' `explanation`, where its situation holds.","err'
+    'or":"{called} reported that the generation failed: {code}{why}"},{"name":"unread'
+    'able","situation":"An answer that cannot be read: `{detail}` is one of `details`'
+    ", and `{stopReason}` why the model stopped: `end_turn` where it finished, `max_t"
+    "okens` where it was cut off, the provider's own word for any other reason, and `"
+    'unknown` where the provider states none.","error":"Structured response could not'
+    ' be read: {detail} (stop_reason: {stopReason})"},{"name":"wait-stated","situatio'
+    'n":"A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal\''
+    's error, `refused` or `limits-refused`, and `{said}` one of `waits`.","error":"{'
+    "failure}; the provider said to wait ({said}), which is longer than the 120 secon"
+    'ds this driver waits"},{"name":"withheld","situation":"An answer the provider wi'
+    "thheld (WORKER-SERVICE.md F12): `{reason}` is the provider's word for why, and `"
+    "{why}` is made of `stopDetails`' parts, each where its situation holds. The word"
+    " is `refusal` of an Anthropic answer whose `stop_reason` is that, and of an Open"
+    "AI answer that holds a part of `type` `refusal`; `content_filter` of an OpenAI a"
+    "nswer that is incomplete for that reason, and the `error.code` of one that faile"
+    "d for what was asked; and of a Google answer its `promptFeedback.blockReason`, o"
+    "r its candidate's `finishReason`. A streamed Anthropic answer states its `stop_d"
+    'etails` on its `message_delta` event, beside its `stop_reason`.","error":"The pr'
+    'ovider withheld its answer: {reason}{why}"},{"name":"no-structured-outputs","sit'
+    'uation":"A mark job on an Anthropic model the Models API does not report strict '
+    'structured outputs for: `{model}` is the model.","error":"Model \'{model}\' does n'
+    "ot report support for strict structured outputs (Models API capabilities.structu"
+    "red_outputs). It is refused: a generation the provider does not hold to the sche"
+    "ma can come back unreadable. Give the agent that does this work a model that rep"
+    'orts supported: true."},{"name":"catalogue-no-structured-outputs","situation":"A'
+    " generation of an array of objects on a Google, an OpenAI or a Together engine w"
+    "hose model the model catalogue does not say holds a reply to a schema, whether i"
+    't says that it does not or says nothing of it: `{model}` is the model.","error":'
+    "\"Model '{model}' is not known to hold a reply to a JSON Schema: the model catalo"
+    "gue does not say that it does. It is refused: a generation the provider does not"
+    " hold to the schema can come back unreadable. Give the agent that does this work"
+    ' a model the catalogue says holds a reply to a schema."},{"name":"limits-refused'
+    '","situation":"A request that learns a model\'s limits refused: `{model}` is the '
+    "model, `{source}` what was asked, `said`'s row for the provider, `{status}` the "
+    "status, in decimal digits, and `{message}` what `refused` fills its `{message}` "
+    'with.","error":"Failed to discover model limits for \'{model}\' from {source}: ref'
+    'used with status {status}: {message}"},{"name":"limits-unanswered","situation":"'
+    "A request that learns a model's limits that ended with no status and no whole an"
+    "swer, on every asking it was given: `{model}` is the model, and `{source}` what "
+    'was asked, `said`\'s row for the provider.","error":"Failed to discover model lim'
+    'its for \'{model}\' from {source}: no whole answer came"},{"name":"limits-unstated'
+    '","situation":"A request that learns a model\'s limits answered without them: `{m'
     "odel}` is the model, and `{source}` what was asked, `said`'s row for the provide"
-    'r.","error":"Failed to discover model limits for \'{model}\' from {source}: no who'
-    'le answer came"},{"name":"limits-unstated","situation":"A request that learns a '
-    "model's limits answered without them: `{model}` is the model, and `{source}` wha"
-    "t was asked, `said`'s row for the provider. An Ollama's `/api/show` states no co"
-    "ntext length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input"
-    "_tokens` or no `max_tokens`, or either as null (M5). Google's `models.get` state"
-    "s no `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is n"
-    'o array, or has no entry for the model (M8).","error":"Failed to discover model '
-    'limits for \'{model}\' from {source}: its answer states none"},{"name":"unsupporte'
-    'd-output","situation":"A yield job for a media type the worker does not generate'
-    ": `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media t"
-    "ype definitions/tables/media_types/registry.ml says is generatable, in its order"
-    ', joined by ` or `.","error":"Unsupported outputMediaType for generation: {media'
-    'Type}. Generation produces {generatable}."},{"name":"over-window","situation":"A'
-    " generation on an Ollama engine whose prompt and length are together over its mo"
-    "del's window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it i"
-    "s asked: a yield job's (Y2), and any other the engine's driver is asked for, a L"
-    "ibrarian's among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens"
-    "}` the tokens asked for, a yield job's `maxTokens`, `{model}` the model, and `{c"
-    'ontextTokens}` its window, each number in decimal digits.","error":"The prompt ('
-    "~{promptTokens} tokens) and the {maxTokens} tokens asked for are together over t"
-    'he context window of \'{model}\' ({contextTokens} tokens)"},{"name":"pdf-cut-off",'
-    '"situation":"A yield job to PDF whose model was cut off in a source that does no'
-    "t compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `"
-    "{said}` what the compiler said, which varies, or `said`'s `compile-timed-out` or"
-    ' `compile-outgrew`.","error":"Generation stopped at the maxTokens ceiling ({maxT'
-    "okens} tokens) and the cut-off Typst source does not compile \\u2014 repair canno"
-    't help; raise maxTokens. Compile error: {said}"},{"name":"pdf-uncompiled","situa'
-    'tion":"A yield job to PDF whose source did not compile, and neither did either r'
-    "epair of it (Y12): `{said}` is what the compiler said of the last, which varies,"
-    ' or `said`\'s `compile-timed-out` or `compile-outgrew`.","error":"Typst compilati'
-    'on failed after 2 repair attempts: {said}"},{"name":"output-too-large","situatio'
-    'n":"A yield job that made a document of more than 209715200 bytes (Y14): `{bytes'
-    '}` is how many it is, in decimal digits.","error":"Generated artifact exceeds th'
-    'e output byte budget: {bytes} bytes > 209715200. Refusing a runaway generation."'
-    '}],"factory":[{"name":"key-required","situation":"A provider that always takes a'
-    " key, given none: `{called}` is the provider's `called` in definitions/tables/in"
-    'ference/provider_keys.ml.","refused":"api_key is required for the {called} infer'
-    'ence client"},{"name":"catalogue-unreadable","situation":"A provider whose clien'
-    "t is made with what the model catalogue says of its model, where the catalogue's"
-    ' file cannot be read as one: `{why}` is the reader\'s reason, which varies.","ref'
-    'used":"the model catalogue cannot be read: {why}"},{"name":"catalogue-lacks-mode'
-    'l","situation":"A provider whose client is made with what the model catalogue sa'
-    "ys of its model, where the catalogue states nothing of that model: `{generatedAt"
-    "}` is when the catalogue says it was made, as it says it, `{model}` the model, a"
-    'nd `{provider}` the provider.","refused":"the model catalogue (models.dev, {gene'
-    'ratedAt}) states nothing of the model {model} of the provider {provider}"},{"nam'
-    'e":"effort-unsendable","situation":"A provider whose client is made with what th'
-    "e model catalogue says of its model, where the least reasoning effort the catalo"
-    "gue names is one the provider's API has no level for: `{effort}` is the effort, "
-    "`{model}` the model, and `{called}` is the provider's `called` in definitions/ta"
-    'bles/inference/provider_keys.ml.","refused":"the model catalogue names {effort} '
-    "as the least reasoning effort of the model {model}, which {called}'s API has no "
-    'level for"},{"name":"not-made","situation":"A provider the implementation makes '
-    'no client of: `{provider}` is the provider.","refused":"this implementation make'
-    's no client of the provider {provider}"},{"name":"unready","situation":"A proces'
-    "s that can make no client to send the provider's requests with, as one on a mach"
-    "ine with no certificates to trust: `{called}` is the provider's `called` in defi"
-    "nitions/tables/inference/provider_keys.ml, and `{why}` is the reason, which vari"
-    'es.","refused":"no client can be made to ask {called} with: {why}"}],"details":['
-    '{"name":"not-json","situation":"An answer that is not JSON.","detail":"response '
-    'is not valid JSON"},{"name":"not-array","situation":"An answer that is JSON and '
-    "not an array: `{kind}` is what it is, `object`, `string`, `number`, `boolean` or"
-    ' `null`.","detail":"parsed to {kind}, not an array"},{"name":"empty","situation"'
-    ':"An answer with no text.","detail":"response is empty"},{"name":"not-an-object"'
-    ',"situation":"An answer given whole, and not as a stream, whose body is not a JS'
-    "ON object, so that it states no text and no reason the model stopped, which is t"
-    'hen `unknown`.","detail":"the provider\'s answer is not a JSON object"},{"name":"'
-    'several","situation":"An answer that holds more than the one asked for, none of '
-    "which is chosen: `{count}` is how many, in decimal digits: a Google answer's can"
-    "didates, an OpenAI answer's final texts, or a Together answer's choices.\",\"detai"
-    'l":"the reply holds {count} answers, not one"},{"name":"no-elements","situation"'
-    ":\"An OpenAI engine's answer that is JSON, and is not an object whose `elements` "
-    'is an array (WORKER-SERVICE.md D24).","detail":"the reply is no object whose `el'
-    'ements` is an array"}],"waits":[{"name":"seconds","situation":"A `retry-after` o'
-    'f `{seconds}`, as it was sent.","said":"retry-after: {seconds}"},{"name":"millis'
-    'econds","situation":"A `retry-after-ms` of `{milliseconds}`, as it was sent.","s'
-    'aid":"retry-after-ms: {milliseconds}"},{"name":"delay","situation":"A `retryDela'
-    "y` of `{delay}`, as it was sent, in the `google.rpc.RetryInfo` of a Google refus"
-    'al\'s body.","said":"retryDelay: {delay}"}],"said":[{"name":"limits-from-ollama",'
-    '"situation":"What is asked of an Ollama model\'s limits (WORKER-SERVICE.md M2): t'
-    'he `{source}` of each error of learning them.","said":"Ollama\'s /api/show"},{"na'
-    'me":"limits-from-anthropic","situation":"What is asked of an Anthropic model\'s l'
-    'imits (WORKER-SERVICE.md M5): the `{source}` of each error of learning them.","s'
-    'aid":"the Models API"},{"name":"limits-from-google","situation":"What is asked o'
-    "f a Google model's limits (WORKER-SERVICE.md M6): the `{source}` of each error o"
-    'f learning them.","said":"Google\'s models.get"},{"name":"limits-from-together","'
-    'situation":"What is asked of a Together model\'s limits (WORKER-SERVICE.md M8): t'
-    'he `{source}` of each error of learning them.","said":"Together\'s model list"},{'
-    '"name":"compile-timed-out","situation":"A PDF\'s source whose compile was ended f'
-    "or its time (Y19), in the place of what the compiler says of one it refuses, whe"
-    "rever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/c"
-    'lient/timing.ml, in seconds, in decimal digits.","said":"error: the source was s'
-    "till compiling after {seconds} seconds and was stopped. Look for a loop that run"
-    's too long"},{"name":"compile-outgrew","situation":"A PDF\'s source whose compile'
-    " was ended for the memory it took or for how much it wrote, or that ended by its"
-    "elf before it had said whether the source compiles (Y19), in the place of what t"
-    'he compiler says of one it refuses, wherever that is said.","said":"error: compi'
-    "ling the source took more memory, or wrote more, than a compile may, and it was "
-    'stopped. Look for a loop that builds too much"}],"stopDetails":[{"name":"categor'
-    'y","situation":"The withheld answer\'s `stop_details.category` is a text that is '
-    "not empty, as an Anthropic one's can be: `{category}` is that text. It is null o"
-    'r absent where the refusal maps to no category the provider names.","said":" ({c'
-    'ategory})"},{"name":"prompt-blocked","situation":"What a Google engine\'s provide'
-    "r withheld it withheld for its prompt: the answer's `promptFeedback` states a `b"
-    'lockReason`.","said":" (the prompt was blocked)"},{"name":"explanation","situati'
-    'on":"The provider explains why in a text that is not empty: `{explanation}` is t'
-    "hat text. It is an Anthropic answer's `stop_details.explanation`, a Google candi"
-    "date's `finishMessage`, the `refusal` of an OpenAI answer's part of that `type`,"
-    " or the `error.message` of an OpenAI answer that failed or of an `error` event i"
-    'n an Anthropic stream.","said":": {explanation}"}],"logged":[{"name":"refused","'
-    'level":"error","situation":"A knowledge base that refused the worker: `{domain}`'
-    ' is its domain. `reason` says why.","message":"Knowledge base refused the worker'
-    '","fields":{"domain":"{domain}"},"carries":["reason"]},{"name":"trouble","level"'
-    ':"warn","situation":"A knowledge base in trouble, which the worker starts again:'
-    " `{domain}` is its domain. `error` says what the trouble was, and `waitMs` how l"
-    'ong it waits, in milliseconds.","message":"Knowledge base in trouble \\u2014 star'
-    'ting it again","fields":{"domain":"{domain}"},"carries":["error","waitMs"]},{"na'
-    'me":"ollama-asked","level":"debug","situation":"An Ollama engine\'s generation, b'
-    "efore it is asked (WORKER-SERVICE.md D1): `{model}` is the model, `{promptLength"
-    "}` the prompt's length in code points, and `{maxTokens}` the tokens asked for, e"
-    "ach number in decimal digits. `temperature` is the temperature asked for, and `s"
-    'tructured` whether the answer is to be an array of objects.","message":"Generati'
-    'ng text with Ollama","fields":{"model":"{model}","promptLength":"{promptLength}"'
-    ',"maxTokens":"{maxTokens}"},"carries":["temperature","structured"]},{"name":"oll'
-    'ama-thinking","level":"warn","situation":"An Ollama engine\'s answer that carries'
-    " a `thinking` although it was asked with `think: false`, said once for the answe"
-    "r: `{model}` is the model, and `{thinkingChars}` the length of its `thinking` in"
-    ' code points, in decimal digits.","message":"Model produced hidden thinking desp'
-    'ite think:false","fields":{"model":"{model}","thinkingChars":"{thinkingChars}"},'
-    '"carries":[]},{"name":"ollama-empty","level":"error","situation":"An Ollama engi'
-    "ne's answer with no text (`details`' `empty`): `{model}` is the model, and `{sto"
-    "pReason}` why the model stopped, as `unreadable` says it. `thinkingChars` is the"
-    ' length of its `thinking` in code points, or null where it carries none.","messa'
-    'ge":"Empty response from Ollama","fields":{"model":"{model}","stopReason":"{stop'
-    'Reason}"},"carries":["thinkingChars"]},{"name":"ollama-answered","level":"info",'
-    '"situation":"An Ollama engine\'s generation answered with text: `{model}` is the '
-    "model, `{textLength}` the text's length in code points, in decimal digits, and `"
-    '{stopReason}` why the model stopped, as `unreadable` says it.","message":"Text g'
-    'eneration completed","fields":{"model":"{model}","textLength":"{textLength}","st'
-    'opReason":"{stopReason}"},"carries":[]},{"name":"asked","level":"debug","situati'
-    'on":"A generation of text on an engine of any provider but Ollama, before it is '
-    "asked (WORKER-SERVICE.md D20, D23, Y9): `{model}` is the model, `{promptLength}`"
-    " the prompt's length in code points, and `{maxTokens}` the tokens asked for, eac"
-    "h number in decimal digits. `temperature` is the temperature the caller asked fo"
-    'r, whether or not it is sent.","message":"Generating text with inference client"'
-    ',"fields":{"model":"{model}","promptLength":"{promptLength}","maxTokens":"{maxTo'
-    'kens}"},"carries":["temperature"]},{"name":"asked-structured","level":"debug","s'
-    'ituation":"A generation of an array of objects on an engine of any provider but '
-    "Ollama, once its model is known to hold a reply to a schema (F13) and before it "
-    "is asked (D20, D23): `{model}` is the model, `{promptLength}` the prompt's lengt"
-    "h in code points, and `{maxTokens}` the tokens asked for, each number in decimal"
-    " digits. `temperature` is the temperature the caller asked for, whether or not i"
-    't is sent.","message":"Generating structured output with inference client","fiel'
-    'ds":{"model":"{model}","promptLength":"{promptLength}","maxTokens":"{maxTokens}"'
-    '},"carries":["temperature"]},{"name":"answered","level":"info","situation":"A ge'
-    "neration of text answered, whether asked for as a stream or not, on an engine of"
-    " any provider but Ollama: `{model}` is the model, `{textLength}` the text's leng"
-    "th in code points, in decimal digits, and `{stopReason}` why the model stopped, "
-    "as `unreadable` says it. `providerRequestId` is what the provider names the answ"
-    "er by: an Anthropic answer's `request-id` header, an OpenAI answer's `x-request-"
-    "id` header, a Google answer's `responseId`, or a Together answer's `id`; or null"
-    ' where it has none.","message":"Text generation completed","fields":{"model":"{m'
-    'odel}","textLength":"{textLength}","stopReason":"{stopReason}"},"carries":["prov'
-    'iderRequestId"]},{"name":"answered-structured","level":"info","situation":"A gen'
-    "eration of an array of objects answered with one, on an engine of any provider b"
-    "ut Ollama: `{model}` is the model, `{items}` how many objects it holds, in decim"
-    "al digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `p"
-    "roviderRequestId` is what the provider names the answer by: an Anthropic answer'"
-    "s `request-id` header, an OpenAI answer's `x-request-id` header, a Google answer"
-    "'s `responseId`, or a Together answer's `id`; or null where it has none.\",\"messa"
-    'ge":"Structured generation completed","fields":{"model":"{model}","items":"{item'
-    's}","stopReason":"{stopReason}"},"carries":["providerRequestId"]},{"name":"anthr'
-    'opic-empty","level":"error","situation":"An Anthropic engine\'s answer with no te'
-    "xt block, or an empty one (`details`' `empty`): `{model}` is the model, and `{st"
-    "opReason}` why the model stopped, as `unreadable` says it. `contentTypes` is the"
-    ' `type` of each block of its `content`, in order.","message":"Empty response fro'
-    'm Anthropic","fields":{"model":"{model}","stopReason":"{stopReason}"},"carries":'
-    '["contentTypes"]},{"name":"google-empty","level":"error","situation":"A Google e'
-    "ngine's answer with no text but the model's thoughts, or none (`details`' `empty"
-    "`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unread"
-    "able` says it. `thoughtsTokens` is the answer's `thoughtsTokenCount`, or null wh"
-    'ere it states none.","message":"Empty response from Google","fields":{"model":"{'
-    'model}","stopReason":"{stopReason}"},"carries":["thoughtsTokens"]},{"name":"open'
-    'ai-empty","level":"error","situation":"An OpenAI engine\'s answer with no final t'
-    "ext, or an empty one (`details`' `empty`): `{model}` is the model, and `{stopRea"
-    "son}` why the model stopped, as `unreadable` says it. `outputTypes` is the `type"
-    '` of each item of its `output`, in order.","message":"Empty response from OpenAI'
-    '","fields":{"model":"{model}","stopReason":"{stopReason}"},"carries":["outputTyp'
-    'es"]},{"name":"together-empty","level":"error","situation":"A Together engine\'s '
-    "answer with no `content`, or an empty one (`details`' `empty`): `{model}` is the"
-    " model, and `{stopReason}` why the model stopped, as `unreadable` says it. `thin"
-    "kingChars` is the length of its `reasoning`, or of its `reasoning_content`, in c"
-    'ode points, or null where it carries neither.","message":"Empty response from To'
-    'gether","fields":{"model":"{model}","stopReason":"{stopReason}"},"carries":["thi'
-    'nkingChars"]},{"name":"together-thinking","level":"warn","situation":"A Together'
-    " engine's answer that carries a `reasoning` or a `reasoning_content` although it"
-    " was asked with `reasoning.enabled` false, said once for the answer: `{model}` i"
-    "s the model, and `{thinkingChars}` its length in code points, in decimal digits."
-    '","message":"Model produced hidden thinking despite reasoning.enabled:false","fi'
-    'elds":{"model":"{model}","thinkingChars":"{thinkingChars}"},"carries":[]},{"name'
-    '":"together-window","level":"warn","situation":"A Together model whose entry in '
-    "the model list states no context length, so that its window is the model catalog"
-    "ue's (WORKER-SERVICE.md M8): `{model}` is the model, and `{contextTokens}` that "
-    'window, in decimal digits.","message":"Together\'s model list states no context l'
-    'ength for the model: its window is the model catalogue\'s word","fields":{"model"'
-    ':"{model}","contextTokens":"{contextTokens}"},"carries":[]},{"name":"generation-'
-    'refused","level":"error","situation":"A generation the provider refused, once it'
-    " is not to be asked again (`refused`): `{provider}` is the provider, `{model}` t"
-    "he model, `{status}` the status, in decimal digits, and `{message}` what `refuse"
-    'd` fills its `{message}` with.","message":"The provider refused a generation","f'
-    'ields":{"provider":"{provider}","model":"{model}","status":"{status}","said":"{m'
-    'essage}"},"carries":[]},{"name":"generation-unanswered","level":"error","situati'
-    'on":"A generation that ended with no status and no whole answer, once it is not '
-    "to be asked again (`generation-unanswered`): `{provider}` is the provider, and `"
-    "{model}` the model. `reason` is the failure's words and those of what caused it."
-    '","message":"The provider left a generation unanswered","fields":{"provider":"{p'
-    'rovider}","model":"{model}"},"carries":["reason"]},{"name":"generation-failed","'
-    'level":"error","situation":"A generation the provider answered as failed (`gener'
-    "ation-failed`): `{provider}` is the provider, `{model}` the model, and `{code}` "
-    'the code it states, or `unknown` where it states none.","message":"The provider '
-    'reported that a generation failed","fields":{"provider":"{provider}","model":"{m'
-    'odel}","code":"{code}"},"carries":[]},{"name":"not-an-object","level":"error","s'
-    'ituation":"An answer given whole, and not as a stream, whose body is not a JSON '
-    "object (`details`' `not-an-object`): `{provider}` is the provider, and `{model}`"
-    ' the model.","message":"The provider\'s answer is not a JSON object","fields":{"p'
-    'rovider":"{provider}","model":"{model}"},"carries":[]},{"name":"several","level"'
-    ':"error","situation":"An answer that holds more than the one asked for (`details'
-    "`' `several`): `{provider}` is the provider, `{model}` the model, `{stopReason}`"
-    " why the model stopped, as `unreadable` says it, and `{count}` how many it holds"
-    ', in decimal digits.","message":"The provider answered with more than the one an'
-    'swer asked for","fields":{"provider":"{provider}","model":"{model}","stopReason"'
-    ':"{stopReason}","answers":"{count}"},"carries":[]},{"name":"withheld","level":"e'
-    'rror","situation":"An answer the provider withheld (`withheld`): `{model}` is th'
-    "e model, and `{reason}` the provider's word for why, as `withheld` fills it. `ca"
-    "tegory` is an Anthropic answer's `stop_details.category`, or null where it state"
-    's none or is another provider\'s.","message":"The provider withheld its answer","'
-    'fields":{"model":"{model}","stopReason":"{reason}"},"carries":["category"]},{"na'
-    'me":"unreadable","level":"error","situation":"An answer asked for as an array of'
-    " objects that has a text and cannot be read as one (`unreadable`): `{model}` is "
-    "the model, `{textLength}` the length of its text in code points, in decimal digi"
-    "ts, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` "
-    'is the failure\'s words.","message":"Structured response could not be read","fiel'
-    'ds":{"model":"{model}","textLength":"{textLength}","stopReason":"{stopReason}"},'
-    '"carries":["reason"]},{"name":"limits-unlearned","level":"debug","situation":"An'
-    " engine whose limits could not be learned, and are not stated (WORKER-SERVICE.md"
-    " M3, LIBRARIAN.md \\u00a7 Limits): `{provider}` is its provider and `{model}` its"
-    ' model. `reason` is the failure\'s words.","message":"Limits could not be learned'
-    ' \\u2014 the engine is without them","fields":{"engine":"{provider} {model}"},"ca'
-    'rries":["reason"]},{"name":"limits-late","level":"debug","situation":"An engine '
-    "left out of a limits answer because its limits were not learned in time (LIBRARI"
-    "AN.md \\u00a7 Limits): `{provider}` is its provider and `{model}` its model, and "
-    "`{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.m"
-    'l, in decimal digits.","message":"Limits report: consult exceeded budget \\u2014 '
-    'engine left out","fields":{"engine":"{provider} {model}","budgetMs":"{budgetMs}"'
-    '},"carries":[]},{"name":"limits-missed","level":"warn","situation":"Requests a s'
-    "ervice never read, because it fell behind the stream that carries them, where it"
-    " answers limits (LIBRARIAN.md \\u00a7 Limits): `{missed}` is how many, in decimal"
-    " digits. Which they were is not known, so none is answered, and each asker's own"
-    ' wait ends its request.","message":"Limits report fell behind the requests for l'
-    'imits","fields":{"missed":"{missed}"},"carries":[]},{"name":"limits-unsent","lev'
-    'el":"error","situation":"A limits answer the bus did not take, after which the s'
-    "ervice goes on answering: `{operation}` is the request's channel, `match:limits-"
-    'requested` or `gather:limits-requested`. `error` is the failure\'s words.","messa'
-    'ge":"Limits report could not be sent","fields":{"operation":"{operation}"},"carr'
-    'ies":["error"]},{"name":"pdf-repaired","level":"warn","situation":"A PDF\'s sourc'
-    "e the compiler refused, handed back to the model (Y12): `{attempt}` is which rep"
-    "air it is, `1` or `2`. `error` is what the compiler said, or its first 500 code "
-    'points.","message":"Typst compile failed \\u2014 feeding the error back for repai'
-    'r","fields":{"attempt":"{attempt}"},"carries":["error"]},{"name":"citations-unma'
-    'rked","level":"warn","situation":"A PDF whose source compiles, and does not with'
-    " each claim's end marked, so that it is uploaded without its citations (Y13): `{"
-    "citations}` is how many there were, in decimal digits. `error` is what the compi"
-    'ler said, or its first 500 code points.","message":"PDF citations dropped \\u2014'
-    ' the source does not compile with each claim\'s end marked","fields":{"citations"'
-    ':"{citations}"},"carries":["error"]},{"name":"citation-unlanded","level":"warn",'
-    '"situation":"A citation of a PDF the compiler gives no point for (Y13): `{citedR'
-    "esourceId}` is the resource it cites. `exactPreview` is its claim, or the claim'"
-    's first 80 code points.","message":"PDF citation dropped \\u2014 the compiler gav'
-    'e no point on its page for where the claim ended","fields":{"citedResourceId":"{'
-    'citedResourceId}"},"carries":["exactPreview"]},{"name":"pdf-text-absent","level"'
-    ':"warn","situation":"A PDF the job made whose text is not to be had, so that non'
-    "e of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's"
-    " resource, and `{citations}` how many there were, in decimal digits. `reason` sa"
-    "ys why: the decline's, or `other-content`, or the failure's words where the text"
-    ' could not be made, added or read.","message":"PDF citations dropped \\u2014 the '
-    'generated artifact\'s text is not to be had","fields":{"jobId":"{jobId}","resourc'
-    'eId":"{resourceId}","citations":"{citations}"},"carries":["reason"]},{"name":"re'
-    'ader-ended","level":"warn","situation":"A process that reads a file for its text'
-    " ended before its answer was whole, or was ended, and is started again (WORKER-S"
-    "ERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resou"
-    'rceId}` the resource. `error` is how it ended.","message":"The process reading a'
-    ' file ended: it is started again","fields":{"program":"{program}","jobId":"{jobI'
-    'd}","resourceId":"{resourceId}"},"carries":["error"]},{"name":"citation-unfound"'
-    ',"level":"warn","situation":"A citation whose claim is not in the PDF\'s text whe'
-    "re the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PD"
-    "F's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the "
-    "page the compiler says, in decimal digits. `exactPreview` is the claim, or its f"
-    'irst 80 code points.","message":"PDF citation dropped \\u2014 the claim is not in'
-    ' the rendered text where the compiler says it ended","fields":{"jobId":"{jobId}"'
-    ',"resourceId":"{resourceId}","citedResourceId":"{citedResourceId}","landedPage":'
-    '"{landedPage}"},"carries":["exactPreview"]},{"name":"claim-declined","level":"wa'
-    'rn","situation":"A claim, or a list of the workers, refused for any reason but `'
-    "none-pending` (P3): `{domain}` is the knowledge base's domain. `code` is the ref"
-    "usal's code as the SDK says it, or null where the refusal was the worker's own, "
-    'and `refusal` what it said.","message":"Claim declined","fields":{"domain":"{dom'
-    'ain}"},"carries":["code","refusal"]},{"name":"cancel-requested","level":"info","'
-    'situation":"A stop asked for of the job an engine holds, as the engine hears of '
-    'it (Q4): `{jobId}` is the job.","message":"Stop asked for of the active job \\u20'
-    '14 stopping at its next stopping place","fields":{"jobId":"{jobId}"},"carries":['
-    ']},{"name":"job-failed","level":"error","situation":"What stopped a job\'s work, '
-    "or the settling of it (F1): `{jobId}` is the job. `error` is the failure's words"
-    ', and `failureClass` its class, or null where it has none.","message":"Job faile'
-    'd","fields":{"jobId":"{jobId}"},"carries":["error","failureClass"]},{"name":"fai'
-    'lure-unsent","level":"error","situation":"An end of a job that the dispatcher di'
-    "d not take, or that nobody answered while the client was open (F1): `{jobId}` is"
-    ' the job. `error` is why, in words.","message":"The end of a job could not be re'
-    'ported","fields":{"jobId":"{jobId}"},"carries":["error"]},{"name":"generation-ou'
-    't-of-time","level":"warn","situation":"A generation ended because it was not ans'
-    "wered in its time (F9): `{provider}` is the engine's provider, `{model}` its mod"
-    "el, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml,"
-    ' in decimal digits.","message":"Aborting in-flight inference call at the timeout'
-    ' bound","fields":{"provider":"{provider}","model":"{model}","label":"{provider}:'
-    '{model}","boundMs":"{boundMs}"},"carries":[]},{"name":"piece-halved","level":"wa'
-    'rn","situation":"A piece that is asked about again in halves (F6, F7): `{depth}`'
-    " is how many halvings make a half, `1` for a half of a piece of the text, `{piec"
-    "eChars}` the piece's length in code points, and `{size}` the size its halves are"
-    ' cut at, in tokens, each in decimal digits. `error` is why, in words.","message"'
-    ':"Chunk call failed at a size-shaped bound \\u2014 subdividing and retrying small'
-    'er","fields":{"depth":"{depth}","pieceChars":"{pieceChars}","nextChunkSizeTokens'
-    '":"{size}"},"carries":["error"]},{"name":"piece-asked-again","level":"warn","sit'
-    'uation":"A piece that cannot be cut smaller, whose answer was cut off and which '
-    "is asked about once more (F5): `{pieceChars}` is its length in code points, and "
-    "`{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in word"
-    's.","message":"Floor-size piece truncated \\u2014 re-rolling once before giving u'
-    'p","fields":{"pieceChars":"{pieceChars}","pieceTokens":"{pieceTokens}"},"carries'
-    '":["error"]},{"name":"piece-kept","level":"warn","situation":"A piece that canno'
-    "t be cut smaller, whose extraction is taken to have missed mentions and is kept "
-    "all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` "
-    "its tokens (D3), and `{mentions}` how many mentions it found, each in decimal di"
-    'gits. `error` says what was found and what was counted.","message":"Floor-size p'
-    "iece still flagged as collapsed \\u2014 accepting its under-reported salvage and "
-    'continuing","fields":{"pieceChars":"{pieceChars}","pieceTokens":"{pieceTokens}",'
-    '"salvaged":"{mentions}"},"carries":["error"]},{"name":"extraction-asked","level"'
-    ':"debug","situation":"An entity type of a linking job, before its first piece is'
-    " asked about (K4): `{entityType}` is the type, `{textLength}` the text's length "
-    "in code points, `{size}` the size its pieces open at, `{ceiling}` the most that "
-    "size may become (D7), and `{output}` the tokens an answer is given (D3, D21), ea"
-    'ch number in decimal digits.","message":"Sending entity extraction request","fie'
-    'lds":{"entityTypes":"{entityType}","chars":"{textLength}","openingChunkSizeToken'
-    's":"{size}","ceilingChunkSizeTokens":"{ceiling}","outputBudget":"{output}"},"car'
-    'ries":[]},{"name":"extraction-answered","level":"debug","situation":"An extracti'
-    "on's answer, whatever is then made of it (K4): `{at}` is where its piece of the "
-    "text starts, `{textLength}` the text's length, `{size}` the size the piece was c"
-    "ut at, in tokens, `{pieceChars}` the length of what was asked about, the piece o"
-    "r a half of it, and `{items}` how many elements the answer holds, each in decima"
-    'l digits, and each length and place in code points.","message":"Got entity extra'
-    'ction response","fields":{"at":"{at}","totalChars":"{textLength}","chunkSizeToke'
-    'ns":"{size}","pieceChars":"{pieceChars}","items":"{items}"},"carries":[]},{"name'
-    '":"count-failed","level":"warn","situation":"A count that failed, and so checked'
-    " nothing (K6): `{pieceChars}` is the length of its piece in code points, in deci"
-    'mal digits. `error` is why, in words.","message":"Count-verifier call failed \\u2'
-    '014 yield check skipped for this chunk","fields":{"pieceChars":"{pieceChars}"},"'
-    'carries":["error"]},{"name":"count-unanswered","level":"warn","situation":"A cou'
-    "nt whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is"
-    " the length of its piece in code points, and `{elements}` how many elements the "
-    "answer holds, each in decimal digits, and `{stopReason}` why the model stopped, "
-    'as `unreadable` says it.","message":"Count-verifier answer carried no count \\u20'
-    '14 yield check skipped for this chunk","fields":{"pieceChars":"{pieceChars}","st'
-    'opReason":"{stopReason}","elements":"{elements}"},"carries":[]},{"name":"proposa'
-    'ls-read","level":"debug","situation":"A commenting or a tagging job\'s answer, re'
-    "ad (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the a"
-    "nswer's elements are proposals, and `{elements}` how many it holds, each number "
-    'in decimal digits.","message":"Read the proposals of a reply","fields":{"motivat'
-    'ion":"{motivation}","proposals":"{proposals}","elements":"{elements}"},"carries"'
-    ':[]},{"name":"mention-malformed","level":"debug","situation":"An element of an e'
-    "xtraction's answer that is no proposal (D8). `entity` is the element, as the mod"
-    'el answered it.","message":"Dropped malformed LLM entity","fields":{},"carries":'
-    '["entity"]},{"name":"mention-of-another-type","level":"warn","situation":"A ment'
-    "ion of another entity type than the one asked for (K4): `{exact}` is its text as"
-    ' the model quoted it, and `{entityType}` the type the model gave it.","message":'
-    '"Mention dropped \\u2014 not of an entity type that was asked for","fields":{"tex'
-    't":"{exact}","entityType":"{entityType}"},"carries":[]},{"name":"mention-unfound'
-    '","level":"error","situation":"A mention whose text is nowhere in the resource ('
-    'D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type."'
-    ',"message":"Entity dropped \\u2014 text not found in source","fields":{"text":"{e'
-    'xact}","entityType":"{entityType}"},"carries":[]},{"name":"proposal-unfound","le'
-    'vel":"warn","situation":"A proposal of a highlighting, a commenting or an assess'
-    "ing job whose text is nowhere in the resource (D8): `{motivation}` is the job's "
-    'motivation, and `{exact}` the text as the model quoted it.","message":"Proposal '
-    'dropped \\u2014 text not found in source","fields":{"motivation":"{motivation}","'
-    'text":"{exact}"},"carries":[]},{"name":"tag-unfound","level":"warn","situation":'
-    '"A proposal of a tagging job whose text is nowhere in the resource (D8): `{categ'
-    'ory}` is the category asked for, and `{exact}` the text as the model quoted it."'
-    ',"message":"Proposal dropped \\u2014 text not found in source","fields":{"motivat'
-    'ion":"tagging","category":"{category}","text":"{exact}"},"carries":[]},{"name":"'
-    'anchored-in-doubt","level":"warn","situation":"A span whose place may not be the'
-    " one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchor"
-    "s` counts it under `detection.label` (definitions/tables/service_telemetry/telem"
-    "etry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how it"
-    "s place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotati"
-    'ons/reconcile_cases.ml).","message":"Annotation anchored via degraded method","f'
-    'ields":{"label":"{label}","text":"{exact}","anchorMethod":"{anchorMethod}"},"car'
-    'ries":[]},{"name":"task-unknown","level":"warn","situation":"A yield job whose `'
-    "task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml,"
-    " and is the instruction its prompt gives, as it is written (Y2): `{task}` is the"
-    ' task.","message":"Unknown task \\u2014 using it verbatim as the framing instruct'
-    'ion","fields":{"task":"{task}"},"carries":[]},{"name":"structure-unknown","level'
-    '":"warn","situation":"A yield job whose `structure` is not empty and none of the'
-    " `structures` of definitions/tables/worker/generation_choices.ml, and is what it"
-    "s prompt asks the document to be organized as, as it is written (Y2): `{structur"
-    'e}` is the structure.","message":"Unknown structure \\u2014 passing it through as'
-    ' freeform organization guidance","fields":{"structure":"{structure}"},"carries":'
-    '[]},{"name":"citation-unshown","level":"warn","situation":"A citation of a resou'
-    'rce the context did not show (Y4): `{resourceId}` is the id the model wrote.","m'
-    'essage":"Citation token references an id absent from the provided context \\u2014'
-    ' dropped","fields":{"resourceId":"{resourceId}"},"carries":[]},{"name":"citation'
-    '-annotation-unshown","level":"warn","situation":"A citation of a resource the co'
-    "ntext showed, by an annotation it did not (Y4): `{resourceId}` is the resource, "
-    'and `{annotationId}` the annotation\'s id as the model wrote it.","message":"Cita'
-    "tion token references an annotation absent from the provided context \\u2014 drop"
-    'ped","fields":{"resourceId":"{resourceId}","annotationId":"{annotationId}"},"car'
-    'ries":[]},{"name":"citation-unnamed","level":"warn","situation":"A mark without '
-    "a claim whose source the context named only by its id (Y4): `{resourceId}` is th"
-    'e source.","message":"Citation token names a source the context gave no name but'
-    ' its id \\u2014 dropped","fields":{"resourceId":"{resourceId}"},"carries":[]},{"n'
-    'ame":"citation-repeated","level":"warn","situation":"A citation that comes to th'
-    "e annotation another of the document's citations made, as where a claim names on"
-    'e source twice (Y7): `{resourceId}` is the resource it cites.","message":"Citati'
-    'on token repeats a citation its claim already makes \\u2014 dropped","fields":{"r'
-    'esourceId":"{resourceId}"},"carries":[]},{"name":"citation-passage-unread","leve'
-    'l":"warn","situation":"A citation of an annotation that was not to be read when '
-    "the citations were made, so that its body names the cited resource alone (Y7): `"
-    "{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is "
-    'the failure\'s words.","message":"Citation names its resource and no passage \\u20'
-    '14 the annotation it cites was not to be read","fields":{"resourceId":"{resource'
-    'Id}","annotationId":"{annotationId}"},"carries":["reason"]},{"name":"extension-o'
-    'f-another-format","level":"warn","situation":"A document whose `storageUri` does'
-    " not end in its media type's `extension` (definitions/tables/media_types/registr"
-    "y.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` it"
-    "s `storageUri`, `{mediaType}` the document's media type, and `{extension}` that "
-    'extension.","message":"Storage URI extension does not match the generated format'
-    ' \\u2014 writing it as requested","fields":{"jobId":"{jobId}","storageUri":"{stor'
-    'ageUri}","format":"{mediaType}","expectedExtension":"{extension}"},"carries":[]}'
-    "]}"
+    "r. An Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2). Anth"
+    "ropic's Models API states no `max_input_tokens` or no `max_tokens`, or either as"
+    " null (M5). Google's `models.get` states no `inputTokenLimit` or no `outputToken"
+    "Limit` (M6). Together's model list is no array, or has no entry for the model (M"
+    '8).","error":"Failed to discover model limits for \'{model}\' from {source}: its a'
+    'nswer states none"},{"name":"unsupported-output","situation":"A yield job for a '
+    "media type the worker does not generate: `{mediaType}` is the job's `outputMedia"
+    "Type`, and `{generatable}` each media type definitions/tables/media_types/regist"
+    'ry.ml says is generatable, in its order, joined by ` or `.","error":"Unsupported'
+    " outputMediaType for generation: {mediaType}. Generation produces {generatable}."
+    '"},{"name":"over-window","situation":"A generation on an Ollama engine whose pro'
+    "mpt and length are together over its model's window, in tokens as WORKER-SERVICE"
+    ".md D3 counts them, refused before it is asked: a yield job's (Y2), and any othe"
+    "r the engine's driver is asked for, a Librarian's among them. `{promptTokens}` i"
+    "s the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield job's `m"
+    "axTokens`, `{model}` the model, and `{contextTokens}` its window, each number in"
+    ' decimal digits.","error":"The prompt (~{promptTokens} tokens) and the {maxToken'
+    "s} tokens asked for are together over the context window of '{model}' ({contextT"
+    'okens} tokens)"},{"name":"pdf-cut-off","situation":"A yield job to PDF whose mod'
+    "el was cut off in a source that does not compile (Y12): `{maxTokens}` is the tok"
+    "ens asked for, in decimal digits, and `{said}` what the compiler said, which var"
+    'ies, or `said`\'s `compile-timed-out` or `compile-outgrew`.","error":"Generation '
+    "stopped at the maxTokens ceiling ({maxTokens} tokens) and the cut-off Typst sour"
+    "ce does not compile \\u2014 repair cannot help; raise maxTokens. Compile error: {"
+    'said}"},{"name":"pdf-uncompiled","situation":"A yield job to PDF whose source di'
+    "d not compile, and neither did either repair of it (Y12): `{said}` is what the c"
+    "ompiler said of the last, which varies, or `said`'s `compile-timed-out` or `comp"
+    'ile-outgrew`.","error":"Typst compilation failed after 2 repair attempts: {said}'
+    '"},{"name":"output-too-large","situation":"A yield job that made a document of m'
+    'ore than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits."'
+    ',"error":"Generated artifact exceeds the output byte budget: {bytes} bytes > 209'
+    '715200. Refusing a runaway generation."}],"factory":[{"name":"key-required","sit'
+    'uation":"A provider that always takes a key, given none: `{called}` is the provi'
+    'der\'s `called` in definitions/tables/inference/provider_keys.ml.","refused":"api'
+    '_key is required for the {called} inference client"},{"name":"catalogue-unreadab'
+    'le","situation":"A provider whose client is made with what the model catalogue s'
+    "ays of its model, where the catalogue's file cannot be read as one: `{why}` is t"
+    'he reader\'s reason, which varies.","refused":"the model catalogue cannot be read'
+    ': {why}"},{"name":"catalogue-lacks-model","situation":"A provider whose client i'
+    "s made with what the model catalogue says of its model, where the catalogue stat"
+    "es nothing of that model: `{generatedAt}` is when the catalogue says it was made"
+    ', as it says it, `{model}` the model, and `{provider}` the provider.","refused":'
+    '"the model catalogue (models.dev, {generatedAt}) states nothing of the model {mo'
+    'del} of the provider {provider}"},{"name":"effort-unsendable","situation":"A pro'
+    "vider whose client is made with what the model catalogue says of its model, wher"
+    "e the least reasoning effort the catalogue names is one the provider's API has n"
+    "o level for: `{effort}` is the effort, `{model}` the model, and `{called}` is th"
+    'e provider\'s `called` in definitions/tables/inference/provider_keys.ml.","refuse'
+    'd":"the model catalogue names {effort} as the least reasoning effort of the mode'
+    'l {model}, which {called}\'s API has no level for"},{"name":"not-made","situation'
+    '":"A provider the implementation makes no client of: `{provider}` is the provide'
+    'r.","refused":"this implementation makes no client of the provider {provider}"},'
+    '{"name":"unready","situation":"A process that can make no client to send the pro'
+    "vider's requests with, as one on a machine with no certificates to trust: `{call"
+    "ed}` is the provider's `called` in definitions/tables/inference/provider_keys.ml"
+    ', and `{why}` is the reason, which varies.","refused":"no client can be made to '
+    'ask {called} with: {why}"}],"details":[{"name":"not-json","situation":"An answer'
+    ' that is not JSON.","detail":"response is not valid JSON"},{"name":"not-array","'
+    'situation":"An answer that is JSON and not an array: `{kind}` is what it is, `ob'
+    'ject`, `string`, `number`, `boolean` or `null`.","detail":"parsed to {kind}, not'
+    ' an array"},{"name":"empty","situation":"An answer with no text.","detail":"resp'
+    'onse is empty"},{"name":"not-an-object","situation":"An answer given whole, and '
+    "not as a stream, whose body is not a JSON object, so that it states no text and "
+    'no reason the model stopped, which is then `unknown`.","detail":"the provider\'s '
+    'answer is not a JSON object"},{"name":"several","situation":"An answer that hold'
+    "s more than the one asked for, none of which is chosen: `{count}` is how many, i"
+    "n decimal digits: a Google answer's candidates, an OpenAI answer's final texts, "
+    'or a Together answer\'s choices.","detail":"the reply holds {count} answers, not '
+    'one"},{"name":"no-elements","situation":"An OpenAI engine\'s answer that is JSON,'
+    ' and is not an object whose `elements` is an array (WORKER-SERVICE.md D24).","de'
+    'tail":"the reply is no object whose `elements` is an array"}],"waits":[{"name":"'
+    'seconds","situation":"A `retry-after` of `{seconds}`, as it was sent.","said":"r'
+    'etry-after: {seconds}"},{"name":"milliseconds","situation":"A `retry-after-ms` o'
+    'f `{milliseconds}`, as it was sent.","said":"retry-after-ms: {milliseconds}"},{"'
+    'name":"delay","situation":"A `retryDelay` of `{delay}`, as it was sent, in the `'
+    'google.rpc.RetryInfo` of a Google refusal\'s body.","said":"retryDelay: {delay}"}'
+    '],"said":[{"name":"limits-from-ollama","situation":"What is asked of an Ollama m'
+    "odel's limits (WORKER-SERVICE.md M2): the `{source}` of each error of learning t"
+    'hem.","said":"Ollama\'s /api/show"},{"name":"limits-from-anthropic","situation":"'
+    "What is asked of an Anthropic model's limits (WORKER-SERVICE.md M5): the `{sourc"
+    'e}` of each error of learning them.","said":"the Models API"},{"name":"limits-fr'
+    'om-google","situation":"What is asked of a Google model\'s limits (WORKER-SERVICE'
+    '.md M6): the `{source}` of each error of learning them.","said":"Google\'s models'
+    '.get"},{"name":"limits-from-together","situation":"What is asked of a Together m'
+    "odel's limits (WORKER-SERVICE.md M8): the `{source}` of each error of learning t"
+    'hem.","said":"Together\'s model list"},{"name":"compile-timed-out","situation":"A'
+    " PDF's source whose compile was ended for its time (Y19), in the place of what t"
+    "he compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCo"
+    "mpileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal d"
+    'igits.","said":"error: the source was still compiling after {seconds} seconds an'
+    'd was stopped. Look for a loop that runs too long"},{"name":"compile-outgrew","s'
+    'ituation":"A PDF\'s source whose compile was ended for the memory it took or for '
+    "how much it wrote, or that ended by itself before it had said whether the source"
+    " compiles (Y19), in the place of what the compiler says of one it refuses, where"
+    'ver that is said.","said":"error: compiling the source took more memory, or wrot'
+    "e more, than a compile may, and it was stopped. Look for a loop that builds too "
+    'much"}],"stopDetails":[{"name":"category","situation":"The withheld answer\'s `st'
+    "op_details.category` is a text that is not empty, as an Anthropic one's can be: "
+    "`{category}` is that text. It is null or absent where the refusal maps to no cat"
+    'egory the provider names.","said":" ({category})"},{"name":"prompt-blocked","sit'
+    'uation":"What a Google engine\'s provider withheld it withheld for its prompt: th'
+    'e answer\'s `promptFeedback` states a `blockReason`.","said":" (the prompt was bl'
+    'ocked)"},{"name":"explanation","situation":"The provider explains why in a text '
+    "that is not empty: `{explanation}` is that text. It is an Anthropic answer's `st"
+    "op_details.explanation`, a Google candidate's `finishMessage`, the `refusal` of "
+    "an OpenAI answer's part of that `type`, or the `error.message` of an OpenAI answ"
+    'er that failed or of an `error` event in an Anthropic stream.","said":": {explan'
+    'ation}"}],"logged":[{"name":"refused","level":"error","situation":"A knowledge b'
+    'ase that refused the worker: `{domain}` is its domain. `reason` says why.","mess'
+    'age":"Knowledge base refused the worker","fields":{"domain":"{domain}"},"carries'
+    '":["reason"]},{"name":"trouble","level":"warn","situation":"A knowledge base in '
+    "trouble, which the worker starts again: `{domain}` is its domain. `error` says w"
+    'hat the trouble was, and `waitMs` how long it waits, in milliseconds.","message"'
+    ':"Knowledge base in trouble \\u2014 starting it again","fields":{"domain":"{domai'
+    'n}"},"carries":["error","waitMs"]},{"name":"ollama-asked","level":"debug","situa'
+    'tion":"An Ollama engine\'s generation, before it is asked (WORKER-SERVICE.md D1):'
+    " `{model}` is the model, `{promptLength}` the prompt's length in code points, an"
+    "d `{maxTokens}` the tokens asked for, each number in decimal digits. `temperatur"
+    "e` is the temperature asked for, and `structured` whether the answer is to be an"
+    ' array of objects.","message":"Generating text with Ollama","fields":{"model":"{'
+    'model}","promptLength":"{promptLength}","maxTokens":"{maxTokens}"},"carries":["t'
+    'emperature","structured"]},{"name":"ollama-thinking","level":"warn","situation":'
+    "\"An Ollama engine's answer that carries a `thinking` although it was asked with "
+    "`think: false`, said once for the answer: `{model}` is the model, and `{thinking"
+    'Chars}` the length of its `thinking` in code points, in decimal digits.","messag'
+    'e":"Model produced hidden thinking despite think:false","fields":{"model":"{mode'
+    'l}","thinkingChars":"{thinkingChars}"},"carries":[]},{"name":"ollama-empty","lev'
+    'el":"error","situation":"An Ollama engine\'s answer with no text (`details`\' `emp'
+    "ty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unre"
+    "adable` says it. `thinkingChars` is the length of its `thinking` in code points,"
+    ' or null where it carries none.","message":"Empty response from Ollama","fields"'
+    ':{"model":"{model}","stopReason":"{stopReason}"},"carries":["thinkingChars"]},{"'
+    'name":"ollama-answered","level":"info","situation":"An Ollama engine\'s generatio'
+    "n answered with text: `{model}` is the model, `{textLength}` the text's length i"
+    "n code points, in decimal digits, and `{stopReason}` why the model stopped, as `"
+    'unreadable` says it.","message":"Text generation completed","fields":{"model":"{'
+    'model}","textLength":"{textLength}","stopReason":"{stopReason}"},"carries":[]},{'
+    '"name":"asked","level":"debug","situation":"A generation of text on an engine of'
+    " any provider but Ollama, before it is asked (WORKER-SERVICE.md D20, D23, Y9): `"
+    "{model}` is the model, `{promptLength}` the prompt's length in code points, and "
+    "`{maxTokens}` the tokens asked for, each number in decimal digits. `temperature`"
+    ' is the temperature the caller asked for, whether or not it is sent.","message":'
+    '"Generating text with inference client","fields":{"model":"{model}","promptLengt'
+    'h":"{promptLength}","maxTokens":"{maxTokens}"},"carries":["temperature"]},{"name'
+    '":"asked-structured","level":"debug","situation":"A generation of an array of ob'
+    "jects on an engine of any provider but Ollama, once its model is known to hold a"
+    " reply to a schema (F13) and before it is asked (D20, D23): `{model}` is the mod"
+    "el, `{promptLength}` the prompt's length in code points, and `{maxTokens}` the t"
+    "okens asked for, each number in decimal digits. `temperature` is the temperature"
+    ' the caller asked for, whether or not it is sent.","message":"Generating structu'
+    'red output with inference client","fields":{"model":"{model}","promptLength":"{p'
+    'romptLength}","maxTokens":"{maxTokens}"},"carries":["temperature"]},{"name":"ans'
+    'wered","level":"info","situation":"A generation of text answered, whether asked '
+    "for as a stream or not, on an engine of any provider but Ollama: `{model}` is th"
+    "e model, `{textLength}` the text's length in code points, in decimal digits, and"
+    " `{stopReason}` why the model stopped, as `unreadable` says it. `providerRequest"
+    "Id` is what the provider names the answer by: an Anthropic answer's `request-id`"
+    " header, an OpenAI answer's `x-request-id` header, a Google answer's `responseId"
+    '`, or a Together answer\'s `id`; or null where it has none.","message":"Text gene'
+    'ration completed","fields":{"model":"{model}","textLength":"{textLength}","stopR'
+    'eason":"{stopReason}"},"carries":["providerRequestId"]},{"name":"answered-struct'
+    'ured","level":"info","situation":"A generation of an array of objects answered w'
+    "ith one, on an engine of any provider but Ollama: `{model}` is the model, `{item"
+    "s}` how many objects it holds, in decimal digits, and `{stopReason}` why the mod"
+    "el stopped, as `unreadable` says it. `providerRequestId` is what the provider na"
+    "mes the answer by: an Anthropic answer's `request-id` header, an OpenAI answer's"
+    " `x-request-id` header, a Google answer's `responseId`, or a Together answer's `"
+    'id`; or null where it has none.","message":"Structured generation completed","fi'
+    'elds":{"model":"{model}","items":"{items}","stopReason":"{stopReason}"},"carries'
+    '":["providerRequestId"]},{"name":"anthropic-empty","level":"error","situation":"'
+    "An Anthropic engine's answer with no text block, or an empty one (`details`' `em"
+    "pty`): `{model}` is the model, and `{stopReason}` why the model stopped, as `unr"
+    "eadable` says it. `contentTypes` is the `type` of each block of its `content`, i"
+    'n order.","message":"Empty response from Anthropic","fields":{"model":"{model}",'
+    '"stopReason":"{stopReason}"},"carries":["contentTypes"]},{"name":"google-empty",'
+    '"level":"error","situation":"A Google engine\'s answer with no text but the model'
+    "'s thoughts, or none (`details`' `empty`): `{model}` is the model, and `{stopRea"
+    "son}` why the model stopped, as `unreadable` says it. `thoughtsTokens` is the an"
+    'swer\'s `thoughtsTokenCount`, or null where it states none.","message":"Empty res'
+    'ponse from Google","fields":{"model":"{model}","stopReason":"{stopReason}"},"car'
+    'ries":["thoughtsTokens"]},{"name":"openai-empty","level":"error","situation":"An'
+    " OpenAI engine's answer with no final text, or an empty one (`details`' `empty`)"
+    ": `{model}` is the model, and `{stopReason}` why the model stopped, as `unreadab"
+    "le` says it. `outputTypes` is the `type` of each item of its `output`, in order."
+    '","message":"Empty response from OpenAI","fields":{"model":"{model}","stopReason'
+    '":"{stopReason}"},"carries":["outputTypes"]},{"name":"together-empty","level":"e'
+    'rror","situation":"A Together engine\'s answer with no `content`, or an empty one'
+    " (`details`' `empty`): `{model}` is the model, and `{stopReason}` why the model "
+    "stopped, as `unreadable` says it. `thinkingChars` is the length of its `reasonin"
+    "g`, or of its `reasoning_content`, in code points, or null where it carries neit"
+    'her.","message":"Empty response from Together","fields":{"model":"{model}","stop'
+    'Reason":"{stopReason}"},"carries":["thinkingChars"]},{"name":"together-thinking"'
+    ',"level":"warn","situation":"A Together engine\'s answer that carries a `reasonin'
+    "g` or a `reasoning_content` although it was asked with `reasoning.enabled` false"
+    ", said once for the answer: `{model}` is the model, and `{thinkingChars}` its le"
+    'ngth in code points, in decimal digits.","message":"Model produced hidden thinki'
+    'ng despite reasoning.enabled:false","fields":{"model":"{model}","thinkingChars":'
+    '"{thinkingChars}"},"carries":[]},{"name":"together-window","level":"warn","situa'
+    'tion":"A Together model whose entry in the model list states no context length, '
+    "so that its window is the model catalogue's (WORKER-SERVICE.md M8): `{model}` is"
+    ' the model, and `{contextTokens}` that window, in decimal digits.","message":"To'
+    "gether's model list states no context length for the model: its window is the mo"
+    'del catalogue\'s word","fields":{"model":"{model}","contextTokens":"{contextToken'
+    's}"},"carries":[]},{"name":"generation-refused","level":"error","situation":"A g'
+    "eneration the provider refused, once it is not to be asked again (`refused`): `{"
+    "provider}` is the provider, `{model}` the model, `{status}` the status, in decim"
+    'al digits, and `{message}` what `refused` fills its `{message}` with.","message"'
+    ':"The provider refused a generation","fields":{"provider":"{provider}","model":"'
+    '{model}","status":"{status}","said":"{message}"},"carries":[]},{"name":"generati'
+    'on-unanswered","level":"error","situation":"A generation that ended with no stat'
+    "us and no whole answer, once it is not to be asked again (`generation-unanswered"
+    "`): `{provider}` is the provider, and `{model}` the model. `reason` is the failu"
+    're\'s words and those of what caused it.","message":"The provider left a generati'
+    'on unanswered","fields":{"provider":"{provider}","model":"{model}"},"carries":["'
+    'reason"]},{"name":"generation-failed","level":"error","situation":"A generation '
+    "the provider answered as failed (`generation-failed`): `{provider}` is the provi"
+    "der, `{model}` the model, and `{code}` the code it states, or `unknown` where it"
+    ' states none.","message":"The provider reported that a generation failed","field'
+    's":{"provider":"{provider}","model":"{model}","code":"{code}"},"carries":[]},{"n'
+    'ame":"not-an-object","level":"error","situation":"An answer given whole, and not'
+    " as a stream, whose body is not a JSON object (`details`' `not-an-object`): `{pr"
+    'ovider}` is the provider, and `{model}` the model.","message":"The provider\'s an'
+    'swer is not a JSON object","fields":{"provider":"{provider}","model":"{model}"},'
+    '"carries":[]},{"name":"several","level":"error","situation":"An answer that hold'
+    "s more than the one asked for (`details`' `several`): `{provider}` is the provid"
+    "er, `{model}` the model, `{stopReason}` why the model stopped, as `unreadable` s"
+    'ays it, and `{count}` how many it holds, in decimal digits.","message":"The prov'
+    'ider answered with more than the one answer asked for","fields":{"provider":"{pr'
+    'ovider}","model":"{model}","stopReason":"{stopReason}","answers":"{count}"},"car'
+    'ries":[]},{"name":"withheld","level":"error","situation":"An answer the provider'
+    " withheld (`withheld`): `{model}` is the model, and `{reason}` the provider's wo"
+    "rd for why, as `withheld` fills it. `category` is an Anthropic answer's `stop_de"
+    'tails.category`, or null where it states none or is another provider\'s.","messag'
+    'e":"The provider withheld its answer","fields":{"model":"{model}","stopReason":"'
+    '{reason}"},"carries":["category"]},{"name":"unreadable","level":"error","situati'
+    'on":"An answer asked for as an array of objects that has a text and cannot be re'
+    "ad as one (`unreadable`): `{model}` is the model, `{textLength}` the length of i"
+    "ts text in code points, in decimal digits, and `{stopReason}` why the model stop"
+    'ped, as `unreadable` says it. `reason` is the failure\'s words.","message":"Struc'
+    'tured response could not be read","fields":{"model":"{model}","textLength":"{tex'
+    'tLength}","stopReason":"{stopReason}"},"carries":["reason"]},{"name":"limits-unl'
+    'earned","level":"debug","situation":"An engine whose limits could not be learned'
+    ", and are not stated (WORKER-SERVICE.md M3, LIBRARIAN.md \\u00a7 Limits): `{provi"
+    "der}` is its provider and `{model}` its model. `reason` is the failure's words.\""
+    ',"message":"Limits could not be learned \\u2014 the engine is without them","fiel'
+    'ds":{"engine":"{provider} {model}"},"carries":["reason"]},{"name":"limits-late",'
+    '"level":"debug","situation":"An engine left out of a limits answer because its l'
+    "imits were not learned in time (LIBRARIAN.md \\u00a7 Limits): `{provider}` is its"
+    " provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs"
+    '` of definitions/tables/client/timing.ml, in decimal digits.","message":"Limits '
+    'report: consult exceeded budget \\u2014 engine left out","fields":{"engine":"{pro'
+    'vider} {model}","budgetMs":"{budgetMs}"},"carries":[]},{"name":"limits-missed","'
+    'level":"warn","situation":"Requests a service never read, because it fell behind'
+    " the stream that carries them, where it answers limits (LIBRARIAN.md \\u00a7 Limi"
+    "ts): `{missed}` is how many, in decimal digits. Which they were is not known, so"
+    ' none is answered, and each asker\'s own wait ends its request.","message":"Limit'
+    's report fell behind the requests for limits","fields":{"missed":"{missed}"},"ca'
+    'rries":[]},{"name":"limits-unsent","level":"error","situation":"A limits answer '
+    "the bus did not take, after which the service goes on answering: `{operation}` i"
+    "s the request's channel, `match:limits-requested` or `gather:limits-requested`. "
+    '`error` is the failure\'s words.","message":"Limits report could not be sent","fi'
+    'elds":{"operation":"{operation}"},"carries":["error"]},{"name":"pdf-repaired","l'
+    'evel":"warn","situation":"A PDF\'s source the compiler refused, handed back to th'
+    "e model (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` is what th"
+    'e compiler said, or its first 500 code points.","message":"Typst compile failed '
+    '\\u2014 feeding the error back for repair","fields":{"attempt":"{attempt}"},"carr'
+    'ies":["error"]},{"name":"citations-unmarked","level":"warn","situation":"A PDF w'
+    "hose source compiles, and does not with each claim's end marked, so that it is u"
+    "ploaded without its citations (Y13): `{citations}` is how many there were, in de"
+    'cimal digits. `error` is what the compiler said, or its first 500 code points.",'
+    '"message":"PDF citations dropped \\u2014 the source does not compile with each cl'
+    'aim\'s end marked","fields":{"citations":"{citations}"},"carries":["error"]},{"na'
+    'me":"citation-unlanded","level":"warn","situation":"A citation of a PDF the comp'
+    "iler gives no point for (Y13): `{citedResourceId}` is the resource it cites. `ex"
+    'actPreview` is its claim, or the claim\'s first 80 code points.","message":"PDF c'
+    "itation dropped \\u2014 the compiler gave no point on its page for where the clai"
+    'm ended","fields":{"citedResourceId":"{citedResourceId}"},"carries":["exactPrevi'
+    'ew"]},{"name":"pdf-text-absent","level":"warn","situation":"A PDF the job made w'
+    "hose text is not to be had, so that none of its citations is made (Y15): `{jobId"
+    "}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many the"
+    "re were, in decimal digits. `reason` says why: the decline's, or `other-content`"
+    ', or the failure\'s words where the text could not be made, added or read.","mess'
+    'age":"PDF citations dropped \\u2014 the generated artifact\'s text is not to be ha'
+    'd","fields":{"jobId":"{jobId}","resourceId":"{resourceId}","citations":"{citatio'
+    'ns}"},"carries":["reason"]},{"name":"reader-ended","level":"warn","situation":"A'
+    " process that reads a file for its text ended before its answer was whole, or wa"
+    "s ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program"
+    "'s name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it e"
+    'nded.","message":"The process reading a file ended: it is started again","fields'
+    '":{"program":"{program}","jobId":"{jobId}","resourceId":"{resourceId}"},"carries'
+    '":["error"]},{"name":"citation-unfound","level":"warn","situation":"A citation w'
+    "hose claim is not in the PDF's text where the compiler says it ended (Y16): `{jo"
+    "bId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the res"
+    "ource it cites, and `{landedPage}` the page the compiler says, in decimal digits"
+    '. `exactPreview` is the claim, or its first 80 code points.","message":"PDF cita'
+    "tion dropped \\u2014 the claim is not in the rendered text where the compiler say"
+    's it ended","fields":{"jobId":"{jobId}","resourceId":"{resourceId}","citedResour'
+    'ceId":"{citedResourceId}","landedPage":"{landedPage}"},"carries":["exactPreview"'
+    ']},{"name":"claim-declined","level":"warn","situation":"A claim, or a list of th'
+    "e workers, refused for any reason but `none-pending` (P3): `{domain}` is the kno"
+    "wledge base's domain. `code` is the refusal's code as the SDK says it, or null w"
+    'here the refusal was the worker\'s own, and `refusal` what it said.","message":"C'
+    'laim declined","fields":{"domain":"{domain}"},"carries":["code","refusal"]},{"na'
+    'me":"cancel-requested","level":"info","situation":"A stop asked for of the job a'
+    'n engine holds, as the engine hears of it (Q4): `{jobId}` is the job.","message"'
+    ':"Stop asked for of the active job \\u2014 stopping at its next stopping place","'
+    'fields":{"jobId":"{jobId}"},"carries":[]},{"name":"job-failed","level":"error","'
+    'situation":"What stopped a job\'s work, or the settling of it (F1): `{jobId}` is '
+    "the job. `error` is the failure's words, and `failureClass` its class, or null w"
+    'here it has none.","message":"Job failed","fields":{"jobId":"{jobId}"},"carries"'
+    ':["error","failureClass"]},{"name":"failure-unsent","level":"error","situation":'
+    '"An end of a job that the dispatcher did not take, or that nobody answered while'
+    ' the client was open (F1): `{jobId}` is the job. `error` is why, in words.","mes'
+    'sage":"The end of a job could not be reported","fields":{"jobId":"{jobId}"},"car'
+    'ries":["error"]},{"name":"generation-out-of-time","level":"warn","situation":"A '
+    "generation ended because it was not answered in its time (F9): `{provider}` is t"
+    "he engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` "
+    'in definitions/tables/client/timing.ml, in decimal digits.","message":"Aborting '
+    'in-flight inference call at the timeout bound","fields":{"provider":"{provider}"'
+    ',"model":"{model}","label":"{provider}:{model}","boundMs":"{boundMs}"},"carries"'
+    ':[]},{"name":"piece-halved","level":"warn","situation":"A piece that is asked ab'
+    "out again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` fo"
+    "r a half of a piece of the text, `{pieceChars}` the piece's length in code point"
+    "s, and `{size}` the size its halves are cut at, in tokens, each in decimal digit"
+    's. `error` is why, in words.","message":"Chunk call failed at a size-shaped boun'
+    'd \\u2014 subdividing and retrying smaller","fields":{"depth":"{depth}","pieceCha'
+    'rs":"{pieceChars}","nextChunkSizeTokens":"{size}"},"carries":["error"]},{"name":'
+    '"piece-asked-again","level":"warn","situation":"A piece that cannot be cut small'
+    "er, whose answer was cut off and which is asked about once more (F5): `{pieceCha"
+    "rs}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in "
+    'decimal digits. `error` is why, in words.","message":"Floor-size piece truncated'
+    ' \\u2014 re-rolling once before giving up","fields":{"pieceChars":"{pieceChars}",'
+    '"pieceTokens":"{pieceTokens}"},"carries":["error"]},{"name":"piece-kept","level"'
+    ':"warn","situation":"A piece that cannot be cut smaller, whose extraction is tak'
+    "en to have missed mentions and is kept all the same (K5): `{pieceChars}` is its "
+    "length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how man"
+    "y mentions it found, each in decimal digits. `error` says what was found and wha"
+    't was counted.","message":"Floor-size piece still flagged as collapsed \\u2014 ac'
+    'cepting its under-reported salvage and continuing","fields":{"pieceChars":"{piec'
+    'eChars}","pieceTokens":"{pieceTokens}","salvaged":"{mentions}"},"carries":["erro'
+    'r"]},{"name":"extraction-asked","level":"debug","situation":"An entity type of a'
+    " linking job, before its first piece is asked about (K4): `{entityType}` is the "
+    "type, `{textLength}` the text's length in code points, `{size}` the size its pie"
+    "ces open at, `{ceiling}` the most that size may become (D7), and `{output}` the "
+    'tokens an answer is given (D3, D21), each number in decimal digits.","message":"'
+    'Sending entity extraction request","fields":{"entityTypes":"{entityType}","chars'
+    '":"{textLength}","openingChunkSizeTokens":"{size}","ceilingChunkSizeTokens":"{ce'
+    'iling}","outputBudget":"{output}"},"carries":[]},{"name":"extraction-answered","'
+    'level":"debug","situation":"An extraction\'s answer, whatever is then made of it '
+    "(K4): `{at}` is where its piece of the text starts, `{textLength}` the text's le"
+    "ngth, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the leng"
+    "th of what was asked about, the piece or a half of it, and `{items}` how many el"
+    "ements the answer holds, each in decimal digits, and each length and place in co"
+    'de points.","message":"Got entity extraction response","fields":{"at":"{at}","to'
+    'talChars":"{textLength}","chunkSizeTokens":"{size}","pieceChars":"{pieceChars}",'
+    '"items":"{items}"},"carries":[]},{"name":"count-failed","level":"warn","situatio'
+    'n":"A count that failed, and so checked nothing (K6): `{pieceChars}` is the leng'
+    'th of its piece in code points, in decimal digits. `error` is why, in words.","m'
+    'essage":"Count-verifier call failed \\u2014 yield check skipped for this chunk","'
+    'fields":{"pieceChars":"{pieceChars}"},"carries":["error"]},{"name":"count-unansw'
+    'ered","level":"warn","situation":"A count whose answer answers no count, and so '
+    "checked nothing (K6): `{pieceChars}` is the length of its piece in code points, "
+    "and `{elements}` how many elements the answer holds, each in decimal digits, and"
+    ' `{stopReason}` why the model stopped, as `unreadable` says it.","message":"Coun'
+    't-verifier answer carried no count \\u2014 yield check skipped for this chunk","f'
+    'ields":{"pieceChars":"{pieceChars}","stopReason":"{stopReason}","elements":"{ele'
+    'ments}"},"carries":[]},{"name":"proposals-read","level":"debug","situation":"A c'
+    "ommenting or a tagging job's answer, read (D8): `{motivation}` is the job's moti"
+    "vation, `{proposals}` how many of the answer's elements are proposals, and `{ele"
+    'ments}` how many it holds, each number in decimal digits.","message":"Read the p'
+    'roposals of a reply","fields":{"motivation":"{motivation}","proposals":"{proposa'
+    'ls}","elements":"{elements}"},"carries":[]},{"name":"mention-malformed","level":'
+    '"debug","situation":"An element of an extraction\'s answer that is no proposal (D'
+    '8). `entity` is the element, as the model answered it.","message":"Dropped malfo'
+    'rmed LLM entity","fields":{},"carries":["entity"]},{"name":"mention-of-another-t'
+    'ype","level":"warn","situation":"A mention of another entity type than the one a'
+    "sked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` "
+    'the type the model gave it.","message":"Mention dropped \\u2014 not of an entity '
+    'type that was asked for","fields":{"text":"{exact}","entityType":"{entityType}"}'
+    ',"carries":[]},{"name":"mention-unfound","level":"error","situation":"A mention '
+    "whose text is nowhere in the resource (D8): `{exact}` is its text as the model q"
+    'uoted it, and `{entityType}` its type.","message":"Entity dropped \\u2014 text no'
+    't found in source","fields":{"text":"{exact}","entityType":"{entityType}"},"carr'
+    'ies":[]},{"name":"proposal-unfound","level":"warn","situation":"A proposal of a '
+    "highlighting, a commenting or an assessing job whose text is nowhere in the reso"
+    "urce (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the"
+    ' model quoted it.","message":"Proposal dropped \\u2014 text not found in source",'
+    '"fields":{"motivation":"{motivation}","text":"{exact}"},"carries":[]},{"name":"t'
+    'ag-unfound","level":"warn","situation":"A proposal of a tagging job whose text i'
+    "s nowhere in the resource (D8): `{category}` is the category asked for, and `{ex"
+    'act}` the text as the model quoted it.","message":"Proposal dropped \\u2014 text '
+    'not found in source","fields":{"motivation":"tagging","category":"{category}","t'
+    'ext":"{exact}"},"carries":[]},{"name":"anchored-in-doubt","level":"warn","situat'
+    'ion":"A span whose place may not be the one the model meant (D8): `{label}` is w'
+    "hat it is, as `xynolog.detection.anchors` counts it under `detection.label` (def"
+    "initions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model"
+    " quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fu"
+    'zzy-match` (definitions/tables/annotations/reconcile_cases.ml).","message":"Anno'
+    'tation anchored via degraded method","fields":{"label":"{label}","text":"{exact}'
+    '","anchorMethod":"{anchorMethod}"},"carries":[]},{"name":"task-unknown","level":'
+    '"warn","situation":"A yield job whose `task` is none of the `tasks` of definitio'
+    "ns/tables/worker/generation_choices.ml, and is the instruction its prompt gives,"
+    ' as it is written (Y2): `{task}` is the task.","message":"Unknown task \\u2014 us'
+    'ing it verbatim as the framing instruction","fields":{"task":"{task}"},"carries"'
+    ':[]},{"name":"structure-unknown","level":"warn","situation":"A yield job whose `'
+    "structure` is not empty and none of the `structures` of definitions/tables/worke"
+    "r/generation_choices.ml, and is what its prompt asks the document to be organize"
+    'd as, as it is written (Y2): `{structure}` is the structure.","message":"Unknown'
+    ' structure \\u2014 passing it through as freeform organization guidance","fields"'
+    ':{"structure":"{structure}"},"carries":[]},{"name":"citation-unshown","level":"w'
+    'arn","situation":"A citation of a resource the context did not show (Y4): `{reso'
+    'urceId}` is the id the model wrote.","message":"Citation token references an id '
+    'absent from the provided context \\u2014 dropped","fields":{"resourceId":"{resour'
+    'ceId}"},"carries":[]},{"name":"citation-annotation-unshown","level":"warn","situ'
+    'ation":"A citation of a resource the context showed, by an annotation it did not'
+    " (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id "
+    'as the model wrote it.","message":"Citation token references an annotation absen'
+    't from the provided context \\u2014 dropped","fields":{"resourceId":"{resourceId}'
+    '","annotationId":"{annotationId}"},"carries":[]},{"name":"citation-unnamed","lev'
+    'el":"warn","situation":"A mark without a claim whose source the context named on'
+    'ly by its id (Y4): `{resourceId}` is the source.","message":"Citation token name'
+    's a source the context gave no name but its id \\u2014 dropped","fields":{"resour'
+    'ceId":"{resourceId}"},"carries":[]},{"name":"citation-repeated","level":"warn","'
+    'situation":"A citation that comes to the annotation another of the document\'s ci'
+    "tations made, as where a claim names one source twice (Y7): `{resourceId}` is th"
+    'e resource it cites.","message":"Citation token repeats a citation its claim alr'
+    'eady makes \\u2014 dropped","fields":{"resourceId":"{resourceId}"},"carries":[]},'
+    '{"name":"citation-passage-unread","level":"warn","situation":"A citation of an a'
+    "nnotation that was not to be read when the citations were made, so that its body"
+    " names the cited resource alone (Y7): `{resourceId}` is the resource, and `{anno"
+    'tationId}` the annotation. `reason` is the failure\'s words.","message":"Citation'
+    " names its resource and no passage \\u2014 the annotation it cites was not to be "
+    'read","fields":{"resourceId":"{resourceId}","annotationId":"{annotationId}"},"ca'
+    'rries":["reason"]},{"name":"extension-of-another-format","level":"warn","situati'
+    'on":"A document whose `storageUri` does not end in its media type\'s `extension` '
+    "(definitions/tables/media_types/registry.ml), in capital letters or small (Y5): "
+    "`{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the documen"
+    't\'s media type, and `{extension}` that extension.","message":"Storage URI extens'
+    'ion does not match the generated format \\u2014 writing it as requested","fields"'
+    ':{"jobId":"{jobId}","storageUri":"{storageUri}","format":"{mediaType}","expected'
+    'Extension":"{extension}"},"carries":[]}]}'
 )
 """protocol/specs/src/worker/messages.json, read as `WorkerMessages`."""
 

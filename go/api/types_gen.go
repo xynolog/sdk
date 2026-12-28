@@ -254,8 +254,8 @@ type AnchoredTextAbsent struct {
 	// union. `not-yet` — the resource's media type has text that is derived by
 	// reading its content, and nobody has added a text read from the display's
 	// present bytes. RETRY. `no-map` — the resource's media type has no derived
-	// text, or the resource has no display. TERMINAL, while its display is of
-	// that type.
+	// text, or the resource has no display, or none with stored bytes. TERMINAL,
+	// until it has another display.
 	Kind AnchoredTextAbsentKind `json:"kind"`
 }
 
@@ -266,8 +266,8 @@ func (AnchoredTextAbsent) memberOfAnchoredTextAnswer() {}
 // union. `not-yet` — the resource's media type has text that is derived by
 // reading its content, and nobody has added a text read from the display's
 // present bytes. RETRY. `no-map` — the resource's media type has no derived
-// text, or the resource has no display. TERMINAL, while its display is of
-// that type.
+// text, or the resource has no display, or none with stored bytes. TERMINAL,
+// until it has another display.
 type AnchoredTextAbsentKind string
 
 // The values of AnchoredTextAbsentKind.

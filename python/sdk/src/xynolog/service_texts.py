@@ -2618,8 +2618,8 @@ def worker_messages_errors_base_in_trouble(*, why: str) -> str:
 
 
 def worker_messages_errors_display_changed(*, job: str, resource_id: str) -> str:
-    """A mark job on a resource whose text was derived by the description the job read first, and
-    is not by a later one: `{resourceId}` is the resource.
+    """A mark job on a resource whose text is derived by the description the job read, and that has
+    no derived text (`no-map`) by the time the job asks for it: `{resourceId}` is the resource.
     protocol/specs/src/worker/messages.json, /errors/5/error.
     """
     return "Cannot run " + job + " on resource " + resource_id + ": its content was replaced while the job was reading it"

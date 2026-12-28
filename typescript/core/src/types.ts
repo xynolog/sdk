@@ -160,7 +160,8 @@ export interface components {
        * display's present bytes. RETRY.
        *
        * `no-map` — the resource's media type has no derived text, or the
-       * resource has no display. TERMINAL, while its display is of that type.
+       * resource has no display, or none with stored bytes. TERMINAL, until it
+       * has another display.
        */
       kind: AnchoredTextAbsentKind;
     };
@@ -17076,7 +17077,8 @@ export type UploadProgressFinished = {
  * RETRY.
  *
  * `no-map` — the resource's media type has no derived text, or the resource has
- * no display. TERMINAL, while its display is of that type.
+ * no display, or none with stored bytes. TERMINAL, until it has another
+ * display.
  */
 export type AnchoredTextAbsentKind = 'not-yet' | 'no-map';
 

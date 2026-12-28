@@ -785,7 +785,7 @@ public object ServiceTexts {
     /** A job a worker held when its work at the knowledge base ended for any other trouble (WORKER-SERVICE.md R3): `{why}` is what the trouble was. protocol/specs/src/worker/messages.json, /errors/4/error. */
     public fun workerMessagesErrorsBaseInTrouble(why: String): String = "The worker had to start again while it did the job: " + why
 
-    /** A mark job on a resource whose text was derived by the description the job read first, and is not by a later one: `{resourceId}` is the resource. protocol/specs/src/worker/messages.json, /errors/5/error. */
+    /** A mark job on a resource whose text is derived by the description the job read, and that has no derived text (`no-map`) by the time the job asks for it: `{resourceId}` is the resource. protocol/specs/src/worker/messages.json, /errors/5/error. */
     public fun workerMessagesErrorsDisplayChanged(job: String, resourceId: String): String = "Cannot run " + job + " on resource " + resourceId + ": its content was replaced while the job was reading it"
 
     /** A job for a resource's anchored text, where a process that reads the file cannot be started (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json, /errors/6/error. */

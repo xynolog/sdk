@@ -1397,7 +1397,7 @@ class AnchoredTextAbsent(WireModel, frozen=True):
     kind: Annotated[
         Literal["not-yet", "no-map"],
         Field(
-            description="Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.\n\n`not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.\n\n`no-map` — the resource's media type has no derived text, or the resource has no display. TERMINAL, while its display is of that type."
+            description="Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.\n\n`not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.\n\n`no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display."
         ),
     ]
 
