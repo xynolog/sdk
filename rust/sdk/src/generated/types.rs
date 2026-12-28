@@ -1483,7 +1483,7 @@ pub struct ArchivistLayout {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// What a knowledge base's folder is called: it is at the top of the working tree, and holds all that is the knowledge base's own but its content.
+    /// What a knowledge base's folder is called. It is at the top of the working tree.
     pub folder: String,
     /// The project file's path in the working tree, `/`-separated, as each path here is.
     #[serde(rename = "projectFile")]

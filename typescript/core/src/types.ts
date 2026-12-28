@@ -10616,8 +10616,8 @@ export interface tables {
     /** The rule the table states, in prose. */
     $comment: string;
     /**
-     * What a knowledge base's folder is called: it is at the top of the working
-     * tree, and holds all that is the knowledge base's own but its content.
+     * What a knowledge base's folder is called. It is at the top of the working
+     * tree.
      */
     folder: string;
     /**

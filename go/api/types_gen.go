@@ -1046,9 +1046,8 @@ func (e ArchivistHealthStatus) Valid() bool {
 type ArchivistLayout struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
-	// Folder What a knowledge base's folder is called: it is at the top of the
-	// working tree, and holds all that is the knowledge base's own but its
-	// content.
+	// Folder What a knowledge base's folder is called. It is at the top of the
+	// working tree.
 	Folder string `json:"folder"`
 	// ProjectFile The project file's path in the working tree, `/`-separated, as
 	// each path here is.

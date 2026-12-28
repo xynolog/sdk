@@ -2323,12 +2323,7 @@ class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
-    folder: Annotated[
-        str,
-        Field(
-            description="What a knowledge base's folder is called: it is at the top of the working tree, and holds all that is the knowledge base's own but its content."
-        ),
-    ]
+    folder: Annotated[str, Field(description="What a knowledge base's folder is called. It is at the top of the working tree.")]
     project_file: Annotated[
         str, Field(alias="projectFile", description="The project file's path in the working tree, `/`-separated, as each path here is.")
     ]
