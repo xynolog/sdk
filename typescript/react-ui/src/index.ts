@@ -142,7 +142,6 @@ export * from './components/viewers';
 // Components - Navigation
 export * from './components/navigation/NavigationMenu';
 export * from './components/navigation/ObservableLink';
-export * from './components/navigation/SimpleNavigation';
 export * from './components/navigation/CollapsibleResourceNavigation';
 export * from './components/navigation/SortableResourceTab';
 export type {
@@ -181,17 +180,8 @@ export * from './components/loading-states/ResourceLoadingState';
 // Components - Error States
 export * from './components/error-states/ResourceErrorState';
 
-// Features - Admin
-
-// Features - Moderation
-
 // Features - Auth
 export * from './features/auth/components/AuthErrorDisplay';
-
-// Features - Moderation
-export * from './features/moderate-entity-tags/components/EntityTagsPage';
-export * from './features/moderate-recent/components/RecentDocumentsPage';
-export * from './features/moderate-tag-schemas/components/TagSchemasPage';
 
 // Features - Resources
 export * from './features/resource-compose/components/ResourceComposePage';
@@ -258,10 +248,6 @@ export {
   createDiscoverStateUnit,
   type DiscoverStateUnit,
 } from './features/resource-discovery/state/discover-state-unit';
-export {
-  createEntityTagsStateUnit,
-  type EntityTagsStateUnit,
-} from './features/moderate-entity-tags/state/entity-tags-state-unit';
 
 export * from './hooks/useShellStateUnit';
 export * from './hooks/useObservable';

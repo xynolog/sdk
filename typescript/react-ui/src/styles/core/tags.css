@@ -11,7 +11,6 @@
    - Gray tag: .xynolog-tag.xynolog-tag--secondary
    - Small gray tag: .xynolog-tag.xynolog-tag--secondary.xynolog-tag--small
    - Compact rounded tag: .xynolog-tag.xynolog-tag--compact.xynolog-tag--rounded-sm
-   - Info tag with border: .xynolog-tag.xynolog-tag--info
    ============================================ */
 
 /* Tags Container */
@@ -63,24 +62,7 @@
   font-size: 0.75rem;
 }
 
-/* Rounded Corner Variants */
+/* Rounded Corner Variant */
 .xynolog-tag--rounded-sm {
   border-radius: var(--xynolog-radius-sm);
-}
-
-.xynolog-tag--rounded-md {
-  border-radius: var(--xynolog-radius-md);
-}
-
-/* Info Tag Variant (subtle blue background) */
-.xynolog-tag--info {
-  background: rgba(59, 130, 246, 0.05);
-  color: var(--xynolog-color-blue-700);
-  border: 1px solid var(--xynolog-color-blue-200);
-}
-
-[data-theme="dark"] .xynolog-tag--info {
-  background: rgba(30, 58, 138, 0.3);
-  color: var(--xynolog-color-blue-300);
-  border-color: var(--xynolog-color-blue-800);
 }

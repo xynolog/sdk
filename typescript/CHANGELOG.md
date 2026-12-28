@@ -581,6 +581,22 @@ the coming release's, and gathers its changes as they land.
   `xynolog-session-box`; `xynolog-signout-button`; `xynolog-toolbar-panels` and
   `xynolog-toolbar-panels__content`; and `xynolog-user-panel` and
   `xynolog-user-panel__title`, with `styles/panels/user-panel.css`.
+- **Breaking:** four screens of `@xynolog/react-ui` that only Xynolog's web app
+  showed: `EntityTagsPage`, with `createEntityTagsStateUnit` and
+  `EntityTagsStateUnit`; `RecentDocumentsPage`; `TagSchemasPage`, with the
+  `TagSchema` it exported again, which is `@xynolog/sdk`'s; and the sidebar
+  `SimpleNavigation`, with `SimpleNavigationItem`. The types of their props go
+  too, and their styles: `xynolog-simple-nav`, every class of
+  `xynolog-entity-tags`, `xynolog-recent-docs`, `xynolog-schema` and
+  `xynolog-schema-domain`, and five that nothing else renders,
+  `xynolog-card-grid--two-columns`, `xynolog-icon--inline`,
+  `xynolog-nav-section__header-button`, `xynolog-tag--info` and
+  `xynolog-tag--rounded-md`. The package needs `@heroicons/react` no more.
+- **Breaking:** the "Moderate" link of `@xynolog/react-ui`'s `NavigationMenu`,
+  with the divider above it, `xynolog-navigation-menu__divider`, and the route
+  it led to, `RouteBuilder`'s `moderate`: the package has no page for it any
+  more. The menu holds one link, to the knowledge page, and asks its `t` for
+  the text `know` alone.
 - **Breaking:** the separate store of anchored texts (protocol#307): the content
   transport's `getAnchoredText`, the gateway's route it read, and the
   Archivist's five; `AnchoredTextEntry` and the other types of an entry, its

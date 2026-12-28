@@ -65,7 +65,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 private val alice = Json.parseToJsonElement(
-    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org","isAdmin":false,"isModerator":false,"termsAcceptedAt":null}""",
+    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org"}""",
 ).jsonObject
 
 private val refused = buildJsonObject { put("error", "invalid_token") }

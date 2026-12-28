@@ -565,12 +565,6 @@
   cursor: pointer;
 }
 
-/* A grid that wants exactly two columns rather than the auto-fill default,
-   collapsing to one when there is no room for two. */
-.xynolog-card-grid--two-columns {
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-}
-
 .xynolog-delete-confirmation__text {
   margin: 0 0 1.5rem;
   color: var(--xynolog-text-secondary);

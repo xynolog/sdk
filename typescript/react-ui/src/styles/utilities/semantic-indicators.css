@@ -18,7 +18,6 @@
 /* Error indicators */
 .xynolog-error-message::before,
 .xynolog-form__error::before,
-.xynolog-entity-tags__error::before,
 .xynolog-document-viewer__error-title::before,
 .xynolog-document-viewer__error-message::before,
 .xynolog-document-viewer__error-button::before,
@@ -208,23 +207,12 @@
 }
 
 /* ========================================
-   Entity Tags Error States
-   ======================================== */
-
-.xynolog-entity-tags__error {
-  text-decoration: wavy underline !important;
-  text-underline-offset: 2px !important;
-  font-weight: 600 !important;
-}
-
-/* ========================================
    Dark Theme Support
    ======================================== */
 
 /* Ensure patterns work in dark theme */
 [data-theme="dark"] .xynolog-error-message,
 [data-theme="dark"] .xynolog-form__error,
-[data-theme="dark"] .xynolog-entity-tags__error,
 [data-theme="dark"] .xynolog-document-viewer__error-title,
 [data-theme="dark"] .xynolog-document-viewer__error-message,
 [data-theme="dark"] .xynolog-document-viewer__error-button {

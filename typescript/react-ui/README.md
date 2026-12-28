@@ -266,7 +266,7 @@ See [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESS
 
 - **Shell** — `createShellStateUnit` (toolbar panel state with `'knowledge-base' | 'common' | 'resource'` taxonomy)
 - **Pages** — `createComposePageStateUnit`, `createResourceViewerPageStateUnit`, `createResourceLoaderStateUnit`
-- **Discovery + moderation** — `createDiscoverStateUnit`, `createEntityTagsStateUnit`
+- **Discovery** — `createDiscoverStateUnit`
 
 Each lives in `src/features/<feature>/state/` (or `src/state/` for cross-feature ones) next to the components that consume it. The `useStateUnit` hook wires them into React lifecycles.
 
@@ -333,7 +333,7 @@ See [TESTING.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/TEST
 - [API-INTEGRATION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/API-INTEGRATION.md) - Working with the Xynolog API
 - [EVENTS.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/EVENTS.md) - Subscribing and emitting from React, and reading the wire log
 - [COMPONENTS.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/COMPONENTS.md) - Component library reference
-- [navigation-components.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/navigation-components.md) - Navigation components (CollapsibleResourceNavigation, SimpleNavigation, NavigationMenu, ObservableLink)
+- [navigation-components.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/navigation-components.md) - Navigation components (CollapsibleResourceNavigation, NavigationMenu, ObservableLink)
 - [modal-components.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/modal-components.md) - Modal components (SearchModal)
 - [ROUTING.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/ROUTING.md) - Framework-agnostic routing
 - [ARCHITECTURE.md](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/react-ui/docs/ARCHITECTURE.md) - Design principles and decisions

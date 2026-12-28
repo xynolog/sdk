@@ -49,18 +49,6 @@ export function NavigationMenu({
       >
         {t('know')}
       </Link>
-
-      <hr className="xynolog-navigation-menu__divider" />
-      <Link
-        href={routes.moderate?.() || '/moderate'}
-        {...(onItemClick && { onClick: onItemClick })}
-        className="xynolog-navigation-menu__link"
-        aria-current={
-          isCurrentPage(routes.moderate?.() || '/moderate') ? 'page' : undefined
-        }
-      >
-        {t('moderate')}
-      </Link>
     </nav>
   );
 }

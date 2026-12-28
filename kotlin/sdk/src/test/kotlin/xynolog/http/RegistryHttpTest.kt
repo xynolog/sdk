@@ -51,7 +51,7 @@ private val DID_A = KbDid("did:web:example.org:kb-a")
 private const val CALLBACK = "http://127.0.0.1:9/callback"
 
 private val ALICE: JsonObject = Json.parseToJsonElement(
-    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org","isAdmin":false,"isModerator":false,"termsAcceptedAt":null}""",
+    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org"}""",
 ).jsonObject
 
 /** The key Alice's caches and stream places are kept under. */
