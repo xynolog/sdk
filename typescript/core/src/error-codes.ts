@@ -168,7 +168,7 @@ export type ControlErrorCode =
   | 'control.target-required'
   /** The root the request names is the basename of several registered roots. The error's choices name each by its path; nothing was done. */
   | 'control.target-ambiguous'
-  /** The root the request names is not a knowledge base's clone: no such directory, no .xynolog/ in it, or a project file the launcher refuses. */
+  /** The root the request names is not a knowledge base's clone: no such directory, no knowledge base's folder in it, or a project file the launcher refuses. */
   | 'control.root-not-found'
   /** The root the request names is not in the registry. */
   | 'control.root-not-registered'

@@ -8,32 +8,35 @@ import xynolog.Generated
 /** The texts of the tables the services keep to that are filled, each a function: its placeholders are its parameters, in the order they appear, and it answers the text filled. A number a table states the digits of, as an event file's, is written in them, with leading zeros. */
 @Generated
 public object ServiceTexts {
+    /** Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`. protocol/specs/src/archivist/layout.json, /stack/inference. */
+    public fun archivistLayoutStackInference(inferenceName: String): String = ".xyno/stack/inference/" + inferenceName + ".yaml"
+
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name. */
     public fun archivistLayoutStreamsResourceName(resourceId: String): String = "resources/" + resourceId
 
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path. */
-    public fun archivistLayoutStreamsResourcePath(shard: String, resourceId: String): String = ".xynolog/events/" + shard + "/" + resourceId
+    public fun archivistLayoutStreamsResourcePath(shard: String, resourceId: String): String = ".xyno/events/" + shard + "/" + resourceId
 
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/principal/name. */
     public fun archivistLayoutStreamsPrincipalName(principalDid: String): String = "principals/" + principalDid
 
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/principal/path. */
-    public fun archivistLayoutStreamsPrincipalPath(shard: String, didHash: String): String = ".xynolog/principals/" + shard + "/" + didHash
+    public fun archivistLayoutStreamsPrincipalPath(shard: String, didHash: String): String = ".xyno/principals/" + shard + "/" + didHash
 
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/conversation/name. */
     public fun archivistLayoutStreamsConversationName(conversationId: String): String = "conversations/" + conversationId
 
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/conversation/path. */
-    public fun archivistLayoutStreamsConversationPath(shard: String, conversationId: String): String = ".xynolog/conversations/" + shard + "/" + conversationId
+    public fun archivistLayoutStreamsConversationPath(shard: String, conversationId: String): String = ".xyno/conversations/" + shard + "/" + conversationId
 
     /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path. */
-    public fun archivistLayoutChosenFilesMessagePath(shard: String, conversationId: String, resourceId: String): String = ".xynolog/conversations/" + shard + "/" + conversationId + "/" + resourceId
+    public fun archivistLayoutChosenFilesMessagePath(shard: String, conversationId: String, resourceId: String): String = ".xyno/conversations/" + shard + "/" + conversationId + "/" + resourceId
 
     /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path. */
-    public fun archivistLayoutChosenFilesGivenTextPath(contentChecksum: String): String = ".xynolog/conversations/given/" + contentChecksum
+    public fun archivistLayoutChosenFilesGivenTextPath(contentChecksum: String): String = ".xyno/conversations/given/" + contentChecksum
 
     /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path. */
-    public fun archivistLayoutChosenFilesAnchoredTextPath(shard: String, resourceId: String, contentChecksum: String): String = ".xynolog/anchored-text/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
+    public fun archivistLayoutChosenFilesAnchoredTextPath(shard: String, resourceId: String, contentChecksum: String): String = ".xyno/anchored-text/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
 
     /** The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name. */
     public fun archivistLayoutEventFileName(number: ULong): String = "events-" + number.toString().padStart(6, '0') + ".jsonl"
@@ -44,10 +47,10 @@ public object ServiceTexts {
     /** An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /storageUriIndex/path. */
     public fun archivistLayoutStorageUriIndexPath(shard: String, uriHash: String): String = "projections/storage-uri/" + shard + "/" + uriHash + ".json"
 
-    /** The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal. */
-    public fun archivistMessagesBootNoProjectFile(): String = "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
+    /** The working tree commits no project file, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal. */
+    public fun archivistMessagesBootNoProjectFile(): String = "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
 
-    /** The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json, /boot/1/refusal. */
+    /** The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json, /boot/1/refusal. */
     public fun archivistMessagesBootMisplacedEvents(root: String, file: String): String = "The knowledge base at " + root + " holds events where no log is kept, in " + file + ". Nothing was changed. Move that log to its place, or delete it, and start again."
 
     /** The project file says `git.sync` is true, and git cannot be run in the root or says it is not inside a work tree (step 6): `{root}` is the document's `root`, and `{why}` git's or the system's reason, which varies. protocol/specs/src/archivist/messages.json, /boot/2/refusal. */

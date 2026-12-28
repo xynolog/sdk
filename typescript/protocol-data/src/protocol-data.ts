@@ -1488,6 +1488,18 @@ export function archivistDefaultEntityTypes(
   );
 }
 
+const archivistLayoutStackShape: Shape = {
+  kinds: ['object'],
+  required: ['directory', 'knowledgeBase', 'knowledgeIndex', 'inference'],
+  members: {
+    directory: { kinds: ['string'] },
+    knowledgeBase: { kinds: ['string'] },
+    knowledgeIndex: { kinds: ['string'] },
+    inference: { kinds: ['string'] },
+  },
+  closed: ['directory', 'knowledgeBase', 'knowledgeIndex', 'inference'],
+};
+
 const archivistLayoutTreeShape: Shape = {
   kinds: ['string'],
   enum: ['root', 'stateHome'],
@@ -1649,6 +1661,9 @@ const archivistLayoutTableShape: Shape = {
   kinds: ['object'],
   required: [
     '$comment',
+    'folder',
+    'projectFile',
+    'stack',
     'streams',
     'chosenFiles',
     'eventFile',
@@ -1659,6 +1674,9 @@ const archivistLayoutTableShape: Shape = {
   ],
   members: {
     $comment: { kinds: ['string'] },
+    folder: { kinds: ['string'] },
+    projectFile: { kinds: ['string'] },
+    stack: archivistLayoutStackShape,
     streams: archivistLayoutStreamsShape,
     chosenFiles: archivistLayoutChosenFilesShape,
     eventFile: archivistLayoutEventFileShape,
@@ -1669,6 +1687,9 @@ const archivistLayoutTableShape: Shape = {
   },
   closed: [
     '$comment',
+    'folder',
+    'projectFile',
+    'stack',
     'streams',
     'chosenFiles',
     'eventFile',

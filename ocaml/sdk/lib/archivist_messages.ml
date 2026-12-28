@@ -388,21 +388,21 @@ let table : t =
          ({
             name = "no-project-file";
             situation =
-              "The working tree commits no `.xynolog/config.yaml`, so it \
-               declares no `site.domain` (step 3).";
+              "The working tree commits no project file, so it declares no \
+               `site.domain` (step 3).";
             refusal =
-              "The knowledge base commits no .xynolog/config.yaml, so declares \
-               no site.domain: it is the identity this knowledge base acts \
-               under, and the audience it accepts tokens for";
+              "The knowledge base commits no .xyno/config.yaml, so declares no \
+               site.domain: it is the identity this knowledge base acts under, \
+               and the audience it accepts tokens for";
           }
            : boot_item);
          ({
             name = "misplaced-events";
             situation =
               "The tree holds an event file, one named as `eventFile` in \
-               definitions/tables/archivist/layout.ml says, somewhere under \
-               `.xynolog/` where no stream is (step 3): `{root}` is the \
-               document's `root`, and `{file}` the file's path from it, \
+               definitions/tables/archivist/layout.ml says, somewhere in the \
+               knowledge base's folder where no stream is (step 3): `{root}` \
+               is the document's `root`, and `{file}` the file's path from it, \
                `/`-separated. Of several, any one is named.";
             refusal =
               "The knowledge base at {root} holds events where no log is kept, \

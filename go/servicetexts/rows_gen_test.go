@@ -51,6 +51,13 @@ type numberedRow struct {
 // beside the table and the place of the text it fills.
 var rows = []row{
 	{
+		function: "ArchivistLayoutStackInference",
+		file:     "archivist/layout.json",
+		table:    servicetables.ArchivistLayout,
+		place:    []string{"stack", "inference"},
+		filled:   ArchivistLayoutStackInference("{inferenceName}"),
+	},
+	{
 		function: "ArchivistLayoutStreamsResourceName",
 		file:     "archivist/layout.json",
 		table:    servicetables.ArchivistLayout,

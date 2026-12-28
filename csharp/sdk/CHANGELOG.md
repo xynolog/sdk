@@ -248,6 +248,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a knowledge base's folder is called `.xyno`.
+  `ServiceTables.ArchivistLayout` names it, as `Folder`, and says where its
+  project file and its stack's documents are, as `ProjectFile` and `Stack`.
+  `ServiceTexts.ArchivistLayoutStackInference` gives the place of an Inference
+  document by its name.
 - **Breaking:** `Xynolog.Protocol.ProtocolData` and the types it reads
   Protocol's test tables as are gone from the package: only this repository's
   tests read Protocol's printed tree, through a loader of their own. The types

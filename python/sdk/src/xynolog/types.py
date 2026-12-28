@@ -74,6 +74,7 @@ __all__ = [
     "ArchivistLayoutEventFile",
     "ArchivistLayoutProjections",
     "ArchivistLayoutProjectionsFilesItem",
+    "ArchivistLayoutStack",
     "ArchivistLayoutStorageUriIndex",
     "ArchivistLayoutStreams",
     "ArchivistLayoutStreamsConversation",
@@ -2024,7 +2025,7 @@ type LogFormat = Annotated[
 
 class ArchivistConfig(WireModel, frozen=True, extra="forbid"):
     """
-    Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+    Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed project file of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
     """
 
     gateway_url: Annotated[
@@ -2039,7 +2040,7 @@ class ArchivistConfig(WireModel, frozen=True, extra="forbid"):
     root: Annotated[
         str,
         Field(
-            description="The knowledge base's working tree: the directory holding `.xynolog/`. The event log, the content and the committed config are under it."
+            description="The knowledge base's working tree: the directory holding its folder (definitions/tables/archivist/layout.ml). The event log, the content and the committed config are under it."
         ),
     ]
     state_home: Annotated[
@@ -2134,6 +2135,17 @@ class ArchivistHealth(WireModel, frozen=True):
         list[ArchivistHealthActorsItem],
         Field(description="The record actors this process hosts: each of the enum's, once, in the order the enum lists them."),
     ]
+
+
+class ArchivistLayoutStack(WireModel, frozen=True, extra="forbid"):
+    """
+    Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
+    """
+
+    directory: Annotated[str, Field(description="The directory they are in.")]
+    knowledge_base: Annotated[str, Field(alias="knowledgeBase", description="The KnowledgeBase document.")]
+    knowledge_index: Annotated[str, Field(alias="knowledgeIndex", description="The KnowledgeIndex document.")]
+    inference: Annotated[str, Field(description="An Inference document, by its `metadata.name`.")]
 
 
 type ArchivistLayoutStreamsResourceTree = Annotated[
@@ -2307,10 +2319,20 @@ class ArchivistLayoutStorageUriIndex(WireModel, frozen=True, extra="forbid"):
 
 class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk.
+    definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, where each thing in it is, and where the Archivist keeps the record on disk.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    folder: Annotated[
+        str,
+        Field(
+            description="What a knowledge base's folder is called: it is at the top of the working tree, and holds all that is the knowledge base's own but its content."
+        ),
+    ]
+    project_file: Annotated[
+        str, Field(alias="projectFile", description="The project file's path in the working tree, `/`-separated, as each path here is.")
+    ]
+    stack: ArchivistLayoutStack
     streams: ArchivistLayoutStreams
     chosen_files: Annotated[ArchivistLayoutChosenFiles, Field(alias="chosenFiles")]
     event_file: Annotated[ArchivistLayoutEventFile, Field(alias="eventFile")]
@@ -3200,24 +3222,23 @@ class BrowseKbRequest(WireModel, frozen=True):
 
 class KbDescription(WireModel, frozen=True):
     """
-    What a knowledge base says about itself, answered by the Archivist from the committed .xynolog/config.yaml and the working tree it holds. The only source clients use for a knowledge base's name and domain.
+    What a knowledge base says about itself, answered by the Archivist from its committed project file and the working tree it holds. The only source clients use for a knowledge base's name and domain.
     """
 
     name: Annotated[
-        str,
-        Field(description="The committed project.name, or the knowledge base directory's name when it commits no .xynolog/config.yaml."),
+        str, Field(description="The committed project.name, or the knowledge base directory's name when it commits no project file.")
     ]
     domain: Annotated[
         str,
         Field(
-            description="The committed site.domain: the knowledge base's permanent identity. Its did is 'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this is, not which running copy: a local clone and a codespace of one repo report the same domain, so use it to verify what you connected to, never to select among copies. A knowledge base that commits no .xynolog/config.yaml declares none, and is refused with browse:kb-failed."
+            description="The committed site.domain: the knowledge base's permanent identity. Its did is 'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this is, not which running copy: a local clone and a codespace of one repo report the same domain, so use it to verify what you connected to, never to select among copies. A knowledge base that commits no project file declares none, and is refused with browse:kb-failed."
         ),
     ]
     git_branch: Annotated[
         str | None,
         Field(
             alias="gitBranch",
-            description="The working tree's current git branch. Absent when the knowledge base does not sync git (`git.sync` in its committed .xynolog/config.yaml), and when its tree is not a git checkout.",
+            description="The working tree's current git branch. Absent when the knowledge base does not sync git (`git.sync` in its committed project file), and when its tree is not a git checkout.",
         ),
     ] = None
 
@@ -4583,12 +4604,11 @@ class CodespaceRoot(WireModel, frozen=True, extra="forbid"):
     did: Annotated[
         KbDid | None,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ] = None
     site_name: Annotated[
-        str | None,
-        Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
+        str | None, Field(alias="siteName", description="Human-readable site name from the KB's project file (site.siteName), for display")
     ] = None
     codespace_state: Annotated[
         str | None,
@@ -6751,12 +6771,11 @@ class DiscoveredKB(WireModel, frozen=True):
     did: Annotated[
         KbDid,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ]
     site_name: Annotated[
-        str | None,
-        Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
+        str | None, Field(alias="siteName", description="Human-readable site name from the KB's project file (site.siteName), for display")
     ] = None
     managed_by: Annotated[
         str, Field(alias="managedBy", description='The agent that owns this entry\'s lifecycle (the launcher writes "xynolog-launcher").')
@@ -6765,7 +6784,7 @@ class DiscoveredKB(WireModel, frozen=True):
 
 class KbIdentity(WireModel, frozen=True, extra="forbid"):
     """
-    A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
+    A knowledge base's committed identity (`project.name` and `site.domain` in its project file), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
     """
 
     name: Annotated[str, Field(description="Its name. The gateway publishes it as its resource metadata's `resource_name`.")]
@@ -10168,12 +10187,11 @@ class KnowledgeBaseStatus(WireModel, frozen=True, extra="forbid"):
     did: Annotated[
         KbDid | None,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ] = None
     site_name: Annotated[
-        str | None,
-        Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
+        str | None, Field(alias="siteName", description="Human-readable site name from the KB's project file (site.siteName), for display")
     ] = None
     identity_error: Annotated[
         str | None, Field(alias="identityError", description="Why its identity could not be read from its clone, when it could not.")
@@ -10737,12 +10755,11 @@ class LocalRoot(WireModel, frozen=True, extra="forbid"):
     did: Annotated[
         KbDid | None,
         Field(
-            description='The KB\'s did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
+            description='The KB\'s did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.'
         ),
     ] = None
     site_name: Annotated[
-        str | None,
-        Field(alias="siteName", description="Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display"),
+        str | None, Field(alias="siteName", description="Human-readable site name from the KB's project file (site.siteName), for display")
     ] = None
     identity_error: Annotated[
         str | None, Field(alias="identityError", description="Why its identity could not be read from its clone, when it could not.")
@@ -11883,7 +11900,7 @@ class ProjectConfigSite(WireModel, frozen=True, extra="forbid"):
 
 class ProjectConfig(WireModel, frozen=True, extra="forbid"):
     """
-    A knowledge base's committed `.xynolog/config.yaml`: its name, whether its changes are staged in git, and its permanent identity. A deployment's documents never restate any of it.
+    A knowledge base's committed project file, `projectFile` of definitions/tables/archivist/layout.ml: its name, whether its changes are staged in git, and its permanent identity. A deployment's documents never restate any of it.
     """
 
     project: ProjectConfigProject

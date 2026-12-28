@@ -94,51 +94,61 @@ ARCHIVIST_DEFAULT_ENTITY_TYPES: Final = ArchivistDefaultEntityTypes.model_valida
 """protocol/specs/src/archivist/default-entity-types.json, read as `ArchivistDefaultEntityTypes`."""
 
 ARCHIVIST_LAYOUT: Final = ArchivistLayout.model_validate_json(
-    '{"$comment":"Where the Archivist keeps the record on disk (ARCHIVIST.md \\u00a7 T'
-    "he record on disk), as far as a reader of its files needs it: each file's tree, "
-    "`root` (the working tree) or `stateHome` (the state directory), and its path in "
-    "that tree. A path's `{resourceId}` is the resource's id, `{conversationId}` the "
-    "conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uriHash}` of"
-    " a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase hex, and "
-    "its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is filed by "
-    "(the resource id, the conversation's, the DID, or the entry's `uri`), as definit"
-    "ions/tables/archivist/shard_cases.ml states the arithmetic. `streams` is each ki"
-    "nd of stream: its `name`, whose `{resourceId}` is the resource's id, whose `{pri"
-    "ncipalDid}` is the principal's DID, as it is spelled, and whose `{conversationId"
-    "}` is the conversation's id, and its directory, at `path`. A stream is the event"
-    " files of its directory, named by `eventFile`, numbered from `first` in `digits`"
-    " decimal digits, each holding at most `maxEvents` events, the next event opening"
-    " the next file; each line of one is a stored event, compact JSON ended by a sing"
-    "le newline, as `storedEvent` names it. A conversation's directory also holds its"
-    " messages' files, and no other stream's holds anything else. `chosenFiles` is wh"
-    "ere the file of a resource is when the Archivist chooses its place: a `message`'"
-    "s, filed by its conversation's id, a `givenText`'s, which is not sharded, and an"
-    " `anchoredText`'s, filed by the id of the resource it is of and named by the con"
-    "tent it was read from, whose checksum is its `{contentChecksum}`. A given text's"
-    " is its own. A resource's view is JSON indented by two spaces, as `view.schema` "
-    "names it, and so is each of `projections`, what the vocabulary's stream and the "
-    "principals' add up to, as its `schema` names it, and each entry of the storage-u"
-    "ri index, as `storageUriIndex.schema` names it; a projection file that is absent"
-    ' reads as empty.","streams":{"resource":{"name":"resources/{resourceId}","tree":'
-    '"root","path":".xynolog/events/{shard}/{resourceId}"},"vocabulary":{"name":"voca'
-    'bulary","tree":"root","path":".xynolog/vocabulary"},"principal":{"name":"princip'
-    'als/{principalDid}","tree":"root","path":".xynolog/principals/{shard}/{didHash}"'
-    '},"conversation":{"name":"conversations/{conversationId}","tree":"root","path":"'
-    '.xynolog/conversations/{shard}/{conversationId}"}},"chosenFiles":{"message":{"tr'
-    'ee":"root","path":".xynolog/conversations/{shard}/{conversationId}/{resourceId}"'
-    '},"givenText":{"tree":"root","path":".xynolog/conversations/given/{contentChecks'
-    'um}"},"anchoredText":{"tree":"root","path":".xynolog/anchored-text/{shard}/{reso'
-    'urceId}/{contentChecksum}.json"}},"eventFile":{"name":"events-{number}.jsonl","d'
-    'igits":6,"first":1,"maxEvents":10000},"storedEvent":{"$ref":"https://xynolog.org'
-    '/protocol/StoredEventResponse.json"},"view":{"tree":"stateHome","path":"resource'
-    's/{shard}/{resourceId}.json","schema":{"$ref":"https://xynolog.org/protocol/Reso'
-    'urceView.json"}},"projections":{"tree":"stateHome","path":"projections","files":'
-    '[{"name":"entitytypes.json","schema":{"$ref":"https://xynolog.org/protocol/Entit'
-    'yTypesProjection.json"}},{"name":"tagschemas.json","schema":{"$ref":"https://xyn'
-    'olog.org/protocol/TagSchemasProjection.json"}},{"name":"profiles.json","schema":'
-    '{"$ref":"https://xynolog.org/protocol/ProfilesProjection.json"}}]},"storageUriIn'
-    'dex":{"tree":"stateHome","path":"projections/storage-uri/{shard}/{uriHash}.json"'
-    ',"schema":{"$ref":"https://xynolog.org/protocol/StorageUriEntry.json"}}}'
+    '{"$comment":"What a knowledge base\'s folder is called, where each thing in it is'
+    ", and where the Archivist keeps the record on disk (ARCHIVIST.md \\u00a7 The reco"
+    "rd on disk), as far as a reader of its files needs it. `folder` is the folder's "
+    "name: it is at the top of the working tree, and a directory that holds it is a k"
+    "nowledge base's root. `projectFile` and `stack` are in the working tree too: the"
+    " project file, which definitions/schemas/kb_identity/project_config.ml holds, an"
+    "d the stack's `directory` with its documents (definitions/schemas/stack/README.m"
+    "d), which the launcher reads and the Archivist does not. An `inference` document"
+    "'s `{inferenceName}` is its `metadata.name`. The rest is the record's: each file"
+    "'s tree, `root` (the working tree) or `stateHome` (the state directory), and its"
+    " path in that tree. A path's `{resourceId}` is the resource's id, `{conversation"
+    "Id}` the conversation's, `{didHash}` the SHA-256 of a principal's DID, and `{uri"
+    "Hash}` of a storage-uri entry's `uri`, each of its UTF-8 bytes and in lowercase "
+    "hex, and its `{shard}` the two-level shard, `<ab>/<cd>`, of the key the file is "
+    "filed by (the resource id, the conversation's, the DID, or the entry's `uri`), a"
+    "s definitions/tables/archivist/shard_cases.ml states the arithmetic. `streams` i"
+    "s each kind of stream: its `name`, whose `{resourceId}` is the resource's id, wh"
+    "ose `{principalDid}` is the principal's DID, as it is spelled, and whose `{conve"
+    "rsationId}` is the conversation's id, and its directory, at `path`. A stream is "
+    "the event files of its directory, named by `eventFile`, numbered from `first` in"
+    " `digits` decimal digits, each holding at most `maxEvents` events, the next even"
+    "t opening the next file; each line of one is a stored event, compact JSON ended "
+    "by a single newline, as `storedEvent` names it. A conversation's directory also "
+    "holds its messages' files, and no other stream's holds anything else. `chosenFil"
+    "es` is where the file of a resource is when the Archivist chooses its place: a `"
+    "message`'s, filed by its conversation's id, a `givenText`'s, which is not sharde"
+    "d, and an `anchoredText`'s, filed by the id of the resource it is of and named b"
+    "y the content it was read from, whose checksum is its `{contentChecksum}`. A giv"
+    "en text's is its own. A resource's view is JSON indented by two spaces, as `view"
+    ".schema` names it, and so is each of `projections`, what the vocabulary's stream"
+    " and the principals' add up to, as its `schema` names it, and each entry of the "
+    "storage-uri index, as `storageUriIndex.schema` names it; a projection file that "
+    'is absent reads as empty.","folder":".xyno","projectFile":".xyno/config.yaml","s'
+    'tack":{"directory":".xyno/stack","knowledgeBase":".xyno/stack/knowledge-base.yam'
+    'l","knowledgeIndex":".xyno/stack/index.yaml","inference":".xyno/stack/inference/'
+    '{inferenceName}.yaml"},"streams":{"resource":{"name":"resources/{resourceId}","t'
+    'ree":"root","path":".xyno/events/{shard}/{resourceId}"},"vocabulary":{"name":"vo'
+    'cabulary","tree":"root","path":".xyno/vocabulary"},"principal":{"name":"principa'
+    'ls/{principalDid}","tree":"root","path":".xyno/principals/{shard}/{didHash}"},"c'
+    'onversation":{"name":"conversations/{conversationId}","tree":"root","path":".xyn'
+    'o/conversations/{shard}/{conversationId}"}},"chosenFiles":{"message":{"tree":"ro'
+    'ot","path":".xyno/conversations/{shard}/{conversationId}/{resourceId}"},"givenTe'
+    'xt":{"tree":"root","path":".xyno/conversations/given/{contentChecksum}"},"anchor'
+    'edText":{"tree":"root","path":".xyno/anchored-text/{shard}/{resourceId}/{content'
+    'Checksum}.json"}},"eventFile":{"name":"events-{number}.jsonl","digits":6,"first"'
+    ':1,"maxEvents":10000},"storedEvent":{"$ref":"https://xynolog.org/protocol/Stored'
+    'EventResponse.json"},"view":{"tree":"stateHome","path":"resources/{shard}/{resou'
+    'rceId}.json","schema":{"$ref":"https://xynolog.org/protocol/ResourceView.json"}}'
+    ',"projections":{"tree":"stateHome","path":"projections","files":[{"name":"entity'
+    'types.json","schema":{"$ref":"https://xynolog.org/protocol/EntityTypesProjection'
+    '.json"}},{"name":"tagschemas.json","schema":{"$ref":"https://xynolog.org/protoco'
+    'l/TagSchemasProjection.json"}},{"name":"profiles.json","schema":{"$ref":"https:/'
+    '/xynolog.org/protocol/ProfilesProjection.json"}}]},"storageUriIndex":{"tree":"st'
+    'ateHome","path":"projections/storage-uri/{shard}/{uriHash}.json","schema":{"$ref'
+    '":"https://xynolog.org/protocol/StorageUriEntry.json"}}}'
 )
 """protocol/specs/src/archivist/layout.json, read as `ArchivistLayout`."""
 
@@ -158,13 +168,13 @@ ARCHIVIST_MESSAGES: Final = ArchivistMessages.model_validate_json(
     "r error a route answers with: its status and the body's `error`, and its `code` "
     "where the body carries one. `logged` is each message the Archivist logs, at its "
     '`level`, with the fields named in `fields`, each of the form given.","boot":[{"n'
-    'ame":"no-project-file","situation":"The working tree commits no `.xynolog/config'
-    '.yaml`, so it declares no `site.domain` (step 3).","refusal":"The knowledge base'
-    " commits no .xynolog/config.yaml, so declares no site.domain: it is the identity"
-    ' this knowledge base acts under, and the audience it accepts tokens for"},{"name'
-    '":"misplaced-events","situation":"The tree holds an event file, one named as `ev'
-    "entFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynol"
-    "og/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}"
+    'ame":"no-project-file","situation":"The working tree commits no project file, so'
+    ' it declares no `site.domain` (step 3).","refusal":"The knowledge base commits n'
+    "o .xyno/config.yaml, so declares no site.domain: it is the identity this knowled"
+    'ge base acts under, and the audience it accepts tokens for"},{"name":"misplaced-'
+    'events","situation":"The tree holds an event file, one named as `eventFile` in d'
+    "efinitions/tables/archivist/layout.ml says, somewhere in the knowledge base's fo"
+    "lder where no stream is (step 3): `{root}` is the document's `root`, and `{file}"
     '` the file\'s path from it, `/`-separated. Of several, any one is named.","refusa'
     'l":"The knowledge base at {root} holds events where no log is kept, in {file}. N'
     'othing was changed. Move that log to its place, or delete it, and start again."}'
@@ -1385,193 +1395,193 @@ SERVICE_TELEMETRY_TELEMETRY: Final = ServiceTelemetryTelemetry.model_validate_js
     '"smelter","weaver"],"meaning":"The DID of the knowledge base the service serves:'
     " `kb_did` of its document's `kb.domain`, or, for the Archivist, which reads what"
     " the knowledge base says of itself from its tree, of the `site.domain` its commi"
-    "tted `.xynolog/config.yaml` names. A service that serves several knowledge bases"
-    " names none in its resource, and carries `xynolog.kb` instead on each span and d"
-    "ata point of its own rows that list it: the DID of the knowledge base whose job "
-    'the work was."}],"spans":[{"name":"bus.dispatch:{channel}","services":["gateway"'
-    '],"kind":"server","when":"traffic","meaning":"An emit the gateway accepted, in t'
-    'he caller\'s trace when the request carried one.","attributes":[{"key":"bus.chann'
-    'el"}]},{"name":"sse.deliver:{channel}","services":["gateway"],"kind":"producer",'
-    '"when":"traffic","meaning":"A correlated reply written to the stream of the clie'
-    'nt whose request it answers.","attributes":[{"key":"bus.channel"},{"key":"bus.ci'
-    'd"},{"key":"bus.scope","only":"on a reply in a resource scope"}]},{"name":"conte'
-    'nt.get.server","services":["gateway"],"kind":"server","when":"traffic","meaning"'
-    ':"A read of a resource\'s bytes, or of its description.","attributes":[{"key":"re'
-    'source.id"}]},{"name":"content.put.server","services":["gateway"],"kind":"server'
-    '","when":"traffic","meaning":"An upload.","attributes":[]},{"name":"archivist.re'
-    'sources.record","services":["gateway"],"kind":"client","when":"traffic","meaning'
-    '":"An upload forwarded to the Archivist.","attributes":[{"key":"peer.service","v'
-    'alues":["archivist"]}]},{"name":"archivist.resources.annotations","services":["g'
-    'ateway"],"kind":"client","when":"traffic","meaning":"A resource\'s annotations as'
-    'ked of the Archivist.","attributes":[{"key":"peer.service","values":["archivist"'
-    ']}]},{"name":"archivist.conversations.get","services":["gateway"],"kind":"client'
-    '","when":"traffic","meaning":"A conversation, or a run of one, asked of the Arch'
-    'ivist.","attributes":[{"key":"peer.service","values":["archivist"]}]},{"name":"a'
-    'rchivist.content.get","services":["gateway"],"kind":"client","when":"traffic","m'
-    'eaning":"A resource\'s bytes, or its description, read from the Archivist.","attr'
-    'ibutes":[{"key":"peer.service","values":["archivist"]}]},{"name":"archivist.even'
-    'ts.replay","services":["gateway"],"kind":"client","when":"traffic","meaning":"A '
-    "scope's persisted events read from the Archivist: those a replay sends, or none "
-    'and the number of the last, which is where the scope begins.","attributes":[{"ke'
-    'y":"peer.service","values":["archivist"]}]},{"name":"job:{jobType}","services":['
-    '"worker"],"kind":"consumer","when":"traffic","meaning":"A job a worker held, fro'
-    'm the claim that handed it over to the end of its attempt.","attributes":[{"key"'
-    ':"job.type","values":["mark","yield"]},{"key":"job.motivation","only":"on a mark'
-    ' job","values":["highlighting","commenting","assessing","linking","tagging"]},{"'
-    'key":"job.yields","only":"on a yield job","values":["resource","anchored-text"]}'
-    ',{"key":"job.id"},{"key":"resource.id"},{"key":"xynolog.kb"}]},{"name":"detectio'
-    'n:prepare","services":["worker"],"kind":"internal","when":"traffic","meaning":"A'
-    " mark job's reading of its resource: the description's media type, and the text "
-    'read by it.","attributes":[{"key":"resource.id"},{"key":"media.type"},{"key":"xy'
-    'nolog.kb"}]},{"name":"inference:structured","services":["worker"],"kind":"intern'
-    'al","when":"traffic","meaning":"One generation a worker asked of its provider fo'
-    'r an array of objects, from the request to its answer or its time bound.","attri'
+    "tted project file names. A service that serves several knowledge bases names non"
+    "e in its resource, and carries `xynolog.kb` instead on each span and data point "
+    "of its own rows that list it: the DID of the knowledge base whose job the work w"
+    'as."}],"spans":[{"name":"bus.dispatch:{channel}","services":["gateway"],"kind":"'
+    'server","when":"traffic","meaning":"An emit the gateway accepted, in the caller\''
+    's trace when the request carried one.","attributes":[{"key":"bus.channel"}]},{"n'
+    'ame":"sse.deliver:{channel}","services":["gateway"],"kind":"producer","when":"tr'
+    'affic","meaning":"A correlated reply written to the stream of the client whose r'
+    'equest it answers.","attributes":[{"key":"bus.channel"},{"key":"bus.cid"},{"key"'
+    ':"bus.scope","only":"on a reply in a resource scope"}]},{"name":"content.get.ser'
+    'ver","services":["gateway"],"kind":"server","when":"traffic","meaning":"A read o'
+    'f a resource\'s bytes, or of its description.","attributes":[{"key":"resource.id"'
+    '}]},{"name":"content.put.server","services":["gateway"],"kind":"server","when":"'
+    'traffic","meaning":"An upload.","attributes":[]},{"name":"archivist.resources.re'
+    'cord","services":["gateway"],"kind":"client","when":"traffic","meaning":"An uplo'
+    'ad forwarded to the Archivist.","attributes":[{"key":"peer.service","values":["a'
+    'rchivist"]}]},{"name":"archivist.resources.annotations","services":["gateway"],"'
+    'kind":"client","when":"traffic","meaning":"A resource\'s annotations asked of the'
+    ' Archivist.","attributes":[{"key":"peer.service","values":["archivist"]}]},{"nam'
+    'e":"archivist.conversations.get","services":["gateway"],"kind":"client","when":"'
+    'traffic","meaning":"A conversation, or a run of one, asked of the Archivist.","a'
+    'ttributes":[{"key":"peer.service","values":["archivist"]}]},{"name":"archivist.c'
+    'ontent.get","services":["gateway"],"kind":"client","when":"traffic","meaning":"A'
+    ' resource\'s bytes, or its description, read from the Archivist.","attributes":[{'
+    '"key":"peer.service","values":["archivist"]}]},{"name":"archivist.events.replay"'
+    ',"services":["gateway"],"kind":"client","when":"traffic","meaning":"A scope\'s pe'
+    "rsisted events read from the Archivist: those a replay sends, or none and the nu"
+    'mber of the last, which is where the scope begins.","attributes":[{"key":"peer.s'
+    'ervice","values":["archivist"]}]},{"name":"job:{jobType}","services":["worker"],'
+    '"kind":"consumer","when":"traffic","meaning":"A job a worker held, from the clai'
+    'm that handed it over to the end of its attempt.","attributes":[{"key":"job.type'
+    '","values":["mark","yield"]},{"key":"job.motivation","only":"on a mark job","val'
+    'ues":["highlighting","commenting","assessing","linking","tagging"]},{"key":"job.'
+    'yields","only":"on a yield job","values":["resource","anchored-text"]},{"key":"j'
+    'ob.id"},{"key":"resource.id"},{"key":"xynolog.kb"}]},{"name":"detection:prepare"'
+    ',"services":["worker"],"kind":"internal","when":"traffic","meaning":"A mark job\''
+    "s reading of its resource: the description's media type, and the text read by it"
+    '.","attributes":[{"key":"resource.id"},{"key":"media.type"},{"key":"xynolog.kb"}'
+    ']},{"name":"inference:structured","services":["worker"],"kind":"internal","when"'
+    ':"traffic","meaning":"One generation a worker asked of its provider for an array'
+    ' of objects, from the request to its answer or its time bound.","attributes":[{"'
+    'key":"inference.provider","values":["anthropic","google","llamacpp","ollama","op'
+    'enai","together","vllm"]},{"key":"inference.model"},{"key":"inference.max_tokens'
+    '"},{"key":"xynolog.kb"}]},{"name":"inference:text","services":["worker"],"kind":'
+    '"internal","when":"traffic","meaning":"One generation a worker asked of its prov'
+    'ider for text, from the request to its answer or its time bound.","attributes":['
+    '{"key":"inference.provider","values":["anthropic","google","llamacpp","ollama","'
+    'openai","together","vllm"]},{"key":"inference.model"},{"key":"inference.max_toke'
+    'ns"},{"key":"xynolog.kb"}]}],"metrics":[{"name":"xynolog.bus.emit","services":["'
+    'gateway"],"instrument":"counter","when":"traffic","meaning":"Emits the gateway a'
+    'ccepted.","attributes":[{"key":"bus.channel"},{"key":"bus.scope","only":"on an e'
+    'mit in a resource scope"}]},{"name":"xynolog.bus.reply.suppressed","services":["'
+    'gateway"],"instrument":"counter","when":"traffic","meaning":"Correlated replies '
+    'withheld from a subscriber that did not ask for them.","attributes":[{"key":"bus'
+    '.channel"}]},{"name":"xynolog.bus.resume_gap","services":["gateway"],"instrument'
+    '":"counter","when":"traffic","meaning":"Gaps the streams\' scopes were sent, by t'
+    'he gap\'s reason.","attributes":[{"key":"bus.resume_gap.reason"}]},{"name":"xynol'
+    'og.bus.unanswerable","services":["gateway"],"instrument":"counter","when":"traff'
+    'ic","planes":["in-process"],"meaning":"Requests no participant could answer; onl'
+    'y a plane that can count subscribers counts them.","attributes":[{"key":"bus.cha'
+    'nnel"}]},{"name":"xynolog.sse.subscribers","services":["gateway"],"instrument":"'
+    'up-down counter","when":"traffic","meaning":"Open bus streams.","attributes":[]}'
+    ',{"name":"xynolog.gateway.refused","services":["gateway"],"instrument":"counter"'
+    ',"when":"traffic","meaning":"Requests a limit refused \\u2014 a principal\'s strea'
+    "ms or emit bucket, a client's unanswered requests, the process's queued bytes, t"
+    "he requests a holder has had refused \\u2014 and connections closed at its connec"
+    'tion cap.","attributes":[{"key":"refused.reason","values":["streams","emit-rate"'
+    ',"unanswered-requests","capacity","refusal-rate","connections"]}]},{"name":"xyno'
+    'log.gateway.unauthenticated","services":["gateway"],"instrument":"counter","when'
+    '":"traffic","meaning":"Requests answered 401, by why: no bearer token, a bearer '
+    'token refused, a media token refused.","attributes":[{"key":"unauthenticated.rea'
+    'son","values":["missing_token","invalid_token","invalid_media_token"]}]},{"name"'
+    ':"xynolog.bus.correlation.size","services":["gateway"],"instrument":"gauge","whe'
+    'n":"export","meaning":"Outstanding request claims, and the cap on them.","attrib'
+    'utes":[{"key":"correlation.kind","values":["claims","claims_max"]}]},{"name":"xy'
+    'nolog.process.start_time","services":["gateway","dispatcher","archivist","worker'
+    '","weaver","smelter","librarian"],"instrument":"gauge","unit":"s","when":"export'
+    '","meaning":"When the process started.","attributes":[]},{"name":"xynolog.runtim'
+    'e.event_loop.lag","services":["gateway","dispatcher","archivist","worker","weave'
+    'r","smelter","librarian"],"instrument":"gauge","unit":"ms","when":"export","mean'
+    'ing":"Time the process could not serve anything, over the last export interval."'
+    ',"attributes":[{"key":"lag.stat","values":["mean","p99","max"]}]},{"name":"xynol'
+    'og.runtime.heap","services":["gateway","dispatcher","archivist","worker","weaver'
+    '","smelter","librarian"],"instrument":"gauge","unit":"By","when":"export","meani'
+    'ng":"Memory in use, allocated, allowed, and resident.","attributes":[{"key":"hea'
+    'p.stat","values":["used","total","limit","rss"]}]},{"name":"xynolog.process.rest'
+    'arts","services":["gateway","dispatcher","archivist","worker","weaver","smelter"'
+    ',"librarian"],"instrument":"gauge","when":"supervised","meaning":"Lives the supe'
+    'rvisor recorded, less one.","attributes":[]},{"name":"xynolog.process.abnormal_e'
+    'xit","services":["gateway","dispatcher","archivist","worker","weaver","smelter",'
+    '"librarian"],"instrument":"counter","when":"fatal","meaning":"A fatal error, jus'
+    't before the process exits.","attributes":[{"key":"reason","values":["uncaughtEx'
+    'ception","unhandledRejection"]}]},{"name":"xynolog.job.queue.size","services":["'
+    'dispatcher"],"instrument":"gauge","when":"export","meaning":"The jobs in the que'
+    'ue, by status.","attributes":[{"key":"job.status","values":["pending","running",'
+    '"complete","failed","cancelled"]}]},{"name":"xynolog.steward.resources","service'
+    's":["dispatcher"],"instrument":"gauge","when":"export","meaning":"The resources '
+    "that lack what a rule says must hold, by what the Steward last found of each. `w"
+    "aits`: a job that makes it so is open. `later`: it is asked for again, by the ru"
+    "le's `retry` or once the rule goes on. `gives-up`: it is not asked for again, wh"
+    "ich is the number to watch. `unread`: what the rule wants to know of it could no"
+    't be read, and is read again after `askAgainMs`.","attributes":[{"key":"job.rule'
+    '"},{"key":"job.rule.outcome","values":["waits","later","gives-up","unread"]}]},{'
+    '"name":"xynolog.vector.index.size","services":["smelter"],"instrument":"gauge","'
+    'when":"export","meaning":"Points the vector index holds, of resources and of ann'
+    'otations together.","attributes":[]},{"name":"xynolog.archivist.fact_pump.depth"'
+    ',"services":["archivist"],"instrument":"gauge","when":"export","meaning":"Events'
+    " appended to the record and not yet published on the bus. Zero at rest; a rising"
+    ' floor means publishing is behind its transport.","attributes":[]},{"name":"xyno'
+    'log.git.duration","services":["archivist"],"instrument":"histogram","unit":"ms",'
+    '"when":"traffic","meaning":"How long each git command the staging driver ran too'
+    'k, the failing ones too.","attributes":[{"key":"git.command","values":["add","re'
+    'v-parse"]}]},{"name":"xynolog.git.staging.failures","services":["archivist"],"in'
+    'strument":"counter","when":"traffic","meaning":"Staging degradations: changes re'
+    'corded and not staged, by why.","attributes":[{"key":"reason","values":["index-l'
+    'ock","other"]}]},{"name":"xynolog.job.outcome","services":["worker"],"instrument'
+    '":"counter","when":"traffic","meaning":"The attempts a worker ended, by how.","a'
+    'ttributes":[{"key":"job.type","values":["mark","yield"]},{"key":"job.motivation"'
+    ',"only":"on a mark job","values":["highlighting","commenting","assessing","linki'
+    'ng","tagging"]},{"key":"job.yields","only":"on a yield job","values":["resource"'
+    ',"anchored-text"]},{"key":"job.outcome","values":["completed","failed","released'
+    '"]},{"key":"xynolog.kb"}]},{"name":"xynolog.job.duration","services":["worker"],'
+    '"instrument":"histogram","unit":"ms","when":"traffic","meaning":"How long a work'
+    'er held a job.","attributes":[{"key":"job.type","values":["mark","yield"]},{"key'
+    '":"job.motivation","only":"on a mark job","values":["highlighting","commenting",'
+    '"assessing","linking","tagging"]},{"key":"job.yields","only":"on a yield job","v'
+    'alues":["resource","anchored-text"]},{"key":"job.outcome","values":["completed",'
+    '"failed","released"]},{"key":"xynolog.kb"}]},{"name":"xynolog.inference.calls","'
+    'services":["worker","librarian"],"instrument":"counter","when":"traffic","meanin'
+    'g":"The generations a service asked of its providers, by how each ended.","attri'
     'butes":[{"key":"inference.provider","values":["anthropic","google","llamacpp","o'
     'llama","openai","together","vllm"]},{"key":"inference.model"},{"key":"inference.'
-    'max_tokens"},{"key":"xynolog.kb"}]},{"name":"inference:text","services":["worker'
-    '"],"kind":"internal","when":"traffic","meaning":"One generation a worker asked o'
-    'f its provider for text, from the request to its answer or its time bound.","att'
-    'ributes":[{"key":"inference.provider","values":["anthropic","google","llamacpp",'
-    '"ollama","openai","together","vllm"]},{"key":"inference.model"},{"key":"inferenc'
-    'e.max_tokens"},{"key":"xynolog.kb"}]}],"metrics":[{"name":"xynolog.bus.emit","se'
-    'rvices":["gateway"],"instrument":"counter","when":"traffic","meaning":"Emits the'
-    ' gateway accepted.","attributes":[{"key":"bus.channel"},{"key":"bus.scope","only'
-    '":"on an emit in a resource scope"}]},{"name":"xynolog.bus.reply.suppressed","se'
-    'rvices":["gateway"],"instrument":"counter","when":"traffic","meaning":"Correlate'
-    'd replies withheld from a subscriber that did not ask for them.","attributes":[{'
-    '"key":"bus.channel"}]},{"name":"xynolog.bus.resume_gap","services":["gateway"],"'
-    'instrument":"counter","when":"traffic","meaning":"Gaps the streams\' scopes were '
-    'sent, by the gap\'s reason.","attributes":[{"key":"bus.resume_gap.reason"}]},{"na'
-    'me":"xynolog.bus.unanswerable","services":["gateway"],"instrument":"counter","wh'
-    'en":"traffic","planes":["in-process"],"meaning":"Requests no participant could a'
-    'nswer; only a plane that can count subscribers counts them.","attributes":[{"key'
-    '":"bus.channel"}]},{"name":"xynolog.sse.subscribers","services":["gateway"],"ins'
-    'trument":"up-down counter","when":"traffic","meaning":"Open bus streams.","attri'
-    'butes":[]},{"name":"xynolog.gateway.refused","services":["gateway"],"instrument"'
-    ':"counter","when":"traffic","meaning":"Requests a limit refused \\u2014 a princip'
-    "al's streams or emit bucket, a client's unanswered requests, the process's queue"
-    "d bytes, the requests a holder has had refused \\u2014 and connections closed at "
-    'its connection cap.","attributes":[{"key":"refused.reason","values":["streams","'
-    'emit-rate","unanswered-requests","capacity","refusal-rate","connections"]}]},{"n'
-    'ame":"xynolog.gateway.unauthenticated","services":["gateway"],"instrument":"coun'
-    'ter","when":"traffic","meaning":"Requests answered 401, by why: no bearer token,'
-    ' a bearer token refused, a media token refused.","attributes":[{"key":"unauthent'
-    'icated.reason","values":["missing_token","invalid_token","invalid_media_token"]}'
-    ']},{"name":"xynolog.bus.correlation.size","services":["gateway"],"instrument":"g'
-    'auge","when":"export","meaning":"Outstanding request claims, and the cap on them'
-    '.","attributes":[{"key":"correlation.kind","values":["claims","claims_max"]}]},{'
-    '"name":"xynolog.process.start_time","services":["gateway","dispatcher","archivis'
-    't","worker","weaver","smelter","librarian"],"instrument":"gauge","unit":"s","whe'
-    'n":"export","meaning":"When the process started.","attributes":[]},{"name":"xyno'
-    'log.runtime.event_loop.lag","services":["gateway","dispatcher","archivist","work'
-    'er","weaver","smelter","librarian"],"instrument":"gauge","unit":"ms","when":"exp'
-    'ort","meaning":"Time the process could not serve anything, over the last export '
-    'interval.","attributes":[{"key":"lag.stat","values":["mean","p99","max"]}]},{"na'
-    'me":"xynolog.runtime.heap","services":["gateway","dispatcher","archivist","worke'
-    'r","weaver","smelter","librarian"],"instrument":"gauge","unit":"By","when":"expo'
-    'rt","meaning":"Memory in use, allocated, allowed, and resident.","attributes":[{'
-    '"key":"heap.stat","values":["used","total","limit","rss"]}]},{"name":"xynolog.pr'
-    'ocess.restarts","services":["gateway","dispatcher","archivist","worker","weaver"'
-    ',"smelter","librarian"],"instrument":"gauge","when":"supervised","meaning":"Live'
-    's the supervisor recorded, less one.","attributes":[]},{"name":"xynolog.process.'
-    'abnormal_exit","services":["gateway","dispatcher","archivist","worker","weaver",'
-    '"smelter","librarian"],"instrument":"counter","when":"fatal","meaning":"A fatal '
-    'error, just before the process exits.","attributes":[{"key":"reason","values":["'
-    'uncaughtException","unhandledRejection"]}]},{"name":"xynolog.job.queue.size","se'
-    'rvices":["dispatcher"],"instrument":"gauge","when":"export","meaning":"The jobs '
-    'in the queue, by status.","attributes":[{"key":"job.status","values":["pending",'
-    '"running","complete","failed","cancelled"]}]},{"name":"xynolog.steward.resources'
-    '","services":["dispatcher"],"instrument":"gauge","when":"export","meaning":"The '
-    "resources that lack what a rule says must hold, by what the Steward last found o"
-    "f each. `waits`: a job that makes it so is open. `later`: it is asked for again,"
-    " by the rule's `retry` or once the rule goes on. `gives-up`: it is not asked for"
-    " again, which is the number to watch. `unread`: what the rule wants to know of i"
-    't could not be read, and is read again after `askAgainMs`.","attributes":[{"key"'
-    ':"job.rule"},{"key":"job.rule.outcome","values":["waits","later","gives-up","unr'
-    'ead"]}]},{"name":"xynolog.vector.index.size","services":["smelter"],"instrument"'
-    ':"gauge","when":"export","meaning":"Points the vector index holds, of resources '
-    'and of annotations together.","attributes":[]},{"name":"xynolog.archivist.fact_p'
-    'ump.depth","services":["archivist"],"instrument":"gauge","when":"export","meanin'
-    'g":"Events appended to the record and not yet published on the bus. Zero at rest'
-    '; a rising floor means publishing is behind its transport.","attributes":[]},{"n'
-    'ame":"xynolog.git.duration","services":["archivist"],"instrument":"histogram","u'
-    'nit":"ms","when":"traffic","meaning":"How long each git command the staging driv'
-    'er ran took, the failing ones too.","attributes":[{"key":"git.command","values":'
-    '["add","rev-parse"]}]},{"name":"xynolog.git.staging.failures","services":["archi'
-    'vist"],"instrument":"counter","when":"traffic","meaning":"Staging degradations: '
-    'changes recorded and not staged, by why.","attributes":[{"key":"reason","values"'
-    ':["index-lock","other"]}]},{"name":"xynolog.job.outcome","services":["worker"],"'
-    'instrument":"counter","when":"traffic","meaning":"The attempts a worker ended, b'
-    'y how.","attributes":[{"key":"job.type","values":["mark","yield"]},{"key":"job.m'
-    'otivation","only":"on a mark job","values":["highlighting","commenting","assessi'
-    'ng","linking","tagging"]},{"key":"job.yields","only":"on a yield job","values":['
-    '"resource","anchored-text"]},{"key":"job.outcome","values":["completed","failed"'
-    ',"released"]},{"key":"xynolog.kb"}]},{"name":"xynolog.job.duration","services":['
-    '"worker"],"instrument":"histogram","unit":"ms","when":"traffic","meaning":"How l'
-    'ong a worker held a job.","attributes":[{"key":"job.type","values":["mark","yiel'
-    'd"]},{"key":"job.motivation","only":"on a mark job","values":["highlighting","co'
-    'mmenting","assessing","linking","tagging"]},{"key":"job.yields","only":"on a yie'
-    'ld job","values":["resource","anchored-text"]},{"key":"job.outcome","values":["c'
-    'ompleted","failed","released"]},{"key":"xynolog.kb"}]},{"name":"xynolog.inferenc'
-    'e.calls","services":["worker","librarian"],"instrument":"counter","when":"traffi'
-    'c","meaning":"The generations a service asked of its providers, by how each ende'
-    'd.","attributes":[{"key":"inference.provider","values":["anthropic","google","ll'
-    'amacpp","ollama","openai","together","vllm"]},{"key":"inference.model"},{"key":"'
-    'inference.outcome","values":["success","error"]}]},{"name":"xynolog.inference.du'
-    'ration","services":["worker","librarian"],"instrument":"histogram","unit":"ms","'
-    'when":"traffic","meaning":"How long each generation took, the failing ones too."'
-    ',"attributes":[{"key":"inference.provider","values":["anthropic","google","llama'
-    'cpp","ollama","openai","together","vllm"]},{"key":"inference.model"},{"key":"inf'
-    'erence.outcome","values":["success","error"]}]},{"name":"xynolog.inference.token'
-    's","services":["worker","librarian"],"instrument":"counter","when":"traffic","me'
-    'aning":"The tokens a provider reported for a generation, read and written. A gen'
-    'eration whose provider reports none adds nothing.","attributes":[{"key":"inferen'
-    'ce.provider","values":["anthropic","google","llamacpp","ollama","openai","togeth'
-    'er","vllm"]},{"key":"inference.model"},{"key":"inference.direction","values":["i'
-    'nput","output"]}]},{"name":"xynolog.detection.calls","services":["worker"],"inst'
-    'rument":"counter","when":"traffic","meaning":"The generations a mark job made, b'
-    "y what asked, how each ended, how many times its piece had been halved, and whet"
-    'her it was the second asking of a piece too small to halve.","attributes":[{"key'
-    '":"detection.label","values":["highlight","comment","assessment","tag","referenc'
-    'e"]},{"key":"detection.outcome","values":["success","truncated","timeout","colla'
-    'psed","error"]},{"key":"detection.depth"},{"key":"detection.reroll","values":[tr'
-    'ue,false]},{"key":"xynolog.kb"}]},{"name":"xynolog.detection.call.duration","ser'
-    'vices":["worker"],"instrument":"histogram","unit":"ms","when":"traffic","meaning'
-    '":"How long each of those generations took, the failing ones too.","attributes":'
-    '[{"key":"detection.label","values":["highlight","comment","assessment","tag","re'
-    'ference"]},{"key":"detection.outcome","values":["success","truncated","timeout",'
-    '"collapsed","error"]},{"key":"detection.depth"},{"key":"detection.reroll","value'
-    's":[true,false]},{"key":"xynolog.kb"}]},{"name":"xynolog.detection.call.items","'
-    'services":["worker"],"instrument":"histogram","when":"traffic","meaning":"The pr'
-    'oposals each of those generations returned; none, for one that failed.","attribu'
-    'tes":[{"key":"detection.label","values":["highlight","comment","assessment","tag'
-    '","reference"]},{"key":"detection.outcome","values":["success","truncated","time'
-    'out","collapsed","error"]},{"key":"detection.depth"},{"key":"detection.reroll","'
-    'values":[true,false]},{"key":"xynolog.kb"}]},{"name":"xynolog.detection.call.tok'
-    'ens","services":["worker"],"instrument":"histogram","when":"traffic","meaning":"'
-    "The tokens a provider reported for each of those generations, read and written. "
-    'A generation whose provider reports none adds nothing.","attributes":[{"key":"de'
-    'tection.label","values":["highlight","comment","assessment","tag","reference"]},'
-    '{"key":"detection.outcome","values":["success","truncated","timeout","collapsed"'
-    ',"error"]},{"key":"detection.depth"},{"key":"detection.reroll","values":[true,fa'
-    'lse]},{"key":"detection.direction","values":["input","output"]},{"key":"xynolog.'
-    'kb"}]},{"name":"xynolog.detection.anchors","services":["worker"],"instrument":"c'
-    'ounter","when":"traffic","meaning":"The spans a mark job anchored in its text, b'
-    'y how each was found.","attributes":[{"key":"detection.label","values":["highlig'
-    'ht","comment","assessment","tag","reference"]},{"key":"anchor.method","values":['
-    '"unique-match","context-recovered","first-of-many","fuzzy-match"]},{"key":"xynol'
-    'og.kb"}]},{"name":"xynolog.gather.degraded","services":["librarian"],"instrument'
-    '":"counter","when":"traffic","meaning":"Gathers that went without something, by '
-    "what each went without: the graph, which did not come to hold the resource; the "
-    "vector index, which failed or did not settle in time; or what a model failed to "
-    "give, which is the summary and suggestions of a resource, the summary of the res"
-    'ource an annotation links to, or the relationship sentence.","attributes":[{"key'
-    '":"projection","values":["graph","vectors","suggestions","summary","relationship'
-    '"]}]},{"name":"xynolog.search.degraded","services":["librarian"],"instrument":"c'
-    'ounter","when":"traffic","meaning":"Searches answered without something, by what'
-    " each went without: what the vector index holds, where the embedding or the inde"
-    "x failed; or the scores a model gives the candidates of a reference, where the m"
-    'odel failed.","attributes":[{"key":"source","values":["vectors","scores"]}]}]}'
+    'outcome","values":["success","error"]}]},{"name":"xynolog.inference.duration","s'
+    'ervices":["worker","librarian"],"instrument":"histogram","unit":"ms","when":"tra'
+    'ffic","meaning":"How long each generation took, the failing ones too.","attribut'
+    'es":[{"key":"inference.provider","values":["anthropic","google","llamacpp","olla'
+    'ma","openai","together","vllm"]},{"key":"inference.model"},{"key":"inference.out'
+    'come","values":["success","error"]}]},{"name":"xynolog.inference.tokens","servic'
+    'es":["worker","librarian"],"instrument":"counter","when":"traffic","meaning":"Th'
+    "e tokens a provider reported for a generation, read and written. A generation wh"
+    'ose provider reports none adds nothing.","attributes":[{"key":"inference.provide'
+    'r","values":["anthropic","google","llamacpp","ollama","openai","together","vllm"'
+    ']},{"key":"inference.model"},{"key":"inference.direction","values":["input","out'
+    'put"]}]},{"name":"xynolog.detection.calls","services":["worker"],"instrument":"c'
+    'ounter","when":"traffic","meaning":"The generations a mark job made, by what ask'
+    "ed, how each ended, how many times its piece had been halved, and whether it was"
+    ' the second asking of a piece too small to halve.","attributes":[{"key":"detecti'
+    'on.label","values":["highlight","comment","assessment","tag","reference"]},{"key'
+    '":"detection.outcome","values":["success","truncated","timeout","collapsed","err'
+    'or"]},{"key":"detection.depth"},{"key":"detection.reroll","values":[true,false]}'
+    ',{"key":"xynolog.kb"}]},{"name":"xynolog.detection.call.duration","services":["w'
+    'orker"],"instrument":"histogram","unit":"ms","when":"traffic","meaning":"How lon'
+    'g each of those generations took, the failing ones too.","attributes":[{"key":"d'
+    'etection.label","values":["highlight","comment","assessment","tag","reference"]}'
+    ',{"key":"detection.outcome","values":["success","truncated","timeout","collapsed'
+    '","error"]},{"key":"detection.depth"},{"key":"detection.reroll","values":[true,f'
+    'alse]},{"key":"xynolog.kb"}]},{"name":"xynolog.detection.call.items","services":'
+    '["worker"],"instrument":"histogram","when":"traffic","meaning":"The proposals ea'
+    'ch of those generations returned; none, for one that failed.","attributes":[{"ke'
+    'y":"detection.label","values":["highlight","comment","assessment","tag","referen'
+    'ce"]},{"key":"detection.outcome","values":["success","truncated","timeout","coll'
+    'apsed","error"]},{"key":"detection.depth"},{"key":"detection.reroll","values":[t'
+    'rue,false]},{"key":"xynolog.kb"}]},{"name":"xynolog.detection.call.tokens","serv'
+    'ices":["worker"],"instrument":"histogram","when":"traffic","meaning":"The tokens'
+    " a provider reported for each of those generations, read and written. A generati"
+    'on whose provider reports none adds nothing.","attributes":[{"key":"detection.la'
+    'bel","values":["highlight","comment","assessment","tag","reference"]},{"key":"de'
+    'tection.outcome","values":["success","truncated","timeout","collapsed","error"]}'
+    ',{"key":"detection.depth"},{"key":"detection.reroll","values":[true,false]},{"ke'
+    'y":"detection.direction","values":["input","output"]},{"key":"xynolog.kb"}]},{"n'
+    'ame":"xynolog.detection.anchors","services":["worker"],"instrument":"counter","w'
+    'hen":"traffic","meaning":"The spans a mark job anchored in its text, by how each'
+    ' was found.","attributes":[{"key":"detection.label","values":["highlight","comme'
+    'nt","assessment","tag","reference"]},{"key":"anchor.method","values":["unique-ma'
+    'tch","context-recovered","first-of-many","fuzzy-match"]},{"key":"xynolog.kb"}]},'
+    '{"name":"xynolog.gather.degraded","services":["librarian"],"instrument":"counter'
+    '","when":"traffic","meaning":"Gathers that went without something, by what each '
+    "went without: the graph, which did not come to hold the resource; the vector ind"
+    "ex, which failed or did not settle in time; or what a model failed to give, whic"
+    "h is the summary and suggestions of a resource, the summary of the resource an a"
+    'nnotation links to, or the relationship sentence.","attributes":[{"key":"project'
+    'ion","values":["graph","vectors","suggestions","summary","relationship"]}]},{"na'
+    'me":"xynolog.search.degraded","services":["librarian"],"instrument":"counter","w'
+    'hen":"traffic","meaning":"Searches answered without something, by what each went'
+    " without: what the vector index holds, where the embedding or the index failed; "
+    "or the scores a model gives the candidates of a reference, where the model faile"
+    'd.","attributes":[{"key":"source","values":["vectors","scores"]}]}]}'
 )
 """protocol/specs/src/service-telemetry/telemetry.json, read as `ServiceTelemetryTelemetry`."""
 

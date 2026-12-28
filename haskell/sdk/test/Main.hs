@@ -83,7 +83,7 @@ import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Refusals (said)
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTables)
-import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutStreamsResourcePath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
+import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutViewPath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types qualified as Types
 import Xynolog.WireJson (wireJson)
@@ -218,7 +218,7 @@ serviceTextCases = do
         == "mark:commit refused: cites job job-1, but the log of res-1 holds no assignment of it, and the job did not make it"
     )
   require "a text with no placeholder was not its text" (gatewayMessagesMessagesNotFound == "Not found")
-  require "a path was not filled" (archivistLayoutStreamsResourcePath "2b/bb" "res-1" == ".xynolog/events/2b/bb/res-1")
+  require "a path was not filled" (archivistLayoutViewPath "2b/bb" "res-1" == "resources/2b/bb/res-1.json")
   require "an event file's number was not written in its digits" (archivistLayoutEventFileName 7 == "events-000007.jsonl")
   require "an event file's number past its digits was cut" (archivistLayoutEventFileName 1234567 == "events-1234567.jsonl")
   forM_ serviceTextRows $ \(function, table, place, filled) ->

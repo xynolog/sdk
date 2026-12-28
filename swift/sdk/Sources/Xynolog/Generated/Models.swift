@@ -1367,6 +1367,9 @@ public enum ArchivistHealthStatus: String, Codable, Sendable, CaseIterable {
 
 public struct ArchivistLayout: Codable, Sendable, Hashable {
   public var comment: String
+  public var folder: String
+  public var projectFile: String
+  public var stack: ArchivistLayoutStack
   public var streams: ArchivistLayoutStreams
   public var chosenFiles: ArchivistLayoutChosenFiles
   public var eventFile: ArchivistLayoutEventFile
@@ -1375,11 +1378,15 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
   public var projections: ArchivistLayoutProjections
   public var storageUriIndex: ArchivistLayoutStorageUriIndex
   public init(
-    comment: String, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles,
+    comment: String, folder: String, projectFile: String, stack: ArchivistLayoutStack,
+    streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles,
     eventFile: ArchivistLayoutEventFile, storedEvent: JSONValue, view: ArchivistLayoutView,
     projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex
   ) {
     self.comment = comment
+    self.folder = folder
+    self.projectFile = projectFile
+    self.stack = stack
     self.streams = streams
     self.chosenFiles = chosenFiles
     self.eventFile = eventFile
@@ -1392,10 +1399,13 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
     let c = try decoder.container(keyedBy: WireKey.self)
     try c.refuseUnknown(
       [
-        "$comment", "streams", "chosenFiles", "eventFile", "storedEvent", "view", "projections",
-        "storageUriIndex",
+        "$comment", "folder", "projectFile", "stack", "streams", "chosenFiles", "eventFile",
+        "storedEvent", "view", "projections", "storageUriIndex",
       ], in: "ArchivistLayout")
     self.comment = try c.value("$comment")
+    self.folder = try c.value("folder")
+    self.projectFile = try c.value("projectFile")
+    self.stack = try c.value("stack")
     self.streams = try c.value("streams")
     self.chosenFiles = try c.value("chosenFiles")
     self.eventFile = try c.value("eventFile")
@@ -1407,6 +1417,9 @@ public struct ArchivistLayout: Codable, Sendable, Hashable {
   public func encode(to encoder: any Encoder) throws {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.comment, as: "$comment")
+    try c.encode(self.folder, as: "folder")
+    try c.encode(self.projectFile, as: "projectFile")
+    try c.encode(self.stack, as: "stack")
     try c.encode(self.streams, as: "streams")
     try c.encode(self.chosenFiles, as: "chosenFiles")
     try c.encode(self.eventFile, as: "eventFile")
@@ -1576,6 +1589,35 @@ public struct ArchivistLayoutProjectionsFilesItem: Codable, Sendable, Hashable {
     var c = encoder.container(keyedBy: WireKey.self)
     try c.encode(self.name, as: "name")
     try c.encode(self.schema, as: "schema")
+  }
+}
+
+public struct ArchivistLayoutStack: Codable, Sendable, Hashable {
+  public var directory: String
+  public var knowledgeBase: String
+  public var knowledgeIndex: String
+  public var inference: String
+  public init(directory: String, knowledgeBase: String, knowledgeIndex: String, inference: String) {
+    self.directory = directory
+    self.knowledgeBase = knowledgeBase
+    self.knowledgeIndex = knowledgeIndex
+    self.inference = inference
+  }
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: WireKey.self)
+    try c.refuseUnknown(
+      ["directory", "knowledgeBase", "knowledgeIndex", "inference"], in: "ArchivistLayoutStack")
+    self.directory = try c.value("directory")
+    self.knowledgeBase = try c.value("knowledgeBase")
+    self.knowledgeIndex = try c.value("knowledgeIndex")
+    self.inference = try c.value("inference")
+  }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: WireKey.self)
+    try c.encode(self.directory, as: "directory")
+    try c.encode(self.knowledgeBase, as: "knowledgeBase")
+    try c.encode(self.knowledgeIndex, as: "knowledgeIndex")
+    try c.encode(self.inference, as: "inference")
   }
 }
 

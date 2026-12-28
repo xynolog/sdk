@@ -31,6 +31,10 @@ struct NumberedServiceTextRow: Sendable {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number.
 let serviceTextRows: [ServiceTextRow] = [
   ServiceTextRow(
+    function: "archivistLayoutStackInference", table: "archivist/layout.json",
+    place: ["stack", "inference"],
+    filled: archivistLayoutStackInference(inferenceName: "{inferenceName}")),
+  ServiceTextRow(
     function: "archivistLayoutStreamsResourceName", table: "archivist/layout.json",
     place: ["streams", "resource", "name"],
     filled: archivistLayoutStreamsResourceName(resourceId: "{resourceId}")),

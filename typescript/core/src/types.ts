@@ -462,8 +462,8 @@ export interface components {
      * path that names no file, the Archivist refuses to start and says which.
      * No secret is a value here. What the knowledge base says of itself is not
      * here either: its name, its `site.domain` and its `git.sync` are read from
-     * the committed `.xynolog/config.yaml` of the tree at `root`. The
-     * Archivist's other inputs are the environment variables
+     * the committed project file of the tree at `root`. The Archivist's other
+     * inputs are the environment variables
      * definitions/tables/service_environment/variables.ml lists for it. A
      * document that is not this schema's is refused at boot, by its first fault
      * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
@@ -480,8 +480,9 @@ export interface components {
        */
       identity: components['schemas']['ServiceIdentity'];
       /**
-       * The knowledge base's working tree: the directory holding `.xynolog/`.
-       * The event log, the content and the committed config are under it.
+       * The knowledge base's working tree: the directory holding its folder
+       * (definitions/tables/archivist/layout.ml). The event log, the content
+       * and the committed config are under it.
        */
       root: string;
       /**
@@ -1313,7 +1314,7 @@ export interface components {
       /** Whether the registry (roots.json) records it. */
       registered: boolean;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
        * rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -1326,8 +1327,8 @@ export interface components {
        */
       did?: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
@@ -2069,7 +2070,7 @@ export interface components {
        */
       repo?: string;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
        * rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -2082,8 +2083,8 @@ export interface components {
        */
       did: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
@@ -4628,13 +4629,13 @@ export interface components {
     JobYield: 'resource' | 'anchored-text';
     /**
      * What a knowledge base says about itself, answered by the Archivist from
-     * the committed .xynolog/config.yaml and the working tree it holds. The
-     * only source clients use for a knowledge base's name and domain.
+     * its committed project file and the working tree it holds. The only source
+     * clients use for a knowledge base's name and domain.
      */
     KbDescription: {
       /**
        * The committed project.name, or the knowledge base directory's name when
-       * it commits no .xynolog/config.yaml.
+       * it commits no project file.
        */
       name: string;
       /**
@@ -4643,14 +4644,14 @@ export interface components {
        * WHICH knowledge base this is, not which running copy: a local clone and
        * a codespace of one repo report the same domain, so use it to verify
        * what you connected to, never to select among copies. A knowledge base
-       * that commits no .xynolog/config.yaml declares none, and is refused with
+       * that commits no project file declares none, and is refused with
        * browse:kb-failed.
        */
       domain: string;
       /**
        * The working tree's current git branch. Absent when the knowledge base
-       * does not sync git (`git.sync` in its committed .xynolog/config.yaml),
-       * and when its tree is not a git checkout.
+       * does not sync git (`git.sync` in its committed project file), and when
+       * its tree is not a git checkout.
        */
       gitBranch?: string;
     };
@@ -4675,8 +4676,8 @@ export interface components {
       | components['schemas']['LocalEndpoint'];
     /**
      * A knowledge base's committed identity (`project.name` and `site.domain`
-     * in its .xynolog/config.yaml), as a service's document names the knowledge
-     * base it serves. Its telemetry names it by its DID (`xynolog.kb`,
+     * in its project file), as a service's document names the knowledge base it
+     * serves. Its telemetry names it by its DID (`xynolog.kb`,
      * definitions/tables/service_telemetry/telemetry.ml).
      */
     KbIdentity: {
@@ -4774,7 +4775,7 @@ export interface components {
        */
       repo?: string;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
        * rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -4787,8 +4788,8 @@ export interface components {
        */
       did?: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
@@ -5104,7 +5105,7 @@ export interface components {
        */
       lastUsed?: string;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
        * rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -5117,8 +5118,8 @@ export interface components {
        */
       did?: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
@@ -6066,9 +6067,10 @@ export interface components {
       text: string;
     };
     /**
-     * A knowledge base's committed `.xynolog/config.yaml`: its name, whether
-     * its changes are staged in git, and its permanent identity. A deployment's
-     * documents never restate any of it.
+     * A knowledge base's committed project file, `projectFile` of
+     * definitions/tables/archivist/layout.ml: its name, whether its changes are
+     * staged in git, and its permanent identity. A deployment's documents never
+     * restate any of it.
      */
     ProjectConfig: {
       /** The knowledge base's name. */
@@ -10606,12 +10608,28 @@ export interface tables {
     entityTypes: string[];
   };
   /**
-   * definitions/tables/archivist/layout.ml: where the Archivist keeps the
-   * record on disk.
+   * definitions/tables/archivist/layout.ml: what a knowledge base's folder is
+   * called, where each thing in it is, and where the Archivist keeps the record
+   * on disk.
    */
   ArchivistLayout: {
     /** The rule the table states, in prose. */
     $comment: string;
+    /**
+     * What a knowledge base's folder is called: it is at the top of the working
+     * tree, and holds all that is the knowledge base's own but its content.
+     */
+    folder: string;
+    /**
+     * The project file's path in the working tree, `/`-separated, as each path
+     * here is.
+     */
+    projectFile: string;
+    /**
+     * Where the stack's documents are in the working tree: the launcher reads
+     * them, and the Archivist does not.
+     */
+    stack: ArchivistLayoutStack;
     /**
      * Each kind of stream the record has, as definitions/tables/bus/registry.ml
      * says which kind an event is in: what a stream of it is called, and its
@@ -11383,8 +11401,8 @@ export type ApiVersion = components['schemas']['ApiVersion'];
  * Started without `--config`, or with a path that names no file, the Archivist
  * refuses to start and says which. No secret is a value here. What the
  * knowledge base says of itself is not here either: its name, its `site.domain`
- * and its `git.sync` are read from the committed `.xynolog/config.yaml` of the
- * tree at `root`. The Archivist's other inputs are the environment variables
+ * and its `git.sync` are read from the committed project file of the tree at
+ * `root`. The Archivist's other inputs are the environment variables
  * definitions/tables/service_environment/variables.ml lists for it. A document
  * that is not this schema's is refused at boot, by its first fault
  * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
@@ -13134,9 +13152,9 @@ export type JobWorkersResult = components['schemas']['JobWorkersResult'];
 export type JobYield = components['schemas']['JobYield'];
 
 /**
- * What a knowledge base says about itself, answered by the Archivist from the
- * committed .xynolog/config.yaml and the working tree it holds. The only source
- * clients use for a knowledge base's name and domain.
+ * What a knowledge base says about itself, answered by the Archivist from its
+ * committed project file and the working tree it holds. The only source clients
+ * use for a knowledge base's name and domain.
  */
 export type KbDescription = components['schemas']['KbDescription'];
 
@@ -13161,8 +13179,8 @@ export type KbEndpoint = components['schemas']['KbEndpoint'];
 
 /**
  * A knowledge base's committed identity (`project.name` and `site.domain` in
- * its .xynolog/config.yaml), as a service's document names the knowledge base
- * it serves. Its telemetry names it by its DID (`xynolog.kb`,
+ * its project file), as a service's document names the knowledge base it
+ * serves. Its telemetry names it by its DID (`xynolog.kb`,
  * definitions/tables/service_telemetry/telemetry.ml).
  */
 export type KbIdentity = components['schemas']['KbIdentity'];
@@ -13690,9 +13708,10 @@ export type ProfilesProjection = components['schemas']['ProfilesProjection'];
 export type Progress = components['schemas']['Progress'];
 
 /**
- * A knowledge base's committed `.xynolog/config.yaml`: its name, whether its
- * changes are staged in git, and its permanent identity. A deployment's
- * documents never restate any of it.
+ * A knowledge base's committed project file, `projectFile` of
+ * definitions/tables/archivist/layout.ml: its name, whether its changes are
+ * staged in git, and its permanent identity. A deployment's documents never
+ * restate any of it.
  */
 export type ProjectConfig = components['schemas']['ProjectConfig'];
 
@@ -15513,6 +15532,21 @@ export type CacheStateFailed = {
   status: 'failed';
   /** The failure: the SDK's own error. */
   error: Error;
+};
+
+/**
+ * Where the stack's documents are in the working tree: the launcher reads them,
+ * and the Archivist does not.
+ */
+export type ArchivistLayoutStack = {
+  /** The directory they are in. */
+  directory: string;
+  /** The KnowledgeBase document. */
+  knowledgeBase: string;
+  /** The KnowledgeIndex document. */
+  knowledgeIndex: string;
+  /** An Inference document, by its `metadata.name`. */
+  inference: string;
 };
 
 /**

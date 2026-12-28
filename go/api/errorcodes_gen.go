@@ -313,7 +313,8 @@ const (
 	// The error's choices name each by its path; nothing was done.
 	ControlErrorCodeTargetAmbiguous ControlErrorCode = "control.target-ambiguous"
 	// The root the request names is not a knowledge base's clone: no such
-	// directory, no .xynolog/ in it, or a project file the launcher refuses.
+	// directory, no knowledge base's folder in it, or a project file the
+	// launcher refuses.
 	ControlErrorCodeRootNotFound ControlErrorCode = "control.root-not-found"
 	// The root the request names is not in the registry.
 	ControlErrorCodeRootNotRegistered ControlErrorCode = "control.root-not-registered"

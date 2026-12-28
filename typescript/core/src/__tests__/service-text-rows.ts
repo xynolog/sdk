@@ -2,6 +2,7 @@
 // Regenerate: make generate (codegen/lib/service_texts/typescript.ml)
 
 import {
+  archivistLayoutStackInference,
   archivistLayoutStreamsResourceName,
   archivistLayoutStreamsResourcePath,
   archivistLayoutStreamsPrincipalName,
@@ -470,6 +471,12 @@ export interface Numbered {
 
 /** Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number. */
 export const ROWS: readonly Row[] = [
+  {
+    function: 'archivistLayoutStackInference',
+    table: 'archivist/layout.json',
+    place: ['stack', 'inference'],
+    filled: archivistLayoutStackInference({ inferenceName: '{inferenceName}' }),
+  },
   {
     function: 'archivistLayoutStreamsResourceName',
     table: 'archivist/layout.json',

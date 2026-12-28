@@ -21,6 +21,17 @@ type numbered = {
 let rows : row list =
   [
     {
+      function_ = "archivist_layout_stack_inference";
+      table = "archivist/layout.json";
+      json =
+        Xynolog.Service_tables.Archivist_layout.t_json
+          Xynolog.Service_tables.Archivist_layout.table;
+      place = [ "stack"; "inference" ];
+      filled =
+        Xynolog.Service_texts.archivist_layout_stack_inference
+          ~inference_name:"{inferenceName}";
+    };
+    {
       function_ = "archivist_layout_streams_resource_name";
       table = "archivist/layout.json";
       json =

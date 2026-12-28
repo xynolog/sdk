@@ -77,6 +77,7 @@ roundTrip name value = case name of
   "ArchivistLayoutEventFile" -> toJSON <$> (parseEither parseJSON value :: Either String ArchivistLayoutEventFile)
   "ArchivistLayoutProjections" -> toJSON <$> (parseEither parseJSON value :: Either String ArchivistLayoutProjections)
   "ArchivistLayoutProjectionsFilesItem" -> toJSON <$> (parseEither parseJSON value :: Either String ArchivistLayoutProjectionsFilesItem)
+  "ArchivistLayoutStack" -> toJSON <$> (parseEither parseJSON value :: Either String ArchivistLayoutStack)
   "ArchivistLayoutStorageUriIndex" -> toJSON <$> (parseEither parseJSON value :: Either String ArchivistLayoutStorageUriIndex)
   "ArchivistLayoutStreams" -> toJSON <$> (parseEither parseJSON value :: Either String ArchivistLayoutStreams)
   "ArchivistLayoutStreamsConversation" -> toJSON <$> (parseEither parseJSON value :: Either String ArchivistLayoutStreamsConversation)

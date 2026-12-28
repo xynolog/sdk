@@ -117,8 +117,8 @@
     "lib/annotations.mli": "156c013dca02b47e2eeee509e67010074d0de7c2a1b422aac881188c92be5d6b",
     "lib/archivist_default_entity_types.ml": "1d65b05109e8c22cf5047474f8385a42dc1485a1545e6637d331defc54df6400",
     "lib/archivist_http.ml": "04d5b822621dc369824f3d858eea642d2e477f58e448bc425f93b671b355b69e",
-    "lib/archivist_layout.ml": "5f48f9f4e7e5bade9801dc8066cee667b82020376439cebe146de69a5410d4be",
-    "lib/archivist_messages.ml": "6a9127fdf2ee3a5cc3977fae072c6d347724ae680a9bee15d7c9406b0e25352c",
+    "lib/archivist_layout.ml": "fc94dc6b23d502881be8a017e004812dd79ab2513095bc95d55bf1030789dd14",
+    "lib/archivist_messages.ml": "a35682b22e490391652d23744ceec010865d0ad8dcd18b9d71021ee6d9f32d83",
     "lib/assertion_facts.ml": "7fbd2cb2bfbbbb16f081a84157bdbea0c5d952759196c605197edf02b0c0e9d3",
     "lib/auth.ml": "a8e22fc465cabf3ab4165e3fae1d33bb8b50212730709803731e118f5047c00d",
     "lib/beckon.ml": "533a322934e7a7b8a35eac8d3a78fea3a936dfc35c13faa68061426fe246bd55",
@@ -262,7 +262,7 @@
     "lib/schema_codec.ml": "0b9c8b8b57b00d0e7f267860b49fba6251fc297cce8fed88ea9d9d367a39dc56",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
     "lib/schema_shapes.ml": "9e77534fa09d75da5c10dcb13363956302f693e944686b1ef8403b83d91a86f2",
-    "lib/schema_texts.ml": "feaefa83803c5ff20b4af69a869a489d16b930ea485fb1a82573c155f16280c5",
+    "lib/schema_texts.ml": "08de90070fdd117b3c5b52f4790497c841d065d58658743038e71fe52cb0d382",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -274,8 +274,8 @@
     "lib/service_tables.ml": "6914441f79692b76f23ded04652d206a735b530f233688f55d8d3abb9eb329c8",
     "lib/service_telemetry_log_lines.ml": "6268245d195372f3bbd7c130420c3aaae3c3df26baf8aab03458536de5cc144c",
     "lib/service_telemetry_messages.ml": "13e8a3fb340f122c1e0b626bb0b7f159ecf2a28fa1d95ae5bd50a976b1299ecf",
-    "lib/service_telemetry_telemetry.ml": "bdd8d9136eb0a22fc6966192c13bedc5fc9f5336a16266e1a95291a2c4930962",
-    "lib/service_texts.ml": "352c99d0449a1ac3367b61bd29029a9744634ea00b57c3e5593e44f60926971c",
+    "lib/service_telemetry_telemetry.ml": "f89b88ef0f5b10a54fd98a6e0977a1bec959992bd10bd2938c0dde7c0a3bbf6e",
+    "lib/service_texts.ml": "31627724090e185d97b9f4863a4a81fba806130fc45eb1a1021ea5a1039b6806",
     "lib/service_token.ml": "320d5ae69fbaae583e5b917b35f9137258c7fde6b3a13d1deea9f4dd1609b09c",
     "lib/service_token.mli": "7cdaff38f72781fb52808c8ea64d411460508435b0559991da26581823817c05",
     "lib/session.ml": "4f31be7155086d6d580a3f48de194149ae037a6edb24828002f1b921b67b34ae",
@@ -48380,6 +48380,28 @@
     },
     {
       "kind": "type",
+      "path": "Xynolog.Service_tables.Archivist_layout.stack",
+      "declaration": "type stack = {\n  directory : string;\n  knowledge_base : string;\n  knowledge_index : string;\n  inference : string;\n}",
+      "representation": "record",
+      "fields": [
+        "directory",
+        "knowledge_base",
+        "knowledge_index",
+        "inference"
+      ]
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Archivist_layout.stack_json",
+      "declaration": "val stack_json :\n  stack -> [> `Assoc of (string * [> `String of string ]) list ]"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_tables.Archivist_layout.stack_of_json",
+      "declaration": "val stack_of_json : Yojson.Safe.t -> (stack, Xynolog__.Fault.t) result"
+    },
+    {
+      "kind": "type",
       "path": "Xynolog.Service_tables.Archivist_layout.tree",
       "declaration": "type tree = Root | State_home",
       "representation": "variant",
@@ -48710,10 +48732,13 @@
     {
       "kind": "type",
       "path": "Xynolog.Service_tables.Archivist_layout.t",
-      "declaration": "type t = {\n  comment : string;\n  streams : streams;\n  chosen_files : chosen_files;\n  event_file : event_file;\n  stored_event : Yojson.Safe.t;\n  view : view;\n  projections : projections;\n  storage_uri_index : storage_uri_index;\n}",
+      "declaration": "type t = {\n  comment : string;\n  folder : string;\n  project_file : string;\n  stack : stack;\n  streams : streams;\n  chosen_files : chosen_files;\n  event_file : event_file;\n  stored_event : Yojson.Safe.t;\n  view : view;\n  projections : projections;\n  storage_uri_index : storage_uri_index;\n}",
       "representation": "record",
       "fields": [
         "comment",
+        "folder",
+        "project_file",
+        "stack",
         "streams",
         "chosen_files",
         "event_file",
@@ -53534,6 +53559,11 @@
       "path": "Xynolog.Service_texts",
       "declaration": "module Service_texts = Xynolog__.Service_texts",
       "alias": "Xynolog__.Service_texts"
+    },
+    {
+      "kind": "value",
+      "path": "Xynolog.Service_texts.archivist_layout_stack_inference",
+      "declaration": "val archivist_layout_stack_inference : inference_name:string -> string"
     },
     {
       "kind": "value",

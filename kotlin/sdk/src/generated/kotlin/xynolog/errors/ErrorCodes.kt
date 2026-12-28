@@ -408,7 +408,7 @@ public enum class ControlErrorCode(
     TargetAmbiguous("control.target-ambiguous"),
 
     /**
-     * The root the request names is not a knowledge base's clone: no such directory, no .xynolog/ in it, or a project file the launcher refuses.
+     * The root the request names is not a knowledge base's clone: no such directory, no knowledge base's folder in it, or a project file the launcher refuses.
      */
     @SerialName("control.root-not-found")
     RootNotFound("control.root-not-found"),

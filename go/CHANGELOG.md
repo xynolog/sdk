@@ -240,6 +240,11 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a knowledge base's folder is called `.xyno`.
+  `servicetables.ArchivistLayout` names it, as `Folder`, and says where its
+  project file and its stack's documents are, as `ProjectFile` and `Stack`.
+  `servicetexts.ArchivistLayoutStackInference` gives the place of an Inference
+  document by its name.
 - **Breaking:** a `FrameHub` hands each reply to the request that awaits it:
   `NewFrameHub` takes the `ReplyRouter`, whose `Route` and `RouteRefusal` are
   gone. A transport of a program's own, or a test double of one, gives what it

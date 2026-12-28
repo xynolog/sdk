@@ -5,32 +5,35 @@ namespace Xynolog.Services;
 
 public static class ServiceTexts
 {
+    /// <summary>Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`. protocol/specs/src/archivist/layout.json, /stack/inference.</summary>
+    public static string ArchivistLayoutStackInference(string inferenceName) => global::System.String.Concat(".xyno/stack/inference/", inferenceName, ".yaml");
+
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name.</summary>
     public static string ArchivistLayoutStreamsResourceName(string resourceId) => global::System.String.Concat("resources/", resourceId);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path.</summary>
-    public static string ArchivistLayoutStreamsResourcePath(string shard, string resourceId) => global::System.String.Concat(".xynolog/events/", shard, "/", resourceId);
+    public static string ArchivistLayoutStreamsResourcePath(string shard, string resourceId) => global::System.String.Concat(".xyno/events/", shard, "/", resourceId);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/principal/name.</summary>
     public static string ArchivistLayoutStreamsPrincipalName(string principalDid) => global::System.String.Concat("principals/", principalDid);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/principal/path.</summary>
-    public static string ArchivistLayoutStreamsPrincipalPath(string shard, string didHash) => global::System.String.Concat(".xynolog/principals/", shard, "/", didHash);
+    public static string ArchivistLayoutStreamsPrincipalPath(string shard, string didHash) => global::System.String.Concat(".xyno/principals/", shard, "/", didHash);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/conversation/name.</summary>
     public static string ArchivistLayoutStreamsConversationName(string conversationId) => global::System.String.Concat("conversations/", conversationId);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/conversation/path.</summary>
-    public static string ArchivistLayoutStreamsConversationPath(string shard, string conversationId) => global::System.String.Concat(".xynolog/conversations/", shard, "/", conversationId);
+    public static string ArchivistLayoutStreamsConversationPath(string shard, string conversationId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId);
 
     /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.</summary>
-    public static string ArchivistLayoutChosenFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xynolog/conversations/", shard, "/", conversationId, "/", resourceId);
+    public static string ArchivistLayoutChosenFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId, "/", resourceId);
 
     /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.</summary>
-    public static string ArchivistLayoutChosenFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xynolog/conversations/given/", contentChecksum);
+    public static string ArchivistLayoutChosenFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xyno/conversations/given/", contentChecksum);
 
     /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is named by the resource and by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.</summary>
-    public static string ArchivistLayoutChosenFilesAnchoredTextPath(string shard, string resourceId, string contentChecksum) => global::System.String.Concat(".xynolog/anchored-text/", shard, "/", resourceId, "/", contentChecksum, ".json");
+    public static string ArchivistLayoutChosenFilesAnchoredTextPath(string shard, string resourceId, string contentChecksum) => global::System.String.Concat(".xyno/anchored-text/", shard, "/", resourceId, "/", contentChecksum, ".json");
 
     /// <summary>The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name.</summary>
     public static string ArchivistLayoutEventFileName(ulong number) => global::System.String.Concat("events-", number.ToString("D6", global::System.Globalization.CultureInfo.InvariantCulture), ".jsonl");
@@ -41,10 +44,10 @@ public static class ServiceTexts
     /// <summary>An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /storageUriIndex/path.</summary>
     public static string ArchivistLayoutStorageUriIndexPath(string shard, string uriHash) => global::System.String.Concat("projections/storage-uri/", shard, "/", uriHash, ".json");
 
-    /// <summary>The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal.</summary>
-    public static string ArchivistMessagesBootNoProjectFile() => "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for";
+    /// <summary>The working tree commits no project file, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal.</summary>
+    public static string ArchivistMessagesBootNoProjectFile() => "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for";
 
-    /// <summary>The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json, /boot/1/refusal.</summary>
+    /// <summary>The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json, /boot/1/refusal.</summary>
     public static string ArchivistMessagesBootMisplacedEvents(string root, string file) => global::System.String.Concat("The knowledge base at ", root, " holds events where no log is kept, in ", file, ". Nothing was changed. Move that log to its place, or delete it, and start again.");
 
     /// <summary>The project file says `git.sync` is true, and git cannot be run in the root or says it is not inside a work tree (step 6): `{root}` is the document's `root`, and `{why}` git's or the system's reason, which varies. protocol/specs/src/archivist/messages.json, /boot/2/refusal.</summary>

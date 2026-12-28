@@ -862,8 +862,8 @@ func (e ApiVersion) Valid() bool {
 // that names no file, the Archivist refuses to start and says which. No
 // secret is a value here. What the knowledge base says of itself is not here
 // either: its name, its `site.domain` and its `git.sync` are read from the
-// committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's
-// other inputs are the environment variables
+// committed project file of the tree at `root`. The Archivist's other inputs
+// are the environment variables
 // definitions/tables/service_environment/variables.ml lists for it. A
 // document that is not this schema's is refused at boot, by its first fault
 // (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
@@ -874,8 +874,9 @@ type ArchivistConfig struct {
 	// Identity The issuer the Archivist's service account signs in at, and whose
 	// tokens it admits callers of its HTTP surface by.
 	Identity ServiceIdentity `json:"identity"`
-	// Root The knowledge base's working tree: the directory holding `.xynolog/`.
-	// The event log, the content and the committed config are under it.
+	// Root The knowledge base's working tree: the directory holding its folder
+	// (definitions/tables/archivist/layout.ml). The event log, the content and
+	// the committed config are under it.
 	Root string `json:"root"`
 	// StateHome The state volume, this knowledge base's alone: the Archivist
 	// keeps the knowledge base's views and projections in it, at its top.
@@ -1039,11 +1040,22 @@ func (e ArchivistHealthStatus) Valid() bool {
 	return false
 }
 
-// ArchivistLayout definitions/tables/archivist/layout.ml: where the Archivist
+// ArchivistLayout definitions/tables/archivist/layout.ml: what a knowledge
+// base's folder is called, where each thing in it is, and where the Archivist
 // keeps the record on disk.
 type ArchivistLayout struct {
 	// Comment The rule the table states, in prose.
 	Comment string `json:"$comment"`
+	// Folder What a knowledge base's folder is called: it is at the top of the
+	// working tree, and holds all that is the knowledge base's own but its
+	// content.
+	Folder string `json:"folder"`
+	// ProjectFile The project file's path in the working tree, `/`-separated, as
+	// each path here is.
+	ProjectFile string `json:"projectFile"`
+	// Stack Where the stack's documents are in the working tree: the launcher
+	// reads them, and the Archivist does not.
+	Stack ArchivistLayoutStack `json:"stack"`
 	// Streams Each kind of stream the record has, as
 	// definitions/tables/bus/registry.ml says which kind an event is in: what a
 	// stream of it is called, and its directory.
@@ -1148,6 +1160,19 @@ type ArchivistLayoutProjectionsFilesItem struct {
 	Name string `json:"name"`
 	// Schema The schema the projection is.
 	Schema any `json:"schema"`
+}
+
+// ArchivistLayoutStack Where the stack's documents are in the working tree:
+// the launcher reads them, and the Archivist does not.
+type ArchivistLayoutStack struct {
+	// Directory The directory they are in.
+	Directory string `json:"directory"`
+	// KnowledgeBase The KnowledgeBase document.
+	KnowledgeBase string `json:"knowledgeBase"`
+	// KnowledgeIndex The KnowledgeIndex document.
+	KnowledgeIndex string `json:"knowledgeIndex"`
+	// Inference An Inference document, by its `metadata.name`.
+	Inference string `json:"inference"`
 }
 
 // ArchivistLayoutStorageUriIndex An entry of the storage-uri index, which
@@ -3827,7 +3852,7 @@ type CodespaceRoot struct {
 	Codespace string `json:"codespace"`
 	// Registered Whether the registry (roots.json) records it.
 	Registered bool `json:"registered"`
-	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
+	// Did The KB's did:web identifier, from its committed project file —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
 	// rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -3838,7 +3863,7 @@ type CodespaceRoot struct {
 	// reached is the KB they meant — an address alone cannot say which KB is
 	// which, and an identity alone cannot say which copy.
 	Did *KbDid `json:"did,omitempty"`
-	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
+	// SiteName Human-readable site name from the KB's project file
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
 	// CodespaceState GitHub's word for the codespace's state (Available,
@@ -6060,7 +6085,7 @@ type DiscoveredKB struct {
 	// Repo owner/name GitHub slug — present for codespace placements, where the
 	// repo is the stack's identity
 	Repo *string `json:"repo,omitempty"`
-	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
+	// Did The KB's did:web identifier, from its committed project file —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
 	// rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -6071,7 +6096,7 @@ type DiscoveredKB struct {
 	// reached is the KB they meant — an address alone cannot say which KB is
 	// which, and an identity alone cannot say which copy.
 	Did KbDid `json:"did"`
-	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
+	// SiteName Human-readable site name from the KB's project file
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
 	// ManagedBy The agent that owns this entry's lifecycle (the launcher writes
@@ -11202,23 +11227,22 @@ type JobsStorageWorkers struct {
 }
 
 // KbDescription What a knowledge base says about itself, answered by the
-// Archivist from the committed .xynolog/config.yaml and the working tree it
-// holds. The only source clients use for a knowledge base's name and domain.
+// Archivist from its committed project file and the working tree it holds.
+// The only source clients use for a knowledge base's name and domain.
 type KbDescription struct {
 	// Name The committed project.name, or the knowledge base directory's name
-	// when it commits no .xynolog/config.yaml.
+	// when it commits no project file.
 	Name string `json:"name"`
 	// Domain The committed site.domain: the knowledge base's permanent identity.
 	// Its did is 'did:web:' + this domain (kbDid in @xynolog/core). It names
 	// WHICH knowledge base this is, not which running copy: a local clone and a
 	// codespace of one repo report the same domain, so use it to verify what you
 	// connected to, never to select among copies. A knowledge base that commits
-	// no .xynolog/config.yaml declares none, and is refused with
-	// browse:kb-failed.
+	// no project file declares none, and is refused with browse:kb-failed.
 	Domain string `json:"domain"`
 	// GitBranch The working tree's current git branch. Absent when the knowledge
-	// base does not sync git (`git.sync` in its committed .xynolog/config.yaml),
-	// and when its tree is not a git checkout.
+	// base does not sync git (`git.sync` in its committed project file), and
+	// when its tree is not a git checkout.
 	GitBranch *string `json:"gitBranch,omitempty"`
 }
 
@@ -11248,9 +11272,9 @@ var kbEndpointMembers = []unionMember{
 }
 
 // KbIdentity A knowledge base's committed identity (`project.name` and
-// `site.domain` in its .xynolog/config.yaml), as a service's document names
-// the knowledge base it serves. Its telemetry names it by its DID
-// (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
+// `site.domain` in its project file), as a service's document names the
+// knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`,
+// definitions/tables/service_telemetry/telemetry.ml).
 type KbIdentity struct {
 	// Name Its name. The gateway publishes it as its resource metadata's
 	// `resource_name`.
@@ -11519,7 +11543,7 @@ type KnowledgeBaseStatus struct {
 	// Repo owner/name GitHub slug — present for codespace placements, where the
 	// repo is the stack's identity
 	Repo *string `json:"repo,omitempty"`
-	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
+	// Did The KB's did:web identifier, from its committed project file —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
 	// rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -11530,7 +11554,7 @@ type KnowledgeBaseStatus struct {
 	// reached is the KB they meant — an address alone cannot say which KB is
 	// which, and an identity alone cannot say which copy.
 	Did *KbDid `json:"did,omitempty"`
-	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
+	// SiteName Human-readable site name from the KB's project file
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
 	// IdentityError Why its identity could not be read from its clone, when it
@@ -12370,7 +12394,7 @@ type LocalRoot struct {
 	// LastUsed When a command last used it, in RFC 3339, as the registry records
 	// it.
 	LastUsed *string `json:"lastUsed,omitempty"`
-	// Did The KB's did:web identifier, from its committed .xynolog/config.yaml —
+	// Did The KB's did:web identifier, from its committed project file —
 	// "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
 	// domain has no identity to publish, and the launcher refuses to start it
 	// rather than inventing or defaulting one. NOT unique on a machine: a did
@@ -12381,7 +12405,7 @@ type LocalRoot struct {
 	// reached is the KB they meant — an address alone cannot say which KB is
 	// which, and an identity alone cannot say which copy.
 	Did *KbDid `json:"did,omitempty"`
-	// SiteName Human-readable site name from the KB's .xynolog/config.yaml
+	// SiteName Human-readable site name from the KB's project file
 	// (site.siteName), for display
 	SiteName *string `json:"siteName,omitempty"`
 	// IdentityError Why its identity could not be read from its clone, when it
@@ -14469,9 +14493,10 @@ func (e ProgressKind) Valid() bool {
 	return false
 }
 
-// ProjectConfig A knowledge base's committed `.xynolog/config.yaml`: its
-// name, whether its changes are staged in git, and its permanent identity. A
-// deployment's documents never restate any of it.
+// ProjectConfig A knowledge base's committed project file, `projectFile` of
+// definitions/tables/archivist/layout.ml: its name, whether its changes are
+// staged in git, and its permanent identity. A deployment's documents never
+// restate any of it.
 type ProjectConfig struct {
 	// Project The knowledge base's name.
 	Project ProjectConfigProject `json:"project"`

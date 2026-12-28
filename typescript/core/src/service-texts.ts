@@ -2,6 +2,18 @@
 // Regenerate: make generate (codegen/lib/service_texts/typescript.ml)
 
 /**
+ * Where the stack's documents are in the working tree: the launcher reads them,
+ * and the Archivist does not. An Inference document, by its `metadata.name`.
+ *
+ * protocol/specs/src/archivist/layout.json, /stack/inference.
+ */
+export function archivistLayoutStackInference(placeholders: {
+  readonly inferenceName: string;
+}): string {
+  return `.xyno/stack/inference/${placeholders.inferenceName}.yaml`;
+}
+
+/**
  * Each kind of stream the record has, as definitions/tables/bus/registry.ml
  * says which kind an event is in: what a stream of it is called, and its
  * directory. A resource's stream. The stream's name: what follows the knowledge
@@ -26,7 +38,7 @@ export function archivistLayoutStreamsResourcePath(placeholders: {
   readonly shard: string;
   readonly resourceId: string;
 }): string {
-  return `.xynolog/events/${placeholders.shard}/${placeholders.resourceId}`;
+  return `.xyno/events/${placeholders.shard}/${placeholders.resourceId}`;
 }
 
 /**
@@ -55,7 +67,7 @@ export function archivistLayoutStreamsPrincipalPath(placeholders: {
   readonly shard: string;
   readonly didHash: string;
 }): string {
-  return `.xynolog/principals/${placeholders.shard}/${placeholders.didHash}`;
+  return `.xyno/principals/${placeholders.shard}/${placeholders.didHash}`;
 }
 
 /**
@@ -86,7 +98,7 @@ export function archivistLayoutStreamsConversationPath(placeholders: {
   readonly shard: string;
   readonly conversationId: string;
 }): string {
-  return `.xynolog/conversations/${placeholders.shard}/${placeholders.conversationId}`;
+  return `.xyno/conversations/${placeholders.shard}/${placeholders.conversationId}`;
 }
 
 /**
@@ -101,7 +113,7 @@ export function archivistLayoutChosenFilesMessagePath(placeholders: {
   readonly conversationId: string;
   readonly resourceId: string;
 }): string {
-  return `.xynolog/conversations/${placeholders.shard}/${placeholders.conversationId}/${placeholders.resourceId}`;
+  return `.xyno/conversations/${placeholders.shard}/${placeholders.conversationId}/${placeholders.resourceId}`;
 }
 
 /**
@@ -114,7 +126,7 @@ export function archivistLayoutChosenFilesMessagePath(placeholders: {
 export function archivistLayoutChosenFilesGivenTextPath(placeholders: {
   readonly contentChecksum: string;
 }): string {
-  return `.xynolog/conversations/given/${placeholders.contentChecksum}`;
+  return `.xyno/conversations/given/${placeholders.contentChecksum}`;
 }
 
 /**
@@ -130,7 +142,7 @@ export function archivistLayoutChosenFilesAnchoredTextPath(placeholders: {
   readonly resourceId: string;
   readonly contentChecksum: string;
 }): string {
-  return `.xynolog/anchored-text/${placeholders.shard}/${placeholders.resourceId}/${placeholders.contentChecksum}.json`;
+  return `.xyno/anchored-text/${placeholders.shard}/${placeholders.resourceId}/${placeholders.contentChecksum}.json`;
 }
 
 /**
@@ -173,20 +185,21 @@ export function archivistLayoutStorageUriIndexPath(placeholders: {
 }
 
 /**
- * The working tree commits no `.xynolog/config.yaml`, so it declares no
- * `site.domain` (step 3).
+ * The working tree commits no project file, so it declares no `site.domain`
+ * (step 3).
  *
  * protocol/specs/src/archivist/messages.json, /boot/0/refusal.
  */
 export function archivistMessagesBootNoProjectFile(): string {
-  return 'The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for';
+  return 'The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for';
 }
 
 /**
  * The tree holds an event file, one named as `eventFile` in
- * definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/`
- * where no stream is (step 3): `{root}` is the document's `root`, and `{file}`
- * the file's path from it, `/`-separated. Of several, any one is named.
+ * definitions/tables/archivist/layout.ml says, somewhere in the knowledge
+ * base's folder where no stream is (step 3): `{root}` is the document's `root`,
+ * and `{file}` the file's path from it, `/`-separated. Of several, any one is
+ * named.
  *
  * protocol/specs/src/archivist/messages.json, /boot/1/refusal.
  */

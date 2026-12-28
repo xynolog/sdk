@@ -49,6 +49,12 @@ class Numbered:
 
 ROWS: Final[tuple[Row, ...]] = (
     Row(
+        function="archivist_layout_stack_inference",
+        table="archivist/layout.json",
+        place=("stack", "inference"),
+        filled=service_texts.archivist_layout_stack_inference(inference_name="{inferenceName}"),
+    ),
+    Row(
         function="archivist_layout_streams_resource_name",
         table="archivist/layout.json",
         place=("streams", "resource", "name"),
