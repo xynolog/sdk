@@ -485,8 +485,7 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
     );
     ( "locales/tag-cases.json",
       function
-      | Typescript ->
-          Run_by [ "typescript/core/src/__tests__/locales.test.ts" ]
+      | Typescript -> Run_by [ "typescript/core/src/__tests__/locales.test.ts" ]
       | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
           Absent "This SDK looks no tag up among the languages." );
     ( "media-types/cases.json",
