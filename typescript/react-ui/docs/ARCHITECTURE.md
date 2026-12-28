@@ -284,7 +284,6 @@ typescript/react-ui/
 ├── src/
 │   ├── types/              # TypeScript interfaces
 │   │   ├── TranslationManager.ts
-│   │   ├── navigation.ts
 │   │   └── ...
 │   ├── session/            # Session provider + storage
 │   │   ├── XynologProvider.tsx      # XynologProvider + useXynolog()
@@ -310,7 +309,7 @@ typescript/react-ui/
 │   │   ├── useSessionStateUnit.ts  # A state unit per live session
 │   │   └── __tests__/     # Hook tests
 │   ├── lib/               # Utility libraries
-│   │   ├── validation.ts  # Form validation
+│   │   ├── annotation-registry.ts  # The types of annotation
 │   │   └── __tests__/     # Library tests
 │   ├── index.ts           # Main exports
 │   └── test-utils.tsx     # Testing utilities

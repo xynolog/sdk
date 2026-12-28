@@ -145,8 +145,6 @@ vi.mock('@xynolog/react-ui', async () => {
     JsonLdPanel: () => <div data-testid="jsonld-panel">JSON-LD</div>,
     ErrorBoundary: ({ children }: { children?: React.ReactNode }) => children,
     createCancelDetectionHandler: () => vi.fn(),
-    useDebouncedCallback: <A extends unknown[]>(fn: (...args: A) => unknown) =>
-      fn,
     supportsDetection: () => false,
     useResourceLoadingAnnouncements: () => ({
       announceResourceLoading: vi.fn(),

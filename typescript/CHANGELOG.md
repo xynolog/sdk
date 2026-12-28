@@ -701,6 +701,22 @@ the coming release's, and gathers its changes as they land.
   `xynolog-card-grid--two-columns`, `xynolog-icon--inline`,
   `xynolog-nav-section__header-button`, `xynolog-tag--info` and
   `xynolog-tag--rounded-md`. The package needs `@heroicons/react` no more.
+- **Breaking:** parts of `@xynolog/react-ui` that no app of Xynolog's uses and
+  no page of the docs names: the components `ComposeLoadingState`,
+  `ImageViewer`, `ResourceDiscoveryPage` and `ProtectedErrorBoundary`, whose
+  place `ErrorBoundary` takes; `createDiscoverStateUnit` with
+  `DiscoverStateUnit`, and `createResourceLoaderStateUnit` with
+  `ResourceLoaderStateUnit`; the hooks `useDebounce`, `useDebouncedCallback`,
+  `useKeyboardShortcuts`, `useDoubleKeyPress`, `useIsTyping` and
+  `useRovingTabIndex`, with `getShortcutDisplay` and `KeyboardShortcut`;
+  `ImageURLSchema` and `sanitizeImageURL`; and the type `NavigationItem`. The
+  types of the components' props go too, and the styles that nothing else
+  renders: every class of `xynolog-protected-error-boundary` and
+  `xynolog-image-viewer`; `xynolog-card__empty`, `xynolog-card__empty-button`
+  and `xynolog-card__empty-text`; `xynolog-loading-state-compose` and
+  `xynolog-loading-state-wrapper`; and `xynolog-page__loading` and
+  `xynolog-page__loading-text`. The package needs `react-error-boundary` no
+  more.
 - **Breaking:** the "Moderate" link of `@xynolog/react-ui`'s `NavigationMenu`,
   with the divider above it, `xynolog-navigation-menu__divider`, and the route
   it led to, `RouteBuilder`'s `moderate`: the package has no page for it any

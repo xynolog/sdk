@@ -57,6 +57,21 @@ const MARKUP_ROOTS = ['typescript/react-ui/src'];
 // render a class.
 const ALLOWLIST = new Map([
   ['xynolog-sr-only', 'accessibility utility applied by hosts'],
+  ['xynolog-card', "a host's own window for finding a resource"],
+  ['xynolog-card-grid', "a host's own window for finding a resource"],
+  ['xynolog-card__documents', "a host's own window for finding a resource"],
+  ['xynolog-card__documents-label', "a host's own window for finding a resource"],
+  ['xynolog-card__documents-note', "a host's own window for finding a resource"],
+  ['xynolog-card__filter-button', "a host's own window for finding a resource"],
+  ['xynolog-card__filter-buttons', "a host's own window for finding a resource"],
+  ['xynolog-card__filters', "a host's own window for finding a resource"],
+  ['xynolog-card__filters-label', "a host's own window for finding a resource"],
+  ['xynolog-card__search-form', "a host's own window for finding a resource"],
+  ['xynolog-card__search-input', "a host's own window for finding a resource"],
+  ['xynolog-card__search-status', "a host's own window for finding a resource"],
+  ['xynolog-card__search-wrapper', "a host's own window for finding a resource"],
+  ['xynolog-card__warning', "a host's own window for finding a resource"],
+  ['xynolog-card__warning-text', "a host's own window for finding a resource"],
 ]);
 
 /**
