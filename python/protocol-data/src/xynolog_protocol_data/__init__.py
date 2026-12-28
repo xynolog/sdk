@@ -547,6 +547,8 @@ __all__ = [
     "LibrarianWindowCasesWindow",
     "LocalesRegistryLocalesItem",
     "LocalesRegistryTable",
+    "LocalesTagCasesCasesItem",
+    "LocalesTagCasesTable",
     "MediaTypesCasesCloneFormatItem",
     "MediaTypesCasesStorageFileNameItem",
     "MediaTypesCasesTable",
@@ -1024,6 +1026,7 @@ __all__ = [
     "librarian_search_cases",
     "librarian_window_cases",
     "locales_registry",
+    "locales_tag_cases",
     "mcp_tools",
     "media_types_cases",
     "media_types_registry",
@@ -3982,6 +3985,18 @@ class LocalesRegistryTable(WireModel, frozen=True, extra="forbid"):
     locales: list[LocalesRegistryLocalesItem]
 
 
+class LocalesTagCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    tag: str
+    language: str | None
+    traditional_chinese: Annotated[bool, Field(alias="traditionalChinese")]
+
+
+class LocalesTagCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[LocalesTagCasesCasesItem]
+
+
 class MediaTypesCasesCloneFormatItem(WireModel, frozen=True, extra="forbid"):
     why: str
     source: str | None
@@ -6193,6 +6208,7 @@ class WorkerCitationCasesTable(WireModel, frozen=True, extra="forbid"):
 class WorkerExtractionCasesHeldBeside(WireModel, frozen=True, extra="forbid"):
     encrypted: str
     legible_scan: Annotated[str, Field(alias="legibleScan")]
+    legible_german_scan: Annotated[str, Field(alias="legibleGermanScan")]
 
 
 type WorkerExtractionCasesPdfClass = Literal["A", "B", "C", "D", "E"]
@@ -6203,6 +6219,7 @@ type WorkerExtractionCasesExtractionMethod = Literal["pdf-text-layer", "table", 
 class WorkerExtractionCasesRead(WireModel, frozen=True, extra="forbid"):
     why: str
     fixture: str
+    language: str | None = None
     pdf_class: Annotated[WorkerExtractionCasesPdfClass, Field(alias="pdfClass")]
     method: WorkerExtractionCasesExtractionMethod
     pages_with_items: Annotated[int, Field(alias="pagesWithItems")]
@@ -6213,12 +6230,13 @@ class WorkerExtractionCasesRead(WireModel, frozen=True, extra="forbid"):
     unread_pages: Annotated[list[int] | None, Field(alias="unreadPages")] = None
 
 
-type WorkerExtractionCasesExtractionDeclinedReason = Literal["no-text-layer", "encrypted", "corrupt", "too-large"]
+type WorkerExtractionCasesExtractionDeclinedReason = Literal["no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"]
 
 
 class WorkerExtractionCasesFileDeclined(WireModel, frozen=True, extra="forbid"):
     why: str
     fixture: str
+    language: str | None = None
     declined: WorkerExtractionCasesExtractionDeclinedReason
 
 
@@ -7120,6 +7138,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/LibrarianPromptScore.json": "specs/src/librarian/elements/LibrarianPromptScore.json",
         "https://xynolog.org/protocol/LibrarianPromptSuggestion.json": "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
         "https://xynolog.org/protocol/LocalesRegistry.json": "specs/src/locales/LocalesRegistry.json",
+        "https://xynolog.org/protocol/LocalesTagCases.json": "specs/src/locales/LocalesTagCases.json",
         "https://xynolog.org/protocol/McpTools.json": "specs/src/mcp/McpTools.json",
         "https://xynolog.org/protocol/MediaTypesCases.json": "specs/src/media-types/MediaTypesCases.json",
         "https://xynolog.org/protocol/MediaTypesRegistry.json": "specs/src/media-types/MediaTypesRegistry.json",
@@ -7773,6 +7792,11 @@ def locales_registry(root: Path) -> LocalesRegistryTable:
     return read_model(root, "specs/src/locales/registry.json", LocalesRegistryTable)
 
 
+def locales_tag_cases(root: Path) -> LocalesTagCasesTable:
+    """`locales/tag-cases.json`, read as `LocalesTagCasesTable`."""
+    return read_model(root, "specs/src/locales/tag-cases.json", LocalesTagCasesTable)
+
+
 def mcp_tools(root: Path) -> McpTools:
     """`mcp/tools.json`, read as `McpTools`."""
     return read_model(root, "specs/src/mcp/tools.json", McpTools)
@@ -8177,6 +8201,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "librarian_search_cases": librarian_search_cases,
         "librarian_window_cases": librarian_window_cases,
         "locales_registry": locales_registry,
+        "locales_tag_cases": locales_tag_cases,
         "mcp_tools": mcp_tools,
         "media_types_cases": media_types_cases,
         "media_types_registry": media_types_registry,

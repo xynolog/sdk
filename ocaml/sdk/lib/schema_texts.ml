@@ -1564,7 +1564,7 @@ let gateway_openapi =
    extraction yielded nothing, by \
    class.\"}},\"required\":[\"kind\",\"declined\"]},\"ExtractionDeclinedReason\":{\"description\":\"Why \
    extraction yielded nothing, by \
-   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]},\"ExtractionMethod\":{\"description\":\"How \
+   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]},\"ExtractionMethod\":{\"description\":\"How \
    a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as \
    rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or \
    by somebody who wrote it out or corrected it, a person or a model \
@@ -2314,7 +2314,7 @@ let gateway_openapi =
    wording, so a browser renders it in the user's language and the CLI renders \
    English terminal copy from the same value. A prose `message` composed \
    server-side would be English \
-   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
    content this is about, on a job that was to add a resource's anchored text: \
    the checksum of the bytes the job read, or, where it read none, of the \
    display's by the record. Absent where the record has none to name, since \
@@ -3642,9 +3642,9 @@ let gateway_openapi =
    names the location; the server does not derive one. No part of its path \
    begins with a `.`, unless it is `.` alone. No other file is there, and no \
    resource holds one there, by whatever name of the place, though the file be \
-   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
-   language \
-   code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
    names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation the content was made for, when it was made for one. Nested into \
@@ -3791,7 +3791,7 @@ let gateway_openapi =
    bytes \
    inspected.\",\"type\":\"string\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"indexed\",\"skipped\"]},\"reason\":{\"description\":\"Why \
    the content was \
-   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    id of the resource this body leads \
    to\"},\"selector\":{\"$ref\":\"#/components/schemas/AnnotationSelector\",\"description\":\"The \
    part of `source` this body leads to, where it leads to a part: a generated \
@@ -5253,9 +5253,9 @@ let archivist_openapi =
    names the location; the server does not derive one. No part of its path \
    begins with a `.`, unless it is `.` alone. No other file is there, and no \
    resource holds one there, by whatever name of the place, though the file be \
-   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
-   language \
-   code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
    names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation the content was made for, when it was made for one. Nested into \
@@ -6499,7 +6499,7 @@ let service_schemas =
    extraction yielded nothing, by \
    class.\"}},\"required\":[\"kind\",\"declined\"]},\"ExtractionDeclinedReason\":{\"description\":\"Why \
    extraction yielded nothing, by \
-   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]},\"ExtractionMethod\":{\"description\":\"How \
+   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]},\"ExtractionMethod\":{\"description\":\"How \
    a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as \
    rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or \
    by somebody who wrote it out or corrected it, a person or a model \
@@ -7317,7 +7317,7 @@ let service_schemas =
    wording, so a browser renders it in the user's language and the CLI renders \
    English terminal copy from the same value. A prose `message` composed \
    server-side would be English \
-   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
    content this is about, on a job that was to add a resource's anchored text: \
    the checksum of the bytes the job read, or, where it read none, of the \
    display's by the record. Absent where the record has none to name, since \
@@ -8777,9 +8777,9 @@ let service_schemas =
    names the location; the server does not derive one. No part of its path \
    begins with a `.`, unless it is `.` alone. No other file is there, and no \
    resource holds one there, by whatever name of the place, though the file be \
-   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
-   language \
-   code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
    names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
    annotation the content was made for, when it was made for one. Nested into \
@@ -8926,7 +8926,7 @@ let service_schemas =
    bytes \
    inspected.\",\"type\":\"string\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"indexed\",\"skipped\"]},\"reason\":{\"description\":\"Why \
    the content was \
-   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SmelterChunking\":{\"description\":\"The \
+   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SmelterChunking\":{\"description\":\"The \
    two numbers a text is cut by before it is embedded, both in tokens, a token \
    being taken as four code \
    points.\",\"type\":\"object\",\"properties\":{\"chunkSize\":{\"description\":\"The \

@@ -9504,6 +9504,30 @@ pub fn locales_registry(root: &Path) -> Result<LocalesRegistry, Error> {
     read(root, "specs/src/locales/registry.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalesTagCasesCasesItem {
+    pub why: String,
+    pub tag: String,
+    #[serde(deserialize_with = "nullable")]
+    pub language: Option<String>,
+    #[serde(rename = "traditionalChinese")]
+    pub traditional_chinese: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalesTagCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<LocalesTagCasesCasesItem>,
+}
+
+/// `specs/src/locales/tag-cases.json`, read as `LocalesTagCases`.
+pub fn locales_tag_cases(root: &Path) -> Result<LocalesTagCases, Error> {
+    read(root, "specs/src/locales/tag-cases.json")
+}
+
 /// `specs/src/mcp/tools.json`, read as `types::McpTools`.
 pub fn mcp_tools(root: &Path) -> Result<types::McpTools, Error> {
     read(root, "specs/src/mcp/tools.json")
@@ -16248,6 +16272,8 @@ pub struct WorkerExtractionCasesHeldBeside {
     pub encrypted: String,
     #[serde(rename = "legibleScan")]
     pub legible_scan: String,
+    #[serde(rename = "legibleGermanScan")]
+    pub legible_german_scan: String,
 }
 
 #[derive(
@@ -16313,6 +16339,12 @@ impl WorkerExtractionCasesExtractionMethod {
 pub struct WorkerExtractionCasesRead {
     pub why: String,
     pub fixture: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub language: Option<String>,
     #[serde(rename = "pdfClass")]
     pub pdf_class: WorkerExtractionCasesPdfClass,
     pub method: WorkerExtractionCasesExtractionMethod,
@@ -16359,6 +16391,8 @@ pub enum WorkerExtractionCasesExtractionDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl WorkerExtractionCasesExtractionDeclinedReason {
@@ -16369,6 +16403,7 @@ impl WorkerExtractionCasesExtractionDeclinedReason {
             WorkerExtractionCasesExtractionDeclinedReason::Encrypted => "encrypted",
             WorkerExtractionCasesExtractionDeclinedReason::Corrupt => "corrupt",
             WorkerExtractionCasesExtractionDeclinedReason::TooLarge => "too-large",
+            WorkerExtractionCasesExtractionDeclinedReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -16378,6 +16413,12 @@ impl WorkerExtractionCasesExtractionDeclinedReason {
 pub struct WorkerExtractionCasesFileDeclined {
     pub why: String,
     pub fixture: String,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub language: Option<String>,
     pub declined: WorkerExtractionCasesExtractionDeclinedReason,
 }
 
@@ -16454,6 +16495,7 @@ impl WorkerExtractionCasesCasesItem {
             allowed: Some(&[
                 "why",
                 "fixture",
+                "language",
                 "pdfClass",
                 "method",
                 "pagesWithItems",
@@ -16469,7 +16511,7 @@ impl WorkerExtractionCasesCasesItem {
         &[Signature {
             kind: Kind::Object,
             required: &["why", "fixture", "declined"],
-            allowed: Some(&["why", "fixture", "declined"]),
+            allowed: Some(&["why", "fixture", "language", "declined"]),
             fixed: &[],
             values: None,
         }],
@@ -20066,6 +20108,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/locales/LocalesRegistry.json",
     ),
     (
+        "https://xynolog.org/protocol/LocalesTagCases.json",
+        "specs/src/locales/LocalesTagCases.json",
+    ),
+    (
         "https://xynolog.org/protocol/McpTools.json",
         "specs/src/mcp/McpTools.json",
     ),
@@ -21059,6 +21105,7 @@ pub const TABLES: &[&str] = &[
     "librarian_search_cases",
     "librarian_window_cases",
     "locales_registry",
+    "locales_tag_cases",
     "mcp_tools",
     "media_types_cases",
     "media_types_registry",
@@ -21202,6 +21249,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "librarian_search_cases" => Some(librarian_search_cases(root).map(drop)),
         "librarian_window_cases" => Some(librarian_window_cases(root).map(drop)),
         "locales_registry" => Some(locales_registry(root).map(drop)),
+        "locales_tag_cases" => Some(locales_tag_cases(root).map(drop)),
         "mcp_tools" => Some(mcp_tools(root).map(drop)),
         "media_types_cases" => Some(media_types_cases(root).map(drop)),
         "media_types_registry" => Some(media_types_registry(root).map(drop)),

@@ -7291,7 +7291,13 @@ export const REQUIRED_SCHEMAS: {
   },
   ExtractionDeclinedReason: {
     kinds: ['string'],
-    enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large'],
+    enum: [
+      'no-text-layer',
+      'encrypted',
+      'corrupt',
+      'too-large',
+      'language-not-taken',
+    ],
   },
   ExtractionMethod: {
     kinds: ['string'],
@@ -9227,7 +9233,14 @@ export const REQUIRED_SCHEMAS: {
       declined: { kinds: ['boolean'], enum: [true] },
       reason: {
         kinds: ['string'],
-        enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large', 'empty'],
+        enum: [
+          'no-text-layer',
+          'encrypted',
+          'corrupt',
+          'too-large',
+          'language-not-taken',
+          'empty',
+        ],
       },
     },
     closed: ['contentChecksum', 'declined', 'reason'],
@@ -16623,6 +16636,7 @@ export const REQUIRED_SCHEMAS: {
           'encrypted',
           'corrupt',
           'too-large',
+          'language-not-taken',
         ],
       },
       resourceId: { ref: 'ResourceId' },

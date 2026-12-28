@@ -299,6 +299,10 @@ public object ProtocolData {
     @JvmStatic
     public fun localesRegistry(root: Path): xynolog.types.LocalesRegistry = readTable(root, "specs/src/locales/registry.json", xynolog.types.LocalesRegistry.serializer())
 
+    /** specs/src/locales/tag-cases.json of the tree laid at `root`, read as `LocalesTagCasesTable`. */
+    @JvmStatic
+    public fun localesTagCases(root: Path): LocalesTagCasesTable = readTable(root, "specs/src/locales/tag-cases.json", LocalesTagCasesTable.serializer())
+
     /** specs/src/mcp/tools.json of the tree laid at `root`, read as `McpTools`. */
     @JvmStatic
     public fun mcpTools(root: Path): xynolog.types.McpTools = readTable(root, "specs/src/mcp/tools.json", xynolog.types.McpTools.serializer())
@@ -620,6 +624,7 @@ public object ProtocolData {
             Table("librarianSearchCases", "specs/src/librarian/search-cases.json", LibrarianSearchCasesTable.serializer()),
             Table("librarianWindowCases", "specs/src/librarian/window-cases.json", LibrarianWindowCasesTable.serializer()),
             Table("localesRegistry", "specs/src/locales/registry.json", xynolog.types.LocalesRegistry.serializer()),
+            Table("localesTagCases", "specs/src/locales/tag-cases.json", LocalesTagCasesTable.serializer()),
             Table("mcpTools", "specs/src/mcp/tools.json", xynolog.types.McpTools.serializer()),
             Table("mediaTypesCases", "specs/src/media-types/cases.json", MediaTypesCasesTable.serializer()),
             Table("mediaTypesRegistry", "specs/src/media-types/registry.json", xynolog.types.MediaTypesRegistry.serializer()),
@@ -1356,6 +1361,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LibrarianPromptScore.json",
             "https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
             "https://xynolog.org/protocol/LocalesRegistry.json",
+            "https://xynolog.org/protocol/LocalesTagCases.json",
             "https://xynolog.org/protocol/McpTools.json",
             "https://xynolog.org/protocol/MediaTypesCases.json",
             "https://xynolog.org/protocol/MediaTypesRegistry.json",
@@ -2131,6 +2137,7 @@ public object ProtocolData {
             "https://xynolog.org/protocol/LibrarianPromptScore.json" to "specs/src/librarian/elements/LibrarianPromptScore.json",
             "https://xynolog.org/protocol/LibrarianPromptSuggestion.json" to "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
             "https://xynolog.org/protocol/LocalesRegistry.json" to "specs/src/locales/LocalesRegistry.json",
+            "https://xynolog.org/protocol/LocalesTagCases.json" to "specs/src/locales/LocalesTagCases.json",
             "https://xynolog.org/protocol/McpTools.json" to "specs/src/mcp/McpTools.json",
             "https://xynolog.org/protocol/MediaTypesCases.json" to "specs/src/media-types/MediaTypesCases.json",
             "https://xynolog.org/protocol/MediaTypesRegistry.json" to "specs/src/media-types/MediaTypesRegistry.json",

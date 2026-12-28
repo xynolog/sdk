@@ -2766,7 +2766,7 @@ let tools : tool list =
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
            content this is about, on a job that was to add a resource's \
            anchored text: the checksum of the bytes the job read, or, where it \
            read none, of the display's by the record. Absent where the record \
@@ -3510,9 +3510,9 @@ let tools : tool list =
          its path begins with a `.`, unless it is `.` alone. No other file is \
          there, and no resource holds one there, by whatever name of the \
          place, though the file be \
-         gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO \
-         639-1 language \
-         code\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"Binary\":{\"description\":\"Bytes \
+         gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP \
+         47 language tag (e.g., en, \
+         es-ES).\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\",\"storageUri\"],\"additionalProperties\":false,\"$defs\":{\"Binary\":{\"description\":\"Bytes \
          held whole: all of them at once, read as often as wanted. In JSON, \
          the standard base64 of the bytes, padded (RFC 4648 section 4), as \
          definitions/tables/json/binary_cases.ml states \
@@ -3718,7 +3718,7 @@ let tools : tool list =
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
            content this is about, on a job that was to add a resource's \
            anchored text: the checksum of the bytes the job read, or, where it \
            read none, of the display's by the record. Absent where the record \
@@ -4222,7 +4222,7 @@ let tools : tool list =
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
            content this is about, on a job that was to add a resource's \
            anchored text: the checksum of the bytes the job read, or, where it \
            read none, of the display's by the record. Absent where the record \
@@ -4439,7 +4439,7 @@ let tools : tool list =
            owns the wording, so a browser renders it in the user's language \
            and the CLI renders English terminal copy from the same value. A \
            prose `message` composed server-side would be English \
-           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+           everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
            content this is about, on a job that was to add a resource's \
            anchored text: the checksum of the bytes the job read, or, where it \
            read none, of the display's by the record. Absent where the record \

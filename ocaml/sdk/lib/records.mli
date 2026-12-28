@@ -1405,7 +1405,13 @@ end
 
 module Job_declined : sig
   module Reason : sig
-    type t = No_text_layer | Encrypted | Corrupt | Too_large | Empty
+    type t =
+      | No_text_layer
+      | Encrypted
+      | Corrupt
+      | Too_large
+      | Language_not_taken
+      | Empty
 
     val to_string : t -> string
     val of_string : string -> t option
@@ -2665,6 +2671,7 @@ module Smelt_settled : sig
       | Encrypted
       | Corrupt
       | Too_large
+      | Language_not_taken
 
     val to_string : t -> string
     val of_string : string -> t option

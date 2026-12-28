@@ -25,14 +25,18 @@ export function getLocaleInfo(tag: string | undefined): LocaleInfo | undefined {
   if (!tag) return undefined;
   const end = tag.indexOf('-');
   const first = (end < 0 ? tag : tag.slice(0, end)).toLowerCase();
-  return localeByCode.get(WAYS_TO_WRITE_NORWEGIAN.includes(first) ? 'no' : first);
+  return localeByCode.get(
+    WAYS_TO_WRITE_NORWEGIAN.includes(first) ? 'no' : first,
+  );
 }
 
 /**
  * A language tag as a person is shown it: what its language calls itself, and
  * the tag as it was stated, or the tag alone where it names none of ours.
  */
-export function formatLocaleDisplay(tag: string | undefined): string | undefined {
+export function formatLocaleDisplay(
+  tag: string | undefined,
+): string | undefined {
   if (!tag) return undefined;
   const info = getLocaleInfo(tag);
   return info ? `${info.nativeName} (${tag})` : tag;

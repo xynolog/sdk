@@ -38,7 +38,7 @@ internal object YieldJobResultSerializer : SignatureUnionSerializer<YieldJobResu
                 kind = Kind.OBJECT,
                 required = listOf("declined", "reason"),
                 allowed = listOf("declined", "reason", "contentChecksum"),
-                fixed = listOf("declined" to listOf(Literal.Boolean(true)), "reason" to listOf(Literal.Text("no-text-layer"), Literal.Text("encrypted"), Literal.Text("corrupt"), Literal.Text("too-large"), Literal.Text("empty"))),
+                fixed = listOf("declined" to listOf(Literal.Boolean(true)), "reason" to listOf(Literal.Text("no-text-layer"), Literal.Text("encrypted"), Literal.Text("corrupt"), Literal.Text("too-large"), Literal.Text("language-not-taken"), Literal.Text("empty"))),
                 values = null,
             ),
         ),

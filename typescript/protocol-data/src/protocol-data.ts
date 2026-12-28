@@ -10317,6 +10317,49 @@ export function localesRegistry(root: string): LocalesRegistryTable {
   );
 }
 
+export type LocalesTagCasesCasesItem = {
+  why: string;
+  tag: string;
+  language: string | null;
+  traditionalChinese: boolean;
+};
+
+export type LocalesTagCasesTable = {
+  $comment: string;
+  cases: LocalesTagCasesCasesItem[];
+};
+
+const localesTagCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'tag', 'language', 'traditionalChinese'],
+  members: {
+    why: { kinds: ['string'] },
+    tag: { kinds: ['string'] },
+    language: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    traditionalChinese: { kinds: ['boolean'] },
+  },
+  closed: ['why', 'tag', 'language', 'traditionalChinese'],
+};
+
+const localesTagCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: localesTagCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/locales/tag-cases.json, read as its table's model. */
+export function localesTagCases(root: string): LocalesTagCasesTable {
+  return printed<LocalesTagCasesTable>(
+    root,
+    'specs/src/locales/tag-cases.json',
+    localesTagCasesTableShape,
+  );
+}
+
 /** protocol/specs/src/mcp/tools.json, read as its table's model. */
 export function mcpTools(root: string): components['schemas']['McpTools'] {
   return printed<components['schemas']['McpTools']>(
@@ -18364,6 +18407,7 @@ export function workerCitationCases(root: string): WorkerCitationCasesTable {
 export type WorkerExtractionCasesHeldBeside = {
   encrypted: string;
   legibleScan: string;
+  legibleGermanScan: string;
 };
 
 export type WorkerExtractionCasesPdfClass = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -18374,6 +18418,7 @@ export type WorkerExtractionCasesExtractionMethod =
 export type WorkerExtractionCasesRead = {
   why: string;
   fixture: string;
+  language?: string;
   pdfClass: WorkerExtractionCasesPdfClass;
   method: WorkerExtractionCasesExtractionMethod;
   pagesWithItems: number;
@@ -18385,11 +18430,16 @@ export type WorkerExtractionCasesRead = {
 };
 
 export type WorkerExtractionCasesExtractionDeclinedReason =
-  'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large';
+  | 'no-text-layer'
+  | 'encrypted'
+  | 'corrupt'
+  | 'too-large'
+  | 'language-not-taken';
 
 export type WorkerExtractionCasesFileDeclined = {
   why: string;
   fixture: string;
+  language?: string;
   declined: WorkerExtractionCasesExtractionDeclinedReason;
 };
 
@@ -18427,12 +18477,13 @@ export type WorkerExtractionCasesTable = {
 
 const workerExtractionCasesHeldBesideShape: Shape = {
   kinds: ['object'],
-  required: ['encrypted', 'legibleScan'],
+  required: ['encrypted', 'legibleScan', 'legibleGermanScan'],
   members: {
     encrypted: { kinds: ['string'] },
     legibleScan: { kinds: ['string'] },
+    legibleGermanScan: { kinds: ['string'] },
   },
-  closed: ['encrypted', 'legibleScan'],
+  closed: ['encrypted', 'legibleScan', 'legibleGermanScan'],
 };
 
 const workerExtractionCasesPdfClassShape: Shape = {
@@ -18451,6 +18502,7 @@ const workerExtractionCasesReadShape: Shape = {
   members: {
     why: { kinds: ['string'] },
     fixture: { kinds: ['string'] },
+    language: { kinds: ['string'] },
     pdfClass: workerExtractionCasesPdfClassShape,
     method: workerExtractionCasesExtractionMethodShape,
     pagesWithItems: { kinds: ['integer'] },
@@ -18466,6 +18518,7 @@ const workerExtractionCasesReadShape: Shape = {
   closed: [
     'why',
     'fixture',
+    'language',
     'pdfClass',
     'method',
     'pagesWithItems',
@@ -18479,7 +18532,13 @@ const workerExtractionCasesReadShape: Shape = {
 
 const workerExtractionCasesExtractionDeclinedReasonShape: Shape = {
   kinds: ['string'],
-  enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large'],
+  enum: [
+    'no-text-layer',
+    'encrypted',
+    'corrupt',
+    'too-large',
+    'language-not-taken',
+  ],
 };
 
 const workerExtractionCasesFileDeclinedShape: Shape = {
@@ -18488,9 +18547,10 @@ const workerExtractionCasesFileDeclinedShape: Shape = {
   members: {
     why: { kinds: ['string'] },
     fixture: { kinds: ['string'] },
+    language: { kinds: ['string'] },
     declined: workerExtractionCasesExtractionDeclinedReasonShape,
   },
-  closed: ['why', 'fixture', 'declined'],
+  closed: ['why', 'fixture', 'language', 'declined'],
 };
 
 const workerExtractionCasesUtf8Shape: Shape = {
@@ -19506,6 +19566,7 @@ export const TABLES = {
   librarianSearchCases: librarianSearchCases,
   librarianWindowCases: librarianWindowCases,
   localesRegistry: localesRegistry,
+  localesTagCases: localesTagCases,
   mcpTools: mcpTools,
   mediaTypesCases: mediaTypesCases,
   mediaTypesRegistry: mediaTypesRegistry,
@@ -20239,6 +20300,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/LibrarianPromptScore.json',
   'https://xynolog.org/protocol/LibrarianPromptSuggestion.json',
   'https://xynolog.org/protocol/LocalesRegistry.json',
+  'https://xynolog.org/protocol/LocalesTagCases.json',
   'https://xynolog.org/protocol/McpTools.json',
   'https://xynolog.org/protocol/MediaTypesCases.json',
   'https://xynolog.org/protocol/MediaTypesRegistry.json',
@@ -21673,6 +21735,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/librarian/elements/LibrarianPromptSuggestion.json',
   'https://xynolog.org/protocol/LocalesRegistry.json':
     'specs/src/locales/LocalesRegistry.json',
+  'https://xynolog.org/protocol/LocalesTagCases.json':
+    'specs/src/locales/LocalesTagCases.json',
   'https://xynolog.org/protocol/McpTools.json': 'specs/src/mcp/McpTools.json',
   'https://xynolog.org/protocol/MediaTypesCases.json':
     'specs/src/media-types/MediaTypesCases.json',

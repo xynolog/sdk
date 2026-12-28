@@ -354,6 +354,7 @@ public indirect enum AnchoredTextAnswer: Codable, Sendable, Hashable {
             property: "declined",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
+              .text("language-not-taken"),
             ]),
         ], values: nil)
     ],
@@ -10560,6 +10561,7 @@ public enum ExtractionDeclinedReason: String, Codable, Sendable, CaseIterable {
   case encrypted = "encrypted"
   case corrupt = "corrupt"
   case tooLarge = "too-large"
+  case languageNotTaken = "language-not-taken"
 }
 
 extension ExtractionDeclinedReason: Held {
@@ -10609,6 +10611,7 @@ public indirect enum ExtractionOutcome: Codable, Sendable, Hashable {
             property: "declined",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
+              .text("language-not-taken"),
             ]),
         ], values: nil)
     ],
@@ -15193,6 +15196,7 @@ public enum JobDeclinedReason: String, Codable, Sendable, CaseIterable {
   case encrypted = "encrypted"
   case corrupt = "corrupt"
   case tooLarge = "too-large"
+  case languageNotTaken = "language-not-taken"
   case empty = "empty"
 }
 
@@ -16731,7 +16735,7 @@ public indirect enum JobResult: Codable, Sendable, Hashable {
             property: "reason",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
-              .text("empty"),
+              .text("language-not-taken"), .text("empty"),
             ]),
         ], values: nil)
     ],
@@ -19831,7 +19835,7 @@ public indirect enum MarkJobResult: Codable, Sendable, Hashable {
             property: "reason",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
-              .text("empty"),
+              .text("language-not-taken"), .text("empty"),
             ]),
         ], values: nil)
     ],
@@ -21622,6 +21626,7 @@ public indirect enum PageAnchoredText: Codable, Sendable, Hashable {
             property: "declined",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
+              .text("language-not-taken"),
             ])
         ], values: nil)
     ],
@@ -27605,6 +27610,7 @@ public enum SmeltSettledReason: String, Codable, Sendable, CaseIterable {
   case encrypted = "encrypted"
   case corrupt = "corrupt"
   case tooLarge = "too-large"
+  case languageNotTaken = "language-not-taken"
 }
 
 public struct SmelterApplied: Codable, Sendable, Hashable {
@@ -33082,7 +33088,7 @@ public indirect enum YieldJobResult: Codable, Sendable, Hashable {
             property: "reason",
             values: [
               .text("no-text-layer"), .text("encrypted"), .text("corrupt"), .text("too-large"),
-              .text("empty"),
+              .text("language-not-taken"), .text("empty"),
             ]),
         ], values: nil)
     ],
@@ -40012,6 +40018,7 @@ internal let requiredSchemas: [String: Shape] = {
     kinds: [.string],
     enumeration: [
       .string("no-text-layer"), .string("encrypted"), .string("corrupt"), .string("too-large"),
+      .string("language-not-taken"),
     ])
   table["ExtractionMethod"] = Shape(
     kinds: [.string],
@@ -41008,7 +41015,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [
           .string("no-text-layer"), .string("encrypted"), .string("corrupt"), .string("too-large"),
-          .string("empty"),
+          .string("language-not-taken"), .string("empty"),
         ]),
     ], closed: ["contentChecksum", "declined", "reason"])
   table["JobDescription"] = Shape(
@@ -44771,7 +44778,7 @@ internal let requiredSchemas: [String: Shape] = {
         kinds: [.string],
         enumeration: [
           .string("no-extractor"), .string("empty"), .string("no-text-layer"), .string("encrypted"),
-          .string("corrupt"), .string("too-large"),
+          .string("corrupt"), .string("too-large"), .string("language-not-taken"),
         ]), "resourceId": Shape(ref: "ResourceId"),
     ])
   table["SmelterChunking"] = Shape(

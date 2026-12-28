@@ -161,7 +161,7 @@
     "lib/embedding_requests.ml": "0025ea4f0b50ce7651db8d519daada0154c46065783fac57eed2cebea9f3481d",
     "lib/encoding_facts.ml": "bcbbed0696c462e8607f6964296ff4b3182e885d1442e2cdaffed810b8653ca9",
     "lib/ending.ml": "4daa0101a8c591364d301049687604b96144d716f0edaec7949fda454986dcfc",
-    "lib/enums.ml": "f09677f544a0921ebcc72f2af9fd6ef3b736a80d2da9874a86ce4ea9478b89aa",
+    "lib/enums.ml": "26373ece3d9ac7fd572d4b9f9dc972613169caba0bf2df265eb1725e2b7fc07f",
     "lib/error_codes.ml": "707f8df688d628c9125ee34fdb28b94a4556d510bff36d38381f4204a0b3cf18",
     "lib/fault.ml": "23697dad959defac3ee20341196025fa27ef1b34deca9bd889e1c0267d8f594d",
     "lib/fault_said.ml": "503cb1773f2108e4fd94e1a6e433b81096da33b45b410a6c6082c6c11b31c828",
@@ -223,7 +223,7 @@
     "lib/match.mli": "966221b0d4eafc83b604682e9ba3bd1c10d3e1fd9f4fa88a8721bfa72b9391cc",
     "lib/match_state.ml": "c9d33012341d46daf80946054968a9b9bd4f848609c0e340f1ed4adcb5b71db4",
     "lib/match_state.mli": "8d03f88a685f32af82e994b883611746f9775689e61a7a455009be21e03d6f54",
-    "lib/mcp_tools.ml": "376799b7409b33a618e19a9b285da6bb174f351fd9f51d20f03ab5045bfa1ff9",
+    "lib/mcp_tools.ml": "5d036fcee282af0f716abe51d20cc9b3c9ede8c7c0b3e61b74562d508c24fafb",
     "lib/media_facts.ml": "70ec1dbfd308abd2195b71753f194ae9f9dfd532afcaf952b26e27863679227d",
     "lib/media_types.ml": "14ca284dffc453ccacfdb01973524be8e12e881d6f8a5c355a386be63d7851ee",
     "lib/media_types.mli": "ba7353e32df4bdfdf30c8fe3e9a4960f05003ec423c78554d57d952fc2644451",
@@ -240,8 +240,8 @@
     "lib/random_id.ml": "b0ee79051a3d1262ba0424cc154552d09461b14e586d5b4c1c248b771932a655",
     "lib/record_reader.ml": "372b6eb006cb6c4ad660a1e8ea9f00bbaf5b9566bd25cc2bfaea97f0cfab6694",
     "lib/record_reader.mli": "ee4f556b152ab2f456d981b9e8896871a8a0ebe7268186a0e9cb8179d607fb9c",
-    "lib/records.ml": "f4553787ed1cb0eb477c86914dda4a0cfdb33f8720d5ba061856faeabd78a430",
-    "lib/records.mli": "ef2910e64264323514e60fe17a41f47f96451828eb421baaf16e93c10bc65a9d",
+    "lib/records.ml": "0b77b3f367291cd4b5331cab9d6727d16fd219df7e92738a16253493d3b91373",
+    "lib/records.mli": "f07a78902fee4d7e3243204c93358af3b4de553038fc8c73793e3a1bc4682f3e",
     "lib/redirect_sign_in.ml": "4ab5cf116afe5133f56fc0f6647eb2e2872c21025a8424df5b941350f0d32998",
     "lib/refusals.ml": "34ef9283a0cf1f3e4ce93f119f56970bcc1bdf68e8cbf4c3bf416a30345003b1",
     "lib/registry.ml": "92ab0a773536042fd04236479c699998dc8a06a80afa71a3727234619488002f",
@@ -261,8 +261,8 @@
     "lib/running.mli": "74bef29c19b9b132888e875f77ea4fec64855a7bb7c6e119e0fb8346a47176f9",
     "lib/schema_codec.ml": "0b9c8b8b57b00d0e7f267860b49fba6251fc297cce8fed88ea9d9d367a39dc56",
     "lib/schema_shape.ml": "327ee087cfe0be311a3c913dd49aebdf8fbc9249f4a943b13400fb94d5bf0b40",
-    "lib/schema_shapes.ml": "38084a827ac5eb3e757073179e2f14467fc34c7a818829bf2b5cff4d0eb837ce",
-    "lib/schema_texts.ml": "eda3511c2d83a3a5140e7594fee9e1444fbf86d069da0e1656beeb8986d9fb2b",
+    "lib/schema_shapes.ml": "721d63e1dedec5828c437d02b2bc0c077a7f174c6778bfcce0798f755192454b",
+    "lib/schema_texts.ml": "19815921ba8ab1a4dd5a63e69451eef8514f5afc94021fbafba270a52391beff",
     "lib/search_pipeline.ml": "d3b30139c78f3be181f6dfbf89dfd6c8c5ceb6c0386f5d0863eee81dd7c49be5",
     "lib/search_pipeline.mli": "d1253e2058ae7ec06184cfc11913546822ba7aaf845a353c6896badc05ebc75a",
     "lib/selector.ml": "e80a53b374633e40f2f01148b68a914abb53fc7535cd8ce6f2fcd76d385a2e4c",
@@ -1058,18 +1058,19 @@
     {
       "kind": "module",
       "path": "Xynolog.Enums.Extraction_declined_reason",
-      "declaration": "module Extraction_declined_reason :\n  sig\n    type t = No_text_layer | Encrypted | Corrupt | Too_large\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Extraction_declined_reason :\n  sig\n    type t =\n        No_text_layer\n      | Encrypted\n      | Corrupt\n      | Too_large\n      | Language_not_taken\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Enums.Extraction_declined_reason.t",
-      "declaration": "type t = No_text_layer | Encrypted | Corrupt | Too_large",
+      "declaration": "type t = No_text_layer | Encrypted | Corrupt | Too_large | Language_not_taken",
       "representation": "variant",
       "constructors": [
         "No_text_layer",
         "Encrypted",
         "Corrupt",
-        "Too_large"
+        "Too_large",
+        "Language_not_taken"
       ],
       "variants": [
         {
@@ -1089,6 +1090,11 @@
         },
         {
           "name": "Too_large",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Language_not_taken",
           "fields": [],
           "unit": true
         }
@@ -15588,23 +15594,24 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Job_declined",
-      "declaration": "module Job_declined :\n  sig\n    module Reason :\n      sig\n        type t = No_text_layer | Encrypted | Corrupt | Too_large | Empty\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      declined : bool;\n      reason : Reason.t;\n      content_checksum : string option;\n    }\n    val of_model : [ `JobDeclined ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `JobDeclined ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Job_declined :\n  sig\n    module Reason :\n      sig\n        type t =\n            No_text_layer\n          | Encrypted\n          | Corrupt\n          | Too_large\n          | Language_not_taken\n          | Empty\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      declined : bool;\n      reason : Reason.t;\n      content_checksum : string option;\n    }\n    val of_model : [ `JobDeclined ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `JobDeclined ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
       "path": "Xynolog.Records.Job_declined.Reason",
-      "declaration": "module Reason :\n  sig\n    type t = No_text_layer | Encrypted | Corrupt | Too_large | Empty\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Reason :\n  sig\n    type t =\n        No_text_layer\n      | Encrypted\n      | Corrupt\n      | Too_large\n      | Language_not_taken\n      | Empty\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Job_declined.Reason.t",
-      "declaration": "type t = No_text_layer | Encrypted | Corrupt | Too_large | Empty",
+      "declaration": "type t =\n    No_text_layer\n  | Encrypted\n  | Corrupt\n  | Too_large\n  | Language_not_taken\n  | Empty",
       "representation": "variant",
       "constructors": [
         "No_text_layer",
         "Encrypted",
         "Corrupt",
         "Too_large",
+        "Language_not_taken",
         "Empty"
       ],
       "variants": [
@@ -15625,6 +15632,11 @@
         },
         {
           "name": "Too_large",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Language_not_taken",
           "fields": [],
           "unit": true
         },
@@ -19569,7 +19581,7 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Smelt_settled",
-      "declaration": "module Smelt_settled :\n  sig\n    module Outcome :\n      sig\n        type t = Indexed | Skipped\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Reason :\n      sig\n        type t =\n            No_extractor\n          | Empty\n          | No_text_layer\n          | Encrypted\n          | Corrupt\n          | Too_large\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      resource_id : string;\n      content_checksum : string;\n      outcome : Outcome.t;\n      reason : Reason.t option;\n    }\n    val of_model : [ `SmeltSettled ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `SmeltSettled ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
+      "declaration": "module Smelt_settled :\n  sig\n    module Outcome :\n      sig\n        type t = Indexed | Skipped\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    module Reason :\n      sig\n        type t =\n            No_extractor\n          | Empty\n          | No_text_layer\n          | Encrypted\n          | Corrupt\n          | Too_large\n          | Language_not_taken\n        val to_string : t -> string\n        val of_string : string -> t option\n      end\n    type t = {\n      resource_id : string;\n      content_checksum : string;\n      outcome : Outcome.t;\n      reason : Reason.t option;\n    }\n    val of_model : [ `SmeltSettled ] Xynolog__.Models.t -> t\n    val to_json : t -> Yojson.Raw.t\n    val to_model :\n      t ->\n      ([ `SmeltSettled ] Xynolog__.Models.t, Xynolog__.Models.decode_error)\n      result\n  end"
     },
     {
       "kind": "module",
@@ -19611,12 +19623,12 @@
     {
       "kind": "module",
       "path": "Xynolog.Records.Smelt_settled.Reason",
-      "declaration": "module Reason :\n  sig\n    type t =\n        No_extractor\n      | Empty\n      | No_text_layer\n      | Encrypted\n      | Corrupt\n      | Too_large\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
+      "declaration": "module Reason :\n  sig\n    type t =\n        No_extractor\n      | Empty\n      | No_text_layer\n      | Encrypted\n      | Corrupt\n      | Too_large\n      | Language_not_taken\n    val to_string : t -> string\n    val of_string : string -> t option\n  end"
     },
     {
       "kind": "type",
       "path": "Xynolog.Records.Smelt_settled.Reason.t",
-      "declaration": "type t =\n    No_extractor\n  | Empty\n  | No_text_layer\n  | Encrypted\n  | Corrupt\n  | Too_large",
+      "declaration": "type t =\n    No_extractor\n  | Empty\n  | No_text_layer\n  | Encrypted\n  | Corrupt\n  | Too_large\n  | Language_not_taken",
       "representation": "variant",
       "constructors": [
         "No_extractor",
@@ -19624,7 +19636,8 @@
         "No_text_layer",
         "Encrypted",
         "Corrupt",
-        "Too_large"
+        "Too_large",
+        "Language_not_taken"
       ],
       "variants": [
         {
@@ -19654,6 +19667,11 @@
         },
         {
           "name": "Too_large",
+          "fields": [],
+          "unit": true
+        },
+        {
+          "name": "Language_not_taken",
           "fields": [],
           "unit": true
         }

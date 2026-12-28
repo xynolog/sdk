@@ -91,6 +91,7 @@ var Tables = []Table{
 	{Name: "LibrarianSearchCases", Load: untyped(LoadLibrarianSearchCases)},
 	{Name: "LibrarianWindowCases", Load: untyped(LoadLibrarianWindowCases)},
 	{Name: "LocalesRegistry", Load: untyped(LoadLocalesRegistry)},
+	{Name: "LocalesTagCases", Load: untyped(LoadLocalesTagCases)},
 	{Name: "McpTools", Load: untyped(LoadMcpTools)},
 	{Name: "MediaTypesCases", Load: untyped(LoadMediaTypesCases)},
 	{Name: "MediaTypesRegistry", Load: untyped(LoadMediaTypesRegistry)},
@@ -575,6 +576,12 @@ func LoadLibrarianWindowCases(root string) LibrarianWindowCases {
 // root.
 func LoadLocalesRegistry(root string) LocalesRegistry {
 	return load[LocalesRegistry](root, "specs/src/locales/registry.json")
+}
+
+// LoadLocalesTagCases is specs/src/locales/tag-cases.json of the tree laid at
+// root.
+func LoadLocalesTagCases(root string) LocalesTagCases {
+	return load[LocalesTagCases](root, "specs/src/locales/tag-cases.json")
 }
 
 // LoadMcpTools is specs/src/mcp/tools.json of the tree laid at root.
@@ -1604,6 +1611,7 @@ var SchemaIDs = []string{
 	"https://xynolog.org/protocol/LibrarianPromptScore.json",
 	"https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
 	"https://xynolog.org/protocol/LocalesRegistry.json",
+	"https://xynolog.org/protocol/LocalesTagCases.json",
 	"https://xynolog.org/protocol/McpTools.json",
 	"https://xynolog.org/protocol/MediaTypesCases.json",
 	"https://xynolog.org/protocol/MediaTypesRegistry.json",
@@ -2378,6 +2386,7 @@ var schemaFiles = map[string]string{
 	"https://xynolog.org/protocol/LibrarianPromptScore.json":              "specs/src/librarian/elements/LibrarianPromptScore.json",
 	"https://xynolog.org/protocol/LibrarianPromptSuggestion.json":         "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
 	"https://xynolog.org/protocol/LocalesRegistry.json":                   "specs/src/locales/LocalesRegistry.json",
+	"https://xynolog.org/protocol/LocalesTagCases.json":                   "specs/src/locales/LocalesTagCases.json",
 	"https://xynolog.org/protocol/McpTools.json":                          "specs/src/mcp/McpTools.json",
 	"https://xynolog.org/protocol/MediaTypesCases.json":                   "specs/src/media-types/MediaTypesCases.json",
 	"https://xynolog.org/protocol/MediaTypesRegistry.json":                "specs/src/media-types/MediaTypesRegistry.json",

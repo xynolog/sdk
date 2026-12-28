@@ -407,6 +407,7 @@ impl AnchoredTextAnswer {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                     ],
                 ),
             ],
@@ -10021,6 +10022,8 @@ pub enum ExtractionDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl ExtractionDeclinedReason {
@@ -10031,6 +10034,7 @@ impl ExtractionDeclinedReason {
             ExtractionDeclinedReason::Encrypted => "encrypted",
             ExtractionDeclinedReason::Corrupt => "corrupt",
             ExtractionDeclinedReason::TooLarge => "too-large",
+            ExtractionDeclinedReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -10126,6 +10130,7 @@ impl ExtractionOutcome {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                     ],
                 ),
             ],
@@ -14078,6 +14083,8 @@ pub enum JobDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
     #[serde(rename = "empty")]
     Empty,
 }
@@ -14090,6 +14097,7 @@ impl JobDeclinedReason {
             JobDeclinedReason::Encrypted => "encrypted",
             JobDeclinedReason::Corrupt => "corrupt",
             JobDeclinedReason::TooLarge => "too-large",
+            JobDeclinedReason::LanguageNotTaken => "language-not-taken",
             JobDeclinedReason::Empty => "empty",
         }
     }
@@ -15692,6 +15700,7 @@ impl JobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),
@@ -18686,6 +18695,7 @@ impl MarkJobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),
@@ -20365,6 +20375,7 @@ impl PageAnchoredText {
                     Literal::Text("encrypted"),
                     Literal::Text("corrupt"),
                     Literal::Text("too-large"),
+                    Literal::Text("language-not-taken"),
                 ],
             )],
             values: None,
@@ -21066,7 +21077,7 @@ pub struct PutBinaryRequest {
     pub format: String,
     /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     pub storage_uri: String,
-    /// ISO 639-1 language code
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
     pub language: Option<String>,
     /// Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`.
     pub representations: Option<Vec<PutRepresentationRequest>>,
@@ -22818,7 +22829,7 @@ pub struct ResourceUpload {
     /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
-    /// ISO 639-1 language code
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     /// JSON-stringified array of entity type names
@@ -26025,6 +26036,8 @@ pub enum SmeltSettledReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl SmeltSettledReason {
@@ -26037,6 +26050,7 @@ impl SmeltSettledReason {
             SmeltSettledReason::Encrypted => "encrypted",
             SmeltSettledReason::Corrupt => "corrupt",
             SmeltSettledReason::TooLarge => "too-large",
+            SmeltSettledReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -31414,6 +31428,7 @@ impl YieldJobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),

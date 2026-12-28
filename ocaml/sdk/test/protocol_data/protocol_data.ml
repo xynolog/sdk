@@ -17862,6 +17862,78 @@ module Locales_registry = struct
     | _ -> malformed ""
 end
 
+module Locales_tag_cases = struct
+  type cases_item = {
+    why : string;
+    tag : string;
+    language : string option;
+    traditional_chinese : bool;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("tag", (fun s -> `String s) r.tag);
+           Option.Some
+             ( "language",
+               (function
+                 | Option.None -> `Null
+                 | Option.Some v -> (fun s -> `String s) v)
+                 r.language );
+           Option.Some
+             ("traditionalChinese", (fun b -> `Bool b) r.traditional_chinese);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "why"; "tag"; "language"; "traditionalChinese" ] members
+        in
+        let* v_why = required string "why" members in
+        let* v_tag = required string "tag" members in
+        let* v_language = required (nullable string) "language" members in
+        let* v_traditional_chinese =
+          required bool "traditionalChinese" members
+        in
+        Ok
+          ({
+             why = v_why;
+             tag = v_tag;
+             language = v_language;
+             traditional_chinese = v_traditional_chinese;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
 module Media_types_cases = struct
   type clone_format_item = {
     why : string;
@@ -31886,7 +31958,11 @@ module Worker_citation_cases = struct
 end
 
 module Worker_extraction_cases = struct
-  type held_beside = { encrypted : string; legible_scan : string }
+  type held_beside = {
+    encrypted : string;
+    legible_scan : string;
+    legible_german_scan : string;
+  }
 
   let held_beside_json (r : held_beside) =
     `Assoc
@@ -31894,6 +31970,8 @@ module Worker_extraction_cases = struct
          [
            Option.Some ("encrypted", (fun s -> `String s) r.encrypted);
            Option.Some ("legibleScan", (fun s -> `String s) r.legible_scan);
+           Option.Some
+             ("legibleGermanScan", (fun s -> `String s) r.legible_german_scan);
          ])
 
   let held_beside_of_json :
@@ -31901,11 +31979,20 @@ module Worker_extraction_cases = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () = only [ "encrypted"; "legibleScan" ] members in
+        let* () =
+          only [ "encrypted"; "legibleScan"; "legibleGermanScan" ] members
+        in
         let* v_encrypted = required string "encrypted" members in
         let* v_legible_scan = required string "legibleScan" members in
+        let* v_legible_german_scan =
+          required string "legibleGermanScan" members
+        in
         Ok
-          ({ encrypted = v_encrypted; legible_scan = v_legible_scan }
+          ({
+             encrypted = v_encrypted;
+             legible_scan = v_legible_scan;
+             legible_german_scan = v_legible_german_scan;
+           }
             : held_beside)
     | _ -> malformed ""
 
@@ -31950,6 +32037,7 @@ module Worker_extraction_cases = struct
   type read = {
     why : string;
     fixture : string;
+    language : string option;
     pdf_class : pdf_class;
     method_ : extraction_method;
     pages_with_items : int;
@@ -31966,6 +32054,7 @@ module Worker_extraction_cases = struct
          [
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("fixture", (fun s -> `String s) r.fixture);
+           Option.map (fun v -> ("language", (fun s -> `String s) v)) r.language;
            Option.Some ("pdfClass", pdf_class_json r.pdf_class);
            Option.Some ("method", extraction_method_json r.method_);
            Option.Some ("pagesWithItems", (fun n -> `Int n) r.pages_with_items);
@@ -32008,6 +32097,7 @@ module Worker_extraction_cases = struct
             [
               "why";
               "fixture";
+              "language";
               "pdfClass";
               "method";
               "pagesWithItems";
@@ -32021,6 +32111,7 @@ module Worker_extraction_cases = struct
         in
         let* v_why = required string "why" members in
         let* v_fixture = required string "fixture" members in
+        let* v_language = optional string "language" members in
         let* v_pdf_class =
           required (enum pdf_class_of_value) "pdfClass" members
         in
@@ -32037,6 +32128,7 @@ module Worker_extraction_cases = struct
           ({
              why = v_why;
              fixture = v_fixture;
+             language = v_language;
              pdf_class = v_pdf_class;
              method_ = v_method_;
              pages_with_items = v_pages_with_items;
@@ -32054,12 +32146,14 @@ module Worker_extraction_cases = struct
     | Encrypted
     | Corrupt
     | Too_large
+    | Language_not_taken
 
   let extraction_declined_reason_value = function
     | (No_text_layer : extraction_declined_reason) -> "no-text-layer"
     | (Encrypted : extraction_declined_reason) -> "encrypted"
     | (Corrupt : extraction_declined_reason) -> "corrupt"
     | (Too_large : extraction_declined_reason) -> "too-large"
+    | (Language_not_taken : extraction_declined_reason) -> "language-not-taken"
 
   let extraction_declined_reason_json v =
     `String (extraction_declined_reason_value v)
@@ -32069,11 +32163,14 @@ module Worker_extraction_cases = struct
     | "encrypted" -> Some (Encrypted : extraction_declined_reason)
     | "corrupt" -> Some (Corrupt : extraction_declined_reason)
     | "too-large" -> Some (Too_large : extraction_declined_reason)
+    | "language-not-taken" ->
+        Some (Language_not_taken : extraction_declined_reason)
     | _ -> None
 
   type file_declined = {
     why : string;
     fixture : string;
+    language : string option;
     declined : extraction_declined_reason;
   }
 
@@ -32083,6 +32180,7 @@ module Worker_extraction_cases = struct
          [
            Option.Some ("why", (fun s -> `String s) r.why);
            Option.Some ("fixture", (fun s -> `String s) r.fixture);
+           Option.map (fun v -> ("language", (fun s -> `String s) v)) r.language;
            Option.Some ("declined", extraction_declined_reason_json r.declined);
          ])
 
@@ -32091,14 +32189,20 @@ module Worker_extraction_cases = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () = only [ "why"; "fixture"; "declined" ] members in
+        let* () = only [ "why"; "fixture"; "language"; "declined" ] members in
         let* v_why = required string "why" members in
         let* v_fixture = required string "fixture" members in
+        let* v_language = optional string "language" members in
         let* v_declined =
           required (enum extraction_declined_reason_of_value) "declined" members
         in
         Ok
-          ({ why = v_why; fixture = v_fixture; declined = v_declined }
+          ({
+             why = v_why;
+             fixture = v_fixture;
+             language = v_language;
+             declined = v_declined;
+           }
             : file_declined)
     | _ -> malformed ""
 
@@ -32230,6 +32334,7 @@ module Worker_extraction_cases = struct
               [
                 "why";
                 "fixture";
+                "language";
                 "pdfClass";
                 "method";
                 "pagesWithItems";
@@ -32249,7 +32354,7 @@ module Worker_extraction_cases = struct
         Members
           {
             required = [ "why"; "fixture"; "declined" ];
-            stated = [ "why"; "fixture"; "declined" ];
+            stated = [ "why"; "fixture"; "language"; "declined" ];
             fixed = [];
             read =
               (fun json ->
@@ -34024,6 +34129,10 @@ let locales_registry root =
   Printed_tree.decoded root "specs/src/locales/registry.json"
     Locales_registry.t_of_json
 
+let locales_tag_cases root =
+  Printed_tree.decoded root "specs/src/locales/tag-cases.json"
+    Locales_tag_cases.t_of_json
+
 let mcp_tools root =
   Records.Mcp_tools.of_model
     (Printed_tree.modelled root "specs/src/mcp/tools.json" Models.mcp_tools)
@@ -34863,6 +34972,12 @@ let tables : table list =
       read = (fun root -> Locales_registry.t_json (locales_registry root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/locales/registry.json");
+    };
+    {
+      path = "specs/src/locales/tag-cases.json";
+      read = (fun root -> Locales_tag_cases.t_json (locales_tag_cases root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/locales/tag-cases.json");
     };
     {
       path = "specs/src/mcp/tools.json";
@@ -36031,6 +36146,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/LibrarianPromptScore.json";
     "https://xynolog.org/protocol/LibrarianPromptSuggestion.json";
     "https://xynolog.org/protocol/LocalesRegistry.json";
+    "https://xynolog.org/protocol/LocalesTagCases.json";
     "https://xynolog.org/protocol/McpTools.json";
     "https://xynolog.org/protocol/MediaTypesCases.json";
     "https://xynolog.org/protocol/MediaTypesRegistry.json";
@@ -37474,6 +37590,8 @@ let schema root id =
         "specs/src/librarian/elements/LibrarianPromptSuggestion.json"
     | "https://xynolog.org/protocol/LocalesRegistry.json" ->
         "specs/src/locales/LocalesRegistry.json"
+    | "https://xynolog.org/protocol/LocalesTagCases.json" ->
+        "specs/src/locales/LocalesTagCases.json"
     | "https://xynolog.org/protocol/McpTools.json" ->
         "specs/src/mcp/McpTools.json"
     | "https://xynolog.org/protocol/MediaTypesCases.json" ->

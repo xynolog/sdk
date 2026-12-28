@@ -11016,6 +11016,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 Listed::Text("encrypted"),
                 Listed::Text("corrupt"),
                 Listed::Text("too-large"),
+                Listed::Text("language-not-taken"),
             ]),
             ..NONE
         },
@@ -14367,6 +14368,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             Listed::Text("encrypted"),
                             Listed::Text("corrupt"),
                             Listed::Text("too-large"),
+                            Listed::Text("language-not-taken"),
                             Listed::Text("empty"),
                         ]),
                         ..NONE
@@ -25314,6 +25316,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                             Listed::Text("encrypted"),
                             Listed::Text("corrupt"),
                             Listed::Text("too-large"),
+                            Listed::Text("language-not-taken"),
                         ]),
                         ..NONE
                     },

@@ -10939,6 +10939,46 @@ extension ProtocolData {
       try c.encode(self.locales, as: "locales")
     }
   }
+  /// `cases_item` of the model `locales_tag_cases`.
+  public struct LocalesTagCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let tag: String
+    public let language: String?
+    public let traditionalChinese: Bool
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "tag", "language", "traditionalChinese"],
+        in: "ProtocolData.LocalesTagCasesCasesItem")
+      self.why = try c.value("why")
+      self.tag = try c.value("tag")
+      self.language = try c.value("language")
+      self.traditionalChinese = try c.value("traditionalChinese")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.tag, as: "tag")
+      try c.encode(self.language, as: "language")
+      try c.encode(self.traditionalChinese, as: "traditionalChinese")
+    }
+  }
+  /// The table, as its schema's model `locales_tag_cases` states it.
+  public struct LocalesTagCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [LocalesTagCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.LocalesTagCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `clone_format_item` of the model `media_types_cases`.
   public struct MediaTypesCasesCloneFormatItem: Codable, Sendable, Hashable {
     public let why: String
@@ -18953,17 +18993,21 @@ extension ProtocolData {
   public struct WorkerExtractionCasesHeldBeside: Codable, Sendable, Hashable {
     public let encrypted: String
     public let legibleScan: String
+    public let legibleGermanScan: String
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["encrypted", "legibleScan"], in: "ProtocolData.WorkerExtractionCasesHeldBeside")
+        ["encrypted", "legibleScan", "legibleGermanScan"],
+        in: "ProtocolData.WorkerExtractionCasesHeldBeside")
       self.encrypted = try c.value("encrypted")
       self.legibleScan = try c.value("legibleScan")
+      self.legibleGermanScan = try c.value("legibleGermanScan")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.encrypted, as: "encrypted")
       try c.encode(self.legibleScan, as: "legibleScan")
+      try c.encode(self.legibleGermanScan, as: "legibleGermanScan")
     }
   }
   /// `pdf_class` of the model `worker_extraction_cases`.
@@ -18986,6 +19030,7 @@ extension ProtocolData {
   public struct WorkerExtractionCasesRead: Codable, Sendable, Hashable {
     public let why: String
     public let fixture: String
+    public let language: String?
     public let pdfClass: WorkerExtractionCasesPdfClass
     public let method: WorkerExtractionCasesExtractionMethod
     public let pagesWithItems: Int
@@ -18998,11 +19043,12 @@ extension ProtocolData {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent",
-          "rows", "unreadPages",
+          "why", "fixture", "language", "pdfClass", "method", "pagesWithItems", "words", "onPage",
+          "absent", "rows", "unreadPages",
         ], in: "ProtocolData.WorkerExtractionCasesRead")
       self.why = try c.value("why")
       self.fixture = try c.value("fixture")
+      self.language = try c.ifPresent("language")
       self.pdfClass = try c.value("pdfClass")
       self.method = try c.value("method")
       self.pagesWithItems = try c.value("pagesWithItems")
@@ -19016,6 +19062,7 @@ extension ProtocolData {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.why, as: "why")
       try c.encode(self.fixture, as: "fixture")
+      try c.encodeIfPresent(self.language, as: "language")
       try c.encode(self.pdfClass, as: "pdfClass")
       try c.encode(self.method, as: "method")
       try c.encode(self.pagesWithItems, as: "pagesWithItems")
@@ -19033,24 +19080,29 @@ extension ProtocolData {
     case encrypted = "encrypted"
     case corrupt = "corrupt"
     case tooLarge = "too-large"
+    case languageNotTaken = "language-not-taken"
   }
   /// `file_declined` of the model `worker_extraction_cases`.
   public struct WorkerExtractionCasesFileDeclined: Codable, Sendable, Hashable {
     public let why: String
     public let fixture: String
+    public let language: String?
     public let declined: WorkerExtractionCasesExtractionDeclinedReason
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "fixture", "declined"], in: "ProtocolData.WorkerExtractionCasesFileDeclined")
+        ["why", "fixture", "language", "declined"],
+        in: "ProtocolData.WorkerExtractionCasesFileDeclined")
       self.why = try c.value("why")
       self.fixture = try c.value("fixture")
+      self.language = try c.ifPresent("language")
       self.declined = try c.value("declined")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.why, as: "why")
       try c.encode(self.fixture, as: "fixture")
+      try c.encodeIfPresent(self.language, as: "language")
       try c.encode(self.declined, as: "declined")
     }
   }
@@ -19139,14 +19191,14 @@ extension ProtocolData {
           kind: .object,
           required: ["why", "fixture", "pdfClass", "method", "pagesWithItems", "words"],
           allowed: [
-            "why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent",
-            "rows", "unreadPages",
+            "why", "fixture", "language", "pdfClass", "method", "pagesWithItems", "words", "onPage",
+            "absent", "rows", "unreadPages",
           ], fixed: [], values: nil)
       ],
       [
         UnionSignature(
           kind: .object, required: ["why", "fixture", "declined"],
-          allowed: ["why", "fixture", "declined"], fixed: [], values: nil)
+          allowed: ["why", "fixture", "language", "declined"], fixed: [], values: nil)
       ],
       [
         UnionSignature(

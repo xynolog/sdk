@@ -2340,7 +2340,11 @@ export interface components {
     };
     /** Why extraction yielded nothing, by class. */
     ExtractionDeclinedReason:
-      'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large';
+      | 'no-text-layer'
+      | 'encrypted'
+      | 'corrupt'
+      | 'too-large'
+      | 'language-not-taken';
     /**
      * How a text was read: a PDF's text layer (`pdf-text-layer`), a grid
      * written as rows (`table`), a filled form's values (`form`), pixels by OCR
@@ -6634,7 +6638,7 @@ export interface components {
        * file be gone.
        */
       storageUri: string;
-      /** ISO 639-1 language code */
+      /** IETF BCP 47 language tag (e.g., en, es-ES). */
       language?: string;
       /** JSON-stringified array of entity type names */
       entityTypes?: string;
@@ -15316,7 +15320,7 @@ export type PutBinaryRequest = {
    * holds one there, by whatever name of the place, though the file be gone.
    */
   storageUri: string;
-  /** ISO 639-1 language code */
+  /** IETF BCP 47 language tag (e.g., en, es-ES). */
   language?: string;
   /**
    * Further files of the resource, beside the display: the multipart body's
@@ -18853,7 +18857,12 @@ export type IssuerSpecDatabaseExternal = {
  * server-side would be English everywhere.
  */
 export type JobDeclinedReason =
-  'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large' | 'empty';
+  | 'no-text-layer'
+  | 'encrypted'
+  | 'corrupt'
+  | 'too-large'
+  | 'language-not-taken'
+  | 'empty';
 
 /** The engine for `mark` jobs of each motivation. */
 export type JobEnginesMark = {
@@ -19765,7 +19774,8 @@ export type SmeltSettledReason =
   | 'no-text-layer'
   | 'encrypted'
   | 'corrupt'
-  | 'too-large';
+  | 'too-large'
+  | 'language-not-taken';
 
 /**
  * How far the latest reconcile has got: the pass's `summary` when it is done,

@@ -539,6 +539,10 @@ the coming release's, and gathers its changes as they land.
   have at most 64 characters, and at most 256 characters in its `name`, its
   `provider`, its `version` and each text among its settings. The `model` of an
   `Engine` has at most 256 too. A knowledge base refuses what is longer.
+- **Breaking:** a scan is read in the language its resource is in, and one in a
+  language that nothing can read is declined for that (protocol#336):
+  `ExtractionDeclinedReason`, `JobDeclinedReason` and `SmeltSettledReason` gain
+  `languageNotTaken`. An SDK of 0.8.4 or earlier refuses a reply that says so.
 
 ### Removed
 

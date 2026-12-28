@@ -28,7 +28,7 @@ public data class ResourceUpload(
     public val format: String,
     /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. */
     public val storageUri: String,
-    /** ISO 639-1 language code */
+    /** IETF BCP 47 language tag (e.g., en, es-ES). */
     public val language: String? = null,
     /** JSON-stringified array of entity type names */
     public val entityTypes: String? = null,

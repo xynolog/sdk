@@ -1452,7 +1452,8 @@ class ExtractedText(AnchoredText, frozen=True):
 
 
 type ExtractionDeclinedReason = Annotated[
-    Literal["no-text-layer", "encrypted", "corrupt", "too-large"], Field(description="Why extraction yielded nothing, by class.")
+    Literal["no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"],
+    Field(description="Why extraction yielded nothing, by class."),
 ]
 
 
@@ -4675,7 +4676,7 @@ class YieldJobDone(WireModel, frozen=True, extra="forbid"):
 
 
 type JobDeclinedReason = Annotated[
-    Literal["no-text-layer", "encrypted", "corrupt", "too-large", "empty"],
+    Literal["no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken", "empty"],
     Field(
         description="Why the resource could not be read. A CODE, not a sentence: the client owns the wording, so a browser renders it in the user's language and the CLI renders English terminal copy from the same value. A prose `message` composed server-side would be English everywhere."
     ),
@@ -11967,7 +11968,7 @@ class PutBinaryRequest:
     storage_uri: str
     """Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone."""
     language: str | None = None
-    """ISO 639-1 language code"""
+    """IETF BCP 47 language tag (e.g., en, es-ES)."""
     representations: list[PutRepresentationRequest] | None = None
     """Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`."""
     entity_types: list[str] | None = None
@@ -12422,7 +12423,7 @@ class ResourceUpload(WireModel, frozen=True):
             description="Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.",
         ),
     ]
-    language: Annotated[str | None, Field(description="ISO 639-1 language code")] = None
+    language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
     entity_types: Annotated[str | None, Field(alias="entityTypes", description="JSON-stringified array of entity type names")] = None
     source_annotation_id: Annotated[
         AnnotationId | None,
@@ -13678,7 +13679,7 @@ class SignedIn(WireModel, frozen=True, extra="forbid"):
 type SmeltSettledOutcome = Literal["indexed", "skipped"]
 
 type SmeltSettledReason = Annotated[
-    Literal["no-extractor", "empty", "no-text-layer", "encrypted", "corrupt", "too-large"],
+    Literal["no-extractor", "empty", "no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"],
     Field(description="Why the content was skipped."),
 ]
 

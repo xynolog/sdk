@@ -558,6 +558,11 @@ the coming release's, and gathers its changes as they land.
   and at most 256 characters in its `instrumentName`, its `instrumentProvider`,
   its `instrumentVersion` and each text among its settings. `engineModel` has
   at most 256 too. A knowledge base refuses what is longer.
+- **Breaking:** a scan is read in the language its resource is in, and one in a
+  language that nothing can read is declined for that (protocol#336):
+  `ExtractionDeclinedReasonLanguageNotTaken`,
+  `JobDeclinedReasonLanguageNotTaken` and `SmeltSettledReasonLanguageNotTaken`
+  are new. An SDK of 0.8.4 or earlier refuses a reply that says so.
 
 ### Removed
 

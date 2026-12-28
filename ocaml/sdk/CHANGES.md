@@ -650,6 +650,12 @@ the coming release's, and gathers its changes as they land.
   its `version` and each text among its settings. The `model` of a
   `Records.Engine.t` has at most 256 too. A knowledge base refuses what is
   longer.
+- **Breaking:** a scan is read in the language its resource is in, and one in a
+  language that nothing can read is declined for that (protocol#336):
+  `Enums.Extraction_declined_reason.t` and the `reason` of a
+  `Records.Job_declined.t` and of a `Records.Smelt_settled.t` gain
+  `Language_not_taken`. An SDK of 0.8.4 or earlier refuses a reply that says
+  so.
 
 ### Removed
 

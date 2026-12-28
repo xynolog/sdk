@@ -319,6 +319,10 @@ public enum ProtocolData: Sendable {
   public static func localesRegistry(_ root: URL) throws -> LocalesRegistryTable {
     return try readPrinted(root, "specs/src/locales/registry.json")
   }
+  /// specs/src/locales/tag-cases.json of the tree laid at `root`.
+  public static func localesTagCases(_ root: URL) throws -> LocalesTagCasesTable {
+    return try readPrinted(root, "specs/src/locales/tag-cases.json")
+  }
   /// specs/src/mcp/tools.json of the tree laid at `root`.
   public static func mcpTools(_ root: URL) throws -> McpTools {
     return try readPrinted(root, "specs/src/mcp/tools.json")
@@ -669,6 +673,7 @@ public enum ProtocolData: Sendable {
     Table(file: "specs/src/librarian/search-cases.json", load: ProtocolData.librarianSearchCases),
     Table(file: "specs/src/librarian/window-cases.json", load: ProtocolData.librarianWindowCases),
     Table(file: "specs/src/locales/registry.json", load: ProtocolData.localesRegistry),
+    Table(file: "specs/src/locales/tag-cases.json", load: ProtocolData.localesTagCases),
     Table(file: "specs/src/mcp/tools.json", load: ProtocolData.mcpTools),
     Table(file: "specs/src/media-types/cases.json", load: ProtocolData.mediaTypesCases),
     Table(file: "specs/src/media-types/registry.json", load: ProtocolData.mediaTypesRegistry),
@@ -1421,6 +1426,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/LibrarianPromptScore.json",
     "https://xynolog.org/protocol/LibrarianPromptSuggestion.json",
     "https://xynolog.org/protocol/LocalesRegistry.json",
+    "https://xynolog.org/protocol/LocalesTagCases.json",
     "https://xynolog.org/protocol/McpTools.json",
     "https://xynolog.org/protocol/MediaTypesCases.json",
     "https://xynolog.org/protocol/MediaTypesRegistry.json",
@@ -2673,6 +2679,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/LibrarianPromptSuggestion.json":
       "specs/src/librarian/elements/LibrarianPromptSuggestion.json",
     "https://xynolog.org/protocol/LocalesRegistry.json": "specs/src/locales/LocalesRegistry.json",
+    "https://xynolog.org/protocol/LocalesTagCases.json": "specs/src/locales/LocalesTagCases.json",
     "https://xynolog.org/protocol/McpTools.json": "specs/src/mcp/McpTools.json",
     "https://xynolog.org/protocol/MediaTypesCases.json":
       "specs/src/media-types/MediaTypesCases.json",

@@ -3486,13 +3486,20 @@ end
 
 module Job_declined = struct
   module Reason = struct
-    type t = No_text_layer | Encrypted | Corrupt | Too_large | Empty
+    type t =
+      | No_text_layer
+      | Encrypted
+      | Corrupt
+      | Too_large
+      | Language_not_taken
+      | Empty
 
     let to_string = function
       | No_text_layer -> "no-text-layer"
       | Encrypted -> "encrypted"
       | Corrupt -> "corrupt"
       | Too_large -> "too-large"
+      | Language_not_taken -> "language-not-taken"
       | Empty -> "empty"
 
     let of_string = function
@@ -3500,6 +3507,7 @@ module Job_declined = struct
       | "encrypted" -> Some Encrypted
       | "corrupt" -> Some Corrupt
       | "too-large" -> Some Too_large
+      | "language-not-taken" -> Some Language_not_taken
       | "empty" -> Some Empty
       | _ -> None
   end
@@ -6258,6 +6266,7 @@ module Smelt_settled = struct
       | Encrypted
       | Corrupt
       | Too_large
+      | Language_not_taken
 
     let to_string = function
       | No_extractor -> "no-extractor"
@@ -6266,6 +6275,7 @@ module Smelt_settled = struct
       | Encrypted -> "encrypted"
       | Corrupt -> "corrupt"
       | Too_large -> "too-large"
+      | Language_not_taken -> "language-not-taken"
 
     let of_string = function
       | "no-extractor" -> Some No_extractor
@@ -6274,6 +6284,7 @@ module Smelt_settled = struct
       | "encrypted" -> Some Encrypted
       | "corrupt" -> Some Corrupt
       | "too-large" -> Some Too_large
+      | "language-not-taken" -> Some Language_not_taken
       | _ -> None
   end
 
@@ -14988,6 +14999,7 @@ module Job_result = struct
                   Text_value "encrypted";
                   Text_value "corrupt";
                   Text_value "too-large";
+                  Text_value "language-not-taken";
                   Text_value "empty";
                 ] );
             ];
@@ -17038,6 +17050,7 @@ module Mark_job_result = struct
                   Text_value "encrypted";
                   Text_value "corrupt";
                   Text_value "too-large";
+                  Text_value "language-not-taken";
                   Text_value "empty";
                 ] );
             ];
@@ -17111,6 +17124,7 @@ module Yield_job_result = struct
                   Text_value "encrypted";
                   Text_value "corrupt";
                   Text_value "too-large";
+                  Text_value "language-not-taken";
                   Text_value "empty";
                 ] );
             ];
@@ -21012,6 +21026,7 @@ module Anchored_text_answer = struct
                   Text_value "encrypted";
                   Text_value "corrupt";
                   Text_value "too-large";
+                  Text_value "language-not-taken";
                 ] );
             ];
           values = None;
@@ -21099,6 +21114,7 @@ module Extraction_outcome = struct
                   Text_value "encrypted";
                   Text_value "corrupt";
                   Text_value "too-large";
+                  Text_value "language-not-taken";
                 ] );
             ];
           values = None;
@@ -21182,6 +21198,7 @@ module Page_anchored_text = struct
                   Text_value "encrypted";
                   Text_value "corrupt";
                   Text_value "too-large";
+                  Text_value "language-not-taken";
                 ] );
             ];
           values = None;

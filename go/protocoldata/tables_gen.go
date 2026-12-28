@@ -4844,6 +4844,20 @@ type LocalesRegistry struct {
 	Locales []LocalesRegistryLocalesItem `json:"locales"`
 }
 
+// LocalesTagCasesCasesItem is cases_item of LocalesTagCases's model.
+type LocalesTagCasesCasesItem struct {
+	Why                string  `json:"why"`
+	Tag                string  `json:"tag"`
+	Language           *string `json:"language"`
+	TraditionalChinese bool    `json:"traditionalChinese"`
+}
+
+// LocalesTagCases is the table, as its schema's model states it.
+type LocalesTagCases struct {
+	Comment string                     `json:"$comment"`
+	Cases   []LocalesTagCasesCasesItem `json:"cases"`
+}
+
 // MediaTypesCasesCloneFormatItem is clone_format_item of MediaTypesCases's
 // model.
 type MediaTypesCasesCloneFormatItem struct {
@@ -8398,8 +8412,9 @@ type WorkerCitationCases struct {
 // WorkerExtractionCasesHeldBeside is held_beside of WorkerExtractionCases's
 // model.
 type WorkerExtractionCasesHeldBeside struct {
-	Encrypted   string `json:"encrypted"`
-	LegibleScan string `json:"legibleScan"`
+	Encrypted         string `json:"encrypted"`
+	LegibleScan       string `json:"legibleScan"`
+	LegibleGermanScan string `json:"legibleGermanScan"`
 }
 
 // WorkerExtractionCasesPdfClass is pdf_class of WorkerExtractionCases's
@@ -8451,6 +8466,7 @@ func (e WorkerExtractionCasesExtractionMethod) Valid() bool {
 type WorkerExtractionCasesRead struct {
 	Why            string                                `json:"why"`
 	Fixture        string                                `json:"fixture"`
+	Language       *string                               `json:"language,omitempty"`
 	PdfClass       WorkerExtractionCasesPdfClass         `json:"pdfClass"`
 	Method         WorkerExtractionCasesExtractionMethod `json:"method"`
 	PagesWithItems int                                   `json:"pagesWithItems"`
@@ -8467,17 +8483,18 @@ type WorkerExtractionCasesExtractionDeclinedReason string
 
 // The values of WorkerExtractionCasesExtractionDeclinedReason.
 const (
-	WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer WorkerExtractionCasesExtractionDeclinedReason = "no-text-layer"
-	WorkerExtractionCasesExtractionDeclinedReasonEncrypted   WorkerExtractionCasesExtractionDeclinedReason = "encrypted"
-	WorkerExtractionCasesExtractionDeclinedReasonCorrupt     WorkerExtractionCasesExtractionDeclinedReason = "corrupt"
-	WorkerExtractionCasesExtractionDeclinedReasonTooLarge    WorkerExtractionCasesExtractionDeclinedReason = "too-large"
+	WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer      WorkerExtractionCasesExtractionDeclinedReason = "no-text-layer"
+	WorkerExtractionCasesExtractionDeclinedReasonEncrypted        WorkerExtractionCasesExtractionDeclinedReason = "encrypted"
+	WorkerExtractionCasesExtractionDeclinedReasonCorrupt          WorkerExtractionCasesExtractionDeclinedReason = "corrupt"
+	WorkerExtractionCasesExtractionDeclinedReasonTooLarge         WorkerExtractionCasesExtractionDeclinedReason = "too-large"
+	WorkerExtractionCasesExtractionDeclinedReasonLanguageNotTaken WorkerExtractionCasesExtractionDeclinedReason = "language-not-taken"
 )
 
 // Valid is whether e is one of
 // WorkerExtractionCasesExtractionDeclinedReason's values.
 func (e WorkerExtractionCasesExtractionDeclinedReason) Valid() bool {
 	switch e {
-	case WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer, WorkerExtractionCasesExtractionDeclinedReasonEncrypted, WorkerExtractionCasesExtractionDeclinedReasonCorrupt, WorkerExtractionCasesExtractionDeclinedReasonTooLarge:
+	case WorkerExtractionCasesExtractionDeclinedReasonNoTextLayer, WorkerExtractionCasesExtractionDeclinedReasonEncrypted, WorkerExtractionCasesExtractionDeclinedReasonCorrupt, WorkerExtractionCasesExtractionDeclinedReasonTooLarge, WorkerExtractionCasesExtractionDeclinedReasonLanguageNotTaken:
 		return true
 	}
 	return false
@@ -8488,6 +8505,7 @@ func (e WorkerExtractionCasesExtractionDeclinedReason) Valid() bool {
 type WorkerExtractionCasesFileDeclined struct {
 	Why      string                                        `json:"why"`
 	Fixture  string                                        `json:"fixture"`
+	Language *string                                       `json:"language,omitempty"`
 	Declined WorkerExtractionCasesExtractionDeclinedReason `json:"declined"`
 }
 
@@ -8535,8 +8553,8 @@ type WorkerExtractionCasesCasesItem struct {
 // UnmarshalJSON reads v as the one of its members raw is.
 func (v *WorkerExtractionCasesCasesItem) UnmarshalJSON(raw []byte) error {
 	return oneOf(raw, []member{
-		{kind: kindObject, required: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words"}, stated: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"}, into: &v.Read},
-		{kind: kindObject, required: []string{"why", "fixture", "declined"}, stated: []string{"why", "fixture", "declined"}, into: &v.FileDeclined},
+		{kind: kindObject, required: []string{"why", "fixture", "pdfClass", "method", "pagesWithItems", "words"}, stated: []string{"why", "fixture", "language", "pdfClass", "method", "pagesWithItems", "words", "onPage", "absent", "rows", "unreadPages"}, into: &v.Read},
+		{kind: kindObject, required: []string{"why", "fixture", "declined"}, stated: []string{"why", "fixture", "language", "declined"}, into: &v.FileDeclined},
 		{kind: kindObject, required: []string{"why", "bytes", "declined"}, stated: []string{"why", "bytes", "declined"}, into: &v.BytesDeclined},
 	})
 }

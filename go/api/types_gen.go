@@ -315,7 +315,7 @@ func (u AnchoredTextAnswer) Member() (any, error) {
 // and how a value of it is read.
 var anchoredTextAnswerMembers = []unionMember{
 	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
-	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
+	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"}}}}}},
 	{"AnchoredTextAbsent", readAs[AnchoredTextAbsent], []signature{{kind: objectKind, required: []string{"kind"}, fixed: []fixedValues{{"kind", []any{"not-yet", "no-map"}}}}}},
 }
 
@@ -6870,16 +6870,17 @@ type ExtractionDeclinedReason string
 
 // The values of ExtractionDeclinedReason.
 const (
-	ExtractionDeclinedReasonNoTextLayer ExtractionDeclinedReason = "no-text-layer"
-	ExtractionDeclinedReasonEncrypted   ExtractionDeclinedReason = "encrypted"
-	ExtractionDeclinedReasonCorrupt     ExtractionDeclinedReason = "corrupt"
-	ExtractionDeclinedReasonTooLarge    ExtractionDeclinedReason = "too-large"
+	ExtractionDeclinedReasonNoTextLayer      ExtractionDeclinedReason = "no-text-layer"
+	ExtractionDeclinedReasonEncrypted        ExtractionDeclinedReason = "encrypted"
+	ExtractionDeclinedReasonCorrupt          ExtractionDeclinedReason = "corrupt"
+	ExtractionDeclinedReasonTooLarge         ExtractionDeclinedReason = "too-large"
+	ExtractionDeclinedReasonLanguageNotTaken ExtractionDeclinedReason = "language-not-taken"
 )
 
 // Valid is whether e is one of ExtractionDeclinedReason's values.
 func (e ExtractionDeclinedReason) Valid() bool {
 	switch e {
-	case ExtractionDeclinedReasonNoTextLayer, ExtractionDeclinedReasonEncrypted, ExtractionDeclinedReasonCorrupt, ExtractionDeclinedReasonTooLarge:
+	case ExtractionDeclinedReasonNoTextLayer, ExtractionDeclinedReasonEncrypted, ExtractionDeclinedReasonCorrupt, ExtractionDeclinedReasonTooLarge, ExtractionDeclinedReasonLanguageNotTaken:
 		return true
 	}
 	return false
@@ -6935,7 +6936,7 @@ func (u ExtractionOutcome) Member() (any, error) {
 // and how a value of it is read.
 var extractionOutcomeMembers = []unionMember{
 	{"ExtractedText", readAs[ExtractedText], []signature{{kind: objectKind, required: []string{"text", "items", "kind", "method"}, fixed: []fixedValues{{"kind", []any{"extracted"}}, {"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
-	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
+	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"}}}}}},
 }
 
 // FailedJobAppend A `job:failed` to append.
@@ -9841,17 +9842,18 @@ type JobDeclinedReason string
 
 // The values of JobDeclinedReason.
 const (
-	JobDeclinedReasonNoTextLayer JobDeclinedReason = "no-text-layer"
-	JobDeclinedReasonEncrypted   JobDeclinedReason = "encrypted"
-	JobDeclinedReasonCorrupt     JobDeclinedReason = "corrupt"
-	JobDeclinedReasonTooLarge    JobDeclinedReason = "too-large"
-	JobDeclinedReasonEmpty       JobDeclinedReason = "empty"
+	JobDeclinedReasonNoTextLayer      JobDeclinedReason = "no-text-layer"
+	JobDeclinedReasonEncrypted        JobDeclinedReason = "encrypted"
+	JobDeclinedReasonCorrupt          JobDeclinedReason = "corrupt"
+	JobDeclinedReasonTooLarge         JobDeclinedReason = "too-large"
+	JobDeclinedReasonLanguageNotTaken JobDeclinedReason = "language-not-taken"
+	JobDeclinedReasonEmpty            JobDeclinedReason = "empty"
 )
 
 // Valid is whether e is one of JobDeclinedReason's values.
 func (e JobDeclinedReason) Valid() bool {
 	switch e {
-	case JobDeclinedReasonNoTextLayer, JobDeclinedReasonEncrypted, JobDeclinedReasonCorrupt, JobDeclinedReasonTooLarge, JobDeclinedReasonEmpty:
+	case JobDeclinedReasonNoTextLayer, JobDeclinedReasonEncrypted, JobDeclinedReasonCorrupt, JobDeclinedReasonTooLarge, JobDeclinedReasonLanguageNotTaken, JobDeclinedReasonEmpty:
 		return true
 	}
 	return false
@@ -10797,7 +10799,7 @@ var jobResultMembers = []unionMember{
 	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found"}, allowed: []string{"found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
 	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"truncated", "citations", "citationsDropped"}, allowed: []string{"truncated", "citations", "citationsDropped"}}}},
 	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken", "empty"}}}}}},
 }
 
 // JobRule A rule by which the Steward asks for jobs, by its name in
@@ -12910,7 +12912,7 @@ func (u MarkJobResult) Member() (any, error) { return u.member("MarkJobResult", 
 // value of it is read.
 var markJobResultMembers = []unionMember{
 	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found"}, allowed: []string{"found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken", "empty"}}}}}},
 }
 
 // MarkNameConversationCommand Bus command to name a conversation, in place of
@@ -14132,7 +14134,7 @@ func (u PageAnchoredText) Member() (any, error) {
 // how a value of it is read.
 var pageAnchoredTextMembers = []unionMember{
 	{"PageAnchoredTextExtracted", readAs[PageAnchoredTextExtracted], []signature{{kind: objectKind, required: []string{"text", "lines", "method"}, allowed: []string{"text", "lines", "method", "pdfClass", "ocrConfidence", "unreadPages"}, fixed: []fixedValues{{"method", []any{"pdf-text-layer", "table", "form", "ocr", "transcribed"}}, {"pdfClass", []any{"A", "B", "C", "D", "E", "F", "G"}}}}}},
-	{"PageAnchoredTextDeclined", readAs[PageAnchoredTextDeclined], []signature{{kind: objectKind, required: []string{"declined"}, allowed: []string{"declined"}, fixed: []fixedValues{{"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
+	{"PageAnchoredTextDeclined", readAs[PageAnchoredTextDeclined], []signature{{kind: objectKind, required: []string{"declined"}, allowed: []string{"declined"}, fixed: []fixedValues{{"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken"}}}}}},
 }
 
 // PageAnchoredTextDeclined A decline: the content was read, and gave no text.
@@ -14616,7 +14618,7 @@ type PutBinaryRequest struct {
 	// and no resource holds one there, by whatever name of the place, though the
 	// file be gone.
 	StorageUri string
-	// Language ISO 639-1 language code
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string
 	// Representations Further files of the resource, beside the display: the
 	// multipart body's `representation` parts and its `representationFields`.
@@ -15827,7 +15829,7 @@ type ResourceUpload struct {
 	// and no resource holds one there, by whatever name of the place, though the
 	// file be gone.
 	StorageUri string `json:"storageUri"`
-	// Language ISO 639-1 language code
+	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
 	// EntityTypes JSON-stringified array of entity type names
 	EntityTypes *string `json:"entityTypes,omitempty"`
@@ -18147,18 +18149,19 @@ type SmeltSettledReason string
 
 // The values of SmeltSettledReason.
 const (
-	SmeltSettledReasonNoExtractor SmeltSettledReason = "no-extractor"
-	SmeltSettledReasonEmpty       SmeltSettledReason = "empty"
-	SmeltSettledReasonNoTextLayer SmeltSettledReason = "no-text-layer"
-	SmeltSettledReasonEncrypted   SmeltSettledReason = "encrypted"
-	SmeltSettledReasonCorrupt     SmeltSettledReason = "corrupt"
-	SmeltSettledReasonTooLarge    SmeltSettledReason = "too-large"
+	SmeltSettledReasonNoExtractor      SmeltSettledReason = "no-extractor"
+	SmeltSettledReasonEmpty            SmeltSettledReason = "empty"
+	SmeltSettledReasonNoTextLayer      SmeltSettledReason = "no-text-layer"
+	SmeltSettledReasonEncrypted        SmeltSettledReason = "encrypted"
+	SmeltSettledReasonCorrupt          SmeltSettledReason = "corrupt"
+	SmeltSettledReasonTooLarge         SmeltSettledReason = "too-large"
+	SmeltSettledReasonLanguageNotTaken SmeltSettledReason = "language-not-taken"
 )
 
 // Valid is whether e is one of SmeltSettledReason's values.
 func (e SmeltSettledReason) Valid() bool {
 	switch e {
-	case SmeltSettledReasonNoExtractor, SmeltSettledReasonEmpty, SmeltSettledReasonNoTextLayer, SmeltSettledReasonEncrypted, SmeltSettledReasonCorrupt, SmeltSettledReasonTooLarge:
+	case SmeltSettledReasonNoExtractor, SmeltSettledReasonEmpty, SmeltSettledReasonNoTextLayer, SmeltSettledReasonEncrypted, SmeltSettledReasonCorrupt, SmeltSettledReasonTooLarge, SmeltSettledReasonLanguageNotTaken:
 		return true
 	}
 	return false
@@ -21674,7 +21677,7 @@ func (u YieldJobResult) Member() (any, error) {
 var yieldJobResultMembers = []unionMember{
 	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"truncated", "citations", "citationsDropped"}, allowed: []string{"truncated", "citations", "citationsDropped"}}}},
 	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
-	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
+	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "language-not-taken", "empty"}}}}}},
 }
 
 // YieldUpdateCommand Bus command to record new bytes of a resource's display.

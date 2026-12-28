@@ -29,7 +29,7 @@ internal object ExtractionOutcomeSerializer : SignatureUnionSerializer<Extractio
                 kind = Kind.OBJECT,
                 required = listOf("kind", "declined"),
                 allowed = null,
-                fixed = listOf("kind" to listOf(Literal.Text("declined")), "declined" to listOf(Literal.Text("no-text-layer"), Literal.Text("encrypted"), Literal.Text("corrupt"), Literal.Text("too-large"))),
+                fixed = listOf("kind" to listOf(Literal.Text("declined")), "declined" to listOf(Literal.Text("no-text-layer"), Literal.Text("encrypted"), Literal.Text("corrupt"), Literal.Text("too-large"), Literal.Text("language-not-taken"))),
                 values = null,
             ),
         ),

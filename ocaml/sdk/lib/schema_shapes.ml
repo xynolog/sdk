@@ -9499,6 +9499,7 @@ let shape_182 () =
           `Stringlit "\"encrypted\"";
           `Stringlit "\"corrupt\"";
           `Stringlit "\"too-large\"";
+          `Stringlit "\"language-not-taken\"";
         ];
   }
 
@@ -12602,6 +12603,7 @@ let shape_284 () =
                   `Stringlit "\"encrypted\"";
                   `Stringlit "\"corrupt\"";
                   `Stringlit "\"too-large\"";
+                  `Stringlit "\"language-not-taken\"";
                   `Stringlit "\"empty\"";
                 ];
           } );
@@ -22655,6 +22657,7 @@ let shape_550 () =
                   `Stringlit "\"encrypted\"";
                   `Stringlit "\"corrupt\"";
                   `Stringlit "\"too-large\"";
+                  `Stringlit "\"language-not-taken\"";
                 ];
           } );
         ("resourceId", { any with reference = Some "ResourceId" });

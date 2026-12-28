@@ -675,6 +675,15 @@ the coming release's, and gathers its changes as they land.
   have at most 64 characters, and at most 256 characters in its `name`, its
   `provider`, its `version` and each text among its settings. The `model` of an
   `Engine` has at most 256 too. A knowledge base refuses what is longer.
+- **Breaking:** a scan is read in the language its resource is in, and one in a
+  language that nothing can read is declined for that (protocol#336):
+  `ExtractionDeclinedReason`, `JobDeclinedReason` and `SmeltSettledReason` gain
+  `'language-not-taken'`. An SDK of 0.8.4 or earlier refuses a reply that says
+  so.
+- `formatLocaleDisplay` takes any language tag, and looks it up by the language
+  it begins with (protocol#336): `en-US` is shown as `English (en-US)`, where
+  it was shown as it stood. The tag is shown as it was stated, where it was put
+  in lower case.
 
 ### Removed
 

@@ -118,19 +118,26 @@ module Derived_text_media_type = struct
 end
 
 module Extraction_declined_reason = struct
-  type t = No_text_layer | Encrypted | Corrupt | Too_large
+  type t =
+    | No_text_layer
+    | Encrypted
+    | Corrupt
+    | Too_large
+    | Language_not_taken
 
   let to_string = function
     | No_text_layer -> "no-text-layer"
     | Encrypted -> "encrypted"
     | Corrupt -> "corrupt"
     | Too_large -> "too-large"
+    | Language_not_taken -> "language-not-taken"
 
   let of_string = function
     | "no-text-layer" -> Some No_text_layer
     | "encrypted" -> Some Encrypted
     | "corrupt" -> Some Corrupt
     | "too-large" -> Some Too_large
+    | "language-not-taken" -> Some Language_not_taken
     | _ -> None
 end
 
