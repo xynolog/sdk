@@ -337,6 +337,9 @@ the coming release's, and gathers its changes as they land.
 - Audio and video can be annotated, at a span of their time (Protocol 869db68,
   protocol#284): in `mediaTypes` the `render` of each of their types is `audio`
   or `video` and its `anchoring` `media-fragment`, where both were `none`.
+- **Breaking:** the `render` of a row of `mediaTypes` is a `RenderMode`, where it
+  was a `String`: `.text`, `.image`, `.pdf`, `.audio`, `.video` or `.none`. A
+  comparison with a string, such as `"image"`, no longer compiles.
 - **Breaking:** Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`,
   which `SupportedMediaType` gains as `audioMp4`. A `switch` that names every
   case names it too.
