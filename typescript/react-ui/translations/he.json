@@ -521,6 +521,7 @@
     "decline_encrypted": "קובץ PDF זה מוגן בסיסמה ולא ניתן לקרוא את הטקסט.",
     "decline_corrupt": "לא ניתן היה לקרוא קובץ PDF זה — ייתכן שהקובץ פגום.",
     "decline_too-large": "מסמך זה גדול מדי לחילוץ טקסט.",
+    "decline_language-not-taken": "קובץ PDF זה הוא סריקה בשפה שלא ניתן לזהות את הטקסט שלה.",
     "decline_empty": "במסמך זה אין טקסט להערה.",
     "annotationCompletePartial": "הזיהוי הסתיים באופן חלקי — {{pieces}} חלקים דווחו בחסר",
     "annotationFailedPartial": "הזיהוי נכשל — הממצאים מ-{{kept}} סוגים שהושלמו נשמרו"

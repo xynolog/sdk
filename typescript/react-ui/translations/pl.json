@@ -521,6 +521,7 @@
     "decline_encrypted": "Ten PDF jest chroniony hasłem, tekstu nie można odczytać.",
     "decline_corrupt": "Nie udało się odczytać tego PDF-a — plik może być uszkodzony.",
     "decline_too-large": "Ten dokument jest zbyt duży, aby wyodrębnić tekst.",
+    "decline_language-not-taken": "Ten PDF to skan w języku, którego tekstu nie można rozpoznać.",
     "decline_empty": "Ten dokument nie zawiera tekstu do adnotacji.",
     "annotationCompletePartial": "Wykrywanie zakończone niekompletnie — {{pieces}} fragment(ów) niedoraportowanych",
     "annotationFailedPartial": "Wykrywanie nie powiodło się — wyniki z {{kept}} ukończonych typów zachowano"

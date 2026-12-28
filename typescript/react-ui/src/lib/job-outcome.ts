@@ -8,6 +8,7 @@ const REASONS: Record<JobDeclinedReason, true> = {
   encrypted: true,
   corrupt: true,
   'too-large': true,
+  'language-not-taken': true,
   empty: true,
 };
 
@@ -16,7 +17,8 @@ const isDeclineReason = (reason: string): reason is JobDeclinedReason =>
 
 /**
  * A detection job can *decline* cleanly rather than succeed or fail: a PDF
- * that is encrypted, damaged, or a scan whose text could not be recognized.
+ * that is encrypted, damaged, or a scan whose text could not be recognized, or
+ * whose language nothing here recognizes.
  * Its holder says so in the complete job's `result`, a `{ declined, reason }`
  * — `JobDeclined`, a member of the typed `JobResult` union.
  * Narrowed structurally anyway: this runs against whatever the wire

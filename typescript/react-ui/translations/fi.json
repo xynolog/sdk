@@ -521,6 +521,7 @@
     "decline_encrypted": "Tämä PDF on salasanasuojattu, joten tekstiä ei voi lukea.",
     "decline_corrupt": "Tätä PDF:ää ei voitu lukea — tiedosto voi olla vaurioitunut.",
     "decline_too-large": "Tämä asiakirja on liian suuri tekstin poimintaan.",
+    "decline_language-not-taken": "Tämä PDF on skannaus kielellä, jonka tekstiä ei voida tunnistaa.",
     "decline_empty": "Tässä asiakirjassa ei ole merkittävää tekstiä.",
     "annotationCompletePartial": "Tunnistus päättyi epätäydellisenä — {{pieces}} osaa aliraportoitu",
     "annotationFailedPartial": "Tunnistus epäonnistui — {{kept}} valmiin tyypin löydökset säilytettiin"

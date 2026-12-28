@@ -521,6 +521,7 @@
     "decline_encrypted": "هذا الملف محمي بكلمة مرور، ولا يمكن قراءة نصه.",
     "decline_corrupt": "تعذّرت قراءة هذا الملف — قد يكون تالفًا.",
     "decline_too-large": "هذا المستند أكبر من أن يُستخرج نصه.",
+    "decline_language-not-taken": "هذا الملف صورة ممسوحة بلغة لا يمكن التعرّف على نصها.",
     "decline_empty": "لا يحتوي هذا المستند على نص لتوسيمه.",
     "annotationCompletePartial": "اكتمل الكشف جزئيًا — {{pieces}} جزء ناقص الإبلاغ",
     "annotationFailedPartial": "فشل الكشف — تم الاحتفاظ بنتائج {{kept}} نوع مكتمل"

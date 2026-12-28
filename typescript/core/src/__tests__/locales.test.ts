@@ -1,40 +1,37 @@
-import { describe, test, expect } from 'vitest';
+/**
+ * The language a tag names, held to
+ * protocol/specs/src/locales/tag-cases.json: each case's tag is looked up as
+ * the language the case states, or as none, and is shown after what that
+ * language calls itself.
+ */
+
+import { describe, it, expect, inject } from 'vitest';
 import { getLocaleInfo, formatLocaleDisplay } from '../locales';
+import { LOCALES } from '../locale-registry';
+import * as protocolData from '@xynolog/protocol-data';
 
-describe('getLocaleInfo', () => {
-  test('returns info for valid code', () => {
-    const info = getLocaleInfo('de');
-    expect(info?.englishName).toBe('German');
-    expect(info?.nativeName).toBe('Deutsch');
+const { cases } = protocolData.localesTagCases(inject('protocol'));
+
+describe('a tag names the language its case states', () => {
+  it('has cases', () => {
+    expect(cases.length).toBeGreaterThan(0);
   });
 
-  test('is case-insensitive', () => {
-    expect(getLocaleInfo('DE')?.englishName).toBe('German');
-  });
-
-  test('returns undefined for unknown code', () => {
-    expect(getLocaleInfo('xx')).toBeUndefined();
-  });
-
-  test('returns undefined for undefined input', () => {
-    expect(getLocaleInfo(undefined)).toBeUndefined();
-  });
+  for (const { why, tag, language } of cases) {
+    it(`${tag}: ${why}`, () => {
+      const named = LOCALES.find(({ code }) => code === language);
+      expect(named?.code ?? null).toBe(language);
+      expect(getLocaleInfo(tag)).toBe(named);
+      expect(formatLocaleDisplay(tag)).toBe(
+        named ? `${named.nativeName} (${tag})` : tag,
+      );
+    });
+  }
 });
 
-describe('formatLocaleDisplay', () => {
-  test('formats as "NativeName (code)"', () => {
-    expect(formatLocaleDisplay('es')).toBe('Español (es)');
-  });
-
-  test('returns code for unknown locale', () => {
-    expect(formatLocaleDisplay('xx')).toBe('xx');
-  });
-
-  test('returns undefined for undefined', () => {
-    expect(formatLocaleDisplay(undefined)).toBeUndefined();
-  });
-
-  test('lowercases the code in output', () => {
-    expect(formatLocaleDisplay('FR')).toBe('Français (fr)');
+describe('no tag', () => {
+  it.each([undefined, ''])('names no language and shows nothing: %j', (tag) => {
+    expect(getLocaleInfo(tag)).toBeUndefined();
+    expect(formatLocaleDisplay(tag)).toBeUndefined();
   });
 });

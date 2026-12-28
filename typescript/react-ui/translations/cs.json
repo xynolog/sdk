@@ -521,6 +521,7 @@
     "decline_encrypted": "Toto PDF je chráněno heslem, jeho text nelze přečíst.",
     "decline_corrupt": "Toto PDF nebylo možné přečíst — soubor může být poškozen.",
     "decline_too-large": "Tento dokument je příliš velký na extrakci textu.",
+    "decline_language-not-taken": "Toto PDF je sken v jazyce, jehož text nelze rozpoznat.",
     "decline_empty": "Tento dokument neobsahuje text k anotaci.",
     "annotationCompletePartial": "Detekce skončila neúplně — {{pieces}} část(í) podhodnoceno",
     "annotationFailedPartial": "Detekce selhala — nálezy z {{kept}} dokončených typů zůstaly"

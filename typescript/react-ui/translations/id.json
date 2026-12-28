@@ -521,6 +521,7 @@
     "decline_encrypted": "PDF ini dilindungi kata sandi, teksnya tidak dapat dibaca.",
     "decline_corrupt": "PDF ini tidak dapat dibaca — berkas mungkin rusak.",
     "decline_too-large": "Dokumen ini terlalu besar untuk diekstrak teksnya.",
+    "decline_language-not-taken": "PDF ini hasil pindaian dalam bahasa yang teksnya tidak dapat dikenali.",
     "decline_empty": "Dokumen ini tidak memiliki teks untuk dianotasi.",
     "annotationCompletePartial": "Deteksi selesai tidak lengkap — {{pieces}} bagian kurang terlaporkan",
     "annotationFailedPartial": "Deteksi gagal — temuan dari {{kept}} tipe yang selesai dipertahankan"
