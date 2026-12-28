@@ -2,6 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 import Xynolog
+import XynologProtocolData
 
 // What Protocol states, reached as an application reaches it: through the public API alone. This
 // file imports Xynolog without @testable, so a table that is not public fails to compile here.

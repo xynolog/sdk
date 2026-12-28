@@ -217,10 +217,11 @@ the coming release's, and gathers its changes as they land.
 ### Changed
 
 - **Breaking:** `ProtocolData`, `ProtocolDataFault` and the types they read
-  Protocol's test tables as are gone from the package: only this repository's
-  tests read Protocol's printed tree, through a loader of their own. An
-  application compiles about 22,000 lines fewer. The types of the tables the
-  SDK carries stay.
+  Protocol's test tables as are gone from the package: only tests read
+  Protocol's printed tree. The tests of Xynolog's own repositories read it
+  through `XynologProtocolData`, a package that is only in the SDK's artifact
+  bundle and that no release publishes. An application compiles about 22,000
+  lines fewer. The types of the tables the SDK carries stay.
 - **Breaking:** Protocol c307272 (protocol#267):
   `ResourceDescriptor.originatedFrom` and `ScoredResource.originatedFrom` are
   a `ResourceOrigin`, where each was a `String` that no released service

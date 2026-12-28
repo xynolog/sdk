@@ -2,6 +2,7 @@ import AsyncHTTPClient
 import Foundation
 import Synchronization
 import Testing
+import XynologProtocolData
 import XynologTesting
 
 @testable import Xynolog

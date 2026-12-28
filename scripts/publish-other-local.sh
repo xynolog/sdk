@@ -145,7 +145,7 @@ checkout_archive "$ROOT" ocaml/sdk | run_container_quietly "$RUNTIME" run --rm -
 fi
 
 if [[ "$LANGUAGE" == all || "$LANGUAGE" == swift ]]; then
-echo 'Building the Swift package and its distribution in a Swift container…'
+echo 'Building the Swift packages of the distribution in a Swift container…'
 swift_package_version="$(version_of swift)"
 image="$(bash "$ROOT/scripts/artifact-image.sh" swift)"
 # The container holds the repository as a checkout lays it out: swift/ and the
@@ -160,7 +160,9 @@ checkout_archive "$ROOT" LICENSE swift |
     tar -C /tmp/sdk -xf -
     if ! sh /tmp/sdk/swift/scripts/distribution.sh "$XYNOLOG_SDK_VERSION" /tmp/distribution > /out/distribution.log 2>&1; then tail -n 100 /out/distribution.log; exit 1; fi
     cd /tmp/distribution
-    rm -f "/out/sdk-swift-$XYNOLOG_SDK_VERSION.zip"
-    zip -qr "/out/sdk-swift-$XYNOLOG_SDK_VERSION.zip" sdk-swift
+    for package in sdk-swift protocol-data; do
+      rm -f "/out/$package-$XYNOLOG_SDK_VERSION.zip"
+      zip -qr "/out/$package-$XYNOLOG_SDK_VERSION.zip" "$package"
+    done
   '
 fi
