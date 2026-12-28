@@ -599,7 +599,10 @@ the coming release's, and gathers its changes as they land.
 - **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
   named it (protocol#339): the route `GetResourceJsonLd`. A resource's own
   address gives its description to who asks for `application/ld+json`, by the
-  route `GetResourceRepresentationAsLdJson`.
+  route `GetResourceRepresentationAsLdJson`. Of the Archivist's routes,
+  `ArchivistGetResourceJsonLd` is `ArchivistGetResourceContentAsLdJson`, at
+  `/resources/{id}/content`; and `archivistMessagesHttpJsonldNotFound` goes,
+  whose place `archivistMessagesHttpContentNoResource` takes.
 - **Breaking:** the separate store of anchored texts (protocol#307): the
   gateway's route that read it, and the Archivist's five; `AnchoredTextEntry` and the other types of an entry, its stamp and its
   write; the reason `unknown` for a text's absence; `Xynolog.Timing`'s

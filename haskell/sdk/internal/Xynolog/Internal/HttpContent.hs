@@ -73,22 +73,22 @@ newContent http = do
       -- line says of that.
       chunksOf :: ResourceId -> [Pair] -> Query -> RequestHeaders -> (Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO result) -> IO result
       chunksOf resource logged query headers consume = do
-          trace <- Telemetry.outgoingHeaders
-          BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ("resourceId" .= resource : logged)) (Telemetry.sentTrace trace)
-          exchange http GetResourceRepresentation [OfResource resource] query (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace headers $ \response -> do
-            media <-
-              maybe
-                (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))
-                pure
-                (lookup "Content-Type" (responseHeaders response))
-            active <- newTVarIO True
-            let chunks = do
-                  bytes <- liftIO $ do
-                    available <- atomically ((&&) <$> readTVar active <*> (not <$> Lifetime.isClosed life))
-                    unless available (throwIO (TransportError Code.TransportError "Content reader is outside its response scope" Nothing Nothing))
-                    brRead (responseBody response)
-                  unless (Bytes.null bytes) (Stream.yield bytes >> chunks)
-            bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
+        trace <- Telemetry.outgoingHeaders
+        BusLog.content (logger http) ServiceTelemetryLogLinesBusOpsItemGET (object ("resourceId" .= resource : logged)) (Telemetry.sentTrace trace)
+        exchange http GetResourceRepresentation [OfResource resource] query (pure (RequestBodyBS Bytes.empty)) Nothing Nothing AsTheRuleSays trace headers $ \response -> do
+          media <-
+            maybe
+              (throwIO (TransportError Code.TransportError "Content response has no media type" Nothing Nothing))
+              pure
+              (lookup "Content-Type" (responseHeaders response))
+          active <- newTVarIO True
+          let chunks = do
+                bytes <- liftIO $ do
+                  available <- atomically ((&&) <$> readTVar active <*> (not <$> Lifetime.isClosed life))
+                  unless available (throwIO (TransportError Code.TransportError "Content reader is outside its response scope" Nothing Nothing))
+                  brRead (responseBody response)
+                unless (Bytes.null bytes) (Stream.yield bytes >> chunks)
+          bracket_ (pure ()) (atomically (writeTVar active False)) (consume (decodeUtf8With lenientDecode media) chunks)
       whole :: Text.Text -> Stream.Stream (Stream.Of Bytes.ByteString) IO () -> IO ResourceRepresentation
       whole media chunks = deadline http (Settings.httpRequestTimeoutMs (httpTiming (options http))) ((\bytes -> ResourceRepresentation {resourceRepresentationData = Binary bytes, resourceRepresentationContentType = media}) . Bytes.concat <$> Stream.toList_ chunks)
       -- Which of the resource's files the text is, the knowledge base says.
@@ -137,12 +137,12 @@ packedText = anchoredTextFieldsFormatText AnchoredTextFieldsFormatApplicationVnd
 -- | Why a resource has no anchored text to give, where a refusal says so.
 whyAbsent :: HttpFailure -> Maybe AnchoredTextAbsentKind
 whyAbsent refused = case httpStatus (failure refused) of
-  Just 406 -> kindOf . representationNotAcceptableCode <$> said
-  Just 404 -> said >>= \answer -> if representationNotFoundCode answer == RepresentationNotFoundCodeRepresentation then Just AnchoredTextAbsentKindNoMap else Nothing
+  Just 406 -> kindOf . representationNotAcceptableCode <$> answer
+  Just 404 -> answer >>= \missing -> if representationNotFoundCode missing == RepresentationNotFoundCodeRepresentation then Just AnchoredTextAbsentKindNoMap else Nothing
   _ -> Nothing
   where
-    said :: (FromJSON answer) => Maybe answer
-    said = refusedWith refused >>= either (const Nothing) Just . Json.readJson
+    answer :: (FromJSON answer) => Maybe answer
+    answer = refusedWith refused >>= either (const Nothing) Just . Json.readJson
     kindOf code = case code of
       RepresentationNotAcceptableCodeNotYet -> AnchoredTextAbsentKindNotYet
       RepresentationNotAcceptableCodeNoSuchType -> AnchoredTextAbsentKindNoMap

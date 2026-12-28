@@ -515,6 +515,7 @@ readAnswer route bytes = do
                   Nothing
               )
               False
+              Nothing
           )
   case Json.readJson bytes of
     Left _ -> reject Required.undecoded
