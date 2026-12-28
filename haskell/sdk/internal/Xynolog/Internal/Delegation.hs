@@ -133,9 +133,9 @@ data Following = Following
 -- fails, with the request's failure. The job is not cancelled then: the
 -- follower is what ends.
 follow :: Follower -> JobDescription -> Maybe UserId -> IO (Running.Running Job JobComplete)
-follow (Follower wire local carrier clock timing lifetime) wanted askedOf = do
-  command <- asking wanted askedOf
+follow (Follower wire local carrier clock timing lifetime) wanted askedOf =
   Running.newRunning $ \report -> Lifetime.run lifetime $ do
+    command <- asking wanted askedOf
     announcements <- newTQueueIO
     connections <- newTQueueIO
     -- It listens before it asks for the job: an announcement of the job can
