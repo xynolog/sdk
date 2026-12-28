@@ -43,7 +43,7 @@ from xynolog import retry
 from xynolog.bus import request
 from xynolog.cache import Cache, CachePersister
 from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.claims import JOB_CLAIM_CHANNELS
+from xynolog.claims import JOB_CLAIM_CHANNELS, Worker
 from xynolog.client import XynologClient
 from xynolog.errors import BusRequestError, SignInError, TransportError
 from xynolog.http.agent import AgentToken, SecretCredential, ServiceToken
@@ -56,7 +56,6 @@ from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, creat
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     AccessToken,
-    ClaimOptions,
     ClaimRefusal,
     HttpEndpoint,
     JobFilter,
@@ -679,16 +678,23 @@ CLAIMED: Final[JsonObject] = {
         "maxRetries": 1,
     },
     "params": {"resourceId": "res-1", "motivation": "highlighting"},
+    "attempt": 1,
+    "holder": "did:web:example.org:users:bob",
     "startedAt": "2026-10-01T00:00:01.000Z",
     "progress": {},
+    "heardAt": "2026-10-01T00:00:01.000Z",
 }
 
 
 def dispatcher(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
-    """A dispatcher with one job: it answers `job:claim` with it."""
-    if operation == "job:claim":
-        return CLAIMED
-    refuse_unscripted_operation(operation, asked)
+    """A dispatcher with one job: it answers `job:claim` with it, and a client's list of its workers with none held."""
+    match operation:
+        case "job:register-workers":
+            return {"held": []}
+        case "job:claim":
+            return {"job": CLAIMED}
+        case _:
+            refuse_unscripted_operation(operation, asked)
 
 
 async def held_job_stall(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
@@ -696,7 +702,7 @@ async def held_job_stall(given: ClientClockCasesGiven | None, held: AsyncExitSta
     held.push_async_callback(transport.close)
     client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
     held.push_async_callback(client.close)
-    claims = await held.enter_async_context(client.job.claim(ClaimOptions(accepts=MARK_JOBS)))
+    claims = await held.enter_async_context(client.job.claim(Worker(MARK_JOBS)))
     job = await anext(claims)
     assert not isinstance(job, ClaimRefusal), job
 

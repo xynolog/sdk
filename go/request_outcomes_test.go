@@ -61,9 +61,9 @@ func TestARequestSettlesAsTheCasesOfItsOutcomesSay(t *testing.T) {
 				if with.Channel != replies.Result && with.Channel != replies.Failure {
 					t.Fatalf("%s: %s answers %s on %s, which is neither of its replies", name, as, asked.Operation, with.Channel)
 				}
-				wire := newWorkerWire()
-				wire.answer = func(bus.Channel, map[string]any) (string, bool, bool) {
-					return string(with.Payload), with.Channel == replies.Failure, true
+				wire := newHandWire()
+				wire.answer = func(bus.Channel, map[string]any) (string, bool) {
+					return string(with.Payload), with.Channel == replies.Failure
 				}
 				response, err := RequestOf(context.Background(), wire, asked.Operation, asked.Payload, time.Duration(asked.TimeoutMs)*time.Millisecond)
 				wire.Close()

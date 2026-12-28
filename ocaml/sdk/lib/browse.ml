@@ -123,6 +123,14 @@ let kb client =
     (Client_core.read Models.browse_kb_result (fun model ->
          (R.Browse_kb_result.of_model model).response))
 
+(* Everybody the knowledge base knows by name, or those of [dids]: whom a job
+   can be asked of, and who somebody is that a job or an event names. *)
+let profiles client ?dids () =
+  Client_core.answer client B.Operations.browse_profiles_requested
+    (R.Browse_profiles_request.to_json { dids })
+    (Client_core.read Models.browse_profiles_result (fun model ->
+         (R.Browse_profiles_result.of_model model).response.profiles))
+
 let click client ?anchor_rect annotation =
   Client_core.send client B.Channels.browse_click
     (R.Browse_click_event.to_json

@@ -18,6 +18,7 @@ import {
 } from '@xynolog/core';
 import type { AnchoredTextAnswer, TransportErrorCode } from '@xynolog/core';
 import type {
+  Agent,
   Annotation,
   Bus,
   EventBus,
@@ -31,6 +32,7 @@ import type {
   ConversationRunDetail,
   RunId,
   TagSchema,
+  UserId,
   EngineEntry,
   KbDescription,
   LimitsOperation,
@@ -400,8 +402,6 @@ export class Browse implements BrowseNamespace {
           'browse:engines-requested',
           {},
         );
-        // Entries pass through unreshaped: `{ engine, jobs? }` — the jobs are
-        // the point of the wrapper.
         return result.engines;
       },
     );
@@ -777,6 +777,18 @@ export class Browse implements BrowseNamespace {
         sort: sort ?? BROWSE_FILES_SORT,
       })
     ).response;
+  }
+
+  /**
+   * Everybody the knowledge base knows by name, or those of `dids`: whom a job
+   * can be asked of, and who somebody is that a job or an event names.
+   */
+  async profiles(dids?: UserId[]): Promise<Agent[]> {
+    return (
+      await this.wire.request('browse:profiles-requested', {
+        ...(dids === undefined ? {} : { dids }),
+      })
+    ).response.profiles;
   }
 
   async kb(): Promise<KbDescription> {

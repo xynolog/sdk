@@ -21,15 +21,12 @@ __all__ = [
     "CHECKS_AT_ONCE_COUNT",
     "ClientTiming",
     "DEGRADED_THRESHOLD_MS",
-    "DELEGATE_SILENCE_MS",
     "DEVICE_POLL_FLOOR_MS",
     "DEVICE_POLL_MS",
     "DEVICE_SLOW_DOWN_MS",
     "EMIT_TIMEOUT_MS",
     "ERRORS_KEPT_FOR_FIRST_READER_COUNT",
-    "GENERATION_STALL_ASSUMED_TOKENS_COUNT",
-    "GENERATION_STALL_FLOOR_MS",
-    "GENERATION_STALL_PER_TOKEN_MS",
+    "GENERATION_TOKENS_COUNT",
     "HELD_JOB_STALL_CHECK_MS",
     "HELD_JOB_STALL_MS",
     "HOVER_DELAY_MS",
@@ -135,37 +132,21 @@ MAX_STORED_BYTES_COUNT: Final = 2097152
 # for a stream nobody reads, which would otherwise keep everything it says until it ends.
 ERRORS_KEPT_FOR_FIRST_READER_COUNT: Final = 100
 
-# The shortest a client waits, with a generation it follows running and saying nothing, before
-# it asks for the job to be cancelled and gives up on it. The time a job waits for a worker is
-# not counted. A floor, so a job that says nothing at all once it runs is caught whatever its
-# size.
-GENERATION_STALL_FLOOR_MS: Final = 120000
+# The length of a generation whose request states no `maxTokens`: what its worker asks of its
+# model (contract/WORKER-SERVICE.md Y2).
+GENERATION_TOKENS_COUNT: Final = 500
 
-# How long a followed generation that runs may be silent for each token it was asked for. A
-# generation says nothing while its model writes, so the wait grows with the length of what was
-# asked: four thousand tokens allow five minutes. The floor applies below it.
-GENERATION_STALL_PER_TOKEN_MS: Final = 75
-
-# The length assumed of a generation whose request states no `maxTokens`: the worker's own
-# ceiling for one. At this length the floor decides the wait.
-GENERATION_STALL_ASSUMED_TOKENS_COUNT: Final = 500
-
-# How long a delegated job a client's state is following may say nothing before that state says
-# the job has gone quiet (`mark:delegate-timeout`). Not a deadline on the job: the job goes on,
-# the state keeps following it, and a completion that arrives later still ends it. Above
-# `inferenceHeartbeatMs`, so reaching it means silence and not a long call.
-DELEGATE_SILENCE_MS: Final = 180000
-
-# How long a party that takes jobs waits for the answer to one claim (`job:claim`), from the
-# call and its emit included, as `busRequestTimeoutMs` is for any request. A claim is answered
-# at once, with a job or with nothing pending; one still unanswered here is given up and
-# reported as a refusal, and the party asks again at its next idle moment.
+# How long a party that takes jobs waits for the queue's answer: to a claim (`job:claim`), to
+# what it says of its workers (`job:register-workers`) and to the end of an attempt
+# (`job:settle`). It is from the call, its emit included, as `busRequestTimeoutMs` is for any
+# request. The dispatcher answers sooner, also where the record does not answer it. One still
+# unanswered here is given up, and made again after `jobAskAgainMs`.
 JOB_CLAIM_TIMEOUT_MS: Final = 10000
 
-# How long a held job may show no activity (its claim, a progress report, its settle) before
-# whoever holds it calls it stalled. Not a limit on how long a job runs: one that keeps
-# reporting is never stalled. The dispatcher's own sweep of running jobs is the backstop for a
-# holder too wedged to notice.
+# How long a held job may show no activity (its claim, a progress report, a checkpoint, a
+# commit) before the program that holds it calls it stalled. Not a limit on how long a job runs:
+# one that keeps reporting is never stalled. It is a program's watch over its own work: the
+# dispatcher has none.
 HELD_JOB_STALL_MS: Final = 900000
 
 # How often a party that holds a job looks at how long it has shown no activity.
@@ -214,8 +195,8 @@ INFERENCE_TIMEOUT_MS: Final = 600000
 # awaits a generation (WORKER-SERVICE.md F9), while a commit of a job's annotations awaits the
 # record's answer (F16), and while a file is read for its text (W11, Y15). A text that is one
 # piece crosses no boundary between pieces, so a job on it would otherwise say nothing from its
-# first asking to its last, and whoever follows it would take minutes of silence for a job that
-# died (`delegateSilenceMs`, `heldJobStallMs`).
+# first asking to its last: whoever follows it would not see that anybody is at work, and its
+# own worker would take it for a job that stalled (`heldJobStallMs`).
 INFERENCE_HEARTBEAT_MS: Final = 15000
 
 # How long a pointer rests on an annotation before the viewer says it is hovered. Shorter, and a
@@ -231,9 +212,9 @@ SEARCH_DEBOUNCE_MS: Final = 250
 CHECKS_AT_ONCE_COUNT: Final = 4
 
 # How long a service asked for its engines' limits waits for what a provider says of one
-# (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by then is left out of
-# the answer, so that one provider that is slow or gone does not keep back what the others said.
-# Whoever asks is choosing a model, and is told of the rest at once.
+# (LIBRARIAN.md § Limits). An engine not heard of by then is left out of the answer, so that one
+# provider that is slow or gone does not keep back what the others said. Whoever asks is
+# choosing a model, and is told of the rest at once.
 INFERENCE_LIMITS_TIMEOUT_MS: Final = 1500
 
 # How long a Librarian that starts waits to learn whether each of its actors' models holds a
@@ -273,10 +254,7 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "maxStoredBytesCount",
     "errorsKeptForFirstReaderCount",
     "jobAskAgainMs",
-    "generationStallFloorMs",
-    "generationStallPerTokenMs",
-    "generationStallAssumedTokensCount",
-    "delegateSilenceMs",
+    "generationTokensCount",
     "jobClaimTimeoutMs",
     "heldJobStallMs",
     "heldJobStallCheckMs",
@@ -305,7 +283,7 @@ class ClientTiming:
     invalidation_window_ms: int = 1000
     """How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event."""
     job_ask_again_ms: int = 5000
-    """How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job)."""
+    """How long a client waits before it asks the queue again, after a request that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, one that follows every job for the list of them, and one that takes jobs to claim, to say who works there or to end an attempt. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job, contract/WORKER-CONTRACT.md)."""
 
 
 @final

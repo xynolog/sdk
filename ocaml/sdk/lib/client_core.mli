@@ -1,4 +1,4 @@
-(** Composition of an existing session, HTTP adapter, bus and delegation. *)
+(** Composition of an existing session, HTTP adapter and bus. *)
 
 type session_error = Client_record.session_error = {
   code : Error_codes.Session.t;
@@ -59,7 +59,6 @@ val clock : t -> Clock.t
 val session : t -> Session.t
 val http : t -> Http_wire.t
 val subscription : t -> Subscription.t
-val delegation : t -> Delegation.t
 
 val emit :
   t ->

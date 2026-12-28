@@ -15,6 +15,7 @@
 //! A unit is built inside a Tokio runtime.
 
 mod beckon;
+mod delegated;
 mod gather;
 mod hover;
 mod jobs;
@@ -35,7 +36,6 @@ pub use yield_::YieldStateUnit;
 use crate::bus::decoded;
 use crate::channels::Channel;
 use crate::client::XynologClient;
-use crate::errors::{DelegationFailure, JobErrorCode};
 use crate::locked;
 use crate::transport::Frame;
 use crate::types::Envelope;
@@ -119,22 +119,6 @@ impl<T: PartialEq> Held<T> {
     }
 }
 
-impl<T: PartialEq> Held<Option<T>> {
-    /// The value is none, when it is `value`. Decided and written as one
-    /// step, so a value set meanwhile is not the one let go.
-    pub fn forget(&self, value: &T) {
-        if let Some(sender) = locked(&self.sender).as_ref() {
-            sender.send_if_modified(|held| {
-                let is_it = held.as_ref() == Some(value);
-                if is_it {
-                    *held = None;
-                }
-                is_it
-            });
-        }
-    }
-}
-
 /// What a unit has running: its listener, and each operation it started.
 /// Stopped when the unit is disposed, after which nothing more is started.
 pub(crate) struct Tasks {
@@ -212,10 +196,4 @@ pub(crate) fn said<C: Channel>(frame: &Frame) -> Option<C::Payload> {
 pub(crate) fn signal<C: Channel>(client: &XynologClient, payload: &C::Payload, envelope: Envelope) {
     // A payload of the registry's types is always an object.
     let _ = client.bus().publish::<C>(payload, envelope);
-}
-
-/// Whether a delegated run ended because it was cancelled. Its commits
-/// stand, so a unit keeps such a run's progress, to show how it ended.
-pub(crate) fn cancelled(failure: &DelegationFailure) -> bool {
-    matches!(failure, DelegationFailure::Job(job) if job.code == JobErrorCode::Cancelled)
 }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Xynolog.Errors;
+using Xynolog.Identifiers;
 using Xynolog.State;
 using Xynolog.Types;
 using Xunit;
@@ -11,7 +12,9 @@ public sealed partial class TransportTests
 {
     private static readonly JobListResponse NoJobs = new() { Jobs = [], Total = 0, Limit = 200 };
 
-    private static JobListResponse OneJob() => new() { Jobs = [new Job.JobRunning(RunningMarkJob())], Total = 1, Limit = 200 };
+    private static readonly Job Running = Js.Read<Job>(Jobs.At("job-1", "running", 2));
+
+    private static JobListResponse OneJob() => new() { Jobs = [Running], Total = 1, Limit = 200 };
 
     [Fact]
     public Task AJobsUnitEndsItsStateAndDoesNothingMoreOnceDisposed() => FollowJobsAsync(new ClientTiming(), async jobs =>
@@ -27,7 +30,7 @@ public sealed partial class TransportTests
         unit.Dispose();
         unit.Dispose();
         Assert.False(await reader.MoveNextAsync());
-        jobs.Announce(new JobAnnouncement { JobId = RunningMarkJob().Metadata.Id, Job = new Job.JobRunning(RunningMarkJob()) });
+        jobs.Announce(new JobAnnouncement { JobId = JobId.Parse("job-1"), Job = Running });
         await jobs.ReopenAsync();
         Assert.Empty(unit.State.Value.Jobs);
         Assert.Equal(1, jobs.Listings);

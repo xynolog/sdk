@@ -7,25 +7,11 @@ package xynolog
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
-	"github.com/xynolog/sdk/go/internal/timing"
 	"github.com/xynolog/sdk/go/mediatypes"
 )
-
-// generationStallDeadline is how long a followed generation may run and say
-// nothing before its follower gives up on it: a floor, and a wait that grows
-// with the length asked for. A generation says nothing while its model writes, so
-// the silence it is allowed depends on how much it was asked to write.
-func generationStallDeadline(maxTokens *int) time.Duration {
-	tokens := timing.GenerationStallAssumedTokensCount
-	if maxTokens != nil {
-		tokens = max(*maxTokens, 0)
-	}
-	return max(timing.GenerationStallFloor, time.Duration(tokens)*timing.GenerationStallPerToken)
-}
 
 // yieldNamespace is creating resources, and adding a turn to a conversation.
 type yieldNamespace struct {
@@ -82,42 +68,31 @@ func (n *yieldNamespace) GivenText(ctx context.Context, data api.PutGivenTextReq
 }
 
 // Delegate delegates the making of a resource from a gathered context, as a
-// yield job: its progress and its completion. The context's focus says what
-// the job is about, so the job names no resource. A follower whose job runs and
-// says nothing for stallDeadlineMs milliseconds asks for that job to be
-// cancelled and ends as stalled; when stallDeadlineMs is nil, for a deadline
-// that grows with params.MaxTokens, by the generationStall timings of
-// protocol/specs/src/client/timing.json. A job that waits for a worker, the
-// first time or to be tried again, is not given up on.
-func (n *yieldNamespace) Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand] {
+// yield job: the job at each change, as it ended last. The context's focus says
+// what the job is about, so the job names no resource. askedOf is whom alone it
+// is asked of, by name; nil for whoever takes it.
+func (n *yieldNamespace) Delegate(params api.GenerationJobParams, askedOf *api.UserId) *Delegation {
 	if unfocused := focused(params.Context); unfocused != nil {
-		return refused[api.YieldJobCompleteCommand](n.links, unfocused)
+		return refused(n.links, unfocused)
 	}
-	within := waitStated(stallDeadlineMs, generationStallDeadline(params.MaxTokens))
-	return n.delegated(nil, params, &within)
+	return n.delegated(nil, params, askedOf)
 }
 
 // DelegateAnchoredText delegates the reading of a resource's file for its text,
-// as a yield job: its progress and its completion, whose result says what
-// became of the text. It says nothing while it reads a page, and a scan's page
-// may take minutes, so it is followed for as long as it runs.
-func (n *yieldNamespace) DelegateAnchoredText(resourceID api.ResourceId, params api.AnchoredTextJobParams) *Delegation[api.YieldJobCompleteCommand] {
-	return n.delegated(&resourceID, params, nil)
+// as a yield job: the job at each change, as it ended last, whose result says
+// what became of the text. askedOf is whom alone it is asked of, by name; nil
+// for whoever takes it.
+func (n *yieldNamespace) DelegateAnchoredText(resourceID api.ResourceId, params api.AnchoredTextJobParams, askedOf *api.UserId) *Delegation {
+	return n.delegated(&resourceID, params, askedOf)
 }
 
-// delegated is a yield job of params, followed: stall is how long it may run
-// and say nothing, or nil for as long as it does.
-func (n *yieldNamespace) delegated(resource *api.ResourceId, params api.YieldJobParamsMember, stall *time.Duration) *Delegation[api.YieldJobCompleteCommand] {
+// delegated is a yield job of params, followed.
+func (n *yieldNamespace) delegated(resource *api.ResourceId, params api.YieldJobParamsMember, askedOf *api.UserId) *Delegation {
 	var asked api.YieldJobParams
-	err := asked.From(params)
-	var create api.JobCreateCommand
-	if err == nil {
-		err = create.From(api.YieldJobCreateCommand{JobType: api.YieldJobCreateCommandJobTypeYield, ResourceId: resource, Params: asked})
+	if err := asked.From(params); err != nil {
+		return refused(n.links, transportErrorWithoutResponse(fmt.Sprintf("a yield job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
 	}
-	if err != nil {
-		return refused[api.YieldJobCompleteCommand](n.links, transportErrorWithoutResponse(fmt.Sprintf("a yield job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
-	}
-	return follow[api.YieldJobCompleteCommand](n.links, create, api.JobTypeYield, stall)
+	return follow(n.links, api.YieldJobDescription{ResourceId: resource, Params: asked}, askedOf)
 }
 
 // focused is the refusal of a gathered context whose focus names no resource,

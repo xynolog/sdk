@@ -22,6 +22,8 @@ let originated_from = model Xynolog.Models.resource_origin
 let instrument name value =
   List.map (model Xynolog.Models.instrument name) (J.to_list value)
 
+let attempt = decoded Xynolog.Records.Job_attempt.of_json
+
 let rel =
   decoded (fun value ->
       Option.to_result ~none:()
@@ -71,6 +73,7 @@ let anchored_text_of_json input ~file :
     content_checksum = J.to_string (J.member "contentChecksum" input);
     replaces = text "replaces";
     job_id = optional (identifier I.Job_id.of_string) "jobId";
+    attempt = optional attempt "attempt";
     language = text "language";
     instrument = optional instrument "instrument";
   }
@@ -106,6 +109,7 @@ let of_json input ~file ~further : Xynolog.Records.Put_binary_request.t =
     originated_from = checked originated_from "originatedFrom";
     instrument = checked instrument "instrument";
     job_id = checked (identifier I.Job_id.of_string) "jobId";
+    attempt = checked attempt "attempt";
     is_draft = optional J.to_bool "isDraft";
     clone_token = optional J.to_string "cloneToken";
     archive_original = optional J.to_bool "archiveOriginal";

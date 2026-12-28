@@ -24,7 +24,7 @@ import Data.ByteString.Char8 qualified as Char8
 import Data.Either (isLeft)
 import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
-import Data.List (find, isPrefixOf, isSuffixOf)
+import Data.List (isPrefixOf, isSuffixOf)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -37,6 +37,7 @@ import FrameCases (frameCases)
 import GHC.IO.Encoding (setFileSystemEncoding)
 import GatewayCases (gatewayCases)
 import HeldCases (heldCases, heldClockCases)
+import HeldTraceCases (heldTraceCases)
 import HttpCases (httpCases)
 import IdentityCases (identityCases)
 import IssuerCases (accountTokenClockCases, agentClockCases, deviceClockCases, issuerCases, serviceTokenCases)
@@ -364,28 +365,17 @@ corpusCases protocol = do
 numbersWrittenBack :: FilePath -> IO ()
 numbersWrittenBack protocol = do
   unpackCases <- ProtocolData.textUnpackCasesTableCases <$> ProtocolData.textUnpackCases protocol
-  worker <- ProtocolData.workerSuite protocol
-  let stated suite caseName name = do
-        value <- maybe (ioError (userError ("the corpus has no case " ++ T.unpack caseName))) (pure . ProtocolData.corpusCaseJson) (find ((== caseName) . ProtocolData.corpusCaseName) suite)
-        case [bound | Object step <- steps value, Just bound <- [KM.lookup name (object (at "let" (Object step)))]] of
-          bound : _ -> pure bound
-          [] -> ioError (userError (T.unpack caseName ++ " lets no " ++ T.unpack (Key.toText name)))
-      steps value = case at "steps" value of
-        Array items -> toList items
-        _ -> []
   let confidentlyRead = [text | ProtocolData.TextUnpackCasesCasesItemUnpacked row <- unpackCases, let text = ProtocolData.textUnpackCasesUnpackedUnpacked row, Object fields <- [text], KM.member "ocrConfidence" fields]
   require "no text of the table states its confidence" (not (null confidentlyRead))
   mapM_ (expectRoundTrip "ExtractedText") confidentlyRead
-  job <- stated worker "claim-on-start" "job"
-  -- The job's params less JobParams' resourceId, which the verb's params do not hold.
-  expectRoundTrip "HighlightingJobParams" (Object (KM.delete "resourceId" (object (at "params" job))))
   putStrLn "PASS corpus numbers written back as stated"
 
 -- | The names a case uses that its driver binds, not its steps: the resources
--- and annotations it writes, and who signs in.
+-- and annotations it writes, who signs in, and the ids a worker's program
+-- makes, for itself and for each worker.
 corpusBound :: KM.KeyMap Value
 corpusBound =
-  KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
+  KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2", "run", "worker"]]
     <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
 
 -- | Each channel of the bus registry, by its name, with what its corpus
@@ -644,10 +634,7 @@ runCases root = do
   channelFactsCases protocol
   factCases protocol
   retryCases protocol
-  metadata <-
-    either (ioError . userError) pure (sampleNamed "JobMetadata")
-      >>= either (ioError . userError) pure . parseEither parseJSON
-  workerCases protocol metadata
+  workerCases protocol
   gatewayCases protocol
   command <-
     either (ioError . userError) pure (sampleNamed "FrameAddEntityTypeCommand")
@@ -682,13 +669,14 @@ runCases root = do
   accountTokenClock <- accountTokenClockCases protocol fixtures
   sessionCases protocol fixtures
   sessionClock <- sessionClockCases protocol fixtures
-  delegationCases fixtures
+  delegationCases
   surfaceCases root protocol fixtures
   vocabularyCases
   clientClock <- clientClockCases protocol fixtures
   refreshCases protocol fixtures
-  heldCases protocol corpusBound [(stated, code) | (Just stated, code, _) <- failureRows] fixtures
-  heldClock <- heldClockCases protocol fixtures
+  heldCases protocol [(stated, code) | (Just stated, code, _) <- failureRows]
+  heldTraceCases
+  heldClock <- heldClockCases protocol
   clockCensus protocol (concat [saveClock, httpClock, deviceClock, agentClock, accountTokenClock, sessionClock, clientClock, heldClock])
   httpCases root protocol fixtures
   corpusCases protocol

@@ -35,6 +35,7 @@ public protocol BrowseNamespaceProtocol: Sendable {
   func entityTypes() -> Cached<[String]>
   func tagSchemas() -> Cached<[TagSchema]>
   func engines() -> Cached<EnginesWithLimits>
+  func profiles(dids: [UserId]?) async throws -> [Agent]
   func events(_ resourceId: ResourceId) -> Cached<[AttributedEvent]>
   func resourceContent(_ resourceId: ResourceId) async throws -> String
   func resourceGraph(_ resourceId: ResourceId) async throws -> GetResourceResponse
@@ -57,6 +58,7 @@ public protocol BrowseNamespaceProtocol: Sendable {
 extension BrowseNamespaceProtocol {
   public func resources() -> Cached<ListResourcesResponse> { resources(filters: nil) }
   public func conversations() -> Cached<ListConversationsResponse> { conversations(filters: nil) }
+  public func profiles() async throws -> [Agent] { try await profiles(dids: nil) }
   public func resourceRepresentation(_ resourceId: ResourceId) async throws
     -> ResourceRepresentation
   { try await resourceRepresentation(resourceId, checksum: nil) }
@@ -78,7 +80,7 @@ extension BrowseNamespaceProtocol {
 
 /// Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job.
 public protocol MarkNamespaceProtocol: Sendable {
-  func annotation(_ input: CreateAnnotationRequest, instrument: [Instrument]?) async throws
+  func annotation(_ input: MarkAnnotationRequest, instrument: [Instrument]?) async throws
     -> MarkCreateOkResponse
   func delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: [Instrument]?)
     async throws
@@ -89,16 +91,15 @@ public protocol MarkNamespaceProtocol: Sendable {
   ) async throws
   func nameConversation(conversationId: ConversationId, name: String, instrument: [Instrument]?)
     async throws
-  func delegate(resourceId: ResourceId, params: MarkJobParams) throws -> Delegation<
-    MarkJobCompleteCommand
-  >
+  func delegate(resourceId: ResourceId, params: MarkJobParams, askedOf: UserId?) throws
+    -> Delegation
   func request(source: ResourceId, selector: AnnotationSelector, motivation: Motivation) throws
   func submit(_ input: MarkSubmitEvent) throws
   func reportDeleteError(_ input: ResourceErrorEvent) throws
 }
 
 extension MarkNamespaceProtocol {
-  public func annotation(_ input: CreateAnnotationRequest) async throws -> MarkCreateOkResponse {
+  public func annotation(_ input: MarkAnnotationRequest) async throws -> MarkCreateOkResponse {
     try await annotation(input, instrument: nil)
   }
   public func delete(resourceId: ResourceId, annotationId: AnnotationId) async throws {
@@ -118,6 +119,9 @@ extension MarkNamespaceProtocol {
   }
   public func nameConversation(conversationId: ConversationId, name: String) async throws {
     try await nameConversation(conversationId: conversationId, name: name, instrument: nil)
+  }
+  public func delegate(resourceId: ResourceId, params: MarkJobParams) throws -> Delegation {
+    try delegate(resourceId: resourceId, params: params, askedOf: nil)
   }
 }
 
@@ -201,11 +205,9 @@ public protocol YieldNamespaceProtocol: Sendable {
     runId: RunId?, instrument: [Instrument]?
   ) async throws
   func givenText(_ data: PutGivenTextRequest) throws -> Upload<CreateResourceResponse>
-  func delegate(_ params: GenerationJobParams, stallDeadlineMs: Int?) throws -> Delegation<
-    YieldJobCompleteCommand
-  >
-  func delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams) throws
-    -> Delegation<YieldJobCompleteCommand>
+  func delegate(_ params: GenerationJobParams, askedOf: UserId?) throws -> Delegation
+  func delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams, askedOf: UserId?)
+    throws -> Delegation
   func cloneToken(_ resourceId: ResourceId) async throws -> CloneResourceWithTokenResponse
   func fromToken(_ token: String) async throws -> ResourceDescriptor
   func createFromToken(_ options: CreateFromTokenOptions) async throws -> CreateResourceResponse
@@ -266,8 +268,12 @@ extension YieldNamespaceProtocol {
       conversationId: conversationId, turnId: turnId, resourceId: resourceId, priorTurnId: nil,
       runId: nil, instrument: nil)
   }
-  public func delegate(_ params: GenerationJobParams) throws -> Delegation<YieldJobCompleteCommand>
-  { try delegate(params, stallDeadlineMs: nil) }
+  public func delegate(_ params: GenerationJobParams) throws -> Delegation {
+    try delegate(params, askedOf: nil)
+  }
+  public func delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams) throws
+    -> Delegation
+  { try delegateAnchoredText(resourceId: resourceId, params: params, askedOf: nil) }
 }
 
 /// Attention: driving the other participants' viewers, and this viewer's own signals.
@@ -286,18 +292,49 @@ extension BeckonNamespaceProtocol {
   }
 }
 
-/// Jobs: their lifecycle as it is announced, their status, the list of those the queue has, their cancellation, and, for a worker, the claiming of them.
+/// Jobs: asking for one, taking one and ending one's attempt at it, asking for one to be stopped, how each stands, by itself, in a list and as it is announced, who takes which, and, for a worker, the claiming of them.
 public protocol JobNamespaceProtocol: Sendable {
-  func queued() -> Typed<JobQueuedEvent>
-  func progress() -> Typed<JobReportProgressCommand>
-  func complete() -> Typed<JobCompleteCommand>
-  func fail() -> Typed<JobFailCommand>
-  func conclude() -> Typed<JobConclusion>
   func announce() -> Typed<JobAnnouncement>
   func status(_ jobId: JobId) async throws -> Job
   func list(_ page: JobListRequest) async throws -> JobListResponse
-  func cancel(_ jobId: JobId) async throws -> Bool
-  func claim(_ options: ClaimOptions) -> Claims
+  func create(_ job: JobDescription, askedOf: UserId?) async throws -> Job
+  func take(_ job: Job, instrument: [Instrument]?) async throws -> JobTakeReply
+  func complete(_ job: JobRunning, result: JobResult?, instrument: [Instrument]?) async throws
+    -> JobReply
+  func release(_ job: JobRunning, reached: JobReached?, instrument: [Instrument]?) async throws
+    -> JobReply
+  func cancel(_ jobId: JobId, instrument: [Instrument]?) async throws -> JobReply
+  func workers() async throws -> [JobWorkersOfAccount]
+  func claim(_ worker: Worker, options: ClaimOptions?) -> Claims
+}
+
+extension JobNamespaceProtocol {
+  public func create(_ job: JobDescription) async throws -> Job {
+    try await create(job, askedOf: nil)
+  }
+  public func take(_ job: Job) async throws -> JobTakeReply { try await take(job, instrument: nil) }
+  public func complete(_ job: JobRunning, result: JobResult?) async throws -> JobReply {
+    try await complete(job, result: result, instrument: nil)
+  }
+  public func complete(_ job: JobRunning, instrument: [Instrument]?) async throws -> JobReply {
+    try await complete(job, result: nil, instrument: instrument)
+  }
+  public func complete(_ job: JobRunning) async throws -> JobReply {
+    try await complete(job, result: nil, instrument: nil)
+  }
+  public func release(_ job: JobRunning, reached: JobReached?) async throws -> JobReply {
+    try await release(job, reached: reached, instrument: nil)
+  }
+  public func release(_ job: JobRunning, instrument: [Instrument]?) async throws -> JobReply {
+    try await release(job, reached: nil, instrument: instrument)
+  }
+  public func release(_ job: JobRunning) async throws -> JobReply {
+    try await release(job, reached: nil, instrument: nil)
+  }
+  public func cancel(_ jobId: JobId) async throws -> JobReply {
+    try await cancel(jobId, instrument: nil)
+  }
+  public func claim(_ worker: Worker) -> Claims { claim(worker, options: nil) }
 }
 
 /// Running a model over a conversation: what is recorded of a run before the model is asked, of each tool it calls before that is run, and of a run that ends with no answer. A run that answers is ended by its turn (`yield.message`).

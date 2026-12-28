@@ -21,6 +21,7 @@ public sealed record ResourceUpload
     [global::Xynolog.Serialization.Wire("originatedFrom")] public string? OriginatedFrom { get; init; }
     [global::Xynolog.Serialization.Wire("instrument")] public string? Instrument { get; init; }
     [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public string? Attempt { get; init; }
     [global::Xynolog.Serialization.Wire("isDraft")] public string? IsDraft { get; init; }
     [global::Xynolog.Serialization.Wire("cloneToken")] public string? CloneToken { get; init; }
     [global::Xynolog.Serialization.Wire("archiveOriginal")] public string? ArchiveOriginal { get; init; }

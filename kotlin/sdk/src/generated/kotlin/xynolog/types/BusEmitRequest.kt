@@ -17,7 +17,7 @@ import xynolog.identifiers.ResourceId
 public data class BusEmitRequest(
     /** A channel of the bus registry. */
     public val channel: String,
-    /** The channel's payload, validated against the schema its registry entry names. `_userId` and `_roles` are the gateway's to write: whatever a caller puts there is replaced. */
+    /** The channel's payload, validated against the schema its registry entry names. `_userId` is the gateway's to write: whatever a caller puts there is replaced. */
     public val payload: JsonObject,
     /** The resource scope of a resource-bound broadcast. Publishers of those broadcasts only; a command or request never carries one. */
     @get:JvmExposeBoxed

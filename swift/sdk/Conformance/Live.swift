@@ -175,37 +175,14 @@ actor LiveDriver {
     return observer
   }
 
-  private func follow<Value: Encodable & Sendable>(
-    _ observer: String, _ job: Delegation<Value>
-  ) {
+  private func follow(_ observer: String, _ job: Delegation) {
     let output = output
     observers[observer] = Task {
       do {
-        for try await event in job {
-          let kind: String
-          let data: JSONValue
-          switch event {
-          case .created(let value):
-            kind = "created"
-            data = try encoded(value)
-          case .progress(let value):
-            kind = "progress"
-            data = try encoded(value)
-          case .failed(let value):
-            kind = "failed"
-            data = try encoded(value)
-          case .refused(let value):
-            kind = "refused"
-            data = try encoded(value)
-          case .complete(let value):
-            kind = "complete"
-            data = try encoded(value)
-          }
+        for try await copy in job {
           await output.emission(
             observer,
-            .ready(
-              ConformanceDriverLineEmissionEmissionStateReady(
-                value: .object(["kind": .string(kind), "data": data]))))
+            .ready(ConformanceDriverLineEmissionEmissionStateReady(value: try encoded(copy))))
         }
       } catch {
         if !Task.isCancelled {
@@ -272,13 +249,12 @@ actor LiveDriver {
       let observer = try free(args)
       let job = try current().mark.delegate(
         resourceId: ResourceId(args.text("resource")),
-        params: decode(MarkJobParams.self, args.object("params")))
+        params: decode(MarkJobParams.self, args.object("params")), askedOf: nil)
       follow(observer, job)
     case "yieldDelegate":
       let observer = try free(args)
       let job = try current().yield.delegate(
-        decode(GenerationJobParams.self, args.object("params")),
-        stallDeadlineMs: args.integer("stallDeadlineMs"))
+        decode(GenerationJobParams.self, args.object("params")), askedOf: nil)
       follow(observer, job)
     case "anchoredText":
       return try await .object([

@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** The profiles of the principals asked after: each that has one, keyed by DID. A DID with no profile is absent, and is named by no one. */
+/** The principals asked after, or everybody, each with the name the knowledge base knows them by. One it knows no name of is absent. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

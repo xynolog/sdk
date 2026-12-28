@@ -13,10 +13,12 @@ mod protocol;
 
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::claims::JOB_CLAIM_CHANNELS;
+use xynolog::claims::{JOB_CLAIM_CHANNELS, Worker};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::prelude::*;
 use xynolog::testing::as_id;
@@ -28,7 +30,7 @@ use xynolog::transport::Frame;
 use xynolog::types::{
     CreateFromTokenOptions, Envelope, GatherAnnotationOptions, Instrument, PutAnchoredTextRequest,
     PutBinaryRequest, PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId,
-    TurnId, byte_source_of,
+    TurnId, UserId, byte_source_of,
 };
 use xynolog_protocol_data::{
     ClientSurfaceContent, ClientSurfaceEmit, ClientSurfaceFixtures, ClientSurfaceGateway,
@@ -68,10 +70,72 @@ fn resolved(value: &Value, fixtures: &Fixtures) -> Value {
     }
 }
 
-/// Hold `sent` to what the case states.
-#[track_caller]
-fn same(sent: &Value, stated: &Value, why: &str) {
-    assert_eq!(sent, stated, "{why}");
+/// The values the client makes for itself, which a case states as
+/// `{"$fresh": name}`: a name stands for one value in a case, and no two
+/// cases, nor two names, are given the same.
+#[derive(Default)]
+struct Made {
+    /// What each name of the case at hand stands for.
+    in_this_case: RefCell<HashMap<String, String>>,
+    /// Every value any case was given.
+    ever: RefCell<HashSet<String>>,
+}
+
+impl Made {
+    fn another_case(&self) {
+        self.in_this_case.borrow_mut().clear();
+    }
+
+    /// `stated` with each fresh value of it replaced by the one `sent` has
+    /// in its place, once that is held to be one.
+    #[track_caller]
+    fn read_in(&self, stated: &Value, sent: Option<&Value>, why: &str) -> Value {
+        match stated {
+            Value::Object(object) => match object.get("$fresh").and_then(Value::as_str) {
+                Some(name) if object.len() == 1 => self.fresh(name, sent, why),
+                _ => Value::Object(
+                    object
+                        .iter()
+                        .map(|(key, value)| {
+                            let sent = sent.and_then(|sent| sent.get(key));
+                            (key.clone(), self.read_in(value, sent, why))
+                        })
+                        .collect(),
+                ),
+            },
+            Value::Array(items) => Value::Array(
+                items
+                    .iter()
+                    .enumerate()
+                    .map(|(at, item)| self.read_in(item, sent.and_then(|sent| sent.get(at)), why))
+                    .collect(),
+            ),
+            other => other.clone(),
+        }
+    }
+
+    #[track_caller]
+    fn fresh(&self, name: &str, sent: Option<&Value>, why: &str) -> Value {
+        let sent = sent
+            .and_then(Value::as_str)
+            .filter(|made| !made.is_empty())
+            .unwrap_or_else(|| panic!("{why}: no {name} was made: {sent:?}"));
+        let mut names = self.in_this_case.borrow_mut();
+        let made = names.entry(name.to_owned()).or_insert_with(|| {
+            assert!(
+                self.ever.borrow_mut().insert(sent.to_owned()),
+                "{why}: the {name} {sent} was made before"
+            );
+            sent.to_owned()
+        });
+        json!(made)
+    }
+
+    /// Hold `sent` to what the case states.
+    #[track_caller]
+    fn same(&self, sent: &Value, stated: &Value, why: &str) {
+        assert_eq!(sent, &self.read_in(stated, Some(sent), why), "{why}");
+    }
 }
 
 fn object(value: &Value) -> Map<String, Value> {
@@ -232,6 +296,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
         ("browse", "entityTypes") => go!(client.browse.entity_types().fresh()),
         ("browse", "tagSchemas") => go!(client.browse.tag_schemas().fresh()),
         ("browse", "engines") => go!(client.browse.engines().fresh()),
+        ("browse", "profiles") => go!(client.browse.profiles(args.given("dids"))),
         ("browse", "events") => go!(client
             .browse
             .events(&as_id(&args.text("resourceId")))
@@ -341,9 +406,10 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
         }
         ("mark", "delegate") => {
             let params: xynolog::types::MarkJobParams = args.typed("params");
+            let asked_of: Option<UserId> = args.given("askedOf");
             go!(client
                 .mark
-                .delegate(&as_id(&args.text("resourceId")), params)
+                .delegate(&as_id(&args.text("resourceId")), params, asked_of.as_ref())
                 .into_future())
         }
         ("mark", "request") => signal!(client.mark.request(
@@ -444,6 +510,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                 originated_from: None,
                 instrument: data.given("instrument"),
                 job_id: None,
+                attempt: None,
                 is_draft: None,
                 clone_token: None,
                 archive_original: None,
@@ -465,6 +532,7 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
                     replaces: data.optional_text("replaces"),
                     language: data.optional_text("language"),
                     job_id: data.given("jobId"),
+                    attempt: data.given("attempt"),
                     instrument: data.given("instrument"),
                     ..PutAnchoredTextRequest::new(
                         byte_source_of(data.text("file")),
@@ -513,17 +581,21 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(upload.into_future())
         }
         ("yield", "delegate") => {
-            // The stall deadline is the caller's own, given beside the job's
-            // parameters.
+            let asked_of: Option<UserId> = args.given("askedOf");
             go!(client
                 .yield_
-                .delegate(args.typed("params"), args.given("stallDeadlineMs"))
+                .delegate(args.typed("params"), asked_of.as_ref())
                 .into_future())
         }
         ("yield", "delegateAnchoredText") => {
+            let asked_of: Option<UserId> = args.given("askedOf");
             go!(client
                 .yield_
-                .delegate_anchored_text(&as_id(&args.text("resourceId")), args.typed("params"))
+                .delegate_anchored_text(
+                    &as_id(&args.text("resourceId")),
+                    args.typed("params"),
+                    asked_of.as_ref()
+                )
                 .into_future())
         }
         ("yield", "cloneToken") => {
@@ -582,16 +654,35 @@ fn call(world: &World, namespace: &str, method: &str, args: Args) {
             go!(client.job.status(&as_id(&job_id)))
         }
         ("job", "list") => go!(client.job.list(args.typed("page"))),
+        ("job", "create") => {
+            let asked_of: Option<UserId> = args.given("askedOf");
+            go!(client.job.create(args.typed("job"), asked_of.as_ref()))
+        }
+        ("job", "take") => go!(client.job.take(args.typed("job"), args.given("instrument"))),
+        ("job", "complete") => go!(client.job.complete(
+            args.typed("job"),
+            args.given("result"),
+            args.given("instrument")
+        )),
+        ("job", "release") => go!(client.job.release(
+            args.typed("job"),
+            args.given("reached"),
+            args.given("instrument")
+        )),
         ("job", "cancel") => {
             let job_id = args.text("jobId");
-            go!(client.job.cancel(&as_id(&job_id)))
+            go!(client.job.cancel(&as_id(&job_id), args.given("instrument")))
         }
+        ("job", "workers") => go!(client.job.workers()),
         ("job", "claim") => {
-            let options: Value = args.typed("options");
-            let accepts = serde_json::from_value(options["accepts"].clone())
-                .unwrap_or_else(|error| panic!("the case's accepts are not filters: {error}"));
+            let stated = Args(object(&args.0["worker"]));
+            let worker = Worker::new(
+                stated.typed("accepts"),
+                stated.given("engine"),
+                stated.given("limits"),
+            );
             // Claiming begins when the claims are first read.
-            let claims = client.job.claim(xynolog::types::ClaimOptions::new(accepts));
+            let claims = client.job.claim(&worker, args.given("options"));
             tokio::spawn(async move {
                 let _ = claims.next().await;
             });
@@ -813,6 +904,9 @@ fn content_call(call: &ContentCall) -> (&'static str, Value) {
             if let Some(job) = &request.job_id {
                 object_of(&mut given).insert("jobId".to_owned(), json!(job));
             }
+            if let Some(attempt) = &request.attempt {
+                object_of(&mut given).insert("attempt".to_owned(), json!(attempt));
+            }
             state_instrument(&mut given, &request.instrument);
             ("putAnchoredText", given)
         }
@@ -891,7 +985,14 @@ fn through(step: &ClientSurfaceThenItem) -> (ClientSurfaceItemVia, &Value) {
 }
 
 /// One step of a case: what was done, and what it was given.
-async fn held_to(world: &World, at: usize, via: &ClientSurfaceItemVia, sends: &Value, why: &str) {
+async fn held_to(
+    world: &World,
+    made: &Made,
+    at: usize,
+    via: &ClientSurfaceItemVia,
+    sends: &Value,
+    why: &str,
+) {
     let named = named_by(via);
     match via {
         ClientSurfaceItemVia::Request(_) | ClientSurfaceItemVia::Emit(_) => {
@@ -900,7 +1001,7 @@ async fn held_to(world: &World, at: usize, via: &ClientSurfaceItemVia, sends: &V
             })
             .await;
             assert_eq!(frame.bus_frame.channel, named, "{why}");
-            same(
+            made.same(
                 &Value::Object(frame.bus_frame.payload),
                 sends,
                 &format!("{why}: what was sent"),
@@ -919,7 +1020,7 @@ async fn held_to(world: &World, at: usize, via: &ClientSurfaceItemVia, sends: &V
             .await;
             let (operation, given) = content_call(&call);
             assert_eq!(operation, named, "{why}");
-            same(&given, sends, &format!("{why}: what it was given"));
+            made.same(&given, sends, &format!("{why}: what it was given"));
         }
         ClientSurfaceItemVia::Gateway(_) => {
             let call = eventually(&format!("{why}: a call of the gateway"), || {
@@ -928,7 +1029,7 @@ async fn held_to(world: &World, at: usize, via: &ClientSurfaceItemVia, sends: &V
             .await;
             let (operation, given) = gateway_call(&call);
             assert_eq!(operation, named, "{why}");
-            same(&given, sends, &format!("{why}: what it was given"));
+            made.same(&given, sends, &format!("{why}: what it was given"));
         }
         ClientSurfaceItemVia::Local(_) | ClientSurfaceItemVia::Observes(_) => {
             panic!("{why}: a step through {via:?} is not one this runner holds")
@@ -944,6 +1045,7 @@ async fn every_method_does_what_its_row_says() {
     let table = xynolog_protocol_data::client_surface(&protocol::root())
         .expect("the table reads as its type");
     let fixtures = &fixtures(&table.fixtures);
+    let made = Made::default();
 
     for namespace in &table.namespaces {
         let name = namespace.namespace.as_str();
@@ -958,6 +1060,7 @@ async fn every_method_does_what_its_row_says() {
                     case.why.as_deref().unwrap_or("as stated")
                 );
                 let world = world();
+                made.another_case();
                 let args = Args(object(&resolved(&case.args, fixtures)));
                 let sends = resolved(&case.sends, fixtures);
                 if let Some(answer) = &case.answers {
@@ -976,7 +1079,7 @@ async fn every_method_does_what_its_row_says() {
                             .unwrap_or_else(|| panic!("{why}: the client's bus ended"))
                             .expect("not lagged")
                             .expect("not refused");
-                        same(
+                        made.same(
                             &Value::Object(frame.bus_frame.payload),
                             &sends,
                             &format!("{why}: what was published"),
@@ -1009,26 +1112,21 @@ async fn every_method_does_what_its_row_says() {
                             }};
                         }
                         let heard = match (name, method) {
-                            ("job", "queued") => heard!(world.client.job.queued()),
-                            ("job", "progress") => heard!(world.client.job.progress()),
-                            ("job", "complete") => heard!(world.client.job.complete()),
-                            ("job", "fail") => heard!(world.client.job.fail()),
-                            ("job", "conclude") => heard!(world.client.job.conclude()),
                             ("job", "announce") => heard!(world.client.job.announce()),
                             _ => panic!("this SDK's surface test has no call for {name}.{method}"),
                         };
-                        same(&heard, &sends, &format!("{why}: what was heard"));
+                        made.same(&heard, &sends, &format!("{why}: what was heard"));
                     }
                     ClientSurfaceItemVia::Request(_)
                     | ClientSurfaceItemVia::Emit(_)
                     | ClientSurfaceItemVia::Content(_)
                     | ClientSurfaceItemVia::Gateway(_) => {
                         call(&world, name, method, args);
-                        held_to(&world, 0, &row.via, &sends, &why).await;
+                        held_to(&world, &made, 0, &row.via, &sends, &why).await;
                         for (index, step) in case.then.iter().flatten().enumerate() {
                             let (via, sends) = through(step);
                             let sends = resolved(sends, fixtures);
-                            held_to(&world, index + 1, &via, &sends, &why).await;
+                            held_to(&world, &made, index + 1, &via, &sends, &why).await;
                         }
                     }
                 }

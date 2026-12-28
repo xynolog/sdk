@@ -32,6 +32,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, inject, test } from 'vitest';
 import {
   BRIDGED_CHANNELS,
+  JobAttempt,
   REQUEST_RETRY_PAUSE_MS,
   TransportError,
   AccessToken,
@@ -1711,6 +1712,7 @@ describe("a file's anchored text added to its resource, outside a browser", () =
         contentChecksum: READ_FROM,
         replaces: 'abad1dea',
         jobId: jobId('job-1'),
+        attempt: JobAttempt(2),
         language: 'en',
         instrument: [{ name: 'tesseract', version: '5' }],
       },
@@ -1729,6 +1731,7 @@ describe("a file's anchored text added to its resource, outside a browser", () =
       contentChecksum: READ_FROM,
       replaces: 'abad1dea',
       jobId: 'job-1',
+      attempt: '2',
       language: 'en',
       instrument: '[{"name":"tesseract","version":"5"}]',
     });

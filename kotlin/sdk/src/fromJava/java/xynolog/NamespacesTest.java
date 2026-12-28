@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
-import java.util.stream.Stream;
 import kotlin.time.TimeSource;
 import kotlinx.coroutines.Dispatchers;
+import kotlinx.serialization.DeserializationStrategy;
 import kotlinx.serialization.json.Json;
 import kotlinx.serialization.json.JsonElementKt;
 import kotlinx.serialization.json.JsonObject;
@@ -30,6 +30,7 @@ import xynolog.identifiers.JobId;
 import xynolog.identifiers.ResourceId;
 import xynolog.identifiers.RunId;
 import xynolog.identifiers.TurnId;
+import xynolog.identifiers.UserId;
 import xynolog.testing.ContentCall;
 import xynolog.testing.FaultyTransport;
 import xynolog.testing.GetBinary;
@@ -58,8 +59,6 @@ import xynolog.types.Binary;
 import xynolog.types.BindInitiateCommand;
 import xynolog.types.BrowseDirectoryRequestSort;
 import xynolog.types.ByteSources;
-import xynolog.types.CancelledJobConclusion;
-import xynolog.types.CreateAnnotationRequest;
 import xynolog.types.CreateResourceResponse;
 import xynolog.types.Delivered;
 import xynolog.types.ExtractionDeclined;
@@ -67,15 +66,19 @@ import xynolog.types.ExtractionDeclinedReason;
 import xynolog.types.GatherResourceOptions;
 import xynolog.types.GatheredContext;
 import xynolog.types.GivenTextKind;
+import xynolog.types.HighlightingJobParams;
 import xynolog.types.Instrument;
 import xynolog.types.InstrumentSettingsValue;
 import xynolog.types.JobAnnouncement;
-import xynolog.types.JobConclusion;
-import xynolog.types.JobFailCommand;
+import xynolog.types.JobAttempt;
+import xynolog.types.JobComplete;
+import xynolog.types.JobDescription;
 import xynolog.types.JobListRequest;
-import xynolog.types.JobQueuedEvent;
-import xynolog.types.JobReportProgressCommand;
-import xynolog.types.MarkJobQueuedEvent;
+import xynolog.types.JobReached;
+import xynolog.types.JobRunning;
+import xynolog.types.MarkAnnotationRequest;
+import xynolog.types.MarkJobDescription;
+import xynolog.types.MarkJobDone;
 import xynolog.types.MarkSubmitEvent;
 import xynolog.types.MatchSearchRequest;
 import xynolog.types.Motivation;
@@ -117,10 +120,7 @@ final class NamespacesTest {
             Instrument.builder("notes-app").version("3.1").build());
     private static final String CARRIED = "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"settings\":{\"temperature\":0.2}},{\"name\":\"notes-app\",\"version\":\"3.1\"}]";
 
-    /** A full client's channels, and what is queued, which `job.queued()` reads. */
-    private static final List<String> CHANNELS = Stream.concat(ChannelsKt.getBRIDGED_CHANNELS().stream(), Stream.of(Channels.JOB_QUEUED.getName())).toList();
-
-    private final FaultyTransport transport = new FaultyTransport(CHANNELS);
+    private final FaultyTransport transport = new FaultyTransport(ChannelsKt.getBRIDGED_CHANNELS());
     private final InMemoryContent content = new InMemoryContent();
     private final StubGateway gateway = new StubGateway();
     private final XynologClient client = new TestClient(new ClientTiming(), Dispatchers.getDefault(), TimeSource.Monotonic.INSTANCE, transport, content, gateway).getClient();
@@ -288,7 +288,7 @@ final class NamespacesTest {
 
     @Test
     void markAsksForEachChangeOfAnAnnotationOrAResource() throws Exception {
-        CreateAnnotationRequest request = CreateAnnotationRequest.builder(Motivation.Highlighting, AnnotationTarget.builder(RESOURCE).build()).build();
+        MarkAnnotationRequest request = MarkAnnotationRequest.builder(Motivation.Highlighting, AnnotationTarget.builder(RESOURCE).build()).build();
         assertEquals("mark:create-request", askedWithIt(client.getMark().annotationFuture(request, INSTRUMENT)));
         assertEquals("mark:delete", askedWithIt(client.getMark().deleteFuture(RESOURCE, ANNOTATION, INSTRUMENT)));
         assertEquals("mark:archive", askedWithIt(client.getMark().archiveFuture(RESOURCE, INSTRUMENT)));
@@ -364,7 +364,7 @@ final class NamespacesTest {
         content.seed(RESOURCE, new ResourceRepresentation(new Binary("a PDF".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "application/pdf"));
         String display = content.representations(RESOURCE).get(0).getChecksum();
         PutAnchoredTextRequest text = PutAnchoredTextRequest.builder(
-                ByteSources.byteSourceOf("{\"declined\":\"encrypted\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8)), display).language("en").jobId(JOB).build();
+                ByteSources.byteSourceOf("{\"declined\":\"encrypted\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8)), display).language("en").jobId(JOB).attempt(new JobAttempt(2)).build();
         try (Upload<AddRepresentationResponse> upload = client.getYield().anchoredText(RESOURCE, text)) {
             PutAnchoredText put = assertInstanceOf(PutAnchoredText.class, read(upload.awaitFuture()));
             assertEquals(RESOURCE, put.getResourceId());
@@ -429,37 +429,36 @@ final class NamespacesTest {
         assertTrue(sent("beckon:sparkle"));
     }
 
+    private static <T> T read(DeserializationStrategy<T> as, String text) {
+        return Json.Default.decodeFromJsonElement(as, json(text));
+    }
+
     @Test
     void jobAsksOfAJob() throws Exception {
         assertEquals("job:status-requested", asked(client.getJob().statusFuture(JOB)));
         assertEquals("job:list-requested", asked(client.getJob().listFuture(JobListRequest.builder(50).resourceId(RESOURCE).build())));
-        assertEquals("job:cancel-requested", asked(client.getJob().cancelFuture(JOB)));
+        assertEquals("job:workers-requested", asked(client.getJob().workersFuture()));
+        assertEquals("job:cancel-requested", askedWithIt(client.getJob().cancelFuture(JOB, INSTRUMENT)));
     }
 
     @Test
-    void jobReadsWhatIsQueuedReportedFailedConcludedAndAnnounced() throws Exception {
-        try (Typed<JobQueuedEvent> queued = client.getJob().queued();
-                Typed<JobReportProgressCommand> progress = client.getJob().progress();
-                Typed<JobFailCommand> failed = client.getJob().fail();
-                Typed<JobConclusion> concluded = client.getJob().conclude();
-                Typed<JobAnnouncement> announced = client.getJob().announce()) {
-            CompletableFuture<Heard<JobQueuedEvent>> queueing = first(queued.asPublisher());
-            CompletableFuture<Heard<JobReportProgressCommand>> reported = first(progress.asPublisher());
-            CompletableFuture<Heard<JobFailCommand>> failure = first(failed.asPublisher());
-            CompletableFuture<Heard<JobConclusion>> conclusion = first(concluded.asPublisher());
+    void aJobIsAskedForTakenAndEndedByWhoeverHoldsIt() throws Exception {
+        JobDescription asked = MarkJobDescription.builder(RESOURCE, HighlightingJobParams.builder().build()).build();
+        assertEquals("job:create", asked(client.getJob().createFuture(asked, new UserId("did:web:kb.example:users:w"))));
+        JobRunning held = read(JobRunning.Companion.serializer(), Jobs.marking("running", 2));
+        assertEquals("job:take", askedWithIt(client.getJob().takeFuture(held, INSTRUMENT)));
+        assertEquals("job:settle", askedWithIt(client.getJob().completeFuture(held, MarkJobDone.builder(2).build(), INSTRUMENT)));
+        assertEquals("job:settle", askedWithIt(client.getJob().releaseFuture(held, JobReached.builder().completedUnits(List.of("highlighting")).build(), INSTRUMENT)));
+    }
+
+    @Test
+    void jobReadsWhatIsAnnounced() throws Exception {
+        try (Typed<JobAnnouncement> announced = client.getJob().announce()) {
             CompletableFuture<Heard<JobAnnouncement>> announcement = first(announced.asPublisher());
-            transport.deliver(new Frame("job:queued", json("{\"jobId\":\"job-1\",\"jobType\":\"mark\",\"resourceId\":\"res-1\",\"userId\":\"did:web:kb.example:users:u\","
-                    + "\"params\":{\"motivation\":\"highlighting\"}}"), null, (ResourceId) null, null));
-            transport.deliver(new Frame("job:report-progress", json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\",\"percentage\":50}"), null, (ResourceId) null, null));
-            transport.deliver(new Frame("job:fail", json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\",\"error\":\"it broke\"}"), null, (ResourceId) null, null));
-            transport.deliver(new Frame("job:conclude", json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\",\"outcome\":\"cancelled\","
-                    + "\"requester\":\"did:web:kb.example:users:u\"}"), null, (ResourceId) null, null));
-            transport.deliver(new Frame("job:announce", json("{\"jobId\":\"job-1\"}"), null, (ResourceId) null, null));
-            assertEquals(JOB, assertInstanceOf(MarkJobQueuedEvent.class, delivered(queueing.get(10, SECONDS)).getPayload()).getJobId());
-            assertEquals(50.0, delivered(reported.get(10, SECONDS)).getPayload().getPercentage());
-            assertEquals("it broke", delivered(failure.get(10, SECONDS)).getPayload().getError());
-            assertEquals(JOB, assertInstanceOf(CancelledJobConclusion.class, delivered(conclusion.get(10, SECONDS)).getPayload()).getJobId());
-            assertEquals(JOB, delivered(announcement.get(10, SECONDS)).getPayload().getJobId());
+            transport.deliver(new Frame("job:announce", json(Jobs.announcement(Jobs.marking("complete", 3))), null, (ResourceId) null, null));
+            JobAnnouncement said = delivered(announcement.get(10, SECONDS)).getPayload();
+            assertEquals(JOB, said.getJobId());
+            assertInstanceOf(JobComplete.class, said.getJob());
         }
     }
 }

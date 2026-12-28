@@ -73,6 +73,7 @@ internal static class Lines
                 JobType = job.Record.JobType,
                 ResourceId = job.Record.ResourceId,
                 Params = job.Record.Params,
+                Attempt = job.Record.Attempt,
                 CompletedUnits = job.Record.CompletedUnits,
                 UnitCursors = job.Record.UnitCursors,
                 RetryCount = job.Record.RetryCount,
@@ -100,7 +101,7 @@ internal static class Lines
         Code = (error as ICodedError)?.Code,
         Status = (error as XynologError)?.Status is { } status ? new HttpStatus(status) : null,
         Detail = error.Message,
-        FailureClass = (error as JobError)?.FailureClass,
+        FailureClass = (error as Xynolog.Errors.JobError)?.FailureClass,
     };
 
     private static ConformanceDriverLine Emission(string observer, ConformanceDriverLineEmissionEmissionState state) =>

@@ -677,8 +677,8 @@ let table : t =
             kind = (Consumer : kind);
             when_ = (Traffic : when_);
             meaning =
-              "A job a worker held, from the claim that handed it over to its \
-               conclusion.";
+              "A job a worker held, from the claim that handed it over to the \
+               end of its attempt.";
             attributes =
               [
                 ({
@@ -1166,7 +1166,8 @@ let table : t =
                open. `later`: it is asked for again, by the rule's `retry` or \
                once the rule goes on. `gives-up`: it is not asked for again, \
                which is the number to watch. `unread`: what the rule wants to \
-               know of it could not be read, and is read again at each tick.";
+               know of it could not be read, and is read again after \
+               `askAgainMs`.";
             attributes =
               [
                 ({ key = "job.rule"; only = None; values = None }
@@ -1272,7 +1273,7 @@ let table : t =
             unit = None;
             when_ = (Traffic : when_);
             planes = None;
-            meaning = "The jobs a worker concluded, by how.";
+            meaning = "The attempts a worker ended, by how.";
             attributes =
               [
                 ({
@@ -1319,7 +1320,7 @@ let table : t =
                        [
                          (String "completed" : values_item);
                          (String "failed" : values_item);
-                         (String "cancelled" : values_item);
+                         (String "released" : values_item);
                        ];
                  }
                   : attributes_item);
@@ -1382,7 +1383,7 @@ let table : t =
                        [
                          (String "completed" : values_item);
                          (String "failed" : values_item);
-                         (String "cancelled" : values_item);
+                         (String "released" : values_item);
                        ];
                  }
                   : attributes_item);

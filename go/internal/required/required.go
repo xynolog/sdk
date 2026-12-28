@@ -258,6 +258,15 @@ func IsShape(generated reflect.Type) bool {
 	}
 }
 
+// LongestText is how many characters a text of generated holds at most, as the
+// protocol bounds it; false where it bounds none.
+func LongestText(generated reflect.Type) (int, bool) {
+	if most := resolved(shapeOf(generated)).MaxLength; most != nil {
+		return *most, true
+	}
+	return 0, false
+}
+
 // Read is payload as a reader of generated reads it, by the rules every SDK
 // reads the table by: the JSON it decodes, which is payload without each
 // member it leaves out; or, true, payload's first fault. Payload that is not

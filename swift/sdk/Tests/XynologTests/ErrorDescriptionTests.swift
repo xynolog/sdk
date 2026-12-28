@@ -19,7 +19,7 @@ import Testing
       "The gateway did not confirm the credential"
     ),
     (
-      JobError(
+      DelegatedJobError(
         reason: .jobFailed, description: "The worker gave up", jobId: try JobId("job-1"),
         failureClass: nil),
       "The worker gave up"

@@ -232,7 +232,7 @@ export class XynologClient {
       timing,
     );
     this.beckon = new Beckon(this.wire, this.bus);
-    this.job = new Job(this.transport, this.wire, this.bus);
+    this.job = new Job(this.transport, this.wire, this.bus, timing);
     this.conversation = new Conversation(this.wire);
     this.auth = gateway ? new Auth(gateway) : undefined;
     this.system = gateway ? new System(gateway) : undefined;

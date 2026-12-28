@@ -134,17 +134,17 @@ function ResourceNames() {
 // no explicit subscribeToResource call, no component-level hook needed.
 
 // Layer 2 (Hook): read the mark state unit's delegation observables; the state
-// unit itself follows the unified job channels
+// unit itself follows the job, and holds it as it stands
 export function useMarkDelegate(mark: MarkStateUnit | undefined) {
   const delegatingMotivation = useObservable(mark?.delegatingMotivation$) ?? null;
-  const progress = useObservable(mark?.progress$) ?? null;
-  return { delegatingMotivation, progress };
+  const job = useObservable(mark?.job$) ?? null;
+  return { delegatingMotivation, job };
 }
 
 // Layer 3 (Component): UI rendering
 function DelegateStatus({ mark }: { mark: MarkStateUnit | undefined }) {
-  const { delegatingMotivation, progress } = useMarkDelegate(mark);
-  return <div>{delegatingMotivation && <p>Detecting… {progress?.percentage ?? 0}%</p>}</div>;
+  const { delegatingMotivation, job } = useMarkDelegate(mark);
+  return <div>{delegatingMotivation && <p>{job?.status === 'running' ? 'Detecting…' : 'Waiting…'}</p>}</div>;
 }
 ```
 

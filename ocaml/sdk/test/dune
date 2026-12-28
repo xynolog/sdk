@@ -145,6 +145,22 @@
  (modules persisted_cases)
  (libraries protocol_data unread_gateway table_storage protocol_root xynolog eio.mock mtime yojson base64 alcotest))
 
+; A client over a gateway whose queue and record a test stands in for.
+(library
+ (name queue_world)
+ (modules queue_world)
+ (libraries unread_gateway xynolog eio eio.mock mtime yojson alcotest))
+
+(test
+ (name claims_behavior)
+ (modules claims_behavior)
+ (libraries protocol_data protocol_root queue_world recorded_tracer xynolog eio.mock mtime yojson opentelemetry alcotest))
+
+(test
+ (name follow_behavior)
+ (modules follow_behavior)
+ (libraries queue_world xynolog eio.mock yojson alcotest))
+
 (test
  (name registry_behavior)
  (modules registry_behavior)

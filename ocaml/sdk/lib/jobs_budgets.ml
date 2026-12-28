@@ -98,7 +98,7 @@ let table : t =
          ({
             job_type = (Yield : job_type);
             yields = Some (Resource : job_yield);
-            max_retries = 0;
+            max_retries = 1;
           }
            : budgets_item);
          ({

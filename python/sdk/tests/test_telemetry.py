@@ -36,11 +36,11 @@ from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 from test_corpus_payloads import BOUND, resolved
 
 from xynolog import telemetry
-from xynolog.claims import JOB_CLAIM_CHANNELS
+from xynolog.claims import JOB_CLAIM_CHANNELS, Worker
 from xynolog.client import XynologClient
 from xynolog.errors import TransportError
 from xynolog.http import HttpTransport
@@ -60,8 +60,8 @@ from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.transport import Frame, byte_source_of
 from xynolog.types import (
-    ClaimOptions,
     ClaimRefusal,
+    JobFilter,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -441,42 +441,49 @@ async def delivered_in_no_trace() -> Frame:
         return frame
 
 
-def job_trace_traceless() -> dict[str, JsonValue]:
-    """What the `worker` suite's `job-trace-traceless` names.
-
-    Among them, the job it hands out of a reply of no trace (`job2`), and what
-    its worker `accepts`.
-    """
-    names: dict[str, JsonValue] = dict(BOUND)
+def job_trace_traceless() -> tuple[Worker, JsonValue]:
+    """The worker of the `worker` suite's `job-trace-traceless`, and what its last claim is answered with, in a reply of no trace."""
+    names: dict[str, JsonValue] = {**BOUND, "worker": "9b2f6c1e-5d3a-4f0b-8a57-2c1e7d94b6f3"}
+    accepts: JsonValue = None
+    answers: list[JsonValue] = []
     for step in case_steps(xynolog_protocol_data.worker_suite(PROTOCOL), "job-trace-traceless"):
-        if isinstance(bindings := step.get("let"), dict):
-            names.update({name: resolved(bound, names) for name, bound in bindings.items()})
-    return names
+        given = step.get("with")
+        if step.get("driver") == "claim" and isinstance(given, dict):
+            accepts = resolved(given["accepts"], names)
+        elif step.get("backend") == "carry" and isinstance(given, dict):
+            (reply,) = objects([given["frame"]], "the frame it carries")
+            (payload,) = objects([reply["payload"]], "its payload")
+            assert reply["channel"] == "job:claimed"
+            assert "trace" not in reply
+            answers.append(resolved(payload["response"], names))
+    return Worker(TypeAdapter[list[JobFilter]](list[JobFilter]).validate_python(accepts)), answers[-1]
 
 
 async def held_in_no_trace() -> TraceCarrier:
     """The trace a worker's job states whose claim's reply arrived in no trace, claimed through a transport.
 
-    The `worker` suite's `job-trace-traceless`: the job it hands out of a reply
-    of no trace (`job2`), to a worker that claims what it `accepts`.
+    The `worker` suite's `job-trace-traceless`: its worker, and the job that is
+    handed to it.
     """
-    names = job_trace_traceless()
-    offered = [names["job2"]]
+    worker, answer = job_trace_traceless()
     async with (
         GatewayServer() as gateway,
         HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=JOB_CLAIM_CHANNELS, timing=TransportTiming()) as transport,
     ):
         await soon(reached(transport.state, lambda state: state == "open"))
 
-        # The dispatcher: the first claim is handed the job, in a reply of no trace.
+        # The dispatcher: the client's list is answered, and the claim is handed the job, in a reply of no trace.
         def dispatching(emit: JsonObject) -> None:
-            if emit["channel"] == "job:claim" and offered:
-                claimed: JsonObject = {"response": offered.pop()}
-                gateway.send(None, {"channel": "job:claimed", "correlationId": emit["correlationId"], "payload": claimed})
+            answers: dict[JsonValue, tuple[str, JsonValue]] = {
+                "job:register-workers": ("job:register-workers-ok", {"held": []}),
+                "job:claim": ("job:claimed", answer),
+            }
+            channel, response = answers[emit["channel"]]
+            gateway.send(None, {"channel": channel, "correlationId": emit["correlationId"], "payload": {"response": response}})
 
         gateway.on_emit = dispatching
         client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
-        async with client, client.job.claim(ClaimOptions.model_validate({"accepts": names["accepts"]})) as claims:
+        async with client, client.job.claim(worker) as claims:
             held = await soon(anext(claims))
             assert not isinstance(held, ClaimRefusal), held
             return held.trace
@@ -526,22 +533,20 @@ def test_a_frame_of_no_trace_is_delivered_in_its_arrivals_trace_written_as_w3c_w
 async def held_over_the_test_transport() -> TraceCarrier:
     """The trace a job states that a claim over the SDK's test transport was handed, in a reply of no trace.
 
-    A span is begun in it, as a worker begins one for the job it holds. The job
-    is protocol/conformance/worker/cases/job-trace-traceless.json's `job2`.
+    A span is begun in it, as a worker begins one for the job it holds. The
+    worker and the job are those of
+    protocol/conformance/worker/cases/job-trace-traceless.json.
     """
-    names = job_trace_traceless()
-    offered = [names["job2"]]
+    worker, answer = job_trace_traceless()
+
+    answers: dict[str, JsonValue] = {"job:register-workers": {"held": []}, "job:claim": answer}
 
     def dispatching(operation: str, payload: Mapping[str, JsonValue]) -> JsonValue:
-        return offered.pop()
-
-    def none_pending(operation: str, payload: Mapping[str, JsonValue]) -> Mapping[str, JsonValue] | None:
-        return None if offered else {"message": "No pending job matches", "code": "none-pending"}
+        return answers[operation]
 
     transport = FaultyTransport(channels=JOB_CLAIM_CHANNELS, make_response=dispatching)
-    transport.refuse_when(none_pending)
     client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
-    async with client, client.job.claim(ClaimOptions.model_validate({"accepts": names["accepts"]})) as claims:
+    async with client, client.job.claim(worker) as claims:
         held = await soon(anext(claims))
         assert not isinstance(held, ClaimRefusal), held
         with telemetry.continuing(held.trace), trace.get_tracer("test").start_as_current_span("the worker's"):

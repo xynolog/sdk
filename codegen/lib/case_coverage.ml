@@ -346,20 +346,18 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/worker_filters.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/WorkerTablesTests.swift" ] );
+    ( "jobs/id-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The dispatcher's own: no SDK makes the id of a job." );
     ( "jobs/retry-cases.json",
       function
-      | Typescript ->
-          Run_by [ "typescript/sdk/src/__tests__/job-claims.test.ts" ]
-      | Python -> Run_by [ "python/sdk/tests/test_claims.py" ]
-      | Rust -> Run_by [ "rust/sdk/tests/job_retry_cases.rs" ]
-      | Go -> Run_by [ "go/claims_test.go" ]
-      | Csharp -> Run_by [ "csharp/sdk/tests/Xynolog.Tests/WorkerTests.cs" ]
-      | Haskell -> Run_by [ "haskell/sdk/test/WorkerCases.hs" ]
-      | Kotlin ->
-          Run_by [ "kotlin/sdk/src/test/kotlin/xynolog/jobs/JobTablesTest.kt" ]
-      | Ocaml -> Run_by [ "ocaml/sdk/test/helper_behavior.ml" ]
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
       | Swift ->
-          Run_by [ "swift/sdk/Tests/XynologTests/WorkerTablesTests.swift" ] );
+          Absent
+            "The dispatcher's own: no SDK says whether a failed job is tried \
+             again." );
     ( "jobs/turn-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

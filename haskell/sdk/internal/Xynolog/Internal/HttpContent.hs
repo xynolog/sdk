@@ -228,6 +228,7 @@ resourceFields asked = do
         resourceUploadMetadataOriginatedFrom = originatedFrom,
         resourceUploadMetadataInstrument = instrument,
         resourceUploadMetadataJobId = putBinaryRequestJobId asked,
+        resourceUploadMetadataAttempt = attempted <$> putBinaryRequestAttempt asked,
         resourceUploadMetadataIsDraft = flag <$> putBinaryRequestIsDraft asked,
         resourceUploadMetadataCloneToken = said (putBinaryRequestCloneToken asked),
         resourceUploadMetadataArchiveOriginal = flag <$> putBinaryRequestArchiveOriginal asked
@@ -287,9 +288,14 @@ anchoredTextFields asked = do
         anchoredTextFieldsContentChecksum = putAnchoredTextRequestContentChecksum asked,
         anchoredTextFieldsReplaces = putAnchoredTextRequestReplaces asked,
         anchoredTextFieldsJobId = putAnchoredTextRequestJobId asked,
+        anchoredTextFieldsAttempt = attempted <$> putAnchoredTextRequestAttempt asked,
         anchoredTextFieldsLanguage = said (putAnchoredTextRequestLanguage asked),
         anchoredTextFieldsInstrument = instrument
       }
+
+-- | An attempt's number, as a member of a form states it.
+attempted :: JobAttempt -> Text.Text
+attempted = Text.pack . show . jobAttemptValue
 
 said :: Maybe Text.Text -> Maybe Text.Text
 said = mfilter (not . Text.null)

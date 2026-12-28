@@ -34,8 +34,12 @@ public data class PutBinaryRequest(
     public val originatedFrom: ResourceOrigin? = null,
     /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
     public val instrument: kotlin.collections.List<Instrument>? = null,
+    /** The job this resource is made for. Absent when it is made on its uploader's own account. */
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
+    /** The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. */
+    @get:JvmExposeBoxed
+    public val attempt: JobAttempt? = null,
     public val isDraft: Boolean? = null,
     /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with. */
     public val cloneToken: String? = null,
@@ -57,6 +61,7 @@ public data class PutBinaryRequest(
         private var originatedFrom: ResourceOrigin? = null
         private var instrument: kotlin.collections.List<Instrument>? = null
         private var jobId: JobId? = null
+        private var attempt: JobAttempt? = null
         private var isDraft: Boolean? = null
         private var cloneToken: String? = null
         private var archiveOriginal: Boolean? = null
@@ -78,11 +83,14 @@ public data class PutBinaryRequest(
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
 
+        @JvmExposeBoxed
+        public fun attempt(attempt: JobAttempt?): Builder = apply { this.attempt = attempt }
+
         public fun isDraft(isDraft: Boolean?): Builder = apply { this.isDraft = isDraft }
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: Boolean?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, representations = representations, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, representations = representations, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, attempt = attempt, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

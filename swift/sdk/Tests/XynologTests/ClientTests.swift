@@ -275,6 +275,7 @@ extension ProbeTransport: ContentTransport {
       ]
       if let replaces = request.replaces { payload["replaces"] = .string(replaces) }
       if let job = request.jobId { payload["jobId"] = .string(job.value) }
+      if let attempt = request.attempt { payload["attempt"] = .number(Double(attempt.value)) }
       if let language = request.language { payload["language"] = .string(language) }
       if let instrument = request.instrument { payload["instrument"] = try encoded(instrument) }
       recordContent("putAnchoredText", payload)
@@ -360,6 +361,10 @@ private let callsByName:
         client.browse.resources(
           filters: args["filters"].map { try decoded(BrowseResourcesRequest.self, $0) }
         ).fresh())
+    },
+    "browse.profiles": { client, args in
+      try await encoded(
+        client.browse.profiles(dids: args["dids"].map { try decoded([UserId].self, $0) }))
     },
     "browse.engines": { client, _ in
       try await encoded(client.browse.engines().fresh())
@@ -488,6 +493,7 @@ private let callsByName:
         data: PutAnchoredTextRequest(
           file: byteSourceOf(bytes), instrument: instrument(in: data),
           jobId: data["jobId"].map { try decoded(JobId.self, $0) },
+          attempt: data["attempt"].map { try decoded(JobAttempt.self, $0) },
           contentChecksum: required(data, "contentChecksum").text,
           replaces: data["replaces"]?.text, language: data["language"]?.text))
       let added = try await upload.completed().representation
@@ -565,7 +571,7 @@ private let callsByName:
     "mark.annotation": { client, args in
       try await encoded(
         client.mark.annotation(
-          decoded(CreateAnnotationRequest.self, required(args, "input")),
+          decoded(MarkAnnotationRequest.self, required(args, "input")),
           instrument: instrument(in: args)))
     },
     "mark.delete": { client, args in
@@ -618,7 +624,8 @@ private let callsByName:
       try await encoded(
         client.mark.delegate(
           resourceId: decoded(ResourceId.self, required(args, "resourceId")),
-          params: decoded(MarkJobParams.self, required(args, "params"))
+          params: decoded(MarkJobParams.self, required(args, "params")),
+          askedOf: args["askedOf"].map { try decoded(UserId.self, $0) }
         ).completed())
     },
     "conversation.startRun": { client, args in
@@ -658,9 +665,11 @@ private let callsByName:
       return nil
     },
     "job.claim": { client, args in
-      let claims = try client.job.claim(decoded(ClaimOptions.self, required(args, "options")))
-      var iterator = claims.makeAsyncIterator()
-      let job = try #require(await iterator.next())
+      let listed = try decoded(JobWorker.self, required(args, "worker"))
+      let claims = client.job.claim(
+        Worker(accepts: listed.accepts, engine: listed.engine, limits: listed.limits),
+        options: try args["options"].map { try decoded(ClaimOptions.self, $0) })
+      let job = try #require(await claims.makeAsyncIterator().next())
       return try encoded(job.jobId)
     },
     "job.status": { client, args in
@@ -669,22 +678,50 @@ private let callsByName:
     "job.list": { client, args in
       try await encoded(client.job.list(decoded(JobListRequest.self, required(args, "page"))))
     },
-    "job.cancel": { client, args in
-      try await encoded(client.job.cancel(decoded(JobId.self, required(args, "jobId"))))
+    "job.create": { client, args in
+      try await encoded(
+        client.job.create(
+          decoded(JobDescription.self, required(args, "job")),
+          askedOf: args["askedOf"].map { try decoded(UserId.self, $0) }))
     },
+    "job.take": { client, args in
+      try await encoded(
+        client.job.take(
+          decoded(Job.self, required(args, "job")), instrument: instrument(in: args)))
+    },
+    "job.complete": { client, args in
+      try await encoded(
+        client.job.complete(
+          decoded(JobRunning.self, required(args, "job")),
+          result: args["result"].map { try decoded(JobResult.self, $0) },
+          instrument: instrument(in: args)))
+    },
+    "job.release": { client, args in
+      try await encoded(
+        client.job.release(
+          decoded(JobRunning.self, required(args, "job")),
+          reached: args["reached"].map { try decoded(JobReached.self, $0) },
+          instrument: instrument(in: args)))
+    },
+    "job.cancel": { client, args in
+      try await encoded(
+        client.job.cancel(
+          decoded(JobId.self, required(args, "jobId")), instrument: instrument(in: args)))
+    },
+    "job.workers": { client, _ in try await encoded(client.job.workers()) },
     "yield.delegate": { client, args in
-      let deadline = try args["stallDeadlineMs"].map { try Int(number($0)) }
-      return try await encoded(
+      try await encoded(
         client.yield.delegate(
           decoded(GenerationJobParams.self, required(args, "params")),
-          stallDeadlineMs: deadline
+          askedOf: args["askedOf"].map { try decoded(UserId.self, $0) }
         ).completed())
     },
     "yield.delegateAnchoredText": { client, args in
       try await encoded(
         client.yield.delegateAnchoredText(
           resourceId: decoded(ResourceId.self, required(args, "resourceId")),
-          params: decoded(AnchoredTextJobParams.self, required(args, "params"))
+          params: decoded(AnchoredTextJobParams.self, required(args, "params")),
+          askedOf: args["askedOf"].map { try decoded(UserId.self, $0) }
         ).completed())
     },
     "yield.cloneToken": { client, args in
@@ -811,8 +848,48 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
   case .observes(let via): ("observes", via.observes)
   }
 }
+/// The values a client makes for itself, each of which a case states as `{"$fresh": name}`. A name
+/// stands for one value wherever it stands in a case, and no two names, nor two cases, are given the
+/// same.
+private struct FreshValues {
+  private var inThisCase: [String: String] = [:]
+  private var ever: Set<String> = []
+
+  mutating func beginCase() { inThisCase = [:] }
+
+  /// `stated` with each fresh value in it as `sent` has it in its place, once that is held to be one.
+  mutating func read(_ stated: JSONValue, in sent: JSONValue?) throws -> JSONValue {
+    switch stated {
+    case .object(let members):
+      if let name = try members["$fresh"]?.text { return .string(try fresh(name, in: sent)) }
+      let sent = if case .object(let sent)? = sent { sent } else { [String: JSONValue]() }
+      var read: [String: JSONValue] = [:]
+      for (key, member) in members { read[key] = try self.read(member, in: sent[key]) }
+      return .object(read)
+    case .array(let items):
+      let sent = if case .array(let sent)? = sent { sent } else { [JSONValue]() }
+      return .array(
+        try items.enumerated().map { at, item in
+          try read(item, in: sent.indices.contains(at) ? sent[at] : nil)
+        })
+    default: return stated
+    }
+  }
+
+  private mutating func fresh(_ name: String, in sent: JSONValue?) throws -> String {
+    guard case .string(let made)? = sent, !made.isEmpty else {
+      throw ShapeFailure.shape("no \(name) was made: \(String(describing: sent))")
+    }
+    if let before = inThisCase[name] { return before }
+    #expect(ever.insert(made).inserted, "the \(name) \(made) was made before")
+    inThisCase[name] = made
+    return made
+  }
+}
+
 @Test func everyNamespaceRunsEverySurfaceCase() async throws {
   let table = try ProtocolData.clientSurface(Checkout.tree)
+  var made = FreshValues()
   let fixtures = try encoded(table.fixtures).object
   for namespace in table.namespaces {
     for row in namespace.methods {
@@ -847,6 +924,15 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
         let result = try await withinTestDeadline {
           try await invoke(client, item.args.object)
         }
+        if case .emit = row.via, row.shape == .signal {
+          try await withinTestDeadline {
+            for await sent in probe.emitted where sent { return }
+          }
+        }
+        made.beginCase()
+        // The job a claim gives is let go of as the call returns, and its worker says so after what
+        // the case states.
+        let calls = key == "job.claim" ? Array(probe.calls.prefix(2)) : probe.calls
         var expected = [Call(via: kind, name: name, payload: try item.sends.object)]
         for next in item.then ?? [] {
           switch next {
@@ -857,6 +943,12 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
             expected.append(
               Call(via: "content", name: next.content, payload: try next.sends.object))
           }
+        }
+        for (at, call) in expected.enumerated() {
+          let sent = calls.indices.contains(at) ? JSONValue.object(calls[at].payload) : nil
+          expected[at] = Call(
+            via: call.via, name: call.name,
+            payload: try made.read(.object(call.payload), in: sent).object)
         }
         if let local {
           let carried = try await withinTestDeadline {
@@ -873,11 +965,6 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
             #expect(frame.correlationId == correlation)
           }
         } else {
-          if case .emit = row.via, row.shape == .signal {
-            try await withinTestDeadline {
-              for await sent in probe.emitted where sent { return }
-            }
-          }
           if key == "browse.engines" {
             #expect(probe.calls.first == expected.first)
             let limits = Operations.limits.map { $0.request.name }.sorted()
@@ -885,7 +972,7 @@ private func surfaceCall(_ via: ProtocolData.ClientSurfaceItemVia) -> (via: Stri
             #expect(
               probe.calls.dropFirst().allSatisfy { $0.via == "request" && $0.payload.isEmpty })
           } else {
-            #expect(probe.calls == expected, "\(key)")
+            #expect(calls == expected, "\(key)")
           }
         }
         if row.shape == .count { #expect(result == .number(7)) }
@@ -1177,12 +1264,7 @@ private func eventReader<Payload>(_ source: Typed<Payload>)
 }
 private let eventReadersByName:
   [String: @Sendable (XynologClient) -> @Sendable () async throws -> JSONValue] = [
-    "job.queued": { eventReader($0.job.queued()) },
-    "job.progress": { eventReader($0.job.progress()) },
-    "job.complete": { eventReader($0.job.complete()) },
-    "job.fail": { eventReader($0.job.fail()) },
-    "job.conclude": { eventReader($0.job.conclude()) },
-    "job.announce": { eventReader($0.job.announce()) },
+    "job.announce": { eventReader($0.job.announce()) }
   ]
 
 @Test func cancelledClientConstructionReleasesItsListenerBeforeTakingOwnership() async throws {
@@ -1218,15 +1300,15 @@ private struct ReadFailure: Error {}
   #expect(
     faultOf("GetAnnotationsResponse", array) == Fault(member: "annotations.id", reason: .lacks))
   let cursor = UnitCursor(next: 20, size: 100, found: 3, emitted: 2, errors: 0)
-  let failed = try JobFailCommand(
-    resourceId: ResourceId("res-1"), jobId: JobId("job-1"), jobType: .mark, error: "failure",
+  let reached = try JobCheckpointCommand(
+    jobId: JobId("job-1"), attempt: JobAttempt(1), completedUnits: [],
     unitCursors: ["some-unit": cursor])
-  var payload = try wirePayload(failed)
+  var payload = try wirePayload(reached)
   var incomplete = try wirePayload(cursor)
   incomplete.removeValue(forKey: "size")
   payload["unitCursors"] = .object(["some-unit": .object(incomplete)])
   #expect(
-    faultOf("JobFailCommand", .object(payload))
+    faultOf("JobCheckpointCommand", .object(payload))
       == Fault(member: "unitCursors.size", reason: .lacks))
 }
 

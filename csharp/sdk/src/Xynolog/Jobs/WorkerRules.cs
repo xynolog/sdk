@@ -12,9 +12,4 @@ public static partial class WorkerRules
         ? job.ValueKind == JsonValueKind.Object && filter.EnumerateObject().All(field =>
             job.TryGetProperty(field.Name, out var actual) && JobMatchesFilter(field.Value, actual))
         : JsonElement.DeepEquals(filter, job);
-
-    /// <summary>Whether a failed job will be queued again: it has retries left and its failure is transient or
-    /// unclassified.</summary>
-    public static bool WillRetryAfter(long retryCount, long maxRetries, FailureClass? failureClass) =>
-        retryCount < maxRetries && failureClass is null or FailureClass.Transient;
 }

@@ -338,11 +338,13 @@ type AnchoredTextFields struct {
 	// which is the one read from the same bytes. Absent where there is none. The
 	// upload is refused where those bytes have another by now.
 	Replaces *string `json:"replaces,omitempty"`
-	// JobId The job this text is added for: one that yields it, or the one that
-	// made the resource. The knowledge base records it, holds the upload to that
-	// job, and refuses a worker-role upload that cites none. Absent for a
-	// person's own.
+	// JobId The job this text is made for: one that yields it, or the one that
+	// made the resource. The knowledge base takes it from the job's holder
+	// alone. Absent when the uploader adds it on their own account.
 	JobId *JobId `json:"jobId,omitempty"`
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without. In decimal digits.
+	Attempt *string `json:"attempt,omitempty"`
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
 	// Instrument What this file was made with, when the uploader says: a
@@ -437,7 +439,7 @@ func (e AnchoredTextJobDoneAnchoredText) Valid() bool {
 }
 
 // AnchoredTextJobParams The parameters of a `yield` job that yields a
-// resource's anchored text. The resource is the `job:create`'s own
+// resource's anchored text. The resource is the description's own
 // `resourceId`. Whoever holds the job reads the bytes the resource's display
 // has when it begins, and adds the text to the resource as theirs, or a
 // decline that says why they have none.
@@ -473,6 +475,15 @@ func (e AnchoredTextJobParamsYields) Valid() bool {
 	return false
 }
 
+// AnchoredTextMade What a job made that makes a resource's anchored text.
+type AnchoredTextMade struct {
+	// AnchoredText The checksum of the text that was added for the job, or of
+	// the decline that says there is none, whatever became of it since.
+	AnchoredText string `json:"anchoredText"`
+}
+
+func (AnchoredTextMade) memberOfJobMade() {}
+
 // AnchoredTextUpload The multipart upload that adds an anchored text to a
 // resource: the file, and its AnchoredTextFields. It is sent and forwarded as
 // a RepresentationUpload is, and by the same routes.
@@ -490,11 +501,13 @@ type AnchoredTextUpload struct {
 	// which is the one read from the same bytes. Absent where there is none. The
 	// upload is refused where those bytes have another by now.
 	Replaces *string `json:"replaces,omitempty"`
-	// JobId The job this text is added for: one that yields it, or the one that
-	// made the resource. The knowledge base records it, holds the upload to that
-	// job, and refuses a worker-role upload that cites none. Absent for a
-	// person's own.
+	// JobId The job this text is made for: one that yields it, or the one that
+	// made the resource. The knowledge base takes it from the job's holder
+	// alone. Absent when the uploader adds it on their own account.
 	JobId *JobId `json:"jobId,omitempty"`
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without. In decimal digits.
+	Attempt *string `json:"attempt,omitempty"`
 	// Language IETF BCP 47 language tag (e.g., en, es-ES).
 	Language *string `json:"language,omitempty"`
 	// Instrument What this file was made with, when the uploader says: a
@@ -562,6 +575,9 @@ type AnnotationAddedPayload struct {
 	Annotation Annotation `json:"annotation"`
 	// ContentChecksum SHA-256 of resource content at annotation time
 	ContentChecksum *string `json:"contentChecksum,omitempty"`
+	// JobId The job this annotation was added for, as the command that carried
+	// it cited it. Absent where it cited none.
+	JobId *JobId `json:"jobId,omitempty"`
 }
 
 // AnnotationBodies What an annotation's `body` holds: one body, or a
@@ -808,6 +824,16 @@ func (e AnnotationType) Valid() bool {
 	}
 	return false
 }
+
+// AnnotationsMade What a job made that annotates a resource.
+type AnnotationsMade struct {
+	// Annotations How many annotations were added for the job and are still
+	// there. One that was there already was not added for it, so a job asked for
+	// twice makes none the second time.
+	Annotations int `json:"annotations"`
+}
+
+func (AnnotationsMade) memberOfJobMade() {}
 
 // ApiVersion The group and version of the control API. Every request's params
 // state it; a launcher refuses a version it does not speak with
@@ -1344,7 +1370,8 @@ type ArchivistMessagesRefusalsItem struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -1354,16 +1381,11 @@ type ArchivistMessagesRefusalsItem struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Code *CommandErrorCode `json:"code,omitempty"`
 	// Situation When it is written, and what fills each `{name}` of its text.
 	Situation string `json:"situation"`
@@ -1486,6 +1508,31 @@ const (
 func (e AssessingJobParamsTone) Valid() bool {
 	switch e {
 	case AssessingJobParamsToneAnalytical, AssessingJobParamsToneCritical, AssessingJobParamsToneBalanced, AssessingJobParamsToneConstructive:
+		return true
+	}
+	return false
+}
+
+// AssignedJobAppend A `job:assigned` to append.
+type AssignedJobAppend struct {
+	Type    AssignedJobAppendType `json:"type"`
+	Payload JobAssignedPayload    `json:"payload"`
+}
+
+func (AssignedJobAppend) memberOfJobAppendEvent() {}
+func (AssignedJobAppend) told() (string, string)  { return "type", "job:assigned" }
+
+type AssignedJobAppendType string
+
+// The values of AssignedJobAppendType.
+const (
+	AssignedJobAppendTypeJobAssigned AssignedJobAppendType = "job:assigned"
+)
+
+// Valid is whether e is one of AssignedJobAppendType's values.
+func (e AssignedJobAppendType) Valid() bool {
+	switch e {
+	case AssignedJobAppendTypeJobAssigned:
 		return true
 	}
 	return false
@@ -1894,7 +1941,8 @@ type BrowseDirectoryFailed struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -1904,16 +1952,11 @@ type BrowseDirectoryFailed struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Code *CommandErrorCode `json:"code,omitempty"`
 	// Message Human-readable error message
 	Message string `json:"message"`
@@ -1974,7 +2017,7 @@ func (v BrowseDirectoryResultResponse) MarshalJSON() ([]byte, error) {
 type BrowseEnginesRequest struct{}
 
 // BrowseEnginesResult The knowledge base's engines: those its Inference
-// document names, and the jobs it has each used for
+// document names.
 type BrowseEnginesResult struct {
 	Response BrowseEnginesResultResponse `json:"response"`
 }
@@ -2052,32 +2095,32 @@ type BrowsePanelToggleEvent struct {
 	Panel string `json:"panel"`
 }
 
-// BrowseProfilesRequest Request for the profiles of some principals: the DIDs
-// a reply mentions. Bounded by the question: a reader that has more asks in
-// parts.
+// BrowseProfilesRequest Asks who some principals are, or who everybody is
+// that the knowledge base knows by name.
 type BrowseProfilesRequest struct {
-	// Dids The principals asked after.
-	Dids []UserId `json:"dids"`
+	// Dids The principals asked after. A reader that has more asks in parts.
+	// Absent: everybody.
+	Dids *[]UserId `json:"dids,omitempty"`
 }
 
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v BrowseProfilesRequest) MarshalJSON() ([]byte, error) {
-	type written BrowseProfilesRequest
-	v.Dids = listOf(v.Dids)
-	return json.Marshal(written(v))
-}
-
-// BrowseProfilesResult The profiles of the principals asked after: each that
-// has one, keyed by DID. A DID with no profile is absent, and is named by no
-// one.
+// BrowseProfilesResult The principals asked after, or everybody, each with
+// the name the knowledge base knows them by. One it knows no name of is
+// absent.
 type BrowseProfilesResult struct {
 	Response BrowseProfilesResultResponse `json:"response"`
 }
 
 type BrowseProfilesResultResponse struct {
-	// Profiles Each profile, keyed by DID.
-	Profiles map[string]Profile `json:"profiles"`
+	// Profiles Each a person or a program, in the order of their DIDs' bytes.
+	Profiles []Agent `json:"profiles"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v BrowseProfilesResultResponse) MarshalJSON() ([]byte, error) {
+	type written BrowseProfilesResultResponse
+	v.Profiles = listOf(v.Profiles)
+	return json.Marshal(written(v))
 }
 
 // BrowseResourceCloseEvent Emitted when a resource is closed in the browse
@@ -2198,8 +2241,8 @@ type BusEmitRequest struct {
 	// Channel A channel of the bus registry.
 	Channel string `json:"channel"`
 	// Payload The channel's payload, validated against the schema its registry
-	// entry names. `_userId` and `_roles` are the gateway's to write: whatever a
-	// caller puts there is replaced.
+	// entry names. `_userId` is the gateway's to write: whatever a caller puts
+	// there is replaced.
 	Payload map[string]any `json:"payload"`
 	// Scope The resource scope of a resource-bound broadcast. Publishers of
 	// those broadcasts only; a command or request never carries one.
@@ -2550,6 +2593,31 @@ func (e CacheStatus) Valid() bool {
 	return false
 }
 
+// CancelAcceptedJobAppend A `job:cancel-accepted` to append.
+type CancelAcceptedJobAppend struct {
+	Type    CancelAcceptedJobAppendType `json:"type"`
+	Payload JobCancelAcceptedPayload    `json:"payload"`
+}
+
+func (CancelAcceptedJobAppend) memberOfJobAppendEvent() {}
+func (CancelAcceptedJobAppend) told() (string, string)  { return "type", "job:cancel-accepted" }
+
+type CancelAcceptedJobAppendType string
+
+// The values of CancelAcceptedJobAppendType.
+const (
+	CancelAcceptedJobAppendTypeJobCancelAccepted CancelAcceptedJobAppendType = "job:cancel-accepted"
+)
+
+// Valid is whether e is one of CancelAcceptedJobAppendType's values.
+func (e CancelAcceptedJobAppendType) Valid() bool {
+	switch e {
+	case CancelAcceptedJobAppendTypeJobCancelAccepted:
+		return true
+	}
+	return false
+}
+
 // Cancelled The client gives up on one of its requests. The launcher answers
 // that request with control.cancelled, unless it has answered it already; a
 // cancellation of a request it does not know is ignored.
@@ -2559,43 +2627,26 @@ type Cancelled struct {
 	Reason *string `json:"reason,omitempty"`
 }
 
-// CancelledJobConclusion The dispatcher's word that it moved a job to
-// `cancelled`: a pending one on a `job:cancel-requested` or a `job:cancel`,
-// or a running one its worker stopped and confirmed with `job:cancel`.
-type CancelledJobConclusion struct {
-	// UserId The dispatcher's service DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId  *UserId `json:"_userId,omitempty"`
-	JobId   JobId   `json:"jobId"`
-	JobType JobType `json:"jobType"`
-	// ResourceId The resource the job is about.
-	ResourceId ResourceId                    `json:"resourceId"`
-	Outcome    CancelledJobConclusionOutcome `json:"outcome"`
-	// Requester The DID of whoever the job is for: the principal whose
-	// `job:create` created it, or, where a `rule` asked for it, whom that rule
-	// says it is for.
-	Requester UserId `json:"requester"`
-	// Rule The rule that asked for the job. Absent where somebody asked for it.
-	Rule *JobRule `json:"rule,omitempty"`
-	// CancelledBy The cancelled record's `cancelledBy`: the DID of the principal
-	// who asked for the cancellation. Absent when the record has none.
-	CancelledBy *UserId `json:"cancelledBy,omitempty"`
+// CancelledJobAppend A `job:cancelled` to append.
+type CancelledJobAppend struct {
+	Type    CancelledJobAppendType `json:"type"`
+	Payload JobCancelledPayload    `json:"payload"`
 }
 
-func (CancelledJobConclusion) memberOfJobConclusion() {}
-func (CancelledJobConclusion) told() (string, string) { return "outcome", "cancelled" }
+func (CancelledJobAppend) memberOfJobAppendEvent() {}
+func (CancelledJobAppend) told() (string, string)  { return "type", "job:cancelled" }
 
-type CancelledJobConclusionOutcome string
+type CancelledJobAppendType string
 
-// The values of CancelledJobConclusionOutcome.
+// The values of CancelledJobAppendType.
 const (
-	CancelledJobConclusionOutcomeCancelled CancelledJobConclusionOutcome = "cancelled"
+	CancelledJobAppendTypeJobCancelled CancelledJobAppendType = "job:cancelled"
 )
 
-// Valid is whether e is one of CancelledJobConclusionOutcome's values.
-func (e CancelledJobConclusionOutcome) Valid() bool {
+// Valid is whether e is one of CancelledJobAppendType's values.
+func (e CancelledJobAppendType) Valid() bool {
 	switch e {
-	case CancelledJobConclusionOutcomeCancelled:
+	case CancelledJobAppendTypeJobCancelled:
 		return true
 	}
 	return false
@@ -2670,7 +2721,6 @@ const (
 	ChannelNameMarkBodyUpdateFailed             ChannelName = "mark:body-update-failed"
 	ChannelNameMarkRequested                    ChannelName = "mark:requested"
 	ChannelNameMarkSubmit                       ChannelName = "mark:submit"
-	ChannelNameMarkDelegateTimeout              ChannelName = "mark:delegate-timeout"
 	ChannelNameMarkCreateError                  ChannelName = "mark:create-error"
 	ChannelNameMarkDeleteError                  ChannelName = "mark:delete-error"
 	ChannelNameBindBodyError                    ChannelName = "bind:body-error"
@@ -2764,30 +2814,28 @@ const (
 	ChannelNameBeckonHover                      ChannelName = "beckon:hover"
 	ChannelNameBeckonFocus                      ChannelName = "beckon:focus"
 	ChannelNameBeckonSparkle                    ChannelName = "beckon:sparkle"
-	ChannelNameJobStarted                       ChannelName = "job:started"
 	ChannelNameJobAssigned                      ChannelName = "job:assigned"
+	ChannelNameJobCancelAccepted                ChannelName = "job:cancel-accepted"
+	ChannelNameJobReleased                      ChannelName = "job:released"
 	ChannelNameJobCompleted                     ChannelName = "job:completed"
 	ChannelNameJobFailed                        ChannelName = "job:failed"
 	ChannelNameJobCancelled                     ChannelName = "job:cancelled"
-	ChannelNameJobStart                         ChannelName = "job:start"
-	ChannelNameJobAssign                        ChannelName = "job:assign"
+	ChannelNameJobAppend                        ChannelName = "job:append"
+	ChannelNameJobAppendOk                      ChannelName = "job:append-ok"
+	ChannelNameJobAppendFailed                  ChannelName = "job:append-failed"
 	ChannelNameJobReportProgress                ChannelName = "job:report-progress"
-	ChannelNameJobComplete                      ChannelName = "job:complete"
-	ChannelNameJobFail                          ChannelName = "job:fail"
 	ChannelNameJobCheckpoint                    ChannelName = "job:checkpoint"
-	ChannelNameJobQueued                        ChannelName = "job:queued"
-	ChannelNameJobCancelRequested               ChannelName = "job:cancel-requested"
-	ChannelNameJobCancel                        ChannelName = "job:cancel"
-	ChannelNameJobConclude                      ChannelName = "job:conclude"
 	ChannelNameJobAnnounce                      ChannelName = "job:announce"
-	ChannelNameJobLimitsRequested               ChannelName = "job:limits-requested"
-	ChannelNameJobLimitsResult                  ChannelName = "job:limits-result"
-	ChannelNameJobLimitsFailed                  ChannelName = "job:limits-failed"
 	ChannelNameJobStatusRequested               ChannelName = "job:status-requested"
 	ChannelNameJobListRequested                 ChannelName = "job:list-requested"
 	ChannelNameJobCreate                        ChannelName = "job:create"
 	ChannelNameJobAsk                           ChannelName = "job:ask"
+	ChannelNameJobTake                          ChannelName = "job:take"
 	ChannelNameJobClaim                         ChannelName = "job:claim"
+	ChannelNameJobSettle                        ChannelName = "job:settle"
+	ChannelNameJobCancelRequested               ChannelName = "job:cancel-requested"
+	ChannelNameJobRegisterWorkers               ChannelName = "job:register-workers"
+	ChannelNameJobWorkersRequested              ChannelName = "job:workers-requested"
 	ChannelNameJobStatusResult                  ChannelName = "job:status-result"
 	ChannelNameJobStatusFailed                  ChannelName = "job:status-failed"
 	ChannelNameJobListResult                    ChannelName = "job:list-result"
@@ -2796,10 +2844,18 @@ const (
 	ChannelNameJobCreateFailed                  ChannelName = "job:create-failed"
 	ChannelNameJobAskOk                         ChannelName = "job:ask-ok"
 	ChannelNameJobAskFailed                     ChannelName = "job:ask-failed"
+	ChannelNameJobTakeOk                        ChannelName = "job:take-ok"
+	ChannelNameJobTakeFailed                    ChannelName = "job:take-failed"
 	ChannelNameJobClaimed                       ChannelName = "job:claimed"
 	ChannelNameJobClaimFailed                   ChannelName = "job:claim-failed"
+	ChannelNameJobSettleOk                      ChannelName = "job:settle-ok"
+	ChannelNameJobSettleFailed                  ChannelName = "job:settle-failed"
 	ChannelNameJobCancelOk                      ChannelName = "job:cancel-ok"
 	ChannelNameJobCancelFailed                  ChannelName = "job:cancel-failed"
+	ChannelNameJobRegisterWorkersOk             ChannelName = "job:register-workers-ok"
+	ChannelNameJobRegisterWorkersFailed         ChannelName = "job:register-workers-failed"
+	ChannelNameJobWorkersResult                 ChannelName = "job:workers-result"
+	ChannelNameJobWorkersFailed                 ChannelName = "job:workers-failed"
 	ChannelNameConversationRunStarted           ChannelName = "conversation:run-started"
 	ChannelNameConversationToolsCalled          ChannelName = "conversation:tools-called"
 	ChannelNameConversationToolReturned         ChannelName = "conversation:tool-returned"
@@ -2833,21 +2889,17 @@ const (
 // Valid is whether e is one of ChannelName's values.
 func (e ChannelName) Valid() bool {
 	switch e {
-	case ChannelNameYieldCreated, ChannelNameYieldCloned, ChannelNameYieldUpdated, ChannelNameYieldMoved, ChannelNameYieldRepresentationAdded, ChannelNameYieldRepresentationRemoved, ChannelNameYieldTurnAdded, ChannelNameYieldCreate, ChannelNameYieldClonePersist, ChannelNameYieldUpdate, ChannelNameYieldClone, ChannelNameYieldCloneTokenRequested, ChannelNameYieldCloneResourceRequested, ChannelNameYieldCloneCreate, ChannelNameYieldCreateOk, ChannelNameYieldCreateFailed, ChannelNameYieldClonePersistOk, ChannelNameYieldClonePersistFailed, ChannelNameYieldUpdateOk, ChannelNameYieldUpdateFailed, ChannelNameYieldCloneTokenGenerated, ChannelNameYieldCloneTokenFailed, ChannelNameYieldCloneResourceResult, ChannelNameYieldCloneResourceFailed, ChannelNameYieldCloneCreated, ChannelNameYieldCloneCreateFailed, ChannelNameYieldAddTurn, ChannelNameYieldAddTurnOk, ChannelNameYieldAddTurnFailed, ChannelNameMarkAdded, ChannelNameMarkRemoved, ChannelNameMarkBodyUpdated, ChannelNameMarkEntityTagAdded, ChannelNameMarkEntityTagRemoved, ChannelNameMarkArchived, ChannelNameMarkUnarchived, ChannelNameMarkConversationNamed, ChannelNameMarkCreateRequest, ChannelNameMarkDelete, ChannelNameMarkUpdateBody, ChannelNameMarkArchive, ChannelNameMarkUnarchive, ChannelNameMarkUpdateEntityTypes, ChannelNameMarkCreateOk, ChannelNameMarkCreateFailed, ChannelNameMarkCommit, ChannelNameMarkCommitOk, ChannelNameMarkCommitFailed, ChannelNameMarkDeleteOk, ChannelNameMarkDeleteFailed, ChannelNameMarkArchiveOk, ChannelNameMarkArchiveFailed, ChannelNameMarkUnarchiveOk, ChannelNameMarkUnarchiveFailed, ChannelNameMarkUpdateEntityTypesOk, ChannelNameMarkUpdateEntityTypesFailed, ChannelNameMarkNameConversation, ChannelNameMarkNameConversationOk, ChannelNameMarkNameConversationFailed, ChannelNameMarkBodyUpdateFailed, ChannelNameMarkRequested, ChannelNameMarkSubmit, ChannelNameMarkDelegateTimeout, ChannelNameMarkCreateError, ChannelNameMarkDeleteError, ChannelNameBindBodyError, ChannelNameFrameEntityTypeAdded, ChannelNameFrameTagSchemaAdded, ChannelNameFrameAddEntityType, ChannelNameFrameAddTagSchema, ChannelNameFrameEntityTypeAddOk, ChannelNameFrameEntityTypeAddFailed, ChannelNameFrameTagSchemaAddOk, ChannelNameFrameTagSchemaAddFailed, ChannelNamePrincipalProfiled, ChannelNamePrincipalProfile, ChannelNameBindInitiate, ChannelNameBindUpdateBody, ChannelNameBindBodyUpdated, ChannelNameBindBodyUpdateFailed, ChannelNameMatchSearchRequested, ChannelNameMatchSearchResults, ChannelNameMatchSearchFailed, ChannelNameMatchResourcesRequested, ChannelNameMatchResourcesResult, ChannelNameMatchResourcesFailed, ChannelNameMatchLimitsRequested, ChannelNameMatchLimitsResult, ChannelNameMatchLimitsFailed, ChannelNameGatherRequested, ChannelNameGatherComplete, ChannelNameGatherFailed, ChannelNameGatherResourceRequested, ChannelNameGatherResourceComplete, ChannelNameGatherResourceFailed, ChannelNameGatherSummaryRequested, ChannelNameGatherSummaryResult, ChannelNameGatherSummaryFailed, ChannelNameGatherReferencedByRequested, ChannelNameGatherReferencedByResult, ChannelNameGatherReferencedByFailed, ChannelNameGatherLimitsRequested, ChannelNameGatherLimitsResult, ChannelNameGatherLimitsFailed, ChannelNameBrowseResourceRequested, ChannelNameBrowseResourceResult, ChannelNameBrowseResourceFailed, ChannelNameBrowseResourcesRequested, ChannelNameBrowseResourcesResult, ChannelNameBrowseResourcesFailed, ChannelNameBrowseAnnotationRequested, ChannelNameBrowseAnnotationResult, ChannelNameBrowseAnnotationFailed, ChannelNameBrowseEventsRequested, ChannelNameBrowseEventsResult, ChannelNameBrowseEventsFailed, ChannelNameBrowseAnnotationHistoryRequested, ChannelNameBrowseAnnotationHistoryResult, ChannelNameBrowseAnnotationHistoryFailed, ChannelNameBrowseEntityTypesRequested, ChannelNameBrowseEntityTypesResult, ChannelNameBrowseEntityTypesFailed, ChannelNameBrowseTagSchemasRequested, ChannelNameBrowseTagSchemasResult, ChannelNameBrowseTagSchemasFailed, ChannelNameBrowseEnginesRequested, ChannelNameBrowseEnginesResult, ChannelNameBrowseEnginesFailed, ChannelNameBrowseProfilesRequested, ChannelNameBrowseProfilesResult, ChannelNameBrowseProfilesFailed, ChannelNameBrowseKbRequested, ChannelNameBrowseKbResult, ChannelNameBrowseKbFailed, ChannelNameBrowseDirectoryRequested, ChannelNameBrowseDirectoryResult, ChannelNameBrowseDirectoryFailed, ChannelNameBrowseConversationsRequested, ChannelNameBrowseConversationsResult, ChannelNameBrowseConversationsFailed, ChannelNameBrowseClick, ChannelNameBrowseResourceOpen, ChannelNameBrowseResourceViewed, ChannelNameBrowseEntityTypeClicked, ChannelNamePanelToggle, ChannelNamePanelOpen, ChannelNamePanelClose, ChannelNameShellSidebarToggle, ChannelNameTabsClose, ChannelNameTabsReorder, ChannelNameNavLinkClicked, ChannelNameNavPush, ChannelNameNavExternal, ChannelNameBeckonHover, ChannelNameBeckonFocus, ChannelNameBeckonSparkle, ChannelNameJobStarted, ChannelNameJobAssigned, ChannelNameJobCompleted, ChannelNameJobFailed, ChannelNameJobCancelled, ChannelNameJobStart, ChannelNameJobAssign, ChannelNameJobReportProgress, ChannelNameJobComplete, ChannelNameJobFail, ChannelNameJobCheckpoint, ChannelNameJobQueued, ChannelNameJobCancelRequested, ChannelNameJobCancel, ChannelNameJobConclude, ChannelNameJobAnnounce, ChannelNameJobLimitsRequested, ChannelNameJobLimitsResult, ChannelNameJobLimitsFailed, ChannelNameJobStatusRequested, ChannelNameJobListRequested, ChannelNameJobCreate, ChannelNameJobAsk, ChannelNameJobClaim, ChannelNameJobStatusResult, ChannelNameJobStatusFailed, ChannelNameJobListResult, ChannelNameJobListFailed, ChannelNameJobCreated, ChannelNameJobCreateFailed, ChannelNameJobAskOk, ChannelNameJobAskFailed, ChannelNameJobClaimed, ChannelNameJobClaimFailed, ChannelNameJobCancelOk, ChannelNameJobCancelFailed, ChannelNameConversationRunStarted, ChannelNameConversationToolsCalled, ChannelNameConversationToolReturned, ChannelNameConversationRunEnded, ChannelNameConversationStartRun, ChannelNameConversationStartRunOk, ChannelNameConversationStartRunFailed, ChannelNameConversationCallTools, ChannelNameConversationCallToolsOk, ChannelNameConversationCallToolsFailed, ChannelNameConversationReturnTool, ChannelNameConversationReturnToolOk, ChannelNameConversationReturnToolFailed, ChannelNameConversationEndRun, ChannelNameConversationEndRunOk, ChannelNameConversationEndRunFailed, ChannelNameWeaveApplied, ChannelNameSmeltSettled, ChannelNameWeaveRebuild, ChannelNameWeaveRebuildOk, ChannelNameWeaveRebuildFailed, ChannelNameSettingsThemeChanged, ChannelNameSettingsLineNumbersToggled, ChannelNameSettingsLocaleChanged, ChannelNameSettingsHoverDelayChanged, ChannelNameBusResumeGap, ChannelNameSessionJoined, ChannelNameSessionLeft:
+	case ChannelNameYieldCreated, ChannelNameYieldCloned, ChannelNameYieldUpdated, ChannelNameYieldMoved, ChannelNameYieldRepresentationAdded, ChannelNameYieldRepresentationRemoved, ChannelNameYieldTurnAdded, ChannelNameYieldCreate, ChannelNameYieldClonePersist, ChannelNameYieldUpdate, ChannelNameYieldClone, ChannelNameYieldCloneTokenRequested, ChannelNameYieldCloneResourceRequested, ChannelNameYieldCloneCreate, ChannelNameYieldCreateOk, ChannelNameYieldCreateFailed, ChannelNameYieldClonePersistOk, ChannelNameYieldClonePersistFailed, ChannelNameYieldUpdateOk, ChannelNameYieldUpdateFailed, ChannelNameYieldCloneTokenGenerated, ChannelNameYieldCloneTokenFailed, ChannelNameYieldCloneResourceResult, ChannelNameYieldCloneResourceFailed, ChannelNameYieldCloneCreated, ChannelNameYieldCloneCreateFailed, ChannelNameYieldAddTurn, ChannelNameYieldAddTurnOk, ChannelNameYieldAddTurnFailed, ChannelNameMarkAdded, ChannelNameMarkRemoved, ChannelNameMarkBodyUpdated, ChannelNameMarkEntityTagAdded, ChannelNameMarkEntityTagRemoved, ChannelNameMarkArchived, ChannelNameMarkUnarchived, ChannelNameMarkConversationNamed, ChannelNameMarkCreateRequest, ChannelNameMarkDelete, ChannelNameMarkUpdateBody, ChannelNameMarkArchive, ChannelNameMarkUnarchive, ChannelNameMarkUpdateEntityTypes, ChannelNameMarkCreateOk, ChannelNameMarkCreateFailed, ChannelNameMarkCommit, ChannelNameMarkCommitOk, ChannelNameMarkCommitFailed, ChannelNameMarkDeleteOk, ChannelNameMarkDeleteFailed, ChannelNameMarkArchiveOk, ChannelNameMarkArchiveFailed, ChannelNameMarkUnarchiveOk, ChannelNameMarkUnarchiveFailed, ChannelNameMarkUpdateEntityTypesOk, ChannelNameMarkUpdateEntityTypesFailed, ChannelNameMarkNameConversation, ChannelNameMarkNameConversationOk, ChannelNameMarkNameConversationFailed, ChannelNameMarkBodyUpdateFailed, ChannelNameMarkRequested, ChannelNameMarkSubmit, ChannelNameMarkCreateError, ChannelNameMarkDeleteError, ChannelNameBindBodyError, ChannelNameFrameEntityTypeAdded, ChannelNameFrameTagSchemaAdded, ChannelNameFrameAddEntityType, ChannelNameFrameAddTagSchema, ChannelNameFrameEntityTypeAddOk, ChannelNameFrameEntityTypeAddFailed, ChannelNameFrameTagSchemaAddOk, ChannelNameFrameTagSchemaAddFailed, ChannelNamePrincipalProfiled, ChannelNamePrincipalProfile, ChannelNameBindInitiate, ChannelNameBindUpdateBody, ChannelNameBindBodyUpdated, ChannelNameBindBodyUpdateFailed, ChannelNameMatchSearchRequested, ChannelNameMatchSearchResults, ChannelNameMatchSearchFailed, ChannelNameMatchResourcesRequested, ChannelNameMatchResourcesResult, ChannelNameMatchResourcesFailed, ChannelNameMatchLimitsRequested, ChannelNameMatchLimitsResult, ChannelNameMatchLimitsFailed, ChannelNameGatherRequested, ChannelNameGatherComplete, ChannelNameGatherFailed, ChannelNameGatherResourceRequested, ChannelNameGatherResourceComplete, ChannelNameGatherResourceFailed, ChannelNameGatherSummaryRequested, ChannelNameGatherSummaryResult, ChannelNameGatherSummaryFailed, ChannelNameGatherReferencedByRequested, ChannelNameGatherReferencedByResult, ChannelNameGatherReferencedByFailed, ChannelNameGatherLimitsRequested, ChannelNameGatherLimitsResult, ChannelNameGatherLimitsFailed, ChannelNameBrowseResourceRequested, ChannelNameBrowseResourceResult, ChannelNameBrowseResourceFailed, ChannelNameBrowseResourcesRequested, ChannelNameBrowseResourcesResult, ChannelNameBrowseResourcesFailed, ChannelNameBrowseAnnotationRequested, ChannelNameBrowseAnnotationResult, ChannelNameBrowseAnnotationFailed, ChannelNameBrowseEventsRequested, ChannelNameBrowseEventsResult, ChannelNameBrowseEventsFailed, ChannelNameBrowseAnnotationHistoryRequested, ChannelNameBrowseAnnotationHistoryResult, ChannelNameBrowseAnnotationHistoryFailed, ChannelNameBrowseEntityTypesRequested, ChannelNameBrowseEntityTypesResult, ChannelNameBrowseEntityTypesFailed, ChannelNameBrowseTagSchemasRequested, ChannelNameBrowseTagSchemasResult, ChannelNameBrowseTagSchemasFailed, ChannelNameBrowseEnginesRequested, ChannelNameBrowseEnginesResult, ChannelNameBrowseEnginesFailed, ChannelNameBrowseProfilesRequested, ChannelNameBrowseProfilesResult, ChannelNameBrowseProfilesFailed, ChannelNameBrowseKbRequested, ChannelNameBrowseKbResult, ChannelNameBrowseKbFailed, ChannelNameBrowseDirectoryRequested, ChannelNameBrowseDirectoryResult, ChannelNameBrowseDirectoryFailed, ChannelNameBrowseConversationsRequested, ChannelNameBrowseConversationsResult, ChannelNameBrowseConversationsFailed, ChannelNameBrowseClick, ChannelNameBrowseResourceOpen, ChannelNameBrowseResourceViewed, ChannelNameBrowseEntityTypeClicked, ChannelNamePanelToggle, ChannelNamePanelOpen, ChannelNamePanelClose, ChannelNameShellSidebarToggle, ChannelNameTabsClose, ChannelNameTabsReorder, ChannelNameNavLinkClicked, ChannelNameNavPush, ChannelNameNavExternal, ChannelNameBeckonHover, ChannelNameBeckonFocus, ChannelNameBeckonSparkle, ChannelNameJobAssigned, ChannelNameJobCancelAccepted, ChannelNameJobReleased, ChannelNameJobCompleted, ChannelNameJobFailed, ChannelNameJobCancelled, ChannelNameJobAppend, ChannelNameJobAppendOk, ChannelNameJobAppendFailed, ChannelNameJobReportProgress, ChannelNameJobCheckpoint, ChannelNameJobAnnounce, ChannelNameJobStatusRequested, ChannelNameJobListRequested, ChannelNameJobCreate, ChannelNameJobAsk, ChannelNameJobTake, ChannelNameJobClaim, ChannelNameJobSettle, ChannelNameJobCancelRequested, ChannelNameJobRegisterWorkers, ChannelNameJobWorkersRequested, ChannelNameJobStatusResult, ChannelNameJobStatusFailed, ChannelNameJobListResult, ChannelNameJobListFailed, ChannelNameJobCreated, ChannelNameJobCreateFailed, ChannelNameJobAskOk, ChannelNameJobAskFailed, ChannelNameJobTakeOk, ChannelNameJobTakeFailed, ChannelNameJobClaimed, ChannelNameJobClaimFailed, ChannelNameJobSettleOk, ChannelNameJobSettleFailed, ChannelNameJobCancelOk, ChannelNameJobCancelFailed, ChannelNameJobRegisterWorkersOk, ChannelNameJobRegisterWorkersFailed, ChannelNameJobWorkersResult, ChannelNameJobWorkersFailed, ChannelNameConversationRunStarted, ChannelNameConversationToolsCalled, ChannelNameConversationToolReturned, ChannelNameConversationRunEnded, ChannelNameConversationStartRun, ChannelNameConversationStartRunOk, ChannelNameConversationStartRunFailed, ChannelNameConversationCallTools, ChannelNameConversationCallToolsOk, ChannelNameConversationCallToolsFailed, ChannelNameConversationReturnTool, ChannelNameConversationReturnToolOk, ChannelNameConversationReturnToolFailed, ChannelNameConversationEndRun, ChannelNameConversationEndRunOk, ChannelNameConversationEndRunFailed, ChannelNameWeaveApplied, ChannelNameSmeltSettled, ChannelNameWeaveRebuild, ChannelNameWeaveRebuildOk, ChannelNameWeaveRebuildFailed, ChannelNameSettingsThemeChanged, ChannelNameSettingsLineNumbersToggled, ChannelNameSettingsLocaleChanged, ChannelNameSettingsHoverDelayChanged, ChannelNameBusResumeGap, ChannelNameSessionJoined, ChannelNameSessionLeft:
 		return true
 	}
 	return false
 }
 
-// ClaimOptions What a worker's claiming of jobs is told: the jobs it takes,
-// and how long it waits for what it waits on. A wait left out is
-// definitions/tables/client/timing.ml's of the same name.
+// ClaimOptions How long a worker's claims wait for what they wait on. A wait
+// left out is definitions/tables/client/timing.ml's of the same name.
 type ClaimOptions struct {
-	// Accepts The jobs this claim takes. A job is handed over when it matches
-	// any one of them.
-	Accepts []JobFilter `json:"accepts"`
-	// JobClaimTimeoutMs How long it waits for the answer to one claim, in
-	// milliseconds.
+	// JobClaimTimeoutMs How long it waits for the dispatcher's answer to a
+	// claim, a registration or an end, in milliseconds.
 	JobClaimTimeoutMs *int `json:"jobClaimTimeoutMs,omitempty"`
 	// HeldJobStallMs How long a held job may show no activity before it is
 	// called stalled, in milliseconds.
@@ -2865,18 +2917,10 @@ type ClaimOptions struct {
 	MarkCommitAgainMs *int `json:"markCommitAgainMs,omitempty"`
 }
 
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v ClaimOptions) MarshalJSON() ([]byte, error) {
-	type written ClaimOptions
-	v.Accepts = listOf(v.Accepts)
-	return json.Marshal(written(v))
-}
-
 // ClaimRefusal A claim refused for a reason other than that nothing is
 // pending, which is no fault: what a worker's claims say on `refused`
-// (contract/WORKER-CONTRACT.md § Claiming). `bus.unauthorized` means the
-// credential cannot claim, and will not be able to later.
+// (contract/WORKER-CONTRACT.md § Claiming). A `bus.not-registered` is none of
+// these either: the client registers its workers again, and claims again.
 type ClaimRefusal struct {
 	// Code The bus code the reply was read as, or null when the refusal was the
 	// worker's own: a reply its schema does not allow. Never a code the reply
@@ -3822,7 +3866,8 @@ type CommandError struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -3832,16 +3877,11 @@ type CommandError struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Code *CommandErrorCode `json:"code,omitempty"`
 	// Message Human-readable error message
 	Message string `json:"message"`
@@ -3857,40 +3897,36 @@ type CommandError struct {
 // one should be a deliberate spec change. `message` remains the
 // human-readable text and is unaffected. Members: `peer-unavailable` — the
 // channel this command was sent on has no subscriber, i.e. the service that
-// answers it has not connected yet. Transient by nature (a peer still
-// starting), which is what distinguishes it from a refusal: retrying is the
-// correct response. `not-found` — what this command named is not here: a
-// resource, or an annotation on one, that this knowledge base as the
-// Archivist holds it does not have, or a job the queue has no record of. A
-// verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless.
-// Of `browse:resource-requested` it is never the answer of a view that is
+// answers it has not connected yet, or it could not reach or write what it
+// needs for an answer: the record, or its own store. Transient by nature,
+// which is what distinguishes it from a refusal: retrying is the correct
+// response. `not-found` — what this command named is not here: a resource, or
+// an annotation on one, that this knowledge base as the Archivist holds it
+// does not have, or a job the queue has no record of. A verdict, not a
+// symptom, so unlike `peer-unavailable` retrying is pointless. Of
+// `browse:resource-requested` it is never the answer of a view that is
 // missing or behind, so a consumer may act destructively on that one (the SDK
 // deletes a restored tab). Absence is not denial: a future 'exists, but not
-// for you' must travel as its own code, never as this one. `unauthorized` —
-// that code: the caller is authenticated but not permitted to do what it
-// asked. A verdict about the CALLER, not the resource, so retrying under the
-// same credential cannot succeed and a consumer must never spin on it;
-// emitted by `job:claim` for a caller whose token carries no worker role.
-// `none-pending` — a declined claim, not an error: the queue holds no pending
-// job of the requested types. Nothing went wrong; the one code a consumer
-// PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
-// only. A `job:claim` refusal carrying neither `unauthorized` nor
-// `none-pending` is unclassified — a malformed record or a missing injection
-// — and a consumer treats it as 'log it, assume nothing'.
+// for you' must travel as its own code, never as this one. `not-registered` —
+// a `job:claim` for a worker that its account has not registered, or no
+// longer. Registering again mends it. `none-pending` — a declined claim, not
+// an error: the queue has no job that the worker takes. Nothing went wrong;
+// the one code a consumer PARKS on, meaning 'nothing to do until a job is
+// announced'. Emitted by `job:claim` only.
 type CommandErrorCode string
 
 // The values of CommandErrorCode.
 const (
 	CommandErrorCodePeerUnavailable CommandErrorCode = "peer-unavailable"
 	CommandErrorCodeNotFound        CommandErrorCode = "not-found"
-	CommandErrorCodeUnauthorized    CommandErrorCode = "unauthorized"
+	CommandErrorCodeNotRegistered   CommandErrorCode = "not-registered"
 	CommandErrorCodeNonePending     CommandErrorCode = "none-pending"
 )
 
 // Valid is whether e is one of CommandErrorCode's values.
 func (e CommandErrorCode) Valid() bool {
 	switch e {
-	case CommandErrorCodePeerUnavailable, CommandErrorCodeNotFound, CommandErrorCodeUnauthorized, CommandErrorCodeNonePending:
+	case CommandErrorCodePeerUnavailable, CommandErrorCodeNotFound, CommandErrorCodeNotRegistered, CommandErrorCodeNonePending:
 		return true
 	}
 	return false
@@ -3946,6 +3982,70 @@ const (
 func (e CommentingJobParamsTone) Valid() bool {
 	switch e {
 	case CommentingJobParamsToneScholarly, CommentingJobParamsToneExplanatory, CommentingJobParamsToneConversational, CommentingJobParamsToneTechnical:
+		return true
+	}
+	return false
+}
+
+// CompletedJobAppend A `job:completed` to append.
+type CompletedJobAppend struct {
+	Type    CompletedJobAppendType `json:"type"`
+	Payload JobCompletedPayload    `json:"payload"`
+}
+
+func (CompletedJobAppend) memberOfJobAppendEvent() {}
+func (CompletedJobAppend) told() (string, string)  { return "type", "job:completed" }
+
+type CompletedJobAppendType string
+
+// The values of CompletedJobAppendType.
+const (
+	CompletedJobAppendTypeJobCompleted CompletedJobAppendType = "job:completed"
+)
+
+// Valid is whether e is one of CompletedJobAppendType's values.
+func (e CompletedJobAppendType) Valid() bool {
+	switch e {
+	case CompletedJobAppendTypeJobCompleted:
+		return true
+	}
+	return false
+}
+
+// CompletedJobSettleCommand Its holder says that a job is done.
+type CompletedJobSettleCommand struct {
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	JobId      JobId         `json:"jobId"`
+	// Attempt The sender's attempt, which this ends.
+	Attempt JobAttempt                       `json:"attempt"`
+	Outcome CompletedJobSettleCommandOutcome `json:"outcome"`
+	// Result What the holder has to say of the work. A program states it, and a
+	// person need not. One of another kind of job than this one is refused. What
+	// was made is no part of it: the record says that.
+	Result *JobResult `json:"result,omitempty"`
+}
+
+func (CompletedJobSettleCommand) memberOfJobSettleCommand() {}
+func (CompletedJobSettleCommand) told() (string, string)    { return "outcome", "completed" }
+
+type CompletedJobSettleCommandOutcome string
+
+// The values of CompletedJobSettleCommandOutcome.
+const (
+	CompletedJobSettleCommandOutcomeCompleted CompletedJobSettleCommandOutcome = "completed"
+)
+
+// Valid is whether e is one of CompletedJobSettleCommandOutcome's values.
+func (e CompletedJobSettleCommandOutcome) Valid() bool {
+	switch e {
+	case CompletedJobSettleCommandOutcomeCompleted:
 		return true
 	}
 	return false
@@ -4467,6 +4567,9 @@ type ConformanceHeldJob struct {
 	JobType    JobType    `json:"jobType"`
 	ResourceId ResourceId `json:"resourceId"`
 	Params     JobParams  `json:"params"`
+	// Attempt The attempt in which the worker holds it. Everything it says or
+	// writes for the job names it.
+	Attempt JobAttempt `json:"attempt"`
 	// CompletedUnits The units a worker has finished, merged across checkpoints
 	// and failures as a set.
 	CompletedUnits []string `json:"completedUnits"`
@@ -4476,8 +4579,7 @@ type ConformanceHeldJob struct {
 	UnitCursors map[string]UnitCursor `json:"unitCursors"`
 	RetryCount  int                   `json:"retryCount"`
 	// MaxRetries How many transient failures the queue retries, which
-	// definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one
-	// that yields a resource, whose re-run makes another; 1 for every other.
+	// definitions/tables/jobs/budgets.ml states for each kind of job.
 	MaxRetries int `json:"maxRetries"`
 	// Description The params the worker hands out, as its verb's: a `mark` job's
 	// MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher
@@ -5981,8 +6083,9 @@ type DispatcherConfig struct {
 	Queue DispatcherConfigQueue `json:"queue"`
 	// Port The port the dispatcher answers `/health` on.
 	Port int `json:"port"`
-	// Timing The queue's clocks, in milliseconds. The launcher writes the values
-	// a deployment runs with; a test harness shrinks them.
+	// Timing The queue's clocks, in milliseconds. None of them is on how long a
+	// job is held. The launcher writes the values a deployment runs with; a test
+	// harness shrinks them.
 	Timing    DispatcherConfigTiming `json:"timing"`
 	LogLevel  LogLevel               `json:"logLevel"`
 	LogFormat LogFormat              `json:"logFormat"`
@@ -6001,17 +6104,13 @@ type DispatcherConfigQueue struct {
 	PasswordEnv *string `json:"passwordEnv,omitempty"`
 }
 
-// DispatcherConfigTiming The queue's clocks, in milliseconds. The launcher
-// writes the values a deployment runs with; a test harness shrinks them.
+// DispatcherConfigTiming The queue's clocks, in milliseconds. None of them is
+// on how long a job is held. The launcher writes the values a deployment runs
+// with; a test harness shrinks them.
 type DispatcherConfigTiming struct {
-	// TickMs How often the queue wakes workers again for its pending jobs and
-	// sweeps for dead workers, and how soon the Steward asks again for what it
-	// could not read or ask for. Waking workers again is insurance against a
-	// lost wake-up, not dispatch.
-	TickMs int `json:"tickMs"`
-	// StaleRunningMs How long a running job may go without progress, a
-	// checkpoint or a claim before its worker is presumed dead.
-	StaleRunningMs int `json:"staleRunningMs"`
+	// AskAgainMs How soon the Steward asks again for what it could not read or
+	// ask for.
+	AskAgainMs int `json:"askAgainMs"`
 	// AckWaitMs How long the broker waits, after this dispatcher stops renewing
 	// a job's lease, before redelivering its message.
 	AckWaitMs int `json:"ackWaitMs"`
@@ -6082,8 +6181,7 @@ type DispatcherMessages struct {
 	// Refusals Each refusal the dispatcher makes itself, on the operation's
 	// failure channel.
 	Refusals []DispatcherMessagesRefusalsItem `json:"refusals"`
-	// Errors Each error the dispatcher writes into a job on its own, as a
-	// `job:fail` would.
+	// Errors Each error the dispatcher ends a job with in words of its own.
 	Errors []DispatcherMessagesErrorsItem `json:"errors"`
 }
 
@@ -6110,10 +6208,10 @@ type DispatcherMessagesErrorsItem struct {
 type DispatcherMessagesRefusalsItem struct {
 	// Name The situation's name.
 	Name string `json:"name"`
-	// Operation The operation it refuses: a request of
+	// Operations The operations it refuses: requests of
 	// definitions/tables/bus/registry.ml's operations that the dispatcher
 	// answers.
-	Operation string `json:"operation"`
+	Operations []string `json:"operations"`
 	// Code Machine-readable failure class, for consumers that must BRANCH on why
 	// a command failed rather than log it. Optional and deliberately sparse:
 	// absent means 'no class declared', and every existing failure stays that
@@ -6122,7 +6220,8 @@ type DispatcherMessagesRefusalsItem struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -6132,22 +6231,25 @@ type DispatcherMessagesRefusalsItem struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Code *CommandErrorCode `json:"code,omitempty"`
 	// Situation When it is written, and what fills each `{name}` of its text.
 	Situation string `json:"situation"`
 	// Message The failure's `message`. A `{name}` in it is filled with what the
 	// row's `situation` names, and nothing else in it varies.
 	Message string `json:"message"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v DispatcherMessagesRefusalsItem) MarshalJSON() ([]byte, error) {
+	type written DispatcherMessagesRefusalsItem
+	v.Operations = listOf(v.Operations)
+	return json.Marshal(written(v))
 }
 
 // EmbeddingConfig The embedding provider a service asks for vectors, and what
@@ -6237,7 +6339,6 @@ type EmbeddingRequestsProvidersValue struct {
 type EmptyObject struct{}
 
 func (EmptyObject) memberOfJobStoredProgress() {}
-func (EmptyObject) memberOfJobStoredResult()   {}
 
 // Engine An engine: an inference provider and a model, which software does a
 // job or an actor's step with. An engine is not a principal: the principal
@@ -6250,17 +6351,12 @@ type Engine struct {
 }
 
 // EngineEntry One of the knowledge base's engines: a provider and a model its
-// Inference document names, and the jobs the document has it used for. An
-// engine is not a principal: whichever worker claims a job does it, under its
-// own account, and names on each write the engine it used, if any. Carries no
-// inference limits: the services that hold the inference credentials report
-// those (InferenceLimitsResult).
+// Inference document names. An engine is not a principal: whoever takes a job
+// does it, under their own account, and names on each write the engine they
+// used, if any. Who takes which jobs, and with what engine, the dispatcher
+// says (`job:workers-requested`).
 type EngineEntry struct {
 	Engine Engine `json:"engine"`
-	// Jobs The jobs the knowledge base's Inference document has this engine used
-	// for, as a claim names them. Absent for an engine only Librarian actors
-	// ask.
-	Jobs *[]JobFilter `json:"jobs,omitempty"`
 }
 
 // EngineLimits The discovered limits of one engine.
@@ -6274,11 +6370,7 @@ type EngineLimits struct {
 // service holding its credentials reported. A client asks each such service
 // for its limits; an engine no service reported has no `limits`.
 type EngineWithLimits struct {
-	Engine Engine `json:"engine"`
-	// Jobs The jobs the knowledge base's Inference document has this engine used
-	// for, as a claim names them. Absent for an engine only Librarian actors
-	// ask.
-	Jobs   *[]JobFilter     `json:"jobs,omitempty"`
+	Engine Engine           `json:"engine"`
 	Limits *InferenceLimits `json:"limits,omitempty"`
 }
 
@@ -6470,7 +6562,8 @@ type ErrorsCodesBusRequestCodesItem struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -6480,16 +6573,11 @@ type ErrorsCodesBusRequestCodesItem struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Wire *CommandErrorCode `json:"wire,omitempty"`
 }
 
@@ -6829,69 +6917,92 @@ var extractionOutcomeMembers = []unionMember{
 	{"ExtractionDeclined", readAs[ExtractionDeclined], []signature{{kind: objectKind, required: []string{"kind", "declined"}, fixed: []fixedValues{{"kind", []any{"declined"}}, {"declined", []any{"no-text-layer", "encrypted", "corrupt", "too-large"}}}}}},
 }
 
-// FailedJobConclusion The dispatcher's word that the dead-worker sweep
-// concluded a running job whose worker had gone silent, as a `job:fail` would
-// have: it is retried when its budget allows, and failed otherwise.
-type FailedJobConclusion struct {
-	// UserId The dispatcher's service DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId  *UserId `json:"_userId,omitempty"`
-	JobId   JobId   `json:"jobId"`
-	JobType JobType `json:"jobType"`
-	// ResourceId The resource the job is about.
-	ResourceId ResourceId                 `json:"resourceId"`
-	Outcome    FailedJobConclusionOutcome `json:"outcome"`
-	// Requester The DID of whoever the job is for: the principal whose
-	// `job:create` created it, or, where a `rule` asked for it, whom that rule
-	// says it is for.
-	Requester UserId `json:"requester"`
-	// Attempt Which attempt the sweep concluded, 1-based: the job's `retryCount`
-	// before it, and one.
-	Attempt int `json:"attempt"`
-	// Error The sweep's error, the `presumed-dead` of
-	// definitions/tables/dispatcher/messages.ml.
-	Error        string       `json:"error"`
-	FailureClass FailureClass `json:"failureClass"`
-	// WillRetry Whether the job was put back to `pending` to be tried again, by
-	// the predicate a `job:fail` is judged by.
-	WillRetry bool `json:"willRetry"`
+// FailedJobAppend A `job:failed` to append.
+type FailedJobAppend struct {
+	Type    FailedJobAppendType `json:"type"`
+	Payload JobFailedPayload    `json:"payload"`
 }
 
-func (FailedJobConclusion) memberOfJobConclusion() {}
-func (FailedJobConclusion) told() (string, string) { return "outcome", "failed" }
+func (FailedJobAppend) memberOfJobAppendEvent() {}
+func (FailedJobAppend) told() (string, string)  { return "type", "job:failed" }
 
-type FailedJobConclusionOutcome string
+type FailedJobAppendType string
 
-// The values of FailedJobConclusionOutcome.
+// The values of FailedJobAppendType.
 const (
-	FailedJobConclusionOutcomeFailed FailedJobConclusionOutcome = "failed"
+	FailedJobAppendTypeJobFailed FailedJobAppendType = "job:failed"
 )
 
-// Valid is whether e is one of FailedJobConclusionOutcome's values.
-func (e FailedJobConclusionOutcome) Valid() bool {
+// Valid is whether e is one of FailedJobAppendType's values.
+func (e FailedJobAppendType) Valid() bool {
 	switch e {
-	case FailedJobConclusionOutcomeFailed:
+	case FailedJobAppendTypeJobFailed:
 		return true
 	}
 	return false
 }
 
-// FailureClass The class of a job's failure, stated by the worker, where the
+// FailedJobSettleCommand Its holder says that they could not do a job. The
+// dispatcher decides whether it is tried again.
+type FailedJobSettleCommand struct {
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	JobId      JobId         `json:"jobId"`
+	// Attempt The sender's attempt, which this ends.
+	Attempt      JobAttempt                    `json:"attempt"`
+	Outcome      FailedJobSettleCommandOutcome `json:"outcome"`
+	Error        JobError                      `json:"error"`
+	FailureClass *FailureClass                 `json:"failureClass,omitempty"`
+	// CompletedUnits The units whose annotations are all recorded. A later
+	// attempt skips them. The queue adds them to those it has.
+	CompletedUnits *[]string `json:"completedUnits,omitempty"`
+	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
+	// had counted there. A unit named in `completedUnits` is stated here too, by
+	// the cursor it ended at. A cursor never says a unit is finished; only
+	// `completedUnits` does. The queue keeps the furthest of each unit, so one
+	// that is said late moves none backward.
+	UnitCursors *map[string]UnitCursor `json:"unitCursors,omitempty"`
+}
+
+func (FailedJobSettleCommand) memberOfJobSettleCommand() {}
+func (FailedJobSettleCommand) told() (string, string)    { return "outcome", "failed" }
+
+type FailedJobSettleCommandOutcome string
+
+// The values of FailedJobSettleCommandOutcome.
+const (
+	FailedJobSettleCommandOutcomeFailed FailedJobSettleCommandOutcome = "failed"
+)
+
+// Valid is whether e is one of FailedJobSettleCommandOutcome's values.
+func (e FailedJobSettleCommandOutcome) Valid() bool {
+	switch e {
+	case FailedJobSettleCommandOutcomeFailed:
+		return true
+	}
+	return false
+}
+
+// FailureClass The class of a job's failure, stated by its holder, where the
 // failure is still typed: at the gateway it is already text, and classing a
-// failure by its text is what this exists to avoid. A job no worker
-// concluded, because its worker stopped reporting, is classed by the
-// dispatcher, as 'transient'. Each value is a claim. 'transient': nothing
-// about the request was judged (the worker's own bound ran out, the provider
-// said not now), so another attempt may succeed. 'deterministic': the same
-// request cannot succeed on a second attempt. 'withheld': the model's
-// provider had the request and withheld its answer, by a refusal or a content
-// filter, and the same request is withheld again; nothing broke. A
-// 'deterministic' or a 'withheld' failure is not retried, whatever retry
-// budget is left. ABSENT means the failure was not classified, which is not
-// the claim 'transient' makes; it is retried as a transient one is. Only a
-// failure known to be deterministic or withheld is called so: calling a
-// transient failure either one halves reliability, where the reverse costs
-// one wasted attempt.
+// failure by its text is what this exists to avoid. Each value is a claim.
+// 'transient': nothing about the request was judged (the worker's own bound
+// ran out, the provider said not now), so another attempt may succeed.
+// 'deterministic': the same request cannot succeed on a second attempt.
+// 'withheld': the model's provider had the request and withheld its answer,
+// by a refusal or a content filter, and the same request is withheld again;
+// nothing broke. A 'deterministic' or a 'withheld' failure is not retried,
+// whatever retry budget is left. ABSENT means the failure was not classified,
+// which is not the claim 'transient' makes; it is retried as a transient one
+// is. Only a failure known to be deterministic or withheld is called so:
+// calling a transient failure either one halves reliability, where the
+// reverse costs one wasted attempt.
 type FailureClass string
 
 // The values of FailureClass.
@@ -7539,7 +7650,8 @@ type GatherFailed struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -7549,16 +7661,11 @@ type GatherFailed struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Code *CommandErrorCode `json:"code,omitempty"`
 	// Message Human-readable error message
 	Message string `json:"message"`
@@ -7613,7 +7720,8 @@ type GatherResourceFailed struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -7623,16 +7731,11 @@ type GatherResourceFailed struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Code *CommandErrorCode `json:"code,omitempty"`
 	// Message Human-readable error message
 	Message string `json:"message"`
@@ -7957,8 +8060,7 @@ func (GenerationJobParams) told() (string, string)  { return "yields", "resource
 
 // GenerationJobRequest What a `yield` job that yields a resource is asked to
 // make: every parameter of GenerationJobParams but its `context`, the input
-// the resource is made from. It is what `job:queued` carries of the job's
-// parameters.
+// the resource is made from. It is what everybody is told of the job.
 type GenerationJobRequest struct {
 	// Yields What the job yields: a resource. A job that yields a resource's
 	// anchored text takes other parameters.
@@ -8458,15 +8560,19 @@ type HeldBytes struct {
 func (HeldBytes) memberOfByteSource() {}
 
 // HeldJobRecord The job a worker holds, as its claim hands it: read from the
-// `JobRunning` that `job:claimed` carries, its metadata's id, type, units,
-// cursors and retries, and its params with the resource they name. A unit the
-// job has not reached is no member of `completedUnits` and no key of
+// job that `job:claimed` carries, its attempt, its metadata's id, type,
+// units, cursors and retries, and its params, with the resource they name and
+// with the `context` that stands beside a job that yields a resource. A unit
+// the job has not reached is no member of `completedUnits` and no key of
 // `unitCursors`.
 type HeldJobRecord struct {
 	JobId      JobId      `json:"jobId"`
 	JobType    JobType    `json:"jobType"`
 	ResourceId ResourceId `json:"resourceId"`
 	Params     JobParams  `json:"params"`
+	// Attempt The attempt in which the worker holds it. Everything it says or
+	// writes for the job names it.
+	Attempt JobAttempt `json:"attempt"`
 	// CompletedUnits The units a worker has finished, merged across checkpoints
 	// and failures as a set.
 	CompletedUnits []string `json:"completedUnits"`
@@ -8476,8 +8582,7 @@ type HeldJobRecord struct {
 	UnitCursors map[string]UnitCursor `json:"unitCursors"`
 	RetryCount  int                   `json:"retryCount"`
 	// MaxRetries How many transient failures the queue retries, which
-	// definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one
-	// that yields a resource, whose re-run makes another; 1 for every other.
+	// definitions/tables/jobs/budgets.ml states for each kind of job.
 	MaxRetries int `json:"maxRetries"`
 }
 
@@ -8811,11 +8916,10 @@ type InferenceLimits struct {
 	AcceptsTemperature *bool `json:"acceptsTemperature,omitempty"`
 }
 
-// InferenceLimitsRequest Request for the inference limits of the engines one
-// service holds a client for. Answered on job:limits-requested by the worker,
-// and on gather:limits-requested and match:limits-requested by the librarian:
-// each service that holds an inference credential reports for its own
-// engines, so no other service needs one.
+// InferenceLimitsRequest Request for the inference limits of the engines the
+// librarian holds a client for, on gather:limits-requested and
+// match:limits-requested. Whoever runs a worker says the limits of its engine
+// as it registers it (JobWorker).
 type InferenceLimitsRequest struct{}
 
 // InferenceLimitsResult The inference limits one service discovered for the
@@ -9093,12 +9197,12 @@ func (e JanusGraphConfigType) Valid() bool {
 	return false
 }
 
-// Job A job as the dispatcher holds it. Its `status` decides which timestamps
-// and outcome fields it carries. It is what the queue stores, inside a
-// JobRecord, what a claim returns (`job:claimed`, always `running`), and what
-// a status and a list answer and an announcement tells (`job:status-result`,
-// `job:list-result`, `job:announce`), a `yield` job's params there without
-// their `context`.
+// Job A job as the dispatcher holds it, and as everybody is given it: stored,
+// answered, listed and announced alike, so that one `metadata.revision` is
+// one job. Its `status` decides what else it says. What a job that yields a
+// resource is to make it from, its `context`, is never in it: it stands
+// beside the job where the queue stores it, in a JobRecord, and where whoever
+// holds it is given it (`job:take-ok`, `job:claimed`).
 type Job struct {
 	union[JobMember]
 }
@@ -9118,30 +9222,111 @@ func (u Job) Member() (any, error) { return u.member("Job", jobMembers) }
 // jobMembers is what each member of Job admits, and how a value of it is
 // read.
 var jobMembers = []unionMember{
-	{"JobPending", readAs[JobPending], []signature{{kind: objectKind, required: []string{"status", "metadata", "params"}, allowed: []string{"status", "metadata", "params"}, fixed: []fixedValues{{"status", []any{"pending"}}}}}},
-	{"JobRunning", readAs[JobRunning], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "startedAt", "progress"}, allowed: []string{"status", "metadata", "params", "startedAt", "progress", "cancelRequestedBy"}, fixed: []fixedValues{{"status", []any{"running"}}}}}},
-	{"JobComplete", readAs[JobComplete], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "startedAt", "completedAt", "result"}, allowed: []string{"status", "metadata", "params", "startedAt", "completedAt", "result"}, fixed: []fixedValues{{"status", []any{"complete"}}}}}},
-	{"JobFailed", readAs[JobFailed], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "completedAt", "error"}, allowed: []string{"status", "metadata", "params", "startedAt", "completedAt", "error", "failureClass"}, fixed: []fixedValues{{"status", []any{"failed"}}, {"failureClass", []any{"transient", "deterministic", "withheld"}}}}}},
-	{"JobCancelled", readAs[JobCancelled], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "completedAt"}, allowed: []string{"status", "metadata", "params", "startedAt", "completedAt", "cancelledBy"}, fixed: []fixedValues{{"status", []any{"cancelled"}}}}}},
+	{"JobPending", readAs[JobPending], []signature{{kind: objectKind, required: []string{"status", "metadata", "params"}, allowed: []string{"status", "metadata", "params", "lastAttempt"}, fixed: []fixedValues{{"status", []any{"pending"}}}}}},
+	{"JobRunning", readAs[JobRunning], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "heardAt"}, allowed: []string{"status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "heardAt", "worker", "cancelRequested", "lastAttempt"}, fixed: []fixedValues{{"status", []any{"running"}}}}}},
+	{"JobComplete", readAs[JobComplete], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt"}, allowed: []string{"status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt", "cancelRequested", "made", "result"}, fixed: []fixedValues{{"status", []any{"complete"}}}}}},
+	{"JobFailed", readAs[JobFailed], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "completedAt", "error"}, allowed: []string{"status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt", "cancelRequested", "made", "error", "failureClass"}, fixed: []fixedValues{{"status", []any{"failed"}}, {"failureClass", []any{"transient", "deterministic", "withheld"}}}}}},
+	{"JobCancelled", readAs[JobCancelled], []signature{{kind: objectKind, required: []string{"status", "metadata", "params", "completedAt", "cancelRequested"}, allowed: []string{"status", "metadata", "params", "attempt", "holder", "startedAt", "progress", "completedAt", "cancelRequested", "made"}, fixed: []fixedValues{{"status", []any{"cancelled"}}}}}},
 }
 
 // JobAnnouncement How a job stands, which the dispatcher tells every client
-// each time it has written a change of one: created, claimed, its progress
-// recorded, asked to stop, put back to `pending`, or ended; and when the
-// queue lets go of one. It says what a status would. One may be said more
-// than once, and two that carry a job may arrive in either order: the one
-// whose job has the higher `metadata.revision` is the later. That the queue
-// has let go of a job is the last said of it.
+// each time it has written a change of one: asked for, taken, its progress
+// recorded, asked to stop, waiting again, or ended; when a job that waits may
+// be claimed that was passed over; and when the queue lets go of one. It says
+// what a status would. One may be said more than once, and two that carry a
+// job may arrive in either order: the one whose job has the higher
+// `metadata.revision` is the later. That the queue has let go of a job is the
+// last said of it.
 type JobAnnouncement struct {
 	// UserId The dispatcher's service DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
 	// JobId The job's id, its `metadata.id`.
 	JobId JobId `json:"jobId"`
-	// Job The job as `job:status-result` gives it: a `yield` job's params are
-	// without their `context`. Absent: the queue has let go of the job, and has
-	// it no longer.
+	// Job The job. Absent: the queue has let go of it, or never had one of this
+	// id, and has it no longer.
 	Job *Job `json:"job,omitempty"`
+}
+
+// JobAppendCommand The dispatcher has the Archivist append one event of a job
+// to the log of the job's resource, and is told how the job stands by that
+// log. The event is appended only if the log has as many of the job's events
+// as the dispatcher knew when it decided. Without an event it asks alone.
+type JobAppendCommand struct {
+	// UserId The dispatcher's service DID, injected by the /bus/emit gateway.
+	// Clients do not set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// ResourceId The job's resource, whose log has the job's events: for a job
+	// that makes a resource, the one it is made from.
+	ResourceId ResourceId `json:"resourceId"`
+	JobId      JobId      `json:"jobId"`
+	// After How many of the job's events the dispatcher knows of: those that
+	// this command appends, and the making of the job's resource, which counts
+	// as one.
+	After int             `json:"after"`
+	Event *JobAppendEvent `json:"event,omitempty"`
+}
+
+// JobAppendEvent One event of a job, as the dispatcher has the Archivist
+// append it.
+type JobAppendEvent struct {
+	union[JobAppendEventMember]
+}
+
+// JobAppendEventMember is a member of JobAppendEvent: AssignedJobAppend,
+// CancelAcceptedJobAppend, ReleasedJobAppend, CompletedJobAppend,
+// FailedJobAppend, CancelledJobAppend.
+type JobAppendEventMember interface {
+	memberOfJobAppendEvent()
+}
+
+// Discriminator is the `type` this value states.
+func (u JobAppendEvent) Discriminator() (string, error) { return u.stated("type") }
+
+// Member is the member this value is: the one whose schema admits it.
+func (u JobAppendEvent) Member() (any, error) {
+	return u.member("JobAppendEvent", jobAppendEventMembers)
+}
+
+// jobAppendEventMembers is what each member of JobAppendEvent admits, and how
+// a value of it is read.
+var jobAppendEventMembers = []unionMember{
+	{"AssignedJobAppend", readAs[AssignedJobAppend], []signature{{kind: objectKind, required: []string{"type", "payload"}, allowed: []string{"type", "payload"}, fixed: []fixedValues{{"type", []any{"job:assigned"}}}}}},
+	{"CancelAcceptedJobAppend", readAs[CancelAcceptedJobAppend], []signature{{kind: objectKind, required: []string{"type", "payload"}, allowed: []string{"type", "payload"}, fixed: []fixedValues{{"type", []any{"job:cancel-accepted"}}}}}},
+	{"ReleasedJobAppend", readAs[ReleasedJobAppend], []signature{{kind: objectKind, required: []string{"type", "payload"}, allowed: []string{"type", "payload"}, fixed: []fixedValues{{"type", []any{"job:released"}}}}}},
+	{"CompletedJobAppend", readAs[CompletedJobAppend], []signature{{kind: objectKind, required: []string{"type", "payload"}, allowed: []string{"type", "payload"}, fixed: []fixedValues{{"type", []any{"job:completed"}}}}}},
+	{"FailedJobAppend", readAs[FailedJobAppend], []signature{{kind: objectKind, required: []string{"type", "payload"}, allowed: []string{"type", "payload"}, fixed: []fixedValues{{"type", []any{"job:failed"}}}}}},
+	{"CancelledJobAppend", readAs[CancelledJobAppend], []signature{{kind: objectKind, required: []string{"type", "payload"}, allowed: []string{"type", "payload"}, fixed: []fixedValues{{"type", []any{"job:cancelled"}}}}}},
+}
+
+// JobAppendOk The Archivist's answer to `job:append`, matched to it by
+// correlationId.
+type JobAppendOk struct {
+	Response JobAppendOkResponse `json:"response"`
+}
+
+// JobAppendOkResponse How a job stands by the log of its resource, with the
+// command's event appended if it was. Whoever asked works out from this
+// whether it was, and what they did not know.
+type JobAppendOkResponse struct {
+	// Count How many of the job's events the log has now, the making of the
+	// job's resource counted as one.
+	Count int `json:"count"`
+	// Events The events of the job's last attempt, in the order of the log: its
+	// `job:assigned`, and what came after it. Of a job that nobody has taken,
+	// the one that says it was cancelled, if it was.
+	Events []StoredEventResponse `json:"events"`
+	// Made What was made for the job so far. Absent when nothing was made of a
+	// job that makes a resource or a text.
+	Made *JobMade `json:"made,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v JobAppendOkResponse) MarshalJSON() ([]byte, error) {
+	type written JobAppendOkResponse
+	v.Events = listOf(v.Events)
+	return json.Marshal(written(v))
 }
 
 // JobAskCommand Have the queue hold a job that a rule asks for. Only a
@@ -9153,9 +9338,6 @@ type JobAskCommand struct {
 	// UserId The emitter's verified DID, injected by the gateway. Clients do not
 	// set this.
 	UserId *UserId `json:"_userId,omitempty"`
-	// Roles The emitter's roles, injected by the gateway when it has any.
-	// Clients do not set this.
-	Roles *[]string `json:"_roles,omitempty"`
 	// JobId The id the job is to have, which its sender derives from what is
 	// asked for (definitions/tables/steward/id_cases.ml).
 	JobId JobId `json:"jobId"`
@@ -9165,59 +9347,30 @@ type JobAskCommand struct {
 	Requester UserId `json:"requester"`
 	// Rule The rule that asks for the job.
 	Rule JobRule `json:"rule"`
-	// Job What is asked for, as the `job:create` for it would say it. What it
-	// says of an emitter is not read.
-	Job JobCreateCommand `json:"job"`
+	// Job What is asked for.
+	Job JobDescription `json:"job"`
 }
 
-// JobAssignCommand Bus command the dispatcher emits, under its own service
-// identity, immediately after it accepts a job:claim — the correlated
-// job:claimed reply is unchanged. The Stower persists it as job:assigned. It
-// is the one fact only the dispatcher can vouch for: which holder took which
-// job, and whom it is for. A later write citing `jobId` is checked against
-// the holder and its `creator` derived from the requester by reading the
-// resource's own log, with nothing outside the record.
-type JobAssignCommand struct {
-	// UserId The dispatcher's service DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId  *UserId `json:"_userId,omitempty"`
-	JobId   JobId   `json:"jobId"`
-	JobType JobType `json:"jobType"`
-	// Yields What the job yields. On a `yield` job, and on no other.
-	Yields *JobYield `json:"yields,omitempty"`
-	// ResourceId The job's resource — for a generation, the source it generates
-	// from. The assignment is persisted on this resource's log.
-	ResourceId ResourceId `json:"resourceId"`
-	// Holder DID of the claimant whose claim was accepted — the `_userId` the
-	// gateway stamped on the job:claim, restated by the dispatcher.
-	Holder UserId `json:"holder"`
-	// Requester The DID of whoever the job is for: the principal whose
-	// `job:create` created it, or, where a `rule` asked for it, whom that rule
-	// says it is for.
-	Requester UserId `json:"requester"`
-	// Rule The rule that asked for the job. Absent where somebody asked for it.
-	Rule *JobRule `json:"rule,omitempty"`
-}
-
-// JobAssignedPayload Payload for job:assigned — the dispatcher's own record
-// that it accepted a claim. Emitted by the dispatcher under its service
-// identity after a successful job:claim (the correlated job:claimed reply is
-// unchanged). This is the one fact only the dispatcher can vouch for: which
-// holder took which job, and whom it is for. The Stower persists it beside
-// job:started so that a write citing `jobId` can be checked against the
-// holder and its `creator` derived from the requester with no read outside
-// the event log.
+// JobAssignedPayload Payload for job:assigned: somebody took the job, by its
+// id or by a claim, and holds it from here until an event says that this
+// attempt is over. A write that cites the job is taken from its holder alone,
+// and is attributed to its requester, by this event.
 type JobAssignedPayload struct {
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
 	// Yields What the job yields. On a `yield` job, and on no other.
 	Yields *JobYield `json:"yields,omitempty"`
-	// ResourceId The job's resource — for a generation, the source it generates
-	// from. Job events are scoped here.
-	ResourceId ResourceId `json:"resourceId"`
-	// Holder DID of the emitter whose claim the dispatcher accepted. The bus
-	// stamped it on the job:claim as `_userId`; the dispatcher restates it here
-	// under its own identity.
+	// AnnotationId The annotation the job is about: that of a `yield` job whose
+	// context is focused on one. Absent for any other.
+	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
+	// Instrument What whoever sent the request this event records did that with,
+	// each thing by its name: their own word, which nothing checks. It stands
+	// here because the event's own `userId` is the dispatcher's. Absent when
+	// they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Attempt The attempt that begins here.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever took the job.
 	Holder UserId `json:"holder"`
 	// Requester The DID of whoever the job is for: the principal whose
 	// `job:create` created it, or, where a `rule` asked for it, whom that rule
@@ -9225,94 +9378,121 @@ type JobAssignedPayload struct {
 	Requester UserId `json:"requester"`
 	// Rule The rule that asked for the job. Absent where somebody asked for it.
 	Rule *JobRule `json:"rule,omitempty"`
+	// AskedOf The DID of the one principal the job was asked of by name. Absent,
+	// anybody could take it.
+	AskedOf *UserId `json:"askedOf,omitempty"`
 }
 
-// JobCancelCommand A worker's settling of a running job it holds whose work
-// it has stopped for a cancellation — the queue moves the job to cancelled/.
-// Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is
-// the worker saying it did, so the running job is never yanked to cancelled/
-// out from under a live worker (the roach-motel race).
-type JobCancelCommand struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId     *UserId    `json:"_userId,omitempty"`
-	ResourceId ResourceId `json:"resourceId"`
-	JobId      JobId      `json:"jobId"`
-	JobType    JobType    `json:"jobType"`
-	// AnnotationId Annotation this job is attached to, when applicable. Lets the
-	// UI route cancellation feedback to a specific annotation.
+// JobAttempt One time that somebody took a job, counted from 1 by the
+// dispatcher. It is open from when they took it until they gave the job back
+// or said how it ended. A job that is taken again is in a new attempt,
+// whoever takes it.
+type JobAttempt int
+
+// JobCancelAcceptedPayload Payload for job:cancel-accepted: somebody asked
+// for a stop of a job that is held. Its holder still holds it, and says how
+// the attempt ended. Nothing is tried again after this.
+type JobCancelAcceptedPayload struct {
+	JobId   JobId   `json:"jobId"`
+	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+	// AnnotationId The annotation the job is about: that of a `yield` job whose
+	// context is focused on one. Absent for any other.
 	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
-	// CompletedUnits The units the worker had finished when it stopped. Recorded
-	// on the cancelled job's metadata so the work already done stays visible.
-	CompletedUnits *[]string `json:"completedUnits,omitempty"`
-	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
-	// had counted there — the grain `completedUnits` cannot express. A unit
-	// named in `completedUnits` is stated here too, by the cursor it ended at: a
-	// later attempt skips it whole and counts it by that cursor. A cursor never
-	// says a unit is finished; only `completedUnits` does. Merged monotonically
-	// per unit, finished or not: a stale snapshot must never move a cursor
-	// backward.
-	UnitCursors *map[string]UnitCursor `json:"unitCursors,omitempty"`
+	// Instrument What whoever sent the request this event records did that with,
+	// each thing by its name: their own word, which nothing checks. It stands
+	// here because the event's own `userId` is the dispatcher's. Absent when
+	// they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Attempt The attempt that was open.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever held the job.
+	Holder UserId `json:"holder"`
+	// CancelRequestedBy The DID of whoever asked for the stop.
+	CancelRequestedBy UserId `json:"cancelRequestedBy"`
 }
 
-// JobCancelRequest Request to cancel one job, named by its id. A pending job
-// is cancelled immediately by the dispatcher. A running job is cancelled only
-// by the worker that holds it: the worker stops its work and settles the job
-// with `job:cancel` (JobCancelCommand). The queue is never made to yank a
-// running job out from under a live worker.
+// JobCancelRequest Ask for one job to be stopped, by its id. One that waits
+// is cancelled. One that is held stays with its holder, who is told of this
+// and says how it ended.
 type JobCancelRequest struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
 	UserId *UserId `json:"_userId,omitempty"`
-	JobId  JobId   `json:"jobId"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	JobId      JobId         `json:"jobId"`
 }
 
-// JobCancelResult What a cancel did, in the `response` of `job:cancel-ok`:
-// whether the queue acted on the job it named. A pending job is cancelled
-// outright; a running one is left to its worker, so for it true means
-// accepted, not stopped.
+// JobCancelResult The reply to a `job:cancel-requested`.
 type JobCancelResult struct {
-	// Cancelled True when the queue acted on the job; false when the job is
-	// unknown, is over, or left the state it was found in before the queue could
-	// act.
-	Cancelled bool `json:"cancelled"`
+	Response JobReply `json:"response"`
 }
 
-// JobCancelled A job cancelled before it concluded.
+// JobCancelled A job that stopped because somebody asked: before anybody took
+// it, or once its holder let go of it. Who stopped is its `holder`, and who
+// asked is in `cancelRequested`.
 type JobCancelled struct {
 	Status   JobCancelledStatus `json:"status"`
 	Metadata JobMetadata        `json:"metadata"`
 	Params   JobParams          `json:"params"`
-	// StartedAt When its claim was made; absent when it was cancelled while
-	// pending.
-	StartedAt *string `json:"startedAt,omitempty"`
-	// CompletedAt When it was cancelled.
-	CompletedAt string `json:"completedAt"`
-	// CancelledBy The DID of the principal who asked for the cancellation:
-	// whoever sent the `job:cancel-requested` that cancelled it pending, or
-	// whose request its running record held. Absent when the queue has no record
-	// of who asked: the worker that stopped it is not named in their place.
-	CancelledBy *UserId `json:"cancelledBy,omitempty"`
+	// Attempt Which it is.
+	Attempt *JobAttempt `json:"attempt,omitempty"`
+	// Holder The DID of whoever took the job.
+	Holder *UserId `json:"holder,omitempty"`
+	// StartedAt When they took it, as an ISO 8601 timestamp.
+	StartedAt *string            `json:"startedAt,omitempty"`
+	Progress  *JobStoredProgress `json:"progress,omitempty"`
+	// CompletedAt When it stopped, as an ISO 8601 timestamp.
+	CompletedAt     string           `json:"completedAt"`
+	CancelRequested JobStopRequested `json:"cancelRequested"`
+	// Made What was made for the job, by the record. Absent when a job that
+	// makes a resource or a text made none.
+	Made *JobMade `json:"made,omitempty"`
 }
 
 func (JobCancelled) memberOfJob()           {}
 func (JobCancelled) told() (string, string) { return "status", "cancelled" }
 
-// JobCancelledPayload Payload for the job:cancelled domain event: the
-// dispatcher's `job:conclude` of a cancellation, recorded in the job's
-// resource's stream.
+// JobCancelledPayload Payload for job:cancelled: the job stopped, because
+// somebody asked. Its holder let go of it after that, or nobody held it and
+// it ended at once, without `attempt` and `holder`.
 type JobCancelledPayload struct {
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+	// AnnotationId The annotation the job is about: that of a `yield` job whose
+	// context is focused on one. Absent for any other.
+	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
+	// Instrument What whoever sent the request this event records did that with,
+	// each thing by its name: their own word, which nothing checks. It stands
+	// here because the event's own `userId` is the dispatcher's. Absent when
+	// they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Attempt The attempt that is over, if one was open.
+	Attempt *JobAttempt `json:"attempt,omitempty"`
+	// Holder The DID of whoever let go of the job.
+	Holder *UserId `json:"holder,omitempty"`
 	// Requester The DID of whoever the job is for: the principal whose
 	// `job:create` created it, or, where a `rule` asked for it, whom that rule
 	// says it is for.
 	Requester UserId `json:"requester"`
 	// Rule The rule that asked for the job. Absent where somebody asked for it.
 	Rule *JobRule `json:"rule,omitempty"`
-	// CancelledBy The DID of the principal who asked for the cancellation.
-	// Absent when the `job:conclude` names nobody.
-	CancelledBy *UserId `json:"cancelledBy,omitempty"`
+	// AskedOf The DID of the one principal the job was asked of by name. Absent,
+	// anybody could take it.
+	AskedOf *UserId `json:"askedOf,omitempty"`
+	// CancelRequestedBy The DID of whoever asked for the stop.
+	CancelRequestedBy UserId `json:"cancelRequestedBy"`
+	// Made What was made for the job by then. The Archivist fills it in from the
+	// record, whatever the command said. Absent when a job that makes a resource
+	// or a text made none.
+	Made *JobMade `json:"made,omitempty"`
 }
 
 type JobCancelledStatus string
@@ -9335,17 +9515,14 @@ func (e JobCancelledStatus) Valid() bool {
 // contract/JOBS.md § Checkpoints): the units finished, and the furthest each
 // unit begun got.
 type JobCheckpoint struct {
-	// CompletedUnits Entity-type units whose annotations have been fully emitted
-	// so far. Unioned into the running job's metadata checkpoint; a retry after
-	// recovery skips them.
+	// CompletedUnits The units whose annotations are all recorded. A later
+	// attempt skips them. The queue adds them to those it has.
 	CompletedUnits []string `json:"completedUnits"`
 	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
-	// had counted there — the grain `completedUnits` cannot express. A unit
-	// named in `completedUnits` is stated here too, by the cursor it ended at: a
-	// later attempt skips it whole and counts it by that cursor. A cursor never
-	// says a unit is finished; only `completedUnits` does. Merged monotonically
-	// per unit, finished or not: a stale snapshot must never move a cursor
-	// backward.
+	// had counted there. A unit named in `completedUnits` is stated here too, by
+	// the cursor it ended at. A cursor never says a unit is finished; only
+	// `completedUnits` does. The queue keeps the furthest of each unit, so one
+	// that is said late moves none backward.
 	UnitCursors *map[string]UnitCursor `json:"unitCursors,omitempty"`
 }
 
@@ -9357,28 +9534,24 @@ func (v JobCheckpoint) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// JobCheckpointCommand Command to persist a running job's completed-unit
-// checkpoint AT unit completion. Distinct from JobFailCommand's checkpoint,
-// which lands only on a clean failure: a worker that dies (crash/OOM/kill)
-// never emits job:fail, so this durable, unthrottled write is what lets the
-// janitor's stale-running recovery resume a dead worker's job rather than
-// redo its finished units.
+// JobCheckpointCommand The holder of a job says what of it is done for good,
+// so that a later attempt goes on from there. It is taken from the holder
+// alone, for the attempt that is open, and is not answered.
 type JobCheckpointCommand struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
 	UserId *UserId `json:"_userId,omitempty"`
 	JobId  JobId   `json:"jobId"`
-	// CompletedUnits Entity-type units whose annotations have been fully emitted
-	// so far. Unioned into the running job's metadata checkpoint; a retry after
-	// recovery skips them.
+	// Attempt The sender's attempt.
+	Attempt JobAttempt `json:"attempt"`
+	// CompletedUnits The units whose annotations are all recorded. A later
+	// attempt skips them. The queue adds them to those it has.
 	CompletedUnits []string `json:"completedUnits"`
 	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
-	// had counted there — the grain `completedUnits` cannot express. A unit
-	// named in `completedUnits` is stated here too, by the cursor it ended at: a
-	// later attempt skips it whole and counts it by that cursor. A cursor never
-	// says a unit is finished; only `completedUnits` does. Merged monotonically
-	// per unit, finished or not: a stale snapshot must never move a cursor
-	// backward.
+	// had counted there. A unit named in `completedUnits` is stated here too, by
+	// the cursor it ended at. A cursor never says a unit is finished; only
+	// `completedUnits` does. The queue keeps the furthest of each unit, so one
+	// that is said late moves none backward.
 	UnitCursors *map[string]UnitCursor `json:"unitCursors,omitempty"`
 }
 
@@ -9390,85 +9563,60 @@ func (v JobCheckpointCommand) MarshalJSON() ([]byte, error) {
 	return json.Marshal(written(v))
 }
 
-// JobClaimCommand Claim the NEXT pending job that matches one of `accepts`
-// (atomic: pending → running). A job:queued is a WAKE-UP, not a reservation:
-// the claimed job may differ from the one it names, and two claims after one
-// wake-up both succeed on different jobs instead of racing for one.
-// job:claimed carries the claimed job; job:claim-failed reports that nothing
-// matching is pending.
+// JobClaimCommand One of the sender's workers asks for the next job it takes.
+// What it takes is in the account's registration, and a worker that is not in
+// it is given none. A worker that holds a job is given that one again.
 type JobClaimCommand struct {
-	// Accepts The jobs this claim takes. A job is handed over when it matches
-	// any one of them.
-	Accepts []JobFilter `json:"accepts"`
-	// UserId Authenticated claimant's DID, injected by the /bus/emit gateway.
-	// Clients do not set this. The dispatcher records it as the holder on
-	// job:assigned.
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
 	UserId *UserId `json:"_userId,omitempty"`
-	// Roles The claimant's capabilities (the token's `roles`), injected by the
-	// /bus/emit gateway. Clients do not set this. The dispatcher authorizes the
-	// claim by capability — it admits the claim only when this carries the
-	// worker role — so a claimant that is not a worker for this knowledge base
-	// is refused before the queue is consulted.
-	Roles *[]string `json:"_roles,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Worker The worker's id, as the account registered it.
+	Worker JobWorkerId `json:"worker"`
 }
 
-// MarshalJSON writes v, each list its schema requires that Go holds as nil
-// written as the empty list.
-func (v JobClaimCommand) MarshalJSON() ([]byte, error) {
-	type written JobClaimCommand
-	v.Accepts = listOf(v.Accepts)
-	return json.Marshal(written(v))
+// JobClaimReply The answer to a claim: a job, which the worker holds from now
+// on.
+type JobClaimReply struct {
+	Job JobRunning `json:"job"`
+	// Context What a job that yields a resource is to make it from. On such a
+	// job, and on no other.
+	Context *GatheredContext `json:"context,omitempty"`
 }
 
-// JobClaimedResult The reply to a successful `job:claim`: the claimed job,
-// now running under the claimant.
+// JobClaimedResult The reply to a `job:claim` that was given a job.
 type JobClaimedResult struct {
-	Response JobRunning `json:"response"`
+	Response JobClaimReply `json:"response"`
 }
 
-// JobComplete A job its worker completed.
+// JobComplete A job that is done, by its holder's word.
 type JobComplete struct {
 	Status   JobCompleteStatus `json:"status"`
 	Metadata JobMetadata       `json:"metadata"`
 	Params   JobParams         `json:"params"`
-	// StartedAt When the claim that completed it was made.
-	StartedAt string `json:"startedAt"`
-	// CompletedAt When it completed.
-	CompletedAt string          `json:"completedAt"`
-	Result      JobStoredResult `json:"result"`
+	// Attempt Which it is.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever took the job.
+	Holder UserId `json:"holder"`
+	// StartedAt When they took it, as an ISO 8601 timestamp.
+	StartedAt string            `json:"startedAt"`
+	Progress  JobStoredProgress `json:"progress"`
+	// CompletedAt When it ended, as an ISO 8601 timestamp.
+	CompletedAt     string            `json:"completedAt"`
+	CancelRequested *JobStopRequested `json:"cancelRequested,omitempty"`
+	// Made What was made for the job, by the record. Absent when a job that
+	// makes a resource or a text made none.
+	Made *JobMade `json:"made,omitempty"`
+	// Result The holder's own account of the work. Absent when they gave none.
+	Result *JobResult `json:"result,omitempty"`
 }
 
 func (JobComplete) memberOfJob()           {}
 func (JobComplete) told() (string, string) { return "status", "complete" }
-
-// JobCompleteCommand A job's worker says the job is complete. The result it
-// carries is its verb's: a `mark` job's counts or the resource a `yield` job
-// made, or a decline from either. A completion whose result is the other
-// verb's is refused where the command is admitted.
-type JobCompleteCommand struct {
-	union[JobCompleteCommandMember]
-}
-
-// JobCompleteCommandMember is a member of JobCompleteCommand:
-// MarkJobCompleteCommand, YieldJobCompleteCommand.
-type JobCompleteCommandMember interface {
-	memberOfJobCompleteCommand()
-}
-
-// Discriminator is the `jobType` this value states.
-func (u JobCompleteCommand) Discriminator() (string, error) { return u.stated("jobType") }
-
-// Member is the member this value is: the one whose schema admits it.
-func (u JobCompleteCommand) Member() (any, error) {
-	return u.member("JobCompleteCommand", jobCompleteCommandMembers)
-}
-
-// jobCompleteCommandMembers is what each member of JobCompleteCommand admits,
-// and how a value of it is read.
-var jobCompleteCommandMembers = []unionMember{
-	{"MarkJobCompleteCommand", readAs[MarkJobCompleteCommand], []signature{{kind: objectKind, required: []string{"resourceId", "jobId", "jobType"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
-	{"YieldJobCompleteCommand", readAs[YieldJobCompleteCommand], []signature{{kind: objectKind, required: []string{"resourceId", "jobId", "jobType"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
-}
 
 type JobCompleteStatus string
 
@@ -9486,95 +9634,55 @@ func (e JobCompleteStatus) Valid() bool {
 	return false
 }
 
-// JobCompletedPayload Payload for job:completed domain event
+// JobCompletedPayload Payload for job:completed: its holder said that the job
+// is done.
 type JobCompletedPayload struct {
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
-	// Attempt Which attempt produced this event, 1-based (a first run is 1).
-	// ALWAYS present: the queue re-runs a failed job silently, so an operator
-	// reading progress or a terminal record has no other way to tell a re-run
-	// from a first run — and provider spend, already counted in
-	// xynolog_inference_tokens_total, cannot be attributed to a repeated
-	// document without it. Stated rather than inferred from absence, because
-	// 'attempt 1' is a fact the emitter always knows.
-	Attempt *int `json:"attempt,omitempty"`
-	// AnnotationId Annotation this job was attached to, when applicable
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+	// AnnotationId The annotation the job is about: that of a `yield` job whose
+	// context is focused on one. Absent for any other.
 	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
-	TotalSteps   *int          `json:"totalSteps,omitempty"`
-	// FoundCount For detection: total entities found
-	FoundCount *int `json:"foundCount,omitempty"`
-	// ResultResourceId For generation: ID of generated resource
-	ResultResourceId *ResourceId `json:"resultResourceId,omitempty"`
-	// AnnotationUri For generation: URI of annotation that triggered generation
-	AnnotationUri *string `json:"annotationUri,omitempty"`
-	// Result Full result object for extensibility
-	Result *map[string]any `json:"result,omitempty"`
+	// Instrument What whoever sent the request this event records did that with,
+	// each thing by its name: their own word, which nothing checks. It stands
+	// here because the event's own `userId` is the dispatcher's. Absent when
+	// they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Attempt The attempt that is over.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever did the job.
+	Holder UserId `json:"holder"`
+	// Made What was made for the job by then. The Archivist fills it in from the
+	// record, whatever the command said. Absent when a job that makes a resource
+	// or a text made none.
+	Made *JobMade `json:"made,omitempty"`
+	// Result The holder's own account of the work, when they gave one.
+	Result *JobResult `json:"result,omitempty"`
 }
 
-// JobConclusion What the dispatcher says when it concludes a job itself,
-// where no worker's `job:complete` or `job:fail` says so: a cancellation, or
-// the dead-worker sweep's conclusion. It is emitted once the transition is
-// written, reaches every client, and is recorded in the job's resource's
-// stream, as `job:cancelled` or `job:failed`.
-type JobConclusion struct {
-	union[JobConclusionMember]
-}
-
-// JobConclusionMember is a member of JobConclusion: CancelledJobConclusion,
-// FailedJobConclusion.
-type JobConclusionMember interface {
-	memberOfJobConclusion()
-}
-
-// Discriminator is the `outcome` this value states.
-func (u JobConclusion) Discriminator() (string, error) { return u.stated("outcome") }
-
-// Member is the member this value is: the one whose schema admits it.
-func (u JobConclusion) Member() (any, error) { return u.member("JobConclusion", jobConclusionMembers) }
-
-// jobConclusionMembers is what each member of JobConclusion admits, and how a
-// value of it is read.
-var jobConclusionMembers = []unionMember{
-	{"CancelledJobConclusion", readAs[CancelledJobConclusion], []signature{{kind: objectKind, required: []string{"jobId", "jobType", "resourceId", "outcome", "requester"}, fixed: []fixedValues{{"jobType", []any{"mark", "yield"}}, {"outcome", []any{"cancelled"}}, {"rule", []any{"resource-text"}}}}}},
-	{"FailedJobConclusion", readAs[FailedJobConclusion], []signature{{kind: objectKind, required: []string{"jobId", "jobType", "resourceId", "outcome", "requester", "attempt", "error", "failureClass", "willRetry"}, fixed: []fixedValues{{"jobType", []any{"mark", "yield"}}, {"outcome", []any{"failed"}}, {"failureClass", []any{"transient", "deterministic", "withheld"}}}}}},
-}
-
-// JobCreateCommand Create a job. A job description is its `jobType` and
-// enough parameters to be well formed: a `mark` job names its resource and,
-// in its parameters, its motivation; a `yield` job names its context.
+// JobCreateCommand Ask for a job. It is for whoever sends this. Its id comes
+// from them, the job's resource and `key`, so an ask that is sent twice is
+// one job.
 type JobCreateCommand struct {
-	union[JobCreateCommandMember]
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Key What tells this ask from every other of the same person for the same
+	// resource. Their client makes one for each ask, and sends the same one
+	// again when it has no answer.
+	Key string `json:"key"`
+	// AskedOf The DID of the one principal who may take the job: it was asked of
+	// them by name. Absent: anybody may.
+	AskedOf *UserId `json:"askedOf,omitempty"`
+	// Job What is asked for.
+	Job JobDescription `json:"job"`
 }
 
-// JobCreateCommandMember is a member of JobCreateCommand:
-// MarkJobCreateCommand, YieldJobCreateCommand.
-type JobCreateCommandMember interface {
-	memberOfJobCreateCommand()
-}
-
-// Discriminator is the `jobType` this value states.
-func (u JobCreateCommand) Discriminator() (string, error) { return u.stated("jobType") }
-
-// Member is the member this value is: the one whose schema admits it.
-func (u JobCreateCommand) Member() (any, error) {
-	return u.member("JobCreateCommand", jobCreateCommandMembers)
-}
-
-// jobCreateCommandMembers is what each member of JobCreateCommand admits, and
-// how a value of it is read.
-var jobCreateCommandMembers = []unionMember{
-	{"MarkJobCreateCommand", readAs[MarkJobCreateCommand], []signature{{kind: objectKind, required: []string{"jobType", "resourceId", "params"}, allowed: []string{"_userId", "_roles", "jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
-	{"YieldJobCreateCommand", readAs[YieldJobCreateCommand], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"_userId", "_roles", "jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
-}
-
-// JobCreatedResult Result of a job:create, or of a job:ask: the queue has a
-// job of this id.
+// JobCreatedResult The reply to a `job:create`, or to a `job:ask`: the job,
+// which the queue has.
 type JobCreatedResult struct {
-	Response JobCreatedResultResponse `json:"response"`
-}
-
-type JobCreatedResultResponse struct {
-	JobId JobId `json:"jobId"`
+	Response Job `json:"response"`
 }
 
 // JobDeclined Result of a job that completed without doing its work because
@@ -9586,9 +9694,8 @@ type JobCreatedResultResponse struct {
 // are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS
 // `no-extractor`: a media type that can never yield text (a zip, an image) is
 // a bad request rather than a decline, so a worker asked to detect over one
-// throws and the job reports `job:fail`. Everything here is a
-// resource-specific outcome — the same media type would have succeeded on a
-// different document.
+// throws and the job fails. Everything here is a resource-specific outcome —
+// the same media type would have succeeded on a different document.
 type JobDeclined struct {
 	// Declined Always true. It is what tells a decline from the result of a job
 	// that did its work, which never carries it.
@@ -9652,226 +9759,96 @@ func (e JobDeclinedReason) Valid() bool {
 	return false
 }
 
-// JobEvent What a delegation reports as its job goes, told apart by `kind`,
-// JobEventKind's: the queue's naming of the job first, then its progress,
-// each failure the queue will try again, and each frame of the job's that was
-// refused, and last its completion. A failure the queue will not try again is
-// no event: the delegation ends with it, as an error (contract/JOBS.md). Each
-// operation that delegates completes with its own verb's completion, a C, a
-// branch of JobCompleteCommand.
-//
-// Its members are JobEventCreated, JobEventProgress, JobEventFailed,
-// JobEventRefused, JobEventComplete.
-type JobEvent[C JobCompleteCommandMember] interface {
-	memberOfJobEvent(C)
-	// Discriminator is the `kind` this value states.
-	Discriminator() string
+// JobDescription What a job is: its `jobType` and enough parameters to be
+// well formed. A `mark` job names its resource and, in its parameters, its
+// motivation. A `yield` job says what it yields, and names its context or its
+// resource.
+type JobDescription struct {
+	union[JobDescriptionMember]
 }
 
-// JobEventComplete The job completed.
-type JobEventComplete[C JobCompleteCommandMember] struct {
-	// Data The completion, a C: the delegating verb's own branch of
-	// JobCompleteCommand.
-	Data C `json:"data"`
+// JobDescriptionMember is a member of JobDescription: MarkJobDescription,
+// YieldJobDescription.
+type JobDescriptionMember interface {
+	memberOfJobDescription()
 }
 
-func (JobEventComplete[C]) memberOfJobEvent(C)    {}
-func (JobEventComplete[C]) Discriminator() string { return "complete" }
+// Discriminator is the `jobType` this value states.
+func (u JobDescription) Discriminator() (string, error) { return u.stated("jobType") }
 
-// MarshalJSON writes v with the `kind` complete.
-func (v JobEventComplete[C]) MarshalJSON() ([]byte, error) {
-	type written JobEventComplete[C]
-	return writeTold(written(v), "kind", "complete")
+// Member is the member this value is: the one whose schema admits it.
+func (u JobDescription) Member() (any, error) {
+	return u.member("JobDescription", jobDescriptionMembers)
 }
 
-// JobEventCreated The queue took the job.
-type JobEventCreated[C JobCompleteCommandMember] struct {
-	Data JobCreatedResultResponse `json:"data"`
+// jobDescriptionMembers is what each member of JobDescription admits, and how
+// a value of it is read.
+var jobDescriptionMembers = []unionMember{
+	{"MarkJobDescription", readAs[MarkJobDescription], []signature{{kind: objectKind, required: []string{"jobType", "resourceId", "params"}, allowed: []string{"jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
+	{"YieldJobDescription", readAs[YieldJobDescription], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"jobType", "resourceId", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
 }
 
-func (JobEventCreated[C]) memberOfJobEvent(C)    {}
-func (JobEventCreated[C]) Discriminator() string { return "created" }
+// JobError What went wrong with a job, in words, for whoever asked for it. A
+// client that has more to say cuts it to this.
+type JobError string
 
-// MarshalJSON writes v with the `kind` created.
-func (v JobEventCreated[C]) MarshalJSON() ([]byte, error) {
-	type written JobEventCreated[C]
-	return writeTold(written(v), "kind", "created")
-}
-
-// JobEventFailed The job failed, and the queue will try it again: its
-// job:fail, or the dispatcher's job:conclude of the sweep, which is one, says
-// `willRetry`. Any other failure ends the delegation instead, as job.failed
-// (contract/JOBS.md).
-type JobEventFailed[C JobCompleteCommandMember] struct {
-	Data JobFailCommand `json:"data"`
-}
-
-func (JobEventFailed[C]) memberOfJobEvent(C)    {}
-func (JobEventFailed[C]) Discriminator() string { return "failed" }
-
-// MarshalJSON writes v with the `kind` failed.
-func (v JobEventFailed[C]) MarshalJSON() ([]byte, error) {
-	type written JobEventFailed[C]
-	return writeTold(written(v), "kind", "failed")
-}
-
-// JobEventKind What a delegation's event reports of its job
-// (contract/JOBS.md): created, the queue's naming of the job; progress;
-// failed, a failure the queue will try again; refused, a frame of the job's
-// that was refused; or complete, its completion.
-type JobEventKind string
-
-// The values of JobEventKind.
-const (
-	JobEventKindCreated  JobEventKind = "created"
-	JobEventKindProgress JobEventKind = "progress"
-	JobEventKindFailed   JobEventKind = "failed"
-	JobEventKindRefused  JobEventKind = "refused"
-	JobEventKindComplete JobEventKind = "complete"
-)
-
-// Valid is whether e is one of JobEventKind's values.
-func (e JobEventKind) Valid() bool {
-	switch e {
-	case JobEventKindCreated, JobEventKindProgress, JobEventKindFailed, JobEventKindRefused, JobEventKindComplete:
-		return true
-	}
-	return false
-}
-
-// JobEventProgress The job's progress.
-type JobEventProgress[C JobCompleteCommandMember] struct {
-	Data JobProgress `json:"data"`
-}
-
-func (JobEventProgress[C]) memberOfJobEvent(C)    {}
-func (JobEventProgress[C]) Discriminator() string { return "progress" }
-
-// MarshalJSON writes v with the `kind` progress.
-func (v JobEventProgress[C]) MarshalJSON() ([]byte, error) {
-	type written JobEventProgress[C]
-	return writeTold(written(v), "kind", "progress")
-}
-
-// JobEventRefused A frame of the job's was refused: its channel, the member
-// at fault, and why.
-type JobEventRefused[C JobCompleteCommandMember] struct {
-	Data JobEventRefusedData `json:"data"`
-}
-
-func (JobEventRefused[C]) memberOfJobEvent(C)    {}
-func (JobEventRefused[C]) Discriminator() string { return "refused" }
-
-// MarshalJSON writes v with the `kind` refused.
-func (v JobEventRefused[C]) MarshalJSON() ([]byte, error) {
-	type written JobEventRefused[C]
-	return writeTold(written(v), "kind", "refused")
-}
-
-type JobEventRefusedData struct {
-	// Channel The channel the frame came on.
-	Channel string `json:"channel"`
-	// Member The member at fault, named by its way from the frame.
-	Member string `json:"member"`
-	// Reason Why it is at fault.
-	Reason FrameRefusalReason `json:"reason"`
-}
-
-// JobFailCommand Command to mark a job as failed
-type JobFailCommand struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId *UserId `json:"_userId,omitempty"`
-	// Instrument What the emitter does this with, each thing by its name, when
-	// they say: a model, an application, a pen. The knowledge base records it on
-	// each event this command appends, beside the emitter's DID, as their own
-	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
-	Instrument *[]Instrument `json:"instrument,omitempty"`
-	ResourceId ResourceId    `json:"resourceId"`
-	JobId      JobId         `json:"jobId"`
-	JobType    JobType       `json:"jobType"`
-	// Attempt Which attempt produced this event, 1-based (a first run is 1).
-	// ALWAYS present: the queue re-runs a failed job silently, so an operator
-	// reading progress or a terminal record has no other way to tell a re-run
-	// from a first run — and provider spend, already counted in
-	// xynolog_inference_tokens_total, cannot be attributed to a repeated
-	// document without it. Stated rather than inferred from absence, because
-	// 'attempt 1' is a fact the emitter always knows.
-	Attempt *int `json:"attempt,omitempty"`
-	// AnnotationId Annotation this job is attached to, when applicable. Lets the
-	// UI route failure feedback (error toast, revert state) to a specific
-	// annotation.
-	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
-	Error        string        `json:"error"`
-	// CompletedUnits Entity-type units whose annotations were fully emitted
-	// before this failure (checkpointed resume). The queue records them on the
-	// retried job's metadata; a retried claim skips them so completed work is
-	// neither redone nor duplicated.
-	CompletedUnits *[]string `json:"completedUnits,omitempty"`
-	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
-	// had counted there — the grain `completedUnits` cannot express. A unit
-	// named in `completedUnits` is stated here too, by the cursor it ended at: a
-	// later attempt skips it whole and counts it by that cursor. A cursor never
-	// says a unit is finished; only `completedUnits` does. Merged monotonically
-	// per unit, finished or not: a stale snapshot must never move a cursor
-	// backward.
-	UnitCursors  *map[string]UnitCursor `json:"unitCursors,omitempty"`
-	FailureClass *FailureClass          `json:"failureClass,omitempty"`
-	// WillRetry Whether the queue will re-queue this job for another attempt.
-	// Computed by the worker from the SAME rule the queue applies when it takes
-	// the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and
-	// the dispatcher run) using the retry budget carried on the claimed record.
-	// FALSE (or absent) means this failure is TERMINAL: a client's job-watch
-	// stream ends here. TRUE means the work continues on a fresh attempt — the
-	// failure is an event, not the end, and a stream that terminated on it would
-	// report a recovering run as a failed one.
-	WillRetry *bool `json:"willRetry,omitempty"`
-}
-
-// JobFailed A job that failed and will not be retried.
+// JobFailed A job that failed and is not tried again. One that nobody took is
+// one whose resource the knowledge base does not have.
 type JobFailed struct {
 	Status   JobFailedStatus `json:"status"`
 	Metadata JobMetadata     `json:"metadata"`
 	Params   JobParams       `json:"params"`
-	// StartedAt When the last claim was made; absent when it failed without one.
-	StartedAt *string `json:"startedAt,omitempty"`
-	// CompletedAt When it failed.
-	CompletedAt string `json:"completedAt"`
-	// Error The failure's message.
-	Error        string        `json:"error"`
+	// Attempt Which it is.
+	Attempt *JobAttempt `json:"attempt,omitempty"`
+	// Holder The DID of whoever took the job.
+	Holder *UserId `json:"holder,omitempty"`
+	// StartedAt When they took it, as an ISO 8601 timestamp.
+	StartedAt *string            `json:"startedAt,omitempty"`
+	Progress  *JobStoredProgress `json:"progress,omitempty"`
+	// CompletedAt When it failed, as an ISO 8601 timestamp.
+	CompletedAt     string            `json:"completedAt"`
+	CancelRequested *JobStopRequested `json:"cancelRequested,omitempty"`
+	// Made What was made for the job, by the record. Absent when a job that
+	// makes a resource or a text made none.
+	Made         *JobMade      `json:"made,omitempty"`
+	Error        JobError      `json:"error"`
 	FailureClass *FailureClass `json:"failureClass,omitempty"`
 }
 
 func (JobFailed) memberOfJob()           {}
 func (JobFailed) told() (string, string) { return "status", "failed" }
 
-// JobFailedPayload Payload for the job:failed domain event — a permanent fact
-// of the resource, not operational state. It is recorded of a worker's
-// `job:fail`, and of the dispatcher's `job:conclude` when the dead-worker
-// sweep concluded the job. It carries the judgments the emitter COMPUTED, not
-// just its message: at the log they are otherwise unrecoverable, the only
-// remaining witness being a flattened English string.
+// JobFailedPayload Payload for job:failed: an attempt ended without the work
+// done, by its holder's word. The judgments are kept beside the words, since
+// nobody can work them out of the words again.
 type JobFailedPayload struct {
 	JobId   JobId   `json:"jobId"`
 	JobType JobType `json:"jobType"`
-	// Attempt Which attempt produced this event, 1-based (a first run is 1).
-	// ALWAYS present: the queue re-runs a failed job silently, so an operator
-	// reading progress or a terminal record has no other way to tell a re-run
-	// from a first run — and provider spend, already counted in
-	// xynolog_inference_tokens_total, cannot be attributed to a repeated
-	// document without it. Stated rather than inferred from absence, because
-	// 'attempt 1' is a fact the emitter always knows.
-	Attempt *int `json:"attempt,omitempty"`
-	// AnnotationId Annotation this job was attached to, when applicable
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+	// AnnotationId The annotation the job is about: that of a `yield` job whose
+	// context is focused on one. Absent for any other.
 	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
+	// Instrument What whoever sent the request this event records did that with,
+	// each thing by its name: their own word, which nothing checks. It stands
+	// here because the event's own `userId` is the dispatcher's. Absent when
+	// they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Attempt The attempt that is over.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever held the job.
+	Holder UserId `json:"holder"`
+	// Error What went wrong, in words.
 	Error        string        `json:"error"`
 	FailureClass *FailureClass `json:"failureClass,omitempty"`
-	// WillRetry Whether the worker computed that the queue would re-queue this
-	// job (same predicate the queue applies, `willRetryAfter`), or, of the
-	// sweep, whether the dispatcher re-queued it. Absent means the worker stated
-	// nothing. Without it a reader of the log cannot tell a run recovering
-	// across several job:failed events from that many dead jobs.
-	WillRetry *bool `json:"willRetry,omitempty"`
+	// WillRetry Whether the job waits again, as the dispatcher decided. Without
+	// it a reader of the log cannot tell one job that is tried several times
+	// from several that failed.
+	WillRetry bool `json:"willRetry"`
+	// Made What was made for the job by then. The Archivist fills it in from the
+	// record, whatever the command said. Absent when a job that makes a resource
+	// or a text made none.
+	Made *JobMade `json:"made,omitempty"`
 }
 
 type JobFailedStatus string
@@ -9890,21 +9867,17 @@ func (e JobFailedStatus) Valid() bool {
 	return false
 }
 
-// JobFailure What a held job's failure states beside its error (`job:fail`):
-// what it had reached, and the failure's class when the worker knows it.
+// JobFailure What an attempt that failed states beside its error: what it had
+// reached, and the failure's class when its holder knows it.
 type JobFailure struct {
-	// CompletedUnits Entity-type units whose annotations were fully emitted
-	// before this failure (checkpointed resume). The queue records them on the
-	// retried job's metadata; a retried claim skips them so completed work is
-	// neither redone nor duplicated.
+	// CompletedUnits The units whose annotations are all recorded. A later
+	// attempt skips them. The queue adds them to those it has.
 	CompletedUnits *[]string `json:"completedUnits,omitempty"`
 	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
-	// had counted there — the grain `completedUnits` cannot express. A unit
-	// named in `completedUnits` is stated here too, by the cursor it ended at: a
-	// later attempt skips it whole and counts it by that cursor. A cursor never
-	// says a unit is finished; only `completedUnits` does. Merged monotonically
-	// per unit, finished or not: a stale snapshot must never move a cursor
-	// backward.
+	// had counted there. A unit named in `completedUnits` is stated here too, by
+	// the cursor it ended at. A cursor never says a unit is finished; only
+	// `completedUnits` does. The queue keeps the furthest of each unit, so one
+	// that is said late moves none backward.
 	UnitCursors  *map[string]UnitCursor `json:"unitCursors,omitempty"`
 	FailureClass *FailureClass          `json:"failureClass,omitempty"`
 }
@@ -9932,6 +9905,31 @@ func (u JobFilter) Member() (any, error) { return u.member("JobFilter", jobFilte
 var jobFilterMembers = []unionMember{
 	{"MarkJobFilter", readAs[MarkJobFilter], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"jobType", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
 	{"YieldJobFilter", readAs[YieldJobFilter], []signature{{kind: objectKind, required: []string{"jobType", "params"}, allowed: []string{"jobType", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
+}
+
+// JobHeld That a worker of an account holds a job, which it claimed.
+type JobHeld struct {
+	JobId JobId `json:"jobId"`
+	// Worker The worker that claimed it. One that its program does not know is
+	// of an earlier run of it.
+	Worker JobWorkerId `json:"worker"`
+	// Attempt The attempt in which it holds the job.
+	Attempt JobAttempt `json:"attempt"`
+}
+
+// JobLastAttempt The last time a job was taken that is over: why the job
+// waits again, or is being done again. It was given back, or it failed and is
+// to be tried once more, and then `error` says why.
+type JobLastAttempt struct {
+	// Attempt Which it was.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever held the job in it.
+	Holder UserId `json:"holder"`
+	// EndedAt When it ended, as an ISO 8601 timestamp.
+	EndedAt string `json:"endedAt"`
+	// Error What went wrong. Absent when the job was given back.
+	Error        *JobError     `json:"error,omitempty"`
+	FailureClass *FailureClass `json:"failureClass,omitempty"`
 }
 
 // JobListRequest Asks for one page of the jobs the queue has, oldest first:
@@ -9976,15 +9974,39 @@ type JobListResult struct {
 	Response JobListResponse `json:"response"`
 }
 
+// JobMade What was made for a job, by the record and by nobody's word. It has
+// no discriminant of its own: the job beside it says what it makes, and the
+// three share no member.
+type JobMade struct {
+	union[JobMadeMember]
+}
+
+// JobMadeMember is a member of JobMade: AnnotationsMade, ResourceMade,
+// AnchoredTextMade.
+type JobMadeMember interface {
+	memberOfJobMade()
+}
+
+// Member is the member this value is: the one whose schema admits it.
+func (u JobMade) Member() (any, error) { return u.member("JobMade", jobMadeMembers) }
+
+// jobMadeMembers is what each member of JobMade admits, and how a value of it
+// is read.
+var jobMadeMembers = []unionMember{
+	{"AnnotationsMade", readAs[AnnotationsMade], []signature{{kind: objectKind, required: []string{"annotations"}, allowed: []string{"annotations"}}}},
+	{"ResourceMade", readAs[ResourceMade], []signature{{kind: objectKind, required: []string{"resourceId", "resourceName"}, allowed: []string{"resourceId", "resourceName"}}}},
+	{"AnchoredTextMade", readAs[AnchoredTextMade], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText"}}}},
+}
+
 // JobMetadata What the dispatcher records about a job beside its parameters.
 // `completedUnits` and `unitCursors` appear once a worker has checkpointed.
 // `retryCount` counts the times the queue has put the job back to pending
 // after a failure it classes as transient.
 type JobMetadata struct {
-	// Id The job's id: `job-` followed by 32 lowercase hex digits. They are a
-	// version 4 UUID's, without dashes, where somebody asked for the job. Where
-	// a `rule` did, they are derived from what is asked for
-	// (definitions/tables/steward/id_cases.ml).
+	// Id The job's id: `job-` followed by 32 lowercase hex digits, which are
+	// derived from what is asked for: by definitions/tables/jobs/id_cases.ml
+	// where somebody asked for the job, and by
+	// definitions/tables/steward/id_cases.ml where a `rule` did.
 	Id   JobId   `json:"id"`
 	Type JobType `json:"type"`
 	// UserId The DID of whoever the job is for: the principal whose `job:create`
@@ -9993,6 +10015,9 @@ type JobMetadata struct {
 	UserId UserId `json:"userId"`
 	// Rule The rule that asked for the job. Absent where somebody asked for it.
 	Rule *JobRule `json:"rule,omitempty"`
+	// AskedOf The DID of the one principal who may take the job: it was asked of
+	// them by name. Absent: anybody may.
+	AskedOf *UserId `json:"askedOf,omitempty"`
 	// Created When the job was created, as an ISO 8601 timestamp.
 	Created string `json:"created"`
 	// Revision How many times the job has been written: 1 when it is created,
@@ -10001,8 +10026,7 @@ type JobMetadata struct {
 	Revision   int `json:"revision"`
 	RetryCount int `json:"retryCount"`
 	// MaxRetries How many transient failures the queue retries, which
-	// definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one
-	// that yields a resource, whose re-run makes another; 1 for every other.
+	// definitions/tables/jobs/budgets.ml states for each kind of job.
 	MaxRetries int `json:"maxRetries"`
 	// CompletedUnits The units a worker has finished, merged across checkpoints
 	// and failures as a set.
@@ -10013,14 +10037,15 @@ type JobMetadata struct {
 	UnitCursors *map[string]UnitCursor `json:"unitCursors,omitempty"`
 }
 
-// JobParams A job's parameters as the Dispatcher holds them: the `params` of
-// its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the
-// resource the job is about: the one the `job:create` names, or, for a job
-// that yields a resource, the one its context focuses on. For a `yield` job
-// whose context focuses on an annotation it adds `annotationId`, that
-// annotation's id. For a tagging job it adds `schema`, the tag schema its
-// `schemaId` names, so that whoever holds the job needs no registry. Nothing
-// the caller sent is changed or removed.
+// JobParams A job's parameters, as everybody is told them: those of its
+// JobDescription, but for the `context` a job makes a resource from, which
+// its holder alone is given; and what the dispatcher adds. It adds
+// `resourceId`, the resource the job is about: the one the description names,
+// or, for a job that yields a resource, the one its context focuses on. For a
+// `yield` job whose context focuses on an annotation it adds `annotationId`,
+// that annotation's id. For a tagging job it adds `schema`, the tag schema
+// its `schemaId` names, so that whoever holds the job needs no registry.
+// Nothing else the asker sent is changed or removed.
 type JobParams struct {
 	ResourceId ResourceId `json:"resourceId"`
 	// AnnotationId The annotation a `yield` job's context focuses on: the
@@ -10049,11 +10074,13 @@ func (v *JobParams) UnmarshalJSON(raw []byte) error {
 	return readOpen(raw, (*read)(v), &v.AdditionalProperties)
 }
 
-// JobPending A job waiting for a worker to claim it.
+// JobPending A job that waits for somebody to take it.
 type JobPending struct {
 	Status   JobPendingStatus `json:"status"`
 	Metadata JobMetadata      `json:"metadata"`
 	Params   JobParams        `json:"params"`
+	// LastAttempt Absent while nobody has taken the job before.
+	LastAttempt *JobLastAttempt `json:"lastAttempt,omitempty"`
 }
 
 func (JobPending) memberOfJob()           {}
@@ -10088,11 +10115,11 @@ type JobPosition struct {
 // JobProgress Progress report from a running job. The required field is
 // `percentage`; `message` carries the coded phase and the rest are optional
 // job-shape fields. This is the single progress shape for every job type —
-// annotation workers and generation alike. Terminality is signalled on
-// `job:complete` / `job:fail`, not here. A flow that iterates a user-chosen
-// list (entity types for references, categories for tags) reports its
-// position as one `current`/`processed`/`total` triple, the same shape for
-// both, so a client never needs to know which flow it is drawing.
+// annotation workers and generation alike. That the work is over is no
+// progress: `job:settle` says that. A flow that iterates a user-chosen list
+// (entity types for references, categories for tags) reports its position as
+// one `current`/`processed`/`total` triple, the same shape for both, so a
+// client never needs to know which flow it is drawing.
 type JobProgress struct {
 	// Percentage Completion percentage (0-100)
 	Percentage float64 `json:"percentage"`
@@ -10100,16 +10127,10 @@ type JobProgress struct {
 	// client renders the sentence. Optional: pure percentage heartbeats carry
 	// none, and consumers render nothing message-shaped when it is absent.
 	Message *JobProgressMessage `json:"message,omitempty"`
-	// AnnotationId Annotation this job is attached to, when applicable. Echoed
-	// inside JobProgress (in addition to the outer command envelope) so
-	// consumers that only see the inner progress object (e.g. what
-	// `yield.delegate` returns) can still route visual feedback to a specific
-	// annotation.
-	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
 	// Current What the run is working on right now. `kind` is a CODE the client
 	// renders a localized name for; `value` is KB data (an entity type, a tag
-	// category) shown verbatim — the same split as `requestParams`. Absent on
-	// flows that iterate nothing, such as generation.
+	// category) shown verbatim. Absent on flows that iterate nothing, such as
+	// generation.
 	Current *JobProgressCurrent `json:"current,omitempty"`
 	// Processed Items completed so far, zero-based — the item in `current` is
 	// the one after these. Paired with `total`.
@@ -10130,12 +10151,6 @@ type JobProgress struct {
 	// CompletedItems Per-item results for the items already finished, for the
 	// UI's completed log. Generic across flows for the same reason `current` is.
 	CompletedItems *[]JobProgressCompletedItemsItem `json:"completedItems,omitempty"`
-	// RequestParams Echoed job parameters for display in the progress UI.
-	// `label` is a CODE, not a sentence — the client owns the wording, same rule
-	// as the progress message. `value` is the user's own input (an entity-type
-	// list, their instructions) and is deliberately NOT translated: it is their
-	// words, not ours.
-	RequestParams *[]JobProgressRequestParamsItem `json:"requestParams,omitempty"`
 }
 
 func (JobProgress) memberOfJobStoredProgress() {}
@@ -10217,11 +10232,9 @@ func (e JobProgressCompleteCreatedCode) Valid() bool {
 	return false
 }
 
-// JobProgressCompleteGenerated Generation's terminal success. Deliberately
-// generic — the client already holds the title it typed, and the outcome
-// (name + resource link) travels on job:complete, not on progress.
-// `truncated` qualifies the completion: the same bit `YieldJobDone.truncated`
-// carries, so the two surfaces cannot drift.
+// JobProgressCompleteGenerated That a generation is written. Which resource
+// it is, the job says once it is complete. `truncated` is the same bit
+// `YieldJobDone.truncated` carries.
 type JobProgressCompleteGenerated struct {
 	Code JobProgressCompleteGeneratedCode `json:"code"`
 	// Truncated True when the work stopped at its length limit: the resource is
@@ -10368,8 +10381,8 @@ func (e JobProgressCreatingTagAnnotationsCode) Valid() bool {
 
 // JobProgressCurrent What the run is working on right now. `kind` is a CODE
 // the client renders a localized name for; `value` is KB data (an entity
-// type, a tag category) shown verbatim — the same split as `requestParams`.
-// Absent on flows that iterate nothing, such as generation.
+// type, a tag category) shown verbatim. Absent on flows that iterate nothing,
+// such as generation.
 type JobProgressCurrent struct {
 	// Kind What sort of thing `value` is. Adding a variant means adding client
 	// copy for it in every locale.
@@ -10517,123 +10530,132 @@ var jobProgressMessageMembers = []unionMember{
 	{"JobProgressCompleteCreated", readAs[JobProgressCompleteCreated], []signature{{kind: objectKind, required: []string{"code", "count", "motivation"}, fixed: []fixedValues{{"code", []any{"complete-created"}}, {"motivation", []any{"assessing", "commenting", "highlighting", "linking", "tagging"}}}}}},
 }
 
-type JobProgressRequestParamsItem struct {
-	// Label Which parameter this is. The client renders a localized name for it.
-	Label JobProgressRequestParamsItemLabel `json:"label"`
-	// Value The user's own input, shown verbatim.
-	Value string `json:"value"`
-}
-
-// JobProgressRequestParamsItemLabel Which parameter this is. The client
-// renders a localized name for it.
-type JobProgressRequestParamsItemLabel string
-
-// The values of JobProgressRequestParamsItemLabel.
-const (
-	JobProgressRequestParamsItemLabelEntityTypes  JobProgressRequestParamsItemLabel = "entity-types"
-	JobProgressRequestParamsItemLabelInstructions JobProgressRequestParamsItemLabel = "instructions"
-	JobProgressRequestParamsItemLabelTone         JobProgressRequestParamsItemLabel = "tone"
-	JobProgressRequestParamsItemLabelDensity      JobProgressRequestParamsItemLabel = "density"
-)
-
-// Valid is whether e is one of JobProgressRequestParamsItemLabel's values.
-func (e JobProgressRequestParamsItemLabel) Valid() bool {
-	switch e {
-	case JobProgressRequestParamsItemLabelEntityTypes, JobProgressRequestParamsItemLabelInstructions, JobProgressRequestParamsItemLabelTone, JobProgressRequestParamsItemLabelDensity:
-		return true
-	}
-	return false
-}
-
-// JobQueuedEvent What wakes workers for a pending job: sent when the job is
-// created and again at each tick while it waits. It carries the job
-// description less the job's input, so that a party deciding whether to claim
-// reads here what its claim would be matched against. It is no offer of this
-// job: a claim is answered with the next pending job it matches.
-type JobQueuedEvent struct {
-	union[JobQueuedEventMember]
-}
-
-// JobQueuedEventMember is a member of JobQueuedEvent: MarkJobQueuedEvent,
-// YieldJobQueuedEvent.
-type JobQueuedEventMember interface {
-	memberOfJobQueuedEvent()
-}
-
-// Discriminator is the `jobType` this value states.
-func (u JobQueuedEvent) Discriminator() (string, error) { return u.stated("jobType") }
-
-// Member is the member this value is: the one whose schema admits it.
-func (u JobQueuedEvent) Member() (any, error) {
-	return u.member("JobQueuedEvent", jobQueuedEventMembers)
-}
-
-// jobQueuedEventMembers is what each member of JobQueuedEvent admits, and how
-// a value of it is read.
-var jobQueuedEventMembers = []unionMember{
-	{"MarkJobQueuedEvent", readAs[MarkJobQueuedEvent], []signature{{kind: objectKind, required: []string{"jobId", "jobType", "resourceId", "userId", "params"}, fixed: []fixedValues{{"jobType", []any{"mark"}}}}}},
-	{"YieldJobQueuedEvent", readAs[YieldJobQueuedEvent], []signature{{kind: objectKind, required: []string{"jobId", "jobType", "resourceId", "userId", "params"}, fixed: []fixedValues{{"jobType", []any{"yield"}}}}}},
-}
-
-// JobReached What a held job that stops on a cancellation states it had
-// reached (`job:cancel`): the units finished, and the furthest each unit
-// begun got.
+// JobReached What whoever gives a job back states they had reached: the units
+// finished, and the furthest each unit begun got.
 type JobReached struct {
-	// CompletedUnits The units the worker had finished when it stopped. Recorded
-	// on the cancelled job's metadata so the work already done stays visible.
+	// CompletedUnits The units whose annotations are all recorded. A later
+	// attempt skips them. The queue adds them to those it has.
 	CompletedUnits *[]string `json:"completedUnits,omitempty"`
 	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
-	// had counted there — the grain `completedUnits` cannot express. A unit
-	// named in `completedUnits` is stated here too, by the cursor it ended at: a
-	// later attempt skips it whole and counts it by that cursor. A cursor never
-	// says a unit is finished; only `completedUnits` does. Merged monotonically
-	// per unit, finished or not: a stale snapshot must never move a cursor
-	// backward.
+	// had counted there. A unit named in `completedUnits` is stated here too, by
+	// the cursor it ended at. A cursor never says a unit is finished; only
+	// `completedUnits` does. The queue keeps the furthest of each unit, so one
+	// that is said late moves none backward.
 	UnitCursors *map[string]UnitCursor `json:"unitCursors,omitempty"`
 }
 
-// JobRecord One job as the queue stores it: the job, and when it last showed
-// life. The dead-worker sweep reads `lastProgressAt`: a running job whose
-// worker has reported nothing for the configured interval is presumed dead.
-// Where the queue keeps these records is the job storage layout,
+// JobRecord One job as the queue stores it: the job, and beside it what its
+// holder alone is told and what the dispatcher knows of the record. Where the
+// queue keeps these records is the job storage layout,
 // definitions/tables/jobs/storage.ml.
 type JobRecord struct {
 	Job Job `json:"job"`
-	// LastProgressAt When the job was created, claimed, checkpointed or last
-	// reported progress, as an ISO 8601 timestamp.
-	LastProgressAt string `json:"lastProgressAt"`
+	// Context What a job that yields a resource makes it from: the `context` of
+	// its `job:create`. On such a job, and on no other.
+	Context *GatheredContext `json:"context,omitempty"`
+	// Events How many of the job's events the log of its resource had when the
+	// dispatcher was last told, the making of the job's resource counted as one.
+	Events int `json:"events"`
+	// Made What was made for the job, as the dispatcher was last told.
+	Made *JobMade `json:"made,omitempty"`
 }
 
-// JobReportProgressCommand Command to report progress on a job
-type JobReportProgressCommand struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId     *UserId    `json:"_userId,omitempty"`
-	ResourceId ResourceId `json:"resourceId"`
-	JobId      JobId      `json:"jobId"`
-	JobType    JobType    `json:"jobType"`
-	// Attempt Which attempt produced this event, 1-based (a first run is 1).
-	// ALWAYS present: the queue re-runs a failed job silently, so an operator
-	// reading progress or a terminal record has no other way to tell a re-run
-	// from a first run — and provider spend, already counted in
-	// xynolog_inference_tokens_total, cannot be attributed to a repeated
-	// document without it. Stated rather than inferred from absence, because
-	// 'attempt 1' is a fact the emitter always knows.
-	Attempt *int `json:"attempt,omitempty"`
-	// AnnotationId Annotation this job is attached to, when applicable. Lets the
-	// UI attach progress visuals to a specific annotation (e.g. a reference
-	// whose generation is running).
+// JobRegisterWorkersCommand An account says which workers it runs, all of
+// them, in place of what it said last. It is answered with the jobs they
+// hold.
+type JobRegisterWorkersCommand struct {
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Client The client that says it, by an id it makes when it begins. Its
+	// numbers count from there.
+	Client string `json:"client"`
+	// Number Which of its client's registrations this is, counted from 1. One
+	// with a lower number than the last of that client changes nothing.
+	Number int `json:"number"`
+	// Workers Every worker of the account. None: it runs none any more.
+	Workers []JobWorker `json:"workers"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v JobRegisterWorkersCommand) MarshalJSON() ([]byte, error) {
+	type written JobRegisterWorkersCommand
+	v.Workers = listOf(v.Workers)
+	return json.Marshal(written(v))
+}
+
+// JobRegisterWorkersResult The reply to `job:register-workers`: what the
+// account's workers hold, whichever registration they claimed under. A job
+// that the account took by its id is not among them.
+type JobRegisterWorkersResult struct {
+	Response JobRegisterWorkersResultResponse `json:"response"`
+}
+
+type JobRegisterWorkersResultResponse struct {
+	Held []JobHeld `json:"held"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v JobRegisterWorkersResultResponse) MarshalJSON() ([]byte, error) {
+	type written JobRegisterWorkersResultResponse
+	v.Held = listOf(v.Held)
+	return json.Marshal(written(v))
+}
+
+// JobReleasedPayload Payload for job:released: its holder gave the job back.
+// It waits again, and no retry is spent.
+type JobReleasedPayload struct {
+	JobId   JobId   `json:"jobId"`
+	JobType JobType `json:"jobType"`
+	// Yields What the job yields. On a `yield` job, and on no other.
+	Yields *JobYield `json:"yields,omitempty"`
+	// AnnotationId The annotation the job is about: that of a `yield` job whose
+	// context is focused on one. Absent for any other.
 	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
-	Percentage   float64       `json:"percentage"`
-	Progress     *JobProgress  `json:"progress,omitempty"`
+	// Instrument What whoever sent the request this event records did that with,
+	// each thing by its name: their own word, which nothing checks. It stands
+	// here because the event's own `userId` is the dispatcher's. Absent when
+	// they said nothing.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	// Attempt The attempt that is over.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever gave the job back.
+	Holder UserId `json:"holder"`
 }
 
-// JobResult What a job reports when it concludes without failing: a `mark`
-// job's counts, the resource a `yield` job made or what became of the
-// anchored text it was to add, or a decline from any. A result has no
-// discriminant of its own: the job description beside it says which job it
-// answers, and the four share no member, so each is told from the others by
-// what it alone carries.
+// JobReply The answer to whoever ended their attempt at a job, or asked for a
+// job to be stopped. Of an end, `accepted` says that the attempt is over as
+// its holder said: done, failed or let go. Of a stop, that it is asked for,
+// or that the job is cancelled.
+type JobReply struct {
+	// Accepted Whether what was asked is so now, by this request or already. If
+	// it is not, the job beside it says why.
+	Accepted bool `json:"accepted"`
+	// Job The job as it stands.
+	Job Job `json:"job"`
+}
+
+// JobReportProgressCommand The holder of a job says how far they are. It is
+// taken from the holder alone, for the attempt that is open, and is not
+// answered.
+type JobReportProgressCommand struct {
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	JobId  JobId   `json:"jobId"`
+	// Attempt The sender's attempt.
+	Attempt  JobAttempt  `json:"attempt"`
+	Progress JobProgress `json:"progress"`
+}
+
+// JobResult What the holder of a job says of it once it is done: a `mark`
+// job's counts, how a `yield` job's resource was written or what became of
+// the anchored text it was to add, or a decline from any. A result has no
+// discriminant of its own: the job says which it is, and the four share no
+// member, so each is told from the others by what it alone carries. What was
+// made is no part of it: the record says that (JobMade).
 type JobResult struct {
 	union[JobResultMember]
 }
@@ -10650,13 +10672,11 @@ func (u JobResult) Member() (any, error) { return u.member("JobResult", jobResul
 // jobResultMembers is what each member of JobResult admits, and how a value
 // of it is read.
 var jobResultMembers = []unionMember{
-	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
-	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}, allowed: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}}}},
+	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found"}, allowed: []string{"found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
+	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"truncated", "citations", "citationsDropped"}, allowed: []string{"truncated", "citations", "citationsDropped"}}}},
 	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
 	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 }
-
-func (JobResult) memberOfJobStoredResult() {}
 
 // JobRule A rule by which the Steward asks for jobs, by its name in
 // definitions/tables/steward/rules.ml. `resource-text`: every resource that
@@ -10677,18 +10697,29 @@ func (e JobRule) Valid() bool {
 	return false
 }
 
-// JobRunning A job a worker has claimed and not yet concluded.
+// JobRunning A job that somebody holds. It is theirs until they say how it
+// ended or give it back, however long that is.
 type JobRunning struct {
 	Status   JobRunningStatus `json:"status"`
 	Metadata JobMetadata      `json:"metadata"`
 	Params   JobParams        `json:"params"`
-	// StartedAt When the claim that holds it was made, as an ISO 8601 timestamp.
+	// Attempt Which it is.
+	Attempt JobAttempt `json:"attempt"`
+	// Holder The DID of whoever took the job.
+	Holder UserId `json:"holder"`
+	// StartedAt When they took it, as an ISO 8601 timestamp.
 	StartedAt string            `json:"startedAt"`
 	Progress  JobStoredProgress `json:"progress"`
-	// CancelRequestedBy The DID of the principal whose `job:cancel-requested`
-	// the dispatcher accepted for this job, the first such: its worker is asked
-	// to stop. Absent while no cancellation has been asked for.
-	CancelRequestedBy *UserId `json:"cancelRequestedBy,omitempty"`
+	// HeardAt When the dispatcher last heard of the work from the holder: a
+	// report, a checkpoint, or their taking it. As an ISO 8601 timestamp.
+	// Nothing goes by it: it is for whoever looks at the job.
+	HeardAt string `json:"heardAt"`
+	// Worker Which of the holder's workers claimed it. Absent when the holder
+	// took it by its id.
+	Worker          *JobWorkerId      `json:"worker,omitempty"`
+	CancelRequested *JobStopRequested `json:"cancelRequested,omitempty"`
+	// LastAttempt Absent while nobody has taken the job before.
+	LastAttempt *JobLastAttempt `json:"lastAttempt,omitempty"`
 }
 
 func (JobRunning) memberOfJob()           {}
@@ -10710,44 +10741,39 @@ func (e JobRunningStatus) Valid() bool {
 	return false
 }
 
-// JobStartCommand Command to start a job
-type JobStartCommand struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId *UserId `json:"_userId,omitempty"`
-	// Instrument What the emitter does this with, each thing by its name, when
-	// they say: a model, an application, a pen. The knowledge base records it on
-	// each event this command appends, beside the emitter's DID, as their own
-	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
-	Instrument *[]Instrument `json:"instrument,omitempty"`
-	ResourceId ResourceId    `json:"resourceId"`
-	JobId      JobId         `json:"jobId"`
-	JobType    JobType       `json:"jobType"`
-	// Yields What the job yields. On a `yield` job, and on no other.
-	Yields *JobYield `json:"yields,omitempty"`
-	// AnnotationId Annotation this job is attached to, when applicable. Set for
-	// annotation-scoped jobs like generation (from a specific reference). Unset
-	// for resource-scoped jobs like bulk reference/tag/highlight detection.
-	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
-	// Attempt Which attempt produced this event, 1-based (a first run is 1).
-	// ALWAYS present: the queue re-runs a failed job silently, so an operator
-	// reading progress or a terminal record has no other way to tell a re-run
-	// from a first run — and provider spend, already counted in
-	// xynolog_inference_tokens_total, cannot be attributed to a repeated
-	// document without it. Stated rather than inferred from absence, because
-	// 'attempt 1' is a fact the emitter always knows.
-	Attempt *int `json:"attempt,omitempty"`
+// JobSettleCommand The holder of a job ends their attempt at it: it is done,
+// it failed, or they give it back. It is taken from the holder alone, and for
+// the attempt that is open.
+type JobSettleCommand struct {
+	union[JobSettleCommandMember]
 }
 
-// JobStartedPayload Payload for job:started domain event
-type JobStartedPayload struct {
-	JobId   JobId   `json:"jobId"`
-	JobType JobType `json:"jobType"`
-	// Yields What the job yields. On a `yield` job, and on no other.
-	Yields *JobYield `json:"yields,omitempty"`
-	// AnnotationId Annotation this job is attached to, when applicable
-	AnnotationId *AnnotationId `json:"annotationId,omitempty"`
-	TotalSteps   *int          `json:"totalSteps,omitempty"`
+// JobSettleCommandMember is a member of JobSettleCommand:
+// CompletedJobSettleCommand, FailedJobSettleCommand,
+// ReleasedJobSettleCommand.
+type JobSettleCommandMember interface {
+	memberOfJobSettleCommand()
+}
+
+// Discriminator is the `outcome` this value states.
+func (u JobSettleCommand) Discriminator() (string, error) { return u.stated("outcome") }
+
+// Member is the member this value is: the one whose schema admits it.
+func (u JobSettleCommand) Member() (any, error) {
+	return u.member("JobSettleCommand", jobSettleCommandMembers)
+}
+
+// jobSettleCommandMembers is what each member of JobSettleCommand admits, and
+// how a value of it is read.
+var jobSettleCommandMembers = []unionMember{
+	{"CompletedJobSettleCommand", readAs[CompletedJobSettleCommand], []signature{{kind: objectKind, required: []string{"jobId", "attempt", "outcome"}, allowed: []string{"_userId", "instrument", "jobId", "attempt", "outcome", "result"}, fixed: []fixedValues{{"outcome", []any{"completed"}}}}}},
+	{"FailedJobSettleCommand", readAs[FailedJobSettleCommand], []signature{{kind: objectKind, required: []string{"jobId", "attempt", "outcome", "error"}, allowed: []string{"_userId", "instrument", "jobId", "attempt", "outcome", "error", "failureClass", "completedUnits", "unitCursors"}, fixed: []fixedValues{{"outcome", []any{"failed"}}, {"failureClass", []any{"transient", "deterministic", "withheld"}}}}}},
+	{"ReleasedJobSettleCommand", readAs[ReleasedJobSettleCommand], []signature{{kind: objectKind, required: []string{"jobId", "attempt", "outcome"}, allowed: []string{"_userId", "instrument", "jobId", "attempt", "outcome", "completedUnits", "unitCursors"}, fixed: []fixedValues{{"outcome", []any{"released"}}}}}},
+}
+
+// JobSettleResult The reply to a `job:settle`.
+type JobSettleResult struct {
+	Response JobReply `json:"response"`
 }
 
 // JobStatusRequest Request to check the status of a job
@@ -10755,16 +10781,22 @@ type JobStatusRequest struct {
 	JobId JobId `json:"jobId"`
 }
 
-// JobStatusResult The reply to `job:status-requested`: the job as the queue
-// holds it, but that a `yield` job's params are given without their
-// `context`.
+// JobStatusResult The reply to `job:status-requested`: the job as it stands.
 type JobStatusResult struct {
 	Response Job `json:"response"`
 }
 
-// JobStoredProgress A running job's progress as the dispatcher stores it: the
-// last JobProgress its worker reported with `job:report-progress`, or an
-// empty object before the first report.
+// JobStopRequested That somebody asked for a job to be stopped. Of a job that
+// is held it is a request: its holder ends it. The first that asked is kept.
+type JobStopRequested struct {
+	// By The DID of whoever asked.
+	By UserId `json:"by"`
+	// At When, as an ISO 8601 timestamp.
+	At string `json:"at"`
+}
+
+// JobStoredProgress How far an attempt at a job got: the last JobProgress its
+// holder reported, or an empty object where they reported none.
 type JobStoredProgress struct {
 	union[JobStoredProgressMember]
 }
@@ -10787,29 +10819,45 @@ var jobStoredProgressMembers = []unionMember{
 	{"EmptyObject", readAs[EmptyObject], []signature{{kind: objectKind, allowed: []string{}}}},
 }
 
-// JobStoredResult A completed job's result as the dispatcher stores it: the
-// result its worker reported with `job:complete`, or an empty object when it
-// reported none.
-type JobStoredResult struct {
-	union[JobStoredResultMember]
+// JobTakeCommand Take one job, by its id. It is the sender's from then on,
+// for as long as they like. Taking a job that one holds gives it again.
+type JobTakeCommand struct {
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	JobId      JobId         `json:"jobId"`
+	// LastAttempt The last attempt at the job that is over, as the sender knows
+	// the job: its `lastAttempt.attempt`, and 0 where it has none. A job that
+	// waits is given only while that is so, so that a copy of this that comes
+	// late takes nothing.
+	LastAttempt int `json:"lastAttempt"`
 }
 
-// JobStoredResultMember is a member of JobStoredResult: JobResult,
-// EmptyObject.
-type JobStoredResultMember interface {
-	memberOfJobStoredResult()
+// JobTakeReply The answer to whoever takes a job by its id. `accepted` says
+// that they hold it. If they do not, the job says who does, whom it was asked
+// of, or how it ended, and nothing stands beside it.
+type JobTakeReply struct {
+	// Accepted Whether what was asked is so now, by this request or already. If
+	// it is not, the job beside it says why.
+	Accepted bool `json:"accepted"`
+	// Job The job as it stands.
+	Job Job `json:"job"`
+	// Context What a job that yields a resource is to make it from. On such a
+	// job, and on no other.
+	Context *GatheredContext `json:"context,omitempty"`
+	// Made What was made for the job so far, for a holder who takes it again.
+	// Absent when that is nothing.
+	Made *JobMade `json:"made,omitempty"`
 }
 
-// Member is the member this value is: the one whose schema admits it.
-func (u JobStoredResult) Member() (any, error) {
-	return u.member("JobStoredResult", jobStoredResultMembers)
-}
-
-// jobStoredResultMembers is what each member of JobStoredResult admits, and
-// how a value of it is read.
-var jobStoredResultMembers = []unionMember{
-	{"JobResult", readAs[JobResult], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}, {kind: objectKind, required: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}, allowed: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}}, {kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}, {kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
-	{"EmptyObject", readAs[EmptyObject], []signature{{kind: objectKind, allowed: []string{}}}},
+// JobTakeResult The reply to a `job:take`.
+type JobTakeResult struct {
+	Response JobTakeReply `json:"response"`
 }
 
 // JobType What a job does, as the verb that asks for it: `mark` annotates a
@@ -10831,6 +10879,88 @@ func (e JobType) Valid() bool {
 		return true
 	}
 	return false
+}
+
+// JobWorker One of the things an account runs that take jobs: what it takes,
+// and what it does them with.
+type JobWorker struct {
+	// Id By which it claims. Absent: it takes no job now, as when its program
+	// has stopped, and what stands here is what it takes when it does.
+	Id *JobWorkerId `json:"id,omitempty"`
+	// Accepts The jobs it takes: each that matches any one of these.
+	Accepts []JobFilter `json:"accepts"`
+	// Engine The provider and the model it does them with. Absent for one that
+	// uses no model.
+	Engine *Engine `json:"engine,omitempty"`
+	// Limits What that model takes and writes at most. Absent while its provider
+	// has not said.
+	Limits *InferenceLimits `json:"limits,omitempty"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v JobWorker) MarshalJSON() ([]byte, error) {
+	type written JobWorker
+	v.Accepts = listOf(v.Accepts)
+	return json.Marshal(written(v))
+}
+
+// JobWorkerId The id of one worker of an account, which its program makes
+// when it starts, anew each time. A worker is its account and its id
+// together.
+type JobWorkerId string
+
+// JobWorkersOfAccount The workers one account runs, as it said last. It says
+// what the account takes, and not that it is there now.
+type JobWorkersOfAccount struct {
+	// Account The account's DID, which holds what its workers claim.
+	Account UserId `json:"account"`
+	// RegisteredAt When it said so, as an ISO 8601 timestamp.
+	RegisteredAt string      `json:"registeredAt"`
+	Workers      []JobWorker `json:"workers"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v JobWorkersOfAccount) MarshalJSON() ([]byte, error) {
+	type written JobWorkersOfAccount
+	v.Workers = listOf(v.Workers)
+	return json.Marshal(written(v))
+}
+
+// JobWorkersRecord What an account said last of its workers, as the queue
+// stores it: with the client that said it and its number, by which a copy
+// that comes late is told. Where the queue keeps these records is the job
+// storage layout, definitions/tables/jobs/storage.ml.
+type JobWorkersRecord struct {
+	Said JobWorkersOfAccount `json:"said"`
+	// Client The client that says it, by an id it makes when it begins. Its
+	// numbers count from there.
+	Client string `json:"client"`
+	// Number Which of its client's registrations this is, counted from 1. One
+	// with a lower number than the last of that client changes nothing.
+	Number int `json:"number"`
+}
+
+// JobWorkersRequest Asks who takes jobs here, and which.
+type JobWorkersRequest struct{}
+
+// JobWorkersResult The reply to `job:workers-requested`: each account that
+// has said what it takes.
+type JobWorkersResult struct {
+	Response JobWorkersResultResponse `json:"response"`
+}
+
+type JobWorkersResultResponse struct {
+	Accounts []JobWorkersOfAccount `json:"accounts"`
+}
+
+// MarshalJSON writes v, each list its schema requires that Go holds as nil
+// written as the empty list.
+func (v JobWorkersResultResponse) MarshalJSON() ([]byte, error) {
+	type written JobWorkersResultResponse
+	v.Accounts = listOf(v.Accounts)
+	return json.Marshal(written(v))
 }
 
 // JobYield What a `yield` job yields. `resource`: a new resource, made from a
@@ -10907,6 +11037,9 @@ type JobsStorage struct {
 	Consumer JobsStorageConsumer `json:"consumer"`
 	// Bucket The KV bucket that keeps one record per job, keyed by the job's id.
 	Bucket JobsStorageBucket `json:"bucket"`
+	// Workers The KV bucket that keeps what each account said last of its
+	// workers, keyed by the SHA-256 of the account's DID.
+	Workers JobsStorageWorkers `json:"workers"`
 }
 
 // JobsStorageBucket The KV bucket that keeps one record per job, keyed by the
@@ -10932,6 +11065,14 @@ type JobsStorageStream struct {
 	// SubjectRoot The root of the subjects the stream captures: a job is
 	// published on `<subjectRoot>.<jobType>`.
 	SubjectRoot string `json:"subjectRoot"`
+}
+
+// JobsStorageWorkers The KV bucket that keeps what each account said last of
+// its workers, keyed by the SHA-256 of the account's DID.
+type JobsStorageWorkers struct {
+	Name string `json:"name"`
+	// Record The component schema each of the bucket's values is.
+	Record string `json:"record"`
 }
 
 // KbDescription What a knowledge base says about itself, answered by the
@@ -12305,6 +12446,25 @@ func (e MadeAs) Valid() bool {
 	return false
 }
 
+// MarkAnnotationRequest What writing an annotation is handed: the annotation,
+// and the job it is for, where it is for one. MarkCreateRequest is the
+// message that is sent of it, with the job beside the annotation and not in
+// it.
+type MarkAnnotationRequest struct {
+	Motivation Motivation       `json:"motivation"`
+	Target     AnnotationTarget `json:"target"`
+	// Body Optional body. Omit for annotations whose motivation alone is
+	// meaningful (highlighting) or whose user-supplied content is empty. Shape
+	// matches Annotation.body.
+	Body *AnnotationBodies `json:"body,omitempty"`
+	// JobId The job this annotation is written for. Absent when it is written on
+	// its writer's own account.
+	JobId *JobId `json:"jobId,omitempty"`
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without.
+	Attempt *JobAttempt `json:"attempt,omitempty"`
+}
+
 // MarkArchiveCommand Bus command to archive a resource.
 type MarkArchiveCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
@@ -12329,22 +12489,18 @@ type MarkCommitCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
-	// Roles The emitter's capabilities (the token's `roles`), injected by the
-	// /bus/emit gateway. Clients do not set this. An emitter carrying the worker
-	// role must cite the job this batch fulfils in `jobId`; the Stower refuses
-	// the batch otherwise.
-	Roles *[]string `json:"_roles,omitempty"`
 	// Instrument What the emitter does this with, each thing by its name, when
 	// they say: a model, an application, a pen. The knowledge base records it on
 	// each event this command appends, beside the emitter's DID, as their own
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-	// JobId The job this batch fulfils. Required when the emitter carries the
-	// worker role; absent for self-initiated work (a person, or an agent acting
-	// on its own). The knowledge base derives who requested these annotations
-	// from the cited job's own events — the emitter never says who the work was
-	// for.
+	// JobId The job this batch is written for. The knowledge base takes it from
+	// the job's holder alone, and records whoever the job is for as who asked
+	// for these annotations. Absent when the sender writes on their own account.
 	JobId *JobId `json:"jobId,omitempty"`
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without.
+	Attempt *JobAttempt `json:"attempt,omitempty"`
 	// ResourceId Resource every annotation in this batch targets.
 	ResourceId ResourceId `json:"resourceId"`
 	// Annotations The unit's annotations, already built with deterministic ids.
@@ -12411,16 +12567,13 @@ type MarkCreateRequest struct {
 	// each event this command appends, beside the emitter's DID, as their own
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-}
-
-// MarkDelegateTimeoutEvent The payload of `mark:delegate-timeout`, a
-// client-local signal: a delegated job went silent past its deadline, with no
-// progress, no completion and no `job:fail`. A real job failure arrives as
-// `job:fail` and never produces this.
-type MarkDelegateTimeoutEvent struct {
-	// ResourceId The resource the job was delegated for.
-	ResourceId ResourceId `json:"resourceId"`
-	Motivation Motivation `json:"motivation"`
+	// JobId The job this annotation is written for. The knowledge base takes it
+	// from the job's holder alone, and records whoever the job is for as who
+	// asked for it. Absent when the sender writes on their own account.
+	JobId *JobId `json:"jobId,omitempty"`
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without.
+	Attempt *JobAttempt `json:"attempt,omitempty"`
 }
 
 // MarkDeleteCommand Bus command to delete an annotation.
@@ -12449,93 +12602,40 @@ type MarkDeleteOkResponse struct {
 	AnnotationId AnnotationId `json:"annotationId"`
 }
 
-// MarkJobCompleteCommand A `mark` job's worker says the job is complete, with
-// what a `mark` job reports.
-type MarkJobCompleteCommand struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId *UserId `json:"_userId,omitempty"`
-	// Instrument What the emitter does this with, each thing by its name, when
-	// they say: a model, an application, a pen. The knowledge base records it on
-	// each event this command appends, beside the emitter's DID, as their own
-	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
-	Instrument *[]Instrument                 `json:"instrument,omitempty"`
-	ResourceId ResourceId                    `json:"resourceId"`
-	JobId      JobId                         `json:"jobId"`
-	JobType    MarkJobCompleteCommandJobType `json:"jobType"`
-	// Attempt Which attempt produced this event, 1-based (a first run is 1).
-	// ALWAYS present: the queue re-runs a failed job silently, so an operator
-	// reading progress or a terminal record has no other way to tell a re-run
-	// from a first run — and provider spend, already counted in
-	// xynolog_inference_tokens_total, cannot be attributed to a repeated
-	// document without it. Stated rather than inferred from absence, because
-	// 'attempt 1' is a fact the emitter always knows.
-	Attempt *int           `json:"attempt,omitempty"`
-	Result  *MarkJobResult `json:"result,omitempty"`
-}
-
-func (MarkJobCompleteCommand) memberOfJobCompleteCommand() {}
-func (MarkJobCompleteCommand) told() (string, string)      { return "jobType", "mark" }
-
-type MarkJobCompleteCommandJobType string
-
-// The values of MarkJobCompleteCommandJobType.
-const (
-	MarkJobCompleteCommandJobTypeMark MarkJobCompleteCommandJobType = "mark"
-)
-
-// Valid is whether e is one of MarkJobCompleteCommandJobType's values.
-func (e MarkJobCompleteCommandJobType) Valid() bool {
-	switch e {
-	case MarkJobCompleteCommandJobTypeMark:
-		return true
-	}
-	return false
-}
-
-// MarkJobCreateCommand Create a `mark` job: annotate one resource for one
-// motivation.
-type MarkJobCreateCommand struct {
-	// UserId The emitter's verified DID, injected by the gateway. Clients do not
-	// set this.
-	UserId *UserId `json:"_userId,omitempty"`
-	// Roles The emitter's roles, injected by the gateway when it has any.
-	// Clients do not set this.
-	Roles   *[]string                   `json:"_roles,omitempty"`
-	JobType MarkJobCreateCommandJobType `json:"jobType"`
+// MarkJobDescription A `mark` job: annotate one resource for one motivation.
+type MarkJobDescription struct {
+	JobType MarkJobDescriptionJobType `json:"jobType"`
 	// ResourceId The resource to annotate.
 	ResourceId ResourceId    `json:"resourceId"`
 	Params     MarkJobParams `json:"params"`
 }
 
-func (MarkJobCreateCommand) memberOfJobCreateCommand() {}
-func (MarkJobCreateCommand) told() (string, string)    { return "jobType", "mark" }
+func (MarkJobDescription) memberOfJobDescription() {}
+func (MarkJobDescription) told() (string, string)  { return "jobType", "mark" }
 
-type MarkJobCreateCommandJobType string
+type MarkJobDescriptionJobType string
 
-// The values of MarkJobCreateCommandJobType.
+// The values of MarkJobDescriptionJobType.
 const (
-	MarkJobCreateCommandJobTypeMark MarkJobCreateCommandJobType = "mark"
+	MarkJobDescriptionJobTypeMark MarkJobDescriptionJobType = "mark"
 )
 
-// Valid is whether e is one of MarkJobCreateCommandJobType's values.
-func (e MarkJobCreateCommandJobType) Valid() bool {
+// Valid is whether e is one of MarkJobDescriptionJobType's values.
+func (e MarkJobDescriptionJobType) Valid() bool {
 	switch e {
-	case MarkJobCreateCommandJobTypeMark:
+	case MarkJobDescriptionJobTypeMark:
 		return true
 	}
 	return false
 }
 
 // MarkJobDone What a `mark` job reports when it has done its work, whatever
-// its motivation.
+// its motivation. How many annotations were made is no part of it: the record
+// says that.
 type MarkJobDone struct {
 	// Found How many annotations were proposed, before any was checked against
 	// the text.
 	Found int `json:"found"`
-	// Persisted What the log holds: the annotations committed, after the ones
-	// that could not be anchored were dropped and repeats were collapsed.
-	Persisted int `json:"persisted"`
 	// Errors How many of the proposed could not be anchored in the text. Absent
 	// means none.
 	Errors *int `json:"errors,omitempty"`
@@ -12618,40 +12718,7 @@ var markJobParamsMembers = []unionMember{
 
 func (MarkJobParams) memberOfConformanceHeldJobDescription() {}
 
-// MarkJobQueuedEvent What wakes workers for a pending `mark` job: its
-// parameters as it was created.
-type MarkJobQueuedEvent struct {
-	JobId   JobId                     `json:"jobId"`
-	JobType MarkJobQueuedEventJobType `json:"jobType"`
-	// ResourceId The resource the job is about.
-	ResourceId ResourceId `json:"resourceId"`
-	// UserId The DID of whoever the job is for: the principal whose `job:create`
-	// created it, or, where a `rule` asked for it, whom that rule says it is
-	// for.
-	UserId UserId        `json:"userId"`
-	Params MarkJobParams `json:"params"`
-}
-
-func (MarkJobQueuedEvent) memberOfJobQueuedEvent() {}
-func (MarkJobQueuedEvent) told() (string, string)  { return "jobType", "mark" }
-
-type MarkJobQueuedEventJobType string
-
-// The values of MarkJobQueuedEventJobType.
-const (
-	MarkJobQueuedEventJobTypeMark MarkJobQueuedEventJobType = "mark"
-)
-
-// Valid is whether e is one of MarkJobQueuedEventJobType's values.
-func (e MarkJobQueuedEventJobType) Valid() bool {
-	switch e {
-	case MarkJobQueuedEventJobTypeMark:
-		return true
-	}
-	return false
-}
-
-// MarkJobResult What a `mark` job reports when it concludes without failing:
+// MarkJobResult What the holder of a `mark` job says of it once it is done:
 // its counts, or a decline. Neither names its kind: a decline is the one with
 // `declined`.
 type MarkJobResult struct {
@@ -12669,7 +12736,7 @@ func (u MarkJobResult) Member() (any, error) { return u.member("MarkJobResult", 
 // markJobResultMembers is what each member of MarkJobResult admits, and how a
 // value of it is read.
 var markJobResultMembers = []unionMember{
-	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found", "persisted"}, allowed: []string{"found", "persisted", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
+	{"MarkJobDone", readAs[MarkJobDone], []signature{{kind: objectKind, required: []string{"found"}, allowed: []string{"found", "errors", "byCategory", "underReportedPieces", "uncheckedPieces"}}}},
 	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 }
 
@@ -12878,7 +12945,8 @@ type MatchSearchFailed struct {
 	// deliberate spec change. `message` remains the human-readable text and is
 	// unaffected. Members: `peer-unavailable` — the channel this command was
 	// sent on has no subscriber, i.e. the service that answers it has not
-	// connected yet. Transient by nature (a peer still starting), which is what
+	// connected yet, or it could not reach or write what it needs for an answer:
+	// the record, or its own store. Transient by nature, which is what
 	// distinguishes it from a refusal: retrying is the correct response.
 	// `not-found` — what this command named is not here: a resource, or an
 	// annotation on one, that this knowledge base as the Archivist holds it does
@@ -12888,16 +12956,11 @@ type MatchSearchFailed struct {
 	// missing or behind, so a consumer may act destructively on that one (the
 	// SDK deletes a restored tab). Absence is not denial: a future 'exists, but
 	// not for you' must travel as its own code, never as this one.
-	// `unauthorized` — that code: the caller is authenticated but not permitted
-	// to do what it asked. A verdict about the CALLER, not the resource, so
-	// retrying under the same credential cannot succeed and a consumer must
-	// never spin on it; emitted by `job:claim` for a caller whose token carries
-	// no worker role. `none-pending` — a declined claim, not an error: the queue
-	// holds no pending job of the requested types. Nothing went wrong; the one
-	// code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted
-	// by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized`
-	// nor `none-pending` is unclassified — a malformed record or a missing
-	// injection — and a consumer treats it as 'log it, assume nothing'.
+	// `not-registered` — a `job:claim` for a worker that its account has not
+	// registered, or no longer. Registering again mends it. `none-pending` — a
+	// declined claim, not an error: the queue has no job that the worker takes.
+	// Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to
+	// do until a job is announced'. Emitted by `job:claim` only.
 	Code *CommandErrorCode `json:"code,omitempty"`
 	// Message Human-readable error message
 	Message string `json:"message"`
@@ -13790,9 +13853,13 @@ const (
 	OperationNameJobAsk                           OperationName = "job:ask"
 	OperationNameJobStatusRequested               OperationName = "job:status-requested"
 	OperationNameJobListRequested                 OperationName = "job:list-requested"
-	OperationNameJobLimitsRequested               OperationName = "job:limits-requested"
-	OperationNameJobCancelRequested               OperationName = "job:cancel-requested"
+	OperationNameJobTake                          OperationName = "job:take"
 	OperationNameJobClaim                         OperationName = "job:claim"
+	OperationNameJobSettle                        OperationName = "job:settle"
+	OperationNameJobCancelRequested               OperationName = "job:cancel-requested"
+	OperationNameJobRegisterWorkers               OperationName = "job:register-workers"
+	OperationNameJobWorkersRequested              OperationName = "job:workers-requested"
+	OperationNameJobAppend                        OperationName = "job:append"
 	OperationNameConversationStartRun             OperationName = "conversation:start-run"
 	OperationNameConversationCallTools            OperationName = "conversation:call-tools"
 	OperationNameConversationReturnTool           OperationName = "conversation:return-tool"
@@ -13820,7 +13887,7 @@ const (
 // Valid is whether e is one of OperationName's values.
 func (e OperationName) Valid() bool {
 	switch e {
-	case OperationNameBindUpdateBody, OperationNameBrowseResourceRequested, OperationNameBrowseResourcesRequested, OperationNameBrowseAnnotationRequested, OperationNameBrowseAnnotationHistoryRequested, OperationNameBrowseEventsRequested, OperationNameBrowseEntityTypesRequested, OperationNameBrowseTagSchemasRequested, OperationNameBrowseEnginesRequested, OperationNameBrowseProfilesRequested, OperationNameBrowseKbRequested, OperationNameBrowseDirectoryRequested, OperationNameBrowseConversationsRequested, OperationNameFrameAddEntityType, OperationNameFrameAddTagSchema, OperationNameGatherRequested, OperationNameGatherResourceRequested, OperationNameGatherSummaryRequested, OperationNameGatherReferencedByRequested, OperationNameGatherLimitsRequested, OperationNameJobCreate, OperationNameJobAsk, OperationNameJobStatusRequested, OperationNameJobListRequested, OperationNameJobLimitsRequested, OperationNameJobCancelRequested, OperationNameJobClaim, OperationNameConversationStartRun, OperationNameConversationCallTools, OperationNameConversationReturnTool, OperationNameConversationEndRun, OperationNameMarkCreateRequest, OperationNameMarkCommit, OperationNameMarkDelete, OperationNameMarkArchive, OperationNameMarkUnarchive, OperationNameMarkUpdateEntityTypes, OperationNameMarkNameConversation, OperationNameMatchSearchRequested, OperationNameMatchResourcesRequested, OperationNameMatchLimitsRequested, OperationNameWeaveRebuild, OperationNameYieldCreate, OperationNameYieldClonePersist, OperationNameYieldUpdate, OperationNameYieldCloneCreate, OperationNameYieldCloneResourceRequested, OperationNameYieldCloneTokenRequested, OperationNameYieldAddTurn:
+	case OperationNameBindUpdateBody, OperationNameBrowseResourceRequested, OperationNameBrowseResourcesRequested, OperationNameBrowseAnnotationRequested, OperationNameBrowseAnnotationHistoryRequested, OperationNameBrowseEventsRequested, OperationNameBrowseEntityTypesRequested, OperationNameBrowseTagSchemasRequested, OperationNameBrowseEnginesRequested, OperationNameBrowseProfilesRequested, OperationNameBrowseKbRequested, OperationNameBrowseDirectoryRequested, OperationNameBrowseConversationsRequested, OperationNameFrameAddEntityType, OperationNameFrameAddTagSchema, OperationNameGatherRequested, OperationNameGatherResourceRequested, OperationNameGatherSummaryRequested, OperationNameGatherReferencedByRequested, OperationNameGatherLimitsRequested, OperationNameJobCreate, OperationNameJobAsk, OperationNameJobStatusRequested, OperationNameJobListRequested, OperationNameJobTake, OperationNameJobClaim, OperationNameJobSettle, OperationNameJobCancelRequested, OperationNameJobRegisterWorkers, OperationNameJobWorkersRequested, OperationNameJobAppend, OperationNameConversationStartRun, OperationNameConversationCallTools, OperationNameConversationReturnTool, OperationNameConversationEndRun, OperationNameMarkCreateRequest, OperationNameMarkCommit, OperationNameMarkDelete, OperationNameMarkArchive, OperationNameMarkUnarchive, OperationNameMarkUpdateEntityTypes, OperationNameMarkNameConversation, OperationNameMatchSearchRequested, OperationNameMatchResourcesRequested, OperationNameMatchLimitsRequested, OperationNameWeaveRebuild, OperationNameYieldCreate, OperationNameYieldClonePersist, OperationNameYieldUpdate, OperationNameYieldCloneCreate, OperationNameYieldCloneResourceRequested, OperationNameYieldCloneTokenRequested, OperationNameYieldAddTurn:
 		return true
 	}
 	return false
@@ -14335,8 +14402,12 @@ type PutAnchoredTextRequest struct {
 	// stated. A rendition read from the graph, as a search's may be, does not
 	// carry it.
 	Instrument *[]Instrument
-	// JobId The job a worker adds it for. Absent for a person's own.
+	// JobId The job this text is made for: one that yields it, or the one that
+	// made the resource. Absent when it is added on its uploader's own account.
 	JobId *JobId
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without.
+	Attempt *JobAttempt
 	// ContentChecksum The checksum of the bytes this text was read from: the
 	// display's, or those of a content it had before, as when it was given new
 	// content while the text was read. The upload is refused where the display
@@ -14386,8 +14457,13 @@ type PutBinaryRequest struct {
 	// each event this command appends, beside the emitter's DID, as their own
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument
-	JobId      *JobId
-	IsDraft    *bool
+	// JobId The job this resource is made for. Absent when it is made on its
+	// uploader's own account.
+	JobId *JobId
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without.
+	Attempt *JobAttempt
+	IsDraft *bool
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
 	// resource is created as a clone of the token's source, inheriting its
 	// entity types; `language`, `entityTypes`, `originatedFrom`,
@@ -14702,6 +14778,76 @@ type ReferencedByFilters struct {
 	Offset *int `json:"offset,omitempty"`
 	// Limit The most entries a page has.
 	Limit *int `json:"limit,omitempty"`
+}
+
+// ReleasedJobAppend A `job:released` to append.
+type ReleasedJobAppend struct {
+	Type    ReleasedJobAppendType `json:"type"`
+	Payload JobReleasedPayload    `json:"payload"`
+}
+
+func (ReleasedJobAppend) memberOfJobAppendEvent() {}
+func (ReleasedJobAppend) told() (string, string)  { return "type", "job:released" }
+
+type ReleasedJobAppendType string
+
+// The values of ReleasedJobAppendType.
+const (
+	ReleasedJobAppendTypeJobReleased ReleasedJobAppendType = "job:released"
+)
+
+// Valid is whether e is one of ReleasedJobAppendType's values.
+func (e ReleasedJobAppendType) Valid() bool {
+	switch e {
+	case ReleasedJobAppendTypeJobReleased:
+		return true
+	}
+	return false
+}
+
+// ReleasedJobSettleCommand Its holder lets go of a job. It waits for somebody
+// again, and has spent no retry. If a stop was asked for, it is cancelled.
+type ReleasedJobSettleCommand struct {
+	// UserId The emitter's verified DID, injected by the gateway. Clients do not
+	// set this.
+	UserId *UserId `json:"_userId,omitempty"`
+	// Instrument What the emitter does this with, each thing by its name, when
+	// they say: a model, an application, a pen. The knowledge base records it on
+	// each event this command appends, beside the emitter's DID, as their own
+	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
+	Instrument *[]Instrument `json:"instrument,omitempty"`
+	JobId      JobId         `json:"jobId"`
+	// Attempt The sender's attempt, which this ends.
+	Attempt JobAttempt                      `json:"attempt"`
+	Outcome ReleasedJobSettleCommandOutcome `json:"outcome"`
+	// CompletedUnits The units whose annotations are all recorded. A later
+	// attempt skips them. The queue adds them to those it has.
+	CompletedUnits *[]string `json:"completedUnits,omitempty"`
+	// UnitCursors The furthest each unit begun got, keyed by unit, with what it
+	// had counted there. A unit named in `completedUnits` is stated here too, by
+	// the cursor it ended at. A cursor never says a unit is finished; only
+	// `completedUnits` does. The queue keeps the furthest of each unit, so one
+	// that is said late moves none backward.
+	UnitCursors *map[string]UnitCursor `json:"unitCursors,omitempty"`
+}
+
+func (ReleasedJobSettleCommand) memberOfJobSettleCommand() {}
+func (ReleasedJobSettleCommand) told() (string, string)    { return "outcome", "released" }
+
+type ReleasedJobSettleCommandOutcome string
+
+// The values of ReleasedJobSettleCommandOutcome.
+const (
+	ReleasedJobSettleCommandOutcomeReleased ReleasedJobSettleCommandOutcome = "released"
+)
+
+// Valid is whether e is one of ReleasedJobSettleCommandOutcome's values.
+func (e ReleasedJobSettleCommandOutcome) Valid() bool {
+	switch e {
+	case ReleasedJobSettleCommandOutcomeReleased:
+		return true
+	}
+	return false
 }
 
 // ReplyEventId `e-<channel>:<correlationId>` — the id of a frame that carries
@@ -15402,6 +15548,16 @@ type ResourceErrorEvent struct {
 func (ResourceId) memberOfAnnotationTargetValue()            {}
 func (ResourceId) memberOfResourceDescriptorWasDerivedFrom() {}
 
+// ResourceMade What a job made that makes a resource.
+type ResourceMade struct {
+	// ResourceId The resource.
+	ResourceId ResourceId `json:"resourceId"`
+	// ResourceName What it is called.
+	ResourceName string `json:"resourceName"`
+}
+
+func (ResourceMade) memberOfJobMade() {}
+
 // ResourceMovedPayload Payload for yield:moved domain event
 type ResourceMovedPayload struct {
 	// FromUri Previous file:// URI: the `storageUri` of the representation that
@@ -15518,11 +15674,14 @@ type ResourceUpload struct {
 	// word. Each file of `representation` states its own in
 	// `representationFields`.
 	Instrument *string `json:"instrument,omitempty"`
-	// JobId The job this resource fulfils, when a worker is creating it.
-	// Forwarded onto yield:create; the knowledge base derives who requested the
-	// resource from the cited job's own events, and refuses a worker-role create
-	// that cites none. Absent for a person's own upload.
+	// JobId The job this resource is made for, of which it is the one resource.
+	// The knowledge base takes it from the job's holder alone, and records
+	// whoever the job is for as who asked for it. Absent when the uploader makes
+	// it on their own account.
 	JobId *JobId `json:"jobId,omitempty"`
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without. In decimal digits.
+	Attempt *string `json:"attempt,omitempty"`
 	// IsDraft 'true' or 'false' — whether the resource is a draft
 	IsDraft *string `json:"isDraft,omitempty"`
 	// CloneToken A clone token from `yield:clone-token-requested`. With it, the
@@ -16036,8 +16195,9 @@ const (
 	ScopedChannelNameMarkEntityTagRemoved       ScopedChannelName = "mark:entity-tag-removed"
 	ScopedChannelNameMarkArchived               ScopedChannelName = "mark:archived"
 	ScopedChannelNameMarkUnarchived             ScopedChannelName = "mark:unarchived"
-	ScopedChannelNameJobStarted                 ScopedChannelName = "job:started"
 	ScopedChannelNameJobAssigned                ScopedChannelName = "job:assigned"
+	ScopedChannelNameJobCancelAccepted          ScopedChannelName = "job:cancel-accepted"
+	ScopedChannelNameJobReleased                ScopedChannelName = "job:released"
 	ScopedChannelNameJobCompleted               ScopedChannelName = "job:completed"
 	ScopedChannelNameJobFailed                  ScopedChannelName = "job:failed"
 	ScopedChannelNameJobCancelled               ScopedChannelName = "job:cancelled"
@@ -16046,7 +16206,7 @@ const (
 // Valid is whether e is one of ScopedChannelName's values.
 func (e ScopedChannelName) Valid() bool {
 	switch e {
-	case ScopedChannelNameYieldRepresentationAdded, ScopedChannelNameYieldRepresentationRemoved, ScopedChannelNameMarkAdded, ScopedChannelNameMarkRemoved, ScopedChannelNameMarkBodyUpdated, ScopedChannelNameMarkEntityTagAdded, ScopedChannelNameMarkEntityTagRemoved, ScopedChannelNameMarkArchived, ScopedChannelNameMarkUnarchived, ScopedChannelNameJobStarted, ScopedChannelNameJobAssigned, ScopedChannelNameJobCompleted, ScopedChannelNameJobFailed, ScopedChannelNameJobCancelled:
+	case ScopedChannelNameYieldRepresentationAdded, ScopedChannelNameYieldRepresentationRemoved, ScopedChannelNameMarkAdded, ScopedChannelNameMarkRemoved, ScopedChannelNameMarkBodyUpdated, ScopedChannelNameMarkEntityTagAdded, ScopedChannelNameMarkEntityTagRemoved, ScopedChannelNameMarkArchived, ScopedChannelNameMarkUnarchived, ScopedChannelNameJobAssigned, ScopedChannelNameJobCancelAccepted, ScopedChannelNameJobReleased, ScopedChannelNameJobCompleted, ScopedChannelNameJobFailed, ScopedChannelNameJobCancelled:
 		return true
 	}
 	return false
@@ -19623,7 +19783,6 @@ const (
 	UnscopedChannelNameMarkBodyUpdateFailed             UnscopedChannelName = "mark:body-update-failed"
 	UnscopedChannelNameMarkRequested                    UnscopedChannelName = "mark:requested"
 	UnscopedChannelNameMarkSubmit                       UnscopedChannelName = "mark:submit"
-	UnscopedChannelNameMarkDelegateTimeout              UnscopedChannelName = "mark:delegate-timeout"
 	UnscopedChannelNameMarkCreateError                  UnscopedChannelName = "mark:create-error"
 	UnscopedChannelNameMarkDeleteError                  UnscopedChannelName = "mark:delete-error"
 	UnscopedChannelNameBindBodyError                    UnscopedChannelName = "bind:body-error"
@@ -19717,25 +19876,22 @@ const (
 	UnscopedChannelNameBeckonHover                      UnscopedChannelName = "beckon:hover"
 	UnscopedChannelNameBeckonFocus                      UnscopedChannelName = "beckon:focus"
 	UnscopedChannelNameBeckonSparkle                    UnscopedChannelName = "beckon:sparkle"
-	UnscopedChannelNameJobStart                         UnscopedChannelName = "job:start"
-	UnscopedChannelNameJobAssign                        UnscopedChannelName = "job:assign"
+	UnscopedChannelNameJobAppend                        UnscopedChannelName = "job:append"
+	UnscopedChannelNameJobAppendOk                      UnscopedChannelName = "job:append-ok"
+	UnscopedChannelNameJobAppendFailed                  UnscopedChannelName = "job:append-failed"
 	UnscopedChannelNameJobReportProgress                UnscopedChannelName = "job:report-progress"
-	UnscopedChannelNameJobComplete                      UnscopedChannelName = "job:complete"
-	UnscopedChannelNameJobFail                          UnscopedChannelName = "job:fail"
 	UnscopedChannelNameJobCheckpoint                    UnscopedChannelName = "job:checkpoint"
-	UnscopedChannelNameJobQueued                        UnscopedChannelName = "job:queued"
-	UnscopedChannelNameJobCancelRequested               UnscopedChannelName = "job:cancel-requested"
-	UnscopedChannelNameJobCancel                        UnscopedChannelName = "job:cancel"
-	UnscopedChannelNameJobConclude                      UnscopedChannelName = "job:conclude"
 	UnscopedChannelNameJobAnnounce                      UnscopedChannelName = "job:announce"
-	UnscopedChannelNameJobLimitsRequested               UnscopedChannelName = "job:limits-requested"
-	UnscopedChannelNameJobLimitsResult                  UnscopedChannelName = "job:limits-result"
-	UnscopedChannelNameJobLimitsFailed                  UnscopedChannelName = "job:limits-failed"
 	UnscopedChannelNameJobStatusRequested               UnscopedChannelName = "job:status-requested"
 	UnscopedChannelNameJobListRequested                 UnscopedChannelName = "job:list-requested"
 	UnscopedChannelNameJobCreate                        UnscopedChannelName = "job:create"
 	UnscopedChannelNameJobAsk                           UnscopedChannelName = "job:ask"
+	UnscopedChannelNameJobTake                          UnscopedChannelName = "job:take"
 	UnscopedChannelNameJobClaim                         UnscopedChannelName = "job:claim"
+	UnscopedChannelNameJobSettle                        UnscopedChannelName = "job:settle"
+	UnscopedChannelNameJobCancelRequested               UnscopedChannelName = "job:cancel-requested"
+	UnscopedChannelNameJobRegisterWorkers               UnscopedChannelName = "job:register-workers"
+	UnscopedChannelNameJobWorkersRequested              UnscopedChannelName = "job:workers-requested"
 	UnscopedChannelNameJobStatusResult                  UnscopedChannelName = "job:status-result"
 	UnscopedChannelNameJobStatusFailed                  UnscopedChannelName = "job:status-failed"
 	UnscopedChannelNameJobListResult                    UnscopedChannelName = "job:list-result"
@@ -19744,10 +19900,18 @@ const (
 	UnscopedChannelNameJobCreateFailed                  UnscopedChannelName = "job:create-failed"
 	UnscopedChannelNameJobAskOk                         UnscopedChannelName = "job:ask-ok"
 	UnscopedChannelNameJobAskFailed                     UnscopedChannelName = "job:ask-failed"
+	UnscopedChannelNameJobTakeOk                        UnscopedChannelName = "job:take-ok"
+	UnscopedChannelNameJobTakeFailed                    UnscopedChannelName = "job:take-failed"
 	UnscopedChannelNameJobClaimed                       UnscopedChannelName = "job:claimed"
 	UnscopedChannelNameJobClaimFailed                   UnscopedChannelName = "job:claim-failed"
+	UnscopedChannelNameJobSettleOk                      UnscopedChannelName = "job:settle-ok"
+	UnscopedChannelNameJobSettleFailed                  UnscopedChannelName = "job:settle-failed"
 	UnscopedChannelNameJobCancelOk                      UnscopedChannelName = "job:cancel-ok"
 	UnscopedChannelNameJobCancelFailed                  UnscopedChannelName = "job:cancel-failed"
+	UnscopedChannelNameJobRegisterWorkersOk             UnscopedChannelName = "job:register-workers-ok"
+	UnscopedChannelNameJobRegisterWorkersFailed         UnscopedChannelName = "job:register-workers-failed"
+	UnscopedChannelNameJobWorkersResult                 UnscopedChannelName = "job:workers-result"
+	UnscopedChannelNameJobWorkersFailed                 UnscopedChannelName = "job:workers-failed"
 	UnscopedChannelNameConversationRunStarted           UnscopedChannelName = "conversation:run-started"
 	UnscopedChannelNameConversationToolsCalled          UnscopedChannelName = "conversation:tools-called"
 	UnscopedChannelNameConversationToolReturned         UnscopedChannelName = "conversation:tool-returned"
@@ -19781,7 +19945,7 @@ const (
 // Valid is whether e is one of UnscopedChannelName's values.
 func (e UnscopedChannelName) Valid() bool {
 	switch e {
-	case UnscopedChannelNameYieldCreated, UnscopedChannelNameYieldCloned, UnscopedChannelNameYieldUpdated, UnscopedChannelNameYieldMoved, UnscopedChannelNameYieldTurnAdded, UnscopedChannelNameYieldCreate, UnscopedChannelNameYieldClonePersist, UnscopedChannelNameYieldUpdate, UnscopedChannelNameYieldClone, UnscopedChannelNameYieldCloneTokenRequested, UnscopedChannelNameYieldCloneResourceRequested, UnscopedChannelNameYieldCloneCreate, UnscopedChannelNameYieldCreateOk, UnscopedChannelNameYieldCreateFailed, UnscopedChannelNameYieldClonePersistOk, UnscopedChannelNameYieldClonePersistFailed, UnscopedChannelNameYieldUpdateOk, UnscopedChannelNameYieldUpdateFailed, UnscopedChannelNameYieldCloneTokenGenerated, UnscopedChannelNameYieldCloneTokenFailed, UnscopedChannelNameYieldCloneResourceResult, UnscopedChannelNameYieldCloneResourceFailed, UnscopedChannelNameYieldCloneCreated, UnscopedChannelNameYieldCloneCreateFailed, UnscopedChannelNameYieldAddTurn, UnscopedChannelNameYieldAddTurnOk, UnscopedChannelNameYieldAddTurnFailed, UnscopedChannelNameMarkConversationNamed, UnscopedChannelNameMarkCreateRequest, UnscopedChannelNameMarkDelete, UnscopedChannelNameMarkUpdateBody, UnscopedChannelNameMarkArchive, UnscopedChannelNameMarkUnarchive, UnscopedChannelNameMarkUpdateEntityTypes, UnscopedChannelNameMarkCreateOk, UnscopedChannelNameMarkCreateFailed, UnscopedChannelNameMarkCommit, UnscopedChannelNameMarkCommitOk, UnscopedChannelNameMarkCommitFailed, UnscopedChannelNameMarkDeleteOk, UnscopedChannelNameMarkDeleteFailed, UnscopedChannelNameMarkArchiveOk, UnscopedChannelNameMarkArchiveFailed, UnscopedChannelNameMarkUnarchiveOk, UnscopedChannelNameMarkUnarchiveFailed, UnscopedChannelNameMarkUpdateEntityTypesOk, UnscopedChannelNameMarkUpdateEntityTypesFailed, UnscopedChannelNameMarkNameConversation, UnscopedChannelNameMarkNameConversationOk, UnscopedChannelNameMarkNameConversationFailed, UnscopedChannelNameMarkBodyUpdateFailed, UnscopedChannelNameMarkRequested, UnscopedChannelNameMarkSubmit, UnscopedChannelNameMarkDelegateTimeout, UnscopedChannelNameMarkCreateError, UnscopedChannelNameMarkDeleteError, UnscopedChannelNameBindBodyError, UnscopedChannelNameFrameEntityTypeAdded, UnscopedChannelNameFrameTagSchemaAdded, UnscopedChannelNameFrameAddEntityType, UnscopedChannelNameFrameAddTagSchema, UnscopedChannelNameFrameEntityTypeAddOk, UnscopedChannelNameFrameEntityTypeAddFailed, UnscopedChannelNameFrameTagSchemaAddOk, UnscopedChannelNameFrameTagSchemaAddFailed, UnscopedChannelNamePrincipalProfiled, UnscopedChannelNamePrincipalProfile, UnscopedChannelNameBindInitiate, UnscopedChannelNameBindUpdateBody, UnscopedChannelNameBindBodyUpdated, UnscopedChannelNameBindBodyUpdateFailed, UnscopedChannelNameMatchSearchRequested, UnscopedChannelNameMatchSearchResults, UnscopedChannelNameMatchSearchFailed, UnscopedChannelNameMatchResourcesRequested, UnscopedChannelNameMatchResourcesResult, UnscopedChannelNameMatchResourcesFailed, UnscopedChannelNameMatchLimitsRequested, UnscopedChannelNameMatchLimitsResult, UnscopedChannelNameMatchLimitsFailed, UnscopedChannelNameGatherRequested, UnscopedChannelNameGatherComplete, UnscopedChannelNameGatherFailed, UnscopedChannelNameGatherResourceRequested, UnscopedChannelNameGatherResourceComplete, UnscopedChannelNameGatherResourceFailed, UnscopedChannelNameGatherSummaryRequested, UnscopedChannelNameGatherSummaryResult, UnscopedChannelNameGatherSummaryFailed, UnscopedChannelNameGatherReferencedByRequested, UnscopedChannelNameGatherReferencedByResult, UnscopedChannelNameGatherReferencedByFailed, UnscopedChannelNameGatherLimitsRequested, UnscopedChannelNameGatherLimitsResult, UnscopedChannelNameGatherLimitsFailed, UnscopedChannelNameBrowseResourceRequested, UnscopedChannelNameBrowseResourceResult, UnscopedChannelNameBrowseResourceFailed, UnscopedChannelNameBrowseResourcesRequested, UnscopedChannelNameBrowseResourcesResult, UnscopedChannelNameBrowseResourcesFailed, UnscopedChannelNameBrowseAnnotationRequested, UnscopedChannelNameBrowseAnnotationResult, UnscopedChannelNameBrowseAnnotationFailed, UnscopedChannelNameBrowseEventsRequested, UnscopedChannelNameBrowseEventsResult, UnscopedChannelNameBrowseEventsFailed, UnscopedChannelNameBrowseAnnotationHistoryRequested, UnscopedChannelNameBrowseAnnotationHistoryResult, UnscopedChannelNameBrowseAnnotationHistoryFailed, UnscopedChannelNameBrowseEntityTypesRequested, UnscopedChannelNameBrowseEntityTypesResult, UnscopedChannelNameBrowseEntityTypesFailed, UnscopedChannelNameBrowseTagSchemasRequested, UnscopedChannelNameBrowseTagSchemasResult, UnscopedChannelNameBrowseTagSchemasFailed, UnscopedChannelNameBrowseEnginesRequested, UnscopedChannelNameBrowseEnginesResult, UnscopedChannelNameBrowseEnginesFailed, UnscopedChannelNameBrowseProfilesRequested, UnscopedChannelNameBrowseProfilesResult, UnscopedChannelNameBrowseProfilesFailed, UnscopedChannelNameBrowseKbRequested, UnscopedChannelNameBrowseKbResult, UnscopedChannelNameBrowseKbFailed, UnscopedChannelNameBrowseDirectoryRequested, UnscopedChannelNameBrowseDirectoryResult, UnscopedChannelNameBrowseDirectoryFailed, UnscopedChannelNameBrowseConversationsRequested, UnscopedChannelNameBrowseConversationsResult, UnscopedChannelNameBrowseConversationsFailed, UnscopedChannelNameBrowseClick, UnscopedChannelNameBrowseResourceOpen, UnscopedChannelNameBrowseResourceViewed, UnscopedChannelNameBrowseEntityTypeClicked, UnscopedChannelNamePanelToggle, UnscopedChannelNamePanelOpen, UnscopedChannelNamePanelClose, UnscopedChannelNameShellSidebarToggle, UnscopedChannelNameTabsClose, UnscopedChannelNameTabsReorder, UnscopedChannelNameNavLinkClicked, UnscopedChannelNameNavPush, UnscopedChannelNameNavExternal, UnscopedChannelNameBeckonHover, UnscopedChannelNameBeckonFocus, UnscopedChannelNameBeckonSparkle, UnscopedChannelNameJobStart, UnscopedChannelNameJobAssign, UnscopedChannelNameJobReportProgress, UnscopedChannelNameJobComplete, UnscopedChannelNameJobFail, UnscopedChannelNameJobCheckpoint, UnscopedChannelNameJobQueued, UnscopedChannelNameJobCancelRequested, UnscopedChannelNameJobCancel, UnscopedChannelNameJobConclude, UnscopedChannelNameJobAnnounce, UnscopedChannelNameJobLimitsRequested, UnscopedChannelNameJobLimitsResult, UnscopedChannelNameJobLimitsFailed, UnscopedChannelNameJobStatusRequested, UnscopedChannelNameJobListRequested, UnscopedChannelNameJobCreate, UnscopedChannelNameJobAsk, UnscopedChannelNameJobClaim, UnscopedChannelNameJobStatusResult, UnscopedChannelNameJobStatusFailed, UnscopedChannelNameJobListResult, UnscopedChannelNameJobListFailed, UnscopedChannelNameJobCreated, UnscopedChannelNameJobCreateFailed, UnscopedChannelNameJobAskOk, UnscopedChannelNameJobAskFailed, UnscopedChannelNameJobClaimed, UnscopedChannelNameJobClaimFailed, UnscopedChannelNameJobCancelOk, UnscopedChannelNameJobCancelFailed, UnscopedChannelNameConversationRunStarted, UnscopedChannelNameConversationToolsCalled, UnscopedChannelNameConversationToolReturned, UnscopedChannelNameConversationRunEnded, UnscopedChannelNameConversationStartRun, UnscopedChannelNameConversationStartRunOk, UnscopedChannelNameConversationStartRunFailed, UnscopedChannelNameConversationCallTools, UnscopedChannelNameConversationCallToolsOk, UnscopedChannelNameConversationCallToolsFailed, UnscopedChannelNameConversationReturnTool, UnscopedChannelNameConversationReturnToolOk, UnscopedChannelNameConversationReturnToolFailed, UnscopedChannelNameConversationEndRun, UnscopedChannelNameConversationEndRunOk, UnscopedChannelNameConversationEndRunFailed, UnscopedChannelNameWeaveApplied, UnscopedChannelNameSmeltSettled, UnscopedChannelNameWeaveRebuild, UnscopedChannelNameWeaveRebuildOk, UnscopedChannelNameWeaveRebuildFailed, UnscopedChannelNameSettingsThemeChanged, UnscopedChannelNameSettingsLineNumbersToggled, UnscopedChannelNameSettingsLocaleChanged, UnscopedChannelNameSettingsHoverDelayChanged, UnscopedChannelNameBusResumeGap, UnscopedChannelNameSessionJoined, UnscopedChannelNameSessionLeft:
+	case UnscopedChannelNameYieldCreated, UnscopedChannelNameYieldCloned, UnscopedChannelNameYieldUpdated, UnscopedChannelNameYieldMoved, UnscopedChannelNameYieldTurnAdded, UnscopedChannelNameYieldCreate, UnscopedChannelNameYieldClonePersist, UnscopedChannelNameYieldUpdate, UnscopedChannelNameYieldClone, UnscopedChannelNameYieldCloneTokenRequested, UnscopedChannelNameYieldCloneResourceRequested, UnscopedChannelNameYieldCloneCreate, UnscopedChannelNameYieldCreateOk, UnscopedChannelNameYieldCreateFailed, UnscopedChannelNameYieldClonePersistOk, UnscopedChannelNameYieldClonePersistFailed, UnscopedChannelNameYieldUpdateOk, UnscopedChannelNameYieldUpdateFailed, UnscopedChannelNameYieldCloneTokenGenerated, UnscopedChannelNameYieldCloneTokenFailed, UnscopedChannelNameYieldCloneResourceResult, UnscopedChannelNameYieldCloneResourceFailed, UnscopedChannelNameYieldCloneCreated, UnscopedChannelNameYieldCloneCreateFailed, UnscopedChannelNameYieldAddTurn, UnscopedChannelNameYieldAddTurnOk, UnscopedChannelNameYieldAddTurnFailed, UnscopedChannelNameMarkConversationNamed, UnscopedChannelNameMarkCreateRequest, UnscopedChannelNameMarkDelete, UnscopedChannelNameMarkUpdateBody, UnscopedChannelNameMarkArchive, UnscopedChannelNameMarkUnarchive, UnscopedChannelNameMarkUpdateEntityTypes, UnscopedChannelNameMarkCreateOk, UnscopedChannelNameMarkCreateFailed, UnscopedChannelNameMarkCommit, UnscopedChannelNameMarkCommitOk, UnscopedChannelNameMarkCommitFailed, UnscopedChannelNameMarkDeleteOk, UnscopedChannelNameMarkDeleteFailed, UnscopedChannelNameMarkArchiveOk, UnscopedChannelNameMarkArchiveFailed, UnscopedChannelNameMarkUnarchiveOk, UnscopedChannelNameMarkUnarchiveFailed, UnscopedChannelNameMarkUpdateEntityTypesOk, UnscopedChannelNameMarkUpdateEntityTypesFailed, UnscopedChannelNameMarkNameConversation, UnscopedChannelNameMarkNameConversationOk, UnscopedChannelNameMarkNameConversationFailed, UnscopedChannelNameMarkBodyUpdateFailed, UnscopedChannelNameMarkRequested, UnscopedChannelNameMarkSubmit, UnscopedChannelNameMarkCreateError, UnscopedChannelNameMarkDeleteError, UnscopedChannelNameBindBodyError, UnscopedChannelNameFrameEntityTypeAdded, UnscopedChannelNameFrameTagSchemaAdded, UnscopedChannelNameFrameAddEntityType, UnscopedChannelNameFrameAddTagSchema, UnscopedChannelNameFrameEntityTypeAddOk, UnscopedChannelNameFrameEntityTypeAddFailed, UnscopedChannelNameFrameTagSchemaAddOk, UnscopedChannelNameFrameTagSchemaAddFailed, UnscopedChannelNamePrincipalProfiled, UnscopedChannelNamePrincipalProfile, UnscopedChannelNameBindInitiate, UnscopedChannelNameBindUpdateBody, UnscopedChannelNameBindBodyUpdated, UnscopedChannelNameBindBodyUpdateFailed, UnscopedChannelNameMatchSearchRequested, UnscopedChannelNameMatchSearchResults, UnscopedChannelNameMatchSearchFailed, UnscopedChannelNameMatchResourcesRequested, UnscopedChannelNameMatchResourcesResult, UnscopedChannelNameMatchResourcesFailed, UnscopedChannelNameMatchLimitsRequested, UnscopedChannelNameMatchLimitsResult, UnscopedChannelNameMatchLimitsFailed, UnscopedChannelNameGatherRequested, UnscopedChannelNameGatherComplete, UnscopedChannelNameGatherFailed, UnscopedChannelNameGatherResourceRequested, UnscopedChannelNameGatherResourceComplete, UnscopedChannelNameGatherResourceFailed, UnscopedChannelNameGatherSummaryRequested, UnscopedChannelNameGatherSummaryResult, UnscopedChannelNameGatherSummaryFailed, UnscopedChannelNameGatherReferencedByRequested, UnscopedChannelNameGatherReferencedByResult, UnscopedChannelNameGatherReferencedByFailed, UnscopedChannelNameGatherLimitsRequested, UnscopedChannelNameGatherLimitsResult, UnscopedChannelNameGatherLimitsFailed, UnscopedChannelNameBrowseResourceRequested, UnscopedChannelNameBrowseResourceResult, UnscopedChannelNameBrowseResourceFailed, UnscopedChannelNameBrowseResourcesRequested, UnscopedChannelNameBrowseResourcesResult, UnscopedChannelNameBrowseResourcesFailed, UnscopedChannelNameBrowseAnnotationRequested, UnscopedChannelNameBrowseAnnotationResult, UnscopedChannelNameBrowseAnnotationFailed, UnscopedChannelNameBrowseEventsRequested, UnscopedChannelNameBrowseEventsResult, UnscopedChannelNameBrowseEventsFailed, UnscopedChannelNameBrowseAnnotationHistoryRequested, UnscopedChannelNameBrowseAnnotationHistoryResult, UnscopedChannelNameBrowseAnnotationHistoryFailed, UnscopedChannelNameBrowseEntityTypesRequested, UnscopedChannelNameBrowseEntityTypesResult, UnscopedChannelNameBrowseEntityTypesFailed, UnscopedChannelNameBrowseTagSchemasRequested, UnscopedChannelNameBrowseTagSchemasResult, UnscopedChannelNameBrowseTagSchemasFailed, UnscopedChannelNameBrowseEnginesRequested, UnscopedChannelNameBrowseEnginesResult, UnscopedChannelNameBrowseEnginesFailed, UnscopedChannelNameBrowseProfilesRequested, UnscopedChannelNameBrowseProfilesResult, UnscopedChannelNameBrowseProfilesFailed, UnscopedChannelNameBrowseKbRequested, UnscopedChannelNameBrowseKbResult, UnscopedChannelNameBrowseKbFailed, UnscopedChannelNameBrowseDirectoryRequested, UnscopedChannelNameBrowseDirectoryResult, UnscopedChannelNameBrowseDirectoryFailed, UnscopedChannelNameBrowseConversationsRequested, UnscopedChannelNameBrowseConversationsResult, UnscopedChannelNameBrowseConversationsFailed, UnscopedChannelNameBrowseClick, UnscopedChannelNameBrowseResourceOpen, UnscopedChannelNameBrowseResourceViewed, UnscopedChannelNameBrowseEntityTypeClicked, UnscopedChannelNamePanelToggle, UnscopedChannelNamePanelOpen, UnscopedChannelNamePanelClose, UnscopedChannelNameShellSidebarToggle, UnscopedChannelNameTabsClose, UnscopedChannelNameTabsReorder, UnscopedChannelNameNavLinkClicked, UnscopedChannelNameNavPush, UnscopedChannelNameNavExternal, UnscopedChannelNameBeckonHover, UnscopedChannelNameBeckonFocus, UnscopedChannelNameBeckonSparkle, UnscopedChannelNameJobAppend, UnscopedChannelNameJobAppendOk, UnscopedChannelNameJobAppendFailed, UnscopedChannelNameJobReportProgress, UnscopedChannelNameJobCheckpoint, UnscopedChannelNameJobAnnounce, UnscopedChannelNameJobStatusRequested, UnscopedChannelNameJobListRequested, UnscopedChannelNameJobCreate, UnscopedChannelNameJobAsk, UnscopedChannelNameJobTake, UnscopedChannelNameJobClaim, UnscopedChannelNameJobSettle, UnscopedChannelNameJobCancelRequested, UnscopedChannelNameJobRegisterWorkers, UnscopedChannelNameJobWorkersRequested, UnscopedChannelNameJobStatusResult, UnscopedChannelNameJobStatusFailed, UnscopedChannelNameJobListResult, UnscopedChannelNameJobListFailed, UnscopedChannelNameJobCreated, UnscopedChannelNameJobCreateFailed, UnscopedChannelNameJobAskOk, UnscopedChannelNameJobAskFailed, UnscopedChannelNameJobTakeOk, UnscopedChannelNameJobTakeFailed, UnscopedChannelNameJobClaimed, UnscopedChannelNameJobClaimFailed, UnscopedChannelNameJobSettleOk, UnscopedChannelNameJobSettleFailed, UnscopedChannelNameJobCancelOk, UnscopedChannelNameJobCancelFailed, UnscopedChannelNameJobRegisterWorkersOk, UnscopedChannelNameJobRegisterWorkersFailed, UnscopedChannelNameJobWorkersResult, UnscopedChannelNameJobWorkersFailed, UnscopedChannelNameConversationRunStarted, UnscopedChannelNameConversationToolsCalled, UnscopedChannelNameConversationToolReturned, UnscopedChannelNameConversationRunEnded, UnscopedChannelNameConversationStartRun, UnscopedChannelNameConversationStartRunOk, UnscopedChannelNameConversationStartRunFailed, UnscopedChannelNameConversationCallTools, UnscopedChannelNameConversationCallToolsOk, UnscopedChannelNameConversationCallToolsFailed, UnscopedChannelNameConversationReturnTool, UnscopedChannelNameConversationReturnToolOk, UnscopedChannelNameConversationReturnToolFailed, UnscopedChannelNameConversationEndRun, UnscopedChannelNameConversationEndRunOk, UnscopedChannelNameConversationEndRunFailed, UnscopedChannelNameWeaveApplied, UnscopedChannelNameSmeltSettled, UnscopedChannelNameWeaveRebuild, UnscopedChannelNameWeaveRebuildOk, UnscopedChannelNameWeaveRebuildFailed, UnscopedChannelNameSettingsThemeChanged, UnscopedChannelNameSettingsLineNumbersToggled, UnscopedChannelNameSettingsLocaleChanged, UnscopedChannelNameSettingsHoverDelayChanged, UnscopedChannelNameBusResumeGap, UnscopedChannelNameSessionJoined, UnscopedChannelNameSessionLeft:
 		return true
 	}
 	return false
@@ -20366,11 +20530,12 @@ type WorkerEngineHealth struct {
 	// Engine The provider and model. Absent for one that reads files for their
 	// text, which has none.
 	Engine *Engine `json:"engine,omitempty"`
-	// Jobs The jobs it claims, as its claims state them.
+	// Jobs The jobs it takes, as it is listed with them where it claims.
 	Jobs []JobFilter `json:"jobs"`
-	// LastQueuedEventAt When a `job:queued` last reached it, or null.
+	// LastQueuedEventAt When it last heard of a job that waits, one it takes or
+	// not, or null.
 	LastQueuedEventAt *string `json:"lastQueuedEventAt"`
-	// LastClaimAt When it was last handed a job, or null. A claim answered with
+	// LastClaimAt When it was last given a job, or null. A claim answered with
 	// none pending is not one.
 	LastClaimAt *string `json:"lastClaimAt"`
 	// LastFinishedAt When a job it held last settled, or null.
@@ -20560,7 +20725,7 @@ type WorkerMessages struct {
 	// a mark job's motivation, and `{yields}` what a yield job yields.
 	Job WorkerMessagesJob `json:"job"`
 	// Errors Each error a job is failed with that is the worker's own: the
-	// `error` of its `job:fail`.
+	// `error` of its `job:settle`.
 	Errors []WorkerMessagesErrorsItem `json:"errors"`
 	// Factory Each refusal of the factory that makes an engine's client, which a
 	// service's refusal to start carries as its `{refused}`.
@@ -20750,7 +20915,7 @@ func (v WorkerModelEngineConfig) MarshalJSON() ([]byte, error) {
 // its document is kept in the launcher's state home, in `stack/workers.yaml`,
 // not in a knowledge base's repository. A knowledge base's jobs are done when
 // its Inference document gives a job an engine. A worker needs only the
-// Gateway, and an issuer's token with the worker's role.
+// Gateway, and an account of its own at each knowledge base's issuer.
 type WorkerPool struct {
 	ApiVersion StackApiVersion `json:"apiVersion"`
 	Kind       WorkerPoolKind  `json:"kind"`
@@ -20814,9 +20979,10 @@ func (v WorkerReaderEngineConfig) MarshalJSON() ([]byte, error) {
 // `vitals`, and what the worker service answers of each engine beside the
 // engine and its jobs (definitions/schemas/worker/worker_engine_health.ml).
 type WorkerVitals struct {
-	// LastQueuedEventAt When a `job:queued` last reached it, or null.
+	// LastQueuedEventAt When it last heard of a job that waits, one it takes or
+	// not, or null.
 	LastQueuedEventAt *string `json:"lastQueuedEventAt"`
-	// LastClaimAt When it was last handed a job, or null. A claim answered with
+	// LastClaimAt When it was last given a job, or null. A claim answered with
 	// none pending is not one.
 	LastClaimAt *string `json:"lastClaimAt"`
 	// LastFinishedAt When a job it held last settled, or null.
@@ -20993,22 +21159,20 @@ type YieldCreateCommand struct {
 	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
 	// Clients do not set this.
 	UserId *UserId `json:"_userId,omitempty"`
-	// Roles The emitter's capabilities (the token's `roles`), injected by the
-	// /bus/emit gateway. Clients do not set this. An emitter carrying the worker
-	// role must cite the job this resource fulfils in `jobId`; the Stower
-	// refuses the create otherwise.
-	Roles *[]string `json:"_roles,omitempty"`
 	// Instrument What the emitter does this with, each thing by its name, when
 	// they say: a model, an application, a pen. The knowledge base records it on
 	// each event this command appends, beside the emitter's DID, as their own
 	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
 	Instrument *[]Instrument `json:"instrument,omitempty"`
-	// JobId The job this resource fulfils. Required when the emitter carries the
-	// worker role; absent for self-initiated work (a person, or an agent acting
-	// on its own). The knowledge base derives who requested this resource from
-	// the cited job's own events — the emitter never says who the work was for.
+	// JobId The job this resource is made for, of which it is the one resource.
+	// The knowledge base takes it from the job's holder alone, and records
+	// whoever the job is for as who asked for it. Absent when the sender makes
+	// it on their own account.
 	JobId *JobId `json:"jobId,omitempty"`
-	Name  string `json:"name"`
+	// Attempt The attempt of that job in which this is written, which its sender
+	// holds. With `jobId`, and never without.
+	Attempt *JobAttempt `json:"attempt,omitempty"`
+	Name    string      `json:"name"`
 	// StorageUri The caller's instruction for WHERE the bytes are — not a copy
 	// of the stored fact. The stored location lives on the resource's display
 	// (`Representation.storageUri`), which is its single home; this field is the
@@ -21042,101 +21206,41 @@ type YieldCreateOk struct {
 	Response YieldedResource `json:"response"`
 }
 
-// YieldJobCompleteCommand A `yield` job's worker says the job is complete,
-// with what a `yield` job reports.
-type YieldJobCompleteCommand struct {
-	// UserId Authenticated user's DID, injected by the /bus/emit gateway.
-	// Clients do not set this.
-	UserId *UserId `json:"_userId,omitempty"`
-	// Instrument What the emitter does this with, each thing by its name, when
-	// they say: a model, an application, a pen. The knowledge base records it on
-	// each event this command appends, beside the emitter's DID, as their own
-	// word. Unlike `_userId`, which the gateway sets, nothing checks it.
-	Instrument *[]Instrument                  `json:"instrument,omitempty"`
-	ResourceId ResourceId                     `json:"resourceId"`
-	JobId      JobId                          `json:"jobId"`
-	JobType    YieldJobCompleteCommandJobType `json:"jobType"`
-	// Attempt Which attempt produced this event, 1-based (a first run is 1).
-	// ALWAYS present: the queue re-runs a failed job silently, so an operator
-	// reading progress or a terminal record has no other way to tell a re-run
-	// from a first run — and provider spend, already counted in
-	// xynolog_inference_tokens_total, cannot be attributed to a repeated
-	// document without it. Stated rather than inferred from absence, because
-	// 'attempt 1' is a fact the emitter always knows.
-	Attempt *int `json:"attempt,omitempty"`
-	// AnnotationId The annotation the job's context was focused on, when it was
-	// focused on one. Lets a client route the completion to that annotation.
-	AnnotationId *AnnotationId   `json:"annotationId,omitempty"`
-	Result       *YieldJobResult `json:"result,omitempty"`
-}
-
-func (YieldJobCompleteCommand) memberOfJobCompleteCommand() {}
-func (YieldJobCompleteCommand) told() (string, string)      { return "jobType", "yield" }
-
-type YieldJobCompleteCommandJobType string
-
-// The values of YieldJobCompleteCommandJobType.
-const (
-	YieldJobCompleteCommandJobTypeYield YieldJobCompleteCommandJobType = "yield"
-)
-
-// Valid is whether e is one of YieldJobCompleteCommandJobType's values.
-func (e YieldJobCompleteCommandJobType) Valid() bool {
-	switch e {
-	case YieldJobCompleteCommandJobTypeYield:
-		return true
-	}
-	return false
-}
-
-// YieldJobCreateCommand Create a `yield` job, which makes what its `params`
-// say it `yields`. One that yields an anchored text names the resource whose
-// text it is, in `resourceId`. One that yields a resource names none: it is
-// about the resource its context focuses on, which the Dispatcher reads from
+// YieldJobDescription A `yield` job, which makes what its `params` say it
+// `yields`. One that yields an anchored text names the resource whose text it
+// is, in `resourceId`. One that yields a resource names none: it is about the
+// resource its context focuses on, which the Dispatcher reads from
 // `params.context.focus`.
-type YieldJobCreateCommand struct {
-	// UserId The emitter's verified DID, injected by the gateway. Clients do not
-	// set this.
-	UserId *UserId `json:"_userId,omitempty"`
-	// Roles The emitter's roles, injected by the gateway when it has any.
-	// Clients do not set this.
-	Roles   *[]string                    `json:"_roles,omitempty"`
-	JobType YieldJobCreateCommandJobType `json:"jobType"`
+type YieldJobDescription struct {
+	JobType YieldJobDescriptionJobType `json:"jobType"`
 	// ResourceId The resource whose anchored text is yielded. On a job that
 	// yields one, and on no other.
 	ResourceId *ResourceId    `json:"resourceId,omitempty"`
 	Params     YieldJobParams `json:"params"`
 }
 
-func (YieldJobCreateCommand) memberOfJobCreateCommand() {}
-func (YieldJobCreateCommand) told() (string, string)    { return "jobType", "yield" }
+func (YieldJobDescription) memberOfJobDescription() {}
+func (YieldJobDescription) told() (string, string)  { return "jobType", "yield" }
 
-type YieldJobCreateCommandJobType string
+type YieldJobDescriptionJobType string
 
-// The values of YieldJobCreateCommandJobType.
+// The values of YieldJobDescriptionJobType.
 const (
-	YieldJobCreateCommandJobTypeYield YieldJobCreateCommandJobType = "yield"
+	YieldJobDescriptionJobTypeYield YieldJobDescriptionJobType = "yield"
 )
 
-// Valid is whether e is one of YieldJobCreateCommandJobType's values.
-func (e YieldJobCreateCommandJobType) Valid() bool {
+// Valid is whether e is one of YieldJobDescriptionJobType's values.
+func (e YieldJobDescriptionJobType) Valid() bool {
 	switch e {
-	case YieldJobCreateCommandJobTypeYield:
+	case YieldJobDescriptionJobTypeYield:
 		return true
 	}
 	return false
 }
 
 // YieldJobDone What a `yield` job that yields a resource reports when it has
-// made it. The worker creates the resource first (the create round trip
-// returns its id), then emits job:complete carrying it, so resourceId is
-// always present on the wire.
+// made it. Which resource that is, is no part of it: the record says that.
 type YieldJobDone struct {
-	// ResourceId ID of the generated resource, obtained by the worker from the
-	// create round-trip before job:complete is emitted
-	ResourceId ResourceId `json:"resourceId"`
-	// ResourceName Name of the generated resource
-	ResourceName string `json:"resourceName"`
 	// Truncated True when the work stopped at its length limit: the resource is
 	// cut off, not complete. Required, because whoever made it always knows:
 	// software that a model wrote it for, by the provider's stopReason
@@ -21218,42 +21322,9 @@ var yieldJobParamsMembers = []unionMember{
 
 func (YieldJobParams) memberOfConformanceHeldJobDescription() {}
 
-// YieldJobQueuedEvent What wakes workers for a pending `yield` job: what it
-// is asked to make, without the `context` it is made from.
-type YieldJobQueuedEvent struct {
-	JobId   JobId                      `json:"jobId"`
-	JobType YieldJobQueuedEventJobType `json:"jobType"`
-	// ResourceId The resource the job is about.
-	ResourceId ResourceId `json:"resourceId"`
-	// UserId The DID of whoever the job is for: the principal whose `job:create`
-	// created it, or, where a `rule` asked for it, whom that rule says it is
-	// for.
-	UserId UserId          `json:"userId"`
-	Params YieldJobRequest `json:"params"`
-}
-
-func (YieldJobQueuedEvent) memberOfJobQueuedEvent() {}
-func (YieldJobQueuedEvent) told() (string, string)  { return "jobType", "yield" }
-
-type YieldJobQueuedEventJobType string
-
-// The values of YieldJobQueuedEventJobType.
-const (
-	YieldJobQueuedEventJobTypeYield YieldJobQueuedEventJobType = "yield"
-)
-
-// Valid is whether e is one of YieldJobQueuedEventJobType's values.
-func (e YieldJobQueuedEventJobType) Valid() bool {
-	switch e {
-	case YieldJobQueuedEventJobTypeYield:
-		return true
-	}
-	return false
-}
-
-// YieldJobRequest What `job:queued` carries of a `yield` job's parameters,
-// told apart by what it `yields`: all of them but the `context` a resource is
-// made from.
+// YieldJobRequest What a `yield` job is asked to make, as everybody is told
+// it, told apart by what it `yields`: all of its parameters but the `context`
+// a resource is made from.
 type YieldJobRequest struct {
 	union[YieldJobRequestMember]
 }
@@ -21279,8 +21350,8 @@ var yieldJobRequestMembers = []unionMember{
 	{"AnchoredTextJobParams", readAs[AnchoredTextJobParams], []signature{{kind: objectKind, required: []string{"yields", "mediaType"}, allowed: []string{"yields", "mediaType", "replaces"}, fixed: []fixedValues{{"yields", []any{"anchored-text"}}, {"mediaType", []any{"application/pdf"}}}}}},
 }
 
-// YieldJobResult What a `yield` job reports when it concludes without
-// failing: the resource it made, what became of the anchored text it was to
+// YieldJobResult What the holder of a `yield` job says of it once it is done:
+// how its resource was written, what became of the anchored text it was to
 // add, or a decline. None names its kind: each is told by what it alone
 // carries, a decline by `declined`.
 type YieldJobResult struct {
@@ -21301,7 +21372,7 @@ func (u YieldJobResult) Member() (any, error) {
 // yieldJobResultMembers is what each member of YieldJobResult admits, and how
 // a value of it is read.
 var yieldJobResultMembers = []unionMember{
-	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}, allowed: []string{"resourceId", "resourceName", "truncated", "citations", "citationsDropped"}}}},
+	{"YieldJobDone", readAs[YieldJobDone], []signature{{kind: objectKind, required: []string{"truncated", "citations", "citationsDropped"}, allowed: []string{"truncated", "citations", "citationsDropped"}}}},
 	{"AnchoredTextJobDone", readAs[AnchoredTextJobDone], []signature{{kind: objectKind, required: []string{"anchoredText"}, allowed: []string{"anchoredText", "contentChecksum"}, fixed: []fixedValues{{"anchoredText", []any{"added", "other-media-type", "already-there", "content-unrecorded"}}}}}},
 	{"JobDeclined", readAs[JobDeclined], []signature{{kind: objectKind, required: []string{"declined", "reason"}, allowed: []string{"declined", "reason", "contentChecksum"}, fixed: []fixedValues{{"declined", []any{true}}, {"reason", []any{"no-text-layer", "encrypted", "corrupt", "too-large", "empty"}}}}}},
 }

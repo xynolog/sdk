@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What `job:queued` carries of a `yield` job's parameters, told apart by what it `yields`: all of them but the `context` a resource is made from. */
+/** What a `yield` job is asked to make, as everybody is told it, told apart by what it `yields`: all of its parameters but the `context` a resource is made from. */
 @Generated
 @Serializable(with = YieldJobRequestSerializer::class)
 public sealed interface YieldJobRequest

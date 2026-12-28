@@ -10,17 +10,17 @@ public static class BusRequestErrorCode
     public const string Timeout = "bus.timeout";
     /// <summary>The peer answered with a failure that states no code, or one CommandError does not list, which is read as none.</summary>
     public const string Rejected = "bus.rejected";
-    /// <summary>The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when the job is settled or its worker stops before the record has answered.</summary>
+    /// <summary>The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when its attempt is over or its worker stops before the record has answered.</summary>
     public const string Closed = "bus.closed";
     /// <summary>The peer says that what it was asked for is not there: a resource, or an annotation, its knowledge base does not have, or a job the queue has no record of.</summary>
     public const string NotFound = "bus.not-found";
     /// <summary>THIS transport is not subscribed to the reply channel: a local misconfiguration, caught before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite end.</summary>
     public const string Unsubscribed = "bus.unsubscribed";
-    /// <summary>The service that answers this channel is not connected. Transient by nature, a peer still starting, and therefore the one failure on this list worth retrying.</summary>
+    /// <summary>The service that answers this channel is not connected, or could not reach or write what it needs for an answer. Transient by nature, and therefore the one failure on this list worth retrying.</summary>
     public const string PeerUnavailable = "bus.peer-unavailable";
-    /// <summary>The peer says this caller may not do what it asked: authenticated, not permitted. Retrying under the same credential cannot succeed, so a consumer surfaces it and never spins on it.</summary>
-    public const string Unauthorized = "bus.unauthorized";
-    /// <summary>The peer declined and nothing went wrong: a `job:claim` found no pending job of the requested types. The one member a consumer parks on.</summary>
+    /// <summary>The dispatcher has no such worker of this account: a `job:claim` named one that the account's registration does not have. A client that registers its workers again is given jobs again.</summary>
+    public const string NotRegistered = "bus.not-registered";
+    /// <summary>The peer declined and nothing went wrong: a `job:claim` found no job that the worker takes. The one member a consumer parks on.</summary>
     public const string NonePending = "bus.none-pending";
 }
 
@@ -93,12 +93,10 @@ public static class TransportErrorCode
 
 public static class JobErrorCode
 {
-    /// <summary>The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one the job states as the queue holds it, announced or asked for.</summary>
+    /// <summary>The job failed and is not tried again. The failure is the one the job states.</summary>
     public const string Failed = "job.failed";
-    /// <summary>The job was cancelled before it ended, as the dispatcher's `job:conclude` says, or the job as the queue holds it, announced or asked for.</summary>
+    /// <summary>The job stopped before it was done, as somebody asked.</summary>
     public const string Cancelled = "job.cancelled";
-    /// <summary>The job ran and said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.</summary>
-    public const string Stalled = "job.stalled";
 }
 
 public static class SessionErrorCode
@@ -310,9 +308,9 @@ public static class CodeVocabularies
     /// <summary>Each vocabulary of protocol/specs/src/errors/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<string>> ByName { get; } = new global::System.Collections.Generic.Dictionary<string, global::System.Collections.Generic.IReadOnlyList<string>>
     {
-        ["busRequest"] = ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"],
+        ["busRequest"] = ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.not-registered", "bus.none-pending"],
         ["transport"] = ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"],
-        ["job"] = ["job.failed", "job.cancelled", "job.stalled"],
+        ["job"] = ["job.failed", "job.cancelled"],
         ["session"] = ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"],
         ["signIn"] = ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"],
         ["kbIdentity"] = ["unreachable", "not-reported"],
@@ -350,7 +348,6 @@ public readonly record struct DelegationFailureCode
     {
         JobErrorCode.Failed => new(code),
         JobErrorCode.Cancelled => new(code),
-        JobErrorCode.Stalled => new(code),
         _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of JobErrorCode."),
     };
 
@@ -363,7 +360,7 @@ public readonly record struct DelegationFailureCode
         BusRequestErrorCode.NotFound => new(code),
         BusRequestErrorCode.Unsubscribed => new(code),
         BusRequestErrorCode.PeerUnavailable => new(code),
-        BusRequestErrorCode.Unauthorized => new(code),
+        BusRequestErrorCode.NotRegistered => new(code),
         BusRequestErrorCode.NonePending => new(code),
         _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of BusRequestErrorCode."),
     };
@@ -387,14 +384,13 @@ public readonly record struct DelegationFailureCode
     {
         JobErrorCode.Failed => true,
         JobErrorCode.Cancelled => true,
-        JobErrorCode.Stalled => true,
         BusRequestErrorCode.Timeout => true,
         BusRequestErrorCode.Rejected => true,
         BusRequestErrorCode.Closed => true,
         BusRequestErrorCode.NotFound => true,
         BusRequestErrorCode.Unsubscribed => true,
         BusRequestErrorCode.PeerUnavailable => true,
-        BusRequestErrorCode.Unauthorized => true,
+        BusRequestErrorCode.NotRegistered => true,
         BusRequestErrorCode.NonePending => true,
         TransportErrorCode.Unauthorized => true,
         TransportErrorCode.Forbidden => true,
@@ -489,7 +485,7 @@ public readonly record struct RequestFailureCode
         BusRequestErrorCode.NotFound => new(code),
         BusRequestErrorCode.Unsubscribed => new(code),
         BusRequestErrorCode.PeerUnavailable => new(code),
-        BusRequestErrorCode.Unauthorized => new(code),
+        BusRequestErrorCode.NotRegistered => new(code),
         BusRequestErrorCode.NonePending => new(code),
         _ => throw new global::System.ArgumentOutOfRangeException(nameof(code), code, "No code of BusRequestErrorCode."),
     };
@@ -517,7 +513,7 @@ public readonly record struct RequestFailureCode
         BusRequestErrorCode.NotFound => true,
         BusRequestErrorCode.Unsubscribed => true,
         BusRequestErrorCode.PeerUnavailable => true,
-        BusRequestErrorCode.Unauthorized => true,
+        BusRequestErrorCode.NotRegistered => true,
         BusRequestErrorCode.NonePending => true,
         TransportErrorCode.Unauthorized => true,
         TransportErrorCode.Forbidden => true,

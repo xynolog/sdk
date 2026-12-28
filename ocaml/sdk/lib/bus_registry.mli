@@ -129,9 +129,9 @@ type channel_facts = {
       [@ocaml.doc "Absent exactly when the channel never crosses the wire."]
   stamps : string list;
       [@ocaml.doc
-        "The stamps a gateway puts on a payload (`_userId`, `_roles`) that its \
-         payload's schema declares. Any other is the bus's, not the payload's. \
-         It is left out of what a reader is given."]
+        "The stamp a gateway puts on a payload (`_userId`), where its \
+         payload's schema declares it. Elsewhere it is the bus's, not the \
+         payload's, and is left out of what a reader is given."]
 }
 [@@ocaml.doc
   "The facts of a channel: what Protocol's bus registry states of it, how it \
@@ -312,7 +312,6 @@ module Channels : sig
   val mark_body_update_failed : [ `CommandError ] component channel
   val mark_requested : [ `MarkRequestedEvent ] component channel
   val mark_submit : [ `MarkSubmitEvent ] component channel
-  val mark_delegate_timeout : [ `MarkDelegateTimeoutEvent ] component channel
   val mark_create_error : [ `ResourceErrorEvent ] component channel
   val mark_delete_error : [ `ResourceErrorEvent ] component channel
   val bind_body_error : [ `ResourceErrorEvent ] component channel
@@ -444,11 +443,14 @@ module Channels : sig
   val beckon_focus : [ `BeckonFocusEvent ] component channel
   val beckon_sparkle : [ `BeckonSparkleEvent ] component channel
 
-  val job_started :
-    ([ `StoredEventResponse ] * [ `JobStartedPayload ]) recorded channel
-
   val job_assigned :
     ([ `StoredEventResponse ] * [ `JobAssignedPayload ]) recorded channel
+
+  val job_cancel_accepted :
+    ([ `StoredEventResponse ] * [ `JobCancelAcceptedPayload ]) recorded channel
+
+  val job_released :
+    ([ `StoredEventResponse ] * [ `JobReleasedPayload ]) recorded channel
 
   val job_completed :
     ([ `StoredEventResponse ] * [ `JobCompletedPayload ]) recorded channel
@@ -459,25 +461,22 @@ module Channels : sig
   val job_cancelled :
     ([ `StoredEventResponse ] * [ `JobCancelledPayload ]) recorded channel
 
-  val job_start : [ `JobStartCommand ] component channel
-  val job_assign : [ `JobAssignCommand ] component channel
+  val job_append : [ `JobAppendCommand ] component channel
+  val job_append_ok : [ `JobAppendOk ] component channel
+  val job_append_failed : [ `CommandError ] component channel
   val job_report_progress : [ `JobReportProgressCommand ] component channel
-  val job_complete : [ `JobCompleteCommand ] component channel
-  val job_fail : [ `JobFailCommand ] component channel
   val job_checkpoint : [ `JobCheckpointCommand ] component channel
-  val job_queued : [ `JobQueuedEvent ] component channel
-  val job_cancel_requested : [ `JobCancelRequest ] component channel
-  val job_cancel : [ `JobCancelCommand ] component channel
-  val job_conclude : [ `JobConclusion ] component channel
   val job_announce : [ `JobAnnouncement ] component channel
-  val job_limits_requested : [ `InferenceLimitsRequest ] component channel
-  val job_limits_result : [ `InferenceLimitsResult ] component channel
-  val job_limits_failed : [ `CommandError ] component channel
   val job_status_requested : [ `JobStatusRequest ] component channel
   val job_list_requested : [ `JobListRequest ] component channel
   val job_create : [ `JobCreateCommand ] component channel
   val job_ask : [ `JobAskCommand ] component channel
+  val job_take : [ `JobTakeCommand ] component channel
   val job_claim : [ `JobClaimCommand ] component channel
+  val job_settle : [ `JobSettleCommand ] component channel
+  val job_cancel_requested : [ `JobCancelRequest ] component channel
+  val job_register_workers : [ `JobRegisterWorkersCommand ] component channel
+  val job_workers_requested : [ `JobWorkersRequest ] component channel
   val job_status_result : [ `JobStatusResult ] component channel
   val job_status_failed : [ `CommandError ] component channel
   val job_list_result : [ `JobListResult ] component channel
@@ -486,10 +485,18 @@ module Channels : sig
   val job_create_failed : [ `CommandError ] component channel
   val job_ask_ok : [ `JobCreatedResult ] component channel
   val job_ask_failed : [ `CommandError ] component channel
+  val job_take_ok : [ `JobTakeResult ] component channel
+  val job_take_failed : [ `CommandError ] component channel
   val job_claimed : [ `JobClaimedResult ] component channel
   val job_claim_failed : [ `CommandError ] component channel
-  val job_cancel_ok : [ `JobCancelResult ] envelope channel
+  val job_settle_ok : [ `JobSettleResult ] component channel
+  val job_settle_failed : [ `CommandError ] component channel
+  val job_cancel_ok : [ `JobCancelResult ] component channel
   val job_cancel_failed : [ `CommandError ] component channel
+  val job_register_workers_ok : [ `JobRegisterWorkersResult ] component channel
+  val job_register_workers_failed : [ `CommandError ] component channel
+  val job_workers_result : [ `JobWorkersResult ] component channel
+  val job_workers_failed : [ `CommandError ] component channel
 
   val conversation_run_started :
     ([ `StoredEventResponse ] * [ `RunStartedPayload ]) recorded channel
@@ -703,21 +710,45 @@ module Operations : sig
       [ `CommandError ] component )
     operation
 
-  val job_limits_requested :
-    ( [ `InferenceLimitsRequest ] component,
-      [ `InferenceLimitsResult ] component,
-      [ `CommandError ] component )
-    operation
-
-  val job_cancel_requested :
-    ( [ `JobCancelRequest ] component,
-      [ `JobCancelResult ] envelope,
+  val job_take :
+    ( [ `JobTakeCommand ] component,
+      [ `JobTakeResult ] component,
       [ `CommandError ] component )
     operation
 
   val job_claim :
     ( [ `JobClaimCommand ] component,
       [ `JobClaimedResult ] component,
+      [ `CommandError ] component )
+    operation
+
+  val job_settle :
+    ( [ `JobSettleCommand ] component,
+      [ `JobSettleResult ] component,
+      [ `CommandError ] component )
+    operation
+
+  val job_cancel_requested :
+    ( [ `JobCancelRequest ] component,
+      [ `JobCancelResult ] component,
+      [ `CommandError ] component )
+    operation
+
+  val job_register_workers :
+    ( [ `JobRegisterWorkersCommand ] component,
+      [ `JobRegisterWorkersResult ] component,
+      [ `CommandError ] component )
+    operation
+
+  val job_workers_requested :
+    ( [ `JobWorkersRequest ] component,
+      [ `JobWorkersResult ] component,
+      [ `CommandError ] component )
+    operation
+
+  val job_append :
+    ( [ `JobAppendCommand ] component,
+      [ `JobAppendOk ] component,
       [ `CommandError ] component )
     operation
 

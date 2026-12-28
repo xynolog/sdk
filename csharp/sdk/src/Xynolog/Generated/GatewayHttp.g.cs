@@ -98,6 +98,7 @@ internal static class ResourceUploadField
     internal const string OriginatedFrom = "originatedFrom";
     internal const string Instrument = "instrument";
     internal const string JobId = "jobId";
+    internal const string Attempt = "attempt";
     internal const string IsDraft = "isDraft";
     internal const string CloneToken = "cloneToken";
     internal const string ArchiveOriginal = "archiveOriginal";
@@ -120,6 +121,7 @@ internal static class AnchoredTextUploadField
     internal const string ContentChecksum = "contentChecksum";
     internal const string Replaces = "replaces";
     internal const string JobId = "jobId";
+    internal const string Attempt = "attempt";
     internal const string Language = "language";
     internal const string Instrument = "instrument";
     internal const string File = "file";

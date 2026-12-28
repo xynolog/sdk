@@ -18,9 +18,6 @@ public data class JobAskCommand(
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
-    /** The emitter's roles, injected by the gateway when it has any. Clients do not set this. */
-    @SerialName("_roles")
-    public val roles: kotlin.collections.List<String>? = null,
     /** The id the job is to have, which its sender derives from what is asked for (definitions/tables/steward/id_cases.ml). */
     @get:JvmExposeBoxed
     public val jobId: JobId,
@@ -29,31 +26,28 @@ public data class JobAskCommand(
     public val requester: UserId,
     /** The rule that asks for the job. */
     public val rule: JobRule,
-    /** What is asked for, as the `job:create` for it would say it. What it says of an emitter is not read. */
-    public val job: JobCreateCommand,
+    /** What is asked for. */
+    public val job: JobDescription,
 ) {
     /** How Java makes a `JobAskCommand`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val jobId: JobId,
         private val requester: UserId,
         private val rule: JobRule,
-        private val job: JobCreateCommand,
+        private val job: JobDescription,
     ) {
         private var userId: UserId? = null
-        private var roles: kotlin.collections.List<String>? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
-        public fun roles(roles: kotlin.collections.List<String>?): Builder = apply { this.roles = roles }
-
-        public fun build(): JobAskCommand = JobAskCommand(userId = userId, roles = roles, jobId = jobId, requester = requester, rule = rule, job = job)
+        public fun build(): JobAskCommand = JobAskCommand(userId = userId, jobId = jobId, requester = requester, rule = rule, job = job)
     }
 
     public companion object {
         /** A builder of a `JobAskCommand` that states these, and what its setters add. */
         @JvmStatic
         @JvmExposeBoxed
-        public fun builder(jobId: JobId, requester: UserId, rule: JobRule, job: JobCreateCommand): Builder = Builder(jobId, requester, rule, job)
+        public fun builder(jobId: JobId, requester: UserId, rule: JobRule, job: JobDescription): Builder = Builder(jobId, requester, rule, job)
     }
 }

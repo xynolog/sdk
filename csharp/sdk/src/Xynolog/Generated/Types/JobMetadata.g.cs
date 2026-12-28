@@ -11,6 +11,7 @@ public sealed record JobMetadata
     [global::Xynolog.Serialization.Wire("type")] public required global::Xynolog.Types.JobType Type { get; init; }
     [global::Xynolog.Serialization.Wire("userId")] public required global::Xynolog.Identifiers.UserId UserId { get; init; }
     [global::Xynolog.Serialization.Wire("rule")] public global::Xynolog.Types.JobRule? Rule { get; init; }
+    [global::Xynolog.Serialization.Wire("askedOf")] public global::Xynolog.Identifiers.UserId? AskedOf { get; init; }
     [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
     [global::Xynolog.Serialization.Wire("revision")] public required long Revision { get; init; }
     [global::Xynolog.Serialization.Wire("retryCount")] public required long RetryCount { get; init; }

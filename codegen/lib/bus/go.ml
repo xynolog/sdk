@@ -23,7 +23,7 @@ let header =
     "Code generated from protocol/specs/src/bus/registry.json — DO NOT EDIT.\n\n\
      Regenerate: make generate (codegen/lib/bus/go.ml)"
 
-(* [mark:delegate-timeout] is [MarkDelegateTimeout]. *)
+(* [job:register-workers] is [JobRegisterWorkers]. *)
 let name channel =
   String.concat ""
     (List.map String.capitalize_ascii

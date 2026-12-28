@@ -95,6 +95,7 @@ module Resource_upload_field = struct
   let originated_from = "originatedFrom"
   let instrument = "instrument"
   let job_id = "jobId"
+  let attempt = "attempt"
   let is_draft = "isDraft"
   let clone_token = "cloneToken"
   let archive_original = "archiveOriginal"
@@ -115,6 +116,7 @@ module Resource_upload_field = struct
       originated_from;
       instrument;
       job_id;
+      attempt;
       is_draft;
       clone_token;
       archive_original;
@@ -137,6 +139,7 @@ module Anchored_text_upload_field = struct
   let content_checksum = "contentChecksum"
   let replaces = "replaces"
   let job_id = "jobId"
+  let attempt = "attempt"
   let language = "language"
   let instrument = "instrument"
   let file = "file"
@@ -148,6 +151,7 @@ module Anchored_text_upload_field = struct
       content_checksum;
       replaces;
       job_id;
+      attempt;
       language;
       instrument;
       file;

@@ -998,12 +998,20 @@ pub enum BusAnswerCasesOperationName {
     JobStatusRequested,
     #[serde(rename = "job:list-requested")]
     JobListRequested,
-    #[serde(rename = "job:limits-requested")]
-    JobLimitsRequested,
-    #[serde(rename = "job:cancel-requested")]
-    JobCancelRequested,
+    #[serde(rename = "job:take")]
+    JobTake,
     #[serde(rename = "job:claim")]
     JobClaim,
+    #[serde(rename = "job:settle")]
+    JobSettle,
+    #[serde(rename = "job:cancel-requested")]
+    JobCancelRequested,
+    #[serde(rename = "job:register-workers")]
+    JobRegisterWorkers,
+    #[serde(rename = "job:workers-requested")]
+    JobWorkersRequested,
+    #[serde(rename = "job:append")]
+    JobAppend,
     #[serde(rename = "conversation:start-run")]
     ConversationStartRun,
     #[serde(rename = "conversation:call-tools")]
@@ -1088,9 +1096,13 @@ impl BusAnswerCasesOperationName {
             BusAnswerCasesOperationName::JobAsk => "job:ask",
             BusAnswerCasesOperationName::JobStatusRequested => "job:status-requested",
             BusAnswerCasesOperationName::JobListRequested => "job:list-requested",
-            BusAnswerCasesOperationName::JobLimitsRequested => "job:limits-requested",
-            BusAnswerCasesOperationName::JobCancelRequested => "job:cancel-requested",
+            BusAnswerCasesOperationName::JobTake => "job:take",
             BusAnswerCasesOperationName::JobClaim => "job:claim",
+            BusAnswerCasesOperationName::JobSettle => "job:settle",
+            BusAnswerCasesOperationName::JobCancelRequested => "job:cancel-requested",
+            BusAnswerCasesOperationName::JobRegisterWorkers => "job:register-workers",
+            BusAnswerCasesOperationName::JobWorkersRequested => "job:workers-requested",
+            BusAnswerCasesOperationName::JobAppend => "job:append",
             BusAnswerCasesOperationName::ConversationStartRun => "conversation:start-run",
             BusAnswerCasesOperationName::ConversationCallTools => "conversation:call-tools",
             BusAnswerCasesOperationName::ConversationReturnTool => "conversation:return-tool",
@@ -2154,7 +2166,6 @@ pub struct BusRegistryTrace {
 pub struct BusRegistryStamps {
     pub meaning: String,
     pub emitter: String,
-    pub roles: String,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -2574,8 +2585,6 @@ pub enum ClientStateUnitsAnswers {
     Refuses,
     #[serde(rename = "never")]
     Never,
-    #[serde(rename = "jobs")]
-    Jobs,
 }
 
 impl ClientStateUnitsAnswers {
@@ -2584,7 +2593,6 @@ impl ClientStateUnitsAnswers {
         match self {
             ClientStateUnitsAnswers::Refuses => "refuses",
             ClientStateUnitsAnswers::Never => "never",
-            ClientStateUnitsAnswers::Jobs => "jobs",
         }
     }
 }
@@ -3533,6 +3541,14 @@ pub struct ClientSurfaceValue {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct ClientSurfaceHanded {
+    pub parameter: String,
+    pub handed: String,
+    pub schema: ClientSurfaceSchema,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct ClientSurfaceCallback {
     pub parameter: String,
     pub calls: ClientSurfaceSchema,
@@ -3545,6 +3561,7 @@ pub struct ClientSurfaceCallback {
 #[serde(untagged)]
 pub enum ClientSurfaceParametersItem {
     Value(ClientSurfaceValue),
+    Handed(ClientSurfaceHanded),
     Callback(ClientSurfaceCallback),
 }
 
@@ -3560,6 +3577,13 @@ impl ClientSurfaceParametersItem {
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["parameter", "handed", "schema"],
+            allowed: Some(&["parameter", "handed", "schema"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["parameter", "calls", "returns", "required"],
             allowed: Some(&["parameter", "calls", "required", "returns"]),
             fixed: &[],
@@ -3568,7 +3592,7 @@ impl ClientSurfaceParametersItem {
     ];
 }
 
-union!(ClientSurfaceParametersItem, Value, Callback);
+union!(ClientSurfaceParametersItem, Value, Handed, Callback);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -3789,7 +3813,7 @@ pub struct ClientSurfaceCancels {
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ClientSurfaceHanded {
+pub struct ClientSurfaceReturnsHanded {
     pub handed: String,
 }
 
@@ -3824,7 +3848,7 @@ pub enum ClientSurfaceReturns {
     Scalar(ClientSurfaceScalar),
     TypeParameter(ClientSurfaceValueSchema),
     Decided(ClientSurfaceItemValueSchema),
-    Handed(ClientSurfaceHanded),
+    Handed(ClientSurfaceReturnsHanded),
     Function(ClientSurfaceReturnsFunction),
     Stream(ClientSurfaceReturnsStream),
     Items(ClientSurfaceItems),
@@ -7177,6 +7201,30 @@ pub fn jobs_filter_cases(root: &Path) -> Result<JobsFilterCases, Error> {
     read(root, "specs/src/jobs/filter-cases.json")
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobsIdCasesCasesItem {
+    pub why: String,
+    pub requester: String,
+    #[serde(rename = "resourceId")]
+    pub resource_id: String,
+    pub key: String,
+    pub id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobsIdCases {
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub cases: Vec<JobsIdCasesCasesItem>,
+}
+
+/// `specs/src/jobs/id-cases.json`, read as `JobsIdCases`.
+pub fn jobs_id_cases(root: &Path) -> Result<JobsIdCases, Error> {
+    read(root, "specs/src/jobs/id-cases.json")
+}
+
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -7200,6 +7248,16 @@ impl JobsRetryCasesFailureClass {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JobsRetryCasesCasesItemStopAsked;
+
+constant!(JobsRetryCasesCasesItemStopAsked, bool, true);
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JobsRetryCasesCasesItemResourceMade;
+
+constant!(JobsRetryCasesCasesItemResourceMade, bool, true);
+
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobsRetryCasesCasesItem {
@@ -7215,6 +7273,20 @@ pub struct JobsRetryCasesCasesItem {
         skip_serializing_if = "Option::is_none"
     )]
     pub failure_class: Option<JobsRetryCasesFailureClass>,
+    #[serde(rename = "stopAsked")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stop_asked: Option<JobsRetryCasesCasesItemStopAsked>,
+    #[serde(rename = "resourceMade")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub resource_made: Option<JobsRetryCasesCasesItemResourceMade>,
     pub retries: bool,
 }
 
@@ -7305,10 +7377,35 @@ impl JobsTurnCasesStatus {
     }
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobsTurnCasesAskedOf {
+    #[serde(rename = "claimant")]
+    Claimant,
+    #[serde(rename = "another")]
+    Another,
+}
+
+impl JobsTurnCasesAskedOf {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobsTurnCasesAskedOf::Claimant => "claimant",
+            JobsTurnCasesAskedOf::Another => "another",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct JobsTurnCasesQueueItemRule;
 
 constant!(JobsTurnCasesQueueItemRule, bool, true);
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JobsTurnCasesQueueItemByHand;
+
+constant!(JobsTurnCasesQueueItemByHand, bool, true);
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct JobsTurnCasesQueueItemReplaces;
@@ -7342,6 +7439,26 @@ pub struct JobsTurnCasesQueueItem {
         skip_serializing_if = "Option::is_none"
     )]
     pub rule: Option<JobsTurnCasesQueueItemRule>,
+    #[serde(rename = "askedOf")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub asked_of: Option<JobsTurnCasesAskedOf>,
+    #[serde(rename = "byHand")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub by_hand: Option<JobsTurnCasesQueueItemByHand>,
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub makes: Option<String>,
     #[serde(
         default,
         deserialize_with = "stated",
@@ -12499,6 +12616,16 @@ impl StewardLookCasesAbout {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardLookCasesQueueItemByName;
+
+constant!(StewardLookCasesQueueItemByName, bool, true);
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardLookCasesQueueItemByHand;
+
+constant!(StewardLookCasesQueueItemByHand, bool, true);
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct StewardLookCasesQueueItemStopAsked;
 
 constant!(StewardLookCasesQueueItemStopAsked, bool, true);
@@ -12508,6 +12635,20 @@ constant!(StewardLookCasesQueueItemStopAsked, bool, true);
 pub struct StewardLookCasesQueueItem {
     pub job: String,
     pub status: StewardLookCasesStatus,
+    #[serde(rename = "byName")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub by_name: Option<StewardLookCasesQueueItemByName>,
+    #[serde(rename = "byHand")]
+    #[serde(
+        default,
+        deserialize_with = "stated",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub by_hand: Option<StewardLookCasesQueueItemByHand>,
     #[serde(rename = "stopAsked")]
     #[serde(
         default,
@@ -12543,6 +12684,8 @@ pub struct StewardLookCasesQueueItem {
 pub enum StewardLookCasesEvent {
     #[serde(rename = "job:assigned")]
     JobAssigned,
+    #[serde(rename = "job:released")]
+    JobReleased,
     #[serde(rename = "job:completed")]
     JobCompleted,
     #[serde(rename = "job:failed")]
@@ -12556,6 +12699,7 @@ impl StewardLookCasesEvent {
     pub const fn as_str(&self) -> &'static str {
         match self {
             StewardLookCasesEvent::JobAssigned => "job:assigned",
+            StewardLookCasesEvent::JobReleased => "job:released",
             StewardLookCasesEvent::JobCompleted => "job:completed",
             StewardLookCasesEvent::JobFailed => "job:failed",
             StewardLookCasesEvent::JobCancelled => "job:cancelled",
@@ -17470,14 +17614,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/client/types/JobCheckpoint.json",
     ),
     (
-        "https://xynolog.org/protocol/JobEvent.json",
-        "specs/src/client/types/JobEvent.json",
-    ),
-    (
-        "https://xynolog.org/protocol/JobEventKind.json",
-        "specs/src/client/types/JobEventKind.json",
-    ),
-    (
         "https://xynolog.org/protocol/JobFailure.json",
         "specs/src/client/types/JobFailure.json",
     ),
@@ -17492,6 +17628,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/KbIdentityConflict.json",
         "specs/src/client/types/KbIdentityConflict.json",
+    ),
+    (
+        "https://xynolog.org/protocol/MarkAnnotationRequest.json",
+        "specs/src/client/types/MarkAnnotationRequest.json",
     ),
     (
         "https://xynolog.org/protocol/MatchQuality.json",
@@ -17650,6 +17790,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/AnchoredTextJobParams.json",
     ),
     (
+        "https://xynolog.org/protocol/AnchoredTextMade.json",
+        "specs/src/components/schemas/AnchoredTextMade.json",
+    ),
+    (
         "https://xynolog.org/protocol/AnchoredTextUpload.json",
         "specs/src/components/schemas/AnchoredTextUpload.json",
     ),
@@ -17694,12 +17838,20 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/AnnotationTarget.json",
     ),
     (
+        "https://xynolog.org/protocol/AnnotationsMade.json",
+        "specs/src/components/schemas/AnnotationsMade.json",
+    ),
+    (
         "https://xynolog.org/protocol/ArchivistEngines.json",
         "specs/src/components/schemas/ArchivistEngines.json",
     ),
     (
         "https://xynolog.org/protocol/AssessingJobParams.json",
         "specs/src/components/schemas/AssessingJobParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/AssignedJobAppend.json",
+        "specs/src/components/schemas/AssignedJobAppend.json",
     ),
     (
         "https://xynolog.org/protocol/AttributedEvent.json",
@@ -17942,8 +18094,12 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/CallId.json",
     ),
     (
-        "https://xynolog.org/protocol/CancelledJobConclusion.json",
-        "specs/src/components/schemas/CancelledJobConclusion.json",
+        "https://xynolog.org/protocol/CancelAcceptedJobAppend.json",
+        "specs/src/components/schemas/CancelAcceptedJobAppend.json",
+    ),
+    (
+        "https://xynolog.org/protocol/CancelledJobAppend.json",
+        "specs/src/components/schemas/CancelledJobAppend.json",
     ),
     (
         "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json",
@@ -17956,6 +18112,14 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/CommentingJobParams.json",
         "specs/src/components/schemas/CommentingJobParams.json",
+    ),
+    (
+        "https://xynolog.org/protocol/CompletedJobAppend.json",
+        "specs/src/components/schemas/CompletedJobAppend.json",
+    ),
+    (
+        "https://xynolog.org/protocol/CompletedJobSettleCommand.json",
+        "specs/src/components/schemas/CompletedJobSettleCommand.json",
     ),
     (
         "https://xynolog.org/protocol/ContentFormat.json",
@@ -18102,8 +18266,12 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/ExtractionOutcome.json",
     ),
     (
-        "https://xynolog.org/protocol/FailedJobConclusion.json",
-        "specs/src/components/schemas/FailedJobConclusion.json",
+        "https://xynolog.org/protocol/FailedJobAppend.json",
+        "specs/src/components/schemas/FailedJobAppend.json",
+    ),
+    (
+        "https://xynolog.org/protocol/FailedJobSettleCommand.json",
+        "specs/src/components/schemas/FailedJobSettleCommand.json",
     ),
     (
         "https://xynolog.org/protocol/FailureClass.json",
@@ -18294,20 +18462,36 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobAnnouncement.json",
     ),
     (
-        "https://xynolog.org/protocol/JobAskCommand.json",
-        "specs/src/components/schemas/JobAskCommand.json",
+        "https://xynolog.org/protocol/JobAppendCommand.json",
+        "specs/src/components/schemas/JobAppendCommand.json",
     ),
     (
-        "https://xynolog.org/protocol/JobAssignCommand.json",
-        "specs/src/components/schemas/JobAssignCommand.json",
+        "https://xynolog.org/protocol/JobAppendEvent.json",
+        "specs/src/components/schemas/JobAppendEvent.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobAppendOk.json",
+        "specs/src/components/schemas/JobAppendOk.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobAppendOkResponse.json",
+        "specs/src/components/schemas/JobAppendOkResponse.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobAskCommand.json",
+        "specs/src/components/schemas/JobAskCommand.json",
     ),
     (
         "https://xynolog.org/protocol/JobAssignedPayload.json",
         "specs/src/components/schemas/JobAssignedPayload.json",
     ),
     (
-        "https://xynolog.org/protocol/JobCancelCommand.json",
-        "specs/src/components/schemas/JobCancelCommand.json",
+        "https://xynolog.org/protocol/JobAttempt.json",
+        "specs/src/components/schemas/JobAttempt.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobCancelAcceptedPayload.json",
+        "specs/src/components/schemas/JobCancelAcceptedPayload.json",
     ),
     (
         "https://xynolog.org/protocol/JobCancelRequest.json",
@@ -18334,6 +18518,10 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobClaimCommand.json",
     ),
     (
+        "https://xynolog.org/protocol/JobClaimReply.json",
+        "specs/src/components/schemas/JobClaimReply.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobClaimedResult.json",
         "specs/src/components/schemas/JobClaimedResult.json",
     ),
@@ -18342,16 +18530,8 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobComplete.json",
     ),
     (
-        "https://xynolog.org/protocol/JobCompleteCommand.json",
-        "specs/src/components/schemas/JobCompleteCommand.json",
-    ),
-    (
         "https://xynolog.org/protocol/JobCompletedPayload.json",
         "specs/src/components/schemas/JobCompletedPayload.json",
-    ),
-    (
-        "https://xynolog.org/protocol/JobConclusion.json",
-        "specs/src/components/schemas/JobConclusion.json",
     ),
     (
         "https://xynolog.org/protocol/JobCreateCommand.json",
@@ -18362,16 +18542,16 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobCreatedResult.json",
     ),
     (
-        "https://xynolog.org/protocol/JobCreatedResultResponse.json",
-        "specs/src/components/schemas/JobCreatedResultResponse.json",
-    ),
-    (
         "https://xynolog.org/protocol/JobDeclined.json",
         "specs/src/components/schemas/JobDeclined.json",
     ),
     (
-        "https://xynolog.org/protocol/JobFailCommand.json",
-        "specs/src/components/schemas/JobFailCommand.json",
+        "https://xynolog.org/protocol/JobDescription.json",
+        "specs/src/components/schemas/JobDescription.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobError.json",
+        "specs/src/components/schemas/JobError.json",
     ),
     (
         "https://xynolog.org/protocol/JobFailed.json",
@@ -18386,8 +18566,16 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobFilter.json",
     ),
     (
+        "https://xynolog.org/protocol/JobHeld.json",
+        "specs/src/components/schemas/JobHeld.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobId.json",
         "specs/src/components/schemas/JobId.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobLastAttempt.json",
+        "specs/src/components/schemas/JobLastAttempt.json",
     ),
     (
         "https://xynolog.org/protocol/JobListRequest.json",
@@ -18400,6 +18588,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/JobListResult.json",
         "specs/src/components/schemas/JobListResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobMade.json",
+        "specs/src/components/schemas/JobMade.json",
     ),
     (
         "https://xynolog.org/protocol/JobMetadata.json",
@@ -18466,12 +18658,24 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobProgressMessage.json",
     ),
     (
-        "https://xynolog.org/protocol/JobQueuedEvent.json",
-        "specs/src/components/schemas/JobQueuedEvent.json",
-    ),
-    (
         "https://xynolog.org/protocol/JobRecord.json",
         "specs/src/components/schemas/JobRecord.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobRegisterWorkersCommand.json",
+        "specs/src/components/schemas/JobRegisterWorkersCommand.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobRegisterWorkersResult.json",
+        "specs/src/components/schemas/JobRegisterWorkersResult.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobReleasedPayload.json",
+        "specs/src/components/schemas/JobReleasedPayload.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobReply.json",
+        "specs/src/components/schemas/JobReply.json",
     ),
     (
         "https://xynolog.org/protocol/JobReportProgressCommand.json",
@@ -18490,12 +18694,12 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobRunning.json",
     ),
     (
-        "https://xynolog.org/protocol/JobStartCommand.json",
-        "specs/src/components/schemas/JobStartCommand.json",
+        "https://xynolog.org/protocol/JobSettleCommand.json",
+        "specs/src/components/schemas/JobSettleCommand.json",
     ),
     (
-        "https://xynolog.org/protocol/JobStartedPayload.json",
-        "specs/src/components/schemas/JobStartedPayload.json",
+        "https://xynolog.org/protocol/JobSettleResult.json",
+        "specs/src/components/schemas/JobSettleResult.json",
     ),
     (
         "https://xynolog.org/protocol/JobStatusRequest.json",
@@ -18506,16 +18710,52 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/JobStatusResult.json",
     ),
     (
+        "https://xynolog.org/protocol/JobStopRequested.json",
+        "specs/src/components/schemas/JobStopRequested.json",
+    ),
+    (
         "https://xynolog.org/protocol/JobStoredProgress.json",
         "specs/src/components/schemas/JobStoredProgress.json",
     ),
     (
-        "https://xynolog.org/protocol/JobStoredResult.json",
-        "specs/src/components/schemas/JobStoredResult.json",
+        "https://xynolog.org/protocol/JobTakeCommand.json",
+        "specs/src/components/schemas/JobTakeCommand.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobTakeReply.json",
+        "specs/src/components/schemas/JobTakeReply.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobTakeResult.json",
+        "specs/src/components/schemas/JobTakeResult.json",
     ),
     (
         "https://xynolog.org/protocol/JobType.json",
         "specs/src/components/schemas/JobType.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobWorker.json",
+        "specs/src/components/schemas/JobWorker.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobWorkerId.json",
+        "specs/src/components/schemas/JobWorkerId.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobWorkersOfAccount.json",
+        "specs/src/components/schemas/JobWorkersOfAccount.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobWorkersRecord.json",
+        "specs/src/components/schemas/JobWorkersRecord.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobWorkersRequest.json",
+        "specs/src/components/schemas/JobWorkersRequest.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobWorkersResult.json",
+        "specs/src/components/schemas/JobWorkersResult.json",
     ),
     (
         "https://xynolog.org/protocol/JobYield.json",
@@ -18614,10 +18854,6 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/MarkCreateRequest.json",
     ),
     (
-        "https://xynolog.org/protocol/MarkDelegateTimeoutEvent.json",
-        "specs/src/components/schemas/MarkDelegateTimeoutEvent.json",
-    ),
-    (
         "https://xynolog.org/protocol/MarkDeleteCommand.json",
         "specs/src/components/schemas/MarkDeleteCommand.json",
     ),
@@ -18626,12 +18862,8 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/MarkDeleteOk.json",
     ),
     (
-        "https://xynolog.org/protocol/MarkJobCompleteCommand.json",
-        "specs/src/components/schemas/MarkJobCompleteCommand.json",
-    ),
-    (
-        "https://xynolog.org/protocol/MarkJobCreateCommand.json",
-        "specs/src/components/schemas/MarkJobCreateCommand.json",
+        "https://xynolog.org/protocol/MarkJobDescription.json",
+        "specs/src/components/schemas/MarkJobDescription.json",
     ),
     (
         "https://xynolog.org/protocol/MarkJobDone.json",
@@ -18644,10 +18876,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/MarkJobParams.json",
         "specs/src/components/schemas/MarkJobParams.json",
-    ),
-    (
-        "https://xynolog.org/protocol/MarkJobQueuedEvent.json",
-        "specs/src/components/schemas/MarkJobQueuedEvent.json",
     ),
     (
         "https://xynolog.org/protocol/MarkJobResult.json",
@@ -18790,6 +19018,14 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/ProtectedResourceMetadata.json",
     ),
     (
+        "https://xynolog.org/protocol/ReleasedJobAppend.json",
+        "specs/src/components/schemas/ReleasedJobAppend.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ReleasedJobSettleCommand.json",
+        "specs/src/components/schemas/ReleasedJobSettleCommand.json",
+    ),
+    (
         "https://xynolog.org/protocol/ReplyEventId.json",
         "specs/src/components/schemas/ReplyEventId.json",
     ),
@@ -18844,6 +19080,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/ResourceId.json",
         "specs/src/components/schemas/ResourceId.json",
+    ),
+    (
+        "https://xynolog.org/protocol/ResourceMade.json",
+        "specs/src/components/schemas/ResourceMade.json",
     ),
     (
         "https://xynolog.org/protocol/ResourceMovedPayload.json",
@@ -19090,12 +19330,8 @@ const SCHEMAS: &[(&str, &str)] = &[
         "specs/src/components/schemas/YieldCreateOk.json",
     ),
     (
-        "https://xynolog.org/protocol/YieldJobCompleteCommand.json",
-        "specs/src/components/schemas/YieldJobCompleteCommand.json",
-    ),
-    (
-        "https://xynolog.org/protocol/YieldJobCreateCommand.json",
-        "specs/src/components/schemas/YieldJobCreateCommand.json",
+        "https://xynolog.org/protocol/YieldJobDescription.json",
+        "specs/src/components/schemas/YieldJobDescription.json",
     ),
     (
         "https://xynolog.org/protocol/YieldJobDone.json",
@@ -19108,10 +19344,6 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/YieldJobParams.json",
         "specs/src/components/schemas/YieldJobParams.json",
-    ),
-    (
-        "https://xynolog.org/protocol/YieldJobQueuedEvent.json",
-        "specs/src/components/schemas/YieldJobQueuedEvent.json",
     ),
     (
         "https://xynolog.org/protocol/YieldJobRequest.json",
@@ -19600,6 +19832,10 @@ const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://xynolog.org/protocol/JobsFilterCases.json",
         "specs/src/jobs/JobsFilterCases.json",
+    ),
+    (
+        "https://xynolog.org/protocol/JobsIdCases.json",
+        "specs/src/jobs/JobsIdCases.json",
     ),
     (
         "https://xynolog.org/protocol/JobsRetryCases.json",
@@ -20359,6 +20595,10 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "conformance/sdk/live/job-across-drop.json",
     ),
     ("job-announced", "conformance/sdk/live/job-announced.json"),
+    (
+        "job-asked-to-stop",
+        "conformance/sdk/live/job-asked-to-stop.json",
+    ),
     ("job-cancelled", "conformance/sdk/live/job-cancelled.json"),
     (
         "job-cancelled-unheard",
@@ -20370,16 +20610,12 @@ const SDK_SUITE: &[(&str, &str)] = &[
         "job-failed-unheard",
         "conformance/sdk/live/job-failed-unheard.json",
     ),
+    ("job-given-back", "conformance/sdk/live/job-given-back.json"),
+    ("job-let-go", "conformance/sdk/live/job-let-go.json"),
     (
-        "job-refused-completion",
-        "conformance/sdk/live/job-refused-completion.json",
+        "job-refused-announcement",
+        "conformance/sdk/live/job-refused-announcement.json",
     ),
-    (
-        "job-refused-progress",
-        "conformance/sdk/live/job-refused-progress.json",
-    ),
-    ("job-stalled", "conformance/sdk/live/job-stalled.json"),
-    ("job-swept", "conformance/sdk/live/job-swept.json"),
     (
         "keys-are-independent",
         "conformance/sdk/live/keys-are-independent.json",
@@ -20425,12 +20661,10 @@ pub fn sdk_suite(root: &Path) -> Result<Vec<Case>, Error> {
 
 /// The worker suite's cases: each by name, and its file.
 const WORKER_SUITE: &[(&str, &str)] = &[
-    ("anchored-job", "conformance/worker/cases/anchored-job.json"),
     (
         "announcement-while-held",
         "conformance/worker/cases/announcement-while-held.json",
     ),
-    ("cancel", "conformance/worker/cases/cancel.json"),
     (
         "checkpoint-read",
         "conformance/worker/cases/checkpoint-read.json",
@@ -20471,10 +20705,6 @@ const WORKER_SUITE: &[(&str, &str)] = &[
         "commit-acknowledged",
         "conformance/worker/cases/commit-acknowledged.json",
     ),
-    (
-        "commit-cancel-requested",
-        "conformance/worker/cases/commit-cancel-requested.json",
-    ),
     ("commit-empty", "conformance/worker/cases/commit-empty.json"),
     (
         "commit-forbidden",
@@ -20505,6 +20735,10 @@ const WORKER_SUITE: &[(&str, &str)] = &[
         "conformance/worker/cases/commit-refused-at-last.json",
     ),
     (
+        "commit-stop-asked",
+        "conformance/worker/cases/commit-stop-asked.json",
+    ),
+    (
         "commit-stopped",
         "conformance/worker/cases/commit-stopped.json",
     ),
@@ -20512,12 +20746,19 @@ const WORKER_SUITE: &[(&str, &str)] = &[
         "commit-time-spent",
         "conformance/worker/cases/commit-time-spent.json",
     ),
-    ("fail-final", "conformance/worker/cases/fail-final.json"),
     (
-        "fail-will-retry",
-        "conformance/worker/cases/fail-will-retry.json",
+        "end-not-found",
+        "conformance/worker/cases/end-not-found.json",
     ),
+    ("end-owed", "conformance/worker/cases/end-owed.json"),
+    ("end-refused", "conformance/worker/cases/end-refused.json"),
+    (
+        "end-said-again",
+        "conformance/worker/cases/end-said-again.json",
+    ),
+    ("fail", "conformance/worker/cases/fail.json"),
     ("handover", "conformance/worker/cases/handover.json"),
+    ("held-before", "conformance/worker/cases/held-before.json"),
     ("job-trace", "conformance/worker/cases/job-trace.json"),
     (
         "job-trace-dropped",
@@ -20536,6 +20777,7 @@ const WORKER_SUITE: &[(&str, &str)] = &[
         "conformance/worker/cases/job-trace-untraced.json",
     ),
     ("lifecycle", "conformance/worker/cases/lifecycle.json"),
+    ("limits", "conformance/worker/cases/limits.json"),
     (
         "malformed-params",
         "conformance/worker/cases/malformed-params.json",
@@ -20544,16 +20786,51 @@ const WORKER_SUITE: &[(&str, &str)] = &[
         "malformed-reply",
         "conformance/worker/cases/malformed-reply.json",
     ),
+    (
+        "no-longer-held",
+        "conformance/worker/cases/no-longer-held.json",
+    ),
     ("none-pending", "conformance/worker/cases/none-pending.json"),
+    (
+        "not-registered",
+        "conformance/worker/cases/not-registered.json",
+    ),
     (
         "one-claim-in-flight",
         "conformance/worker/cases/one-claim-in-flight.json",
     ),
     ("refusal", "conformance/worker/cases/refusal.json"),
+    (
+        "registration-refused",
+        "conformance/worker/cases/registration-refused.json",
+    ),
+    ("resource-job", "conformance/worker/cases/resource-job.json"),
     ("stall", "conformance/worker/cases/stall.json"),
+    ("stop-asked", "conformance/worker/cases/stop-asked.json"),
+    (
+        "stop-asked-before",
+        "conformance/worker/cases/stop-asked-before.json",
+    ),
+    ("stop-missed", "conformance/worker/cases/stop-missed.json"),
+    (
+        "stop-unanswered",
+        "conformance/worker/cases/stop-unanswered.json",
+    ),
+    (
+        "stop-while-claiming",
+        "conformance/worker/cases/stop-while-claiming.json",
+    ),
+    (
+        "stop-while-ending",
+        "conformance/worker/cases/stop-while-ending.json",
+    ),
     (
         "stop-while-held",
         "conformance/worker/cases/stop-while-held.json",
+    ),
+    (
+        "stop-while-idle",
+        "conformance/worker/cases/stop-while-idle.json",
     ),
     ("text-job", "conformance/worker/cases/text-job.json"),
     ("vitals", "conformance/worker/cases/vitals.json"),
@@ -20618,6 +20895,7 @@ pub const TABLES: &[&str] = &[
     "inference_provider_keys",
     "jobs_budgets",
     "jobs_filter_cases",
+    "jobs_id_cases",
     "jobs_retry_cases",
     "jobs_storage",
     "jobs_turn_cases",
@@ -20759,6 +21037,7 @@ pub fn table(root: &Path, table: &str) -> Option<Result<(), Error>> {
         "inference_provider_keys" => Some(inference_provider_keys(root).map(drop)),
         "jobs_budgets" => Some(jobs_budgets(root).map(drop)),
         "jobs_filter_cases" => Some(jobs_filter_cases(root).map(drop)),
+        "jobs_id_cases" => Some(jobs_id_cases(root).map(drop)),
         "jobs_retry_cases" => Some(jobs_retry_cases(root).map(drop)),
         "jobs_storage" => Some(jobs_storage(root).map(drop)),
         "jobs_turn_cases" => Some(jobs_turn_cases(root).map(drop)),

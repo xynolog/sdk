@@ -251,10 +251,6 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::MarkSubmit>),
     ),
     (
-        "mark:delegate-timeout",
-        Reader::Frame(frame::<crate::channels::MarkDelegateTimeout>),
-    ),
-    (
         "mark:create-error",
         Reader::Frame(frame::<crate::channels::MarkCreateError>),
     ),
@@ -624,12 +620,16 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::BeckonSparkle>),
     ),
     (
-        "job:started",
-        Reader::Event(event::<crate::channels::JobStarted>),
-    ),
-    (
         "job:assigned",
         Reader::Event(event::<crate::channels::JobAssigned>),
+    ),
+    (
+        "job:cancel-accepted",
+        Reader::Event(event::<crate::channels::JobCancelAccepted>),
+    ),
+    (
+        "job:released",
+        Reader::Event(event::<crate::channels::JobReleased>),
     ),
     (
         "job:completed",
@@ -644,57 +644,28 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Event(event::<crate::channels::JobCancelled>),
     ),
     (
-        "job:start",
-        Reader::Frame(frame::<crate::channels::JobStart>),
+        "job:append",
+        Reader::Frame(frame::<crate::channels::JobAppend>),
     ),
     (
-        "job:assign",
-        Reader::Frame(frame::<crate::channels::JobAssign>),
+        "job:append-ok",
+        Reader::Frame(frame::<crate::channels::JobAppendOk>),
+    ),
+    (
+        "job:append-failed",
+        Reader::Frame(frame::<crate::channels::JobAppendFailed>),
     ),
     (
         "job:report-progress",
         Reader::Frame(frame::<crate::channels::JobReportProgress>),
     ),
     (
-        "job:complete",
-        Reader::Frame(frame::<crate::channels::JobComplete>),
-    ),
-    ("job:fail", Reader::Frame(frame::<crate::channels::JobFail>)),
-    (
         "job:checkpoint",
         Reader::Frame(frame::<crate::channels::JobCheckpoint>),
     ),
     (
-        "job:queued",
-        Reader::Frame(frame::<crate::channels::JobQueued>),
-    ),
-    (
-        "job:cancel-requested",
-        Reader::Frame(frame::<crate::channels::JobCancelRequested>),
-    ),
-    (
-        "job:cancel",
-        Reader::Frame(frame::<crate::channels::JobCancel>),
-    ),
-    (
-        "job:conclude",
-        Reader::Frame(frame::<crate::channels::JobConclude>),
-    ),
-    (
         "job:announce",
         Reader::Frame(frame::<crate::channels::JobAnnounce>),
-    ),
-    (
-        "job:limits-requested",
-        Reader::Frame(frame::<crate::channels::JobLimitsRequested>),
-    ),
-    (
-        "job:limits-result",
-        Reader::Frame(frame::<crate::channels::JobLimitsResult>),
-    ),
-    (
-        "job:limits-failed",
-        Reader::Frame(frame::<crate::channels::JobLimitsFailed>),
     ),
     (
         "job:status-requested",
@@ -709,9 +680,26 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::JobCreate>),
     ),
     ("job:ask", Reader::Frame(frame::<crate::channels::JobAsk>)),
+    ("job:take", Reader::Frame(frame::<crate::channels::JobTake>)),
     (
         "job:claim",
         Reader::Frame(frame::<crate::channels::JobClaim>),
+    ),
+    (
+        "job:settle",
+        Reader::Frame(frame::<crate::channels::JobSettle>),
+    ),
+    (
+        "job:cancel-requested",
+        Reader::Frame(frame::<crate::channels::JobCancelRequested>),
+    ),
+    (
+        "job:register-workers",
+        Reader::Frame(frame::<crate::channels::JobRegisterWorkers>),
+    ),
+    (
+        "job:workers-requested",
+        Reader::Frame(frame::<crate::channels::JobWorkersRequested>),
     ),
     (
         "job:status-result",
@@ -746,6 +734,14 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::JobAskFailed>),
     ),
     (
+        "job:take-ok",
+        Reader::Frame(frame::<crate::channels::JobTakeOk>),
+    ),
+    (
+        "job:take-failed",
+        Reader::Frame(frame::<crate::channels::JobTakeFailed>),
+    ),
+    (
         "job:claimed",
         Reader::Frame(frame::<crate::channels::JobClaimed>),
     ),
@@ -754,12 +750,36 @@ const READERS: &[(&str, Reader)] = &[
         Reader::Frame(frame::<crate::channels::JobClaimFailed>),
     ),
     (
+        "job:settle-ok",
+        Reader::Frame(frame::<crate::channels::JobSettleOk>),
+    ),
+    (
+        "job:settle-failed",
+        Reader::Frame(frame::<crate::channels::JobSettleFailed>),
+    ),
+    (
         "job:cancel-ok",
         Reader::Frame(frame::<crate::channels::JobCancelOk>),
     ),
     (
         "job:cancel-failed",
         Reader::Frame(frame::<crate::channels::JobCancelFailed>),
+    ),
+    (
+        "job:register-workers-ok",
+        Reader::Frame(frame::<crate::channels::JobRegisterWorkersOk>),
+    ),
+    (
+        "job:register-workers-failed",
+        Reader::Frame(frame::<crate::channels::JobRegisterWorkersFailed>),
+    ),
+    (
+        "job:workers-result",
+        Reader::Frame(frame::<crate::channels::JobWorkersResult>),
+    ),
+    (
+        "job:workers-failed",
+        Reader::Frame(frame::<crate::channels::JobWorkersFailed>),
     ),
     (
         "conversation:run-started",

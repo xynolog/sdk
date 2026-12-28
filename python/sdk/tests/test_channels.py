@@ -38,30 +38,29 @@ from xynolog.channels import (
     StoredEventShape,
     VoidShape,
 )
-from xynolog.identifiers import AnnotationId, JobId, ResourceId, UserId
+from xynolog.identifiers import AnnotationId, JobId, ResourceId
 from xynolog.model import Empty, WireModel
 from xynolog.types import (
     AnnotationRemovedPayload,
     ChannelName,
+    CompletedJobSettleCommand,
     EnrichedResourceEvent,
     EntityTagChangedPayload,
     EntityTypeAddedPayload,
+    FailedJobSettleCommand,
     GatheredContext,
     GenerationJobParams,
-    GenerationJobRequest,
-    HighlightingJobParams,
-    JobDeclined,
+    JobAttempt,
+    JobCreateCommand,
+    JobError,
+    JobSettleCommand,
     MarkDeleteCommand,
-    MarkJobCompleteCommand,
-    MarkJobCreateCommand,
+    MarkJobDescription,
     MarkJobDone,
-    MarkJobQueuedEvent,
+    ReleasedJobSettleCommand,
     StoredEventResponse,
     TaggingJobParams,
-    YieldJobCompleteCommand,
-    YieldJobCreateCommand,
-    YieldJobDone,
-    YieldJobQueuedEvent,
+    YieldJobDescription,
 )
 
 REGISTRY: Final = xynolog_protocol_data.bus_registry(PROTOCOL)
@@ -70,7 +69,7 @@ BY_NAME: Final = channels.CHANNELS
 
 
 def constant(name: str) -> str:
-    """`mark:delegate-timeout` → `MARK_DELEGATE_TIMEOUT`."""
+    """`mark:create-request` → `MARK_CREATE_REQUEST`."""
     return re.sub(r"[^A-Za-z0-9]+", "_", name).upper()
 
 
@@ -349,7 +348,7 @@ def test_a_channel_refuses_what_is_not_its_payload() -> None:
         channels.PANEL_CLOSE.decode({"unexpected": True})
 
 
-QUEUED: dict[str, JsonValue] = {"jobId": "job-1", "resourceId": "res-1", "userId": "did:web:example.org:users:alice"}
+ATTEMPT: dict[str, JsonValue] = {"jobId": "job-1", "attempt": 2}
 CONTEXT: dict[str, JsonValue] = {
     "focus": {
         "kind": "resource",
@@ -361,85 +360,78 @@ CONTEXT: dict[str, JsonValue] = {
 
 
 def test_a_frame_on_a_channel_of_several_shapes_decodes_to_the_one_it_names() -> None:
-    tagging: dict[str, JsonValue] = {"motivation": "tagging", "schemaId": "s1", "categories": ["claim"]}
-    marking = channels.JOB_QUEUED.decode({**QUEUED, "jobType": "mark", "params": tagging})
-    assert marking == MarkJobQueuedEvent(
-        job_id=JobId("job-1"),
-        job_type="mark",
-        resource_id=ResourceId("res-1"),
-        user_id=UserId("did:web:example.org:users:alice"),
-        params=TaggingJobParams(motivation="tagging", schema_id="s1", categories=["claim"]),
-    )
-    making = channels.JOB_QUEUED.decode(
-        {**QUEUED, "jobType": "yield", "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md"}}
-    )
-    assert type(making) is YieldJobQueuedEvent
-    assert making.params == GenerationJobRequest(yields="resource", title="A summary", storage_uri="file://a.md")
+    done = channels.JOB_SETTLE.decode({**ATTEMPT, "outcome": "completed", "result": {"found": 3}})
+    assert done == CompletedJobSettleCommand(job_id=JobId("job-1"), attempt=JobAttempt(2), outcome="completed", result=MarkJobDone(found=3))
+    failed = channels.JOB_SETTLE.decode({**ATTEMPT, "outcome": "failed", "error": "the model timed out", "failureClass": "transient"})
+    assert type(failed) is FailedJobSettleCommand
+    assert (failed.error, failed.failure_class) == ("the model timed out", "transient")
     # By name too, for code that is given a name and not a constant.
-    assert type(BY_NAME["job:queued"].decode({**QUEUED, "jobType": "mark", "params": tagging})) is MarkJobQueuedEvent
+    assert type(BY_NAME["job:settle"].decode({**ATTEMPT, "outcome": "released"})) is ReleasedJobSettleCommand
 
 
 def test_a_channel_of_several_shapes_refuses_a_frame_that_names_none_of_them_or_is_not_the_one_it_names() -> None:
+    for none_of_them in ({**ATTEMPT, "outcome": "abandoned"}, ATTEMPT):
+        with pytest.raises(ValidationError):
+            channels.JOB_SETTLE.decode(none_of_them)
+    # An attempt that is done has no error, and one that failed says why.
     with pytest.raises(ValidationError):
-        channels.JOB_QUEUED.decode(
-            {**QUEUED, "jobType": "transcribe", "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md"}}
-        )
+        channels.JOB_SETTLE.decode({**ATTEMPT, "outcome": "completed", "error": "the model timed out"})
     with pytest.raises(ValidationError):
-        channels.JOB_QUEUED.decode({**QUEUED, "params": {"motivation": "highlighting"}})
-    # A `mark` job is announced with a `mark` job's parameters.
-    with pytest.raises(ValidationError):
-        channels.JOB_QUEUED.decode(
-            {**QUEUED, "jobType": "mark", "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md"}}
-        )
-    # And a parameter its motivation does not take is refused.
-    with pytest.raises(ValidationError):
-        channels.JOB_CREATE.decode({"jobType": "mark", "resourceId": "res-1", "params": {"motivation": "highlighting", "tone": "kind"}})
+        channels.JOB_SETTLE.decode({**ATTEMPT, "outcome": "failed"})
 
 
 def test_a_channel_of_several_shapes_writes_each_of_them() -> None:
-    marking = MarkJobCreateCommand(
-        job_type="mark", resource_id=ResourceId("res-1"), params=HighlightingJobParams(motivation="highlighting")
+    job_id, attempt = JobId("job-1"), JobAttempt(2)
+    ends: list[tuple[JobSettleCommand, dict[str, JsonValue]]] = [
+        (
+            CompletedJobSettleCommand(job_id=job_id, attempt=attempt, outcome="completed", result=MarkJobDone(found=3)),
+            {"outcome": "completed", "result": {"found": 3}},
+        ),
+        (
+            FailedJobSettleCommand(job_id=job_id, attempt=attempt, outcome="failed", error=JobError("the model timed out")),
+            {"outcome": "failed", "error": "the model timed out"},
+        ),
+        (
+            ReleasedJobSettleCommand(job_id=job_id, attempt=attempt, outcome="released", completed_units=["Person"]),
+            {"outcome": "released", "completedUnits": ["Person"]},
+        ),
+    ]
+    for end, said in ends:
+        assert channels.JOB_SETTLE.encode(end) == {**ATTEMPT, **said}
+        assert channels.JOB_SETTLE.decode(channels.JOB_SETTLE.encode(end)) == end
+
+
+def test_a_job_asked_for_is_read_and_written_as_its_verb_s() -> None:
+    tagging: dict[str, JsonValue] = {"motivation": "tagging", "schemaId": "s1", "categories": ["claim"]}
+    marking = JobCreateCommand(
+        key="k-1",
+        job=MarkJobDescription(
+            job_type="mark",
+            resource_id=ResourceId("res-1"),
+            params=TaggingJobParams(motivation="tagging", schema_id="s1", categories=["claim"]),
+        ),
     )
-    assert channels.JOB_CREATE.encode(marking) == {"jobType": "mark", "resourceId": "res-1", "params": {"motivation": "highlighting"}}
+    assert channels.JOB_CREATE.encode(marking) == {"key": "k-1", "job": {"jobType": "mark", "resourceId": "res-1", "params": tagging}}
     assert channels.JOB_CREATE.decode(channels.JOB_CREATE.encode(marking)) == marking
     params = GenerationJobParams(
         yields="resource", title="A summary", storage_uri="file://a.md", context=GatheredContext.model_validate(CONTEXT)
     )
-    making = YieldJobCreateCommand(job_type="yield", params=params)
-    assert channels.JOB_CREATE.encode(making) == {
-        "jobType": "yield",
-        "params": {"yields": "resource", "title": "A summary", "storageUri": "file://a.md", "context": CONTEXT},
-    }
+    making = JobCreateCommand(key="k-2", job=YieldJobDescription(job_type="yield", params=params))
+    generation: dict[str, JsonValue] = {"yields": "resource", "title": "A summary", "storageUri": "file://a.md", "context": CONTEXT}
+    assert channels.JOB_CREATE.encode(making) == {"key": "k-2", "job": {"jobType": "yield", "params": generation}}
     assert channels.JOB_CREATE.decode(channels.JOB_CREATE.encode(making)) == making
 
-
-def test_a_job_s_completion_is_read_as_its_verb_s_with_what_that_verb_reports() -> None:
-    said: dict[str, JsonValue] = {"resourceId": "res-1", "jobId": "job-1"}
-    generated: dict[str, JsonValue] = {
-        "resourceId": "res-summary",
-        "resourceName": "A summary",
-        "truncated": False,
-        "citations": 2,
-        "citationsDropped": 1,
-    }
-    marked = channels.JOB_COMPLETE.decode({**said, "jobType": "mark", "result": {"found": 3, "persisted": 2}})
-    assert type(marked) is MarkJobCompleteCommand
-    assert marked.result == MarkJobDone(found=3, persisted=2)
-    made = channels.JOB_COMPLETE.decode({**said, "jobType": "yield", "result": generated})
-    assert type(made) is YieldJobCompleteCommand
-    assert made.result == YieldJobDone(
-        resource_id=ResourceId("res-summary"), resource_name="A summary", truncated=False, citations=2, citations_dropped=1
-    )
-    # Either may have declined, and either may report nothing.
-    declined: dict[str, JsonValue] = {"declined": True, "reason": "encrypted"}
-    assert type(channels.JOB_COMPLETE.decode({**said, "jobType": "mark", "result": declined}).result) is JobDeclined
-    assert type(channels.JOB_COMPLETE.decode({**said, "jobType": "yield", "result": declined}).result) is JobDeclined
-    assert channels.JOB_COMPLETE.decode({**said, "jobType": "yield"}).result is None
-    # A result that is the other verb's is not that job's completion.
-    with pytest.raises(ValidationError):
-        channels.JOB_COMPLETE.decode({**said, "jobType": "mark", "result": generated})
-    with pytest.raises(ValidationError):
-        channels.JOB_COMPLETE.decode({**said, "jobType": "yield", "result": {"found": 3, "persisted": 2}})
+    asked: list[dict[str, JsonValue]] = [
+        {"jobType": "transcribe", "resourceId": "res-1", "params": generation},
+        {"resourceId": "res-1", "params": tagging},
+        # A `mark` job is asked for with a `mark` job's parameters.
+        {"jobType": "mark", "resourceId": "res-1", "params": generation},
+        # And a parameter its motivation does not take is refused.
+        {"jobType": "mark", "resourceId": "res-1", "params": {"motivation": "highlighting", "tone": "kind"}},
+    ]
+    for job in asked:
+        with pytest.raises(ValidationError):
+            channels.JOB_CREATE.decode({"key": "k-3", "job": job})
 
 
 type Words = Annotated[str | int, Field(description="No shape of the protocol.")]

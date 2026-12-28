@@ -25,6 +25,13 @@
   registry_facts
   kept_renewal
   kept_for_first_reader
+  links
+  random_id
+  ending
+  holding
+  worker_record
+  roster
+  delegated
   client_record
   state_task
   queued_job

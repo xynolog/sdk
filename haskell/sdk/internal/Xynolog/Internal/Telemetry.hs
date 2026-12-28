@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, withinTrace, freshTrace, traceCarrier, activeTrace, outgoingHeaders, sentTrace) where
+module Xynolog.Internal.Telemetry (withSpan, withUpload, sending, withReceived, inTrace, withinTrace, traceContext, withContext, freshTrace, traceCarrier, activeTrace, outgoingHeaders, sentTrace) where
 
 import Control.Exception (bracket)
 import Control.Monad (guard)
@@ -179,6 +179,14 @@ withinTrace carrier action = do
   if or (inIt <$> remoteContext carrier <*> active) then action else inTrace (Just carrier) action
   where
     inIt stated current = not (Id.isEmptyTraceId (Trace.traceId current)) && Trace.traceId current == Trace.traceId stated
+
+-- | The context of a trace and of nothing else: the one a carrier states.
+traceContext :: TraceCarrier -> Context.Context
+traceContext = carriedOnto Context.empty . Just
+
+-- | Run an action in a context, in place of the one it is called in.
+withContext :: Context.Context -> IO result -> IO result
+withContext context = bracket (attachContext context) detachContext . const
 
 -- | A trace begun afresh for a job whose reply arrived in no recorded trace:
 -- a trace id and parent id drawn from a cryptographic source, written as W3C

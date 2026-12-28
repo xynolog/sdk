@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters. */
+/** What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what everybody is told of the job. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

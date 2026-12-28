@@ -51,7 +51,6 @@ const DRAFT: GenerationDraft = freshGenerationDraft('Untitled', 'en');
 
 const engineWithCeiling = (maxOutputTokens: number): EngineWithLimits => ({
   engine: { provider: 'anthropic', model: 'claude-sonnet-5' },
-  jobs: [{ jobType: 'yield', params: { yields: 'resource' } }],
   limits: { contextTokens: 200_000, maxOutputTokens },
 });
 
@@ -146,7 +145,7 @@ describe('ConfigureGenerationStep — ceiling awareness', () => {
 
   it('re-bounds and clamps when the ceiling arrives AFTER mount', () => {
     // The case that decides whether this feature works in the app at all:
-    // `browse.engines()` is asynchronous, so `generationEngine` is undefined on
+    // `job.workers()` is asynchronous, so `generationEngine` is undefined on
     // first render and arrives later. An implementation that only consults the
     // ceiling in the `useState` initializer passes every test above and does
     // nothing in production.
@@ -536,7 +535,6 @@ describe('temperature gating — the Creativity slider follows the model', () =>
   // absence of discovery means no claim, and the control stays.
   const rejectingEngine = (): EngineWithLimits => ({
     engine: { provider: 'anthropic', model: 'claude-sonnet-5' },
-    jobs: [{ jobType: 'yield', params: { yields: 'resource' } }],
     limits: {
       contextTokens: 200_000,
       maxOutputTokens: 64_000,

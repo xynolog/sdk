@@ -51,8 +51,8 @@ func heldAs(t *testing.T, text string) float64 {
 func TestEveryNumberIsWrittenAsTheTableStates(t *testing.T) {
 	for _, c := range readNumberCases(t) {
 		t.Run(c.Why, func(t *testing.T) {
-			emitted := reEmitted(t, bus.JobReportProgress, `{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":`+c.Read+`}`)
-			if written := memberText(t, emitted, "percentage"); written != c.Written {
+			emitted := reEmitted(t, bus.JobReportProgress, `{"jobId":"job-1","attempt":1,"progress":{"percentage":`+c.Read+`}}`)
+			if written := memberText(t, emitted, "progress", "percentage"); written != c.Written {
 				t.Errorf("%s is written %s, want %s", c.Read, written, c.Written)
 			}
 		})
@@ -163,14 +163,14 @@ func TestANumberWithNoFiniteValueIsRefusedWhereverItIsWritten(t *testing.T) {
 				transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.JobReportProgress.Channel()}})
 				w := xynolog.NewWire(transport, xynolog.DefaultClientTiming())
 				var progress api.JobReportProgressCommand
-				if err := json.Unmarshal([]byte(`{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":50}`), &progress); err != nil {
+				if err := json.Unmarshal([]byte(`{"jobId":"job-1","attempt":1,"progress":{"percentage":50}}`), &progress); err != nil {
 					t.Fatal(err)
 				}
 				// The same command with a finite percentage is sent: the number is its only fault.
 				if _, _, err := xynolog.Emit(context.Background(), w, bus.JobReportProgress, progress, api.Envelope{}); err != nil {
 					t.Fatal(err)
 				}
-				progress.Percentage = held
+				progress.Progress.Percentage = held
 				_, _, err := xynolog.Emit(context.Background(), w, bus.JobReportProgress, progress, api.Envelope{})
 				refusedAsUnencodable(t, err)
 				if emitted := transport.Emitted(); len(emitted) != 1 {

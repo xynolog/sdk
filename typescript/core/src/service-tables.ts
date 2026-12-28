@@ -170,16 +170,16 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
   ],
   refusals: [
     {
-      name: 'uncited-worker',
-      operations: ['yield:create', 'mark:commit'],
+      name: 'job-half-cited',
+      operations: ['yield:create', 'mark:commit', 'mark:create-request'],
       situation:
-        'A sender holding the worker role whose command cites no `jobId`.',
+        'A command that has one of `jobId` and `attempt` and not the other.',
       message:
-        '{channel} refused: a worker-role emitter must cite the job it fulfils in `jobId`',
+        '{channel} refused: a write for a job names both `jobId` and `attempt`',
     },
     {
       name: 'unassigned-job',
-      operations: ['yield:create', 'mark:commit'],
+      operations: ['yield:create', 'mark:commit', 'mark:create-request'],
       situation:
         'A command citing a job that the log of the resource it is checked against holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` that resource.',
       message:
@@ -187,11 +187,43 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
     },
     {
       name: 'not-the-holder',
-      operations: ['yield:create', 'mark:commit'],
+      operations: ['yield:create', 'mark:commit', 'mark:create-request'],
       situation:
-        "A command citing a job whose recorded holder is not its sender: `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job made, and `{writer}` the command's sender.",
+        "A command citing a job that its sender was not the last to take: `{jobId}` is the cited job, `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the command's sender.",
       message:
         "{channel} refused: job {jobId}'s recorded holder is {holder}, not the writer {writer}",
+    },
+    {
+      name: 'attempt-not-open',
+      operations: ['yield:create', 'mark:commit', 'mark:create-request'],
+      situation:
+        "A command citing an attempt of its sender's that is not the job's last, or is over: `{attempt}` is the attempt, and `{jobId}` the cited job.",
+      message:
+        '{channel} refused: attempt {attempt} of job {jobId} is not open',
+    },
+    {
+      name: 'job-not-for-this',
+      operations: ['yield:create', 'mark:commit', 'mark:create-request'],
+      situation:
+        'A command that writes what the cited job is not for (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, and `{resourceId}` the resource the command writes on, or, for `yield:create`, names in `generatedFrom`.',
+      message:
+        '{channel} refused: job {jobId} does not ask for this of {resourceId}',
+    },
+    {
+      name: 'job-made-another',
+      operations: ['yield:create'],
+      situation:
+        'A command citing a job that has made its resource, and that would record another than the one there: `{jobId}` is the cited job, and `{resourceId}` the resource it made.',
+      message:
+        '{channel} refused: job {jobId} has made {resourceId}, from other fields or other content',
+    },
+    {
+      name: 'annotation-elsewhere',
+      operations: ['mark:commit', 'mark:create-request'],
+      situation:
+        "An annotation whose target is not the resource the command names: `{source}` is the target's, and `{resourceId}` the command's.",
+      message:
+        '{channel} refused: an annotation is recorded on the resource it targets, {source}, and not on {resourceId}',
     },
     {
       name: 'sourceless-create',
@@ -294,10 +326,18 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'browse:resource-requested',
         'browse:events-requested',
         'mark:create-request',
+        'mark:commit',
+        'mark:delete',
+        'mark:archive',
+        'mark:unarchive',
+        'mark:update-entity-types',
+        'bind:update-body',
+        'job:append',
+        'yield:create',
       ],
       code: 'not-found',
       situation:
-        'A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate.',
+        'A resource with no events; for `mark:create-request`, also one whose view holds no display, so names no media type to annotate; and for `yield:create`, one whose annotation `generatedFrom` names, which the new resource would be linked from.',
       message: 'Resource not found',
     },
     {
@@ -654,12 +694,48 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         'This Idempotency-Key names a resource recorded from other fields or other bytes',
     },
     {
+      name: 'upload-source-not-found',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(404),
+      situation:
+        'An upload that names an annotation it was made for, on a resource with no events.',
+      error: 'Resource not found',
+    },
+    {
+      name: 'upload-job-not-held',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(412),
+      situation:
+        "An upload for a job in an attempt that its sender does not hold or that is over: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `unassigned-job`, `not-the-holder` or `attempt-not-open`.",
+      error: '{refusal}',
+    },
+    {
+      name: 'upload-job-not-for-this',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(400),
+      situation:
+        "An upload that cites a job by one of `jobId` and `attempt`, cites one and names no resource it was made from, or is not what the job is for: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `job-half-cited`, `sourceless-create` or `job-not-for-this`.",
+      error: '{refusal}',
+    },
+    {
+      name: 'upload-job-made-another',
+      method: 'POST',
+      route: '/resources',
+      status: HttpStatus(422),
+      situation:
+        "An upload for a job that has made its resource, from other fields or other bytes of the display: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `job-made-another`.",
+      error: '{refusal}',
+    },
+    {
       name: 'upload-refused',
       method: 'POST',
       route: '/resources',
       status: HttpStatus(500),
       situation:
-        "Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.",
+        "Bytes that could not be stored, the display's or a further file's, or a record that could not be written or is refused, a further file's or a link's among them: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused copy it is as `refusals` states it for `yield:clone-create`.",
       error: '{refusal}',
     },
     {
@@ -698,19 +774,19 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       error: 'The file is not an anchored text: {why}',
     },
     {
-      name: 'representation-text-uncited',
+      name: 'representation-text-half-cited',
       method: 'POST',
       route: '/resources/{id}/representations',
-      status: HttpStatus(403),
+      status: HttpStatus(400),
       situation:
-        'An anchored text from a principal holding the worker role, whose upload cites no `jobId`.',
-      error: 'A worker cites the job an anchored text is for',
+        'An anchored text whose upload has one of `jobId` and `attempt` and not the other.',
+      error: 'A text for a job names both `jobId` and `attempt`',
     },
     {
       name: 'representation-text-unassigned',
       method: 'POST',
       route: '/resources/{id}/representations',
-      status: HttpStatus(403),
+      status: HttpStatus(412),
       situation:
         "An anchored text citing a job that the resource's log holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` the resource.",
       error:
@@ -720,19 +796,28 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       name: 'representation-text-not-the-holder',
       method: 'POST',
       route: '/resources/{id}/representations',
-      status: HttpStatus(403),
+      status: HttpStatus(412),
       situation:
-        "An anchored text citing a job whose recorded holder is not its sender: `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job made, and `{writer}` the upload's sender.",
+        "An anchored text citing a job that its sender was not the last to take: `{jobId}` is the cited job, `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the upload's sender.",
       error: "Job {jobId}'s recorded holder is {holder}, not {writer}",
+    },
+    {
+      name: 'representation-text-attempt-not-open',
+      method: 'POST',
+      route: '/resources/{id}/representations',
+      status: HttpStatus(412),
+      situation:
+        "An anchored text citing an attempt of its sender's that is not the job's last, or is over: `{attempt}` is the attempt, and `{jobId}` the cited job.",
+      error: 'Attempt {attempt} of job {jobId} is not open',
     },
     {
       name: 'representation-text-of-another-job',
       method: 'POST',
       route: '/resources/{id}/representations',
-      status: HttpStatus(403),
+      status: HttpStatus(400),
       situation:
-        'An anchored text citing a job that its sender holds, whose `job:assigned` does not say that it `yields` an anchored text: `{jobId}` is the cited job.',
-      error: 'Job {jobId} yields no anchored text',
+        'An anchored text citing a job that is not for the text of this resource (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, and `{resourceId}` the resource.',
+      error: 'Job {jobId} does not ask for the text of {resourceId}',
     },
     {
       name: 'representation-text-not-derived',
@@ -1010,14 +1095,6 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
       },
     },
     {
-      name: 'generated-not-linked',
-      level: 'warn',
-      situation:
-        'A generated resource recorded, whose link from the annotation it was generated for could not be recorded.',
-      message: 'A generated resource was not linked from its annotation',
-      fields: {},
-    },
-    {
       name: 'directory-not-flushed',
       level: 'warn',
       situation:
@@ -1028,100 +1105,108 @@ export const ARCHIVIST_MESSAGES: tables['ArchivistMessages'] = {
         directory: '{directory}',
       },
     },
-    {
-      name: 'completion-of-another-verb',
-      level: 'warn',
-      situation:
-        'A `job:complete` whose `jobType` is not the one the stream records for the job, which is not recorded.',
-      message: "job:complete of another verb than the job's",
-      fields: {},
-    },
-    {
-      name: 'completion-of-another-yield',
-      level: 'warn',
-      situation:
-        "A `yield` job's `job:complete` whose `result` is of another thing than the stream records that the job `yields`, which is not recorded.",
-      message: 'job:complete of another thing than the job yields',
-      fields: {},
-    },
   ],
 };
 
 /** protocol/specs/src/dispatcher/messages.json, as `DispatcherMessages` types it. */
 export const DISPATCHER_MESSAGES: tables['DispatcherMessages'] = {
   $comment:
-    "The words of the dispatcher's own refusals (JOBS.md § Channels): for each situation it refuses an operation in itself, the operation, the `message` of the CommandError it replies with on the operation's failure channel, and its `code` where it carries one, word for word. A refusal the dispatcher relays carries the relayed words, not these: a vocabulary read's failure (for an Archivist that is not connected, definitions/tables/gateway/messages.ml's failure `peer-unavailable`), and the store's error. A text's `{name}` is filled as the row's `situation` says. `errors` is each error the dispatcher writes into a job's record on its own, with its failure class.",
+    "The words of the dispatcher's own refusals (JOBS.md § Channels): for each situation it refuses an operation in itself, the operations, the `message` of the CommandError it replies with on the operation's failure channel, and its `code` where it carries one, word for word. A refusal the dispatcher relays carries the relayed words, not these: a vocabulary read's failure (for an Archivist that is not connected, definitions/tables/gateway/messages.ml's failure `peer-unavailable`), and the store's error. A text's `{name}` is filled as the row's `situation` says. `errors` is each error the dispatcher writes into a job's record on its own, with its failure class.",
   refusals: [
     {
-      name: 'create-without-user',
-      operation: 'job:create',
+      name: 'without-user',
+      operations: [
+        'job:create',
+        'job:take',
+        'job:claim',
+        'job:settle',
+        'job:cancel-requested',
+        'job:register-workers',
+      ],
       situation:
-        'A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.',
-      message: '_userId is required (injected by bus gateway)',
+        "A request with no `_userId`, refused before anything else is looked at: each of these says who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. `{operation}` is the request's channel.",
+      message: '{operation} missing _userId (gateway injection)',
     },
     {
       name: 'entity-type-not-registered',
-      operation: 'job:create',
+      operations: ['job:create', 'job:ask'],
       situation:
         'A `mark` linking job, or a `yield` job, naming entity types that are not registered (checks 2 and 5): `{types}` is each that is not, in the order the job names them, joined by `, `.',
       message: 'Entity type not registered: {types}',
     },
     {
       name: 'tag-schema-not-registered',
-      operation: 'job:create',
+      operations: ['job:create', 'job:ask'],
       situation:
         'A `mark` tagging job whose `schemaId` names no registered tag schema (check 3): `{schemaId}` is the `schemaId`.',
       message: 'Tag schema not registered: {schemaId}',
     },
     {
       name: 'yield-parameter',
-      operation: 'job:create',
+      operations: ['job:create', 'job:ask'],
       situation:
         'A `yield` job that yields a resource, given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `.',
       message: 'a yield job takes no parameter {params}',
     },
     {
-      name: 'not-a-worker',
-      operation: 'job:claim',
-      code: 'unauthorized',
+      name: 'job-too-large',
+      operations: ['job:create', 'job:ask'],
       situation:
-        'A `job:claim` whose `_roles` does not hold the worker role, checked before the queue is consulted.',
-      message:
-        'job:claim refused: the caller is not a worker for this knowledge base',
+        'A job that no message could carry to its holder, with its `context` and with all it can gain by its end (check 6).',
+      message: 'The job is too large to be told of',
     },
     {
       name: 'none-pending',
-      operation: 'job:claim',
+      operations: ['job:claim'],
       code: 'none-pending',
       situation:
-        'A `job:claim` from a worker that no pending job matches: a decline, not an error.',
+        'A `job:claim` for a worker that takes none of the jobs that wait: a decline, not an error.',
       message: 'No pending job matches the claim',
     },
     {
-      name: 'claim-without-user',
-      operation: 'job:claim',
+      name: 'not-registered',
+      operations: ['job:claim'],
+      code: 'not-registered',
       situation:
-        'A `job:claim` from a worker with no `_userId`, checked after the transition, which leaves the job `running`. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.',
-      message: 'job:claim missing _userId (gateway injection)',
-    },
-    {
-      name: 'cancel-without-user',
-      operation: 'job:cancel-requested',
-      situation:
-        'A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.',
-      message: 'job:cancel-requested missing _userId (gateway injection)',
+        'A `job:claim` for a worker that its account has not registered, or no longer.',
+      message: 'The worker is not registered',
     },
     {
       name: 'job-not-found',
-      operation: 'job:status-requested',
+      operations: [
+        'job:status-requested',
+        'job:take',
+        'job:settle',
+        'job:cancel-requested',
+      ],
       code: 'not-found',
       situation:
-        'A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete.',
+        'A request naming a job the queue holds no record of, never created or let go of, or one it keeps no longer and has yet to delete.',
       message: 'Job not found',
     },
     {
+      name: 'result-of-another',
+      operations: ['job:settle'],
+      situation:
+        'A `job:settle` that says a job is completed, with the result of another kind of job than it is.',
+      message: "The result is another kind of job's",
+    },
+    {
+      name: 'no-answer-in-time',
+      operations: [
+        'job:take',
+        'job:claim',
+        'job:settle',
+        'job:cancel-requested',
+      ],
+      code: 'peer-unavailable',
+      situation:
+        "The Archivist did not answer in time, or the queue's own store did not: `{who}` is `Archivist` or `queue's store`. Where the Archivist answers that it cannot write, the refusal has this code and the Archivist's words.",
+      message: 'The {who} did not answer in time',
+    },
+    {
       name: 'list-not-sent',
-      operation: 'job:list-requested',
+      operations: ['job:list-requested'],
       situation:
         'A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why.',
       message: 'The page could not be sent: {why}',
@@ -1129,11 +1214,11 @@ export const DISPATCHER_MESSAGES: tables['DispatcherMessages'] = {
   ],
   errors: [
     {
-      name: 'presumed-dead',
+      name: 'given-back-once-made',
       situation:
-        "The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole.",
-      error: 'worker presumed dead — no progress within {minutes} minutes',
-      failureClass: 'transient',
+        'Whoever held a job that makes a resource gave it back, with no stop asked for, once its resource was made. Nobody else could make it again, or finish it.',
+      error: 'The job was given back after its resource was made',
+      failureClass: 'deterministic',
     },
   ],
 };
@@ -1614,7 +1699,7 @@ export const JOBS_BUDGETS: tables['JobsBudgets'] = {
     {
       jobType: 'yield',
       yields: 'resource',
-      maxRetries: 0,
+      maxRetries: 1,
     },
     {
       jobType: 'yield',
@@ -1627,7 +1712,7 @@ export const JOBS_BUDGETS: tables['JobsBudgets'] = {
 /** protocol/specs/src/jobs/storage.json, as `JobsStorage` types it. */
 export const JOBS_STORAGE: tables['JobsStorage'] = {
   $comment:
-    "Where the job queue keeps its state on the broker: the names and subjects every implementation of the queue must use, so that work queued by one survives a switch to another. The queue is JetStream. A job is published once, when it is created, on `<subjectRoot>.<jobType>` into the work-queue stream `stream.name`, which captures every subject under the root; the durable consumer `consumer.durableName` delivers each message to the dispatcher that holds it as the job's lease. The job itself lives in the KV bucket `bucket.name`, one JobRecord per job keyed by the job's id, and every change to a record is a compare-and-swap on its revision. The stream is a work queue; the consumer acknowledges explicitly, delivers from the start, and never gives a message up on its own count (the queue decides retries), nor holds one back for want of an acknowledgement, since each waiting job is a message the dispatcher has not acknowledged; the bucket keeps one revision per key. The dispatcher creates the stream, the consumer and the bucket when they are missing, and at each start changes a consumer that is not as it would have made it. The stream and the bucket it never updates, so a changed setting of either takes effect only on a broker that has not seen it.",
+    "Where the job queue keeps its state on the broker: the names and subjects every implementation of the queue must use, so that work queued by one survives a switch to another. The queue is JetStream. A job is published once, when it is created, on `<subjectRoot>.<jobType>` into the work-queue stream `stream.name`, which captures every subject under the root; the durable consumer `consumer.durableName` delivers each message to the dispatcher that holds it as the job's lease. The job itself lives in the KV bucket `bucket.name`, one JobRecord per job keyed by the job's id, and every change to a record is a compare-and-swap on its revision. What each account said last of its workers lives in the KV bucket `workers.name`, one JobWorkersRecord per account, keyed by the SHA-256 of its DID's UTF-8 bytes in lowercase hex, which a DID itself, with its colons, cannot be. The stream is a work queue; the consumer acknowledges explicitly, delivers from the start, and never gives a message up on its own count (the queue decides retries), nor holds one back for want of an acknowledgement, since each waiting job is a message the dispatcher has not acknowledged; each bucket keeps one revision per key. The dispatcher creates the stream, the consumer and the buckets when they are missing, and at each start changes a consumer that is not as it would have made it. The stream and the buckets it never updates, so a changed setting of either takes effect only on a broker that has not seen it.",
   stream: {
     name: 'JOBS',
     subjectRoot: 'jobs',
@@ -1639,6 +1724,10 @@ export const JOBS_STORAGE: tables['JobsStorage'] = {
   bucket: {
     name: 'jobs',
     record: 'JobRecord',
+  },
+  workers: {
+    name: 'workers',
+    record: 'JobWorkersRecord',
   },
 };
 
@@ -2607,7 +2696,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         kind: 'consumer',
         when: 'traffic',
         meaning:
-          'A job a worker held, from the claim that handed it over to its conclusion.',
+          'A job a worker held, from the claim that handed it over to the end of its attempt.',
         attributes: [
           {
             key: 'job.type',
@@ -2952,7 +3041,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         instrument: 'gauge',
         when: 'export',
         meaning:
-          "The resources that lack what a rule says must hold, by what the Steward last found of each. `waits`: a job that makes it so is open. `later`: it is asked for again, by the rule's `retry` or once the rule goes on. `gives-up`: it is not asked for again, which is the number to watch. `unread`: what the rule wants to know of it could not be read, and is read again at each tick.",
+          "The resources that lack what a rule says must hold, by what the Steward last found of each. `waits`: a job that makes it so is open. `later`: it is asked for again, by the rule's `retry` or once the rule goes on. `gives-up`: it is not asked for again, which is the number to watch. `unread`: what the rule wants to know of it could not be read, and is read again after `askAgainMs`.",
         attributes: [
           {
             key: 'job.rule',
@@ -3015,7 +3104,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
         services: ['worker'],
         instrument: 'counter',
         when: 'traffic',
-        meaning: 'The jobs a worker concluded, by how.',
+        meaning: 'The attempts a worker ended, by how.',
         attributes: [
           {
             key: 'job.type',
@@ -3039,7 +3128,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.outcome',
-            values: ['completed', 'failed', 'cancelled'],
+            values: ['completed', 'failed', 'released'],
           },
           {
             key: 'xynolog.kb',
@@ -3076,7 +3165,7 @@ export const SERVICE_TELEMETRY_TELEMETRY: tables['ServiceTelemetryTelemetry'] =
           },
           {
             key: 'job.outcome',
-            values: ['completed', 'failed', 'cancelled'],
+            values: ['completed', 'failed', 'released'],
           },
           {
             key: 'xynolog.kb',
@@ -4025,6 +4114,25 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
         'Cannot run {job} on resource {resourceId}: it has no anchored text yet',
     },
     {
+      name: 'text-not-made',
+      situation:
+        "Such a job, where the job for that text that ended last has failed (WORKER-SERVICE.md N4): `{resourceId}` is the resource, and `{why}` that job's `error`.",
+      error:
+        'Cannot run {job} on resource {resourceId}: its text could not be made: {why}',
+    },
+    {
+      name: 'job-stalled',
+      situation:
+        'A job a worker held that showed no activity for `heldJobStallMs` of definitions/tables/client/timing.ml (WORKER-SERVICE.md R3): `{minutes}` is that, in minutes, in decimal digits.',
+      error: 'The job stalled: nothing was heard of it for {minutes} minutes',
+    },
+    {
+      name: 'base-in-trouble',
+      situation:
+        'A job a worker held when its work at the knowledge base ended for any other trouble (WORKER-SERVICE.md R3): `{why}` is what the trouble was.',
+      error: 'The worker had to start again while it did the job: {why}',
+    },
+    {
       name: 'display-changed',
       situation:
         'A mark job on a resource whose text was derived by the description the job read first, and is not by a later one: `{resourceId}` is the resource.',
@@ -4622,8 +4730,8 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'limits-unlearned',
       level: 'debug',
       situation:
-        "An engine left out of a limits answer because its limits could not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words.",
-      message: 'Limits report: consult failed — engine left out',
+        "An engine whose limits could not be learned, and are not stated (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words.",
+      message: 'Limits could not be learned — the engine is without them',
       fields: {
         engine: '{provider} {model}',
       },
@@ -4633,7 +4741,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'limits-late',
       level: 'debug',
       situation:
-        'An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits.',
+        'An engine left out of a limits answer because its limits were not learned in time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits.',
       message: 'Limits report: consult exceeded budget — engine left out',
       fields: {
         engine: '{provider} {model}',
@@ -4645,7 +4753,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'limits-missed',
       level: 'warn',
       situation:
-        "Requests a service never read, because it fell behind the stream that carries them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request.",
+        "Requests a service never read, because it fell behind the stream that carries them, where it answers limits (LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request.",
       message: 'Limits report fell behind the requests for limits',
       fields: {
         missed: '{missed}',
@@ -4656,7 +4764,7 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'limits-unsent',
       level: 'error',
       situation:
-        "A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words.",
+        "A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words.",
       message: 'Limits report could not be sent',
       fields: {
         operation: '{operation}',
@@ -4744,8 +4852,8 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'claim-declined',
       level: 'warn',
       situation:
-        "A claim refused for any reason but `unauthorized`, after which the engine claims again at its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said.",
-      message: 'Claim declined; parked until the next wake-up',
+        "A claim, or a list of the workers, refused for any reason but `none-pending` (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said.",
+      message: 'Claim declined',
       fields: {
         domain: '{domain}',
       },
@@ -4755,9 +4863,9 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'cancel-requested',
       level: 'info',
       situation:
-        'A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job.',
+        'A stop asked for of the job an engine holds, as the engine hears of it (Q4): `{jobId}` is the job.',
       message:
-        'Cancel requested for active job — stopping at its next stopping place',
+        'Stop asked for of the active job — stopping at its next stopping place',
       fields: {
         jobId: '{jobId}',
       },
@@ -4778,8 +4886,8 @@ export const WORKER_MESSAGES: tables['WorkerMessages'] = {
       name: 'failure-unsent',
       level: 'error',
       situation:
-        'A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words.',
-      message: 'Job failure could not be reported',
+        'An end of a job that the dispatcher did not take, or that nobody answered while the client was open (F1): `{jobId}` is the job. `error` is why, in words.',
+      message: 'The end of a job could not be reported',
       fields: {
         jobId: '{jobId}',
       },
@@ -5126,7 +5234,8 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
     },
     'browse:profiles-requested': {
       'response.profiles': {
-        by: 'dids',
+        grows:
+          'with whom the knowledge base knows by name, where the request states no `dids`',
       },
     },
     'browse:directory-requested': {
@@ -5154,11 +5263,6 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
         grows: 'with the engines the service holds a client for',
       },
     },
-    'job:limits-requested': {
-      'response.limits': {
-        grows: 'with the engines the service holds a client for',
-      },
-    },
     'match:limits-requested': {
       'response.limits': {
         grows: 'with the engines the service holds a client for',
@@ -5177,9 +5281,6 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
       'response.progress.completedItems': {
         grows: 'with the items the job has finished',
       },
-      'response.progress.requestParams': {
-        grows: "with the job's parameters",
-      },
       'response.result.byCategory': {
         grows: "with the tagging job's categories",
       },
@@ -5189,7 +5290,7 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
         by: 'limit',
       },
     },
-    'job:claim': {
+    'job:create': {
       'response.metadata.completedUnits': {
         grows: 'with the units the job has finished',
       },
@@ -5202,8 +5303,108 @@ export const BUS_REPLY_BOUNDS: tables['BusReplyBounds'] = {
       'response.progress.completedItems': {
         grows: 'with the items the job has finished',
       },
-      'response.progress.requestParams': {
-        grows: "with the job's parameters",
+      'response.result.byCategory': {
+        grows: "with the tagging job's categories",
+      },
+    },
+    'job:ask': {
+      'response.metadata.completedUnits': {
+        grows: 'with the units the job has finished',
+      },
+      'response.metadata.unitCursors': {
+        grows: 'with the units the job has begun',
+      },
+      'response.params.schema.tags': {
+        grows: "with the tag schema's tags",
+      },
+      'response.progress.completedItems': {
+        grows: 'with the items the job has finished',
+      },
+      'response.result.byCategory': {
+        grows: "with the tagging job's categories",
+      },
+    },
+    'job:claim': {
+      'response.job.metadata.completedUnits': {
+        grows: 'with the units the job has finished',
+      },
+      'response.job.metadata.unitCursors': {
+        grows: 'with the units the job has begun',
+      },
+      'response.job.params.schema.tags': {
+        grows: "with the tag schema's tags",
+      },
+      'response.job.progress.completedItems': {
+        grows: 'with the items the job has finished',
+      },
+      'response.context.semanticContext.excludedEntityTypes': {
+        never:
+          "since a job's context is gathered around an annotation, which excludes no entity type",
+      },
+    },
+    'job:take': {
+      'response.job.metadata.completedUnits': {
+        grows: 'with the units the job has finished',
+      },
+      'response.job.metadata.unitCursors': {
+        grows: 'with the units the job has begun',
+      },
+      'response.job.params.schema.tags': {
+        grows: "with the tag schema's tags",
+      },
+      'response.job.progress.completedItems': {
+        grows: 'with the items the job has finished',
+      },
+      'response.job.result.byCategory': {
+        grows: "with the tagging job's categories",
+      },
+      'response.context.semanticContext.excludedEntityTypes': {
+        never:
+          "since a job's context is gathered around an annotation, which excludes no entity type",
+      },
+    },
+    'job:settle': {
+      'response.job.metadata.completedUnits': {
+        grows: 'with the units the job has finished',
+      },
+      'response.job.metadata.unitCursors': {
+        grows: 'with the units the job has begun',
+      },
+      'response.job.params.schema.tags': {
+        grows: "with the tag schema's tags",
+      },
+      'response.job.progress.completedItems': {
+        grows: 'with the items the job has finished',
+      },
+      'response.job.result.byCategory': {
+        grows: "with the tagging job's categories",
+      },
+    },
+    'job:cancel-requested': {
+      'response.job.metadata.completedUnits': {
+        grows: 'with the units the job has finished',
+      },
+      'response.job.metadata.unitCursors': {
+        grows: 'with the units the job has begun',
+      },
+      'response.job.params.schema.tags': {
+        grows: "with the tag schema's tags",
+      },
+      'response.job.progress.completedItems': {
+        grows: 'with the items the job has finished',
+      },
+      'response.job.result.byCategory': {
+        grows: "with the tagging job's categories",
+      },
+    },
+    'job:register-workers': {
+      'response.held': {
+        grows: "with the account's workers",
+      },
+    },
+    'job:workers-requested': {
+      'response.accounts': {
+        grows: 'with the accounts that take jobs',
       },
     },
     'mark:commit': {

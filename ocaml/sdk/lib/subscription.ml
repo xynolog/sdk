@@ -154,6 +154,7 @@ let set_state t state =
 
 let state t = t.state
 let clock t = t.clock
+let globals t = t.global
 
 let rec await_state_change t ~from =
   if t.state <> from || t.state = Enums.Connection_state.Closed then t.state

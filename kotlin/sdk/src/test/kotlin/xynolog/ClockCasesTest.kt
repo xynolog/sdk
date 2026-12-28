@@ -47,6 +47,8 @@ import xynolog.http.SecretCredential
 import xynolog.http.ServiceToken
 import xynolog.http.signInDevice
 import xynolog.jobs.JOB_CLAIM_CHANNELS
+import xynolog.jobs.Worker
+import xynolog.jobs.obj
 import xynolog.jobs.running
 import xynolog.live.KbWorld
 import xynolog.live.RESOURCE
@@ -69,7 +71,6 @@ import xynolog.testing.FaultyTransport
 import xynolog.testing.REFUSE_UNSCRIPTED
 import xynolog.testing.Respond
 import xynolog.types.AccessToken
-import xynolog.types.ClaimOptions
 import xynolog.types.ConnectionState
 import xynolog.types.JobFilter
 import xynolog.types.JobProgress
@@ -531,11 +532,17 @@ private suspend fun refusedAccountToken(given: ClientClockCasesGiven?, bench: Be
 private val MARK_JOBS: List<JobFilter> = wireJson.decodeFromString(ListSerializer(serializer<JobFilter>()), """[{"jobType":"mark","params":{"motivation":"highlighting"}}]""")
 
 private suspend fun heldJobStall(given: ClientClockCasesGiven?, bench: Bench): Subject {
-    val dispatcher = Respond { operation, payload -> if (operation == "job:claim") running("job-1") else REFUSE_UNSCRIPTED.respond(operation, payload) }
+    val dispatcher = Respond { operation, payload ->
+        when (operation) {
+            "job:register-workers" -> obj("held" to emptyList<String>())
+            "job:claim" -> obj("job" to running("job-1"))
+            else -> REFUSE_UNSCRIPTED.respond(operation, payload)
+        }
+    }
     val transport = bench.held(FaultyTransport(JOB_CLAIM_CHANNELS, emptyList(), dispatcher, bench.context))
     val gateway = Recording()
     val client = bench.held(XynologClient(transport, gateway, gateway, ClientTiming(), null, bench.context, bench.clock))
-    val claims = client.job.claim(ClaimOptions(MARK_JOBS))
+    val claims = client.job.claim(Worker(MARK_JOBS))
     val claiming = bench.work.async { claims.next() }
     bench.test.runCurrent()
     val job = claiming.getCompleted() ?: throw AssertionError("the claims ended before they held a job")

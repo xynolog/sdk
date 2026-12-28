@@ -1,7 +1,7 @@
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport, byte_source_of
-from xynolog.types import GenerationJobParams, LinkingJobParams, PutBinaryRequest, YieldJobDone
+from xynolog.types import GenerationJobParams, LinkingJobParams, PutBinaryRequest, ResourceMade
 
 
 async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceId | None:
@@ -32,6 +32,5 @@ async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceI
             task="summary",
         )
     )
-    # A job that generates reports the resource it made. One that could not read what it was given declines, and makes nothing.
-    made = done.result
-    return made.resource_id if isinstance(made, YieldJobDone) else None
+    # The job says what was made for it, by the record: here, a resource. A job that was declined made nothing.
+    return done.made.resource_id if isinstance(done.made, ResourceMade) else None

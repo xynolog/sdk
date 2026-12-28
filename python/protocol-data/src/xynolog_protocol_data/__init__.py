@@ -268,6 +268,7 @@ __all__ = [
     "ClientSurfaceRequest",
     "ClientSurfaceReturns",
     "ClientSurfaceReturnsFunction",
+    "ClientSurfaceReturnsHanded",
     "ClientSurfaceReturnsStream",
     "ClientSurfaceScalar",
     "ClientSurfaceSchema",
@@ -419,9 +420,12 @@ __all__ = [
     "JobsFilterCasesMotivation",
     "JobsFilterCasesParams",
     "JobsFilterCasesTable",
+    "JobsIdCasesCasesItem",
+    "JobsIdCasesTable",
     "JobsRetryCasesCasesItem",
     "JobsRetryCasesFailureClass",
     "JobsRetryCasesTable",
+    "JobsTurnCasesAskedOf",
     "JobsTurnCasesCasesItem",
     "JobsTurnCasesJobType",
     "JobsTurnCasesJobYield",
@@ -996,6 +1000,7 @@ __all__ = [
     "inference_provider_keys",
     "jobs_budgets",
     "jobs_filter_cases",
+    "jobs_id_cases",
     "jobs_retry_cases",
     "jobs_storage",
     "jobs_turn_cases",
@@ -1492,9 +1497,13 @@ type BusAnswerCasesOperationName = Literal[
     "job:ask",
     "job:status-requested",
     "job:list-requested",
-    "job:limits-requested",
-    "job:cancel-requested",
+    "job:take",
     "job:claim",
+    "job:settle",
+    "job:cancel-requested",
+    "job:register-workers",
+    "job:workers-requested",
+    "job:append",
     "conversation:start-run",
     "conversation:call-tools",
     "conversation:return-tool",
@@ -1822,7 +1831,6 @@ class BusRegistryTrace(WireModel, frozen=True, extra="forbid"):
 class BusRegistryStamps(WireModel, frozen=True, extra="forbid"):
     meaning: str
     emitter: str
-    roles: str
 
 
 class BusRegistryTable(WireModel, frozen=True, extra="forbid"):
@@ -1943,7 +1951,7 @@ class ClientStateUnitsFixtures(WireModel, frozen=True, extra="forbid"):
     generation: JsonValue
 
 
-type ClientStateUnitsAnswers = Literal["refuses", "never", "jobs"]
+type ClientStateUnitsAnswers = Literal["refuses", "never"]
 
 
 class ClientStateUnitsTransport(WireModel, frozen=True, extra="forbid"):
@@ -2209,6 +2217,12 @@ class ClientSurfaceValue(WireModel, frozen=True, extra="forbid"):
     refused: ClientSurfaceReference | None = None
 
 
+class ClientSurfaceHanded(WireModel, frozen=True, extra="forbid"):
+    parameter: str
+    handed: str
+    schema_: Annotated[ClientSurfaceSchema, Field(alias="schema")]
+
+
 class ClientSurfaceCallback(WireModel, frozen=True, extra="forbid"):
     parameter: str
     calls: ClientSurfaceSchema
@@ -2216,7 +2230,7 @@ class ClientSurfaceCallback(WireModel, frozen=True, extra="forbid"):
     returns: ClientSurfaceSchema | None
 
 
-type ClientSurfaceParametersItem = ClientSurfaceValue | ClientSurfaceCallback
+type ClientSurfaceParametersItem = ClientSurfaceValue | ClientSurfaceHanded | ClientSurfaceCallback
 
 
 class ClientSurfaceThenItemRequest(WireModel, frozen=True, extra="forbid"):
@@ -2286,7 +2300,7 @@ class ClientSurfaceCancels(WireModel, frozen=True, extra="forbid"):
     form: Literal["cancels"]
 
 
-class ClientSurfaceHanded(WireModel, frozen=True, extra="forbid"):
+class ClientSurfaceReturnsHanded(WireModel, frozen=True, extra="forbid"):
     handed: str
 
 
@@ -2308,7 +2322,7 @@ type ClientSurfaceReturns = (
     | ClientSurfaceScalar
     | ClientSurfaceValueSchema
     | ClientSurfaceItemValueSchema
-    | ClientSurfaceHanded
+    | ClientSurfaceReturnsHanded
     | ClientSurfaceReturnsFunction
     | ClientSurfaceReturnsStream
     | ClientSurfaceItems
@@ -3253,6 +3267,19 @@ class JobsFilterCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[JobsFilterCasesCasesItem]
 
 
+class JobsIdCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    requester: str
+    resource_id: Annotated[str, Field(alias="resourceId")]
+    key: str
+    id: str
+
+
+class JobsIdCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[JobsIdCasesCasesItem]
+
+
 type JobsRetryCasesFailureClass = Literal["transient", "deterministic", "withheld"]
 
 
@@ -3261,6 +3288,8 @@ class JobsRetryCasesCasesItem(WireModel, frozen=True, extra="forbid"):
     retry_count: Annotated[int, Field(alias="retryCount")]
     max_retries: Annotated[int, Field(alias="maxRetries")]
     failure_class: Annotated[JobsRetryCasesFailureClass | None, Field(alias="failureClass")] = None
+    stop_asked: Annotated[Literal[True] | None, Field(alias="stopAsked")] = None
+    resource_made: Annotated[Literal[True] | None, Field(alias="resourceMade")] = None
     retries: bool
 
 
@@ -3275,6 +3304,8 @@ type JobsTurnCasesJobYield = Literal["resource", "anchored-text"]
 
 type JobsTurnCasesStatus = Literal["pending", "running", "complete", "failed", "cancelled"]
 
+type JobsTurnCasesAskedOf = Literal["claimant", "another"]
+
 
 class JobsTurnCasesQueueItem(WireModel, frozen=True, extra="forbid"):
     id: str
@@ -3284,6 +3315,9 @@ class JobsTurnCasesQueueItem(WireModel, frozen=True, extra="forbid"):
     status: JobsTurnCasesStatus
     created: str
     rule: Literal[True] | None = None
+    asked_of: Annotated[JobsTurnCasesAskedOf | None, Field(alias="askedOf")] = None
+    by_hand: Annotated[Literal[True] | None, Field(alias="byHand")] = None
+    makes: str | None = None
     replaces: Literal[True] | None = None
     stop_asked: Annotated[Literal[True] | None, Field(alias="stopAsked")] = None
 
@@ -5059,13 +5093,15 @@ type StewardLookCasesAbout = Literal["these", "others"]
 class StewardLookCasesQueueItem(WireModel, frozen=True, extra="forbid"):
     job: str
     status: StewardLookCasesStatus
+    by_name: Annotated[Literal[True] | None, Field(alias="byName")] = None
+    by_hand: Annotated[Literal[True] | None, Field(alias="byHand")] = None
     stop_asked: Annotated[Literal[True] | None, Field(alias="stopAsked")] = None
     completed_at: Annotated[str | None, Field(alias="completedAt")] = None
     failure_class: Annotated[StewardLookCasesFailureClass | None, Field(alias="failureClass")] = None
     about: StewardLookCasesAbout | None = None
 
 
-type StewardLookCasesEvent = Literal["job:assigned", "job:completed", "job:failed", "job:cancelled"]
+type StewardLookCasesEvent = Literal["job:assigned", "job:released", "job:completed", "job:failed", "job:cancelled"]
 
 
 class StewardLookCasesLogItem(WireModel, frozen=True, extra="forbid"):
@@ -6461,12 +6497,11 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/HeldJobStall.json": "specs/src/client/types/HeldJobStall.json",
         "https://xynolog.org/protocol/IssuedTokens.json": "specs/src/client/types/IssuedTokens.json",
         "https://xynolog.org/protocol/JobCheckpoint.json": "specs/src/client/types/JobCheckpoint.json",
-        "https://xynolog.org/protocol/JobEvent.json": "specs/src/client/types/JobEvent.json",
-        "https://xynolog.org/protocol/JobEventKind.json": "specs/src/client/types/JobEventKind.json",
         "https://xynolog.org/protocol/JobFailure.json": "specs/src/client/types/JobFailure.json",
         "https://xynolog.org/protocol/JobReached.json": "specs/src/client/types/JobReached.json",
         "https://xynolog.org/protocol/JobsState.json": "specs/src/client/types/JobsState.json",
         "https://xynolog.org/protocol/KbIdentityConflict.json": "specs/src/client/types/KbIdentityConflict.json",
+        "https://xynolog.org/protocol/MarkAnnotationRequest.json": "specs/src/client/types/MarkAnnotationRequest.json",
         "https://xynolog.org/protocol/MatchQuality.json": "specs/src/client/types/MatchQuality.json",
         "https://xynolog.org/protocol/MatchSearchOptions.json": "specs/src/client/types/MatchSearchOptions.json",
         "https://xynolog.org/protocol/MediaUrl.json": "specs/src/client/types/MediaUrl.json",
@@ -6506,6 +6541,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnchoredTextFields.json": "specs/src/components/schemas/AnchoredTextFields.json",
         "https://xynolog.org/protocol/AnchoredTextJobDone.json": "specs/src/components/schemas/AnchoredTextJobDone.json",
         "https://xynolog.org/protocol/AnchoredTextJobParams.json": "specs/src/components/schemas/AnchoredTextJobParams.json",
+        "https://xynolog.org/protocol/AnchoredTextMade.json": "specs/src/components/schemas/AnchoredTextMade.json",
         "https://xynolog.org/protocol/AnchoredTextUpload.json": "specs/src/components/schemas/AnchoredTextUpload.json",
         "https://xynolog.org/protocol/Annotation.json": "specs/src/components/schemas/Annotation.json",
         "https://xynolog.org/protocol/AnnotationAddedPayload.json": "specs/src/components/schemas/AnnotationAddedPayload.json",
@@ -6517,8 +6553,10 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/AnnotationRemovedPayload.json": "specs/src/components/schemas/AnnotationRemovedPayload.json",
         "https://xynolog.org/protocol/AnnotationSelector.json": "specs/src/components/schemas/AnnotationSelector.json",
         "https://xynolog.org/protocol/AnnotationTarget.json": "specs/src/components/schemas/AnnotationTarget.json",
+        "https://xynolog.org/protocol/AnnotationsMade.json": "specs/src/components/schemas/AnnotationsMade.json",
         "https://xynolog.org/protocol/ArchivistEngines.json": "specs/src/components/schemas/ArchivistEngines.json",
         "https://xynolog.org/protocol/AssessingJobParams.json": "specs/src/components/schemas/AssessingJobParams.json",
+        "https://xynolog.org/protocol/AssignedJobAppend.json": "specs/src/components/schemas/AssignedJobAppend.json",
         "https://xynolog.org/protocol/AttributedEvent.json": "specs/src/components/schemas/AttributedEvent.json",
         "https://xynolog.org/protocol/BeckonFocusEvent.json": "specs/src/components/schemas/BeckonFocusEvent.json",
         "https://xynolog.org/protocol/BeckonHoverEvent.json": "specs/src/components/schemas/BeckonHoverEvent.json",
@@ -6579,10 +6617,13 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/BusStreamMessage.json": "specs/src/components/schemas/BusStreamMessage.json",
         "https://xynolog.org/protocol/BusSubscribeRequest.json": "specs/src/components/schemas/BusSubscribeRequest.json",
         "https://xynolog.org/protocol/CallId.json": "specs/src/components/schemas/CallId.json",
-        "https://xynolog.org/protocol/CancelledJobConclusion.json": "specs/src/components/schemas/CancelledJobConclusion.json",
+        "https://xynolog.org/protocol/CancelAcceptedJobAppend.json": "specs/src/components/schemas/CancelAcceptedJobAppend.json",
+        "https://xynolog.org/protocol/CancelledJobAppend.json": "specs/src/components/schemas/CancelledJobAppend.json",
         "https://xynolog.org/protocol/CloneResourceWithTokenResponse.json": "specs/src/components/schemas/CloneResourceWithTokenResponse.json",
         "https://xynolog.org/protocol/CommandError.json": "specs/src/components/schemas/CommandError.json",
         "https://xynolog.org/protocol/CommentingJobParams.json": "specs/src/components/schemas/CommentingJobParams.json",
+        "https://xynolog.org/protocol/CompletedJobAppend.json": "specs/src/components/schemas/CompletedJobAppend.json",
+        "https://xynolog.org/protocol/CompletedJobSettleCommand.json": "specs/src/components/schemas/CompletedJobSettleCommand.json",
         "https://xynolog.org/protocol/ContentFormat.json": "specs/src/components/schemas/ContentFormat.json",
         "https://xynolog.org/protocol/ContextualSummaryResponse.json": "specs/src/components/schemas/ContextualSummaryResponse.json",
         "https://xynolog.org/protocol/Conversation.json": "specs/src/components/schemas/Conversation.json",
@@ -6619,7 +6660,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ExtractionDeclinedReason.json": "specs/src/components/schemas/ExtractionDeclinedReason.json",
         "https://xynolog.org/protocol/ExtractionMethod.json": "specs/src/components/schemas/ExtractionMethod.json",
         "https://xynolog.org/protocol/ExtractionOutcome.json": "specs/src/components/schemas/ExtractionOutcome.json",
-        "https://xynolog.org/protocol/FailedJobConclusion.json": "specs/src/components/schemas/FailedJobConclusion.json",
+        "https://xynolog.org/protocol/FailedJobAppend.json": "specs/src/components/schemas/FailedJobAppend.json",
+        "https://xynolog.org/protocol/FailedJobSettleCommand.json": "specs/src/components/schemas/FailedJobSettleCommand.json",
         "https://xynolog.org/protocol/FailureClass.json": "specs/src/components/schemas/FailureClass.json",
         "https://xynolog.org/protocol/FileEntry.json": "specs/src/components/schemas/FileEntry.json",
         "https://xynolog.org/protocol/FragmentSelector.json": "specs/src/components/schemas/FragmentSelector.json",
@@ -6667,33 +6709,39 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Instrument.json": "specs/src/components/schemas/Instrument.json",
         "https://xynolog.org/protocol/Job.json": "specs/src/components/schemas/Job.json",
         "https://xynolog.org/protocol/JobAnnouncement.json": "specs/src/components/schemas/JobAnnouncement.json",
+        "https://xynolog.org/protocol/JobAppendCommand.json": "specs/src/components/schemas/JobAppendCommand.json",
+        "https://xynolog.org/protocol/JobAppendEvent.json": "specs/src/components/schemas/JobAppendEvent.json",
+        "https://xynolog.org/protocol/JobAppendOk.json": "specs/src/components/schemas/JobAppendOk.json",
+        "https://xynolog.org/protocol/JobAppendOkResponse.json": "specs/src/components/schemas/JobAppendOkResponse.json",
         "https://xynolog.org/protocol/JobAskCommand.json": "specs/src/components/schemas/JobAskCommand.json",
-        "https://xynolog.org/protocol/JobAssignCommand.json": "specs/src/components/schemas/JobAssignCommand.json",
         "https://xynolog.org/protocol/JobAssignedPayload.json": "specs/src/components/schemas/JobAssignedPayload.json",
-        "https://xynolog.org/protocol/JobCancelCommand.json": "specs/src/components/schemas/JobCancelCommand.json",
+        "https://xynolog.org/protocol/JobAttempt.json": "specs/src/components/schemas/JobAttempt.json",
+        "https://xynolog.org/protocol/JobCancelAcceptedPayload.json": "specs/src/components/schemas/JobCancelAcceptedPayload.json",
         "https://xynolog.org/protocol/JobCancelRequest.json": "specs/src/components/schemas/JobCancelRequest.json",
         "https://xynolog.org/protocol/JobCancelResult.json": "specs/src/components/schemas/JobCancelResult.json",
         "https://xynolog.org/protocol/JobCancelled.json": "specs/src/components/schemas/JobCancelled.json",
         "https://xynolog.org/protocol/JobCancelledPayload.json": "specs/src/components/schemas/JobCancelledPayload.json",
         "https://xynolog.org/protocol/JobCheckpointCommand.json": "specs/src/components/schemas/JobCheckpointCommand.json",
         "https://xynolog.org/protocol/JobClaimCommand.json": "specs/src/components/schemas/JobClaimCommand.json",
+        "https://xynolog.org/protocol/JobClaimReply.json": "specs/src/components/schemas/JobClaimReply.json",
         "https://xynolog.org/protocol/JobClaimedResult.json": "specs/src/components/schemas/JobClaimedResult.json",
         "https://xynolog.org/protocol/JobComplete.json": "specs/src/components/schemas/JobComplete.json",
-        "https://xynolog.org/protocol/JobCompleteCommand.json": "specs/src/components/schemas/JobCompleteCommand.json",
         "https://xynolog.org/protocol/JobCompletedPayload.json": "specs/src/components/schemas/JobCompletedPayload.json",
-        "https://xynolog.org/protocol/JobConclusion.json": "specs/src/components/schemas/JobConclusion.json",
         "https://xynolog.org/protocol/JobCreateCommand.json": "specs/src/components/schemas/JobCreateCommand.json",
         "https://xynolog.org/protocol/JobCreatedResult.json": "specs/src/components/schemas/JobCreatedResult.json",
-        "https://xynolog.org/protocol/JobCreatedResultResponse.json": "specs/src/components/schemas/JobCreatedResultResponse.json",
         "https://xynolog.org/protocol/JobDeclined.json": "specs/src/components/schemas/JobDeclined.json",
-        "https://xynolog.org/protocol/JobFailCommand.json": "specs/src/components/schemas/JobFailCommand.json",
+        "https://xynolog.org/protocol/JobDescription.json": "specs/src/components/schemas/JobDescription.json",
+        "https://xynolog.org/protocol/JobError.json": "specs/src/components/schemas/JobError.json",
         "https://xynolog.org/protocol/JobFailed.json": "specs/src/components/schemas/JobFailed.json",
         "https://xynolog.org/protocol/JobFailedPayload.json": "specs/src/components/schemas/JobFailedPayload.json",
         "https://xynolog.org/protocol/JobFilter.json": "specs/src/components/schemas/JobFilter.json",
+        "https://xynolog.org/protocol/JobHeld.json": "specs/src/components/schemas/JobHeld.json",
         "https://xynolog.org/protocol/JobId.json": "specs/src/components/schemas/JobId.json",
+        "https://xynolog.org/protocol/JobLastAttempt.json": "specs/src/components/schemas/JobLastAttempt.json",
         "https://xynolog.org/protocol/JobListRequest.json": "specs/src/components/schemas/JobListRequest.json",
         "https://xynolog.org/protocol/JobListResponse.json": "specs/src/components/schemas/JobListResponse.json",
         "https://xynolog.org/protocol/JobListResult.json": "specs/src/components/schemas/JobListResult.json",
+        "https://xynolog.org/protocol/JobMade.json": "specs/src/components/schemas/JobMade.json",
         "https://xynolog.org/protocol/JobMetadata.json": "specs/src/components/schemas/JobMetadata.json",
         "https://xynolog.org/protocol/JobParams.json": "specs/src/components/schemas/JobParams.json",
         "https://xynolog.org/protocol/JobPending.json": "specs/src/components/schemas/JobPending.json",
@@ -6710,19 +6758,31 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/JobProgressGeneratingResource.json": "specs/src/components/schemas/JobProgressGeneratingResource.json",
         "https://xynolog.org/protocol/JobProgressLoading.json": "specs/src/components/schemas/JobProgressLoading.json",
         "https://xynolog.org/protocol/JobProgressMessage.json": "specs/src/components/schemas/JobProgressMessage.json",
-        "https://xynolog.org/protocol/JobQueuedEvent.json": "specs/src/components/schemas/JobQueuedEvent.json",
         "https://xynolog.org/protocol/JobRecord.json": "specs/src/components/schemas/JobRecord.json",
+        "https://xynolog.org/protocol/JobRegisterWorkersCommand.json": "specs/src/components/schemas/JobRegisterWorkersCommand.json",
+        "https://xynolog.org/protocol/JobRegisterWorkersResult.json": "specs/src/components/schemas/JobRegisterWorkersResult.json",
+        "https://xynolog.org/protocol/JobReleasedPayload.json": "specs/src/components/schemas/JobReleasedPayload.json",
+        "https://xynolog.org/protocol/JobReply.json": "specs/src/components/schemas/JobReply.json",
         "https://xynolog.org/protocol/JobReportProgressCommand.json": "specs/src/components/schemas/JobReportProgressCommand.json",
         "https://xynolog.org/protocol/JobResult.json": "specs/src/components/schemas/JobResult.json",
         "https://xynolog.org/protocol/JobRule.json": "specs/src/components/schemas/JobRule.json",
         "https://xynolog.org/protocol/JobRunning.json": "specs/src/components/schemas/JobRunning.json",
-        "https://xynolog.org/protocol/JobStartCommand.json": "specs/src/components/schemas/JobStartCommand.json",
-        "https://xynolog.org/protocol/JobStartedPayload.json": "specs/src/components/schemas/JobStartedPayload.json",
+        "https://xynolog.org/protocol/JobSettleCommand.json": "specs/src/components/schemas/JobSettleCommand.json",
+        "https://xynolog.org/protocol/JobSettleResult.json": "specs/src/components/schemas/JobSettleResult.json",
         "https://xynolog.org/protocol/JobStatusRequest.json": "specs/src/components/schemas/JobStatusRequest.json",
         "https://xynolog.org/protocol/JobStatusResult.json": "specs/src/components/schemas/JobStatusResult.json",
+        "https://xynolog.org/protocol/JobStopRequested.json": "specs/src/components/schemas/JobStopRequested.json",
         "https://xynolog.org/protocol/JobStoredProgress.json": "specs/src/components/schemas/JobStoredProgress.json",
-        "https://xynolog.org/protocol/JobStoredResult.json": "specs/src/components/schemas/JobStoredResult.json",
+        "https://xynolog.org/protocol/JobTakeCommand.json": "specs/src/components/schemas/JobTakeCommand.json",
+        "https://xynolog.org/protocol/JobTakeReply.json": "specs/src/components/schemas/JobTakeReply.json",
+        "https://xynolog.org/protocol/JobTakeResult.json": "specs/src/components/schemas/JobTakeResult.json",
         "https://xynolog.org/protocol/JobType.json": "specs/src/components/schemas/JobType.json",
+        "https://xynolog.org/protocol/JobWorker.json": "specs/src/components/schemas/JobWorker.json",
+        "https://xynolog.org/protocol/JobWorkerId.json": "specs/src/components/schemas/JobWorkerId.json",
+        "https://xynolog.org/protocol/JobWorkersOfAccount.json": "specs/src/components/schemas/JobWorkersOfAccount.json",
+        "https://xynolog.org/protocol/JobWorkersRecord.json": "specs/src/components/schemas/JobWorkersRecord.json",
+        "https://xynolog.org/protocol/JobWorkersRequest.json": "specs/src/components/schemas/JobWorkersRequest.json",
+        "https://xynolog.org/protocol/JobWorkersResult.json": "specs/src/components/schemas/JobWorkersResult.json",
         "https://xynolog.org/protocol/JobYield.json": "specs/src/components/schemas/JobYield.json",
         "https://xynolog.org/protocol/KbDescription.json": "specs/src/components/schemas/KbDescription.json",
         "https://xynolog.org/protocol/KbDid.json": "specs/src/components/schemas/KbDid.json",
@@ -6747,15 +6807,12 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/MarkCreateOk.json": "specs/src/components/schemas/MarkCreateOk.json",
         "https://xynolog.org/protocol/MarkCreateOkResponse.json": "specs/src/components/schemas/MarkCreateOkResponse.json",
         "https://xynolog.org/protocol/MarkCreateRequest.json": "specs/src/components/schemas/MarkCreateRequest.json",
-        "https://xynolog.org/protocol/MarkDelegateTimeoutEvent.json": "specs/src/components/schemas/MarkDelegateTimeoutEvent.json",
         "https://xynolog.org/protocol/MarkDeleteCommand.json": "specs/src/components/schemas/MarkDeleteCommand.json",
         "https://xynolog.org/protocol/MarkDeleteOk.json": "specs/src/components/schemas/MarkDeleteOk.json",
-        "https://xynolog.org/protocol/MarkJobCompleteCommand.json": "specs/src/components/schemas/MarkJobCompleteCommand.json",
-        "https://xynolog.org/protocol/MarkJobCreateCommand.json": "specs/src/components/schemas/MarkJobCreateCommand.json",
+        "https://xynolog.org/protocol/MarkJobDescription.json": "specs/src/components/schemas/MarkJobDescription.json",
         "https://xynolog.org/protocol/MarkJobDone.json": "specs/src/components/schemas/MarkJobDone.json",
         "https://xynolog.org/protocol/MarkJobFilter.json": "specs/src/components/schemas/MarkJobFilter.json",
         "https://xynolog.org/protocol/MarkJobParams.json": "specs/src/components/schemas/MarkJobParams.json",
-        "https://xynolog.org/protocol/MarkJobQueuedEvent.json": "specs/src/components/schemas/MarkJobQueuedEvent.json",
         "https://xynolog.org/protocol/MarkJobResult.json": "specs/src/components/schemas/MarkJobResult.json",
         "https://xynolog.org/protocol/MarkNameConversationCommand.json": "specs/src/components/schemas/MarkNameConversationCommand.json",
         "https://xynolog.org/protocol/MarkRequestedEvent.json": "specs/src/components/schemas/MarkRequestedEvent.json",
@@ -6791,6 +6848,8 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/Profile.json": "specs/src/components/schemas/Profile.json",
         "https://xynolog.org/protocol/ProfilesProjection.json": "specs/src/components/schemas/ProfilesProjection.json",
         "https://xynolog.org/protocol/ProtectedResourceMetadata.json": "specs/src/components/schemas/ProtectedResourceMetadata.json",
+        "https://xynolog.org/protocol/ReleasedJobAppend.json": "specs/src/components/schemas/ReleasedJobAppend.json",
+        "https://xynolog.org/protocol/ReleasedJobSettleCommand.json": "specs/src/components/schemas/ReleasedJobSettleCommand.json",
         "https://xynolog.org/protocol/ReplyEventId.json": "specs/src/components/schemas/ReplyEventId.json",
         "https://xynolog.org/protocol/Representation.json": "specs/src/components/schemas/Representation.json",
         "https://xynolog.org/protocol/RepresentationAddedPayload.json": "specs/src/components/schemas/RepresentationAddedPayload.json",
@@ -6805,6 +6864,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ResourceDescriptor.json": "specs/src/components/schemas/ResourceDescriptor.json",
         "https://xynolog.org/protocol/ResourceErrorEvent.json": "specs/src/components/schemas/ResourceErrorEvent.json",
         "https://xynolog.org/protocol/ResourceId.json": "specs/src/components/schemas/ResourceId.json",
+        "https://xynolog.org/protocol/ResourceMade.json": "specs/src/components/schemas/ResourceMade.json",
         "https://xynolog.org/protocol/ResourceMovedPayload.json": "specs/src/components/schemas/ResourceMovedPayload.json",
         "https://xynolog.org/protocol/ResourceOrigin.json": "specs/src/components/schemas/ResourceOrigin.json",
         "https://xynolog.org/protocol/ResourceUnarchivedPayload.json": "specs/src/components/schemas/ResourceUnarchivedPayload.json",
@@ -6866,12 +6926,10 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/YieldCloneTokenRequest.json": "specs/src/components/schemas/YieldCloneTokenRequest.json",
         "https://xynolog.org/protocol/YieldCreateCommand.json": "specs/src/components/schemas/YieldCreateCommand.json",
         "https://xynolog.org/protocol/YieldCreateOk.json": "specs/src/components/schemas/YieldCreateOk.json",
-        "https://xynolog.org/protocol/YieldJobCompleteCommand.json": "specs/src/components/schemas/YieldJobCompleteCommand.json",
-        "https://xynolog.org/protocol/YieldJobCreateCommand.json": "specs/src/components/schemas/YieldJobCreateCommand.json",
+        "https://xynolog.org/protocol/YieldJobDescription.json": "specs/src/components/schemas/YieldJobDescription.json",
         "https://xynolog.org/protocol/YieldJobDone.json": "specs/src/components/schemas/YieldJobDone.json",
         "https://xynolog.org/protocol/YieldJobFilter.json": "specs/src/components/schemas/YieldJobFilter.json",
         "https://xynolog.org/protocol/YieldJobParams.json": "specs/src/components/schemas/YieldJobParams.json",
-        "https://xynolog.org/protocol/YieldJobQueuedEvent.json": "specs/src/components/schemas/YieldJobQueuedEvent.json",
         "https://xynolog.org/protocol/YieldJobRequest.json": "specs/src/components/schemas/YieldJobRequest.json",
         "https://xynolog.org/protocol/YieldJobResult.json": "specs/src/components/schemas/YieldJobResult.json",
         "https://xynolog.org/protocol/YieldUpdateCommand.json": "specs/src/components/schemas/YieldUpdateCommand.json",
@@ -6994,6 +7052,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/InferenceProviderKeys.json": "specs/src/inference/InferenceProviderKeys.json",
         "https://xynolog.org/protocol/JobsBudgets.json": "specs/src/jobs/JobsBudgets.json",
         "https://xynolog.org/protocol/JobsFilterCases.json": "specs/src/jobs/JobsFilterCases.json",
+        "https://xynolog.org/protocol/JobsIdCases.json": "specs/src/jobs/JobsIdCases.json",
         "https://xynolog.org/protocol/JobsRetryCases.json": "specs/src/jobs/JobsRetryCases.json",
         "https://xynolog.org/protocol/JobsStorage.json": "specs/src/jobs/JobsStorage.json",
         "https://xynolog.org/protocol/JobsTurnCases.json": "specs/src/jobs/JobsTurnCases.json",
@@ -7214,15 +7273,15 @@ _SDK_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "invalidation": "conformance/sdk/live/invalidation.json",
         "job-across-drop": "conformance/sdk/live/job-across-drop.json",
         "job-announced": "conformance/sdk/live/job-announced.json",
+        "job-asked-to-stop": "conformance/sdk/live/job-asked-to-stop.json",
         "job-cancelled": "conformance/sdk/live/job-cancelled.json",
         "job-cancelled-unheard": "conformance/sdk/live/job-cancelled-unheard.json",
         "job-created": "conformance/sdk/live/job-created.json",
         "job-failed": "conformance/sdk/live/job-failed.json",
         "job-failed-unheard": "conformance/sdk/live/job-failed-unheard.json",
-        "job-refused-completion": "conformance/sdk/live/job-refused-completion.json",
-        "job-refused-progress": "conformance/sdk/live/job-refused-progress.json",
-        "job-stalled": "conformance/sdk/live/job-stalled.json",
-        "job-swept": "conformance/sdk/live/job-swept.json",
+        "job-given-back": "conformance/sdk/live/job-given-back.json",
+        "job-let-go": "conformance/sdk/live/job-let-go.json",
+        "job-refused-announcement": "conformance/sdk/live/job-refused-announcement.json",
         "keys-are-independent": "conformance/sdk/live/keys-are-independent.json",
         "missed-while-down": "conformance/sdk/live/missed-while-down.json",
         "patch-while-fetching": "conformance/sdk/live/patch-while-fetching.json",
@@ -7244,9 +7303,7 @@ SDK_CASES: Final[tuple[str, ...]] = tuple(_SDK_SUITE)
 
 _WORKER_SUITE: Final[Mapping[str, str]] = MappingProxyType(
     {
-        "anchored-job": "conformance/worker/cases/anchored-job.json",
         "announcement-while-held": "conformance/worker/cases/announcement-while-held.json",
-        "cancel": "conformance/worker/cases/cancel.json",
         "checkpoint-read": "conformance/worker/cases/checkpoint-read.json",
         "claim-on-announcement": "conformance/worker/cases/claim-on-announcement.json",
         "claim-on-refused-announcement": "conformance/worker/cases/claim-on-refused-announcement.json",
@@ -7257,7 +7314,6 @@ _WORKER_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "commit-ack-unreadable": "conformance/worker/cases/commit-ack-unreadable.json",
         "commit-ack-unreadable-twice": "conformance/worker/cases/commit-ack-unreadable-twice.json",
         "commit-acknowledged": "conformance/worker/cases/commit-acknowledged.json",
-        "commit-cancel-requested": "conformance/worker/cases/commit-cancel-requested.json",
         "commit-empty": "conformance/worker/cases/commit-empty.json",
         "commit-forbidden": "conformance/worker/cases/commit-forbidden.json",
         "commit-gateway-unavailable": "conformance/worker/cases/commit-gateway-unavailable.json",
@@ -7266,24 +7322,41 @@ _WORKER_SUITE: Final[Mapping[str, str]] = MappingProxyType(
         "commit-peer-unavailable": "conformance/worker/cases/commit-peer-unavailable.json",
         "commit-refused": "conformance/worker/cases/commit-refused.json",
         "commit-refused-at-last": "conformance/worker/cases/commit-refused-at-last.json",
+        "commit-stop-asked": "conformance/worker/cases/commit-stop-asked.json",
         "commit-stopped": "conformance/worker/cases/commit-stopped.json",
         "commit-time-spent": "conformance/worker/cases/commit-time-spent.json",
-        "fail-final": "conformance/worker/cases/fail-final.json",
-        "fail-will-retry": "conformance/worker/cases/fail-will-retry.json",
+        "end-not-found": "conformance/worker/cases/end-not-found.json",
+        "end-owed": "conformance/worker/cases/end-owed.json",
+        "end-refused": "conformance/worker/cases/end-refused.json",
+        "end-said-again": "conformance/worker/cases/end-said-again.json",
+        "fail": "conformance/worker/cases/fail.json",
         "handover": "conformance/worker/cases/handover.json",
+        "held-before": "conformance/worker/cases/held-before.json",
         "job-trace": "conformance/worker/cases/job-trace.json",
         "job-trace-dropped": "conformance/worker/cases/job-trace-dropped.json",
         "job-trace-elsewhere": "conformance/worker/cases/job-trace-elsewhere.json",
         "job-trace-traceless": "conformance/worker/cases/job-trace-traceless.json",
         "job-trace-untraced": "conformance/worker/cases/job-trace-untraced.json",
         "lifecycle": "conformance/worker/cases/lifecycle.json",
+        "limits": "conformance/worker/cases/limits.json",
         "malformed-params": "conformance/worker/cases/malformed-params.json",
         "malformed-reply": "conformance/worker/cases/malformed-reply.json",
+        "no-longer-held": "conformance/worker/cases/no-longer-held.json",
         "none-pending": "conformance/worker/cases/none-pending.json",
+        "not-registered": "conformance/worker/cases/not-registered.json",
         "one-claim-in-flight": "conformance/worker/cases/one-claim-in-flight.json",
         "refusal": "conformance/worker/cases/refusal.json",
+        "registration-refused": "conformance/worker/cases/registration-refused.json",
+        "resource-job": "conformance/worker/cases/resource-job.json",
         "stall": "conformance/worker/cases/stall.json",
+        "stop-asked": "conformance/worker/cases/stop-asked.json",
+        "stop-asked-before": "conformance/worker/cases/stop-asked-before.json",
+        "stop-missed": "conformance/worker/cases/stop-missed.json",
+        "stop-unanswered": "conformance/worker/cases/stop-unanswered.json",
+        "stop-while-claiming": "conformance/worker/cases/stop-while-claiming.json",
+        "stop-while-ending": "conformance/worker/cases/stop-while-ending.json",
         "stop-while-held": "conformance/worker/cases/stop-while-held.json",
+        "stop-while-idle": "conformance/worker/cases/stop-while-idle.json",
         "text-job": "conformance/worker/cases/text-job.json",
         "vitals": "conformance/worker/cases/vitals.json",
     }
@@ -7552,6 +7625,11 @@ def jobs_budgets(root: Path) -> JobsBudgets:
 def jobs_filter_cases(root: Path) -> JobsFilterCasesTable:
     """`jobs/filter-cases.json`, read as `JobsFilterCasesTable`."""
     return read_model(root, "specs/src/jobs/filter-cases.json", JobsFilterCasesTable)
+
+
+def jobs_id_cases(root: Path) -> JobsIdCasesTable:
+    """`jobs/id-cases.json`, read as `JobsIdCasesTable`."""
+    return read_model(root, "specs/src/jobs/id-cases.json", JobsIdCasesTable)
 
 
 def jobs_retry_cases(root: Path) -> JobsRetryCasesTable:
@@ -8028,6 +8106,7 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "inference_provider_keys": inference_provider_keys,
         "jobs_budgets": jobs_budgets,
         "jobs_filter_cases": jobs_filter_cases,
+        "jobs_id_cases": jobs_id_cases,
         "jobs_retry_cases": jobs_retry_cases,
         "jobs_storage": jobs_storage,
         "jobs_turn_cases": jobs_turn_cases,

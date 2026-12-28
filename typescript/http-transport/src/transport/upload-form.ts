@@ -64,6 +64,10 @@ type Members<Field extends string, Request> = {
 const asJson = (stated: object | undefined): string | undefined =>
   stated && JSON.stringify(stated, refuseNonFinite);
 
+/** A number a form carries as its text, where the upload states it. */
+const numbered = (stated: number | undefined): string | undefined =>
+  stated === undefined ? undefined : String(stated);
+
 /** What an upload states of a file beside the display, each member as text. */
 const REPRESENTATION_FIELDS: {
   readonly [field in RepresentationField]: (
@@ -104,6 +108,7 @@ const ANCHORED_TEXT_FORM: Members<
   contentChecksum: (request) => request.contentChecksum,
   replaces: (request) => request.replaces,
   jobId: (request) => request.jobId,
+  attempt: (request) => numbered(request.attempt),
   language: (request) => request.language || undefined,
   instrument: (request) => asJson(request.instrument),
   file: ({ file }) => [partOf(ANCHORED_TEXT.rel, ANCHORED_TEXT.format, file)],
@@ -127,6 +132,7 @@ const RESOURCE_FORM: Members<ResourceUploadField, PutBinaryRequest> = {
   originatedFrom: (request) => asJson(request.originatedFrom),
   instrument: (request) => asJson(request.instrument),
   jobId: (request) => request.jobId || undefined,
+  attempt: (request) => numbered(request.attempt),
   cloneToken: (request) => request.cloneToken || undefined,
   archiveOriginal: (request) =>
     request.archiveOriginal === undefined

@@ -8,17 +8,21 @@ dispatcher with the protocol's complete operation table.
 
 With `--worker`, it implements the shared
 [worker driver protocol](https://github.com/xynolog/protocol/blob/main/conformance/worker/README.md#the-worker-driver)
-over `Xynolog.Worker`. The transport subscribes to the generated worker channel
-profiles. Claims, lifecycle messages, commits, cancellations, stalls and
-vitals all use the public SDK. Each job is run in a span parented by the carrier
-its claim reply brought. An operation given `continuing` runs instead in a span
+over `Xynolog.Job` and `Xynolog.Worker`. Its worker is made by the first `claim`
+and outlives the client: a second `open` closes the client and makes another, and
+a `claim` that states no filters gives that one the worker there is. The
+transport subscribes to the generated worker channel profiles. Each job is run in
+a span parented by the carrier its claim's reply brought, which is ended once the
+job's end is answered. An operation given `continuing` runs instead in a span
 of its own, `elsewhere`, parented by that traceparent, as code serving something
-else runs it. Explicit `close` stops the worker before its transport;
-EOF exits without settling a held job, as the worker protocol requires.
+else runs it. `close` stops the worker before its transport, and answers once the
+worker has stopped; EOF exits without ending a held job, as the worker protocol
+requires.
 
 `LiveMain.hs` implements the live-query protocol over the public client. It
 observes all thirteen query families, fresh reads and invalidation, deletion and
-Mark/Yield delegation. One storage survives close/reopen for persisted-cache
+Mark/Yield delegation: each copy of a job is a `ready` state of its observer, and
+the follower's failure a `failed` one. One storage survives close/reopen for persisted-cache
 cases. `LiveQueries.hs` is generated from the refresh table. Both executables
 share protocol decoding and reply formatting in `DriverProtocol.hs`.
 
@@ -35,7 +39,7 @@ Apple `container` locally.
 
 A case's `timing` is read into the SDK's generated `ClientTiming` and
 `TransportTiming`, and a worker's waits into its `ClaimOptions`; a name that
-nothing a driver builds holds is `misuse`. The driver uses real
+nothing the driver at hand builds holds is `misuse`. The driver uses real
 monotonic time, interruptible absolute waits, independent UUIDs and random jitter.
 When the harness supplies `OTEL_EXPORTER_OTLP_ENDPOINT`, the driver configures
 standard OpenTelemetry providers and exporters and shuts them down before exit.

@@ -42,20 +42,25 @@ import xynolog.jobs.Claims;
 import xynolog.jobs.HeldJob;
 import xynolog.jobs.HeldYieldJob;
 import xynolog.jobs.JobFilterKt;
-import xynolog.jobs.RetriesKt;
+import xynolog.jobs.Worker;
 import xynolog.jobs.WorkerChannelsKt;
 import xynolog.transport.Events;
-import xynolog.types.ClaimOptions;
 import xynolog.types.ClaimRefusal;
 import xynolog.types.FailureClass;
 import xynolog.types.GenerationJobParams;
 import xynolog.types.HeldJobStall;
+import xynolog.types.InferenceLimits;
 import xynolog.types.Instrument;
+import xynolog.types.JobAttempt;
 import xynolog.types.JobCheckpoint;
+import xynolog.types.JobComplete;
+import xynolog.types.JobFailed;
 import xynolog.types.JobFailure;
 import xynolog.types.JobFilter;
+import xynolog.types.JobPending;
 import xynolog.types.JobProgress;
 import xynolog.types.JobReached;
+import xynolog.types.JobReply;
 import xynolog.types.JobType;
 import xynolog.types.JobYield;
 import xynolog.types.Motivation;
@@ -65,26 +70,42 @@ import xynolog.types.YieldJobFilterParams;
 
 /**
  * A worker as a Java program writes one: claims taken over a gateway's wire,
- * each held job driven through its futures, settled once, and the claiming
+ * each held job driven through its futures, ended once, and the claiming
  * stopped. And whether a job matches a filter, asked from Java.
  */
 final class WorkerTest {
-    private static final String RUNNING = "{\"status\":\"running\",\"metadata\":{\"id\":\"job-1\",\"type\":\"yield\",\"userId\":\"did:web:kb.example:users:u\","
-            + "\"created\":\"2026-01-01T00:00:00.000Z\",\"revision\":2,\"retryCount\":0,\"maxRetries\":1},\"params\":{\"resourceId\":\"res-1\",\"yields\":\"resource\",\"title\":\"A summary\","
-            + "\"storageUri\":\"file://summary.md\",\"context\":{\"focus\":{\"kind\":\"resource\",\"resource\":{\"@context\":\"https://schema.org\",\"@id\":\"res-1\","
-            + "\"name\":\"A resource\",\"representations\":[]}},\"graph\":{\"nodes\":[],\"edges\":[]},\"metadata\":{}}},"
-            + "\"startedAt\":\"2026-01-01T00:00:01.000Z\",\"progress\":{}}";
+    /** The answer to a claim that hands job-1 over, with what a resource is made from beside it. */
+    private static final String CLAIMED = "{\"job\":" + Jobs.yielding("running", 2) + ",\"context\":{\"focus\":{\"kind\":\"resource\",\"resource\":"
+            + "{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\",\"representations\":[]}},\"graph\":{\"nodes\":[],\"edges\":[]},\"metadata\":{}}}";
 
     /** Every job that yields a resource. */
     private static final List<JobFilter> GENERATIONS = List.of(YieldJobFilter.builder(YieldJobFilterParams.builder(JobYield.Resource).build()).build());
 
-    /** A worker's client over a gateway that hands out one job and then has none pending, and acknowledges each commit. */
+    /** The frame that answers the emit `body` on `channel` with `response`. */
+    private static String reply(String channel, String body, String response) {
+        return "{\"channel\":\"" + channel + "\",\"payload\":{\"response\":" + response + "},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
+    }
+
+    /** The frame that refuses the emit `body` on `channel`, with `failure`. */
+    private static String refusal(String channel, String body, String failure) {
+        return "{\"channel\":\"" + channel + "\",\"payload\":" + failure + ",\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
+    }
+
+    private static boolean isOn(String channel, String body) {
+        return body.contains("\"channel\":\"" + channel + "\"");
+    }
+
+    /**
+     * A worker's client over a gateway that hands out one job and then has none
+     * pending, takes each end as it is said, and acknowledges each commit.
+     */
     private static final class Opened implements AutoCloseable {
         final Gateway gateway = new Gateway();
         final HttpTransport transport;
         final HttpContentTransport content;
         final XynologClient client;
         final AtomicInteger claimed = new AtomicInteger();
+        final Worker worker = new Worker(GENERATIONS);
 
         Opened() throws Exception {
             List<String> channels = new ArrayList<>(WorkerChannelsKt.getJOB_CLAIM_CHANNELS());
@@ -92,24 +113,34 @@ final class WorkerTest {
             transport = new HttpTransport(gateway.origin(), StateFlowKt.<String>MutableStateFlow("token"), channels, new TransportTiming());
             content = new HttpContentTransport(transport);
             client = new XynologClient(transport, content, transport, new ClientTiming());
-            gateway.answer = body -> {
-                if (body.contains("\"channel\":\"mark:commit\"")) {
-                    return "{\"channel\":\"mark:commit-ok\",\"payload\":{\"response\":{\"persisted\":1,\"annotationIds\":[\"ann-1\"]}},\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
-                }
-                if (!body.contains("\"channel\":\"job:claim\"")) return null;
-                String payload = claimed.getAndIncrement() == 0
-                        ? "{\"response\":" + RUNNING + "}"
-                        : "{\"message\":\"No pending job matches\",\"code\":\"none-pending\"}";
-                String channel = payload.startsWith("{\"response\"") ? "job:claimed" : "job:claim-failed";
-                return "{\"channel\":\"" + channel + "\",\"payload\":" + payload + ",\"correlationId\":\"" + Gateway.correlationOf(body) + "\"}";
-            };
+            gateway.answer = this::answered;
+        }
+
+        private String answered(String body) {
+            if (isOn("job:register-workers", body)) return reply("job:register-workers-ok", body, "{\"held\":[]}");
+            if (isOn("mark:commit", body)) return reply("mark:commit-ok", body, "{\"persisted\":1,\"annotationIds\":[\"ann-1\"]}");
+            if (isOn("job:settle", body)) {
+                String stands = body.contains("\"outcome\":\"completed\"") ? Jobs.yielding("complete", 3)
+                        : body.contains("\"outcome\":\"failed\"") ? Jobs.yielding("failed", 3)
+                        : Jobs.yielding("pending", 3);
+                return reply("job:settle-ok", body, "{\"accepted\":true,\"job\":" + stands + "}");
+            }
+            if (!isOn("job:claim", body)) return null;
+            return claimed.getAndIncrement() == 0
+                    ? reply("job:claimed", body, CLAIMED)
+                    : refusal("job:claim-failed", body, "{\"message\":\"No pending job matches\",\"code\":\"none-pending\"}");
+        }
+
+        /** The worker's claims. */
+        Claims claims() {
+            return client.getJob().claim(worker, null);
         }
 
         /** The next emit on `channel`, those on others passed over. */
         String next(String channel) throws InterruptedException {
             while (true) {
                 String body = gateway.next();
-                if (body.contains("\"channel\":\"" + channel + "\"")) return body;
+                if (isOn(channel, body)) return body;
             }
         }
 
@@ -176,28 +207,30 @@ final class WorkerTest {
     }
 
     @Test
-    void aJavaWorkerClaimsHoldsAndSettlesAJob() throws Exception {
+    void aJavaWorkerIsListedClaimsHoldsAJobAndSaysItsEnd() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
-            HeldJob job = claims.nextFuture().get(10, SECONDS);
-            HeldYieldJob held = assertInstanceOf(HeldYieldJob.class, job);
+            Claims claims = opened.claims();
+            HeldYieldJob held = assertInstanceOf(HeldYieldJob.class, claims.nextFuture().get(10, SECONDS));
+            String id = opened.worker.getId().getValue();
+            String listed = opened.next("job:register-workers");
+            assertTrue(listed.contains("\"id\":\"" + id + "\"") && listed.contains("\"accepts\":[{\"jobType\":\"yield\",\"params\":{\"yields\":\"resource\"}}]"), listed);
+            assertTrue(opened.next("job:claim").contains("\"worker\":\"" + id + "\""));
             assertEquals(new JobId("job-1"), held.getJobId());
             assertEquals(new ResourceId("res-1"), held.getResourceId());
-            assertEquals(1L, held.getAttempt());
+            assertEquals(new JobAttempt(1), held.getAttempt());
             assertNotNull(claims.vitals().getActiveJob());
 
-            held.startFuture(List.of(Instrument.builder("gemma3:27b").provider("ollama").build())).get(10, SECONDS);
-            String started = opened.next("job:start");
-            assertTrue(started.contains("\"jobId\":\"job-1\"") && started.contains("\"instrument\":[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\"}]"), started);
             held.progressFuture(JobProgress.builder(40.0).build()).get(10, SECONDS);
             assertTrue(opened.next("job:report-progress").contains("\"percentage\":40"));
-            held.failFuture("the model refused", JobFailure.builder().failureClass(FailureClass.Deterministic).build(), List.of(Instrument.builder("pdfium").build())).get(10, SECONDS);
-            String failed = opened.next("job:fail");
-            assertTrue(failed.contains("\"willRetry\":false") && failed.contains("\"instrument\":[{\"name\":\"pdfium\"}]"), failed);
+            JobReply reply = held.failFuture("the model refused", JobFailure.builder().failureClass(FailureClass.Deterministic).build(), List.of(Instrument.builder("pdfium").build())).get(10, SECONDS);
+            assertTrue(reply.getAccepted());
+            assertInstanceOf(JobFailed.class, reply.getJob());
+            String failed = opened.next("job:settle");
+            assertTrue(failed.contains("\"outcome\":\"failed\"") && failed.contains("\"failureClass\":\"deterministic\"") && failed.contains("\"instrument\":[{\"name\":\"pdfium\"}]"), failed);
             assertTrue(held.getSettled());
             assertFalse(held.getCancelled().getValue());
 
-            // Settled, the worker claims again, and none is pending.
+            // Its end answered, the worker claims again, and none is pending.
             opened.next("job:claim");
             assertEquals(0L, claims.vitals().getJobsCompleted());
             assertNotNull(claims.vitals().getLastFinishedAt());
@@ -207,12 +240,12 @@ final class WorkerTest {
     }
 
     @Test
-    void aJobAJavaWorkerLetsGoOfUnsettledIsFailed() throws Exception {
+    void aJobAJavaWorkerClosesWithoutAnEndIsFailed() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
+            Claims claims = opened.claims();
             HeldJob job = claims.nextFuture().get(10, SECONDS);
             job.close();
-            assertTrue(opened.next("job:fail").contains("The worker let go of the job without settling it"));
+            assertTrue(opened.next("job:settle").contains("The worker let go of the job without settling it"));
             assertTrue(job.getSettled());
             claims.stopFuture().get(10, SECONDS);
         }
@@ -221,7 +254,7 @@ final class WorkerTest {
     @Test
     void aJavaWorkerReadsWhatItWasHandedAndCompletesIt() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
+            Claims claims = opened.claims();
             Events<HeldJobStall> stalls = claims.stalled();
             HeldYieldJob held = assertInstanceOf(HeldYieldJob.class, claims.nextFuture().get(10, SECONDS));
             assertEquals(JobType.Yield, held.getJobType());
@@ -232,22 +265,21 @@ final class WorkerTest {
             assertEquals(Map.of(), held.getUnitCursors());
             assertEquals(0L, held.getRetryCount());
             assertEquals(1L, held.getMaxRetries());
-            assertNull(held.getAnnotationId());
             // The reply that handed the job over carried no trace: the job states a fresh one of its own, unsampled, as no tracer is installed.
             assertTrue(held.getTrace().getTraceparent().matches("00-[0-9a-f]{32}-[0-9a-f]{16}-00"), held.getTrace().getTraceparent());
-            held.startFuture(null).get(10, SECONDS);
-            assertFalse(opened.next("job:start").contains("instrument"));
             held.checkpointFuture(JobCheckpoint.builder(List.of("unit-1")).unitCursors(Map.of()).build()).get(10, SECONDS);
             assertTrue(opened.next("job:checkpoint").contains("unit-1"));
             // A batch of no annotations is no commit: nothing is sent.
             held.commitFuture(new ResourceId("res-1"), List.of(), null).get(10, SECONDS);
             held.commitFuture(new ResourceId("res-1"), List.of(AnnotationsKt.annotationOfResource(new ResourceId("res-1"), Motivation.Highlighting)), List.of(Instrument.builder("pdfium").build())).get(10, SECONDS);
             String committed = opened.next("mark:commit");
-            assertTrue(committed.contains("\"annotations\":[{") && committed.contains("\"instrument\":[{\"name\":\"pdfium\"}]"), committed);
-            held.completeFuture(YieldJobDone.builder(new ResourceId("res-2"), "A summary", false, 0, 0).build(), List.of(Instrument.builder("gemma3:27b").build())).get(10, SECONDS);
-            String completed = opened.next("job:complete");
-            assertTrue(completed.contains("res-2") && completed.contains("\"instrument\":[{\"name\":\"gemma3:27b\"}]"), completed);
+            assertTrue(committed.contains("\"annotations\":[{") && committed.contains("\"attempt\":1") && committed.contains("\"instrument\":[{\"name\":\"pdfium\"}]"), committed);
+            JobReply reply = held.completeFuture(YieldJobDone.builder(false, 0, 0).build(), List.of(Instrument.builder("gemma3:27b").build())).get(10, SECONDS);
+            assertInstanceOf(JobComplete.class, reply.getJob());
+            String completed = opened.next("job:settle");
+            assertTrue(completed.contains("\"result\":{\"truncated\":false") && completed.contains("\"instrument\":[{\"name\":\"gemma3:27b\"}]"), completed);
             assertTrue(held.getSettled());
+            assertEquals(1L, claims.vitals().getJobsCompleted());
             claims.stopFuture().get(10, SECONDS);
             // The job never stalled, and the stalls end with the claims.
             assertEquals(List.of(), all(stalls.asPublisher()).get(10, SECONDS));
@@ -255,18 +287,18 @@ final class WorkerTest {
     }
 
     @Test
-    void aSettleDoesNotWaitForAJavaWorkersCommitWhichFailsAsClosed() throws Exception {
+    void anEndDoesNotWaitForAJavaWorkersCommitWhichFailsAsClosed() throws Exception {
         try (Opened opened = new Opened()) {
             var answered = opened.gateway.answer;
             // The record answers no commit.
-            opened.gateway.answer = body -> body.contains("\"channel\":\"mark:commit\"") ? null : answered.apply(body);
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
+            opened.gateway.answer = body -> isOn("mark:commit", body) ? null : answered.apply(body);
+            Claims claims = opened.claims();
             HeldJob held = claims.nextFuture().get(10, SECONDS);
             CompletableFuture<?> commit = held.commitFuture(new ResourceId("res-1"), List.of(AnnotationsKt.annotationOfResource(new ResourceId("res-1"), Motivation.Highlighting)), null);
             opened.next("mark:commit");
             assertFalse(commit.isDone());
             held.failFuture("the model timed out", JobFailure.builder().build(), null).get(10, SECONDS);
-            opened.next("job:fail");
+            opened.next("job:settle");
             Throwable failed = assertThrows(ExecutionException.class, () -> commit.get(10, SECONDS)).getCause();
             assertEquals(BusRequestErrorCode.Closed, assertInstanceOf(BusRequestError.class, failed).getReason());
             claims.stopFuture().get(10, SECONDS);
@@ -306,7 +338,7 @@ final class WorkerTest {
 
     /** The job the claims hand over first, held and then let go of. */
     private static HeldJob claimedOnce(Opened opened) throws Exception {
-        Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
+        Claims claims = opened.claims();
         HeldJob held = claims.nextFuture().get(10, SECONDS);
         claims.stopFuture().get(10, SECONDS);
         return held;
@@ -341,14 +373,27 @@ final class WorkerTest {
     }
 
     @Test
-    void aJavaWorkerCancelsTheJobItHolds() throws Exception {
+    void aJavaWorkerGivesBackTheJobItHolds() throws Exception {
         try (Opened opened = new Opened()) {
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
+            Claims claims = opened.claims();
             HeldJob held = claims.nextFuture().get(10, SECONDS);
-            held.startFuture(null).get(10, SECONDS);
-            held.cancelFuture(JobReached.builder().completedUnits(List.of()).unitCursors(Map.of()).build()).get(10, SECONDS);
-            assertTrue(opened.next("job:cancel").contains("\"jobId\":\"job-1\""));
+            JobReply reply = held.releaseFuture(JobReached.builder().completedUnits(List.of("unit-1")).build(), null).get(10, SECONDS);
+            assertInstanceOf(JobPending.class, reply.getJob());
+            String released = opened.next("job:settle");
+            assertTrue(released.contains("\"outcome\":\"released\"") && released.contains("\"completedUnits\":[\"unit-1\"]"), released);
             assertTrue(held.getSettled());
+            claims.stopFuture().get(10, SECONDS);
+        }
+    }
+
+    @Test
+    void anEnginesLimitsAreSaidOnceAJavaWorkerKnowsThem() throws Exception {
+        try (Opened opened = new Opened()) {
+            Claims claims = opened.claims();
+            claims.nextFuture().get(10, SECONDS);
+            assertFalse(opened.next("job:register-workers").contains("\"limits\""));
+            opened.worker.setLimits(InferenceLimits.builder(200_000, 8_000).build());
+            assertTrue(opened.next("job:register-workers").contains("\"limits\":{\"contextTokens\":200000,\"maxOutputTokens\":8000}"));
             claims.stopFuture().get(10, SECONDS);
         }
     }
@@ -356,18 +401,18 @@ final class WorkerTest {
     @Test
     void aClaimTheDispatcherRefusesIsSaidToAJavaWorker() throws Exception {
         try (Opened opened = new Opened()) {
-            opened.gateway.answer = body -> body.contains("\"channel\":\"job:claim\"")
-                    ? "{\"channel\":\"job:claim-failed\",\"payload\":{\"message\":\"This account may not claim\",\"code\":\"unauthorized\"},\"correlationId\":\""
-                            + Gateway.correlationOf(body) + "\"}"
-                    : null;
-            Claims claims = opened.client.getJob().claim(ClaimOptions.builder(GENERATIONS).build());
+            var answered = opened.gateway.answer;
+            opened.gateway.answer = body -> isOn("job:claim", body)
+                    ? refusal("job:claim-failed", body, "{\"message\":\"The queue is not connected\",\"code\":\"peer-unavailable\"}")
+                    : answered.apply(body);
+            Claims claims = opened.claims();
             try (Events<ClaimRefusal> refused = claims.refused()) {
                 // The worker claims once it is asked for a job.
                 CompletableFuture<HeldJob> reading = claims.nextFuture();
                 ClaimRefusal refusal = first(refused.asPublisher()).get(10, SECONDS);
                 reading.cancel(true);
-                assertEquals(BusRequestErrorCode.Unauthorized, refusal.getCode());
-                assertEquals("This account may not claim", refusal.getMessage());
+                assertEquals(BusRequestErrorCode.PeerUnavailable, refusal.getCode());
+                assertEquals("The queue is not connected", refusal.getMessage());
             }
             claims.stopFuture().get(10, SECONDS);
         }
@@ -383,10 +428,7 @@ final class WorkerTest {
     }
 
     @Test
-    void whetherAFailedJobRunsAgainAndWhatACommitReadsAreAskedFromJava() {
-        assertTrue(RetriesKt.willRetryAfter(0, 1, FailureClass.Transient));
-        assertFalse(RetriesKt.willRetryAfter(1, 1, FailureClass.Transient));
-        assertFalse(RetriesKt.willRetryAfter(0, 1, FailureClass.Deterministic));
+    void whatACommitReadsIsAskedFromJava() {
         assertTrue(WorkerChannelsKt.getJOB_COMMIT_CHANNELS().contains("mark:commit-ok"));
     }
 }

@@ -181,14 +181,14 @@ class LiveQueriesTest {
         val live = world.watch(world.client.browse.engines())
         assertEquals(CacheState.Pending, live.next())
         // The engines are asked for first, and each key holder after it.
-        eventually { kb.emitted.size == 4 }
+        eventually { kb.emitted.size == 3 }
         assertEquals(listOf("browse:engines-requested") + LIMITS, kb.emitted.map { it.channel })
-        val (engines, gather, job, match) = kb.emitted.toList()
+        val (engines, gather, match) = kb.emitted.toList()
 
         // A holder that answers first has nothing to be shown on yet. An engine is its provider and its model: a model of
         // the same name under another provider is another engine. What is reported first stands, and an engine not listed is shown nowhere.
         kb.answer(
-            job,
+            gather,
             json(
                 """{"limits":[
                 {"engine":{"provider":"ollama","model":"claude-opus-5-5"},"limits":{"contextTokens":7,"maxOutputTokens":1}},
@@ -206,21 +206,22 @@ class LiveQueriesTest {
         assertEquals(listOf(8192L, null), limitsOf(shown))
 
         // A holder that reports later delays only its own engines' limits.
-        kb.answer(gather, json("""{"limits":[{"engine":$claude,"limits":{"contextTokens":9,"maxOutputTokens":1}}]}"""))
+        kb.answer(match, json("""{"limits":[{"engine":$claude,"limits":{"contextTokens":9,"maxOutputTokens":1}}]}"""))
         shown = live.ready().value
         assertEquals(listOf(8192L, 9L), limitsOf(shown))
 
-        // And one that fails reports none: nothing changes, and nothing is failed.
-        kb.refuse(match)
-        live.nothingFor()
-        assertEquals(4, kb.emitted.size)
+        assertEquals(3, kb.emitted.size)
 
         // Asking again asks for the engines and every holder again, and shows what there is meanwhile.
         world.client.browse.engines().invalidate()
-        eventually { kb.emitted.size == 8 }
-        assertEquals(listOf("browse:engines-requested") + LIMITS, kb.emitted.drop(4).map { it.channel })
+        eventually { kb.emitted.size == 6 }
+        val again = kb.emitted.drop(3)
+        assertEquals(listOf("browse:engines-requested") + LIMITS, again.map { it.channel })
         live.nothingFor()
-        kb.answer(kb.emitted[4], json("""{"engines":[{"engine":$claude}]}"""))
+        // A holder that fails reports none: its engines have no limits, and nothing is failed.
+        kb.refuse(again[1])
+        assertEquals(listOf(null, 9L), limitsOf(live.ready().value))
+        kb.answer(again[0], json("""{"engines":[{"engine":$claude}]}"""))
         shown = live.ready().value
         assertEquals(listOf("claude-opus-5-5"), shown.value.map { it.engine.model })
         assertEquals(listOf(9L), limitsOf(shown))

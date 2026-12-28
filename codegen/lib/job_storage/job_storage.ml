@@ -4,12 +4,12 @@
    (MarkJobParams), for the TypeScript SDK; the names alone, for the Rust
    SDK; for the Haskell SDK, which motivation each of MarkJobParams'
    branches is; and, for the TypeScript and Haskell SDKs, which schema each
-   job type's params are (JobCreateCommand). Work queued by one
+   job type's params are (JobDescription). Work queued by one
    implementation survives a switch to another only if both name these
    alike. Each name is stated; the bucket's record is a component; JobType is
    an enum of words; and MarkJobParams is told apart by a mapping, whose every
    entry names the one branch whose required motivation is that word, a word
-   of Motivation; and JobCreateCommand is told apart by a mapping of its
+   of Motivation; and JobDescription is told apart by a mapping of its
    jobType, whose every entry names the one branch whose required jobType is
    that word, its params a component. *)
 
@@ -19,7 +19,7 @@ let file = "jobs/storage.json"
 let job_type = "components/schemas/JobType.json"
 let mark_params = "components/schemas/MarkJobParams.json"
 let motivation = "components/schemas/Motivation.json"
-let create_command = "components/schemas/JobCreateCommand.json"
+let job_description = "components/schemas/JobDescription.json"
 
 type t = {
   table : T.t;
@@ -116,14 +116,14 @@ let branch_motivations ids schemas =
   match List.rev !refusals with [] -> Ok held | errors -> Error errors
 
 (* Each job type of [job_types], in their order, and the component its job's
-   params are: the params of the branch of JobCreateCommand its mapping names
+   params are: the params of the branch of JobDescription its mapping names
    for it, a plain reference to a component, that branch's required jobType
    that one word. A job type no branch is for, or a branch for none, is
    refused. *)
 let params_schemas ids schemas ~job_types =
   let refusals = ref [] in
   let refuse pointer message =
-    refusals := { Decode.file = create_command; pointer; message } :: !refusals
+    refusals := { Decode.file = job_description; pointer; message } :: !refusals
   in
   let plain_ref = function
     | Schema.Schema ({ ref_ = Some ref_; _ } as s)
@@ -132,7 +132,7 @@ let params_schemas ids schemas ~job_types =
     | _ -> None
   in
   let branches =
-    match List.assoc_opt create_command schemas with
+    match List.assoc_opt job_description schemas with
     | Some
         (Schema.Schema
            {
@@ -170,9 +170,9 @@ let params_schemas ids schemas ~job_types =
                            [ (word, Definitions.stem component) ]
                        | _ ->
                            refuse pointer
-                             "names no command whose required jobType is one \
-                              word, mapped to it, and whose required params \
-                              are a component";
+                             "names no description whose required jobType is \
+                              one word, mapped to it, and whose required \
+                              params are a component";
                            [])
                    | _ ->
                        refuse pointer "names no object of required members";
@@ -352,7 +352,7 @@ let haskell_params t =
           banner =
             Banner.lines
               ~from_:
-                ("protocol/specs/src/" ^ create_command
+                ("protocol/specs/src/" ^ job_description
                ^ " and protocol/specs/src/" ^ job_type)
               __FILE__;
           extensions = [ "OverloadedStrings" ];
@@ -404,7 +404,7 @@ let typescript_params t =
           banner =
             Banner.lines
               ~from_:
-                ("protocol/specs/src/" ^ create_command
+                ("protocol/specs/src/" ^ job_description
                ^ " and protocol/specs/src/" ^ job_type)
               __FILE__;
           body =

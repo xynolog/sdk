@@ -20,8 +20,8 @@ use crate::cached::{Cached, Keyed, Observed, Source};
 use crate::channels::{
     BrowseAnnotationHistoryRequested, BrowseAnnotationRequested, BrowseClick,
     BrowseConversationsRequested, BrowseDirectoryRequested, BrowseEnginesRequested,
-    BrowseEntityTypesRequested, BrowseEventsRequested, BrowseKbRequested, BrowseResourceOpen,
-    BrowseResourceRequested, BrowseResourceViewed, BrowseResourcesRequested,
+    BrowseEntityTypesRequested, BrowseEventsRequested, BrowseKbRequested, BrowseProfilesRequested,
+    BrowseResourceOpen, BrowseResourceRequested, BrowseResourceViewed, BrowseResourcesRequested,
     BrowseTagSchemasRequested,
 };
 use crate::client::{CachePersistence, Links, Owner};
@@ -39,19 +39,21 @@ use crate::session::{WHOLE_KEY, cache_key};
 use crate::state_unit::StateUnit;
 use crate::transport::{BoxFuture, ContentTransport};
 use crate::types::{
-    AnchorRect, AnchoredTextAbsent, AnchoredTextAnswer, Annotation, AttributedEvent,
+    Agent, AnchorRect, AnchoredTextAbsent, AnchoredTextAnswer, Annotation, AttributedEvent,
     BrowseAnnotationHistoryRequest, BrowseAnnotationRequest, BrowseClickEvent,
     BrowseConversationsRequest, BrowseDirectoryRequest, BrowseDirectoryRequestSort,
     BrowseDirectoryResultResponse, BrowseEnginesRequest, BrowseEntityTypesRequest,
-    BrowseEventsRequest, BrowseKbRequest, BrowseResourceOpenEvent, BrowseResourceRequest,
-    BrowseResourceViewedEvent, BrowseResourcesRequest, BrowseTagSchemasRequest, CacheState,
-    Conversation, ConversationRunDetail, EngineEntry, EngineLimits, EngineWithLimits,
-    EnginesWithLimits, Envelope, ExtractionOutcome, GetAnnotationHistoryResponse,
-    GetAnnotationsResponse, GetResourceResponse, InferenceLimitsResult, KbDescription,
-    ListConversationsResponse, ListResourcesResponse, ResourceDescriptor,
-    ResourceRepresentationStream, TagSchema,
+    BrowseEventsRequest, BrowseKbRequest, BrowseProfilesRequest, BrowseResourceOpenEvent,
+    BrowseResourceRequest, BrowseResourceViewedEvent, BrowseResourcesRequest,
+    BrowseTagSchemasRequest, CacheState, Conversation, ConversationRunDetail, EngineEntry,
+    EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope, ExtractionOutcome,
+    GetAnnotationHistoryResponse, GetAnnotationsResponse, GetResourceResponse,
+    InferenceLimitsResult, KbDescription, ListConversationsResponse, ListResourcesResponse,
+    ResourceDescriptor, ResourceRepresentationStream, TagSchema,
 };
-use crate::types::{AnnotationId, ConversationId, ResourceId, ResourceRepresentation, RunId};
+use crate::types::{
+    AnnotationId, ConversationId, ResourceId, ResourceRepresentation, RunId, UserId,
+};
 use futures_core::Stream;
 use serde::de::{DeserializeOwned, Error as _, Unexpected};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -102,7 +104,6 @@ fn joined(engines: Vec<EngineEntry>, reported: &[EngineLimits]) -> EnginesWithLi
                     .map(|report| report.limits.clone());
                 EngineWithLimits {
                     engine: entry.engine,
-                    jobs: entry.jobs,
                     limits,
                 }
             })
@@ -1129,6 +1130,16 @@ impl BrowseNamespace for Browse {
             })
             .await?;
         Ok(answer.response)
+    }
+
+    /// Everybody the knowledge base knows by name, or those of `dids`: whom a
+    /// job can be asked of, and who somebody is that a job or an event names.
+    async fn profiles(&self, dids: Option<Vec<UserId>>) -> Result<Vec<Agent>, XynologError> {
+        let answer = self
+            .links
+            .request::<BrowseProfilesRequested>(&BrowseProfilesRequest { dids })
+            .await?;
+        Ok(answer.response.profiles)
     }
 
     /// What the knowledge base says of itself: its name and domain, and its

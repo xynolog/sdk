@@ -147,8 +147,9 @@ export interface ConfigureGenerationStepProps {
     generate: string;
   };
   /**
-   * The engine used for `yield` jobs (from `useEngines`). When its
-   * `limits` are known the max-length control is hard-bounded by the model's
+   * The engine a resource is asked of, of those that who takes such jobs has
+   * (from `useJobWorkers`): the one that writes least, where there are several.
+   * When its `limits` are known the max-length control is hard-bounded by the model's
    * output ceiling; absent — or present without `limits`, which is normal when
    * discovery could not answer right now — the control keeps its default
    * bounds and generation still submits.
@@ -231,7 +232,7 @@ export function ConfigureGenerationStep({
   const submittedMaxTokens = clamp(parseInt(maxTokensText, 10));
 
   // Re-clamp whenever the ceiling changes — which INCLUDES its first arrival.
-  // `browse.engines()` is asynchronous, so `generationEngine` is undefined on the
+  // `job.workers()` is asynchronous, so `generationEngine` is undefined on the
   // first render and lands later; clamping only in the `useState` initializer
   // would satisfy a mount-time test and do nothing in the running app.
   useEffect(() => {
@@ -240,7 +241,7 @@ export function ConfigureGenerationStep({
     if (Number.isFinite(n) && n > ceiling)
       set({ maxTokensText: String(ceiling) });
     // `set` and the draft are intentionally out of the dep list: this reacts to the
-    // CEILING arriving (browse.engines() is async), not to the user typing.
+    // CEILING arriving (job.workers() is async), not to the user typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ceiling]);
 

@@ -32,6 +32,7 @@ type BrowseNamespace interface {
 	EntityTypes() *Cached[[]string]
 	TagSchemas() *Cached[[]api.TagSchema]
 	Engines() *Cached[api.EnginesWithLimits]
+	Profiles(ctx context.Context, dids *[]api.UserId) ([]api.Agent, error)
 	Events(resourceId api.ResourceId) *Cached[[]api.AttributedEvent]
 	ResourceContent(ctx context.Context, resourceId api.ResourceId) (string, error)
 	ResourceGraph(ctx context.Context, resourceId api.ResourceId) (api.GetResourceResponse, error)
@@ -50,13 +51,13 @@ type BrowseNamespace interface {
 // MarkNamespace: Annotations: their creation and removal, a resource's own
 // metadata, and the annotating of a resource delegated as a job.
 type MarkNamespace interface {
-	Annotation(ctx context.Context, input api.CreateAnnotationRequest, instrument *[]api.Instrument) (api.MarkCreateOkResponse, error)
+	Annotation(ctx context.Context, input api.MarkAnnotationRequest, instrument *[]api.Instrument) (api.MarkCreateOkResponse, error)
 	Delete(ctx context.Context, resourceId api.ResourceId, annotationId api.AnnotationId, instrument *[]api.Instrument) error
 	Archive(ctx context.Context, resourceId api.ResourceId, instrument *[]api.Instrument) error
 	Unarchive(ctx context.Context, resourceId api.ResourceId, instrument *[]api.Instrument) error
 	UpdateEntityTypes(ctx context.Context, resourceId api.ResourceId, current []string, updated []string, instrument *[]api.Instrument) error
 	NameConversation(ctx context.Context, conversationId api.ConversationId, name string, instrument *[]api.Instrument) error
-	Delegate(resourceId api.ResourceId, params api.MarkJobParams) *Delegation[api.MarkJobCompleteCommand]
+	Delegate(resourceId api.ResourceId, params api.MarkJobParams, askedOf *api.UserId) *Delegation
 	Request(source api.ResourceId, selector api.AnnotationSelector, motivation api.Motivation) error
 	Submit(input api.MarkSubmitEvent) error
 	ReportDeleteError(input api.ResourceErrorEvent) error
@@ -95,8 +96,8 @@ type YieldNamespace interface {
 	Message(ctx context.Context, conversationId api.ConversationId, turnId api.TurnId, data api.PutMessageRequest) *Upload[api.CreateResourceResponse]
 	Turn(ctx context.Context, conversationId api.ConversationId, turnId api.TurnId, resourceId api.ResourceId, priorTurnId *api.TurnId, runId *api.RunId, instrument *[]api.Instrument) error
 	GivenText(ctx context.Context, data api.PutGivenTextRequest) *Upload[api.CreateResourceResponse]
-	Delegate(params api.GenerationJobParams, stallDeadlineMs *int) *Delegation[api.YieldJobCompleteCommand]
-	DelegateAnchoredText(resourceId api.ResourceId, params api.AnchoredTextJobParams) *Delegation[api.YieldJobCompleteCommand]
+	Delegate(params api.GenerationJobParams, askedOf *api.UserId) *Delegation
+	DelegateAnchoredText(resourceId api.ResourceId, params api.AnchoredTextJobParams, askedOf *api.UserId) *Delegation
 	CloneToken(ctx context.Context, resourceId api.ResourceId) (api.CloneResourceWithTokenResponse, error)
 	FromToken(ctx context.Context, token string) (api.ResourceDescriptor, error)
 	CreateFromToken(ctx context.Context, options api.CreateFromTokenOptions) (api.CreateResourceResponse, error)
@@ -114,20 +115,21 @@ type BeckonNamespace interface {
 	Sparkle(annotationId api.AnnotationId) error
 }
 
-// JobNamespace: Jobs: their lifecycle as it is announced, their status, the
-// list of those the queue has, their cancellation, and, for a worker, the
-// claiming of them.
+// JobNamespace: Jobs: asking for one, taking one and ending one's attempt at
+// it, asking for one to be stopped, how each stands, by itself, in a list and
+// as it is announced, who takes which, and, for a worker, the claiming of
+// them.
 type JobNamespace interface {
-	Queued(ctx context.Context) iter.Seq2[api.Delivered[api.JobQueuedEvent], error]
-	Progress(ctx context.Context) iter.Seq2[api.Delivered[api.JobReportProgressCommand], error]
-	Complete(ctx context.Context) iter.Seq2[api.Delivered[api.JobCompleteCommand], error]
-	Fail(ctx context.Context) iter.Seq2[api.Delivered[api.JobFailCommand], error]
-	Conclude(ctx context.Context) iter.Seq2[api.Delivered[api.JobConclusion], error]
 	Announce(ctx context.Context) iter.Seq2[api.Delivered[api.JobAnnouncement], error]
 	Status(ctx context.Context, jobId api.JobId) (api.Job, error)
 	List(ctx context.Context, page api.JobListRequest) (api.JobListResponse, error)
-	Cancel(ctx context.Context, jobId api.JobId) (bool, error)
-	Claim(options api.ClaimOptions) *Claims
+	Create(ctx context.Context, job api.JobDescription, askedOf *api.UserId) (api.Job, error)
+	Take(ctx context.Context, job api.Job, instrument *[]api.Instrument) (api.JobTakeReply, error)
+	Complete(ctx context.Context, job api.JobRunning, result *api.JobResult, instrument *[]api.Instrument) (api.JobReply, error)
+	Release(ctx context.Context, job api.JobRunning, reached *api.JobReached, instrument *[]api.Instrument) (api.JobReply, error)
+	Cancel(ctx context.Context, jobId api.JobId, instrument *[]api.Instrument) (api.JobReply, error)
+	Workers(ctx context.Context) ([]api.JobWorkersOfAccount, error)
+	Claim(worker *Worker, options *api.ClaimOptions) *Claims
 }
 
 // ConversationNamespace: Running a model over a conversation: what is

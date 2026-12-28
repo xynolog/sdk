@@ -12,11 +12,11 @@ import xynolog.Generated
 public data class WorkerEngineHealth(
     /** The provider and model. Absent for one that reads files for their text, which has none. */
     public val engine: Engine? = null,
-    /** The jobs it claims, as its claims state them. */
+    /** The jobs it takes, as it is listed with them where it claims. */
     public val jobs: kotlin.collections.List<JobFilter>,
-    /** When a `job:queued` last reached it, or null. */
+    /** When it last heard of a job that waits, one it takes or not, or null. */
     public val lastQueuedEventAt: String?,
-    /** When it was last handed a job, or null. A claim answered with none pending is not one. */
+    /** When it was last given a job, or null. A claim answered with none pending is not one. */
     public val lastClaimAt: String?,
     /** When a job it held last settled, or null. */
     public val lastFinishedAt: String?,

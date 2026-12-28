@@ -1,17 +1,14 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`. */
+/** The reply to `job:status-requested`: the job as it stands. */
 @Generated
 @Serializable
-@JsonIgnoreUnknownKeys
 public data class JobStatusResult(
     public val response: Job,
 ) {

@@ -973,6 +973,7 @@ everyMember =
       putBinaryRequestOriginatedFrom = Just (ResourceOrigin {resourceOriginAddress = "https://example.org/a.txt", resourceOriginLearned = OriginLearnedRead}),
       putBinaryRequestInstrument = Just [Instrument {instrumentName = "gemma3:27b", instrumentProvider = Just "ollama", instrumentVersion = Just "1", instrumentSettings = Just (KM.fromList [("temperature", InstrumentSettingsValueNumber 0.2), ("think", InstrumentSettingsValueBoolean False), ("format", InstrumentSettingsValueText "json λ")])}],
       putBinaryRequestJobId = Just (identified (mkJobId "j1")),
+      putBinaryRequestAttempt = Just (JobAttempt 2),
       putBinaryRequestIsDraft = Just True,
       putBinaryRequestCloneToken = Just "credential-not-for-bus-log",
       putBinaryRequestArchiveOriginal = Just False
@@ -1001,6 +1002,7 @@ everyMemberForm =
       resourceUploadOriginatedFrom = Just "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}",
       resourceUploadInstrument = Just "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"settings\":{\"format\":\"json λ\",\"temperature\":0.2,\"think\":false},\"version\":\"1\"}]",
       resourceUploadJobId = Just (identified (mkJobId "j1")),
+      resourceUploadAttempt = Just "2",
       resourceUploadIsDraft = Just "true",
       resourceUploadCloneToken = Just "credential-not-for-bus-log",
       resourceUploadArchiveOriginal = Just "false"
@@ -1119,6 +1121,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
           { putAnchoredTextRequestFile = Content.byteSourceOf packed,
             putAnchoredTextRequestInstrument = Nothing,
             putAnchoredTextRequestJobId = Nothing,
+            putAnchoredTextRequestAttempt = Nothing,
             putAnchoredTextRequestContentChecksum = readFrom,
             putAnchoredTextRequestReplaces = Nothing,
             putAnchoredTextRequestLanguage = Just ""
@@ -1130,6 +1133,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
             anchoredTextUploadContentChecksum = readFrom,
             anchoredTextUploadReplaces = Nothing,
             anchoredTextUploadJobId = Nothing,
+            anchoredTextUploadAttempt = Nothing,
             anchoredTextUploadLanguage = Nothing,
             anchoredTextUploadInstrument = Nothing,
             anchoredTextUploadFile = Binary packed
@@ -1139,6 +1143,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
           { putAnchoredTextRequestFile = Produced Nothing (openingOf packed),
             putAnchoredTextRequestInstrument = Just [Instrument {instrumentName = "tesseract", instrumentProvider = Nothing, instrumentVersion = Just "5.5", instrumentSettings = Nothing}],
             putAnchoredTextRequestJobId = Just (identified (mkJobId "job-1")),
+            putAnchoredTextRequestAttempt = Just (JobAttempt 3),
             putAnchoredTextRequestReplaces = Just another,
             putAnchoredTextRequestLanguage = Just "es"
           }
@@ -1146,6 +1151,7 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
         leastForm
           { anchoredTextUploadInstrument = Just "[{\"name\":\"tesseract\",\"version\":\"5.5\"}]",
             anchoredTextUploadJobId = Just (identified (mkJobId "job-1")),
+            anchoredTextUploadAttempt = Just "3",
             anchoredTextUploadReplaces = Just another,
             anchoredTextUploadLanguage = Just "es"
           }

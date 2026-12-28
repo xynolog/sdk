@@ -1,6 +1,11 @@
-import type { AnnotationId, YieldJobDone } from '@xynolog/core';
+import type {
+  Annotation,
+  AnnotationId,
+  Job,
+  JobId,
+  ResourceId,
+} from '@xynolog/core';
 import { useEffect, useRef } from 'react';
-import type { Annotation } from '@xynolog/core';
 import { getBodySource } from '@xynolog/core';
 
 /**
@@ -8,39 +13,46 @@ import { getBodySource } from '@xynolog/core';
  *
  * A finished from-resource generation mints a provenance reference on the
  * source: a linking annotation that points at the derived resource, the
- * durable edge worth announcing. When the outcome ARRIVES while this page is
+ * durable edge worth announcing. When `job` completes while this page is
  * mounted, find that edge among the source's annotations and call `onReveal`
- * with its id, exactly once per run. The host decides what a reveal IS (open
+ * with its id, exactly once per job. The host decides what a reveal IS (open
  * the panel, scroll, sparkle); this hook only decides WHEN.
  *
- * An outcome already held at mount never fires: `outcome$` is a
- * BehaviorSubject, so navigating away and back re-delivers the old outcome —
- * an arrival nobody witnessed is not an arrival.
+ * A job already complete at mount never fires: the yield unit holds its job
+ * after the end, so navigating away and back gives the old one again — an
+ * arrival nobody witnessed is not an arrival.
  */
 export function useGenerationArrival(
-  outcome: YieldJobDone | null,
+  job: Job | null,
   annotations: Annotation[],
   onReveal: (annotationId: AnnotationId) => void,
 ): void {
-  // Pre-seed with the mount-time outcome so a held value cannot fire.
-  const seen = useRef(outcome);
-  // Armed between the outcome arriving and its edge appearing — usually the
-  // same render (the worker awaits the commit of the edge before
-  // job:complete), but the ordering is not this hook's to assume.
-  const pending = useRef<YieldJobDone | null>(null);
+  const done =
+    job?.status === 'complete' && job.made && 'resourceId' in job.made
+      ? { id: job.metadata.id, made: job.made.resourceId }
+      : null;
+  const id = done?.id;
+  const made = done?.made;
+
+  // Pre-seed with the job complete at mount so a held one cannot fire.
+  const seen = useRef<JobId | undefined>(id);
+  // Armed between the job completing and its edge appearing — usually the same
+  // render (whoever does the job writes the edge before they say it is done),
+  // but the ordering is not this hook's to assume.
+  const pending = useRef<ResourceId | null>(null);
   const onRevealRef = useRef(onReveal);
   useEffect(() => {
     onRevealRef.current = onReveal;
   });
 
   useEffect(() => {
-    if (outcome && outcome !== seen.current) {
-      seen.current = outcome;
-      pending.current = outcome;
+    if (id !== undefined && made !== undefined && id !== seen.current) {
+      seen.current = id;
+      pending.current = made;
     }
     if (!pending.current) return;
 
-    const target = String(pending.current.resourceId);
+    const target = String(pending.current);
     const edge = annotations.find(
       (a) =>
         a.motivation === 'linking' &&
@@ -50,5 +62,5 @@ export function useGenerationArrival(
       pending.current = null;
       onRevealRef.current(edge.id);
     }
-  }, [outcome, annotations]);
+  }, [id, made, annotations]);
 }

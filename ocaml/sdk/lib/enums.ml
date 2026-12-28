@@ -893,7 +893,6 @@ module Channel_name = struct
     | Mark_body_update_failed
     | Mark_requested
     | Mark_submit
-    | Mark_delegate_timeout
     | Mark_create_error
     | Mark_delete_error
     | Bind_body_error
@@ -987,30 +986,28 @@ module Channel_name = struct
     | Beckon_hover
     | Beckon_focus
     | Beckon_sparkle
-    | Job_started
     | Job_assigned
+    | Job_cancel_accepted
+    | Job_released
     | Job_completed
     | Job_failed
     | Job_cancelled
-    | Job_start
-    | Job_assign
+    | Job_append
+    | Job_append_ok
+    | Job_append_failed
     | Job_report_progress
-    | Job_complete
-    | Job_fail
     | Job_checkpoint
-    | Job_queued
-    | Job_cancel_requested
-    | Job_cancel
-    | Job_conclude
     | Job_announce
-    | Job_limits_requested
-    | Job_limits_result
-    | Job_limits_failed
     | Job_status_requested
     | Job_list_requested
     | Job_create
     | Job_ask
+    | Job_take
     | Job_claim
+    | Job_settle
+    | Job_cancel_requested
+    | Job_register_workers
+    | Job_workers_requested
     | Job_status_result
     | Job_status_failed
     | Job_list_result
@@ -1019,10 +1016,18 @@ module Channel_name = struct
     | Job_create_failed
     | Job_ask_ok
     | Job_ask_failed
+    | Job_take_ok
+    | Job_take_failed
     | Job_claimed
     | Job_claim_failed
+    | Job_settle_ok
+    | Job_settle_failed
     | Job_cancel_ok
     | Job_cancel_failed
+    | Job_register_workers_ok
+    | Job_register_workers_failed
+    | Job_workers_result
+    | Job_workers_failed
     | Conversation_run_started
     | Conversation_tools_called
     | Conversation_tool_returned
@@ -1115,7 +1120,6 @@ module Channel_name = struct
     | Mark_body_update_failed -> "mark:body-update-failed"
     | Mark_requested -> "mark:requested"
     | Mark_submit -> "mark:submit"
-    | Mark_delegate_timeout -> "mark:delegate-timeout"
     | Mark_create_error -> "mark:create-error"
     | Mark_delete_error -> "mark:delete-error"
     | Bind_body_error -> "bind:body-error"
@@ -1210,30 +1214,28 @@ module Channel_name = struct
     | Beckon_hover -> "beckon:hover"
     | Beckon_focus -> "beckon:focus"
     | Beckon_sparkle -> "beckon:sparkle"
-    | Job_started -> "job:started"
     | Job_assigned -> "job:assigned"
+    | Job_cancel_accepted -> "job:cancel-accepted"
+    | Job_released -> "job:released"
     | Job_completed -> "job:completed"
     | Job_failed -> "job:failed"
     | Job_cancelled -> "job:cancelled"
-    | Job_start -> "job:start"
-    | Job_assign -> "job:assign"
+    | Job_append -> "job:append"
+    | Job_append_ok -> "job:append-ok"
+    | Job_append_failed -> "job:append-failed"
     | Job_report_progress -> "job:report-progress"
-    | Job_complete -> "job:complete"
-    | Job_fail -> "job:fail"
     | Job_checkpoint -> "job:checkpoint"
-    | Job_queued -> "job:queued"
-    | Job_cancel_requested -> "job:cancel-requested"
-    | Job_cancel -> "job:cancel"
-    | Job_conclude -> "job:conclude"
     | Job_announce -> "job:announce"
-    | Job_limits_requested -> "job:limits-requested"
-    | Job_limits_result -> "job:limits-result"
-    | Job_limits_failed -> "job:limits-failed"
     | Job_status_requested -> "job:status-requested"
     | Job_list_requested -> "job:list-requested"
     | Job_create -> "job:create"
     | Job_ask -> "job:ask"
+    | Job_take -> "job:take"
     | Job_claim -> "job:claim"
+    | Job_settle -> "job:settle"
+    | Job_cancel_requested -> "job:cancel-requested"
+    | Job_register_workers -> "job:register-workers"
+    | Job_workers_requested -> "job:workers-requested"
     | Job_status_result -> "job:status-result"
     | Job_status_failed -> "job:status-failed"
     | Job_list_result -> "job:list-result"
@@ -1242,10 +1244,18 @@ module Channel_name = struct
     | Job_create_failed -> "job:create-failed"
     | Job_ask_ok -> "job:ask-ok"
     | Job_ask_failed -> "job:ask-failed"
+    | Job_take_ok -> "job:take-ok"
+    | Job_take_failed -> "job:take-failed"
     | Job_claimed -> "job:claimed"
     | Job_claim_failed -> "job:claim-failed"
+    | Job_settle_ok -> "job:settle-ok"
+    | Job_settle_failed -> "job:settle-failed"
     | Job_cancel_ok -> "job:cancel-ok"
     | Job_cancel_failed -> "job:cancel-failed"
+    | Job_register_workers_ok -> "job:register-workers-ok"
+    | Job_register_workers_failed -> "job:register-workers-failed"
+    | Job_workers_result -> "job:workers-result"
+    | Job_workers_failed -> "job:workers-failed"
     | Conversation_run_started -> "conversation:run-started"
     | Conversation_tools_called -> "conversation:tools-called"
     | Conversation_tool_returned -> "conversation:tool-returned"
@@ -1338,7 +1348,6 @@ module Channel_name = struct
     | "mark:body-update-failed" -> Some Mark_body_update_failed
     | "mark:requested" -> Some Mark_requested
     | "mark:submit" -> Some Mark_submit
-    | "mark:delegate-timeout" -> Some Mark_delegate_timeout
     | "mark:create-error" -> Some Mark_create_error
     | "mark:delete-error" -> Some Mark_delete_error
     | "bind:body-error" -> Some Bind_body_error
@@ -1435,30 +1444,28 @@ module Channel_name = struct
     | "beckon:hover" -> Some Beckon_hover
     | "beckon:focus" -> Some Beckon_focus
     | "beckon:sparkle" -> Some Beckon_sparkle
-    | "job:started" -> Some Job_started
     | "job:assigned" -> Some Job_assigned
+    | "job:cancel-accepted" -> Some Job_cancel_accepted
+    | "job:released" -> Some Job_released
     | "job:completed" -> Some Job_completed
     | "job:failed" -> Some Job_failed
     | "job:cancelled" -> Some Job_cancelled
-    | "job:start" -> Some Job_start
-    | "job:assign" -> Some Job_assign
+    | "job:append" -> Some Job_append
+    | "job:append-ok" -> Some Job_append_ok
+    | "job:append-failed" -> Some Job_append_failed
     | "job:report-progress" -> Some Job_report_progress
-    | "job:complete" -> Some Job_complete
-    | "job:fail" -> Some Job_fail
     | "job:checkpoint" -> Some Job_checkpoint
-    | "job:queued" -> Some Job_queued
-    | "job:cancel-requested" -> Some Job_cancel_requested
-    | "job:cancel" -> Some Job_cancel
-    | "job:conclude" -> Some Job_conclude
     | "job:announce" -> Some Job_announce
-    | "job:limits-requested" -> Some Job_limits_requested
-    | "job:limits-result" -> Some Job_limits_result
-    | "job:limits-failed" -> Some Job_limits_failed
     | "job:status-requested" -> Some Job_status_requested
     | "job:list-requested" -> Some Job_list_requested
     | "job:create" -> Some Job_create
     | "job:ask" -> Some Job_ask
+    | "job:take" -> Some Job_take
     | "job:claim" -> Some Job_claim
+    | "job:settle" -> Some Job_settle
+    | "job:cancel-requested" -> Some Job_cancel_requested
+    | "job:register-workers" -> Some Job_register_workers
+    | "job:workers-requested" -> Some Job_workers_requested
     | "job:status-result" -> Some Job_status_result
     | "job:status-failed" -> Some Job_status_failed
     | "job:list-result" -> Some Job_list_result
@@ -1467,10 +1474,18 @@ module Channel_name = struct
     | "job:create-failed" -> Some Job_create_failed
     | "job:ask-ok" -> Some Job_ask_ok
     | "job:ask-failed" -> Some Job_ask_failed
+    | "job:take-ok" -> Some Job_take_ok
+    | "job:take-failed" -> Some Job_take_failed
     | "job:claimed" -> Some Job_claimed
     | "job:claim-failed" -> Some Job_claim_failed
+    | "job:settle-ok" -> Some Job_settle_ok
+    | "job:settle-failed" -> Some Job_settle_failed
     | "job:cancel-ok" -> Some Job_cancel_ok
     | "job:cancel-failed" -> Some Job_cancel_failed
+    | "job:register-workers-ok" -> Some Job_register_workers_ok
+    | "job:register-workers-failed" -> Some Job_register_workers_failed
+    | "job:workers-result" -> Some Job_workers_result
+    | "job:workers-failed" -> Some Job_workers_failed
     | "conversation:run-started" -> Some Conversation_run_started
     | "conversation:tools-called" -> Some Conversation_tools_called
     | "conversation:tool-returned" -> Some Conversation_tool_returned
@@ -1543,25 +1558,6 @@ module Frame_refusal_reason = struct
     | _ -> None
 end
 
-module Job_event_kind = struct
-  type t = Created | Progress | Failed | Refused | Complete
-
-  let to_string = function
-    | Created -> "created"
-    | Progress -> "progress"
-    | Failed -> "failed"
-    | Refused -> "refused"
-    | Complete -> "complete"
-
-  let of_string = function
-    | "created" -> Some Created
-    | "progress" -> Some Progress
-    | "failed" -> Some Failed
-    | "refused" -> Some Refused
-    | "complete" -> Some Complete
-    | _ -> None
-end
-
 module Match_quality = struct
   type t = Normalized | Case_insensitive | Fuzzy
 
@@ -1603,9 +1599,13 @@ module Operation_name = struct
     | Job_ask
     | Job_status_requested
     | Job_list_requested
-    | Job_limits_requested
-    | Job_cancel_requested
+    | Job_take
     | Job_claim
+    | Job_settle
+    | Job_cancel_requested
+    | Job_register_workers
+    | Job_workers_requested
+    | Job_append
     | Conversation_start_run
     | Conversation_call_tools
     | Conversation_return_tool
@@ -1655,9 +1655,13 @@ module Operation_name = struct
     | Job_ask -> "job:ask"
     | Job_status_requested -> "job:status-requested"
     | Job_list_requested -> "job:list-requested"
-    | Job_limits_requested -> "job:limits-requested"
-    | Job_cancel_requested -> "job:cancel-requested"
+    | Job_take -> "job:take"
     | Job_claim -> "job:claim"
+    | Job_settle -> "job:settle"
+    | Job_cancel_requested -> "job:cancel-requested"
+    | Job_register_workers -> "job:register-workers"
+    | Job_workers_requested -> "job:workers-requested"
+    | Job_append -> "job:append"
     | Conversation_start_run -> "conversation:start-run"
     | Conversation_call_tools -> "conversation:call-tools"
     | Conversation_return_tool -> "conversation:return-tool"
@@ -1707,9 +1711,13 @@ module Operation_name = struct
     | "job:ask" -> Some Job_ask
     | "job:status-requested" -> Some Job_status_requested
     | "job:list-requested" -> Some Job_list_requested
-    | "job:limits-requested" -> Some Job_limits_requested
-    | "job:cancel-requested" -> Some Job_cancel_requested
+    | "job:take" -> Some Job_take
     | "job:claim" -> Some Job_claim
+    | "job:settle" -> Some Job_settle
+    | "job:cancel-requested" -> Some Job_cancel_requested
+    | "job:register-workers" -> Some Job_register_workers
+    | "job:workers-requested" -> Some Job_workers_requested
+    | "job:append" -> Some Job_append
     | "conversation:start-run" -> Some Conversation_start_run
     | "conversation:call-tools" -> Some Conversation_call_tools
     | "conversation:return-tool" -> Some Conversation_return_tool
@@ -1746,8 +1754,9 @@ module Scoped_channel_name = struct
     | Mark_entity_tag_removed
     | Mark_archived
     | Mark_unarchived
-    | Job_started
     | Job_assigned
+    | Job_cancel_accepted
+    | Job_released
     | Job_completed
     | Job_failed
     | Job_cancelled
@@ -1762,8 +1771,9 @@ module Scoped_channel_name = struct
     | Mark_entity_tag_removed -> "mark:entity-tag-removed"
     | Mark_archived -> "mark:archived"
     | Mark_unarchived -> "mark:unarchived"
-    | Job_started -> "job:started"
     | Job_assigned -> "job:assigned"
+    | Job_cancel_accepted -> "job:cancel-accepted"
+    | Job_released -> "job:released"
     | Job_completed -> "job:completed"
     | Job_failed -> "job:failed"
     | Job_cancelled -> "job:cancelled"
@@ -1778,8 +1788,9 @@ module Scoped_channel_name = struct
     | "mark:entity-tag-removed" -> Some Mark_entity_tag_removed
     | "mark:archived" -> Some Mark_archived
     | "mark:unarchived" -> Some Mark_unarchived
-    | "job:started" -> Some Job_started
     | "job:assigned" -> Some Job_assigned
+    | "job:cancel-accepted" -> Some Job_cancel_accepted
+    | "job:released" -> Some Job_released
     | "job:completed" -> Some Job_completed
     | "job:failed" -> Some Job_failed
     | "job:cancelled" -> Some Job_cancelled
@@ -1841,7 +1852,6 @@ module Unscoped_channel_name = struct
     | Mark_body_update_failed
     | Mark_requested
     | Mark_submit
-    | Mark_delegate_timeout
     | Mark_create_error
     | Mark_delete_error
     | Bind_body_error
@@ -1935,25 +1945,22 @@ module Unscoped_channel_name = struct
     | Beckon_hover
     | Beckon_focus
     | Beckon_sparkle
-    | Job_start
-    | Job_assign
+    | Job_append
+    | Job_append_ok
+    | Job_append_failed
     | Job_report_progress
-    | Job_complete
-    | Job_fail
     | Job_checkpoint
-    | Job_queued
-    | Job_cancel_requested
-    | Job_cancel
-    | Job_conclude
     | Job_announce
-    | Job_limits_requested
-    | Job_limits_result
-    | Job_limits_failed
     | Job_status_requested
     | Job_list_requested
     | Job_create
     | Job_ask
+    | Job_take
     | Job_claim
+    | Job_settle
+    | Job_cancel_requested
+    | Job_register_workers
+    | Job_workers_requested
     | Job_status_result
     | Job_status_failed
     | Job_list_result
@@ -1962,10 +1969,18 @@ module Unscoped_channel_name = struct
     | Job_create_failed
     | Job_ask_ok
     | Job_ask_failed
+    | Job_take_ok
+    | Job_take_failed
     | Job_claimed
     | Job_claim_failed
+    | Job_settle_ok
+    | Job_settle_failed
     | Job_cancel_ok
     | Job_cancel_failed
+    | Job_register_workers_ok
+    | Job_register_workers_failed
+    | Job_workers_result
+    | Job_workers_failed
     | Conversation_run_started
     | Conversation_tools_called
     | Conversation_tool_returned
@@ -2049,7 +2064,6 @@ module Unscoped_channel_name = struct
     | Mark_body_update_failed -> "mark:body-update-failed"
     | Mark_requested -> "mark:requested"
     | Mark_submit -> "mark:submit"
-    | Mark_delegate_timeout -> "mark:delegate-timeout"
     | Mark_create_error -> "mark:create-error"
     | Mark_delete_error -> "mark:delete-error"
     | Bind_body_error -> "bind:body-error"
@@ -2144,25 +2158,22 @@ module Unscoped_channel_name = struct
     | Beckon_hover -> "beckon:hover"
     | Beckon_focus -> "beckon:focus"
     | Beckon_sparkle -> "beckon:sparkle"
-    | Job_start -> "job:start"
-    | Job_assign -> "job:assign"
+    | Job_append -> "job:append"
+    | Job_append_ok -> "job:append-ok"
+    | Job_append_failed -> "job:append-failed"
     | Job_report_progress -> "job:report-progress"
-    | Job_complete -> "job:complete"
-    | Job_fail -> "job:fail"
     | Job_checkpoint -> "job:checkpoint"
-    | Job_queued -> "job:queued"
-    | Job_cancel_requested -> "job:cancel-requested"
-    | Job_cancel -> "job:cancel"
-    | Job_conclude -> "job:conclude"
     | Job_announce -> "job:announce"
-    | Job_limits_requested -> "job:limits-requested"
-    | Job_limits_result -> "job:limits-result"
-    | Job_limits_failed -> "job:limits-failed"
     | Job_status_requested -> "job:status-requested"
     | Job_list_requested -> "job:list-requested"
     | Job_create -> "job:create"
     | Job_ask -> "job:ask"
+    | Job_take -> "job:take"
     | Job_claim -> "job:claim"
+    | Job_settle -> "job:settle"
+    | Job_cancel_requested -> "job:cancel-requested"
+    | Job_register_workers -> "job:register-workers"
+    | Job_workers_requested -> "job:workers-requested"
     | Job_status_result -> "job:status-result"
     | Job_status_failed -> "job:status-failed"
     | Job_list_result -> "job:list-result"
@@ -2171,10 +2182,18 @@ module Unscoped_channel_name = struct
     | Job_create_failed -> "job:create-failed"
     | Job_ask_ok -> "job:ask-ok"
     | Job_ask_failed -> "job:ask-failed"
+    | Job_take_ok -> "job:take-ok"
+    | Job_take_failed -> "job:take-failed"
     | Job_claimed -> "job:claimed"
     | Job_claim_failed -> "job:claim-failed"
+    | Job_settle_ok -> "job:settle-ok"
+    | Job_settle_failed -> "job:settle-failed"
     | Job_cancel_ok -> "job:cancel-ok"
     | Job_cancel_failed -> "job:cancel-failed"
+    | Job_register_workers_ok -> "job:register-workers-ok"
+    | Job_register_workers_failed -> "job:register-workers-failed"
+    | Job_workers_result -> "job:workers-result"
+    | Job_workers_failed -> "job:workers-failed"
     | Conversation_run_started -> "conversation:run-started"
     | Conversation_tools_called -> "conversation:tools-called"
     | Conversation_tool_returned -> "conversation:tool-returned"
@@ -2258,7 +2277,6 @@ module Unscoped_channel_name = struct
     | "mark:body-update-failed" -> Some Mark_body_update_failed
     | "mark:requested" -> Some Mark_requested
     | "mark:submit" -> Some Mark_submit
-    | "mark:delegate-timeout" -> Some Mark_delegate_timeout
     | "mark:create-error" -> Some Mark_create_error
     | "mark:delete-error" -> Some Mark_delete_error
     | "bind:body-error" -> Some Bind_body_error
@@ -2355,25 +2373,22 @@ module Unscoped_channel_name = struct
     | "beckon:hover" -> Some Beckon_hover
     | "beckon:focus" -> Some Beckon_focus
     | "beckon:sparkle" -> Some Beckon_sparkle
-    | "job:start" -> Some Job_start
-    | "job:assign" -> Some Job_assign
+    | "job:append" -> Some Job_append
+    | "job:append-ok" -> Some Job_append_ok
+    | "job:append-failed" -> Some Job_append_failed
     | "job:report-progress" -> Some Job_report_progress
-    | "job:complete" -> Some Job_complete
-    | "job:fail" -> Some Job_fail
     | "job:checkpoint" -> Some Job_checkpoint
-    | "job:queued" -> Some Job_queued
-    | "job:cancel-requested" -> Some Job_cancel_requested
-    | "job:cancel" -> Some Job_cancel
-    | "job:conclude" -> Some Job_conclude
     | "job:announce" -> Some Job_announce
-    | "job:limits-requested" -> Some Job_limits_requested
-    | "job:limits-result" -> Some Job_limits_result
-    | "job:limits-failed" -> Some Job_limits_failed
     | "job:status-requested" -> Some Job_status_requested
     | "job:list-requested" -> Some Job_list_requested
     | "job:create" -> Some Job_create
     | "job:ask" -> Some Job_ask
+    | "job:take" -> Some Job_take
     | "job:claim" -> Some Job_claim
+    | "job:settle" -> Some Job_settle
+    | "job:cancel-requested" -> Some Job_cancel_requested
+    | "job:register-workers" -> Some Job_register_workers
+    | "job:workers-requested" -> Some Job_workers_requested
     | "job:status-result" -> Some Job_status_result
     | "job:status-failed" -> Some Job_status_failed
     | "job:list-result" -> Some Job_list_result
@@ -2382,10 +2397,18 @@ module Unscoped_channel_name = struct
     | "job:create-failed" -> Some Job_create_failed
     | "job:ask-ok" -> Some Job_ask_ok
     | "job:ask-failed" -> Some Job_ask_failed
+    | "job:take-ok" -> Some Job_take_ok
+    | "job:take-failed" -> Some Job_take_failed
     | "job:claimed" -> Some Job_claimed
     | "job:claim-failed" -> Some Job_claim_failed
+    | "job:settle-ok" -> Some Job_settle_ok
+    | "job:settle-failed" -> Some Job_settle_failed
     | "job:cancel-ok" -> Some Job_cancel_ok
     | "job:cancel-failed" -> Some Job_cancel_failed
+    | "job:register-workers-ok" -> Some Job_register_workers_ok
+    | "job:register-workers-failed" -> Some Job_register_workers_failed
+    | "job:workers-result" -> Some Job_workers_result
+    | "job:workers-failed" -> Some Job_workers_failed
     | "conversation:run-started" -> Some Conversation_run_started
     | "conversation:tools-called" -> Some Conversation_tools_called
     | "conversation:tool-returned" -> Some Conversation_tool_returned

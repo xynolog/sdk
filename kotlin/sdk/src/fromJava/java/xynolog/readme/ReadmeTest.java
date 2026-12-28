@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonElementKt;
 import kotlinx.serialization.json.JsonObject;
 import org.junit.jupiter.api.Test;
 import xynolog.ClientTiming;
+import xynolog.Jobs;
 import xynolog.XynologClient;
 import xynolog.channels.ChannelsKt;
 import xynolog.http.HttpTransport;
@@ -24,7 +25,7 @@ import xynolog.testing.InMemoryContent;
 import xynolog.testing.TestClient;
 import xynolog.transport.Frame;
 import xynolog.types.GetAnnotationsResponse;
-import xynolog.types.YieldJobCompleteCommand;
+import xynolog.types.JobComplete;
 
 /** The README's Java programs, each run as a Java program's author runs it. */
 final class ReadmeTest {
@@ -48,8 +49,8 @@ final class ReadmeTest {
         TestClient made = new TestClient(new ClientTiming());
         FaultyTransport transport = made.getTransport();
         transport.queueReply("gather:requested", List.of(json(CONTEXT)));
-        transport.queueReply("job:create", List.of(json("{\"jobId\":\"job-1\"}")));
-        CompletableFuture<YieldJobCompleteCommand> done =
+        transport.queueReply("job:create", List.of(json(Jobs.yielding("pending", 1))));
+        CompletableFuture<JobComplete> done =
                 CompletableFuture.supplyAsync(() -> {
                     try {
                         return Programs.gatherThenDelegate(made.getClient(), new ResourceId("res-1"), new AnnotationId("ann-1"));
@@ -62,10 +63,8 @@ final class ReadmeTest {
             assertTrue(System.currentTimeMillis() < until, "the job was never created");
             Thread.sleep(10);
         }
-        transport.deliver(new Frame("job:complete",
-                json("{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"yield\",\"result\":{\"resourceId\":\"res-2\",\"resourceName\":\"A summary\",\"truncated\":false,\"citations\":0,\"citationsDropped\":0}}"),
-                null, (ResourceId) null, null));
-        assertEquals("job-1", done.get(10, SECONDS).getJobId().getValue());
+        transport.deliver(new Frame("job:announce", json(Jobs.announcement(Jobs.yielding("complete", 2))), null, (ResourceId) null, null));
+        assertEquals("job-1", done.get(10, SECONDS).getMetadata().getId().getValue());
         made.getClient().close();
         transport.close();
     }

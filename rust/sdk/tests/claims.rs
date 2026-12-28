@@ -3,9 +3,11 @@
 //! The rules are protocol/contract/WORKER-CONTRACT.md's, and the worker
 //! conformance suite (protocol/conformance/worker) holds them on the wire. These
 //! are the same rules over a transport the test answers by hand, where a
-//! moment between two frames can be chosen: the stand-in dispatcher below
-//! answers each `job:claim` with what a test offered, refused, or with
-//! nothing pending, and the stand-in record answers each commit.
+//! moment between two frames can be chosen, and those the suite leaves to an
+//! SDK's own tests: a client of several workers, an error cut to its longest,
+//! and a commit under way when its attempt ends. The stand-in dispatcher below
+//! keeps who holds what, and answers each claim with what a test offered,
+//! refused, or with nothing pending; the stand-in record answers each commit.
 
 mod protocol;
 
@@ -13,44 +15,149 @@ use opentelemetry::Context;
 use opentelemetry::context::FutureExt;
 use opentelemetry::trace::{SpanContext, SpanId, TraceContextExt, TraceFlags, TraceId, TraceState};
 use serde_json::{Map, Value, json};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time::Instant;
 use xynolog::bus::reply_channels_for;
-use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
+use xynolog::claims::{Claims, HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Worker};
 use xynolog::client::{ClientTiming, XynologClient};
 use xynolog::errors::{BusRequestError, BusRequestErrorCode, XynologError};
 use xynolog::prelude::*;
 use xynolog::retry::{FOLLOW, RetryFacts};
 use xynolog::testing::{FaultAction, FaultyTransport, TestClientOptions, create_test_client};
-use xynolog::timing::ERRORS_KEPT_FOR_FIRST_READER_COUNT;
+use xynolog::timing::{ERRORS_KEPT_FOR_FIRST_READER_COUNT, JOB_CLAIM_TIMEOUT};
 use xynolog::transport::{Events, Frame};
-use xynolog::types::BusFrame;
-use xynolog::types::ConnectionState;
-use xynolog::types::FrameRefusal;
 use xynolog::types::{
-    Annotation, ClaimOptions, Engine, FailureClass, FrameRefusalReason, Instrument, JobFilter,
-    JobProgress, JobType, JobYield, MarkJobDone, MarkJobParams, ResourceId,
-    YieldJobCompleteCommand, YieldJobParams, YieldJobResult,
-};
-use xynolog::types::{
-    ClaimRefusal, HeldJobStall, JobCheckpoint, JobFailCommand, JobFailure, JobReached,
-    JobReportProgressCommand, JobStartCommand, TraceCarrier,
+    Annotation, BusFrame, ClaimOptions, ClaimRefusal, ConnectionState, Engine, FailureClass,
+    FrameRefusal, FrameRefusalReason, HeldJobStall, InferenceLimits, Instrument, Job,
+    JobCheckpoint, JobFailure, JobFilter, JobProgress, JobReached, JobReply, JobType, JobYield,
+    MarkJobDone, MarkJobParams, ResourceId, TraceCarrier, YieldJobParams, YieldJobResult,
 };
 
-/// What the stand-in dispatcher answers the next claims with, and what the
-/// stand-in record answers the next commits with.
+/// The dispatcher and the record a test stands in for.
 ///
-/// The record acknowledges every commit a test gives it no failure to answer
-/// with. Whether its answer arrives is the wire's: a reply the schedule drops
-/// is one nobody got.
+/// What a claim is offered is held by the worker that claimed it until its
+/// end is said, and each list of a client's workers is answered with what is
+/// held. The record acknowledges every commit a test gives it no failure to
+/// answer with. Whether an answer arrives is the wire's: a reply the schedule
+/// drops is one nobody got.
 #[derive(Default)]
-struct Queue {
+struct Peers {
+    /// What the next claims are answered with.
     offered: Mutex<VecDeque<Value>>,
-    refusals: Mutex<VecDeque<Value>>,
-    /// The failures the record answers the next commits with.
-    commits_refused: Mutex<VecDeque<Value>>,
+    /// The jobs that run.
+    held: Mutex<Vec<Value>>,
+    /// How each attempt's end was answered, by the job's id.
+    over: Mutex<HashMap<String, Value>>,
+    /// The failures the next requests of an operation are answered with.
+    refusals: Mutex<HashMap<String, VecDeque<Value>>>,
+}
+
+impl Peers {
+    fn hold(&self, job: Value) {
+        self.held.lock().expect("the jobs that run").push(job);
+    }
+
+    fn refusal(&self, operation: &str) -> Option<Value> {
+        let scripted = self
+            .refusals
+            .lock()
+            .expect("the refusals")
+            .get_mut(operation)
+            .and_then(VecDeque::pop_front);
+        let idle = operation == "job:claim" && self.offered.lock().expect("the queue").is_empty();
+        scripted.or_else(|| {
+            idle.then(|| json!({ "message": "No pending job matches", "code": "none-pending" }))
+        })
+    }
+
+    fn answer(&self, operation: &str, payload: &Map<String, Value>) -> Result<Value, String> {
+        let nothing = || format!("nothing is scripted to answer {operation}");
+        let mut held = self.held.lock().expect("the jobs that run");
+        let named = held
+            .iter()
+            .position(|job| Some(&job["metadata"]["id"]) == payload.get("jobId"));
+        match operation {
+            "job:register-workers" => {
+                let shown = held.iter().map(|job| {
+                    json!({
+                        "jobId": job["metadata"]["id"],
+                        "worker": job["worker"],
+                        "attempt": job["attempt"],
+                    })
+                });
+                Ok(json!({ "held": shown.collect::<Vec<_>>() }))
+            }
+            "job:claim" => {
+                let mut offered = self.offered.lock().expect("the queue");
+                let mut reply = offered.pop_front().ok_or_else(nothing)?;
+                if let Some(job @ Value::Object(_)) = reply.get_mut("job") {
+                    job["worker"] = payload["worker"].clone();
+                    held.retain(|other| other["metadata"]["id"] != job["metadata"]["id"]);
+                    held.push(job.clone());
+                }
+                Ok(reply)
+            }
+            "job:settle" => {
+                // An end that was answered already is answered alike.
+                let mut over = self.over.lock().expect("the attempts that are over");
+                if let Some(at) = named {
+                    let answer =
+                        json!({ "accepted": true, "job": ended(held.remove(at), payload) });
+                    over.insert(payload["jobId"].to_string(), answer);
+                }
+                over.get(&payload["jobId"].to_string())
+                    .cloned()
+                    .ok_or_else(nothing)
+            }
+            "job:status-requested" => Ok(held[named.ok_or_else(nothing)?].clone()),
+            "mark:commit" => {
+                let annotations = payload["annotations"].as_array().ok_or_else(nothing)?;
+                let ids: Vec<&Value> = annotations.iter().map(|each| &each["id"]).collect();
+                Ok(json!({ "persisted": ids.len(), "annotationIds": ids }))
+            }
+            _ => Err(nothing()),
+        }
+    }
+}
+
+/// The job as the queue has it once its attempt has `end`.
+fn ended(mut job: Value, end: &Map<String, Value>) -> Value {
+    let at = "2026-01-01T00:00:09.000Z";
+    let revision = job["metadata"]["revision"].as_u64().expect("a revision");
+    job["metadata"]["revision"] = json!(revision + 1);
+    let fields = job.as_object_mut().expect("a job");
+    fields.remove("heardAt");
+    fields.remove("worker");
+    let stop = fields.remove("cancelRequested");
+    let status = match (end["outcome"].as_str(), stop) {
+        (Some("completed"), _) => "complete",
+        (Some("failed"), _) => "failed",
+        (_, Some(stop)) => {
+            fields.insert("cancelRequested".to_owned(), stop);
+            "cancelled"
+        }
+        _ => {
+            for of_the_attempt in ["startedAt", "progress"] {
+                fields.remove(of_the_attempt);
+            }
+            let (attempt, holder) = (fields.remove("attempt"), fields.remove("holder"));
+            let last = json!({ "attempt": attempt, "holder": holder, "endedAt": at });
+            fields.insert("lastAttempt".to_owned(), last);
+            "pending"
+        }
+    };
+    fields.insert("status".to_owned(), json!(status));
+    if status != "pending" {
+        fields.insert("completedAt".to_owned(), json!(at));
+    }
+    for stated in ["result", "error", "failureClass"] {
+        if let Some(value) = end.get(stated) {
+            fields.insert(stated.to_owned(), value.clone());
+        }
+    }
+    job
 }
 
 /// The context of code inside the span `span_id` of the trace `trace_id`.
@@ -93,7 +200,7 @@ fn reply_trace() -> TraceCarrier {
 struct World {
     client: Arc<XynologClient>,
     transport: FaultyTransport,
-    queue: Arc<Queue>,
+    peers: Arc<Peers>,
 }
 
 /// An annotation as the wire carries one: already made, with its id.
@@ -134,12 +241,10 @@ fn tagging() -> Value {
     json!({ "motivation": "tagging", "schemaId": "legal-irac", "categories": ["Issue"] })
 }
 
-/// A yield job's params: what it makes, and from `context`.
-fn generation(context: Value) -> Value {
-    json!({
-        "yields": "resource", "title": "A summary", "storageUri": "file://summary.md",
-        "context": context,
-    })
+/// The params of a yield job that makes a resource, without the context it is
+/// made from, which stands beside the job.
+fn generation() -> Value {
+    json!({ "yields": "resource", "title": "A summary", "storageUri": "file://summary.md" })
 }
 
 /// An annotation as a worker hands one to a commit.
@@ -158,11 +263,8 @@ fn used(name: &str) -> Option<Vec<Instrument>> {
 
 /// What a yield job reports it made.
 fn made() -> YieldJobResult {
-    serde_json::from_value(json!({
-        "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false,
-        "citations": 2, "citationsDropped": 1,
-    }))
-    .expect("a result")
+    serde_json::from_value(json!({ "truncated": false, "citations": 2, "citationsDropped": 1 }))
+        .expect("a result")
 }
 
 /// What a worker's stream names: the channels it claims by and those it
@@ -174,60 +276,17 @@ fn a_workers_channels() -> Vec<&'static str> {
         .collect()
 }
 
-/// A client over a transport whose i-th request meets `schedule[i % len]`.
-fn world_meeting(schedule: Vec<FaultAction>) -> World {
-    world_naming(&a_workers_channels(), schedule)
-}
-
-/// The same, over a transport whose stream names `channels`.
-fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
-    let queue = Arc::new(Queue::default());
-    let offered = queue.clone();
+/// A client's list of its workers and the requests after it, each met by one
+/// of `schedule`, and every one after those delivered.
+fn world_scheduling(channels: &[&str], mut schedule: Vec<FaultAction>) -> World {
+    schedule.extend([FaultAction::Deliver; 64]);
+    let peers = Arc::new(Peers::default());
+    let answering = peers.clone();
     let transport = FaultyTransport::answering(channels, schedule, move |operation, payload| {
-        let nothing = || format!("nothing is scripted to answer {operation}");
-        match operation {
-            "job:claim" => offered
-                .offered
-                .lock()
-                .expect("the queue")
-                .pop_front()
-                .map(Some)
-                .ok_or_else(nothing),
-            "mark:commit" => {
-                let ids: Vec<Value> = payload
-                    .get("annotations")
-                    .and_then(Value::as_array)
-                    .ok_or_else(nothing)?
-                    .iter()
-                    .map(|committed| committed["id"].clone())
-                    .collect();
-                Ok(Some(
-                    json!({ "persisted": ids.len(), "annotationIds": ids }),
-                ))
-            }
-            _ => Err(nothing()),
-        }
+        answering.answer(operation, payload).map(Some)
     });
-    let deciding = queue.clone();
-    transport.refuse_when(move |operation, _| match operation {
-        "job:claim" => {
-            if let Some(refusal) = deciding.refusals.lock().expect("the queue").pop_front() {
-                return Some(refusal);
-            }
-            deciding
-                .offered
-                .lock()
-                .expect("the queue")
-                .is_empty()
-                .then(|| json!({ "message": "No pending job matches", "code": "none-pending" }))
-        }
-        "mark:commit" => deciding
-            .commits_refused
-            .lock()
-            .expect("the record")
-            .pop_front(),
-        _ => None,
-    });
+    let refusing = peers.clone();
+    transport.refuse_when(move |operation, _| refusing.refusal(operation));
     let client = create_test_client(TestClientOptions {
         transport: Some(transport.clone()),
         ..TestClientOptions::new(ClientTiming::default())
@@ -236,8 +295,21 @@ fn world_naming(channels: &[&str], schedule: Vec<FaultAction>) -> World {
     World {
         client,
         transport,
-        queue,
+        peers,
     }
+}
+
+/// A client whose list is answered, and what befalls the reply to each claim,
+/// end and commit after it.
+fn world_meeting(schedule: Vec<FaultAction>) -> World {
+    let after_the_list = [vec![FaultAction::Deliver], schedule].concat();
+    world_scheduling(&a_workers_channels(), after_the_list)
+}
+
+/// A world whose first claim is answered too, and what befalls the reply to
+/// each sending of a commit after it.
+fn world_replying(replies: &[FaultAction]) -> World {
+    world_meeting([&[FaultAction::Deliver], replies].concat())
 }
 
 fn world() -> World {
@@ -248,7 +320,7 @@ fn object(value: Value) -> Map<String, Value> {
     value.as_object().cloned().expect("an object")
 }
 
-/// A running job as the dispatcher returns one from a claim.
+/// A job somebody holds, in its first attempt, as the queue has it.
 fn running(id: &str, job_type: &str, metadata: Value, params: Value) -> Value {
     let mut job = json!({
         "status": "running",
@@ -262,8 +334,11 @@ fn running(id: &str, job_type: &str, metadata: Value, params: Value) -> Value {
             "maxRetries": 1,
         },
         "params": { "resourceId": "res-1" },
+        "attempt": 1,
+        "holder": "did:web:kb.example:users:w",
         "startedAt": "2026-01-01T00:00:01.000Z",
         "progress": {},
+        "heardAt": "2026-01-01T00:00:01.000Z",
     });
     for (part, more) in [("metadata", metadata), ("params", params)] {
         job[part]
@@ -272,6 +347,22 @@ fn running(id: &str, job_type: &str, metadata: Value, params: Value) -> Value {
             .extend(object(more));
     }
     job
+}
+
+/// A `mark` job that waits for somebody, of `motivation`. It states less than
+/// the spec has a tagging job state, on purpose: an announcement is compared
+/// with what a worker takes as it came, so one this SDK could not type still
+/// wakes a worker that takes it.
+fn waiting(motivation: &str) -> Value {
+    json!({
+        "status": "pending",
+        "metadata": {
+            "id": "job-announced", "type": "mark", "userId": "did:web:kb.example:users:u",
+            "created": "2026-01-01T00:00:00.000Z", "revision": 1,
+            "retryCount": 0, "maxRetries": 1,
+        },
+        "params": { "resourceId": "res-9", "motivation": motivation },
+    })
 }
 
 fn mark(motivation: &str) -> JobFilter {
@@ -295,46 +386,58 @@ fn everything() -> Vec<JobFilter> {
     accepts
 }
 
-/// An announcement of a `mark` job of `motivation`. It states less than the
-/// spec has a tagging job state, on purpose: an announcement is compared with
-/// a claim as it came, so one this SDK could not type still wakes a worker
-/// whose claim it matches.
-fn queued(motivation: &str) -> Value {
-    json!({
-        "jobId": "job-announced", "jobType": "mark", "resourceId": "res-9",
-        "userId": "did:web:kb.example:users:u", "params": { "motivation": motivation },
-    })
+/// A worker of no engine.
+fn worker(accepts: Vec<JobFilter>) -> Worker {
+    Worker::new(accepts, None, None)
 }
 
 impl World {
+    /// The next claim is answered with `job`.
     fn offer(&self, job: Value) {
-        self.queue.offered.lock().expect("the queue").push_back(job);
+        self.offer_reply(json!({ "job": job }));
     }
 
-    fn refuse(&self, failure: Value) {
-        self.queue
-            .refusals
-            .lock()
-            .expect("the queue")
-            .push_back(failure);
+    fn offer_reply(&self, reply: Value) {
+        let mut offered = self.peers.offered.lock().expect("the queue");
+        offered.push_back(reply);
+    }
+
+    /// The next requests of `operation` are answered with `failures`, each
+    /// with one.
+    fn refuse(&self, operation: &str, failures: impl IntoIterator<Item = Value>) {
+        let mut refusals = self.peers.refusals.lock().expect("the refusals");
+        refusals
+            .entry(operation.to_owned())
+            .or_default()
+            .extend(failures);
     }
 
     fn claims(&self, accepts: Vec<JobFilter>) -> Claims {
-        self.client.job.claim(ClaimOptions::new(accepts))
+        self.client.job.claim(&worker(accepts), None)
     }
 
-    /// A broadcast the gateway relays to this worker.
-    fn relay(&self, channel: &str, payload: Value) {
+    /// The queue says how `job` stands, to everyone.
+    fn announce(&self, job: &Value) {
+        let id = job["metadata"]["id"].clone();
+        self.relay(json!({ "jobId": id, "job": job }));
+    }
+
+    fn relay(&self, announcement: Value) {
         self.transport.deliver(Frame {
             bus_frame: BusFrame {
-                channel: channel.to_owned(),
-                payload: object(payload),
+                channel: "job:announce".to_owned(),
+                payload: object(announcement),
                 correlation_id: None,
                 scope: None,
             },
             trace: None,
             stream_id: None,
         });
+    }
+
+    /// Every list of the client's workers sent so far.
+    fn listed(&self) -> Vec<Value> {
+        self.sent("job:register-workers")
     }
 
     /// Every `job:claim` sent so far.
@@ -361,15 +464,13 @@ impl World {
     }
 
     fn sent(&self, channel: &str) -> Vec<Value> {
-        self.transport
-            .emitted()
+        self.requested(channel)
             .into_iter()
-            .filter(|frame| frame.bus_frame.channel == channel)
             .map(|frame| Value::Object(frame.bus_frame.payload))
             .collect()
     }
 
-    /// Every request sent on `channel` so far, in order, as it was sent.
+    /// Every frame sent on `channel` so far, in order, as it was sent.
     fn requested(&self, channel: &str) -> Vec<Frame> {
         self.transport
             .emitted()
@@ -380,12 +481,14 @@ impl World {
 
     /// Answer the first `job:claim` by hand with `job`, in the trace
     /// `arrived_in`: the schedule dropped the dispatcher's own answer.
-    fn answer_first_claim(&self, job: Value, arrived_in: TraceCarrier) {
+    fn answer_first_claim(&self, mut job: Value, arrived_in: TraceCarrier) {
         let claim = self.requested("job:claim").remove(0);
+        job["worker"] = claim.bus_frame.payload["worker"].clone();
+        self.peers.hold(job.clone());
         self.transport.deliver(Frame {
             bus_frame: BusFrame {
                 channel: "job:claimed".to_owned(),
-                payload: object(json!({ "response": job })),
+                payload: object(json!({ "response": { "job": job } })),
                 correlation_id: claim.bus_frame.correlation_id,
                 scope: None,
             },
@@ -394,41 +497,30 @@ impl World {
         });
     }
 
-    /// The next commits are answered with `failures`, each with one.
-    fn refuse_commits(&self, failures: impl IntoIterator<Item = Value>) {
-        let mut refused = self.queue.commits_refused.lock().expect("the record");
-        refused.extend(failures);
-    }
-
     /// A worker's claims whose commits wait `QUICK_COMMIT`, and are sent
     /// again `AGAIN` after they fail.
-    fn quick_claims(&self) -> Claims {
-        self.client.job.claim(ClaimOptions {
+    fn quick_commits(&self) -> Claims {
+        let options = ClaimOptions {
             mark_commit_timeout_ms: Some(millis(QUICK_COMMIT)),
             mark_commit_again_ms: Some(millis(AGAIN)),
-            ..ClaimOptions::new(everything())
-        })
+            ..ClaimOptions::default()
+        };
+        self.client.job.claim(&worker(everything()), Some(options))
     }
 
-    /// Everything said that is not a request: the lifecycle, in order.
+    /// Everything said of a job, in order: what it reached, and its end.
     fn said(&self) -> Vec<(String, Value)> {
         self.transport
             .emitted()
             .into_iter()
-            .filter(|frame| {
-                !["job:claim", "mark:commit"].contains(&frame.bus_frame.channel.as_str())
+            .map(|frame| frame.bus_frame)
+            .filter(|sent| {
+                ["job:report-progress", "job:checkpoint", "job:settle"]
+                    .contains(&sent.channel.as_str())
             })
-            .map(|frame| {
-                assert_eq!(
-                    (frame.bus_frame.scope, frame.bus_frame.correlation_id),
-                    (None, None),
-                    "{} is global, and nobody's reply",
-                    frame.bus_frame.channel
-                );
-                (
-                    frame.bus_frame.channel,
-                    Value::Object(frame.bus_frame.payload),
-                )
+            .map(|sent| {
+                assert_eq!(sent.scope, None, "{} is global", sent.channel);
+                (sent.channel, Value::Object(sent.payload))
             })
             .collect()
     }
@@ -448,18 +540,24 @@ async fn held(claims: &Claims) -> HeldJob {
     }
 }
 
-fn found(found: u64, persisted: u64) -> xynolog::types::MarkJobResult {
-    MarkJobDone::new(found, persisted).into()
+/// The refusal the claims hand out next.
+async fn refused(claims: &Claims) -> ClaimRefusal {
+    match claims.next().await {
+        Some(Err(refusal)) => refusal,
+        Some(Ok(job)) => panic!("{} was handed out", job.job_id()),
+        None => panic!("the claiming has ended"),
+    }
+}
+
+fn found(found: u64) -> xynolog::types::MarkJobResult {
+    MarkJobDone::new(found).into()
 }
 
 /// Complete a held `mark` job that found nothing. A completion is its verb's,
 /// so the verb is matched first.
-async fn finish(job: HeldJob) {
+async fn finish(job: HeldJob) -> JobReply {
     match job {
-        HeldJob::Mark(job) => job
-            .complete(found(0, 0), None)
-            .await
-            .expect("the completion is sent"),
+        HeldJob::Mark(job) => job.complete(found(0), None).await.expect("answered"),
         HeldJob::Yield(_) => panic!("not a mark job"),
     }
 }
@@ -475,48 +573,63 @@ fn millis(wait: Duration) -> u64 {
     u64::try_from(wait.as_millis()).expect("a test's wait is short")
 }
 
-/// A world whose first claim is answered, and what befalls the reply to each
-/// sending of a commit after it: `replies`, in order.
-fn world_replying(replies: &[FaultAction]) -> World {
-    let mut schedule = vec![FaultAction::Deliver];
-    schedule.extend(replies);
-    world_meeting(schedule)
-}
-
 /// The code `outcome` failed under.
-fn code(outcome: &Result<(), XynologError>) -> Option<&'static str> {
-    let failed = outcome.as_ref().expect_err("the commit failed");
+fn code<T: std::fmt::Debug>(outcome: &Result<T, XynologError>) -> Option<&'static str> {
+    let failed = outcome.as_ref().expect_err("it failed");
     failed.request_failure_code().map(|code| code.as_str())
 }
 
-// ── A worker claims when it becomes idle, and at no other time ──────────
+/// What the gateway says while nobody who answers `operation` is connected.
+fn nobody_connected(operation: &str) -> Value {
+    json!({ "message": format!("nobody answers {operation}"), "code": "peer-unavailable" })
+}
+
+// ── A client says which workers it runs, and each claims when it is idle ──
 
 #[tokio::test(start_paused = true)]
-async fn claims_nothing_until_its_claims_are_read() {
+async fn says_nothing_until_its_claims_are_read() {
     let w = world();
     let _claims = w.claims(everything());
     turn().await;
-    assert!(w.claimed().is_empty());
+    assert!(w.transport.emitted().is_empty());
 }
 
 #[tokio::test(start_paused = true)]
-async fn claims_once_read_with_what_it_accepts_and_holds_the_job_as_the_record_states_it() {
+async fn a_client_lists_a_worker_as_it_is_and_the_worker_claims_by_its_id() {
     let w = world();
     let cursor = json!({ "next": 1200, "size": 800, "found": 4, "emitted": 3, "errors": 0 });
-    w.offer(running(
+    let mut job = running(
         "job-1",
         "mark",
         json!({ "retryCount": 1, "maxRetries": 3, "completedUnits": ["Person"], "unitCursors": { "Place": cursor } }),
         json!({ "motivation": "highlighting", "density": 3 }),
-    ));
-    let claims = w.claims(vec![mark("highlighting")]);
+    );
+    job["attempt"] = json!(4);
+    w.offer(job);
+    let engine = json!({ "provider": "anthropic", "model": "a-model" });
+    let limits = json!({ "contextTokens": 200000, "maxOutputTokens": 8000 });
+    let worker = Worker::new(
+        vec![mark("highlighting")],
+        Some(serde_json::from_value(engine.clone()).expect("an engine")),
+        Some(serde_json::from_value(limits.clone()).expect("limits")),
+    );
+    let claims = w.client.job.claim(&worker, None);
 
     let job = held(&claims).await;
 
+    let listed = w.listed();
+    let client = listed[0]["client"].clone();
+    assert!(client.is_string());
+    let accepts = json!([{ "jobType": "mark", "params": { "motivation": "highlighting" } }]);
+    let id = worker.id().0.as_str();
     assert_eq!(
-        w.claimed(),
-        [json!({ "accepts": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }] })]
+        listed,
+        [json!({
+            "client": client, "number": 1,
+            "workers": [{ "id": id, "accepts": accepts, "engine": engine, "limits": limits }],
+        })]
     );
+    assert_eq!(w.claimed(), [json!({ "worker": id })]);
     assert_eq!(job.job_id().as_str(), "job-1");
     assert_eq!(job.job_type(), JobType::Mark);
     assert_eq!(job.resource_id().as_str(), "res-1");
@@ -525,21 +638,20 @@ async fn claims_once_read_with_what_it_accepts_and_holds_the_job_as_the_record_s
         json!({ "resourceId": "res-1", "motivation": "highlighting", "density": 3 })
     );
     assert_eq!(
-        (job.retry_count(), job.max_retries(), job.attempt()),
-        (1, 3, 2)
+        (job.retry_count(), job.max_retries(), job.attempt().0),
+        (1, 3, 4)
     );
     assert_eq!(job.completed_units(), ["Person"]);
     assert_eq!(
         serde_json::to_value(job.unit_cursors()).expect("cursors"),
         json!({ "Place": cursor })
     );
-    assert_eq!(job.annotation_id(), None);
     assert!(!*job.cancelled().borrow());
     finish(job).await;
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_held_job_is_accepted_when_a_filter_it_was_claimed_with_states_what_it_is() {
+async fn a_held_job_is_accepted_when_a_filter_of_its_worker_states_what_it_is() {
     let w = world();
     for params in [highlighting(), tagging()] {
         w.offer(running("job-1", "mark", json!({}), params));
@@ -556,57 +668,192 @@ async fn a_held_job_is_accepted_when_a_filter_it_was_claimed_with_states_what_it
     assert_eq!(accepted, [true, false]);
 }
 
+/// WORKER-CONTRACT G1, G2: a client has one list, of every worker it was
+/// given, and all of them wait for its answer.
 #[tokio::test(start_paused = true)]
-async fn waits_for_the_stream_to_open_before_the_first_claim() {
-    let w = world();
-    w.transport.set_state(ConnectionState::Connecting);
-    w.offer(running("job-1", "mark", json!({}), highlighting()));
-    let claims = w.claims(everything());
-    let reading = tokio::spawn(async move { held(&claims).await });
+async fn the_workers_of_a_client_are_one_list_and_none_claims_before_it_is_answered() {
+    let w = world_scheduling(
+        &a_workers_channels(),
+        vec![FaultAction::DropReply, FaultAction::DropReply],
+    );
+    let (first, second) = (worker(everything()), worker(vec![mark("tagging")]));
+    let claims = [&first, &second].map(|worker| Arc::new(w.client.job.claim(worker, None)));
+    let reading = claims.clone().map(|claims| {
+        tokio::spawn(async move {
+            let refusals = [refused(&claims).await, refused(&claims).await];
+            claims.next().await;
+            refusals
+        })
+    });
     turn().await;
-    assert!(
-        w.claimed().is_empty(),
-        "a claim on a closed stream would only be refused here"
+    // The list that was said as the first was read is unanswered, and the
+    // second worker is on the one after it.
+    assert_eq!(w.listed().len(), 1);
+    tokio::time::sleep(2 * JOB_CLAIM_TIMEOUT).await;
+    assert!(w.claimed().is_empty(), "neither claims");
+    let listed = w.listed();
+    let number = |list: &Value| list["number"].as_u64().expect("a number");
+    assert_eq!(listed.iter().map(number).collect::<Vec<_>>(), [1, 2]);
+    assert_eq!(listed[0]["client"], listed[1]["client"]);
+    let ids = |list: &Value| -> Vec<Value> {
+        let workers = list["workers"].as_array().expect("workers");
+        workers.iter().map(|worker| worker["id"].clone()).collect()
+    };
+    assert_eq!(
+        ids(&listed[1]),
+        [json!(first.id().0), json!(second.id().0)],
+        "the last list is the whole of them"
     );
 
-    w.transport.set_state(ConnectionState::Open);
-    let job = reading.await.expect("read");
-    assert_eq!(w.claimed().len(), 1);
+    // The third is answered, and each claims for itself.
+    tokio::time::sleep(JOB_CLAIM_TIMEOUT).await;
+    let mut claimed: Vec<Value> = w.claimed().iter().map(|c| c["worker"].clone()).collect();
+    let mut each = ids(&listed[1]);
+    claimed.sort_by_key(ToString::to_string);
+    each.sort_by_key(ToString::to_string);
+    assert_eq!(claimed, each);
+    for claims in &claims {
+        claims.stop().await;
+    }
+    for reading in reading {
+        for refusal in reading.await.expect("read") {
+            assert_eq!(refusal.code, Some(BusRequestErrorCode::Timeout));
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_engines_limits_are_said_in_a_list_when_they_become_known_and_when_they_change() {
+    let w = world();
+    let worker = worker(everything());
+    let claims = w.client.job.claim(&worker, None);
+    let reading = tokio::spawn(async move { claims.next().await.is_none() });
+    turn().await;
+    let limits = |tokens: u64| InferenceLimits::new(tokens, 8000);
+
+    worker.set_limits(limits(200_000));
+    turn().await;
+    worker.set_limits(limits(200_000));
+    turn().await;
+    worker.set_limits(limits(100_000));
+    turn().await;
+
+    let said: Vec<Value> = w
+        .listed()
+        .iter()
+        .map(|list| list["workers"][0]["limits"]["contextTokens"].clone())
+        .collect();
+    assert_eq!(said, [Value::Null, json!(200_000), json!(100_000)]);
+    assert_eq!(worker.limits(), Some(limits(100_000)));
+    reading.abort();
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_an_earlier_run_of_the_program_left_is_ended_before_anybody_claims() {
+    let w = world();
+    let mut left = running("job-1", "mark", json!({}), highlighting());
+    left["worker"] = json!("6f1c1a52-6a2f-4a7e-9d1c-0d6c1f7c2b11");
+    w.peers.hold(left);
+    w.offer(running("job-2", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+
+    let job = held(&claims).await;
+
+    let order: Vec<String> = w
+        .transport
+        .emitted()
+        .into_iter()
+        .map(|frame| frame.bus_frame.channel)
+        .collect();
+    assert_eq!(order, ["job:register-workers", "job:settle", "job:claim"]);
+    assert_eq!(
+        w.sent("job:settle"),
+        [json!({
+            "jobId": "job-1", "attempt": 1, "outcome": "failed", "failureClass": "transient",
+            "error": "The program that was doing this job ended without saying how it went.",
+        })]
+    );
     finish(job).await;
 }
 
 #[tokio::test(start_paused = true)]
-async fn claims_again_as_soon_as_a_job_is_settled_however_it_is_settled() {
+async fn waits_for_the_stream_to_open_before_it_says_anything() {
+    let w = world();
+    w.transport.set_state(ConnectionState::Connecting);
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let reading = tokio::spawn(async move { (held(&claims).await, claims) });
+    turn().await;
+    assert!(w.transport.emitted().is_empty());
+
+    w.transport.set_state(ConnectionState::Open);
+    let (job, _claims) = reading.await.expect("read");
+    assert_eq!((w.listed().len(), w.claimed().len()), (1, 1));
+    finish(job).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn claims_again_as_soon_as_an_end_is_answered_however_it_ended() {
     let w = world();
     for id in ["job-1", "job-2", "job-3"] {
         w.offer(running(id, "mark", json!({}), highlighting()));
     }
     let claims = w.claims(everything());
 
-    finish(held(&claims).await).await;
+    let completed = finish(held(&claims).await).await;
+    assert!(completed.accepted);
+    assert!(matches!(completed.job, Job::JobComplete(_)));
     let second = held(&claims).await;
     assert_eq!((w.claimed().len(), second.job_id().as_str()), (2, "job-2"));
 
-    second
-        .fail("kaboom", JobFailure::default(), None)
-        .await
-        .expect("sent");
+    let failed = second.fail("kaboom", JobFailure::default(), None).await;
+    assert!(matches!(
+        failed.expect("answered").job,
+        Job::JobFailed(failed) if failed.error.0 == "kaboom"
+    ));
     let third = held(&claims).await;
     assert_eq!(w.claimed().len(), 3);
 
-    third.cancel(None).await.expect("sent");
+    let released = third.release(None, None).await.expect("answered");
+    assert!(
+        matches!(released.job, Job::JobPending(job) if job.last_attempt.is_some()),
+        "it waits for somebody again"
+    );
     turn().await;
     assert_eq!(
         w.claimed().len(),
         4,
-        "the settle asks, and is told nothing is pending"
+        "the end asks, and is told nothing is pending"
     );
 }
 
+/// An end that comes too late is answered all the same, and the worker goes
+/// on: it is no failure.
 #[tokio::test(start_paused = true)]
-async fn a_matching_announcement_claims_and_one_that_matches_no_filter_does_not() {
+async fn an_end_the_queue_did_not_take_is_an_answer_and_counts_as_no_completion() {
     let w = world();
-    let claims = w.claims(vec![mark("tagging")]);
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let job = held(&claims).await;
+    let mut now = running("job-1", "mark", json!({ "revision": 5 }), highlighting());
+    now["attempt"] = json!(2);
+    let answer = json!({ "accepted": false, "job": now });
+    w.transport.queue_reply("job:settle", [Some(answer)]);
+
+    let reply = finish(job).await;
+
+    assert!(!reply.accepted);
+    assert!(matches!(reply.job, Job::JobRunning(job) if job.attempt.0 == 2));
+    turn().await;
+    assert_eq!(claims.vitals().jobs_completed, 0);
+    assert_eq!(w.claimed().len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_announcement_of_a_job_it_takes_makes_an_idle_worker_claim_and_no_other_does() {
+    let w = world();
+    let worker = worker(vec![mark("tagging")]);
+    let claims = w.client.job.claim(&worker, None);
     let reading = tokio::spawn(async move { held(&claims).await });
     turn().await;
     assert_eq!(
@@ -615,29 +862,41 @@ async fn a_matching_announcement_claims_and_one_that_matches_no_filter_does_not(
         "the first claim, answered with nothing pending"
     );
 
-    w.relay("job:queued", queued("highlighting"));
+    w.announce(&waiting("highlighting"));
+    let mut somebodys = running("job-5", "mark", json!({}), tagging());
+    w.announce(&somebodys);
+    somebodys["worker"] = json!("somebody else's worker");
+    w.announce(&somebodys);
+    w.relay(json!({ "jobId": "job-5" }));
     turn().await;
     assert_eq!(
         w.claimed().len(),
         1,
-        "no round trip for a job this worker does not take"
+        "no round trip for a job this worker does not take, or that is somebody's"
     );
 
-    w.offer(running("job-1", "mark", json!({}), tagging()));
-    w.relay("job:queued", queued("tagging"));
-    let job = reading.await.expect("read");
+    w.announce(&waiting("tagging"));
+    turn().await;
     assert_eq!(w.claimed().len(), 2);
+
+    // It is said to hold a job it never heard of: the claim's answer was lost.
+    w.offer(running("job-1", "mark", json!({}), tagging()));
+    let mut its_own = running("job-1", "mark", json!({}), tagging());
+    its_own["worker"] = json!(worker.id().0);
+    w.announce(&its_own);
+    let job = reading.await.expect("read");
+    assert_eq!(w.claimed().len(), 3);
     finish(job).await;
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_announcement_while_a_job_is_held_is_ignored_and_the_settle_claims() {
+async fn an_announcement_while_a_job_is_held_causes_no_claim_and_the_end_does() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
     let job = held(&claims).await;
 
-    w.relay("job:queued", queued("highlighting"));
+    w.announce(&waiting("highlighting"));
     turn().await;
     assert_eq!(w.claimed().len(), 1, "no claim while holding a job");
 
@@ -656,8 +915,8 @@ async fn an_announcement_during_a_claim_in_flight_earns_exactly_one_more() {
     assert_eq!(w.claimed().len(), 1);
 
     // Two announcements land while it is in flight: one bit, not a counter.
-    w.relay("job:queued", queued("highlighting"));
-    w.relay("job:queued", queued("commenting"));
+    w.announce(&waiting("highlighting"));
+    w.announce(&waiting("commenting"));
     turn().await;
     assert_eq!(w.claimed().len(), 1);
 
@@ -675,7 +934,7 @@ async fn an_announcement_during_a_claim_in_flight_earns_exactly_one_more() {
 /// could not read: one whose payload is no object.
 fn refused_announcement() -> FrameRefusal {
     FrameRefusal {
-        channel: "job:queued".to_owned(),
+        channel: "job:announce".to_owned(),
         member: "payload".to_owned(),
         reason: FrameRefusalReason::Malformed,
         payload: Some(json!("job-8")),
@@ -685,8 +944,7 @@ fn refused_announcement() -> FrameRefusal {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_refused_announcement_is_stamped_as_heard_and_wakes_an_idle_worker_as_a_matching_one_would()
- {
+async fn a_refused_announcement_is_stamped_as_heard_and_wakes_an_idle_worker() {
     let w = world();
     let claims = Arc::new(w.claims(vec![mark("tagging")]));
     let reading = tokio::spawn({
@@ -711,9 +969,14 @@ async fn a_refused_announcement_is_stamped_as_heard_and_wakes_an_idle_worker_as_
         "it was received, and is stamped as heard"
     );
 
+    // It may have been of the job held, which is asked for.
     w.transport.deliver_refusal(refused_announcement());
     turn().await;
     assert_eq!(w.claimed().len(), 2, "no claim while holding a job");
+    assert_eq!(
+        w.sent("job:status-requested"),
+        [json!({ "jobId": "job-1" })]
+    );
     finish(job).await;
 }
 
@@ -741,62 +1004,74 @@ async fn a_refused_announcement_during_a_claim_in_flight_earns_exactly_one_more(
 }
 
 #[tokio::test(start_paused = true)]
-async fn claims_when_the_stream_opens_again_and_not_while_it_stays_open() {
+async fn the_list_is_said_again_when_the_stream_opens_again() {
     let w = world();
     let claims = w.claims(everything());
     tokio::spawn(async move { claims.next().await });
     turn().await;
-    assert_eq!(w.claimed().len(), 1);
+    assert_eq!((w.listed().len(), w.claimed().len()), (1, 1));
 
     w.transport.set_state(ConnectionState::Reconnecting);
     turn().await;
-    assert_eq!(w.claimed().len(), 1, "losing the stream claims nothing");
+    assert_eq!((w.listed().len(), w.claimed().len()), (1, 1));
     w.transport.set_state(ConnectionState::Open);
     turn().await;
-    assert_eq!(w.claimed().len(), 2, "regaining it asks");
-
-    w.transport.set_state(ConnectionState::Open);
-    turn().await;
-    assert_eq!(w.claimed().len(), 2, "open to open is not an edge");
+    assert_eq!(
+        (w.listed().len(), w.claimed().len()),
+        (2, 2),
+        "regaining it asks, once the list is answered"
+    );
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_refusal_is_handed_out_with_its_code_and_nothing_pending_is_not_one() {
     let w = world();
-    w.refuse(json!({ "message": "the caller is not a worker for this knowledge base", "code": "unauthorized" }));
     let claims = w.claims(everything());
+    w.refuse(
+        "job:claim",
+        [json!({ "message": "the queue could not be read" })],
+    );
 
     assert_eq!(
-        claims.next().await.map(|handed| handed.err()),
-        Some(Some(ClaimRefusal {
-            code: Some(BusRequestErrorCode::Unauthorized),
-            message: "the caller is not a worker for this knowledge base".to_owned(),
-        }))
+        refused(&claims).await,
+        ClaimRefusal {
+            code: Some(BusRequestErrorCode::Rejected),
+            message: "the queue could not be read".to_owned(),
+        },
+        "one that states no code is a rejection"
     );
     assert_eq!(w.claimed().len(), 1, "it does not ask again by itself");
 
-    // A refusal with no code is a rejection; and an empty queue is told to nobody.
-    w.refuse(json!({ "message": "the queue could not be read" }));
-    w.relay("job:queued", queued("highlighting"));
-    assert_eq!(
-        claims
-            .next()
-            .await
-            .and_then(|handed| handed.err())
-            .map(|refusal| refusal.code),
-        Some(Some(BusRequestErrorCode::Rejected))
-    );
-    w.relay("job:queued", queued("highlighting"));
+    // An empty queue is told to nobody.
+    w.announce(&waiting("highlighting"));
     turn().await;
     w.offer(running("job-1", "mark", json!({}), highlighting()));
-    w.relay("job:queued", queued("highlighting"));
+    w.announce(&waiting("highlighting"));
     let job = held(&claims).await;
-    assert_eq!(
-        w.claimed().len(),
-        4,
-        "the third was answered with nothing pending, and said nothing"
-    );
+    assert_eq!(w.claimed().len(), 3, "the second said nothing");
     finish(job).await;
+}
+
+/// WORKER-CONTRACT C7: a queue that does not know the worker is told of it
+/// again. One that does not know it straight after that says why.
+#[tokio::test(start_paused = true)]
+async fn a_queue_that_does_not_know_the_worker_is_told_again_and_a_second_time_is_a_refusal() {
+    let w = world();
+    let unknown = json!({ "message": "no such worker", "code": "not-registered" });
+    w.refuse("job:claim", [unknown.clone()]);
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+
+    let job = held(&claims).await;
+    assert_eq!((w.listed().len(), w.claimed().len()), (2, 2));
+
+    w.refuse("job:claim", [unknown.clone(), unknown]);
+    finish(job).await;
+    assert_eq!(
+        refused(&claims).await.code,
+        Some(BusRequestErrorCode::NotRegistered)
+    );
+    assert_eq!((w.listed().len(), w.claimed().len()), (3, 4));
 }
 
 // WORKER-CONTRACT C9. A worker must not run what it cannot read, and must
@@ -813,23 +1088,27 @@ async fn a_reply_that_names_no_job_is_refused_here_never_held_and_the_next_annou
     no_verb["metadata"]["type"] = json!("weave");
     let mut no_params = whole.clone();
     no_params.as_object_mut().expect("a job").remove("params");
-    for reply in [json!({ "status": "running" }), no_id, no_verb, no_params] {
+    let mut no_attempt = whole.clone();
+    no_attempt.as_object_mut().expect("a job").remove("attempt");
+    for job in [
+        json!({ "status": "running" }),
+        no_id,
+        no_verb,
+        no_params,
+        no_attempt,
+    ] {
         let w = world();
-        w.offer(reply.clone());
+        w.offer(job.clone());
         let claims = w.claims(everything());
 
-        let refusal = claims
-            .next()
-            .await
-            .and_then(|handed| handed.err())
-            .unwrap_or_else(|| panic!("{reply} was held"));
         assert_eq!(
-            refusal.code, None,
-            "a failure of this worker's own, under no bus code"
+            refused(&claims).await.code,
+            None,
+            "a failure of this worker's own, under no bus code: {job}"
         );
 
         w.offer(whole.clone());
-        w.relay("job:queued", queued("highlighting"));
+        w.announce(&waiting("highlighting"));
         let job = held(&claims).await;
         assert_eq!(
             w.claimed().len(),
@@ -843,73 +1122,77 @@ async fn a_reply_that_names_no_job_is_refused_here_never_held_and_the_next_annou
 // WORKER-CONTRACT C10. The table's wait is ten seconds; a caller that must
 // not wait it out states its own.
 #[tokio::test(start_paused = true)]
-async fn a_claim_nobody_answers_is_given_up_after_its_timeout_and_reported() {
-    let w = world_meeting(vec![FaultAction::DropReply, FaultAction::Deliver]);
-    let claims = w.client.job.claim(ClaimOptions {
-        job_claim_timeout_ms: Some(20),
-        ..ClaimOptions::new(everything())
-    });
-
-    let refusal = claims.next().await.and_then(|handed| handed.err());
-    assert_eq!(
-        refusal.map(|refusal| refusal.code),
-        Some(Some(BusRequestErrorCode::Timeout))
+async fn a_claim_nobody_answers_is_given_up_after_its_timeout_reported_and_made_again() {
+    let w = world_meeting(vec![FaultAction::DropReply]);
+    let claims = w.client.job.claim(
+        &worker(everything()),
+        Some(ClaimOptions {
+            job_claim_timeout_ms: Some(20),
+            ..ClaimOptions::default()
+        }),
     );
+    let began = Instant::now();
+    assert_eq!(
+        refused(&claims).await.code,
+        Some(BusRequestErrorCode::Timeout)
+    );
+    assert!(began.elapsed() < Duration::from_millis(30));
 
     w.offer(running("job-1", "mark", json!({}), highlighting()));
-    w.relay("job:queued", queued("highlighting"));
-    finish(held(&claims).await).await;
+    let job = held(&claims).await;
+    let again = ClientTiming::default().job_ask_again;
+    let waited = began.elapsed();
+    assert!(
+        waited >= again && waited < again + Duration::from_secs(1),
+        "after the wait before a client asks again: {waited:?}"
+    );
+    finish(job).await;
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_stream_that_does_not_name_what_claiming_reads_cannot_carry_a_workers_claims() {
-    assert_eq!(
-        JOB_CLAIM_CHANNELS,
-        [
-            "job:claimed",
-            "job:claim-failed",
-            "job:queued",
-            "job:cancel-requested"
-        ]
-    );
-    // A worker on such a stream would claim once and never be woken, or never
-    // hear a cancellation, with nothing to show for it.
+    let mut read = reply_channels_for(&[
+        "job:register-workers",
+        "job:claim",
+        "job:settle",
+        "job:status-requested",
+    ]);
+    read.push("job:announce");
+    let sorted = |mut channels: Vec<&'static str>| {
+        channels.sort_unstable();
+        channels
+    };
+    assert_eq!(sorted(JOB_CLAIM_CHANNELS.to_vec()), sorted(read));
+    // A worker on such a stream would never be answered, woken or told of a
+    // stop, with nothing to show for it.
     for channel in JOB_CLAIM_CHANNELS {
         let named: Vec<&str> = a_workers_channels()
             .into_iter()
             .filter(|named| *named != channel)
             .collect();
-        let w = world_naming(&named, vec![]);
+        let w = world_scheduling(&named, vec![]);
         let claims = w.claims(everything());
 
-        let refusal = claims
-            .next()
-            .await
-            .and_then(|handed| handed.err())
-            .expect("a refusal");
+        let refusal = refused(&claims).await;
         assert_eq!(refusal.code, Some(BusRequestErrorCode::Unsubscribed));
         assert!(refusal.message.contains(channel), "{}", refusal.message);
         assert!(claims.next().await.is_none(), "and the claiming has ended");
-        assert!(w.claimed().is_empty());
+        assert!(w.transport.emitted().is_empty());
     }
 }
 
 // ── The held job ────────────────────────────────────────────────────────
 
 #[tokio::test(start_paused = true)]
-async fn a_held_job_says_its_whole_lifecycle_itself() {
+async fn a_held_job_says_what_it_reached_and_its_end_by_its_job_and_its_attempt() {
     let w = world();
-    w.offer(running(
-        "job-1",
-        "mark",
-        json!({ "retryCount": 1 }),
-        highlighting(),
-    ));
+    let mut job = running("job-1", "mark", json!({ "retryCount": 1 }), highlighting());
+    job["attempt"] = json!(2);
+    w.offer(job);
     let claims = w.claims(everything());
     let job = held(&claims).await;
     let cursor = json!({ "next": 1200, "size": 800, "found": 4, "emitted": 3, "errors": 0 });
 
-    job.start(None).await.expect("sent");
     job.progress(JobProgress::new(40.0)).await.expect("sent");
     job.checkpoint(JobCheckpoint {
         unit_cursors: Some(serde_json::from_value(json!({ "Place": cursor })).expect("cursors")),
@@ -923,183 +1206,126 @@ async fn a_held_job_says_its_whole_lifecycle_itself() {
     let HeldJob::Mark(job) = job else {
         panic!("the record says mark")
     };
-    job.complete(found(9, 7), None).await.expect("sent");
+    job.complete(found(9), None).await.expect("answered");
 
-    let identity =
-        json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 2 });
-    let with = |more: Value| {
-        let mut said = object(identity.clone());
-        said.extend(object(more));
-        Value::Object(said)
-    };
     assert_eq!(
         w.said(),
         [
-            ("job:start".to_owned(), identity.clone()),
             (
                 "job:report-progress".to_owned(),
-                with(json!({ "percentage": 40, "progress": { "percentage": 40 } }))
+                json!({ "jobId": "job-1", "attempt": 2, "progress": { "percentage": 40 } })
             ),
             (
                 "job:checkpoint".to_owned(),
-                json!({ "jobId": "job-1", "completedUnits": ["Person"], "unitCursors": { "Place": cursor } })
+                json!({ "jobId": "job-1", "attempt": 2, "completedUnits": ["Person"], "unitCursors": { "Place": cursor } })
             ),
             (
-                "job:complete".to_owned(),
-                with(json!({ "result": { "found": 9, "persisted": 7 } }))
+                "job:settle".to_owned(),
+                json!({ "jobId": "job-1", "attempt": 2, "outcome": "completed", "result": { "found": 9 } })
             ),
         ]
     );
 }
 
+/// WORKER-CONTRACT R1: what a `yield` job makes its resource from stands
+/// beside the job in the claim's answer, and is held with its params.
 #[tokio::test(start_paused = true)]
-async fn a_yield_job_focused_on_an_annotation_is_anchored_to_it_and_says_so() {
+async fn a_yield_job_is_held_with_the_context_that_came_beside_it() {
     let w = world();
-    w.offer(running(
-        "job-1",
-        "yield",
-        json!({ "maxRetries": 0 }),
-        generation(gathered(json!({
-            "kind": "annotation", "annotation": annotated("ann-7"), "sourceResource": described("res-1")
-        }))),
-    ));
-    w.offer(running(
-        "job-2",
-        "yield",
-        json!({}),
-        generation(gathered(
-            json!({ "kind": "resource", "resource": described("res-1") }),
-        )),
-    ));
+    let context = gathered(json!({
+        "kind": "annotation", "annotation": annotated("ann-7"), "sourceResource": described("res-1")
+    }));
+    w.offer_reply(json!({
+        "job": running("job-1", "yield", json!({}), generation()), "context": context,
+    }));
     let claims = w.claims(everything());
-    let job = held(&claims).await;
-    assert_eq!(job.annotation_id().map(|id| id.as_str()), Some("ann-7"));
-
-    job.start(None).await.expect("sent");
-    job.progress(JobProgress::new(5.0)).await.expect("sent");
-    let HeldJob::Yield(job) = job else {
+    let HeldJob::Yield(job) = held(&claims).await else {
         panic!("the record says yield")
     };
-    job.complete(made(), None).await.expect("sent");
 
-    let identity = json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "attempt": 1, "annotationId": "ann-7" });
-    let said = w.said();
-    // What it yields is said as it starts, and in no message after.
-    let mut started = identity.clone();
-    started["yields"] = json!("resource");
-    assert_eq!(said[0].1, started);
-    let after = said[1..]
-        .iter()
-        .filter(|(_, said)| said.get("yields").is_some());
-    assert_eq!(after.count(), 0);
+    assert_eq!(job.params().rest["context"], context);
+    let YieldJobParams::GenerationJobParams(makes) = job.description() else {
+        panic!("it makes a resource")
+    };
     assert_eq!(
-        said[1].1["progress"],
-        json!({ "percentage": 5, "annotationId": "ann-7" })
+        serde_json::to_value(&makes.context).expect("a context"),
+        context
     );
-    assert_eq!(said[2].1["annotationId"], json!("ann-7"));
+    job.complete(made(), None).await.expect("answered");
     assert_eq!(
-        said[2].1["result"],
-        json!({ "resourceId": "res-new", "resourceName": "Ouranos", "truncated": false, "citations": 2, "citationsDropped": 1 })
+        w.sent("job:settle")[0]["result"],
+        json!({ "truncated": false, "citations": 2, "citationsDropped": 1 })
     );
-
-    // One focused on a resource is anchored to none.
-    let other = held(&claims).await;
-    assert_eq!(other.annotation_id(), None);
-    other.cancel(None).await.expect("sent");
 }
 
+// WORKER-CONTRACT R3.
 #[tokio::test(start_paused = true)]
 async fn a_job_whose_params_are_not_its_job_types_is_failed_at_once_and_never_handed_out() {
     let w = world();
-    let mut untitled = generation(gathered(
-        json!({ "kind": "resource", "resource": described("res-1") }),
-    ));
+    let context = gathered(json!({ "kind": "resource", "resource": described("res-1") }));
+    let mut untitled = generation();
     untitled.as_object_mut().expect("an object").remove("title");
-    w.offer(running(
-        "job-1",
-        "yield",
-        json!({ "maxRetries": 3 }),
-        untitled,
-    ));
+    w.offer_reply(
+        json!({ "job": running("job-1", "yield", json!({}), untitled), "context": context }),
+    );
     w.offer(running(
         "job-2",
         "mark",
-        json!({ "retryCount": 1, "maxRetries": 3 }),
+        json!({}),
         json!({ "motivation": "highlighting", "density": "many" }),
     ));
-    // A null where the context allows none is a fault, not an absence.
-    let mut context = gathered(json!({
-        "kind": "annotation", "annotation": annotated("ann-7"), "sourceResource": described("res-1")
-    }));
-    context["semanticContext"] = Value::Null;
-    w.offer(running("job-3", "yield", json!({}), generation(context)));
+    // The queue gives what it is made from, or it cannot be made.
+    w.offer(running("job-3", "yield", json!({}), generation()));
     w.offer(running("job-4", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
 
     let job = held(&claims).await;
-    assert_eq!(job.record().job_id.as_str(), "job-4");
+    assert_eq!(job.job_id().as_str(), "job-4");
     assert_eq!(w.claimed().len(), 4, "it goes on claiming after each");
-    let failed = |id: &str, job_type: &str, attempt: u64, error: &str| {
-        (
-            "job:fail".to_owned(),
-            json!({
-                "resourceId": "res-1", "jobId": id, "jobType": job_type, "attempt": attempt,
-                "error": error, "failureClass": "deterministic", "willRetry": false
-            }),
-        )
+    let failed = |id: &str, error: &str| {
+        json!({
+            "jobId": id, "attempt": 1, "outcome": "failed", "error": error,
+            "failureClass": "deterministic",
+        })
     };
     assert_eq!(
-        w.said(),
+        w.sent("job:settle"),
         [
             failed(
                 "job-1",
-                "yield",
-                1,
                 "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`"
             ),
             failed(
                 "job-2",
-                "mark",
-                2,
                 "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed"
             ),
             failed(
                 "job-3",
-                "yield",
-                1,
-                "the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed"
+                "the params of a `yield` job are not `YieldJobParams`'s: it has no `context`"
             ),
-        ],
-        "no job:start for any"
+        ]
     );
     finish(job).await;
 }
 
-// WORKER-CONTRACT L9.
+// WORKER-CONTRACT L8.
 #[tokio::test(start_paused = true)]
 async fn each_call_of_a_held_job_says_the_instrument_it_was_given_and_the_job_keeps_none() {
     let w = world();
-    let context = gathered(json!({ "kind": "resource", "resource": described("res-1") }));
-    for (id, job_type, params) in [
-        ("job-1", "mark", highlighting()),
-        ("job-2", "mark", highlighting()),
-        ("job-3", "mark", highlighting()),
-        ("job-4", "yield", generation(context)),
-    ] {
-        w.offer(running(id, job_type, json!({}), params));
+    for id in ["job-1", "job-2", "job-3", "job-4"] {
+        w.offer(running(id, "mark", json!({}), highlighting()));
     }
     let claims = w.claims(everything());
     let on = resource("res-1");
 
     let job = held(&claims).await;
-    job.start(used("a")).await.expect("sent");
     job.progress(JobProgress::new(40.0)).await.expect("sent");
     job.checkpoint(JobCheckpoint::new(vec!["Person".to_owned()]))
         .await
         .expect("sent");
     for (id, instrument) in [
-        ("ann-1", None),
-        ("ann-2", used("b")),
+        ("ann-1", used("a")),
+        ("ann-2", None),
         ("ann-3", Some(Vec::new())),
     ] {
         job.commit(&on, vec![annotation(id)], instrument)
@@ -1111,207 +1337,243 @@ async fn each_call_of_a_held_job_says_the_instrument_it_was_given_and_the_job_ke
     let HeldJob::Mark(job) = held(&claims).await else {
         panic!("the record says mark")
     };
-    job.start(None).await.expect("sent");
-    job.complete(found(0, 0), used("c")).await.expect("sent");
-
+    job.complete(found(0), used("b")).await.expect("answered");
     let job = held(&claims).await;
-    job.fail("the model timed out", JobFailure::default(), used("d"))
+    job.fail("the model timed out", JobFailure::default(), used("c"))
         .await
-        .expect("sent");
+        .expect("answered");
+    let job = held(&claims).await;
+    job.release(None, used("d")).await.expect("answered");
 
-    let HeldJob::Yield(job) = held(&claims).await else {
-        panic!("the record says yield")
-    };
-    job.complete(made(), used("e")).await.expect("sent");
-
+    let of_the_job = [
+        "job:report-progress",
+        "job:checkpoint",
+        "mark:commit",
+        "job:settle",
+    ];
     let said: Vec<(String, Option<Value>)> = w
         .transport
         .emitted()
         .into_iter()
         .map(|frame| frame.bus_frame)
-        .filter(|sent| sent.channel != "job:claim")
+        .filter(|sent| of_the_job.contains(&sent.channel.as_str()))
         .map(|sent| (sent.channel, sent.payload.get("instrument").cloned()))
         .collect();
     let model = |name: &str| Some(json!([{ "name": name }]));
     assert_eq!(
         said,
         [
-            ("job:start", model("a")),
             ("job:report-progress", None),
             ("job:checkpoint", None),
+            ("mark:commit", model("a")),
             ("mark:commit", None),
-            ("mark:commit", model("b")),
             ("mark:commit", Some(json!([]))),
-            ("job:complete", None),
-            ("job:start", None),
-            ("job:complete", model("c")),
-            ("job:fail", model("d")),
-            ("job:complete", model("e")),
+            ("job:settle", None),
+            ("job:settle", model("b")),
+            ("job:settle", model("c")),
+            ("job:settle", model("d")),
         ]
         .map(|(channel, instrument)| (channel.to_owned(), instrument))
     );
 }
 
-// WORKER-CONTRACT L9. The failure of a job whose worker stopped, or let go of
-// it, is the SDK's own.
 #[tokio::test(start_paused = true)]
-async fn a_failure_the_sdk_says_of_itself_says_no_instrument() {
-    let stopped = world();
-    let (claims, job) = holding(&stopped).await;
-    job.start(used("a")).await.expect("sent");
-    claims.stop().await;
-    assert_eq!(settle(&stopped, "job:fail").get("instrument"), None);
+async fn a_failure_and_a_release_say_what_was_reached() {
+    let w = world();
+    for id in ["job-1", "job-2"] {
+        w.offer(running(id, "mark", json!({}), highlighting()));
+    }
+    let claims = w.claims(everything());
+    let units = Some(vec!["Person".to_owned()]);
 
-    let let_go = world();
-    let (_claims, job) = holding(&let_go).await;
-    job.start(used("a")).await.expect("sent");
-    drop(job);
-    turn().await;
-    assert_eq!(settle(&let_go, "job:fail").get("instrument"), None);
+    let withheld = JobFailure {
+        completed_units: units.clone(),
+        failure_class: Some(FailureClass::Withheld),
+        ..JobFailure::default()
+    };
+    held(&claims)
+        .await
+        .fail("the answer was withheld", withheld, None)
+        .await
+        .expect("answered");
+    let reached = JobReached {
+        completed_units: units,
+        ..JobReached::default()
+    };
+    held(&claims)
+        .await
+        .release(Some(reached), None)
+        .await
+        .expect("answered");
+
+    assert_eq!(
+        w.sent("job:settle"),
+        [
+            json!({ "jobId": "job-1", "attempt": 1, "outcome": "failed", "error": "the answer was withheld", "completedUnits": ["Person"], "failureClass": "withheld" }),
+            json!({ "jobId": "job-2", "attempt": 1, "outcome": "released", "completedUnits": ["Person"] }),
+        ]
+    );
 }
 
+/// WORKER-CONTRACT L4: an error is cut to the longest its schema allows, by
+/// whole characters.
 #[tokio::test(start_paused = true)]
-async fn job_start_is_a_held_jobs_first_message_said_once() {
+async fn an_error_longer_than_its_schema_allows_is_cut_to_its_longest() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
-    w.offer(running("job-2", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
+    let longest = 2000;
 
-    let job = held(&claims).await;
-    job.start(None).await.expect("sent");
-    assert!(job.start(None).await.is_err(), "said twice");
-    finish(job).await;
+    held(&claims)
+        .await
+        .fail("é".repeat(longest + 1), JobFailure::default(), None)
+        .await
+        .expect("answered");
 
-    let late = held(&claims).await;
-    late.progress(JobProgress::new(1.0)).await.expect("sent");
-    assert!(
-        late.start(None).await.is_err(),
-        "said after another message"
-    );
-    finish(late).await;
-    assert_eq!(w.sent("job:start").len(), 1);
+    assert_eq!(w.sent("job:settle")[0]["error"], json!("é".repeat(longest)));
 }
 
+/// WORKER-CONTRACT L5: work that is done is not lost because nobody could
+/// write that it is.
 #[tokio::test(start_paused = true)]
-async fn a_failure_says_whether_it_will_be_retried_from_the_records_budget_and_its_class() {
+async fn an_end_is_said_until_it_is_answered_and_the_job_is_held_until_then() {
+    let w = world_replying(&[FaultAction::DropReply]);
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    w.refuse("job:settle", [nobody_connected("job:settle")]);
+    let claims = Arc::new(w.claims(everything()));
+    let job = held(&claims).await;
+    w.refuse("job:settle", [nobody_connected("job:settle")]);
+
+    let began = Instant::now();
+    let ending = tokio::spawn(finish(job));
+    turn().await;
+    w.announce(&waiting("highlighting"));
+    tokio::time::sleep(JOB_CLAIM_TIMEOUT).await;
+    assert_eq!(w.claimed().len(), 1, "it holds the job still");
+    assert!(claims.vitals().active_job.is_some());
+
+    let reply = ending.await.expect("the end");
+    assert!(reply.accepted);
+    let again = ClientTiming::default().job_ask_again;
+    let waited = began.elapsed();
+    assert!(waited >= JOB_CLAIM_TIMEOUT + 2 * again, "{waited:?}");
+    let ends = w.requested("job:settle");
+    assert_eq!(ends.len(), 3);
+    assert!(
+        ends.iter()
+            .all(|end| end.bus_frame.payload == ends[0].bus_frame.payload)
+    );
+    turn().await;
+    assert_eq!(w.claimed().len(), 2);
+}
+
+/// WORKER-CONTRACT L6: an end the queue refuses as it was said is said once
+/// more as a failure with an error alone, and its call is told of the refusal.
+#[tokio::test(start_paused = true)]
+async fn an_end_the_queue_refuses_is_said_once_more_as_a_failure() {
     let w = world();
-    w.offer(running(
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    w.refuse("job:settle", [json!({ "message": "no such category" })]);
+    let claims = w.claims(everything());
+    let HeldJob::Mark(job) = held(&claims).await else {
+        panic!("the record says mark")
+    };
+
+    let refused = job.complete(found(9), used("a")).await;
+
+    assert_eq!(code(&refused), Some("bus.rejected"));
+    assert_eq!(
+        w.sent("job:settle")[1],
+        json!({ "jobId": "job-1", "attempt": 1, "outcome": "failed", "error": "no such category" })
+    );
+    turn().await;
+    assert_eq!(w.claimed().len(), 2, "the attempt is over");
+}
+
+/// How the queue says a job the worker holds stands now.
+fn now(revision: u64, more: Value) -> Value {
+    let mut job = running(
         "job-1",
         "mark",
-        json!({ "retryCount": 0, "maxRetries": 1 }),
+        json!({ "revision": revision }),
         highlighting(),
-    ));
-    w.offer(running(
-        "job-3",
-        "mark",
-        json!({ "retryCount": 1, "maxRetries": 1 }),
-        highlighting(),
-    ));
-    let claims = w.claims(everything());
-
-    held(&claims)
-        .await
-        .fail(
-            "the model timed out",
-            JobFailure {
-                completed_units: Some(vec!["Person".to_owned()]),
-                ..JobFailure::default()
-            },
-            None,
-        )
-        .await
-        .expect("sent");
-    held(&claims)
-        .await
-        .fail("the model timed out", JobFailure::default(), None)
-        .await
-        .expect("sent");
-
-    assert_eq!(
-        w.sent("job:fail"),
-        [
-            // A class the worker does not know is not stated.
-            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "the model timed out", "completedUnits": ["Person"], "willRetry": true }),
-            json!({ "resourceId": "res-1", "jobId": "job-3", "jobType": "mark", "attempt": 2, "error": "the model timed out", "willRetry": false }),
-        ]
     );
-
-    // A failure known to be deterministic is not retried, whatever budget is
-    // left.
-    let known = world();
-    known.offer(running(
-        "job-2",
-        "mark",
-        json!({ "retryCount": 0, "maxRetries": 1 }),
-        highlighting(),
-    ));
-    let claims = known.claims(everything());
-    let job = held(&claims).await;
-    job.fail(
-        "the resource has no text",
-        JobFailure {
-            failure_class: Some(FailureClass::Deterministic),
-            ..JobFailure::default()
-        },
-        None,
-    )
-    .await
-    .expect("sent");
-    assert_eq!(
-        known.sent("job:fail"),
-        [
-            json!({ "resourceId": "res-1", "jobId": "job-2", "jobType": "mark", "attempt": 1, "error": "the resource has no text", "failureClass": "deterministic", "willRetry": false })
-        ]
-    );
+    job.as_object_mut().expect("a job").extend(object(more));
+    job
 }
 
-#[tokio::test(start_paused = true)]
-async fn a_cancel_says_the_units_finished_and_nothing_the_command_does_not_name() {
-    let w = world();
-    w.offer(running("job-1", "mark", json!({}), highlighting()));
-    let claims = w.claims(everything());
-
-    held(&claims)
-        .await
-        .cancel(Some(JobReached {
-            completed_units: Some(vec!["Person".to_owned()]),
-            ..JobReached::default()
-        }))
-        .await
-        .expect("sent");
-
-    assert_eq!(
-        w.said(),
-        [(
-            "job:cancel".to_owned(),
-            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "completedUnits": ["Person"] })
-        )]
-    );
+/// That somebody asked for a stop.
+fn stop_asked() -> Value {
+    json!({ "cancelRequested": { "by": "did:web:kb.example:users:u", "at": "2026-01-01T00:00:05.000Z" } })
 }
 
+/// WORKER-CONTRACT X2, X3, X4.
 #[tokio::test(start_paused = true)]
-async fn a_cancellation_that_names_the_held_job_is_signalled_and_any_other_is_not() {
+async fn the_work_is_signalled_when_a_stop_is_asked_for_or_its_attempt_is_over() {
+    let over = ended(
+        now(4, json!({})),
+        &object(json!({ "outcome": "failed", "error": "it took too long" })),
+    );
+    let gone = json!({ "jobId": "job-1" });
+    for said in [
+        json!({ "jobId": "job-1", "job": now(4, stop_asked()) }),
+        json!({ "jobId": "job-1", "job": now(4, json!({ "attempt": 2 })) }),
+        json!({ "jobId": "job-1", "job": over }),
+        gone,
+    ] {
+        let w = world();
+        w.offer(running("job-1", "mark", json!({}), highlighting()));
+        let claims = w.claims(everything());
+        let job = held(&claims).await;
+        let cancelled = job.cancelled();
+
+        // Another job's stop, a report of its own, and a copy older than one
+        // that was heard already.
+        let mut anothers = now(4, stop_asked());
+        anothers["metadata"]["id"] = json!("job-7");
+        w.announce(&anothers);
+        w.announce(&now(3, json!({ "progress": { "percentage": 5 } })));
+        w.announce(&now(3, stop_asked()));
+        turn().await;
+        assert!(!*cancelled.borrow());
+
+        w.relay(said.clone());
+        turn().await;
+        assert!(*cancelled.borrow(), "{said}");
+        job.release(None, None).await.expect("answered");
+    }
+}
+
+/// WORKER-CONTRACT X1: a worker that may have missed an announcement asks how
+/// its job stands.
+#[tokio::test(start_paused = true)]
+async fn a_worker_whose_stream_opens_again_asks_how_the_job_it_holds_stands() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
     let job = held(&claims).await;
     let cancelled = job.cancelled();
 
-    w.relay("job:cancel-requested", json!({ "jobId": "job-7" }));
+    w.transport.set_state(ConnectionState::Reconnecting);
     turn().await;
-    assert!(!*cancelled.borrow());
+    let mut asked_to_stop = now(4, stop_asked());
+    asked_to_stop["worker"] = w.claimed()[0]["worker"].clone();
+    *w.peers.held.lock().expect("the jobs that run") = vec![asked_to_stop];
+    w.transport.set_state(ConnectionState::Open);
+    turn().await;
 
-    w.relay("job:cancel-requested", json!({ "jobId": "job-1" }));
-    turn().await;
+    assert_eq!(
+        w.sent("job:status-requested"),
+        [json!({ "jobId": "job-1" })]
+    );
     assert!(*cancelled.borrow());
-    job.cancel(None).await.expect("sent");
+    job.release(None, None).await.expect("answered");
 }
 
-// A handle let go of is a job nobody will settle. It is failed, so the queue
-// retries it at once, where a job nobody answered for would stay `running`
-// until the dispatcher's sweep.
+// A handle let go of is a job nobody will end. It is failed, of no class, and
+// the job's budget says whether it is tried again.
 #[tokio::test(start_paused = true)]
-async fn a_held_job_dropped_unsettled_is_failed_and_the_worker_claims_again() {
+async fn a_held_job_dropped_without_an_end_is_failed_and_the_worker_claims_again() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
@@ -1322,17 +1584,16 @@ async fn a_held_job_dropped_unsettled_is_failed_and_the_worker_claims_again() {
     turn().await;
 
     assert_eq!(
-        w.said(),
-        [(
-            "job:fail".to_owned(),
-            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "The worker let go of the job without settling it", "willRetry": true })
-        )]
+        w.sent("job:settle"),
+        [
+            json!({ "jobId": "job-1", "attempt": 1, "outcome": "failed", "error": "The worker let go of the job without settling it" })
+        ]
     );
     assert_eq!(w.claimed().len(), 2);
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_settled_job_says_nothing_more_when_its_handle_goes() {
+async fn a_job_that_was_ended_says_nothing_more_when_its_handle_goes() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
@@ -1341,43 +1602,75 @@ async fn a_settled_job_says_nothing_more_when_its_handle_goes() {
     turn().await;
 
     let said: Vec<String> = w.said().into_iter().map(|(channel, _)| channel).collect();
+    assert_eq!(said, ["job:settle"], "one end, and none after it");
+}
+
+/// A caller that no longer waits for the answer has ended its job all the
+/// same: the worker says it.
+#[tokio::test(start_paused = true)]
+async fn an_end_whose_caller_waits_no_longer_is_said_all_the_same() {
+    let w = world();
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    w.refuse("job:settle", [nobody_connected("job:settle")]);
+    let claims = w.claims(everything());
+    let job = held(&claims).await;
+
+    tokio::time::timeout(Duration::from_millis(5), finish(job))
+        .await
+        .expect_err("nobody has answered");
+    tokio::time::sleep(2 * ClientTiming::default().job_ask_again).await;
+
+    let ends = w.sent("job:settle");
+    assert_eq!(ends.len(), 2);
     assert_eq!(
-        said,
-        ["job:complete"],
-        "one settle, and no failure after it"
+        (&ends[1]["outcome"], w.claimed().len()),
+        (&json!("completed"), 2)
     );
 }
 
-// WORKER-CONTRACT L8.
+// ── A worker that stops ─────────────────────────────────────────────────
+
+/// The end of a job that was given back.
+fn given_back(id: &str) -> Value {
+    json!({ "jobId": id, "attempt": 1, "outcome": "released" })
+}
+
+/// WORKER-CONTRACT Q1.
 #[tokio::test(start_paused = true)]
-async fn a_worker_that_stops_while_it_holds_a_job_fails_it_first_and_claims_nothing_more() {
+async fn a_worker_that_stops_is_listed_as_taking_none_and_gives_back_the_job_it_holds() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
-    let claims = w.claims(everything());
+    w.offer(running("job-2", "mark", json!({}), highlighting()));
+    let claims = w.claims(vec![mark("highlighting")]);
     let job = held(&claims).await;
 
     claims.stop().await;
 
+    let listed = &w.listed()[1];
     assert_eq!(
-        w.said(),
-        [(
-            "job:fail".to_owned(),
-            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "The worker stopped while it held the job", "willRetry": true })
-        )]
+        (&listed["number"], &listed["workers"]),
+        (
+            &json!(2),
+            &json!([{ "accepts": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }] }])
+        ),
+        "it is listed without the id it claims by"
     );
+    assert_eq!(w.sent("job:settle"), [given_back("job-1")]);
     assert!(claims.next().await.is_none(), "the claiming has ended");
-    // The work went on, and learns the job is no longer its to settle.
+    // The work went on, and learns the job is no longer its to end.
+    let too_late = job.fail("too late", JobFailure::default(), None).await;
     assert!(
-        job.fail("too late", JobFailure::default(), None)
-            .await
-            .is_err()
+        too_late
+            .expect_err("it was given back")
+            .to_string()
+            .contains("already settled")
     );
     turn().await;
-    assert_eq!((w.sent("job:fail").len(), w.claimed().len()), (1, 1));
+    assert_eq!((w.sent("job:settle").len(), w.claimed().len()), (1, 1));
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_claim_answered_after_the_worker_stopped_is_failed_and_not_left_held_by_nobody() {
+async fn a_worker_that_stops_while_it_claims_gives_back_what_it_was_given() {
     let w = world_meeting(vec![FaultAction::Delay(Duration::from_millis(50))]);
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
@@ -1385,34 +1678,142 @@ async fn a_claim_answered_after_the_worker_stopped_is_failed_and_not_left_held_b
         handed = claims.next() => panic!("handed out before the answer: {}", handed.is_some()),
         _ = tokio::time::sleep(Duration::from_millis(10)) => {}
     }
+
     claims.stop().await;
 
     tokio::time::sleep(Duration::from_millis(100)).await;
-    let failed = w.sent("job:fail");
-    assert_eq!(failed.len(), 1);
+    assert_eq!(w.sent("job:settle"), [given_back("job-1")]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_that_ends_as_its_worker_stops_is_not_given_back_after_it() {
+    let list_late = FaultAction::Delay(Duration::from_millis(50));
+    let w = world_replying(&[list_late]);
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let job = held(&claims).await;
+
+    // The list shows the job as held, and is answered once it is over.
+    let ending = async {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        job.release(None, None).await
+    };
+    let ((), ended) = tokio::join!(claims.stop(), ending);
+
+    assert!(ended.expect("answered").accepted);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(w.sent("job:settle"), [given_back("job-1")]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_worker_whose_claims_are_let_go_of_leaves_the_job_in_hand_to_its_code() {
+    let w = world();
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    w.offer(running("job-2", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let job = held(&claims).await;
+
+    drop(claims);
+    turn().await;
+    assert!(w.said().is_empty());
+
+    assert!(finish(job).await.accepted);
+    turn().await;
+    assert_eq!(w.claimed().len(), 1, "and no other is claimed");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_worker_that_takes_no_more_says_so_at_once_and_its_code_ends_the_job_in_hand() {
+    let w = world();
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    w.offer(running("job-2", "mark", json!({}), highlighting()));
+    let claims = w.claims(everything());
+    let job = held(&claims).await;
+
+    claims.take_no_more();
+    turn().await;
+    let listed = &w.listed()[1];
+    assert_eq!(listed["workers"][0]["id"], Value::Null, "it takes none");
+    assert!(w.said().is_empty());
+
+    assert!(finish(job).await.accepted);
+    assert!(claims.next().await.is_none(), "the claiming is over");
+    claims.stop().await;
+    assert_eq!(w.said().len(), 1, "nothing is given back after it");
+    assert_eq!(w.claimed().len(), 1, "and no other is claimed");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_worker_that_took_no_more_and_then_stops_gives_back_the_job_in_hand() {
+    let list_late = FaultAction::Delay(Duration::from_millis(50));
+    for replies in [&[][..], &[list_late]] {
+        let w = world_replying(replies);
+        w.offer(running("job-1", "mark", json!({}), highlighting()));
+        let claims = w.claims(everything());
+        let job = held(&claims).await;
+
+        claims.take_no_more();
+        turn().await;
+        claims.stop().await;
+
+        assert_eq!(w.sent("job:settle"), [given_back("job-1")]);
+        assert!(job.release(None, None).await.is_err(), "it was given back");
+    }
+}
+
+/// WORKER-CONTRACT L7: the job in hand is its worker's, and not its client's.
+#[tokio::test(start_paused = true)]
+async fn an_end_a_closed_client_could_not_say_is_said_by_the_next_the_worker_is_given_to() {
+    let first = world();
+    first.offer(running("job-1", "mark", json!({}), highlighting()));
+    first.refuse("job:settle", [nobody_connected("job:settle")]);
+    let worker = worker(everything());
+    let claims = first.client.job.claim(&worker, None);
+    let job = held(&claims).await;
+    let HeldJob::Mark(job) = job else {
+        panic!("the record says mark")
+    };
+    let ending = tokio::spawn(async move { job.complete(found(9), None).await });
+    turn().await;
+
+    first.client.close().await;
+
+    let unanswered = ending.await.expect("the end");
+    assert_eq!(code(&unanswered), Some("bus.closed"));
+    assert!(claims.next().await.is_none());
+
+    let second = world();
+    let mut still_running = running("job-1", "mark", json!({}), highlighting());
+    still_running["worker"] = json!(worker.id().0);
+    second.peers.hold(still_running);
+    second.offer(running("job-2", "mark", json!({}), highlighting()));
+    let claims = second.client.job.claim(&worker, None);
+    let job = held(&claims).await;
+    assert_eq!(job.job_id().as_str(), "job-2");
+    let order: Vec<String> = second
+        .transport
+        .emitted()
+        .into_iter()
+        .map(|frame| frame.bus_frame.channel)
+        .collect();
+    assert_eq!(order, ["job:register-workers", "job:settle", "job:claim"]);
     assert_eq!(
-        failed[0]["error"],
-        json!("The worker stopped while it held the job")
+        second.sent("job:settle")[0]["result"],
+        json!({ "found": 9 })
     );
+    finish(job).await;
 }
 
 // ── A held job commits for itself ───────────────────────────────────────
 //
-// WORKER-CONTRACT § Committing annotations (A1, A4, A5), and L10.
+// WORKER-CONTRACT § Committing annotations (A1, A4, A5), and L9.
 
-/// Hold the one job a world offers, its commits quick (`quick_claims`).
+/// Hold the one job a world offers, its commits quick (`quick_commits`).
 async fn holding(w: &World) -> (Claims, HeldJob) {
     w.offer(running("job-1", "mark", json!({}), highlighting()));
-    let claims = w.quick_claims();
+    let claims = w.quick_commits();
     let job = held(&claims).await;
     (claims, job)
-}
-
-/// The one settle a world's worker has said on `channel`.
-fn settle(w: &World, channel: &str) -> Value {
-    let mut settles = w.sent(channel);
-    assert_eq!(settles.len(), 1, "one {channel}");
-    settles.remove(0)
 }
 
 #[test]
@@ -1461,7 +1862,7 @@ async fn a_commit_is_a_request_that_cites_the_job_and_is_established_when_the_re
                 .map(|commit| Value::Object(commit.bus_frame.payload.clone()))
                 .collect::<Vec<_>>(),
             [
-                json!({ "resourceId": "res-new", "annotations": [annotated("ann-1"), annotated("ann-2")], "jobId": "job-1" })
+                json!({ "resourceId": "res-new", "annotations": [annotated("ann-1"), annotated("ann-2")], "jobId": "job-1", "attempt": 1 })
             ]
         );
         assert!(
@@ -1471,11 +1872,6 @@ async fn a_commit_is_a_request_that_cites_the_job_and_is_established_when_the_re
 
         committing.await.expect("established");
     }
-
-    assert!(w.said().is_empty(), "a commit is no lifecycle message");
-    job.start(None)
-        .await
-        .expect("the start is still the job's first message");
 
     finish(job).await;
     assert_eq!(w.requested("mark:commit").len(), 1);
@@ -1496,7 +1892,7 @@ async fn a_batch_of_no_annotations_is_no_commit() {
 async fn a_commit_the_record_refuses_fails_with_the_records_reason_and_is_not_sent_again() {
     let w = world();
     let refusal = json!({ "message": "the record could not append" });
-    w.refuse_commits([refusal.clone()]);
+    w.refuse("mark:commit", [refusal.clone()]);
     let (_claims, job) = holding(&w).await;
 
     let refused = job
@@ -1589,7 +1985,10 @@ async fn a_commit_is_sent_again_after_a_failure_the_follow_rule_names_and_after_
             continue;
         };
         let w = world();
-        w.refuse_commits([json!({ "message": "refused", "code": stated })]);
+        w.refuse(
+            "mark:commit",
+            [json!({ "message": "refused", "code": stated })],
+        );
         let (_claims, job) = holding(&w).await;
 
         let committed = job
@@ -1609,15 +2008,10 @@ async fn a_commit_is_sent_again_after_a_failure_the_follow_rule_names_and_after_
     }
 }
 
-/// What the gateway says while nobody who records annotations is connected.
-fn nobody_connected() -> Value {
-    json!({ "message": "nobody answers mark:commit", "code": "peer-unavailable" })
-}
-
 #[tokio::test(start_paused = true)]
 async fn a_commit_is_over_when_its_next_sending_would_begin_after_its_time() {
     let w = world();
-    w.refuse_commits(vec![nobody_connected(); 10]);
+    w.refuse("mark:commit", vec![nobody_connected("mark:commit"); 10]);
     let (_claims, job) = holding(&w).await;
 
     let began = Instant::now();
@@ -1634,7 +2028,7 @@ async fn a_commit_is_over_when_its_next_sending_would_begin_after_its_time() {
 #[tokio::test(start_paused = true)]
 async fn a_commit_whose_wait_ends_after_its_time_is_not_sent_again() {
     let w = world();
-    w.refuse_commits(vec![nobody_connected(); 2]);
+    w.refuse("mark:commit", vec![nobody_connected("mark:commit"); 2]);
     let (_claims, job) = holding(&w).await;
 
     let resource = resource("res-1");
@@ -1657,7 +2051,7 @@ async fn a_sending_waits_no_longer_than_its_commits_time() {
     let mut replies = vec![FaultAction::Deliver; 3];
     replies.push(FaultAction::DropReply);
     let w = world_replying(&replies);
-    w.refuse_commits(vec![nobody_connected(); 3]);
+    w.refuse("mark:commit", vec![nobody_connected("mark:commit"); 3]);
     let (_claims, job) = holding(&w).await;
 
     let began = Instant::now();
@@ -1672,17 +2066,17 @@ async fn a_sending_waits_no_longer_than_its_commits_time() {
     assert!(waited < 2 * QUICK_COMMIT + AGAIN, "{waited:?}");
 }
 
-/// L10. A settle takes the job, which a commit still borrows, so of the two
-/// only a stop can come while one waits.
+/// L9. An end takes the job, which a commit still borrows, so of the two only
+/// a stop can come while one waits.
 #[tokio::test(start_paused = true)]
 async fn a_worker_that_stops_does_not_wait_for_a_commit_which_fails_as_closed() {
     // It waits for an answer, and then between two sendings.
     for (reply, refused) in [
         (FaultAction::DropReply, vec![]),
-        (FaultAction::Deliver, vec![nobody_connected()]),
+        (FaultAction::Deliver, vec![nobody_connected("mark:commit")]),
     ] {
         let w = world_replying(&[reply]);
-        w.refuse_commits(refused);
+        w.refuse("mark:commit", refused);
         let (claims, job) = holding(&w).await;
 
         let (on, batch) = (resource("res-1"), vec![annotation("ann-1")]);
@@ -1697,17 +2091,14 @@ async fn a_worker_that_stops_does_not_wait_for_a_commit_which_fails_as_closed() 
         assert!(began.elapsed() < AGAIN);
         tokio::time::sleep(3 * QUICK_COMMIT).await;
         assert_eq!(w.requested("mark:commit").len(), 1, "it is not sent again");
-        assert_eq!(
-            settle(&w, "job:fail"),
-            json!({ "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1, "error": "The worker stopped while it held the job", "willRetry": true })
-        );
+        assert_eq!(w.sent("job:settle"), [given_back("job-1")]);
     }
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_commit_whose_future_is_dropped_between_two_sendings_is_not_sent_again() {
     let w = world();
-    w.refuse_commits([nobody_connected()]);
+    w.refuse("mark:commit", [nobody_connected("mark:commit")]);
     let (_claims, job) = holding(&w).await;
 
     let (on, batch) = (resource("res-1"), vec![annotation("ann-1")]);
@@ -1724,7 +2115,7 @@ async fn a_commit_whose_future_is_dropped_between_two_sendings_is_not_sent_again
 async fn a_worker_whose_stream_does_not_name_the_commit_channels_claims_as_any_other_and_its_commit_fails_as_a_request_on_an_unnamed_reply_channel_does()
  {
     // A worker that never commits names nothing more.
-    let w = world_naming(&JOB_CLAIM_CHANNELS, vec![]);
+    let w = world_scheduling(&JOB_CLAIM_CHANNELS, vec![]);
     let (_claims, job) = holding(&w).await;
 
     let failed = job
@@ -1739,8 +2130,8 @@ async fn a_worker_whose_stream_does_not_name_the_commit_channels_claims_as_any_o
     assert!(w.requested("mark:commit").is_empty());
 }
 
-// A settle takes the job, so a job its holder settled cannot be asked to
-// commit. One its worker's stop settled can, and commits nothing.
+// An end takes the job, so a job its holder ended cannot be asked to commit.
+// One its worker's stop ended can, and commits nothing.
 #[tokio::test(start_paused = true)]
 async fn a_settled_job_commits_nothing() {
     let w = world();
@@ -1796,8 +2187,11 @@ async fn vitals_say_what_the_worker_heard_holds_and_has_done() {
         (None, None)
     );
 
-    // Every announcement received is stamped, matching or not.
-    w.relay("job:queued", queued("highlighting"));
+    // Every announcement of a job that waits is stamped, and no other is.
+    w.announce(&now(3, json!({})));
+    turn().await;
+    assert_eq!(claims.vitals().last_queued_event_at, None);
+    w.announce(&waiting("highlighting"));
     turn().await;
     assert!(claims.vitals().last_queued_event_at.is_some());
 
@@ -1809,7 +2203,7 @@ async fn vitals_say_what_the_worker_heard_holds_and_has_done() {
     // A failure stamps the finish and counts no completion.
     turn().await;
     w.offer(running("job-2", "mark", json!({}), highlighting()));
-    w.relay("job:queued", queued("highlighting"));
+    w.announce(&waiting("highlighting"));
     held(&claims)
         .await
         .fail("kaboom", JobFailure::default(), None)
@@ -1819,18 +2213,19 @@ async fn vitals_say_what_the_worker_heard_holds_and_has_done() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn health_is_the_engine_the_jobs_it_claims_and_its_vitals_as_wire_times() {
+async fn health_is_the_workers_engine_the_jobs_it_takes_and_its_vitals_as_wire_times() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
-    let claims = w.claims(everything());
     let engine: Engine =
         serde_json::from_value(json!({ "provider": "anthropic", "model": "a-model" }))
             .expect("an engine");
+    let claiming = Worker::new(everything(), Some(engine.clone()), None);
+    let claims = w.client.job.claim(&claiming, None);
     let _job = held(&claims).await;
     let vitals = claims.vitals();
     // One that reads files for their text has no model to name.
-    assert_eq!(claims.health(None).engine, None);
-    let health = claims.health(Some(engine.clone()));
+    assert_eq!(w.claims(everything()).health().engine, None);
+    let health = claims.health();
     assert_eq!((health.engine, health.jobs), (Some(engine), everything()));
     let claimed = health.last_claim_at.as_deref().expect("a claim");
     assert!(claimed.ends_with('Z') && claimed.len() == "2026-01-01T00:00:00.000Z".len());
@@ -1851,11 +2246,12 @@ async fn health_is_the_engine_the_jobs_it_claims_and_its_vitals_as_wire_times() 
 const PAST_THE_STALL: Duration = Duration::from_millis(600);
 
 fn quick_claims(w: &World) -> Claims {
-    w.client.job.claim(ClaimOptions {
+    let options = ClaimOptions {
         held_job_stall_ms: Some(400),
         held_job_stall_check_ms: Some(100),
-        ..ClaimOptions::new(everything())
-    })
+        ..ClaimOptions::default()
+    };
+    w.client.job.claim(&worker(everything()), Some(options))
 }
 
 /// Each stall `stalled` reports, to its end.
@@ -1906,9 +2302,9 @@ async fn a_held_job_that_shows_no_activity_is_stalled_and_one_that_keeps_reporti
     assert_eq!(stall.threshold_ms, 400);
 }
 
-// A commit is no lifecycle message, and is not activity.
+// WORKER-CONTRACT V2: a job that keeps committing shows that it is worked on.
 #[tokio::test(start_paused = true)]
-async fn a_held_job_that_only_commits_is_stalled_all_the_same() {
+async fn a_held_job_that_only_commits_is_not_stalled() {
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = quick_claims(&w);
@@ -1928,7 +2324,20 @@ async fn a_held_job_that_only_commits_is_stalled_all_the_same() {
     finish(job).await;
     claims.stop().await;
 
-    assert_eq!(stalled_jobs(&stalls_to_the_end(stalled).await), ["job-1"]);
+    assert_eq!(stalls_to_the_end(stalled).await, Vec::<HeldJobStall>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_job_whose_end_waits_for_its_answer_is_never_stalled() {
+    let w = world_replying(&[FaultAction::DropReply]);
+    w.offer(running("job-1", "mark", json!({}), highlighting()));
+    let claims = quick_claims(&w);
+    let stalled = claims.stalled();
+
+    finish(held(&claims).await).await;
+    claims.stop().await;
+
+    assert_eq!(stalls_to_the_end(stalled).await, Vec::<HeldJobStall>::new());
 }
 
 #[tokio::test(start_paused = true)]
@@ -2011,13 +2420,13 @@ async fn a_claim_is_made_in_no_trace_whatever_span_the_job_before_it_was_settled
         .fail("kaboom", JobFailure::default(), None)
         .with_context(in_span('8'))
         .await
-        .expect("the failure is sent");
+        .expect("answered");
     let third = held(&claims).await;
     third
-        .cancel(None)
+        .release(None, None)
         .with_context(in_span('9'))
         .await
-        .expect("the cancel is sent");
+        .expect("answered");
     turn().await;
 
     assert_eq!(
@@ -2044,9 +2453,10 @@ async fn the_first_claim_and_one_an_announcement_wakes_are_made_in_no_trace() {
         [None],
         "the first claim, answered with nothing pending"
     );
+    assert_eq!(w.made_in("job:register-workers"), [None]);
 
     w.offer(running("job-1", "mark", json!({}), tagging()));
-    w.relay("job:queued", queued("tagging"));
+    w.announce(&waiting("tagging"));
     finish(reading.await.expect("the reader"))
         .with_context(in_span('7'))
         .await;
@@ -2136,7 +2546,7 @@ async fn a_job_whose_params_are_not_its_job_types_is_failed_in_the_trace_its_rep
 
     let job = reading.await.expect("the reader");
     assert_eq!(job.record().job_id.as_str(), "job-2");
-    assert_eq!(w.made_in("job:fail"), [Some(REPLY_TRACE.to_owned())]);
+    assert_eq!(w.made_in("job:settle"), [Some(REPLY_TRACE.to_owned())]);
     assert_eq!(
         w.made_in("job:claim"),
         [None, None],
@@ -2146,7 +2556,7 @@ async fn a_job_whose_params_are_not_its_job_types_is_failed_in_the_trace_its_rep
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_job_its_worker_stops_holding_is_failed_in_its_own_trace_not_the_stoppers() {
+async fn a_job_its_worker_stops_holding_is_given_back_in_its_own_trace_not_the_stoppers() {
     let w = world_meeting(vec![FaultAction::DropReply]);
     let claims = Arc::new(w.claims(everything()));
     let reading = tokio::spawn({
@@ -2162,11 +2572,12 @@ async fn a_job_its_worker_stops_holding_is_failed_in_its_own_trace_not_the_stopp
 
     claims.stop().with_context(in_span('9')).await;
 
-    assert_eq!(w.made_in("job:fail"), [Some(REPLY_TRACE.to_owned())]);
+    assert_eq!(w.made_in("job:settle"), [Some(REPLY_TRACE.to_owned())]);
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_job_whose_reply_arrived_in_no_trace_is_failed_at_a_stop_in_its_own_not_the_stoppers() {
+async fn a_job_whose_reply_arrived_in_no_trace_is_given_back_at_a_stop_in_its_own_not_the_stoppers()
+{
     let w = world();
     w.offer(running("job-1", "mark", json!({}), highlighting()));
     let claims = w.claims(everything());
@@ -2175,7 +2586,7 @@ async fn a_job_whose_reply_arrived_in_no_trace_is_failed_at_a_stop_in_its_own_no
 
     claims.stop().with_context(in_span('9')).await;
 
-    assert_eq!(w.made_in("job:fail"), [Some(own)]);
+    assert_eq!(w.made_in("job:settle"), [Some(own)]);
 }
 
 /// What a job sends from code that is in no trace is sent in the job's
@@ -2188,25 +2599,23 @@ async fn what_a_job_sends_from_code_in_no_trace_is_sent_in_the_jobs_own() {
     let job = held(&claims).await;
     let own = trace_id(job.trace());
 
-    job.start(None).await.expect("sent");
     job.progress(JobProgress::new(50.0)).await.expect("sent");
     job.fail("kaboom", JobFailure::default(), None)
         .await
         .expect("sent");
     turn().await;
 
-    for channel in ["job:start", "job:report-progress", "job:fail"] {
+    for channel in ["job:report-progress", "job:settle"] {
         assert_eq!(w.made_in(channel), [Some(own.clone())], "{channel}");
     }
 }
 
 /// Everything a held job sends up to its completion.
-const A_JOBS_SENDING: [&str; 5] = [
-    "job:start",
+const A_JOBS_SENDING: [&str; 4] = [
     "job:report-progress",
     "job:checkpoint",
     "mark:commit",
-    "job:complete",
+    "job:settle",
 ];
 
 /// Hold a job, and send each of `A_JOBS_SENDING` for it from code in the
@@ -2218,10 +2627,6 @@ async fn send_everything_from(code_in: impl FnOnce(&HeldJob) -> Context) -> (Wor
     let own = trace_id(job.trace());
     let context = code_in(&job);
 
-    job.start(None)
-        .with_context(context.clone())
-        .await
-        .expect("sent");
     job.progress(JobProgress::new(50.0))
         .with_context(context.clone())
         .await
@@ -2252,7 +2657,7 @@ async fn what_a_job_sends_from_code_in_another_trace_is_sent_in_the_jobs_own() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_job_failed_or_cancelled_from_code_in_another_trace_is_settled_in_its_own() {
+async fn a_job_failed_or_released_from_code_in_another_trace_is_ended_in_its_own() {
     let w = world();
     for id in ["job-1", "job-2"] {
         w.offer(running(id, "mark", json!({}), highlighting()));
@@ -2266,17 +2671,18 @@ async fn a_job_failed_or_cancelled_from_code_in_another_trace_is_settled_in_its_
         .with_context(in_span('8'))
         .await
         .expect("sent");
-    let cancelled = held(&claims).await;
-    let cancelled_in = trace_id(cancelled.trace());
-    cancelled
-        .cancel(None)
+    let released = held(&claims).await;
+    let released_in = trace_id(released.trace());
+    released
+        .release(None, None)
         .with_context(in_span('9'))
         .await
-        .expect("sent");
-    turn().await;
+        .expect("answered");
 
-    assert_eq!(w.made_in("job:fail"), [Some(failed_in)]);
-    assert_eq!(w.made_in("job:cancel"), [Some(cancelled_in)]);
+    assert_eq!(
+        w.made_in("job:settle"),
+        [Some(failed_in), Some(released_in)]
+    );
 }
 
 /// What a job sends from inside the span its worker's code opened for it,
@@ -2312,7 +2718,7 @@ async fn a_job_whose_reply_arrived_in_no_trace_and_whose_params_are_not_its_job_
     let claims = w.claims(everything());
     let job = held(&claims).await;
 
-    let failed = w.made_in("job:fail");
+    let failed = w.made_in("job:settle");
     assert_eq!(failed.len(), 2);
     let traces: Vec<String> = failed
         .into_iter()
@@ -2349,7 +2755,23 @@ async fn a_job_dropped_unsettled_is_failed_in_its_own_trace() {
     async move { drop(job) }.with_context(in_span('9')).await;
     turn().await;
 
-    assert_eq!(w.made_in("job:fail"), [Some(REPLY_TRACE.to_owned())]);
+    assert_eq!(w.made_in("job:settle"), [Some(REPLY_TRACE.to_owned())]);
+}
+
+/// What the SDK asks of the job itself is sent in the job's trace too.
+#[tokio::test(start_paused = true)]
+async fn the_question_how_a_held_job_stands_is_asked_in_the_jobs_trace() {
+    let w = world();
+    let (_claims, job) = holding(&w).await;
+
+    w.transport.deliver_refusal(refused_announcement());
+    turn().await;
+
+    assert_eq!(
+        w.made_in("job:status-requested"),
+        [Some(trace_id(job.trace()))]
+    );
+    finish(job).await;
 }
 
 /// `value` with each `$var` resolved by `names`.
@@ -2384,206 +2806,129 @@ fn worker_case(name: &str) -> Value {
         .json
 }
 
-/// A `yield` job whose context is focused on an annotation names it on its
-/// `job:start`, on its progress and the progress record that carries, and on
-/// its settling (WORKER-CONTRACT L1, L2).
+/// The cases of protocol/conformance/worker/cases whose worker does a job of
+/// each kind to its end: a `mark` job, and a `yield` job of a resource and of
+/// a text. Each is read here and run as its worker driver runs it, over a
+/// stand-in that keeps the answers: a held job is described by its params as
+/// its verb's schema reads them, without the resource the dispatcher adds
+/// (WORKER-CONTRACT R3), and says on the wire what the case states.
 #[tokio::test(start_paused = true)]
-async fn a_job_anchored_to_an_annotation_names_it_on_every_lifecycle_message_as_the_case_states() {
-    says_what_the_case_states("anchored-job").await;
-}
-
-/// A job for a text says on its `job:start` that a text is what it yields, and
-/// completes with what became of it.
-#[tokio::test(start_paused = true)]
-async fn a_job_for_a_text_says_so_as_it_starts_and_what_became_of_it_as_the_case_states() {
-    says_what_the_case_states("text-job").await;
-}
-
-/// The case of protocol/conformance/worker/cases named `name`, read here and
-/// run as its worker driver runs it: the job it hands out says on the wire
-/// what the case states, from its `job:start` to its settling.
-async fn says_what_the_case_states(name: &str) {
-    let case = worker_case(name);
-    // What the suite binds before a case begins.
-    let mut names = Map::new();
-    names.insert("r1".to_owned(), json!("res-1"));
-    names.insert("client".to_owned(), json!("did:web:kb.example:users:u"));
-    let w = world();
-    let mut claims = None;
-    let mut job = None;
-    let mut expected = Vec::new();
-    for step in case["steps"].as_array().expect("the case's steps") {
-        if let Some(Value::Object(bindings)) = step.get("let") {
-            for (name, value) in bindings {
-                let value = resolved(&names, value);
-                names.insert(name.clone(), value);
-            }
-        }
-        // Only what the job reads is resolved: a frame's `correlationId` is
-        // the one the wire carried, which the stand-in answers by itself.
-        let with = &step["with"];
-        match (step["driver"].as_str(), step["backend"].as_str()) {
-            (Some("claim"), _) => {
-                let accepts = serde_json::from_value(resolved(&names, &with["accepts"]));
-                claims = Some(w.claims(accepts.expect("what the worker accepts")));
-            }
-            (_, Some("emit")) if with["channel"] == "job:claimed" => {
-                w.offer(resolved(&names, &with["payload"]["response"]));
-                job = Some(held(claims.as_ref().expect("claiming")).await);
-            }
-            (Some("start"), _) => {
-                let holding = job.as_ref().expect("a job held");
-                holding.start(None).await.expect("sent");
-            }
-            (Some("progress"), _) => {
-                let percentage = with["percentage"].as_f64().expect("a percentage");
-                let holding = job.as_ref().expect("a job held");
-                holding
-                    .progress(JobProgress::new(percentage))
-                    .await
-                    .expect("sent");
-            }
-            (Some("fail"), _) => {
-                let class = serde_json::from_value(with["failureClass"].clone());
-                let failure = JobFailure {
-                    failure_class: Some(class.expect("a failure class")),
-                    ..JobFailure::default()
-                };
-                let error = with["error"].as_str().expect("an error");
-                let holding = job.take().expect("a job held");
-                holding.fail(error, failure, None).await.expect("sent");
-            }
-            (Some("complete"), _) => {
-                let result = serde_json::from_value(with["result"].clone());
-                let Some(HeldJob::Yield(holding)) = job.take() else {
-                    panic!("a yield job is held")
-                };
-                let result = result.expect("a yield job's result");
-                holding.complete(result, None).await.expect("sent");
-            }
-            _ => {}
-        }
-        // What the job says is its payload: the body's other members, the
-        // stream's `clientId` and a claim's `correlationId`, are bound as
-        // the wire carries them, which no job decides.
-        let body = &step["body"];
-        if step["wire"] == "POST /bus/emit" && body["channel"] != "job:claim" {
-            let channel = body["channel"].as_str().expect("a channel").to_owned();
-            expected.push((channel, resolved(&names, &body["payload"])));
-        }
-    }
-    let said = w.said();
-    assert_eq!(said.len(), 3, "{said:?}");
-    assert_eq!(said.len(), expected.len());
-    for ((channel, payload), (stated, body)) in said.into_iter().zip(expected) {
-        assert_eq!(channel, stated);
-        match channel.as_str() {
-            "job:start" => assert_eq!(
-                serde_json::from_value::<JobStartCommand>(payload).expect("a start"),
-                serde_json::from_value::<JobStartCommand>(body).expect("a start"),
-            ),
-            "job:report-progress" => assert_eq!(
-                serde_json::from_value::<JobReportProgressCommand>(payload).expect("a report"),
-                serde_json::from_value::<JobReportProgressCommand>(body).expect("a report"),
-            ),
-            "job:fail" => assert_eq!(
-                serde_json::from_value::<JobFailCommand>(payload).expect("a failure"),
-                serde_json::from_value::<JobFailCommand>(body).expect("a failure"),
-            ),
-            "job:complete" => assert_eq!(
-                serde_json::from_value::<YieldJobCompleteCommand>(payload).expect("a completion"),
-                serde_json::from_value::<YieldJobCompleteCommand>(body).expect("a completion"),
-            ),
-            other => panic!("{other} is said: {payload}"),
-        }
-    }
-    if let Some(claims) = claims {
-        claims.stop().await;
-    }
-}
-
-/// What a protocol/conformance/worker/cases file does up to the job its
-/// worker comes to hold, run as its worker driver runs it: the claims made,
-/// the job they hand out, and the params the case's `claimed` step states
-/// it was held with.
-async fn held_as_the_case_states(w: &World, name: &str) -> (Claims, HeldJob, Value) {
-    let case = worker_case(name);
-    // What the suite binds before a case begins.
-    let mut names = Map::new();
-    names.insert("r1".to_owned(), json!("res-1"));
-    names.insert("client".to_owned(), json!("did:web:kb.example:users:u"));
-    let mut claims = None;
-    let mut job = None;
-    for step in case["steps"].as_array().expect("the case's steps") {
-        if let Some(Value::Object(bindings)) = step.get("let") {
-            for (name, value) in bindings {
-                let value = resolved(&names, value);
-                names.insert(name.clone(), value);
-            }
-        }
-        let with = &step["with"];
-        match (step["driver"].as_str(), step["backend"].as_str()) {
-            (Some("claim"), _) => {
-                let accepts = serde_json::from_value(resolved(&names, &with["accepts"]));
-                claims = Some(w.claims(accepts.expect("what the worker accepts")));
-            }
-            (_, Some("emit")) if with["channel"] == "job:claimed" => {
-                w.offer(resolved(&names, &with["payload"]["response"]));
-                job = Some(held(claims.as_ref().expect("claiming")).await);
-            }
-            _ => {}
-        }
-        if let Some(claimed) = step.get("claimed") {
-            return (
-                claims.expect("claiming"),
-                job.expect("a job held"),
-                resolved(&names, &claimed["params"]),
-            );
-        }
-    }
-    panic!("{name} holds no job")
-}
-
-/// protocol/conformance/worker/cases/lifecycle.json, anchored-job.json and
-/// text-job.json: a held job is described by its params as its verb's schema
-/// reads them, `MarkJobParams` for a `mark` job and `YieldJobParams` for a
-/// `yield` job, whatever it yields, without the resource the dispatcher adds
-/// (WORKER-CONTRACT R3).
-#[tokio::test(start_paused = true)]
-async fn a_held_job_is_described_by_its_params_as_its_verbs_schema_reads_them_as_each_case_states()
-{
+async fn a_job_of_each_kind_is_described_and_done_as_its_case_states() {
     let mut yielded = Vec::new();
-    for case in ["lifecycle", "anchored-job", "text-job"] {
-        let w = world();
-        let (claims, job, mut stated) = held_as_the_case_states(&w, case).await;
-        let members = stated.as_object_mut().expect("the params stated");
-        members
-            .remove("resourceId")
-            .expect("the resource the dispatcher adds");
-        yielded.push(match &job {
-            HeldJob::Mark(held) => {
-                let params: MarkJobParams =
-                    serde_json::from_value(stated).expect("a mark job's params");
-                assert_eq!(held.description(), &params, "{case}");
-                None
-            }
-            HeldJob::Yield(held) => {
-                let params: YieldJobParams =
-                    serde_json::from_value(stated).expect("a yield job's params");
-                assert_eq!(held.description(), &params, "{case}");
-                Some(match params {
-                    YieldJobParams::GenerationJobParams(_) => JobYield::Resource,
-                    YieldJobParams::AnchoredTextJobParams(_) => JobYield::AnchoredText,
-                })
-            }
-        });
-        job.fail("the case is read", JobFailure::default(), None)
-            .await
-            .expect("the failure is sent");
-        claims.stop().await;
+    for name in ["lifecycle", "resource-job", "text-job"] {
+        yielded.push(done_as_its_case_states(name).await);
     }
     assert_eq!(
         yielded,
         [None, Some(JobYield::Resource), Some(JobYield::AnchoredText)]
     );
+}
+
+/// What the job of the case `name` yields, once it is done as the case has it.
+async fn done_as_its_case_states(name: &str) -> Option<JobYield> {
+    let case = worker_case(name);
+    // What the suite binds before a case begins, and the worker's id.
+    let names = object(json!({
+        "r1": "res-1", "client": "did:web:kb.example:users:u", "worker": "a worker",
+    }));
+    let w = world();
+    let mut claims = None;
+    let mut job = None;
+    let mut yields = None;
+    let mut expected = Vec::new();
+    for step in case["steps"].as_array().expect("the case's steps") {
+        let with = &step["with"];
+        match (step["driver"].as_str(), step["backend"].as_str()) {
+            (Some("claim"), _) => {
+                let accepts = serde_json::from_value(resolved(&names, &with["accepts"]));
+                claims = Some(w.claims(accepts.expect("what the worker accepts")));
+            }
+            (_, Some("emit")) if with["channel"] == "job:claimed" => {
+                w.offer_reply(resolved(&names, &with["payload"]["response"]));
+                job = Some(held(claims.as_ref().expect("claiming")).await);
+            }
+            (Some("progress"), _) => {
+                let progress = serde_json::from_value(resolved(&names, with));
+                job.as_ref()
+                    .expect("a job is held")
+                    .progress(progress.expect("a report"))
+                    .await
+                    .expect("sent");
+            }
+            (Some("checkpoint"), _) => {
+                let reached = serde_json::from_value(resolved(&names, with));
+                job.as_ref()
+                    .expect("a job is held")
+                    .checkpoint(reached.expect("a checkpoint"))
+                    .await
+                    .expect("sent");
+            }
+            (Some("complete"), _) => {
+                let result = with["result"].clone();
+                let instrument = with.get("instrument").cloned();
+                let instrument =
+                    instrument.map(|used| serde_json::from_value(used).expect("instruments"));
+                let answered = match job.take().expect("a job is held") {
+                    HeldJob::Mark(job) => {
+                        let result = serde_json::from_value(result).expect("a result");
+                        job.complete(result, instrument).await
+                    }
+                    HeldJob::Yield(job) => {
+                        let result = serde_json::from_value(result).expect("a result");
+                        job.complete(result, instrument).await
+                    }
+                };
+                assert!(answered.expect("answered").accepted);
+            }
+            (Some("fail"), _) => {
+                let error = with["error"].as_str().expect("why it failed");
+                let failure = JobFailure {
+                    failure_class: with
+                        .get("failureClass")
+                        .map(|class| serde_json::from_value(class.clone()).expect("a class")),
+                    ..JobFailure::default()
+                };
+                let answered = match job.take().expect("a job is held") {
+                    HeldJob::Mark(job) => job.fail(error, failure, None).await,
+                    HeldJob::Yield(job) => job.fail(error, failure, None).await,
+                };
+                assert!(answered.expect("answered").accepted);
+            }
+            _ => {}
+        }
+        if let Some(claimed) = step.get("claimed") {
+            let stated = resolved(&names, &claimed["description"]);
+            yields = match job.as_ref().expect("a job is held") {
+                HeldJob::Mark(held) => {
+                    let params: MarkJobParams =
+                        serde_json::from_value(stated).expect("a mark job's params");
+                    assert_eq!(held.description(), &params, "{name}");
+                    None
+                }
+                HeldJob::Yield(held) => {
+                    let params: YieldJobParams =
+                        serde_json::from_value(stated).expect("a yield job's params");
+                    assert_eq!(held.description(), &params, "{name}");
+                    Some(match params {
+                        YieldJobParams::GenerationJobParams(_) => JobYield::Resource,
+                        YieldJobParams::AnchoredTextJobParams(_) => JobYield::AnchoredText,
+                    })
+                }
+            };
+        }
+        // What the job says is its payload: the body's other members are bound
+        // as the wire carries them, which no job decides.
+        let body = &step["body"];
+        let of_the_job = ["job:report-progress", "job:checkpoint", "job:settle"];
+        if let Some(channel) = body["channel"]
+            .as_str()
+            .filter(|channel| of_the_job.contains(channel))
+        {
+            expected.push((channel.to_owned(), resolved(&names, &body["payload"])));
+        }
+    }
+    assert!(expected.len() > 1, "{name} says how its job goes and ends");
+    assert_eq!(w.said(), expected, "{name}");
+    claims.expect("claiming").stop().await;
+    yields
 }

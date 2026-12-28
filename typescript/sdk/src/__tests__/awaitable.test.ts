@@ -7,8 +7,8 @@
  *     (mirrors `lastValueFrom`); errors reject the await.
  *   - `CacheObservable.fresh()` resolves to the FIRST `ready` value
  *     (skips `pending`); errors reject it.
- *   - `DelegationObservable.then` resolves to the job's COMPLETION, which
- *     its last event carries, and not to that event.
+ *   - `DelegationObservable.then` resolves to the last job given, which is
+ *     complete, and rejects where the stream ends on one that is not.
  *   - `.subscribe(...)` continues to deliver every emission as a plain
  *     Observable would.
  *   - `.pipe(...)` returns a plain `Observable<T>` — thenability is by design
@@ -19,7 +19,7 @@
 import { describe, expect, it } from 'vitest';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { jobId as toJobId, resourceId as toResourceId } from '@xynolog/core';
+import { resourceId as toResourceId } from '@xynolog/core';
 import type { CacheState } from '@xynolog/core';
 import {
   CacheObservable,
@@ -27,6 +27,7 @@ import {
   StreamObservable,
   UploadObservable,
 } from '../awaitable';
+import { queuedJob } from './fixtures/queued-job';
 
 describe('StreamObservable', () => {
   it('await resolves to the last emitted value', async () => {
@@ -254,57 +255,59 @@ describe('UploadObservable', () => {
 });
 
 describe('DelegationObservable', () => {
-  const completion = {
-    jobId: toJobId('job-1'),
-    jobType: 'mark' as const,
-    resourceId: toResourceId('res-1'),
-    result: { found: 3, persisted: 2 },
-  };
+  const job = queuedJob('job-1');
+  const complete = job.complete(3, {
+    made: { annotations: 2 },
+    result: { found: 3 },
+  });
   const followed = (count: { subscribed: number }) =>
     new DelegationObservable((subscriber) => {
       count.subscribed += 1;
-      subscriber.next({ kind: 'progress', data: { percentage: 40 } });
-      subscriber.next({ kind: 'complete', data: completion });
+      subscriber.next(job.running(2));
+      subscriber.next(complete);
       subscriber.complete();
     });
 
-  it('await resolves to the completion its last event carries, not to the event', async () => {
-    const done = await followed({ subscribed: 0 });
-    expect(done).toEqual(completion);
-    expect(done.result).toEqual({ found: 3, persisted: 2 });
-  });
-
-  it('subscribe yields every event, the completion the last of them', () => {
-    const kinds: string[] = [];
-    followed({ subscribed: 0 }).subscribe((event) => kinds.push(event.kind));
-    expect(kinds).toEqual(['progress', 'complete']);
-  });
-
-  it('run() forwards each event and resolves the completion from ONE subscription', async () => {
+  it('await resolves to the job as it was once complete, from ONE subscription', async () => {
     const count = { subscribed: 0 };
-    const kinds: string[] = [];
-    const done = await followed(count).run((event) => kinds.push(event.kind));
+    expect(await followed(count)).toBe(complete);
     expect(count.subscribed).toBe(1);
-    expect(kinds).toEqual(['progress', 'complete']);
-    expect(done).toEqual(completion);
+  });
+
+  it('subscribe yields the job at each change, the complete one the last of them', () => {
+    const states: string[] = [];
+    followed({ subscribed: 0 }).subscribe(({ status }) => states.push(status));
+    expect(states).toEqual(['running', 'complete']);
+  });
+
+  it('run() forwards the job at each change and resolves to it complete, from ONE subscription', async () => {
+    const count = { subscribed: 0 };
+    const states: string[] = [];
+    const done = await followed(count).run(({ status }) => states.push(status));
+    expect(count.subscribed).toBe(1);
+    expect(states).toEqual(['running', 'complete']);
+    expect(done).toBe(complete);
   });
 
   it('await and run() reject when the job fails', async () => {
     const failing = () =>
-      new DelegationObservable((subscriber) =>
-        subscriber.error(new Error('worker gave up')),
-      );
+      new DelegationObservable((subscriber) => {
+        subscriber.next(job.failed(3));
+        subscriber.error(new Error('worker gave up'));
+      });
     await expect(failing()).rejects.toThrow('worker gave up');
     await expect(failing().run(() => {})).rejects.toThrow('worker gave up');
   });
 
-  it('await and run() reject when the stream ends on an event that is not its completion', async () => {
+  it('await and run() reject when the stream ends on a job that is not complete', async () => {
     const cut = () =>
       new DelegationObservable((subscriber) => {
-        subscriber.next({ kind: 'progress', data: { percentage: 40 } });
+        subscriber.next(job.running(2));
         subscriber.complete();
       });
-    await expect(cut()).rejects.toThrow(/not on its completion/);
-    await expect(cut().run(() => {})).rejects.toThrow(/not on its completion/);
+    await expect(cut()).rejects.toThrow(/not with one that is complete/);
+    await expect(cut().run(() => {})).rejects.toThrow(
+      /not with one that is complete/,
+    );
   });
 });

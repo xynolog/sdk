@@ -16,7 +16,7 @@ use axum::extract::{Path as Named, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use base64::Engine;
+use base64::Engine as _;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use bytes::Bytes;
 use futures::FutureExt;
@@ -34,11 +34,11 @@ use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::annotations::{annotation_of_span, reconcile};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::claims::{HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
+use xynolog::claims::{HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Worker};
 use xynolog::client::{ClientOptions, ClientTiming};
 use xynolog::errors::{
-    BusRequestErrorCode, IdentityUnverifiable, IdentityUnverifiableReason, SessionError,
-    SessionErrorCode, SessionSaid, SignInError, SignInErrorCode,
+    IdentityUnverifiable, IdentityUnverifiableReason, SessionError, SessionErrorCode, SessionSaid,
+    SignInError, SignInErrorCode,
 };
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_PROTECTED_RESOURCE_METADATA, GET_RESOURCE_REPRESENTATION,
@@ -63,12 +63,13 @@ use xynolog::testing::examples::{assert_blocks_are_examples, assert_readme_shows
 use xynolog::timing::{DEVICE_SLOW_DOWN, REFRESH_RETRY, SAVE_DEBOUNCE};
 use xynolog::transport::{BoxFuture, Events, Lagged};
 use xynolog::types::CacheState;
-use xynolog::types::{AccessToken, ClaimOptions, SessionEndReason, StoredSession};
+use xynolog::types::{AccessToken, SessionEndReason, StoredSession};
 use xynolog::types::{
-    Annotation, BeginAuthorizationOptions, DeviceCode, FailureClass, HttpEndpoint,
-    HttpEndpointProtocol, Instrument, JobCompleteCommand, JobFailure, JobProgress, KbEndpoint,
-    KbTarget, KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams,
-    Motivation, PendingAuthorization, PutBinaryRequest, QuotedText, TextSpan, byte_source_of,
+    Annotation, BeginAuthorizationOptions, DeviceCode, Engine, FailureClass, HttpEndpoint,
+    HttpEndpointProtocol, InferenceProvider, Instrument, Job, JobComplete, JobFailure, JobProgress,
+    KbEndpoint, KbTarget, KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter,
+    MarkJobFilterParams, Motivation, PendingAuthorization, PutBinaryRequest, QuotedText, TextSpan,
+    byte_source_of,
 };
 use xynolog_http_transport::agent::{AgentSignInError, AgentToken};
 use xynolog_http_transport::client::client;
@@ -372,7 +373,23 @@ async fn emit(
     let asked = sent["channel"].as_str().unwrap_or_default();
     let answer = if asked == "job:claim" {
         let next = staged.claimable.lock().unwrap().pop_front();
-        next.map(|job| ("job:claimed".to_owned(), json!({ "response": job })))
+        next.map(|job| {
+            (
+                "job:claimed".to_owned(),
+                json!({ "response": { "job": job } }),
+            )
+        })
+    } else if asked == "job:register-workers" {
+        Some((
+            "job:register-workers-ok".to_owned(),
+            json!({ "response": { "held": [] } }),
+        ))
+    } else if asked == "job:settle" {
+        // Every end is accepted, and the job is complete.
+        Some((
+            "job:settle-ok".to_owned(),
+            json!({ "response": { "accepted": true, "job": completed_job() } }),
+        ))
     } else if asked == "mark:commit" {
         // The record's acknowledgement: the batch as it was sent.
         let ids: Vec<Value> = sent["payload"]["annotations"]
@@ -4557,7 +4574,7 @@ async fn a_daemon(
     gateway: &str,
     credential: Credential,
     http: reqwest::Client,
-    mut done: impl FnMut(JobCompleteCommand),
+    mut done: impl FnMut(JobComplete),
 ) -> Result<(), Box<dyn Error>> {
     // <readme:daemon>
     // A service signs in as itself, an agent with an account at the issuer,
@@ -4588,14 +4605,37 @@ async fn a_daemon(
     );
 
     // Every job that completes, from now on.
-    let mut completed = client.job.complete();
-    while let Some(event) = completed.next().await {
-        if let Ok(job) = event {
-            done(job.payload);
+    let mut announced = client.job.announce();
+    while let Some(event) = announced.next().await {
+        // An announcement has the job as it stands.
+        if let Ok(said) = event
+            && let Some(Job::JobComplete(job)) = said.payload.job
+        {
+            done(job);
         }
     }
     // </readme:daemon>
     Ok(())
+}
+
+/// `job-1` as the queue has it once its worker has done it.
+fn completed_job() -> Value {
+    json!({
+        "status": "complete",
+        "metadata": {
+            "id": "job-1", "type": "mark", "userId": "did:web:kb.example:users:u",
+            "created": "2026-01-01T00:00:00.000Z", "revision": 3, "retryCount": 0,
+            "maxRetries": 1,
+        },
+        "params": { "resourceId": "res-1", "motivation": "highlighting" },
+        "attempt": 1,
+        "holder": "did:web:kb.example:agents:worker",
+        "startedAt": "2026-01-01T00:00:01.000Z",
+        "progress": {},
+        "completedAt": "2026-01-01T00:00:02.000Z",
+        "made": { "annotations": 1 },
+        "result": { "found": 1 },
+    })
 }
 
 /// The example's model: the passages of a text it would highlight, each as
@@ -4663,20 +4703,24 @@ async fn a_worker(
         },
     );
 
-    // What it accepts: the `mark` jobs of one motivation.
+    // The worker: what it takes, the `mark` jobs of one motivation, and the
+    // engine it does them with. A program makes each of its workers once,
+    // when it starts, and gives it to whatever client it has.
     let highlighting = MarkJobFilter::new(MarkJobFilterParams {
         motivation: Motivation::Highlighting,
     });
-    let claims = client
-        .job
-        .claim(ClaimOptions::new(vec![highlighting.into()]));
+    let engine = Engine {
+        provider: InferenceProvider::Ollama,
+        model: "gemma3:4b".to_owned(),
+    };
+    let highlighter = Worker::new(vec![highlighting.into()], Some(engine), None);
+    let claims = client.job.claim(&highlighter, None);
 
     // Each job the worker comes to hold, one at a time. The next is claimed
-    // when this one settles.
+    // once the queue has this one's end.
     while let Some(handed) = claims.next().await {
         match handed {
             Ok(HeldJob::Mark(job)) => {
-                job.start(Some(used.clone())).await?;
                 // Your work: read the resource, have its passages quoted,
                 // and commit a highlight of each one the text has.
                 let resource_id = job.resource_id().clone();
@@ -4703,11 +4747,11 @@ async fn a_worker(
                         highlights.push(built);
                     }
                 }
-                let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
                 job.commit(&resource_id, highlights, Some(used.clone()))
                     .await?;
-                // A settle takes the job, so it cannot be settled twice. A
-                // job dropped unsettled is failed, and the queue retries it.
+                // An end takes the job, so it cannot be ended twice. A job
+                // dropped with no end said is failed.
+                let result = MarkJobDone::new(quoted.len() as u64);
                 job.complete(result.into(), Some(used.clone())).await?;
             }
             Ok(HeldJob::Yield(job)) => {
@@ -4719,17 +4763,12 @@ async fn a_worker(
                 job.fail("this worker runs no yield job", never, None)
                     .await?;
             }
-            Err(refusal) => {
-                eprintln!("claim refused: {}", refusal.message);
-                // This credential can never claim. Stop, so that whoever
-                // runs the worker sees it.
-                if refusal.code == Some(BusRequestErrorCode::Unauthorized) {
-                    break;
-                }
-            }
+            // The queue refused, or did not answer. The worker goes on.
+            Err(refusal) => eprintln!("refused: {}", refusal.message),
         }
     }
-    // Stopping fails a job the worker still holds.
+    // Stopping lets go of a job the worker still holds: it waits for
+    // somebody again.
     claims.stop().await;
     // </readme:worker>
     Ok(())
@@ -4907,9 +4946,7 @@ async fn the_daemon_signs_in_as_an_agent_and_is_given_each_completion() {
                 }),
                 http,
                 move |job| {
-                    if let JobCompleteCommand::MarkJobCompleteCommand(job) = job {
-                        let _ = seen.send(job.job_id);
-                    }
+                    let _ = seen.send(job.metadata.id);
                 },
             )
             .await
@@ -4921,8 +4958,8 @@ async fn the_daemon_signs_in_as_an_agent_and_is_given_each_completion() {
     })
     .await;
 
-    let frame = json!({ "channel": "job:complete", "payload": {
-        "resourceId": "res-1", "jobId": "job-1", "jobType": "mark",
+    let frame = json!({ "channel": "job:announce", "payload": {
+        "jobId": "job-1", "job": completed_job(),
     }});
     let event = Bytes::from(format!("event: bus-event\nid: e-1\ndata: {frame}\n\n"));
     for stream in world.staged.streams.lock().unwrap().iter() {
@@ -4943,7 +4980,7 @@ async fn the_daemon_signs_in_as_an_agent_and_is_given_each_completion() {
 }
 
 #[tokio::test]
-async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_handed_and_claims_again()
+async fn the_worker_says_it_is_there_claims_as_its_agent_does_the_job_it_is_handed_and_claims_again()
  {
     let world = World::start().await;
     world.answers([granted(
@@ -4958,8 +4995,11 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
             "maxRetries": 1,
         },
         "params": { "resourceId": "res-1", "motivation": "highlighting" },
+        "attempt": 1,
+        "holder": "did:web:kb.example:agents:worker",
         "startedAt": "2026-01-01T00:00:01.000Z",
         "progress": {},
+        "heardAt": "2026-01-01T00:00:01.000Z",
     }));
     let running = tokio::spawn({
         let (gateway, issuer, http) = (world.origin.clone(), world.issuer(), world.http.clone());
@@ -4982,7 +5022,7 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
             .map(|emit| emit["channel"].as_str().unwrap_or_default().to_owned())
             .collect()
     };
-    // Settling the job is an idle moment, and so the next claim.
+    // The end of the job is an idle moment, and so the next claim.
     until("the worker's second claim", || {
         said()
             .iter()
@@ -4995,11 +5035,11 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
     assert_eq!(
         said(),
         [
+            "job:register-workers",
             "job:claim",
-            "job:start",
             "job:report-progress",
             "mark:commit",
-            "job:complete",
+            "job:settle",
             "job:claim"
         ]
     );
@@ -5009,19 +5049,26 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
         assertion_form(&assertion_table())
     );
     let emitted = world.staged.emitted.lock().unwrap().clone();
+    // It says first which worker it runs, and claims as that one.
+    let listed = &emitted[0]["payload"]["workers"];
+    let id = &listed[0]["id"];
     assert_eq!(
-        emitted[0]["payload"],
-        json!({ "accepts": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }] })
+        listed,
+        &json!([{
+            "id": id,
+            "accepts": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }],
+            "engine": { "provider": "ollama", "model": "gemma3:4b" },
+        }])
     );
-    assert_eq!(emitted[1]["payload"]["jobId"], "job-1");
-    // It says what it did the work with as it starts, commits and completes.
+    assert_eq!(emitted[1]["payload"], json!({ "worker": id }));
+    // It says what it did the work with as it commits and completes.
     let used = json!([{ "name": "gemma3:4b", "provider": "ollama" }]);
-    assert_eq!(emitted[1]["payload"]["instrument"], used);
     // What it committed: one highlight, of the first line of the bytes the
     // gateway served, for the job it holds.
     let commit = &emitted[3]["payload"];
     assert_eq!(commit["instrument"], used);
     assert_eq!(commit["jobId"], "job-1");
+    assert_eq!(commit["attempt"], 1);
     assert_eq!(commit["resourceId"], "res-1");
     let highlights = commit["annotations"].as_array().expect("a batch");
     assert_eq!(highlights.len(), 1);
@@ -5037,12 +5084,12 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
     for set in ["creator", "generator", "wasAttributedTo", "instrument"] {
         assert_eq!(highlights[0].get(set), None, "{set}");
     }
-    // And it reports what it proposed and what the record holds.
+    // And it reports what it found: the record has what it made.
     assert_eq!(
         emitted[4]["payload"],
         json!({
-            "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1,
-            "result": { "found": 1, "persisted": 1 }, "instrument": used,
+            "jobId": "job-1", "attempt": 1, "outcome": "completed",
+            "result": { "found": 1 }, "instrument": used,
         })
     );
     // Its stream names what claiming and committing read, and nothing else.
@@ -5054,10 +5101,8 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
         world.staged.subscriptions.lock().unwrap()[0]["global"],
         json!(named)
     );
-    // Stopped while it holds nothing, it has failed nothing.
     assert!(!running.is_finished());
     running.abort();
-    assert!(!said().iter().any(|channel| channel == "job:fail"));
 }
 
 #[tokio::test]

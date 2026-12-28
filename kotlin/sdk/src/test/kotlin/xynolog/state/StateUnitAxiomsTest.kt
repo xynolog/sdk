@@ -114,9 +114,9 @@ private object Yields : AxiomSubject<YieldStateUnit>() {
         return Fresh(YieldStateUnit(client, "en")).given(client)
     }
 
-    override fun surfaces(unit: YieldStateUnit): List<Flow<*>> = listOf(unit.isGenerating, unit.progress, unit.outcome, unit.failure, unit.jobId)
+    override fun surfaces(unit: YieldStateUnit): List<Flow<*>> = listOf(unit.isGenerating, unit.job, unit.failure)
 
-    override fun invocations(unit: YieldStateUnit): List<() -> Unit> = listOf({ unit.generate(GENERATION) }, unit::dismissProgress)
+    override fun invocations(unit: YieldStateUnit): List<() -> Unit> = listOf({ unit.generate(GENERATION) }, unit::dismissJob)
 }
 
 private object Marks : AxiomSubject<MarkStateUnit>() {
@@ -125,10 +125,9 @@ private object Marks : AxiomSubject<MarkStateUnit>() {
         return Fresh(MarkStateUnit(client, RESOURCE)).given(client)
     }
 
-    override fun surfaces(unit: MarkStateUnit): List<Flow<*>> =
-        listOf(unit.pendingAnnotation, unit.delegatingMotivation, unit.progress, unit.progressMotivation, unit.failure, unit.jobId)
+    override fun surfaces(unit: MarkStateUnit): List<Flow<*>> = listOf(unit.pendingAnnotation, unit.delegatingMotivation, unit.job, unit.failure)
 
-    override fun invocations(unit: MarkStateUnit): List<() -> Unit> = listOf({ unit.requestDelegate(HighlightingJobParams()) }, unit::cancelPending, unit::dismissProgress)
+    override fun invocations(unit: MarkStateUnit): List<() -> Unit> = listOf({ unit.requestDelegate(HighlightingJobParams()) }, unit::cancelPending, unit::dismissJob)
 }
 
 private object EveryJob : AxiomSubject<JobsStateUnit>() {

@@ -28,6 +28,13 @@ public enum JobsTurnCasesStatus
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("cancelled")] Cancelled,
 }
 
+[global::Xynolog.Serialization.WireEnum]
+public enum JobsTurnCasesAskedOf
+{
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("claimant")] Claimant,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("another")] Another,
+}
+
 [global::Xynolog.Serialization.WireObject]
 public sealed record JobsTurnCasesQueueItem
 {
@@ -38,6 +45,9 @@ public sealed record JobsTurnCasesQueueItem
     [global::Xynolog.Serialization.Wire("status")] public required global::Xynolog.Tests.JobsTurnCasesStatus Status { get; init; }
     [global::Xynolog.Serialization.Wire("created")] public required string Created { get; init; }
     [global::Xynolog.Serialization.Wire("rule")] public bool? Rule { get; init; }
+    [global::Xynolog.Serialization.Wire("askedOf")] public global::Xynolog.Tests.JobsTurnCasesAskedOf? AskedOf { get; init; }
+    [global::Xynolog.Serialization.Wire("byHand")] public bool? ByHand { get; init; }
+    [global::Xynolog.Serialization.Wire("makes")] public string? Makes { get; init; }
     [global::Xynolog.Serialization.Wire("replaces")] public bool? Replaces { get; init; }
     [global::Xynolog.Serialization.Wire("stopAsked")] public bool? StopAsked { get; init; }
 }

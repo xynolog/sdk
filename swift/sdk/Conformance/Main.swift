@@ -94,7 +94,7 @@ func failure(_ error: any Error) -> ConformanceFailure {
   case let error as TransportError:
     ConformanceFailure(code: error.code, status: error.status.map(HttpStatus.init), detail: detail)
   case let error as BusRequestError: ConformanceFailure(code: error.code, detail: detail)
-  case let error as JobError:
+  case let error as DelegatedJobError:
     ConformanceFailure(code: error.code, failureClass: error.failureClass, detail: detail)
   default: ConformanceFailure(detail: detail)
   }
@@ -149,10 +149,12 @@ private actor Driver {
       await output.say(.unsupported(ConformanceDriverLineUnsupported(id: id)))
       return
     }
-    let immediate: Set<String> = [
-      "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "abandon",
+    var immediate: Set<String> = [
+      "open", "set-token", "listen", "subscribe-resource", "release-resource", "abandon",
       "resize-held", "sync",
     ]
+    // A worker's `close` waits for a list that some cases answer only once a later `sync` is.
+    if worker == nil { immediate.insert("close") }
     if immediate.contains(op) || (live != nil && LiveDriver.immediate.contains(op))
       || (worker != nil && WorkerDriver.immediate.contains(op))
     {
@@ -414,6 +416,7 @@ private actor Driver {
             file: byteSourceOf(base64Bytes(args)),
             instrument: args.optional("instrument", as: [Instrument].self),
             jobId: args.optional("jobId", as: JobId.self),
+            attempt: args.optional("attempt", as: JobAttempt.self),
             contentChecksum: args.text("contentChecksum"),
             replaces: args.optionalText("replaces"), language: args.optionalText("language"))
         ).completed())
@@ -447,6 +450,7 @@ private actor Driver {
         originatedFrom: try args.optional("originatedFrom", as: ResourceOrigin.self),
         instrument: try args.optional("instrument", as: [Instrument].self),
         jobId: try args.optional("jobId", as: JobId.self),
+        attempt: try args.optional("attempt", as: JobAttempt.self),
         isDraft: try args.optionalBool("isDraft"), cloneToken: try args.optionalText("cloneToken"),
         archiveOriginal: try args.optionalBool("archiveOriginal"))
       let upload = try current().putBinary(request)

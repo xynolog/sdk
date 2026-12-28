@@ -4,11 +4,8 @@ namespace Xynolog.Serialization;
 
 internal static class WireJson
 {
-    // A model's schema is its name without the count of type parameters .NET appends (SearchState`1). A case declared
-    // within a generic union is its member, whose schema is named the union's name and the case's (JobEvent<C>.Created
-    // is JobEventCreated).
-    internal static string SchemaOf(Type type) =>
-        (type.DeclaringType is { } union ? SchemaOf(union) : "") + (type.Name.IndexOf('`') is var tick and >= 0 ? type.Name[..tick] : type.Name);
+    // A model's schema is its name without the count of type parameters .NET appends (SearchState`1).
+    internal static string SchemaOf(Type type) => type.Name.IndexOf('`') is var tick and >= 0 ? type.Name[..tick] : type.Name;
 
     internal static object Read(JsonElement value, Type type, JsonSerializerOptions options) =>
         JsonSerializer.Deserialize(value, type, options) ?? throw new JsonException("Unexpected null value");

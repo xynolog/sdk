@@ -1,10 +1,22 @@
 module B = Bus_registry
 module R = Records
 
-let annotation client ?instrument (input : R.Create_annotation_request.t) =
+let annotation client ?instrument (input : R.Mark_annotation_request.t) =
+  let target = R.Annotation_target.of_model input.target in
   Client_core.answer client B.Operations.mark_create_request
     (R.Mark_create_request.to_json
-       { resource_id = input.target.source; request = input; instrument })
+       {
+         resource_id = target.source;
+         request =
+           {
+             motivation = input.motivation;
+             target;
+             body = Option.map R.Annotation_bodies.of_model input.body;
+           };
+         instrument;
+         job_id = Option.map Identifiers.Job_id.to_string input.job_id;
+         attempt = input.attempt;
+       })
     (Client_core.read Models.mark_create_ok (fun model ->
          (R.Mark_create_ok.of_model model).response))
 
@@ -62,24 +74,14 @@ let name_conversation client ?instrument conversation name =
        })
     Client_core.read_nothing
 
-let delegate client resource params ~on_report ~on_failure ~on_close () =
-  let command =
-    R.Job_create_command.MarkJobCreateCommand
-      {
-        field_user_id = None;
-        field_roles = None;
-        job_type = Mark;
-        resource_id = Identifiers.Resource_id.to_string resource;
-        params;
-      }
-  in
-  Delegation.start
-    (Client_core.delegation client)
-    ~command:(Delegation.command command)
-    ~completion:Models.mark_job_complete_command
-    ~on_report:
-      (Delegation.reports R.Mark_job_complete_command.of_model on_report)
-    ~on_failure ~on_close ()
+let delegate client ?asked_of resource params =
+  Delegation.follow client ?asked_of
+    (MarkJobDescription
+       {
+         job_type = Mark;
+         resource_id = Identifiers.Resource_id.to_string resource;
+         params;
+       })
 
 let request client source selector motivation =
   Client_core.send client B.Channels.mark_requested

@@ -17,6 +17,7 @@ import { BehaviorSubject } from 'rxjs';
 import {
   Bus,
   DEFAULT_TRANSPORT_TIMING,
+  JobAttempt,
   Refused,
   errorCodeOf,
   AccessToken,
@@ -325,6 +326,9 @@ function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
     ...(args['jobId'] === undefined
       ? {}
       : { jobId: identifier(args, 'jobId', isJobId) }),
+    ...(args['attempt'] === undefined
+      ? {}
+      : { attempt: JobAttempt(count(args, 'attempt')) }),
     ...(args['isDraft'] === undefined
       ? {}
       : { isDraft: args['isDraft'] === true }),
@@ -528,6 +532,9 @@ const operations: Record<
         ...(args['jobId'] === undefined
           ? {}
           : { jobId: identifier(args, 'jobId', isJobId) }),
+        ...(args['attempt'] === undefined
+          ? {}
+          : { attempt: JobAttempt(count(args, 'attempt')) }),
         ...(args['language'] === undefined
           ? {}
           : { language: text(args, 'language') }),

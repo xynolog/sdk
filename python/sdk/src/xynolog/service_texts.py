@@ -27,9 +27,13 @@ __all__ = [
     "archivist_messages_boot_gateway_elsewhere",
     "archivist_messages_unsent_too_large",
     "archivist_messages_unsent_not_sent",
-    "archivist_messages_refusals_uncited_worker",
+    "archivist_messages_refusals_job_half_cited",
     "archivist_messages_refusals_unassigned_job",
     "archivist_messages_refusals_not_the_holder",
+    "archivist_messages_refusals_attempt_not_open",
+    "archivist_messages_refusals_job_not_for_this",
+    "archivist_messages_refusals_job_made_another",
+    "archivist_messages_refusals_annotation_elsewhere",
     "archivist_messages_refusals_sourceless_create",
     "archivist_messages_refusals_annotation_with_provenance",
     "archivist_messages_refusals_not_annotatable",
@@ -81,14 +85,19 @@ __all__ = [
     "archivist_messages_http_upload_not_multipart",
     "archivist_messages_http_upload_unsupported_media",
     "archivist_messages_http_upload_key_reused",
+    "archivist_messages_http_upload_source_not_found",
+    "archivist_messages_http_upload_job_not_held",
+    "archivist_messages_http_upload_job_not_for_this",
+    "archivist_messages_http_upload_job_made_another",
     "archivist_messages_http_upload_refused",
     "archivist_messages_http_representation_unattributed",
     "archivist_messages_http_representation_not_multipart",
     "archivist_messages_http_representation_unsupported_media",
     "archivist_messages_http_representation_not_an_anchored_text",
-    "archivist_messages_http_representation_text_uncited",
+    "archivist_messages_http_representation_text_half_cited",
     "archivist_messages_http_representation_text_unassigned",
     "archivist_messages_http_representation_text_not_the_holder",
+    "archivist_messages_http_representation_text_attempt_not_open",
     "archivist_messages_http_representation_text_of_another_job",
     "archivist_messages_http_representation_text_not_derived",
     "archivist_messages_http_representation_text_of_other_content",
@@ -122,17 +131,17 @@ __all__ = [
     "archivist_messages_http_representation_place_empty",
     "archivist_messages_logged_not_an_event_fields_what",
     "archivist_messages_logged_directory_not_flushed_fields_directory",
-    "dispatcher_messages_refusals_create_without_user",
+    "dispatcher_messages_refusals_without_user",
     "dispatcher_messages_refusals_entity_type_not_registered",
     "dispatcher_messages_refusals_tag_schema_not_registered",
     "dispatcher_messages_refusals_yield_parameter",
-    "dispatcher_messages_refusals_not_a_worker",
+    "dispatcher_messages_refusals_job_too_large",
     "dispatcher_messages_refusals_none_pending",
-    "dispatcher_messages_refusals_claim_without_user",
-    "dispatcher_messages_refusals_cancel_without_user",
+    "dispatcher_messages_refusals_not_registered",
     "dispatcher_messages_refusals_job_not_found",
+    "dispatcher_messages_refusals_result_of_another",
+    "dispatcher_messages_refusals_no_answer_in_time",
     "dispatcher_messages_refusals_list_not_sent",
-    "dispatcher_messages_errors_presumed_dead",
     "gateway_media_token_claims_iss",
     "gateway_media_token_claims_sub",
     "gateway_media_token_claims_checksum",
@@ -254,6 +263,9 @@ __all__ = [
     "worker_messages_job_yield",
     "worker_messages_errors_unextractable",
     "worker_messages_errors_text_not_yet",
+    "worker_messages_errors_text_not_made",
+    "worker_messages_errors_job_stalled",
+    "worker_messages_errors_base_in_trouble",
     "worker_messages_errors_display_changed",
     "worker_messages_errors_reader_unstarted",
     "worker_messages_errors_reader_ended_again",
@@ -609,11 +621,11 @@ def archivist_messages_unsent_not_sent(*, why: str) -> str:
     return "The answer could not be sent: " + why
 
 
-def archivist_messages_refusals_uncited_worker(*, channel: str) -> str:
-    """A sender holding the worker role whose command cites no `jobId`.
+def archivist_messages_refusals_job_half_cited(*, channel: str) -> str:
+    """A command that has one of `jobId` and `attempt` and not the other.
     protocol/specs/src/archivist/messages.json, /refusals/0/message.
     """
-    return channel + " refused: a worker-role emitter must cite the job it fulfils in `jobId`"
+    return channel + " refused: a write for a job names both `jobId` and `attempt`"
 
 
 def archivist_messages_refusals_unassigned_job(*, channel: str, job_id: str, resource_id: str) -> str:
@@ -633,17 +645,49 @@ def archivist_messages_refusals_unassigned_job(*, channel: str, job_id: str, res
 
 
 def archivist_messages_refusals_not_the_holder(*, channel: str, job_id: str, holder: str, writer: str) -> str:
-    """A command citing a job whose recorded holder is not its sender: `{jobId}` is the cited job,
-    `{holder}` the assignment's `holder` or the sender of the `yield:created` the job made, and
-    `{writer}` the command's sender. protocol/specs/src/archivist/messages.json,
-    /refusals/2/message.
+    """A command citing a job that its sender was not the last to take: `{jobId}` is the cited job,
+    `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the command's sender.
+    protocol/specs/src/archivist/messages.json, /refusals/2/message.
     """
     return channel + " refused: job " + job_id + "'s recorded holder is " + holder + ", not the writer " + writer
 
 
+def archivist_messages_refusals_attempt_not_open(*, channel: str, attempt: str, job_id: str) -> str:
+    """A command citing an attempt of its sender's that is not the job's last, or is over:
+    `{attempt}` is the attempt, and `{jobId}` the cited job.
+    protocol/specs/src/archivist/messages.json, /refusals/3/message.
+    """
+    return channel + " refused: attempt " + attempt + " of job " + job_id + " is not open"
+
+
+def archivist_messages_refusals_job_not_for_this(*, channel: str, job_id: str, resource_id: str) -> str:
+    """A command that writes what the cited job is not for (ARCHIVIST.md § What a job is for):
+    `{jobId}` is the cited job, and `{resourceId}` the resource the command writes on, or, for
+    `yield:create`, names in `generatedFrom`. protocol/specs/src/archivist/messages.json,
+    /refusals/4/message.
+    """
+    return channel + " refused: job " + job_id + " does not ask for this of " + resource_id
+
+
+def archivist_messages_refusals_job_made_another(*, channel: str, job_id: str, resource_id: str) -> str:
+    """A command citing a job that has made its resource, and that would record another than the
+    one there: `{jobId}` is the cited job, and `{resourceId}` the resource it made.
+    protocol/specs/src/archivist/messages.json, /refusals/5/message.
+    """
+    return channel + " refused: job " + job_id + " has made " + resource_id + ", from other fields or other content"
+
+
+def archivist_messages_refusals_annotation_elsewhere(*, channel: str, source: str, resource_id: str) -> str:
+    """An annotation whose target is not the resource the command names: `{source}` is the
+    target's, and `{resourceId}` the command's. protocol/specs/src/archivist/messages.json,
+    /refusals/6/message.
+    """
+    return channel + " refused: an annotation is recorded on the resource it targets, " + source + ", and not on " + resource_id
+
+
 def archivist_messages_refusals_sourceless_create() -> str:
     """A `yield:create` that cites a job and names no `generatedFrom.resourceId`.
-    protocol/specs/src/archivist/messages.json, /refusals/3/message.
+    protocol/specs/src/archivist/messages.json, /refusals/7/message.
     """
     return "yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)"
 
@@ -652,7 +696,7 @@ def archivist_messages_refusals_annotation_with_provenance(*, channel: str, memb
     """An annotation that arrives with a member the knowledge base sets: `{member}` is the first it
     has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and
     `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own
-    `instrument`. protocol/specs/src/archivist/messages.json, /refusals/4/message.
+    `instrument`. protocol/specs/src/archivist/messages.json, /refusals/8/message.
     """
     return (
         channel + " refused: `" + member + "` on annotation " + annotation_id + " is set by the knowledge base, never sent on an annotation"
@@ -661,7 +705,7 @@ def archivist_messages_refusals_annotation_with_provenance(*, channel: str, memb
 
 def archivist_messages_refusals_not_annotatable(*, media_type: str) -> str:
     """A target whose resource's content cannot be annotated: `{mediaType}` is its media type.
-    protocol/specs/src/archivist/messages.json, /refusals/5/message.
+    protocol/specs/src/archivist/messages.json, /refusals/9/message.
     """
     return '"' + media_type + '" cannot be annotated'
 
@@ -669,21 +713,21 @@ def archivist_messages_refusals_not_annotatable(*, media_type: str) -> str:
 def archivist_messages_refusals_update_not_the_display(*, uri: str) -> str:
     """New content at a place the resource's display is not at, or for a resource the record holds
     no display of: `{uri}` is the URI. protocol/specs/src/archivist/messages.json,
-    /refusals/6/message.
+    /refusals/10/message.
     """
     return "The resource's display is not at this storage URI: " + uri
 
 
 def archivist_messages_refusals_storage_uri_scheme(*, uri: str) -> str:
     """A storage URI that does not begin `file://`: `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /refusals/7/message.
+    protocol/specs/src/archivist/messages.json, /refusals/11/message.
     """
     return "Invalid storage URI (must start with file://): " + uri
 
 
 def archivist_messages_refusals_storage_uri_outside(*, uri: str) -> str:
     """A storage URI that begins `file://` and either names the working tree's root or has a `..`
-    part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/8/message.
+    part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message.
     """
     return "Invalid storage URI (must name a file inside the working tree): " + uri
 
@@ -692,7 +736,7 @@ def archivist_messages_refusals_storage_uri_hidden(*, uri: str) -> str:
     """A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a
     part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log,
     the project file and git's own files are in such places. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /refusals/9/message.
+    protocol/specs/src/archivist/messages.json, /refusals/13/message.
     """
     return "Invalid storage URI (must not name a hidden file or directory): " + uri
 
@@ -700,7 +744,7 @@ def archivist_messages_refusals_storage_uri_hidden(*, uri: str) -> str:
 def archivist_messages_refusals_storage_uri_taken(*, uri: str) -> str:
     """A new resource at a place a resource holds, by whatever name of the place, though that
     resource be archived or its file be gone: `{uri}` is the URI the command names.
-    protocol/specs/src/archivist/messages.json, /refusals/10/message.
+    protocol/specs/src/archivist/messages.json, /refusals/14/message.
     """
     return "Another resource is at this storage URI: " + uri
 
@@ -708,7 +752,7 @@ def archivist_messages_refusals_storage_uri_taken(*, uri: str) -> str:
 def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, actual: str) -> str:
     """Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}`
     the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.
-    protocol/specs/src/archivist/messages.json, /refusals/11/message.
+    protocol/specs/src/archivist/messages.json, /refusals/15/message.
     """
     return (
         "Checksum mismatch for "
@@ -724,92 +768,93 @@ def archivist_messages_refusals_checksum_mismatch(*, uri: str, expected: str, ac
 def archivist_messages_refusals_entity_type_not_registered(*, types: str) -> str:
     """Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the
     command names them, joined by `, `. protocol/specs/src/archivist/messages.json,
-    /refusals/12/message.
+    /refusals/16/message.
     """
     return "Entity type not registered: " + types
 
 
 def archivist_messages_refusals_resource_not_found() -> str:
-    """A resource with no events; and, for `mark:create-request`, a target whose resource the
-    Archivist holds no view of, or whose view holds no display, so names no media type to
-    annotate. protocol/specs/src/archivist/messages.json, /refusals/13/message.
+    """A resource with no events; for `mark:create-request`, also one whose view holds no display,
+    so names no media type to annotate; and for `yield:create`, one whose annotation
+    `generatedFrom` names, which the new resource would be linked from.
+    protocol/specs/src/archivist/messages.json, /refusals/17/message.
     """
     return "Resource not found"
 
 
 def archivist_messages_refusals_annotated_resource_not_found(*, resource_id: str) -> str:
     """An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the
-    resource's id. protocol/specs/src/archivist/messages.json, /refusals/14/message.
+    resource's id. protocol/specs/src/archivist/messages.json, /refusals/18/message.
     """
     return "Resource " + resource_id + " not found in view storage"
 
 
 def archivist_messages_refusals_annotation_not_found() -> str:
     """An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json,
-    /refusals/15/message.
+    /refusals/19/message.
     """
     return "Annotation not found"
 
 
 def archivist_messages_refusals_path_escapes() -> str:
     """A path outside the working tree. protocol/specs/src/archivist/messages.json,
-    /refusals/16/message.
+    /refusals/20/message.
     """
     return "path escapes project root"
 
 
 def archivist_messages_refusals_path_not_found() -> str:
     """A path of the working tree that is not there. protocol/specs/src/archivist/messages.json,
-    /refusals/17/message.
+    /refusals/21/message.
     """
     return "path not found"
 
 
 def archivist_messages_refusals_clone_source_not_found() -> str:
     """A token asked for a resource with no view. protocol/specs/src/archivist/messages.json,
-    /refusals/18/message.
+    /refusals/22/message.
     """
     return "Resource not found"
 
 
 def archivist_messages_refusals_clone_content_not_found() -> str:
     """A token asked for a resource whose content is not in the working tree.
-    protocol/specs/src/archivist/messages.json, /refusals/19/message.
+    protocol/specs/src/archivist/messages.json, /refusals/23/message.
     """
     return "Resource content not found"
 
 
 def archivist_messages_refusals_invalid_token() -> str:
     """A token the Archivist did not issue, or has forgotten or spent.
-    protocol/specs/src/archivist/messages.json, /refusals/20/message.
+    protocol/specs/src/archivist/messages.json, /refusals/24/message.
     """
     return "Invalid or expired token"
 
 
 def archivist_messages_refusals_token_expired() -> str:
     """A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json,
-    /refusals/21/message.
+    /refusals/25/message.
     """
     return "Token expired"
 
 
 def archivist_messages_refusals_token_source_not_found() -> str:
     """A token whose resource is no longer held. protocol/specs/src/archivist/messages.json,
-    /refusals/22/message.
+    /refusals/26/message.
     """
     return "Source resource not found"
 
 
 def archivist_messages_refusals_conversation_not_found() -> str:
     """A conversation that has no turn: only a turn begins one.
-    protocol/specs/src/archivist/messages.json, /refusals/23/message.
+    protocol/specs/src/archivist/messages.json, /refusals/27/message.
     """
     return "Conversation not found"
 
 
 def archivist_messages_refusals_run_not_found(*, run_id: str) -> str:
     """A run the conversation does not have: `{runId}` is the run.
-    protocol/specs/src/archivist/messages.json, /refusals/24/message.
+    protocol/specs/src/archivist/messages.json, /refusals/28/message.
     """
     return "Run " + run_id + " is not in the conversation"
 
@@ -817,14 +862,14 @@ def archivist_messages_refusals_run_not_found(*, run_id: str) -> str:
 def archivist_messages_refusals_turn_not_found(*, turn_id: str) -> str:
     """A turn to come after, to answer or to show from that the conversation does not have:
     `{turnId}` is the turn. A conversation that has no turn yet has none to come after.
-    protocol/specs/src/archivist/messages.json, /refusals/25/message.
+    protocol/specs/src/archivist/messages.json, /refusals/29/message.
     """
     return "Turn " + turn_id + " is not in the conversation"
 
 
 def archivist_messages_refusals_message_not_found() -> str:
     """A turn whose message is a resource with no view. protocol/specs/src/archivist/messages.json,
-    /refusals/26/message.
+    /refusals/30/message.
     """
     return "Resource not found"
 
@@ -835,14 +880,14 @@ def archivist_messages_refusals_id_taken(*, kind: str, id: str) -> str:
     that has another result. For `conversation:call-tools` it is the first call, in the
     command's order, whose id its run has, where the command is not the very one recorded; or
     whose id the command has twice. protocol/specs/src/archivist/messages.json,
-    /refusals/27/message.
+    /refusals/31/message.
     """
     return "Another " + kind + " is recorded under this id: " + id
 
 
 def archivist_messages_refusals_run_over(*, run_id: str) -> str:
     """A run that is over, by its turn or by its end, and whose ending is not this command:
-    `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/28/message.
+    `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/32/message.
     """
     return "Run " + run_id + " is over"
 
@@ -850,7 +895,7 @@ def archivist_messages_refusals_run_over(*, run_id: str) -> str:
 def archivist_messages_refusals_answer_elsewhere(*, turn_id: str, run_id: str) -> str:
     """A turn made by a run that does not come after the turn the run answers, next or further on:
     `{turnId}` is the turn the run answers, and `{runId}` the run.
-    protocol/specs/src/archivist/messages.json, /refusals/29/message.
+    protocol/specs/src/archivist/messages.json, /refusals/33/message.
     """
     return "The turn does not come after turn " + turn_id + ", which run " + run_id + " answers"
 
@@ -858,7 +903,7 @@ def archivist_messages_refusals_answer_elsewhere(*, turn_id: str, run_id: str) -
 def archivist_messages_refusals_shown_elsewhere(*, turn_id: str, answers_turn_id: str) -> str:
     """A turn to show from that is not the turn the run answers, nor on the way back from it:
     `{turnId}` is the turn to show from, and `{answersTurnId}` the one the run answers.
-    protocol/specs/src/archivist/messages.json, /refusals/30/message.
+    protocol/specs/src/archivist/messages.json, /refusals/34/message.
     """
     return "Turn " + turn_id + " is not on the way back from turn " + answers_turn_id
 
@@ -866,14 +911,14 @@ def archivist_messages_refusals_shown_elsewhere(*, turn_id: str, answers_turn_id
 def archivist_messages_refusals_not_a_given_text(*, resource_id: str) -> str:
     """A text the model is given by a resource that is not there, or was made as neither
     instructions nor tool definitions: `{resourceId}` is the resource.
-    protocol/specs/src/archivist/messages.json, /refusals/31/message.
+    protocol/specs/src/archivist/messages.json, /refusals/35/message.
     """
     return "Resource " + resource_id + " holds no text given to a model"
 
 
 def archivist_messages_refusals_call_not_found(*, run_id: str, call_id: str) -> str:
     """A result of a call the run did not make: `{callId}` is the call, and `{runId}` the run.
-    protocol/specs/src/archivist/messages.json, /refusals/32/message.
+    protocol/specs/src/archivist/messages.json, /refusals/36/message.
     """
     return "Run " + run_id + " made no call " + call_id
 
@@ -881,7 +926,7 @@ def archivist_messages_refusals_call_not_found(*, run_id: str, call_id: str) -> 
 def archivist_messages_refusals_content_fixed(*, resource_id: str, made_as: str) -> str:
     """New content for a resource made for a conversation: `{resourceId}` is the resource, and
     `{madeAs}` what it was made as. protocol/specs/src/archivist/messages.json,
-    /refusals/33/message.
+    /refusals/37/message.
     """
     return "The content of resource " + resource_id + " does not change: it was made as " + made_as
 
@@ -1019,86 +1064,126 @@ def archivist_messages_http_upload_key_reused() -> str:
     return "This Idempotency-Key names a resource recorded from other fields or other bytes"
 
 
+def archivist_messages_http_upload_source_not_found() -> str:
+    """An upload that names an annotation it was made for, on a resource with no events.
+    protocol/specs/src/archivist/messages.json, /http/20/error.
+    """
+    return "Resource not found"
+
+
+def archivist_messages_http_upload_job_not_held(*, refusal: str) -> str:
+    """An upload for a job in an attempt that its sender does not hold or that is over: `{refusal}`
+    is the refusal's message, as `refusals` states it of `yield:create` for `unassigned-job`,
+    `not-the-holder` or `attempt-not-open`. protocol/specs/src/archivist/messages.json,
+    /http/21/error.
+    """
+    return refusal
+
+
+def archivist_messages_http_upload_job_not_for_this(*, refusal: str) -> str:
+    """An upload that cites a job by one of `jobId` and `attempt`, cites one and names no resource
+    it was made from, or is not what the job is for: `{refusal}` is the refusal's message, as
+    `refusals` states it of `yield:create` for `job-half-cited`, `sourceless-create` or
+    `job-not-for-this`. protocol/specs/src/archivist/messages.json, /http/22/error.
+    """
+    return refusal
+
+
+def archivist_messages_http_upload_job_made_another(*, refusal: str) -> str:
+    """An upload for a job that has made its resource, from other fields or other bytes of the
+    display: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for
+    `job-made-another`. protocol/specs/src/archivist/messages.json, /http/23/error.
+    """
+    return refusal
+
+
 def archivist_messages_http_upload_refused(*, refusal: str) -> str:
-    """Bytes that could not be stored, the display's or a further file's, or a record that is
-    refused: `{refusal}` says why. For a file that could not be stored it has the file's
-    `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`,
-    or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json,
-    /http/20/error.
+    """Bytes that could not be stored, the display's or a further file's, or a record that could
+    not be written or is refused, a further file's or a link's among them: `{refusal}` says why.
+    For a file that could not be stored it has the file's `storageUri`, and for a refused copy
+    it is as `refusals` states it for `yield:clone-create`.
+    protocol/specs/src/archivist/messages.json, /http/24/error.
     """
     return refusal
 
 
 def archivist_messages_http_representation_unattributed() -> str:
     """A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/21/error.
+    /http/25/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_representation_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/22/error.
+    /http/26/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_representation_unsupported_media(*, type: str) -> str:
     """A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
-    protocol/specs/src/archivist/messages.json, /http/23/error.
+    protocol/specs/src/archivist/messages.json, /http/27/error.
     """
     return "Unsupported media type: " + type
 
 
 def archivist_messages_http_representation_not_an_anchored_text(*, why: str) -> str:
     """An anchored text whose bytes do not unpack, as definitions/tables/text/unpack_cases.ml says:
-    `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/24/error.
+    `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/28/error.
     """
     return "The file is not an anchored text: " + why
 
 
-def archivist_messages_http_representation_text_uncited() -> str:
-    """An anchored text from a principal holding the worker role, whose upload cites no `jobId`.
-    protocol/specs/src/archivist/messages.json, /http/25/error.
+def archivist_messages_http_representation_text_half_cited() -> str:
+    """An anchored text whose upload has one of `jobId` and `attempt` and not the other.
+    protocol/specs/src/archivist/messages.json, /http/29/error.
     """
-    return "A worker cites the job an anchored text is for"
+    return "A text for a job names both `jobId` and `attempt`"
 
 
 def archivist_messages_http_representation_text_unassigned(*, resource_id: str, job_id: str) -> str:
     """An anchored text citing a job that the resource's log holds no `job:assigned` of, and that
     did not make the resource: `{jobId}` is the cited job, and `{resourceId}` the resource.
-    protocol/specs/src/archivist/messages.json, /http/26/error.
+    protocol/specs/src/archivist/messages.json, /http/30/error.
     """
     return "The log of " + resource_id + " holds no assignment of job " + job_id + ", and the job did not make it"
 
 
 def archivist_messages_http_representation_text_not_the_holder(*, job_id: str, holder: str, writer: str) -> str:
-    """An anchored text citing a job whose recorded holder is not its sender: `{jobId}` is the
-    cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job
-    made, and `{writer}` the upload's sender. protocol/specs/src/archivist/messages.json,
-    /http/27/error.
+    """An anchored text citing a job that its sender was not the last to take: `{jobId}` is the
+    cited job, `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the upload's
+    sender. protocol/specs/src/archivist/messages.json, /http/31/error.
     """
     return "Job " + job_id + "'s recorded holder is " + holder + ", not " + writer
 
 
-def archivist_messages_http_representation_text_of_another_job(*, job_id: str) -> str:
-    """An anchored text citing a job that its sender holds, whose `job:assigned` does not say that
-    it `yields` an anchored text: `{jobId}` is the cited job.
-    protocol/specs/src/archivist/messages.json, /http/28/error.
+def archivist_messages_http_representation_text_attempt_not_open(*, attempt: str, job_id: str) -> str:
+    """An anchored text citing an attempt of its sender's that is not the job's last, or is over:
+    `{attempt}` is the attempt, and `{jobId}` the cited job.
+    protocol/specs/src/archivist/messages.json, /http/32/error.
     """
-    return "Job " + job_id + " yields no anchored text"
+    return "Attempt " + attempt + " of job " + job_id + " is not open"
+
+
+def archivist_messages_http_representation_text_of_another_job(*, job_id: str, resource_id: str) -> str:
+    """An anchored text citing a job that is not for the text of this resource (ARCHIVIST.md § What
+    a job is for): `{jobId}` is the cited job, and `{resourceId}` the resource.
+    protocol/specs/src/archivist/messages.json, /http/33/error.
+    """
+    return "Job " + job_id + " does not ask for the text of " + resource_id
 
 
 def archivist_messages_http_representation_text_not_derived(*, type: str) -> str:
     """An anchored text for a resource whose display has none: `{type}` is the display's media
-    type, or `no display`. protocol/specs/src/archivist/messages.json, /http/29/error.
+    type, or `no display`. protocol/specs/src/archivist/messages.json, /http/34/error.
     """
     return "This resource's text is not derived: " + type
 
 
 def archivist_messages_http_representation_text_of_other_content() -> str:
     """An anchored text whose `contentChecksum` is that of no content the resource's log has given
-    its display. protocol/specs/src/archivist/messages.json, /http/30/error.
+    its display. protocol/specs/src/archivist/messages.json, /http/35/error.
     """
     return "This text was read from content the resource never had"
 
@@ -1106,14 +1191,14 @@ def archivist_messages_http_representation_text_of_other_content() -> str:
 def archivist_messages_http_representation_text_replaced(*, checksum: str) -> str:
     """An anchored text whose `replaces` is not the checksum of the one its content has, or that
     has none where its content has one: `{checksum}` is the checksum of the one that content
-    has, or `none`. protocol/specs/src/archivist/messages.json, /http/31/error.
+    has, or `none`. protocol/specs/src/archivist/messages.json, /http/36/error.
     """
     return "This content has another anchored text: " + checksum
 
 
 def archivist_messages_http_representation_no_resource() -> str:
     """No view of the resource, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/32/error.
+    protocol/specs/src/archivist/messages.json, /http/37/error.
     """
     return "Resource not found"
 
@@ -1121,35 +1206,35 @@ def archivist_messages_http_representation_no_resource() -> str:
 def archivist_messages_http_representation_refused(*, refusal: str) -> str:
     """Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has
     the `storageUri` of a file that could not be stored.
-    protocol/specs/src/archivist/messages.json, /http/33/error.
+    protocol/specs/src/archivist/messages.json, /http/38/error.
     """
     return refusal
 
 
 def archivist_messages_http_message_unattributed() -> str:
     """A message without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/34/error.
+    /http/39/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_message_not_an_id(*, name: str) -> str:
     """An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or
-    `turnId`. protocol/specs/src/archivist/messages.json, /http/35/error.
+    `turnId`. protocol/specs/src/archivist/messages.json, /http/40/error.
     """
     return name + " is not an id"
 
 
 def archivist_messages_http_message_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/36/error.
+    /http/41/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_message_unsupported_media(*, type: str) -> str:
     """A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
-    protocol/specs/src/archivist/messages.json, /http/37/error.
+    protocol/specs/src/archivist/messages.json, /http/42/error.
     """
     return "Unsupported media type: " + type
 
@@ -1157,7 +1242,7 @@ def archivist_messages_http_message_unsupported_media(*, type: str) -> str:
 def archivist_messages_http_message_misplaced(*, refusal: str) -> str:
     """A turn the conversation cannot take: `{refusal}` is as `refusals` states it for
     `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or
-    `answer-elsewhere`. protocol/specs/src/archivist/messages.json, /http/38/error.
+    `answer-elsewhere`. protocol/specs/src/archivist/messages.json, /http/43/error.
     """
     return refusal
 
@@ -1165,77 +1250,77 @@ def archivist_messages_http_message_misplaced(*, refusal: str) -> str:
 def archivist_messages_http_message_another(*, turn_id: str) -> str:
     """A turn the conversation has, sent by another principal, with other fields or with other
     bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its
-    turn is held to the same. protocol/specs/src/archivist/messages.json, /http/39/error.
+    turn is held to the same. protocol/specs/src/archivist/messages.json, /http/44/error.
     """
     return "Another turn is recorded under this id: " + turn_id
 
 
 def archivist_messages_http_message_refused(*, refusal: str) -> str:
     """Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
-    protocol/specs/src/archivist/messages.json, /http/40/error.
+    protocol/specs/src/archivist/messages.json, /http/45/error.
     """
     return refusal
 
 
 def archivist_messages_http_given_unattributed() -> str:
     """A text without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json,
-    /http/41/error.
+    /http/46/error.
     """
     return "Xynolog-Principal is required: the record attributes every resource to someone"
 
 
 def archivist_messages_http_given_not_multipart() -> str:
     """A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json,
-    /http/42/error.
+    /http/47/error.
     """
     return "The body is not multipart/form-data"
 
 
 def archivist_messages_http_given_no_text() -> str:
     """A text that is empty or not UTF-8. protocol/specs/src/archivist/messages.json,
-    /http/43/error.
+    /http/48/error.
     """
     return "The text is empty, or is not UTF-8"
 
 
 def archivist_messages_http_given_not_json() -> str:
     """Tool definitions that are not JSON. protocol/specs/src/archivist/messages.json,
-    /http/44/error.
+    /http/49/error.
     """
     return "The tool definitions are not JSON"
 
 
 def archivist_messages_http_given_made_otherwise(*, made_as: str) -> str:
     """A text the record holds as the other kind: `{madeAs}` is what it was made as.
-    protocol/specs/src/archivist/messages.json, /http/45/error.
+    protocol/specs/src/archivist/messages.json, /http/50/error.
     """
     return "This text is recorded as another kind: " + made_as
 
 
 def archivist_messages_http_given_refused(*, refusal: str) -> str:
     """A text that could not be stored, or a record that is refused: `{refusal}` says why.
-    protocol/specs/src/archivist/messages.json, /http/46/error.
+    protocol/specs/src/archivist/messages.json, /http/51/error.
     """
     return refusal
 
 
 def archivist_messages_http_conversation_read_not_found() -> str:
     """A conversation that has no turn, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/47/error.
+    protocol/specs/src/archivist/messages.json, /http/52/error.
     """
     return "Conversation not found"
 
 
 def archivist_messages_http_run_read_no_conversation() -> str:
     """A conversation that has no turn, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/48/error.
+    protocol/specs/src/archivist/messages.json, /http/53/error.
     """
     return "Conversation not found"
 
 
 def archivist_messages_http_run_read_not_found() -> str:
     """A run the conversation does not have, or an id that is not one.
-    protocol/specs/src/archivist/messages.json, /http/49/error.
+    protocol/specs/src/archivist/messages.json, /http/54/error.
     """
     return "Run not found"
 
@@ -1243,7 +1328,7 @@ def archivist_messages_http_run_read_not_found() -> str:
 def archivist_messages_http_upload_anchored_text_type(*, type: str) -> str:
     """The display, or a further, file whose `format` is the media type of an anchored text, and
     which is not added as one: `{type}` is the media type.
-    protocol/specs/src/archivist/messages.json, /http/50/error.
+    protocol/specs/src/archivist/messages.json, /http/55/error.
     """
     return "This media type is an anchored text's: " + type
 
@@ -1252,7 +1337,7 @@ def archivist_messages_http_upload_place_invalid(*, refusal: str) -> str:
     """The display's, or a `representation` part's, `storageUri` that names no place an upload may:
     `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`,
     `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json,
-    /http/51/error.
+    /http/56/error.
     """
     return refusal
 
@@ -1263,7 +1348,7 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
     something there that is neither a file of these bytes nor an empty one, or a file or a link
     to nothing where one of its directories would be. Another file of the same upload that is to
     be there, inside it or around it, is such a file too. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/52/error.
+    protocol/specs/src/archivist/messages.json, /http/57/error.
     """
     return "Another file is at this storage URI: " + uri
 
@@ -1271,14 +1356,14 @@ def archivist_messages_http_upload_place_taken(*, uri: str) -> str:
 def archivist_messages_http_upload_place_empty(*, uri: str) -> str:
     """The display's, or a `representation` part's, `storageUri` where an empty file is that no
     resource holds, and the bytes sent are not empty. `{uri}` is the URI.
-    protocol/specs/src/archivist/messages.json, /http/53/error.
+    protocol/specs/src/archivist/messages.json, /http/58/error.
     """
     return "An empty file is at this storage URI: " + uri
 
 
 def archivist_messages_http_representation_anchored_text_type(*, type: str) -> str:
     """A file whose `format` is the media type of an anchored text, and which is not added as one:
-    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/54/error.
+    `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/59/error.
     """
     return "This media type is an anchored text's: " + type
 
@@ -1286,7 +1371,7 @@ def archivist_messages_http_representation_anchored_text_type(*, type: str) -> s
 def archivist_messages_http_message_anchored_text_type(*, type: str) -> str:
     """A message's file whose `format` is the media type of an anchored text, and which is not
     added as one: `{type}` is the media type. protocol/specs/src/archivist/messages.json,
-    /http/55/error.
+    /http/60/error.
     """
     return "This media type is an anchored text's: " + type
 
@@ -1294,7 +1379,7 @@ def archivist_messages_http_message_anchored_text_type(*, type: str) -> str:
 def archivist_messages_http_representation_place_invalid(*, refusal: str) -> str:
     """A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as
     `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
-    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/56/error.
+    `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/61/error.
     """
     return refusal
 
@@ -1303,14 +1388,14 @@ def archivist_messages_http_representation_place_taken(*, uri: str) -> str:
     """A `storageUri` where another file is, by whatever name of the place: the storage-uri index
     has an entry for it, or the working tree has something there that is neither a file of these
     bytes nor an empty one, or a file or a link to nothing where one of its directories would
-    be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/57/error.
+    be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/62/error.
     """
     return "Another file is at this storage URI: " + uri
 
 
 def archivist_messages_http_representation_place_empty(*, uri: str) -> str:
     """A `storageUri` where an empty file is that no resource holds, and the bytes sent are not
-    empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/58/error.
+    empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/63/error.
     """
     return "An empty file is at this storage URI: " + uri
 
@@ -1327,17 +1412,18 @@ def archivist_messages_logged_directory_not_flushed_fields_directory(*, director
     """The first directory in the life of the process that the storage under it cannot flush, as
     the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root
     when it starts, so each start on such storage logs this.
-    protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.
+    protocol/specs/src/archivist/messages.json, /logged/1/fields/directory.
     """
     return directory
 
 
-def dispatcher_messages_refusals_create_without_user() -> str:
-    """A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on every frame it
-    accepts, so only a frame that reached the bus around it is refused so.
+def dispatcher_messages_refusals_without_user(*, operation: str) -> str:
+    """A request with no `_userId`, refused before anything else is looked at: each of these says
+    who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that
+    reached the bus around it is refused so. `{operation}` is the request's channel.
     protocol/specs/src/dispatcher/messages.json, /refusals/0/message.
     """
-    return "_userId is required (injected by bus gateway)"
+    return operation + " missing _userId (gateway injection)"
 
 
 def dispatcher_messages_refusals_entity_type_not_registered(*, types: str) -> str:
@@ -1363,60 +1449,56 @@ def dispatcher_messages_refusals_yield_parameter(*, params: str) -> str:
     return "a yield job takes no parameter " + params
 
 
-def dispatcher_messages_refusals_not_a_worker() -> str:
-    """A `job:claim` whose `_roles` does not hold the worker role, checked before the queue is
-    consulted. protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
+def dispatcher_messages_refusals_job_too_large() -> str:
+    """A job that no message could carry to its holder, with its `context` and with all it can gain
+    by its end (check 6). protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
     """
-    return "job:claim refused: the caller is not a worker for this knowledge base"
+    return "The job is too large to be told of"
 
 
 def dispatcher_messages_refusals_none_pending() -> str:
-    """A `job:claim` from a worker that no pending job matches: a decline, not an error.
+    """A `job:claim` for a worker that takes none of the jobs that wait: a decline, not an error.
     protocol/specs/src/dispatcher/messages.json, /refusals/5/message.
     """
     return "No pending job matches the claim"
 
 
-def dispatcher_messages_refusals_claim_without_user() -> str:
-    """A `job:claim` from a worker with no `_userId`, checked after the transition, which leaves
-    the job `running`. The gateway stamps `_userId` on every frame it accepts, so only a frame
-    that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json,
-    /refusals/6/message.
+def dispatcher_messages_refusals_not_registered() -> str:
+    """A `job:claim` for a worker that its account has not registered, or no longer.
+    protocol/specs/src/dispatcher/messages.json, /refusals/6/message.
     """
-    return "job:claim missing _userId (gateway injection)"
-
-
-def dispatcher_messages_refusals_cancel_without_user() -> str:
-    """A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request
-    to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a
-    frame that reached the bus around it is refused so.
-    protocol/specs/src/dispatcher/messages.json, /refusals/7/message.
-    """
-    return "job:cancel-requested missing _userId (gateway injection)"
+    return "The worker is not registered"
 
 
 def dispatcher_messages_refusals_job_not_found() -> str:
-    """A `job:status-requested` naming a job the queue holds no record of, never created or deleted
-    by retention, or one it keeps no longer and has yet to delete.
-    protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
+    """A request naming a job the queue holds no record of, never created or let go of, or one it
+    keeps no longer and has yet to delete. protocol/specs/src/dispatcher/messages.json,
+    /refusals/7/message.
     """
     return "Job not found"
 
 
+def dispatcher_messages_refusals_result_of_another() -> str:
+    """A `job:settle` that says a job is completed, with the result of another kind of job than it
+    is. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
+    """
+    return "The result is another kind of job's"
+
+
+def dispatcher_messages_refusals_no_answer_in_time(*, who: str) -> str:
+    """The Archivist did not answer in time, or the queue's own store did not: `{who}` is
+    `Archivist` or `queue's store`. Where the Archivist answers that it cannot write, the
+    refusal has this code and the Archivist's words.
+    protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+    """
+    return "The " + who + " did not answer in time"
+
+
 def dispatcher_messages_refusals_list_not_sent(*, why: str) -> str:
     """A page of a `job:list-requested` that could not be sent, once the transport gives up:
-    `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+    `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
     """
     return "The page could not be sent: " + why
-
-
-def dispatcher_messages_errors_presumed_dead(*, minutes: str) -> str:
-    """The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}`
-    is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that
-    number, with no `.0` when it is whole. protocol/specs/src/dispatcher/messages.json,
-    /errors/0/error.
-    """
-    return "worker presumed dead — no progress within " + minutes + " minutes"
 
 
 def gateway_media_token_claims_iss(*, domain: str) -> str:
@@ -2498,10 +2580,34 @@ def worker_messages_errors_text_not_yet(*, job: str, resource_id: str) -> str:
     return "Cannot run " + job + " on resource " + resource_id + ": it has no anchored text yet"
 
 
+def worker_messages_errors_text_not_made(*, job: str, resource_id: str, why: str) -> str:
+    """Such a job, where the job for that text that ended last has failed (WORKER-SERVICE.md N4):
+    `{resourceId}` is the resource, and `{why}` that job's `error`.
+    protocol/specs/src/worker/messages.json, /errors/2/error.
+    """
+    return "Cannot run " + job + " on resource " + resource_id + ": its text could not be made: " + why
+
+
+def worker_messages_errors_job_stalled(*, minutes: str) -> str:
+    """A job a worker held that showed no activity for `heldJobStallMs` of
+    definitions/tables/client/timing.ml (WORKER-SERVICE.md R3): `{minutes}` is that, in minutes,
+    in decimal digits. protocol/specs/src/worker/messages.json, /errors/3/error.
+    """
+    return "The job stalled: nothing was heard of it for " + minutes + " minutes"
+
+
+def worker_messages_errors_base_in_trouble(*, why: str) -> str:
+    """A job a worker held when its work at the knowledge base ended for any other trouble
+    (WORKER-SERVICE.md R3): `{why}` is what the trouble was.
+    protocol/specs/src/worker/messages.json, /errors/4/error.
+    """
+    return "The worker had to start again while it did the job: " + why
+
+
 def worker_messages_errors_display_changed(*, job: str, resource_id: str) -> str:
     """A mark job on a resource whose text was derived by the description the job read first, and
     is not by a later one: `{resourceId}` is the resource.
-    protocol/specs/src/worker/messages.json, /errors/2/error.
+    protocol/specs/src/worker/messages.json, /errors/5/error.
     """
     return "Cannot run " + job + " on resource " + resource_id + ": its content was replaced while the job was reading it"
 
@@ -2510,7 +2616,7 @@ def worker_messages_errors_reader_unstarted(*, job: str, resource_id: str, progr
     """A job for a resource's anchored text, where a process that reads the file cannot be started
     (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and
     `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json,
-    /errors/3/error.
+    /errors/6/error.
     """
     return "Cannot run " + job + " on resource " + resource_id + ": " + program + " could not be started: " + why
 
@@ -2519,7 +2625,7 @@ def worker_messages_errors_reader_ended_again(*, job: str, resource_id: str, pro
     """A job for a resource's anchored text, where a process that reads the file ended before its
     answer was whole, or was ended, and so did the one started after it (WORKER-SERVICE.md W6):
     `{resourceId}` is the resource, `{program}` the program's name, and `{why}` how the second
-    ended, which varies. protocol/specs/src/worker/messages.json, /errors/4/error.
+    ended, which varies. protocol/specs/src/worker/messages.json, /errors/7/error.
     """
     return "Cannot run " + job + " on resource " + resource_id + ": " + program + " ended twice before its answer was whole: " + why
 
@@ -2528,7 +2634,7 @@ def worker_messages_errors_document_overdue(*, job: str, resource_id: str, pages
     """A job for a resource's anchored text, where the document was not read to its end in the time
     it has, which goes by its pages and by the size of its images (WORKER-SERVICE.md W6):
     `{resourceId}` is the resource, and `{pages}` how many pages it has, in decimal digits.
-    protocol/specs/src/worker/messages.json, /errors/5/error.
+    protocol/specs/src/worker/messages.json, /errors/8/error.
     """
     return (
         "Cannot run " + job + " on resource " + resource_id + ": it was not read to its end in the time that its " + pages + " pages have"
@@ -2537,14 +2643,14 @@ def worker_messages_errors_document_overdue(*, job: str, resource_id: str, pages
 
 def worker_messages_errors_not_served(*, job: str) -> str:
     """A job the filters of the engine that took it do not take.
-    protocol/specs/src/worker/messages.json, /errors/6/error.
+    protocol/specs/src/worker/messages.json, /errors/9/error.
     """
     return "Worker not configured for job: " + job
 
 
 def worker_messages_errors_no_processor(*, job: str) -> str:
     """A tagging job handed over without the schema it names.
-    protocol/specs/src/worker/messages.json, /errors/7/error.
+    protocol/specs/src/worker/messages.json, /errors/10/error.
     """
     return "No processor for job: " + job
 
@@ -2552,7 +2658,7 @@ def worker_messages_errors_no_processor(*, job: str) -> str:
 def worker_messages_errors_window_too_small(*, context_tokens: str, scaffold_tokens: str, input_budget: str) -> str:
     """A model whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window,
     `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBudget}` what is
-    left, each in decimal digits. protocol/specs/src/worker/messages.json, /errors/8/error.
+    left, each in decimal digits. protocol/specs/src/worker/messages.json, /errors/11/error.
     """
     return (
         "Inference window too small for detection: context "
@@ -2570,7 +2676,7 @@ def worker_messages_errors_refused(*, called: str, status: str, message: str) ->
     definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal
     digits, and `{message}` the words of its body's `error.message`, or the body as it was sent
     where it is not JSON whose `error` has a `message` that is a text.
-    protocol/specs/src/worker/messages.json, /errors/9/error.
+    protocol/specs/src/worker/messages.json, /errors/12/error.
     """
     return called + " API error (" + status + "): " + message
 
@@ -2581,7 +2687,7 @@ def worker_messages_errors_generation_unanswered(*, model: str, called: str) -> 
     of the way through a stream does, or with no message in it, or it held an event that is not
     JSON. `{model}` is the model, and `{called}` is the provider's `called` in
     definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json,
-    /errors/10/error.
+    /errors/13/error.
     """
     return "Failed to generate with '" + model + "' from " + called + ": no whole answer came"
 
@@ -2593,7 +2699,7 @@ def worker_messages_errors_generation_failed(*, called: str, code: str, why: str
     definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or
     the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}`
     `stopDetails`' `explanation`, where its situation holds.
-    protocol/specs/src/worker/messages.json, /errors/11/error.
+    protocol/specs/src/worker/messages.json, /errors/14/error.
     """
     return called + " reported that the generation failed: " + code + why
 
@@ -2602,7 +2708,7 @@ def worker_messages_errors_unreadable(*, detail: str, stop_reason: str) -> str:
     """An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the
     model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the
     provider's own word for any other reason, and `unknown` where the provider states none.
-    protocol/specs/src/worker/messages.json, /errors/12/error.
+    protocol/specs/src/worker/messages.json, /errors/15/error.
     """
     return "Structured response could not be read: " + detail + " (stop_reason: " + stop_reason + ")"
 
@@ -2610,7 +2716,7 @@ def worker_messages_errors_unreadable(*, detail: str, stop_reason: str) -> str:
 def worker_messages_errors_wait_stated(*, failure: str, said: str) -> str:
     """A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error,
     `refused` or `limits-refused`, and `{said}` one of `waits`.
-    protocol/specs/src/worker/messages.json, /errors/13/error.
+    protocol/specs/src/worker/messages.json, /errors/16/error.
     """
     return failure + "; the provider said to wait (" + said + "), which is longer than the 120 seconds this driver waits"
 
@@ -2623,14 +2729,14 @@ def worker_messages_errors_withheld(*, reason: str, why: str) -> str:
     incomplete for that reason, and the `error.code` of one that failed for what was asked; and
     of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A
     streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its
-    `stop_reason`. protocol/specs/src/worker/messages.json, /errors/14/error.
+    `stop_reason`. protocol/specs/src/worker/messages.json, /errors/17/error.
     """
     return "The provider withheld its answer: " + reason + why
 
 
 def worker_messages_errors_no_structured_outputs(*, model: str) -> str:
     """A mark job on an Anthropic model the Models API does not report strict structured outputs
-    for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/15/error.
+    for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/18/error.
     """
     return (
         "Model '"
@@ -2643,7 +2749,7 @@ def worker_messages_errors_catalogue_no_structured_outputs(*, model: str) -> str
     """A generation of an array of objects on a Google, an OpenAI or a Together engine whose model
     the model catalogue does not say holds a reply to a schema, whether it says that it does not
     or says nothing of it: `{model}` is the model. protocol/specs/src/worker/messages.json,
-    /errors/16/error.
+    /errors/19/error.
     """
     return (
         "Model '"
@@ -2656,7 +2762,7 @@ def worker_messages_errors_limits_refused(*, model: str, source: str, status: st
     """A request that learns a model's limits refused: `{model}` is the model, `{source}` what was
     asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and
     `{message}` what `refused` fills its `{message}` with.
-    protocol/specs/src/worker/messages.json, /errors/17/error.
+    protocol/specs/src/worker/messages.json, /errors/20/error.
     """
     return "Failed to discover model limits for '" + model + "' from " + source + ": refused with status " + status + ": " + message
 
@@ -2664,7 +2770,7 @@ def worker_messages_errors_limits_refused(*, model: str, source: str, status: st
 def worker_messages_errors_limits_unanswered(*, model: str, source: str) -> str:
     """A request that learns a model's limits that ended with no status and no whole answer, on
     every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s
-    row for the provider. protocol/specs/src/worker/messages.json, /errors/18/error.
+    row for the provider. protocol/specs/src/worker/messages.json, /errors/21/error.
     """
     return "Failed to discover model limits for '" + model + "' from " + source + ": no whole answer came"
 
@@ -2675,7 +2781,7 @@ def worker_messages_errors_limits_unstated(*, model: str, source: str) -> str:
     context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens`
     or no `max_tokens`, or either as null (M5). Google's `models.get` states no
     `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has
-    no entry for the model (M8). protocol/specs/src/worker/messages.json, /errors/19/error.
+    no entry for the model (M8). protocol/specs/src/worker/messages.json, /errors/22/error.
     """
     return "Failed to discover model limits for '" + model + "' from " + source + ": its answer states none"
 
@@ -2684,7 +2790,7 @@ def worker_messages_errors_unsupported_output(*, media_type: str, generatable: s
     """A yield job for a media type the worker does not generate: `{mediaType}` is the job's
     `outputMediaType`, and `{generatable}` each media type
     definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or
-    `. protocol/specs/src/worker/messages.json, /errors/20/error.
+    `. protocol/specs/src/worker/messages.json, /errors/23/error.
     """
     return "Unsupported outputMediaType for generation: " + media_type + ". Generation produces " + generatable + "."
 
@@ -2695,7 +2801,7 @@ def worker_messages_errors_over_window(*, prompt_tokens: str, max_tokens: str, m
     job's (Y2), and any other the engine's driver is asked for, a Librarian's among them.
     `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield
     job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in
-    decimal digits. protocol/specs/src/worker/messages.json, /errors/21/error.
+    decimal digits. protocol/specs/src/worker/messages.json, /errors/24/error.
     """
     return (
         "The prompt (~"
@@ -2714,7 +2820,7 @@ def worker_messages_errors_pdf_cut_off(*, max_tokens: str, said: str) -> str:
     """A yield job to PDF whose model was cut off in a source that does not compile (Y12):
     `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler
     said, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.
-    protocol/specs/src/worker/messages.json, /errors/22/error.
+    protocol/specs/src/worker/messages.json, /errors/25/error.
     """
     return (
         "Generation stopped at the maxTokens ceiling ("
@@ -2728,14 +2834,14 @@ def worker_messages_errors_pdf_uncompiled(*, said: str) -> str:
     """A yield job to PDF whose source did not compile, and neither did either repair of it (Y12):
     `{said}` is what the compiler said of the last, which varies, or `said`'s
     `compile-timed-out` or `compile-outgrew`. protocol/specs/src/worker/messages.json,
-    /errors/23/error.
+    /errors/26/error.
     """
     return "Typst compilation failed after 2 repair attempts: " + said
 
 
 def worker_messages_errors_output_too_large(*, bytes: str) -> str:
     """A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many
-    it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/24/error.
+    it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/27/error.
     """
     return "Generated artifact exceeds the output byte budget: " + bytes + " bytes > 209715200. Refusing a runaway generation."
 
@@ -3461,46 +3567,43 @@ def worker_messages_logged_unreadable_fields_stop_reason(*, stop_reason: str) ->
 
 
 def worker_messages_logged_limits_unlearned_fields_engine(*, provider: str, model: str) -> str:
-    """An engine left out of a limits answer because its limits could not be learned
-    (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}`
-    its model. `reason` is the failure's words. protocol/specs/src/worker/messages.json,
-    /logged/23/fields/engine.
+    """An engine whose limits could not be learned, and are not stated (WORKER-SERVICE.md M3,
+    LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is
+    the failure's words. protocol/specs/src/worker/messages.json, /logged/23/fields/engine.
     """
     return provider + " " + model
 
 
 def worker_messages_logged_limits_late_fields_engine(*, provider: str, model: str) -> str:
     """An engine left out of a limits answer because its limits were not learned in time
-    (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}`
-    its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of
-    definitions/tables/client/timing.ml, in decimal digits.
-    protocol/specs/src/worker/messages.json, /logged/24/fields/engine.
+    (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and
+    `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in
+    decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/engine.
     """
     return provider + " " + model
 
 
 def worker_messages_logged_limits_late_fields_budget_ms(*, budget_ms: str) -> str:
     """An engine left out of a limits answer because its limits were not learned in time
-    (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}`
-    its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of
-    definitions/tables/client/timing.ml, in decimal digits.
-    protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs.
+    (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and
+    `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in
+    decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs.
     """
     return budget_ms
 
 
 def worker_messages_logged_limits_missed_fields_missed(*, missed: str) -> str:
     """Requests a service never read, because it fell behind the stream that carries them, where it
-    answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is how many, in
-    decimal digits. Which they were is not known, so none is answered, and each asker's own wait
-    ends its request. protocol/specs/src/worker/messages.json, /logged/25/fields/missed.
+    answers limits (LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which
+    they were is not known, so none is answered, and each asker's own wait ends its request.
+    protocol/specs/src/worker/messages.json, /logged/25/fields/missed.
     """
     return missed
 
 
 def worker_messages_logged_limits_unsent_fields_operation(*, operation: str) -> str:
     """A limits answer the bus did not take, after which the service goes on answering:
-    `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or
+    `{operation}` is the request's channel, `match:limits-requested` or
     `gather:limits-requested`. `error` is the failure's words.
     protocol/specs/src/worker/messages.json, /logged/26/fields/operation.
     """
@@ -3630,17 +3733,17 @@ def worker_messages_logged_citation_unfound_fields_landed_page(*, landed_page: s
 
 
 def worker_messages_logged_claim_declined_fields_domain(*, domain: str) -> str:
-    """A claim refused for any reason but `unauthorized`, after which the engine claims again at
-    its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the
-    refusal's code as the SDK says it, or null where the refusal was the worker's own, and
-    `refusal` what it said. protocol/specs/src/worker/messages.json, /logged/33/fields/domain.
+    """A claim, or a list of the workers, refused for any reason but `none-pending` (P3):
+    `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it,
+    or null where the refusal was the worker's own, and `refusal` what it said.
+    protocol/specs/src/worker/messages.json, /logged/33/fields/domain.
     """
     return domain
 
 
 def worker_messages_logged_cancel_requested_fields_job_id(*, job_id: str) -> str:
-    """A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job.
-    protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
+    """A stop asked for of the job an engine holds, as the engine hears of it (Q4): `{jobId}` is
+    the job. protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
     """
     return job_id
 
@@ -3654,7 +3757,8 @@ def worker_messages_logged_job_failed_fields_job_id(*, job_id: str) -> str:
 
 
 def worker_messages_logged_failure_unsent_fields_job_id(*, job_id: str) -> str:
-    """A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words.
+    """An end of a job that the dispatcher did not take, or that nobody answered while the client
+    was open (F1): `{jobId}` is the job. `error` is why, in words.
     protocol/specs/src/worker/messages.json, /logged/36/fields/jobId.
     """
     return job_id

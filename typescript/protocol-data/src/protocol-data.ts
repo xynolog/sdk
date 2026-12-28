@@ -1492,7 +1492,7 @@ const archivistMessagesUnsentItemShape: Shape = {
 
 const archivistMessagesCommandErrorCodeShape: Shape = {
   kinds: ['string'],
-  enum: ['peer-unavailable', 'not-found', 'unauthorized', 'none-pending'],
+  enum: ['peer-unavailable', 'not-found', 'not-registered', 'none-pending'],
 };
 
 const archivistMessagesRefusalsItemShape: Shape = {
@@ -1664,9 +1664,13 @@ export type BusAnswerCasesOperationName =
   | 'job:ask'
   | 'job:status-requested'
   | 'job:list-requested'
-  | 'job:limits-requested'
-  | 'job:cancel-requested'
+  | 'job:take'
   | 'job:claim'
+  | 'job:settle'
+  | 'job:cancel-requested'
+  | 'job:register-workers'
+  | 'job:workers-requested'
+  | 'job:append'
   | 'conversation:start-run'
   | 'conversation:call-tools'
   | 'conversation:return-tool'
@@ -1752,9 +1756,13 @@ const busAnswerCasesOperationNameShape: Shape = {
     'job:ask',
     'job:status-requested',
     'job:list-requested',
-    'job:limits-requested',
-    'job:cancel-requested',
+    'job:take',
     'job:claim',
+    'job:settle',
+    'job:cancel-requested',
+    'job:register-workers',
+    'job:workers-requested',
+    'job:append',
     'conversation:start-run',
     'conversation:call-tools',
     'conversation:return-tool',
@@ -2364,7 +2372,6 @@ export type BusRegistryTrace = {
 export type BusRegistryStamps = {
   meaning: string;
   emitter: string;
-  roles: string;
 };
 
 export type BusRegistryTable = {
@@ -2714,13 +2721,12 @@ const busRegistryTraceShape: Shape = {
 
 const busRegistryStampsShape: Shape = {
   kinds: ['object'],
-  required: ['meaning', 'emitter', 'roles'],
+  required: ['meaning', 'emitter'],
   members: {
     meaning: { kinds: ['string'] },
     emitter: { kinds: ['string'] },
-    roles: { kinds: ['string'] },
   },
-  closed: ['meaning', 'emitter', 'roles'],
+  closed: ['meaning', 'emitter'],
 };
 
 const busRegistryTableShape: Shape = {
@@ -3167,7 +3173,7 @@ export type ClientStateUnitsFixtures = {
   generation: Json;
 };
 
-export type ClientStateUnitsAnswers = 'refuses' | 'never' | 'jobs';
+export type ClientStateUnitsAnswers = 'refuses' | 'never';
 
 export type ClientStateUnitsTransport = {
   answers: ClientStateUnitsAnswers;
@@ -3327,7 +3333,7 @@ const clientStateUnitsFixturesShape: Shape = {
 
 const clientStateUnitsAnswersShape: Shape = {
   kinds: ['string'],
-  enum: ['refuses', 'never', 'jobs'],
+  enum: ['refuses', 'never'],
 };
 
 const clientStateUnitsTransportShape: Shape = {
@@ -3739,6 +3745,12 @@ export type ClientSurfaceValue = {
   refused?: ClientSurfaceReference;
 };
 
+export type ClientSurfaceHanded = {
+  parameter: string;
+  handed: string;
+  schema: ClientSurfaceSchema;
+};
+
 export type ClientSurfaceCallback = {
   parameter: string;
   calls: ClientSurfaceSchema;
@@ -3747,7 +3759,7 @@ export type ClientSurfaceCallback = {
 };
 
 export type ClientSurfaceParametersItem =
-  ClientSurfaceValue | ClientSurfaceCallback;
+  ClientSurfaceValue | ClientSurfaceHanded | ClientSurfaceCallback;
 
 export type ClientSurfaceThenItemRequest = {
   request: string;
@@ -3816,7 +3828,7 @@ export type ClientSurfaceCancels = {
   form: 'cancels';
 };
 
-export type ClientSurfaceHanded = {
+export type ClientSurfaceReturnsHanded = {
   handed: string;
 };
 
@@ -3838,7 +3850,7 @@ export type ClientSurfaceReturns =
   | ClientSurfaceScalar
   | ClientSurfaceValueSchema
   | ClientSurfaceItemValueSchema
-  | ClientSurfaceHanded
+  | ClientSurfaceReturnsHanded
   | ClientSurfaceReturnsFunction
   | ClientSurfaceReturnsStream
   | ClientSurfaceItems;
@@ -4235,6 +4247,17 @@ const clientSurfaceValueShape: Shape = {
   closed: ['parameter', 'schema', 'required', 'absent', 'refused'],
 };
 
+const clientSurfaceHandedShape: Shape = {
+  kinds: ['object'],
+  required: ['parameter', 'handed', 'schema'],
+  members: {
+    parameter: { kinds: ['string'] },
+    handed: { kinds: ['string'] },
+    schema: clientSurfaceSchemaShape,
+  },
+  closed: ['parameter', 'handed', 'schema'],
+};
+
 const clientSurfaceCallbackShape: Shape = {
   kinds: ['object'],
   required: ['parameter', 'calls', 'required', 'returns'],
@@ -4248,7 +4271,11 @@ const clientSurfaceCallbackShape: Shape = {
 };
 
 const clientSurfaceParametersItemShape: Shape = {
-  oneOf: [clientSurfaceValueShape, clientSurfaceCallbackShape],
+  oneOf: [
+    clientSurfaceValueShape,
+    clientSurfaceHandedShape,
+    clientSurfaceCallbackShape,
+  ],
 };
 
 const clientSurfaceThenItemRequestShape: Shape = {
@@ -4374,7 +4401,7 @@ const clientSurfaceCancelsShape: Shape = {
   closed: ['form'],
 };
 
-const clientSurfaceHandedShape: Shape = {
+const clientSurfaceReturnsHandedShape: Shape = {
   kinds: ['object'],
   required: ['handed'],
   members: {
@@ -4417,7 +4444,7 @@ const clientSurfaceReturnsShape: Shape = {
     clientSurfaceScalarShape,
     clientSurfaceValueSchemaShape,
     clientSurfaceItemValueSchemaShape,
-    clientSurfaceHandedShape,
+    clientSurfaceReturnsHandedShape,
     clientSurfaceReturnsFunctionShape,
     clientSurfaceReturnsStreamShape,
     clientSurfaceItemsShape,
@@ -5080,20 +5107,20 @@ export function controlServiceGroups(
 
 const dispatcherMessagesCommandErrorCodeShape: Shape = {
   kinds: ['string'],
-  enum: ['peer-unavailable', 'not-found', 'unauthorized', 'none-pending'],
+  enum: ['peer-unavailable', 'not-found', 'not-registered', 'none-pending'],
 };
 
 const dispatcherMessagesRefusalsItemShape: Shape = {
   kinds: ['object'],
-  required: ['name', 'operation', 'situation', 'message'],
+  required: ['name', 'operations', 'situation', 'message'],
   members: {
     name: { kinds: ['string'] },
-    operation: { kinds: ['string'] },
+    operations: { kinds: ['array'], items: { kinds: ['string'] } },
     code: dispatcherMessagesCommandErrorCodeShape,
     situation: { kinds: ['string'] },
     message: { kinds: ['string'] },
   },
-  closed: ['name', 'operation', 'code', 'situation', 'message'],
+  closed: ['name', 'operations', 'code', 'situation', 'message'],
 };
 
 const dispatcherMessagesFailureClassShape: Shape = {
@@ -7785,6 +7812,51 @@ export function jobsFilterCases(root: string): JobsFilterCasesTable {
   );
 }
 
+export type JobsIdCasesCasesItem = {
+  why: string;
+  requester: string;
+  resourceId: string;
+  key: string;
+  id: string;
+};
+
+export type JobsIdCasesTable = {
+  $comment: string;
+  cases: JobsIdCasesCasesItem[];
+};
+
+const jobsIdCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'requester', 'resourceId', 'key', 'id'],
+  members: {
+    why: { kinds: ['string'] },
+    requester: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+    key: { kinds: ['string'] },
+    id: { kinds: ['string'] },
+  },
+  closed: ['why', 'requester', 'resourceId', 'key', 'id'],
+};
+
+const jobsIdCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: jobsIdCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/jobs/id-cases.json, read as its table's model. */
+export function jobsIdCases(root: string): JobsIdCasesTable {
+  return printed<JobsIdCasesTable>(
+    root,
+    'specs/src/jobs/id-cases.json',
+    jobsIdCasesTableShape,
+  );
+}
+
 export type JobsRetryCasesFailureClass =
   'transient' | 'deterministic' | 'withheld';
 
@@ -7793,6 +7865,8 @@ export type JobsRetryCasesCasesItem = {
   retryCount: number;
   maxRetries: number;
   failureClass?: JobsRetryCasesFailureClass;
+  stopAsked?: true;
+  resourceMade?: true;
   retries: boolean;
 };
 
@@ -7814,9 +7888,19 @@ const jobsRetryCasesCasesItemShape: Shape = {
     retryCount: { kinds: ['integer'] },
     maxRetries: { kinds: ['integer'] },
     failureClass: jobsRetryCasesFailureClassShape,
+    stopAsked: { enum: [true] },
+    resourceMade: { enum: [true] },
     retries: { kinds: ['boolean'] },
   },
-  closed: ['why', 'retryCount', 'maxRetries', 'failureClass', 'retries'],
+  closed: [
+    'why',
+    'retryCount',
+    'maxRetries',
+    'failureClass',
+    'stopAsked',
+    'resourceMade',
+    'retries',
+  ],
 };
 
 const jobsRetryCasesTableShape: Shape = {
@@ -7868,16 +7952,27 @@ const jobsStorageBucketShape: Shape = {
   closed: ['name', 'record'],
 };
 
+const jobsStorageWorkersShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'record'],
+  members: {
+    name: { kinds: ['string'] },
+    record: { kinds: ['string'] },
+  },
+  closed: ['name', 'record'],
+};
+
 const jobsStorageTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'stream', 'consumer', 'bucket'],
+  required: ['$comment', 'stream', 'consumer', 'bucket', 'workers'],
   members: {
     $comment: { kinds: ['string'] },
     stream: jobsStorageStreamShape,
     consumer: jobsStorageConsumerShape,
     bucket: jobsStorageBucketShape,
+    workers: jobsStorageWorkersShape,
   },
-  closed: ['$comment', 'stream', 'consumer', 'bucket'],
+  closed: ['$comment', 'stream', 'consumer', 'bucket', 'workers'],
 };
 
 /** protocol/specs/src/jobs/storage.json, read as its table's model. */
@@ -7896,6 +7991,8 @@ export type JobsTurnCasesJobYield = 'resource' | 'anchored-text';
 export type JobsTurnCasesStatus =
   'pending' | 'running' | 'complete' | 'failed' | 'cancelled';
 
+export type JobsTurnCasesAskedOf = 'claimant' | 'another';
+
 export type JobsTurnCasesQueueItem = {
   id: string;
   jobType: JobsTurnCasesJobType;
@@ -7904,6 +8001,9 @@ export type JobsTurnCasesQueueItem = {
   status: JobsTurnCasesStatus;
   created: string;
   rule?: true;
+  askedOf?: JobsTurnCasesAskedOf;
+  byHand?: true;
+  makes?: string;
   replaces?: true;
   stopAsked?: true;
 };
@@ -7934,6 +8034,11 @@ const jobsTurnCasesStatusShape: Shape = {
   enum: ['pending', 'running', 'complete', 'failed', 'cancelled'],
 };
 
+const jobsTurnCasesAskedOfShape: Shape = {
+  kinds: ['string'],
+  enum: ['claimant', 'another'],
+};
+
 const jobsTurnCasesQueueItemShape: Shape = {
   kinds: ['object'],
   required: ['id', 'jobType', 'resourceId', 'status', 'created'],
@@ -7945,6 +8050,9 @@ const jobsTurnCasesQueueItemShape: Shape = {
     status: jobsTurnCasesStatusShape,
     created: { kinds: ['string'] },
     rule: { enum: [true] },
+    askedOf: jobsTurnCasesAskedOfShape,
+    byHand: { enum: [true] },
+    makes: { kinds: ['string'] },
     replaces: { enum: [true] },
     stopAsked: { enum: [true] },
   },
@@ -7956,6 +8064,9 @@ const jobsTurnCasesQueueItemShape: Shape = {
     'status',
     'created',
     'rule',
+    'askedOf',
+    'byHand',
+    'makes',
     'replaces',
     'stopAsked',
   ],
@@ -14509,6 +14620,8 @@ export type StewardLookCasesAbout = 'these' | 'others';
 export type StewardLookCasesQueueItem = {
   job: string;
   status: StewardLookCasesStatus;
+  byName?: true;
+  byHand?: true;
   stopAsked?: true;
   completedAt?: string;
   failureClass?: StewardLookCasesFailureClass;
@@ -14516,7 +14629,11 @@ export type StewardLookCasesQueueItem = {
 };
 
 export type StewardLookCasesEvent =
-  'job:assigned' | 'job:completed' | 'job:failed' | 'job:cancelled';
+  | 'job:assigned'
+  | 'job:released'
+  | 'job:completed'
+  | 'job:failed'
+  | 'job:cancelled';
 
 export type StewardLookCasesLogItem = {
   job: string;
@@ -14601,6 +14718,8 @@ const stewardLookCasesQueueItemShape: Shape = {
   members: {
     job: { kinds: ['string'] },
     status: stewardLookCasesStatusShape,
+    byName: { enum: [true] },
+    byHand: { enum: [true] },
     stopAsked: { enum: [true] },
     completedAt: { kinds: ['string'] },
     failureClass: stewardLookCasesFailureClassShape,
@@ -14609,6 +14728,8 @@ const stewardLookCasesQueueItemShape: Shape = {
   closed: [
     'job',
     'status',
+    'byName',
+    'byHand',
     'stopAsked',
     'completedAt',
     'failureClass',
@@ -14618,7 +14739,13 @@ const stewardLookCasesQueueItemShape: Shape = {
 
 const stewardLookCasesEventShape: Shape = {
   kinds: ['string'],
-  enum: ['job:assigned', 'job:completed', 'job:failed', 'job:cancelled'],
+  enum: [
+    'job:assigned',
+    'job:released',
+    'job:completed',
+    'job:failed',
+    'job:cancelled',
+  ],
 };
 
 const stewardLookCasesLogItemShape: Shape = {
@@ -19284,6 +19411,7 @@ export const TABLES = {
   inferenceProviderKeys: inferenceProviderKeys,
   jobsBudgets: jobsBudgets,
   jobsFilterCases: jobsFilterCases,
+  jobsIdCases: jobsIdCases,
   jobsRetryCases: jobsRetryCases,
   jobsStorage: jobsStorage,
   jobsTurnCases: jobsTurnCases,
@@ -19438,12 +19566,11 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/HeldJobStall.json',
   'https://xynolog.org/protocol/IssuedTokens.json',
   'https://xynolog.org/protocol/JobCheckpoint.json',
-  'https://xynolog.org/protocol/JobEvent.json',
-  'https://xynolog.org/protocol/JobEventKind.json',
   'https://xynolog.org/protocol/JobFailure.json',
   'https://xynolog.org/protocol/JobReached.json',
   'https://xynolog.org/protocol/JobsState.json',
   'https://xynolog.org/protocol/KbIdentityConflict.json',
+  'https://xynolog.org/protocol/MarkAnnotationRequest.json',
   'https://xynolog.org/protocol/MatchQuality.json',
   'https://xynolog.org/protocol/MatchSearchOptions.json',
   'https://xynolog.org/protocol/MediaUrl.json',
@@ -19483,6 +19610,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnchoredTextFields.json',
   'https://xynolog.org/protocol/AnchoredTextJobDone.json',
   'https://xynolog.org/protocol/AnchoredTextJobParams.json',
+  'https://xynolog.org/protocol/AnchoredTextMade.json',
   'https://xynolog.org/protocol/AnchoredTextUpload.json',
   'https://xynolog.org/protocol/Annotation.json',
   'https://xynolog.org/protocol/AnnotationAddedPayload.json',
@@ -19494,8 +19622,10 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationRemovedPayload.json',
   'https://xynolog.org/protocol/AnnotationSelector.json',
   'https://xynolog.org/protocol/AnnotationTarget.json',
+  'https://xynolog.org/protocol/AnnotationsMade.json',
   'https://xynolog.org/protocol/ArchivistEngines.json',
   'https://xynolog.org/protocol/AssessingJobParams.json',
+  'https://xynolog.org/protocol/AssignedJobAppend.json',
   'https://xynolog.org/protocol/AttributedEvent.json',
   'https://xynolog.org/protocol/BeckonFocusEvent.json',
   'https://xynolog.org/protocol/BeckonHoverEvent.json',
@@ -19556,10 +19686,13 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/BusStreamMessage.json',
   'https://xynolog.org/protocol/BusSubscribeRequest.json',
   'https://xynolog.org/protocol/CallId.json',
-  'https://xynolog.org/protocol/CancelledJobConclusion.json',
+  'https://xynolog.org/protocol/CancelAcceptedJobAppend.json',
+  'https://xynolog.org/protocol/CancelledJobAppend.json',
   'https://xynolog.org/protocol/CloneResourceWithTokenResponse.json',
   'https://xynolog.org/protocol/CommandError.json',
   'https://xynolog.org/protocol/CommentingJobParams.json',
+  'https://xynolog.org/protocol/CompletedJobAppend.json',
+  'https://xynolog.org/protocol/CompletedJobSettleCommand.json',
   'https://xynolog.org/protocol/ContentFormat.json',
   'https://xynolog.org/protocol/ContextualSummaryResponse.json',
   'https://xynolog.org/protocol/Conversation.json',
@@ -19596,7 +19729,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ExtractionDeclinedReason.json',
   'https://xynolog.org/protocol/ExtractionMethod.json',
   'https://xynolog.org/protocol/ExtractionOutcome.json',
-  'https://xynolog.org/protocol/FailedJobConclusion.json',
+  'https://xynolog.org/protocol/FailedJobAppend.json',
+  'https://xynolog.org/protocol/FailedJobSettleCommand.json',
   'https://xynolog.org/protocol/FailureClass.json',
   'https://xynolog.org/protocol/FileEntry.json',
   'https://xynolog.org/protocol/FragmentSelector.json',
@@ -19644,33 +19778,39 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Instrument.json',
   'https://xynolog.org/protocol/Job.json',
   'https://xynolog.org/protocol/JobAnnouncement.json',
+  'https://xynolog.org/protocol/JobAppendCommand.json',
+  'https://xynolog.org/protocol/JobAppendEvent.json',
+  'https://xynolog.org/protocol/JobAppendOk.json',
+  'https://xynolog.org/protocol/JobAppendOkResponse.json',
   'https://xynolog.org/protocol/JobAskCommand.json',
-  'https://xynolog.org/protocol/JobAssignCommand.json',
   'https://xynolog.org/protocol/JobAssignedPayload.json',
-  'https://xynolog.org/protocol/JobCancelCommand.json',
+  'https://xynolog.org/protocol/JobAttempt.json',
+  'https://xynolog.org/protocol/JobCancelAcceptedPayload.json',
   'https://xynolog.org/protocol/JobCancelRequest.json',
   'https://xynolog.org/protocol/JobCancelResult.json',
   'https://xynolog.org/protocol/JobCancelled.json',
   'https://xynolog.org/protocol/JobCancelledPayload.json',
   'https://xynolog.org/protocol/JobCheckpointCommand.json',
   'https://xynolog.org/protocol/JobClaimCommand.json',
+  'https://xynolog.org/protocol/JobClaimReply.json',
   'https://xynolog.org/protocol/JobClaimedResult.json',
   'https://xynolog.org/protocol/JobComplete.json',
-  'https://xynolog.org/protocol/JobCompleteCommand.json',
   'https://xynolog.org/protocol/JobCompletedPayload.json',
-  'https://xynolog.org/protocol/JobConclusion.json',
   'https://xynolog.org/protocol/JobCreateCommand.json',
   'https://xynolog.org/protocol/JobCreatedResult.json',
-  'https://xynolog.org/protocol/JobCreatedResultResponse.json',
   'https://xynolog.org/protocol/JobDeclined.json',
-  'https://xynolog.org/protocol/JobFailCommand.json',
+  'https://xynolog.org/protocol/JobDescription.json',
+  'https://xynolog.org/protocol/JobError.json',
   'https://xynolog.org/protocol/JobFailed.json',
   'https://xynolog.org/protocol/JobFailedPayload.json',
   'https://xynolog.org/protocol/JobFilter.json',
+  'https://xynolog.org/protocol/JobHeld.json',
   'https://xynolog.org/protocol/JobId.json',
+  'https://xynolog.org/protocol/JobLastAttempt.json',
   'https://xynolog.org/protocol/JobListRequest.json',
   'https://xynolog.org/protocol/JobListResponse.json',
   'https://xynolog.org/protocol/JobListResult.json',
+  'https://xynolog.org/protocol/JobMade.json',
   'https://xynolog.org/protocol/JobMetadata.json',
   'https://xynolog.org/protocol/JobParams.json',
   'https://xynolog.org/protocol/JobPending.json',
@@ -19687,19 +19827,31 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/JobProgressGeneratingResource.json',
   'https://xynolog.org/protocol/JobProgressLoading.json',
   'https://xynolog.org/protocol/JobProgressMessage.json',
-  'https://xynolog.org/protocol/JobQueuedEvent.json',
   'https://xynolog.org/protocol/JobRecord.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersCommand.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersResult.json',
+  'https://xynolog.org/protocol/JobReleasedPayload.json',
+  'https://xynolog.org/protocol/JobReply.json',
   'https://xynolog.org/protocol/JobReportProgressCommand.json',
   'https://xynolog.org/protocol/JobResult.json',
   'https://xynolog.org/protocol/JobRule.json',
   'https://xynolog.org/protocol/JobRunning.json',
-  'https://xynolog.org/protocol/JobStartCommand.json',
-  'https://xynolog.org/protocol/JobStartedPayload.json',
+  'https://xynolog.org/protocol/JobSettleCommand.json',
+  'https://xynolog.org/protocol/JobSettleResult.json',
   'https://xynolog.org/protocol/JobStatusRequest.json',
   'https://xynolog.org/protocol/JobStatusResult.json',
+  'https://xynolog.org/protocol/JobStopRequested.json',
   'https://xynolog.org/protocol/JobStoredProgress.json',
-  'https://xynolog.org/protocol/JobStoredResult.json',
+  'https://xynolog.org/protocol/JobTakeCommand.json',
+  'https://xynolog.org/protocol/JobTakeReply.json',
+  'https://xynolog.org/protocol/JobTakeResult.json',
   'https://xynolog.org/protocol/JobType.json',
+  'https://xynolog.org/protocol/JobWorker.json',
+  'https://xynolog.org/protocol/JobWorkerId.json',
+  'https://xynolog.org/protocol/JobWorkersOfAccount.json',
+  'https://xynolog.org/protocol/JobWorkersRecord.json',
+  'https://xynolog.org/protocol/JobWorkersRequest.json',
+  'https://xynolog.org/protocol/JobWorkersResult.json',
   'https://xynolog.org/protocol/JobYield.json',
   'https://xynolog.org/protocol/KbDescription.json',
   'https://xynolog.org/protocol/KbDid.json',
@@ -19724,15 +19876,12 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/MarkCreateOk.json',
   'https://xynolog.org/protocol/MarkCreateOkResponse.json',
   'https://xynolog.org/protocol/MarkCreateRequest.json',
-  'https://xynolog.org/protocol/MarkDelegateTimeoutEvent.json',
   'https://xynolog.org/protocol/MarkDeleteCommand.json',
   'https://xynolog.org/protocol/MarkDeleteOk.json',
-  'https://xynolog.org/protocol/MarkJobCompleteCommand.json',
-  'https://xynolog.org/protocol/MarkJobCreateCommand.json',
+  'https://xynolog.org/protocol/MarkJobDescription.json',
   'https://xynolog.org/protocol/MarkJobDone.json',
   'https://xynolog.org/protocol/MarkJobFilter.json',
   'https://xynolog.org/protocol/MarkJobParams.json',
-  'https://xynolog.org/protocol/MarkJobQueuedEvent.json',
   'https://xynolog.org/protocol/MarkJobResult.json',
   'https://xynolog.org/protocol/MarkNameConversationCommand.json',
   'https://xynolog.org/protocol/MarkRequestedEvent.json',
@@ -19768,6 +19917,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Profile.json',
   'https://xynolog.org/protocol/ProfilesProjection.json',
   'https://xynolog.org/protocol/ProtectedResourceMetadata.json',
+  'https://xynolog.org/protocol/ReleasedJobAppend.json',
+  'https://xynolog.org/protocol/ReleasedJobSettleCommand.json',
   'https://xynolog.org/protocol/ReplyEventId.json',
   'https://xynolog.org/protocol/Representation.json',
   'https://xynolog.org/protocol/RepresentationAddedPayload.json',
@@ -19782,6 +19933,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ResourceDescriptor.json',
   'https://xynolog.org/protocol/ResourceErrorEvent.json',
   'https://xynolog.org/protocol/ResourceId.json',
+  'https://xynolog.org/protocol/ResourceMade.json',
   'https://xynolog.org/protocol/ResourceMovedPayload.json',
   'https://xynolog.org/protocol/ResourceOrigin.json',
   'https://xynolog.org/protocol/ResourceUnarchivedPayload.json',
@@ -19843,12 +19995,10 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/YieldCloneTokenRequest.json',
   'https://xynolog.org/protocol/YieldCreateCommand.json',
   'https://xynolog.org/protocol/YieldCreateOk.json',
-  'https://xynolog.org/protocol/YieldJobCompleteCommand.json',
-  'https://xynolog.org/protocol/YieldJobCreateCommand.json',
+  'https://xynolog.org/protocol/YieldJobDescription.json',
   'https://xynolog.org/protocol/YieldJobDone.json',
   'https://xynolog.org/protocol/YieldJobFilter.json',
   'https://xynolog.org/protocol/YieldJobParams.json',
-  'https://xynolog.org/protocol/YieldJobQueuedEvent.json',
   'https://xynolog.org/protocol/YieldJobRequest.json',
   'https://xynolog.org/protocol/YieldJobResult.json',
   'https://xynolog.org/protocol/YieldUpdateCommand.json',
@@ -19971,6 +20121,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/InferenceProviderKeys.json',
   'https://xynolog.org/protocol/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json',
+  'https://xynolog.org/protocol/JobsIdCases.json',
   'https://xynolog.org/protocol/JobsRetryCases.json',
   'https://xynolog.org/protocol/JobsStorage.json',
   'https://xynolog.org/protocol/JobsTurnCases.json',
@@ -20241,10 +20392,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/IssuedTokens.json',
   'https://xynolog.org/protocol/JobCheckpoint.json':
     'specs/src/client/types/JobCheckpoint.json',
-  'https://xynolog.org/protocol/JobEvent.json':
-    'specs/src/client/types/JobEvent.json',
-  'https://xynolog.org/protocol/JobEventKind.json':
-    'specs/src/client/types/JobEventKind.json',
   'https://xynolog.org/protocol/JobFailure.json':
     'specs/src/client/types/JobFailure.json',
   'https://xynolog.org/protocol/JobReached.json':
@@ -20253,6 +20400,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/JobsState.json',
   'https://xynolog.org/protocol/KbIdentityConflict.json':
     'specs/src/client/types/KbIdentityConflict.json',
+  'https://xynolog.org/protocol/MarkAnnotationRequest.json':
+    'specs/src/client/types/MarkAnnotationRequest.json',
   'https://xynolog.org/protocol/MatchQuality.json':
     'specs/src/client/types/MatchQuality.json',
   'https://xynolog.org/protocol/MatchSearchOptions.json':
@@ -20331,6 +20480,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/AnchoredTextJobDone.json',
   'https://xynolog.org/protocol/AnchoredTextJobParams.json':
     'specs/src/components/schemas/AnchoredTextJobParams.json',
+  'https://xynolog.org/protocol/AnchoredTextMade.json':
+    'specs/src/components/schemas/AnchoredTextMade.json',
   'https://xynolog.org/protocol/AnchoredTextUpload.json':
     'specs/src/components/schemas/AnchoredTextUpload.json',
   'https://xynolog.org/protocol/Annotation.json':
@@ -20353,10 +20504,14 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/AnnotationSelector.json',
   'https://xynolog.org/protocol/AnnotationTarget.json':
     'specs/src/components/schemas/AnnotationTarget.json',
+  'https://xynolog.org/protocol/AnnotationsMade.json':
+    'specs/src/components/schemas/AnnotationsMade.json',
   'https://xynolog.org/protocol/ArchivistEngines.json':
     'specs/src/components/schemas/ArchivistEngines.json',
   'https://xynolog.org/protocol/AssessingJobParams.json':
     'specs/src/components/schemas/AssessingJobParams.json',
+  'https://xynolog.org/protocol/AssignedJobAppend.json':
+    'specs/src/components/schemas/AssignedJobAppend.json',
   'https://xynolog.org/protocol/AttributedEvent.json':
     'specs/src/components/schemas/AttributedEvent.json',
   'https://xynolog.org/protocol/BeckonFocusEvent.json':
@@ -20477,14 +20632,20 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/BusSubscribeRequest.json',
   'https://xynolog.org/protocol/CallId.json':
     'specs/src/components/schemas/CallId.json',
-  'https://xynolog.org/protocol/CancelledJobConclusion.json':
-    'specs/src/components/schemas/CancelledJobConclusion.json',
+  'https://xynolog.org/protocol/CancelAcceptedJobAppend.json':
+    'specs/src/components/schemas/CancelAcceptedJobAppend.json',
+  'https://xynolog.org/protocol/CancelledJobAppend.json':
+    'specs/src/components/schemas/CancelledJobAppend.json',
   'https://xynolog.org/protocol/CloneResourceWithTokenResponse.json':
     'specs/src/components/schemas/CloneResourceWithTokenResponse.json',
   'https://xynolog.org/protocol/CommandError.json':
     'specs/src/components/schemas/CommandError.json',
   'https://xynolog.org/protocol/CommentingJobParams.json':
     'specs/src/components/schemas/CommentingJobParams.json',
+  'https://xynolog.org/protocol/CompletedJobAppend.json':
+    'specs/src/components/schemas/CompletedJobAppend.json',
+  'https://xynolog.org/protocol/CompletedJobSettleCommand.json':
+    'specs/src/components/schemas/CompletedJobSettleCommand.json',
   'https://xynolog.org/protocol/ContentFormat.json':
     'specs/src/components/schemas/ContentFormat.json',
   'https://xynolog.org/protocol/ContextualSummaryResponse.json':
@@ -20557,8 +20718,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ExtractionMethod.json',
   'https://xynolog.org/protocol/ExtractionOutcome.json':
     'specs/src/components/schemas/ExtractionOutcome.json',
-  'https://xynolog.org/protocol/FailedJobConclusion.json':
-    'specs/src/components/schemas/FailedJobConclusion.json',
+  'https://xynolog.org/protocol/FailedJobAppend.json':
+    'specs/src/components/schemas/FailedJobAppend.json',
+  'https://xynolog.org/protocol/FailedJobSettleCommand.json':
+    'specs/src/components/schemas/FailedJobSettleCommand.json',
   'https://xynolog.org/protocol/FailureClass.json':
     'specs/src/components/schemas/FailureClass.json',
   'https://xynolog.org/protocol/FileEntry.json':
@@ -20653,14 +20816,22 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/Job.json',
   'https://xynolog.org/protocol/JobAnnouncement.json':
     'specs/src/components/schemas/JobAnnouncement.json',
+  'https://xynolog.org/protocol/JobAppendCommand.json':
+    'specs/src/components/schemas/JobAppendCommand.json',
+  'https://xynolog.org/protocol/JobAppendEvent.json':
+    'specs/src/components/schemas/JobAppendEvent.json',
+  'https://xynolog.org/protocol/JobAppendOk.json':
+    'specs/src/components/schemas/JobAppendOk.json',
+  'https://xynolog.org/protocol/JobAppendOkResponse.json':
+    'specs/src/components/schemas/JobAppendOkResponse.json',
   'https://xynolog.org/protocol/JobAskCommand.json':
     'specs/src/components/schemas/JobAskCommand.json',
-  'https://xynolog.org/protocol/JobAssignCommand.json':
-    'specs/src/components/schemas/JobAssignCommand.json',
   'https://xynolog.org/protocol/JobAssignedPayload.json':
     'specs/src/components/schemas/JobAssignedPayload.json',
-  'https://xynolog.org/protocol/JobCancelCommand.json':
-    'specs/src/components/schemas/JobCancelCommand.json',
+  'https://xynolog.org/protocol/JobAttempt.json':
+    'specs/src/components/schemas/JobAttempt.json',
+  'https://xynolog.org/protocol/JobCancelAcceptedPayload.json':
+    'specs/src/components/schemas/JobCancelAcceptedPayload.json',
   'https://xynolog.org/protocol/JobCancelRequest.json':
     'specs/src/components/schemas/JobCancelRequest.json',
   'https://xynolog.org/protocol/JobCancelResult.json':
@@ -20673,40 +20844,44 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/JobCheckpointCommand.json',
   'https://xynolog.org/protocol/JobClaimCommand.json':
     'specs/src/components/schemas/JobClaimCommand.json',
+  'https://xynolog.org/protocol/JobClaimReply.json':
+    'specs/src/components/schemas/JobClaimReply.json',
   'https://xynolog.org/protocol/JobClaimedResult.json':
     'specs/src/components/schemas/JobClaimedResult.json',
   'https://xynolog.org/protocol/JobComplete.json':
     'specs/src/components/schemas/JobComplete.json',
-  'https://xynolog.org/protocol/JobCompleteCommand.json':
-    'specs/src/components/schemas/JobCompleteCommand.json',
   'https://xynolog.org/protocol/JobCompletedPayload.json':
     'specs/src/components/schemas/JobCompletedPayload.json',
-  'https://xynolog.org/protocol/JobConclusion.json':
-    'specs/src/components/schemas/JobConclusion.json',
   'https://xynolog.org/protocol/JobCreateCommand.json':
     'specs/src/components/schemas/JobCreateCommand.json',
   'https://xynolog.org/protocol/JobCreatedResult.json':
     'specs/src/components/schemas/JobCreatedResult.json',
-  'https://xynolog.org/protocol/JobCreatedResultResponse.json':
-    'specs/src/components/schemas/JobCreatedResultResponse.json',
   'https://xynolog.org/protocol/JobDeclined.json':
     'specs/src/components/schemas/JobDeclined.json',
-  'https://xynolog.org/protocol/JobFailCommand.json':
-    'specs/src/components/schemas/JobFailCommand.json',
+  'https://xynolog.org/protocol/JobDescription.json':
+    'specs/src/components/schemas/JobDescription.json',
+  'https://xynolog.org/protocol/JobError.json':
+    'specs/src/components/schemas/JobError.json',
   'https://xynolog.org/protocol/JobFailed.json':
     'specs/src/components/schemas/JobFailed.json',
   'https://xynolog.org/protocol/JobFailedPayload.json':
     'specs/src/components/schemas/JobFailedPayload.json',
   'https://xynolog.org/protocol/JobFilter.json':
     'specs/src/components/schemas/JobFilter.json',
+  'https://xynolog.org/protocol/JobHeld.json':
+    'specs/src/components/schemas/JobHeld.json',
   'https://xynolog.org/protocol/JobId.json':
     'specs/src/components/schemas/JobId.json',
+  'https://xynolog.org/protocol/JobLastAttempt.json':
+    'specs/src/components/schemas/JobLastAttempt.json',
   'https://xynolog.org/protocol/JobListRequest.json':
     'specs/src/components/schemas/JobListRequest.json',
   'https://xynolog.org/protocol/JobListResponse.json':
     'specs/src/components/schemas/JobListResponse.json',
   'https://xynolog.org/protocol/JobListResult.json':
     'specs/src/components/schemas/JobListResult.json',
+  'https://xynolog.org/protocol/JobMade.json':
+    'specs/src/components/schemas/JobMade.json',
   'https://xynolog.org/protocol/JobMetadata.json':
     'specs/src/components/schemas/JobMetadata.json',
   'https://xynolog.org/protocol/JobParams.json':
@@ -20739,10 +20914,16 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/JobProgressLoading.json',
   'https://xynolog.org/protocol/JobProgressMessage.json':
     'specs/src/components/schemas/JobProgressMessage.json',
-  'https://xynolog.org/protocol/JobQueuedEvent.json':
-    'specs/src/components/schemas/JobQueuedEvent.json',
   'https://xynolog.org/protocol/JobRecord.json':
     'specs/src/components/schemas/JobRecord.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersCommand.json':
+    'specs/src/components/schemas/JobRegisterWorkersCommand.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersResult.json':
+    'specs/src/components/schemas/JobRegisterWorkersResult.json',
+  'https://xynolog.org/protocol/JobReleasedPayload.json':
+    'specs/src/components/schemas/JobReleasedPayload.json',
+  'https://xynolog.org/protocol/JobReply.json':
+    'specs/src/components/schemas/JobReply.json',
   'https://xynolog.org/protocol/JobReportProgressCommand.json':
     'specs/src/components/schemas/JobReportProgressCommand.json',
   'https://xynolog.org/protocol/JobResult.json':
@@ -20751,20 +20932,38 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/JobRule.json',
   'https://xynolog.org/protocol/JobRunning.json':
     'specs/src/components/schemas/JobRunning.json',
-  'https://xynolog.org/protocol/JobStartCommand.json':
-    'specs/src/components/schemas/JobStartCommand.json',
-  'https://xynolog.org/protocol/JobStartedPayload.json':
-    'specs/src/components/schemas/JobStartedPayload.json',
+  'https://xynolog.org/protocol/JobSettleCommand.json':
+    'specs/src/components/schemas/JobSettleCommand.json',
+  'https://xynolog.org/protocol/JobSettleResult.json':
+    'specs/src/components/schemas/JobSettleResult.json',
   'https://xynolog.org/protocol/JobStatusRequest.json':
     'specs/src/components/schemas/JobStatusRequest.json',
   'https://xynolog.org/protocol/JobStatusResult.json':
     'specs/src/components/schemas/JobStatusResult.json',
+  'https://xynolog.org/protocol/JobStopRequested.json':
+    'specs/src/components/schemas/JobStopRequested.json',
   'https://xynolog.org/protocol/JobStoredProgress.json':
     'specs/src/components/schemas/JobStoredProgress.json',
-  'https://xynolog.org/protocol/JobStoredResult.json':
-    'specs/src/components/schemas/JobStoredResult.json',
+  'https://xynolog.org/protocol/JobTakeCommand.json':
+    'specs/src/components/schemas/JobTakeCommand.json',
+  'https://xynolog.org/protocol/JobTakeReply.json':
+    'specs/src/components/schemas/JobTakeReply.json',
+  'https://xynolog.org/protocol/JobTakeResult.json':
+    'specs/src/components/schemas/JobTakeResult.json',
   'https://xynolog.org/protocol/JobType.json':
     'specs/src/components/schemas/JobType.json',
+  'https://xynolog.org/protocol/JobWorker.json':
+    'specs/src/components/schemas/JobWorker.json',
+  'https://xynolog.org/protocol/JobWorkerId.json':
+    'specs/src/components/schemas/JobWorkerId.json',
+  'https://xynolog.org/protocol/JobWorkersOfAccount.json':
+    'specs/src/components/schemas/JobWorkersOfAccount.json',
+  'https://xynolog.org/protocol/JobWorkersRecord.json':
+    'specs/src/components/schemas/JobWorkersRecord.json',
+  'https://xynolog.org/protocol/JobWorkersRequest.json':
+    'specs/src/components/schemas/JobWorkersRequest.json',
+  'https://xynolog.org/protocol/JobWorkersResult.json':
+    'specs/src/components/schemas/JobWorkersResult.json',
   'https://xynolog.org/protocol/JobYield.json':
     'specs/src/components/schemas/JobYield.json',
   'https://xynolog.org/protocol/KbDescription.json':
@@ -20813,24 +21012,18 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/MarkCreateOkResponse.json',
   'https://xynolog.org/protocol/MarkCreateRequest.json':
     'specs/src/components/schemas/MarkCreateRequest.json',
-  'https://xynolog.org/protocol/MarkDelegateTimeoutEvent.json':
-    'specs/src/components/schemas/MarkDelegateTimeoutEvent.json',
   'https://xynolog.org/protocol/MarkDeleteCommand.json':
     'specs/src/components/schemas/MarkDeleteCommand.json',
   'https://xynolog.org/protocol/MarkDeleteOk.json':
     'specs/src/components/schemas/MarkDeleteOk.json',
-  'https://xynolog.org/protocol/MarkJobCompleteCommand.json':
-    'specs/src/components/schemas/MarkJobCompleteCommand.json',
-  'https://xynolog.org/protocol/MarkJobCreateCommand.json':
-    'specs/src/components/schemas/MarkJobCreateCommand.json',
+  'https://xynolog.org/protocol/MarkJobDescription.json':
+    'specs/src/components/schemas/MarkJobDescription.json',
   'https://xynolog.org/protocol/MarkJobDone.json':
     'specs/src/components/schemas/MarkJobDone.json',
   'https://xynolog.org/protocol/MarkJobFilter.json':
     'specs/src/components/schemas/MarkJobFilter.json',
   'https://xynolog.org/protocol/MarkJobParams.json':
     'specs/src/components/schemas/MarkJobParams.json',
-  'https://xynolog.org/protocol/MarkJobQueuedEvent.json':
-    'specs/src/components/schemas/MarkJobQueuedEvent.json',
   'https://xynolog.org/protocol/MarkJobResult.json':
     'specs/src/components/schemas/MarkJobResult.json',
   'https://xynolog.org/protocol/MarkNameConversationCommand.json':
@@ -20901,6 +21094,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ProfilesProjection.json',
   'https://xynolog.org/protocol/ProtectedResourceMetadata.json':
     'specs/src/components/schemas/ProtectedResourceMetadata.json',
+  'https://xynolog.org/protocol/ReleasedJobAppend.json':
+    'specs/src/components/schemas/ReleasedJobAppend.json',
+  'https://xynolog.org/protocol/ReleasedJobSettleCommand.json':
+    'specs/src/components/schemas/ReleasedJobSettleCommand.json',
   'https://xynolog.org/protocol/ReplyEventId.json':
     'specs/src/components/schemas/ReplyEventId.json',
   'https://xynolog.org/protocol/Representation.json':
@@ -20929,6 +21126,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ResourceErrorEvent.json',
   'https://xynolog.org/protocol/ResourceId.json':
     'specs/src/components/schemas/ResourceId.json',
+  'https://xynolog.org/protocol/ResourceMade.json':
+    'specs/src/components/schemas/ResourceMade.json',
   'https://xynolog.org/protocol/ResourceMovedPayload.json':
     'specs/src/components/schemas/ResourceMovedPayload.json',
   'https://xynolog.org/protocol/ResourceOrigin.json':
@@ -21051,18 +21250,14 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/YieldCreateCommand.json',
   'https://xynolog.org/protocol/YieldCreateOk.json':
     'specs/src/components/schemas/YieldCreateOk.json',
-  'https://xynolog.org/protocol/YieldJobCompleteCommand.json':
-    'specs/src/components/schemas/YieldJobCompleteCommand.json',
-  'https://xynolog.org/protocol/YieldJobCreateCommand.json':
-    'specs/src/components/schemas/YieldJobCreateCommand.json',
+  'https://xynolog.org/protocol/YieldJobDescription.json':
+    'specs/src/components/schemas/YieldJobDescription.json',
   'https://xynolog.org/protocol/YieldJobDone.json':
     'specs/src/components/schemas/YieldJobDone.json',
   'https://xynolog.org/protocol/YieldJobFilter.json':
     'specs/src/components/schemas/YieldJobFilter.json',
   'https://xynolog.org/protocol/YieldJobParams.json':
     'specs/src/components/schemas/YieldJobParams.json',
-  'https://xynolog.org/protocol/YieldJobQueuedEvent.json':
-    'specs/src/components/schemas/YieldJobQueuedEvent.json',
   'https://xynolog.org/protocol/YieldJobRequest.json':
     'specs/src/components/schemas/YieldJobRequest.json',
   'https://xynolog.org/protocol/YieldJobResult.json':
@@ -21301,6 +21496,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/jobs/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json':
     'specs/src/jobs/JobsFilterCases.json',
+  'https://xynolog.org/protocol/JobsIdCases.json':
+    'specs/src/jobs/JobsIdCases.json',
   'https://xynolog.org/protocol/JobsRetryCases.json':
     'specs/src/jobs/JobsRetryCases.json',
   'https://xynolog.org/protocol/JobsStorage.json':
@@ -21655,15 +21852,15 @@ export const SDK_SUITE = [
   'invalidation',
   'job-across-drop',
   'job-announced',
+  'job-asked-to-stop',
   'job-cancelled',
   'job-cancelled-unheard',
   'job-created',
   'job-failed',
   'job-failed-unheard',
-  'job-refused-completion',
-  'job-refused-progress',
-  'job-stalled',
-  'job-swept',
+  'job-given-back',
+  'job-let-go',
+  'job-refused-announcement',
   'keys-are-independent',
   'missed-while-down',
   'patch-while-fetching',
@@ -21785,15 +21982,16 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   invalidation: 'conformance/sdk/live/invalidation.json',
   'job-across-drop': 'conformance/sdk/live/job-across-drop.json',
   'job-announced': 'conformance/sdk/live/job-announced.json',
+  'job-asked-to-stop': 'conformance/sdk/live/job-asked-to-stop.json',
   'job-cancelled': 'conformance/sdk/live/job-cancelled.json',
   'job-cancelled-unheard': 'conformance/sdk/live/job-cancelled-unheard.json',
   'job-created': 'conformance/sdk/live/job-created.json',
   'job-failed': 'conformance/sdk/live/job-failed.json',
   'job-failed-unheard': 'conformance/sdk/live/job-failed-unheard.json',
-  'job-refused-completion': 'conformance/sdk/live/job-refused-completion.json',
-  'job-refused-progress': 'conformance/sdk/live/job-refused-progress.json',
-  'job-stalled': 'conformance/sdk/live/job-stalled.json',
-  'job-swept': 'conformance/sdk/live/job-swept.json',
+  'job-given-back': 'conformance/sdk/live/job-given-back.json',
+  'job-let-go': 'conformance/sdk/live/job-let-go.json',
+  'job-refused-announcement':
+    'conformance/sdk/live/job-refused-announcement.json',
   'keys-are-independent': 'conformance/sdk/live/keys-are-independent.json',
   'missed-while-down': 'conformance/sdk/live/missed-while-down.json',
   'patch-while-fetching': 'conformance/sdk/live/patch-while-fetching.json',
@@ -21816,9 +22014,7 @@ export function sdkSuite(root: string): SuiteCase<SdkSuiteCase>[] {
 
 /** Every case of the conformance corpus's worker suite, by its name. */
 export const WORKER_SUITE = [
-  'anchored-job',
   'announcement-while-held',
-  'cancel',
   'checkpoint-read',
   'claim-on-announcement',
   'claim-on-refused-announcement',
@@ -21829,7 +22025,6 @@ export const WORKER_SUITE = [
   'commit-ack-unreadable',
   'commit-ack-unreadable-twice',
   'commit-acknowledged',
-  'commit-cancel-requested',
   'commit-empty',
   'commit-forbidden',
   'commit-gateway-unavailable',
@@ -21838,24 +22033,41 @@ export const WORKER_SUITE = [
   'commit-peer-unavailable',
   'commit-refused',
   'commit-refused-at-last',
+  'commit-stop-asked',
   'commit-stopped',
   'commit-time-spent',
-  'fail-final',
-  'fail-will-retry',
+  'end-not-found',
+  'end-owed',
+  'end-refused',
+  'end-said-again',
+  'fail',
   'handover',
+  'held-before',
   'job-trace',
   'job-trace-dropped',
   'job-trace-elsewhere',
   'job-trace-traceless',
   'job-trace-untraced',
   'lifecycle',
+  'limits',
   'malformed-params',
   'malformed-reply',
+  'no-longer-held',
   'none-pending',
+  'not-registered',
   'one-claim-in-flight',
   'refusal',
+  'registration-refused',
+  'resource-job',
   'stall',
+  'stop-asked',
+  'stop-asked-before',
+  'stop-missed',
+  'stop-unanswered',
+  'stop-while-claiming',
+  'stop-while-ending',
   'stop-while-held',
+  'stop-while-idle',
   'text-job',
   'vitals',
 ] as const;
@@ -21863,10 +22075,8 @@ export const WORKER_SUITE = [
 export type WorkerSuiteCase = (typeof WORKER_SUITE)[number];
 
 const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
-  'anchored-job': 'conformance/worker/cases/anchored-job.json',
   'announcement-while-held':
     'conformance/worker/cases/announcement-while-held.json',
-  cancel: 'conformance/worker/cases/cancel.json',
   'checkpoint-read': 'conformance/worker/cases/checkpoint-read.json',
   'claim-on-announcement':
     'conformance/worker/cases/claim-on-announcement.json',
@@ -21881,8 +22091,6 @@ const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
   'commit-ack-unreadable-twice':
     'conformance/worker/cases/commit-ack-unreadable-twice.json',
   'commit-acknowledged': 'conformance/worker/cases/commit-acknowledged.json',
-  'commit-cancel-requested':
-    'conformance/worker/cases/commit-cancel-requested.json',
   'commit-empty': 'conformance/worker/cases/commit-empty.json',
   'commit-forbidden': 'conformance/worker/cases/commit-forbidden.json',
   'commit-gateway-unavailable':
@@ -21895,24 +22103,41 @@ const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
   'commit-refused': 'conformance/worker/cases/commit-refused.json',
   'commit-refused-at-last':
     'conformance/worker/cases/commit-refused-at-last.json',
+  'commit-stop-asked': 'conformance/worker/cases/commit-stop-asked.json',
   'commit-stopped': 'conformance/worker/cases/commit-stopped.json',
   'commit-time-spent': 'conformance/worker/cases/commit-time-spent.json',
-  'fail-final': 'conformance/worker/cases/fail-final.json',
-  'fail-will-retry': 'conformance/worker/cases/fail-will-retry.json',
+  'end-not-found': 'conformance/worker/cases/end-not-found.json',
+  'end-owed': 'conformance/worker/cases/end-owed.json',
+  'end-refused': 'conformance/worker/cases/end-refused.json',
+  'end-said-again': 'conformance/worker/cases/end-said-again.json',
+  fail: 'conformance/worker/cases/fail.json',
   handover: 'conformance/worker/cases/handover.json',
+  'held-before': 'conformance/worker/cases/held-before.json',
   'job-trace': 'conformance/worker/cases/job-trace.json',
   'job-trace-dropped': 'conformance/worker/cases/job-trace-dropped.json',
   'job-trace-elsewhere': 'conformance/worker/cases/job-trace-elsewhere.json',
   'job-trace-traceless': 'conformance/worker/cases/job-trace-traceless.json',
   'job-trace-untraced': 'conformance/worker/cases/job-trace-untraced.json',
   lifecycle: 'conformance/worker/cases/lifecycle.json',
+  limits: 'conformance/worker/cases/limits.json',
   'malformed-params': 'conformance/worker/cases/malformed-params.json',
   'malformed-reply': 'conformance/worker/cases/malformed-reply.json',
+  'no-longer-held': 'conformance/worker/cases/no-longer-held.json',
   'none-pending': 'conformance/worker/cases/none-pending.json',
+  'not-registered': 'conformance/worker/cases/not-registered.json',
   'one-claim-in-flight': 'conformance/worker/cases/one-claim-in-flight.json',
   refusal: 'conformance/worker/cases/refusal.json',
+  'registration-refused': 'conformance/worker/cases/registration-refused.json',
+  'resource-job': 'conformance/worker/cases/resource-job.json',
   stall: 'conformance/worker/cases/stall.json',
+  'stop-asked': 'conformance/worker/cases/stop-asked.json',
+  'stop-asked-before': 'conformance/worker/cases/stop-asked-before.json',
+  'stop-missed': 'conformance/worker/cases/stop-missed.json',
+  'stop-unanswered': 'conformance/worker/cases/stop-unanswered.json',
+  'stop-while-claiming': 'conformance/worker/cases/stop-while-claiming.json',
+  'stop-while-ending': 'conformance/worker/cases/stop-while-ending.json',
   'stop-while-held': 'conformance/worker/cases/stop-while-held.json',
+  'stop-while-idle': 'conformance/worker/cases/stop-while-idle.json',
   'text-job': 'conformance/worker/cases/text-job.json',
   vitals: 'conformance/worker/cases/vitals.json',
 };

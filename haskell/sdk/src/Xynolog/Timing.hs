@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/client/timing.json; do not edit.
 -- Regenerate: make generate (codegen/lib/timing/haskell.ml)
-module Xynolog.Timing (emitTimeoutMs, requestRetryPauseMs, maxReconnectMs, degradedThresholdMs, reconnectDebounceMs, refreshRetry, refreshBeforeExpMs, minRefreshDelayMs, devicePollMs, deviceSlowDownMs, devicePollFloorMs, saveDebounceMs, maxStoredBytesCount, errorsKeptForFirstReaderCount, generationStallFloorMs, generationStallPerTokenMs, generationStallAssumedTokensCount, delegateSilenceMs, jobClaimTimeoutMs, heldJobStallMs, heldJobStallCheckMs, markCommitTimeoutMs, markCommitAgainMs, pdfCompileTimeoutMs, readerTimeoutMs, inferenceTimeoutMs, inferenceHeartbeatMs, hoverDelayMs, searchDebounceMs, checksAtOnceCount, inferenceLimitsTimeoutMs, inferenceSchemaTimeoutMs, maxGeneratedBytesCount) where
+module Xynolog.Timing (emitTimeoutMs, requestRetryPauseMs, maxReconnectMs, degradedThresholdMs, reconnectDebounceMs, refreshRetry, refreshBeforeExpMs, minRefreshDelayMs, devicePollMs, deviceSlowDownMs, devicePollFloorMs, saveDebounceMs, maxStoredBytesCount, errorsKeptForFirstReaderCount, generationTokensCount, jobClaimTimeoutMs, heldJobStallMs, heldJobStallCheckMs, markCommitTimeoutMs, markCommitAgainMs, pdfCompileTimeoutMs, readerTimeoutMs, inferenceTimeoutMs, inferenceHeartbeatMs, hoverDelayMs, searchDebounceMs, checksAtOnceCount, inferenceLimitsTimeoutMs, inferenceSchemaTimeoutMs, maxGeneratedBytesCount) where
 
 import Xynolog.Types (RetryBudget (..))
 
@@ -46,17 +46,8 @@ maxStoredBytesCount = 2097152
 errorsKeptForFirstReaderCount :: Integer
 errorsKeptForFirstReaderCount = 100
 
-generationStallFloorMs :: Integer
-generationStallFloorMs = 120000
-
-generationStallPerTokenMs :: Integer
-generationStallPerTokenMs = 75
-
-generationStallAssumedTokensCount :: Integer
-generationStallAssumedTokensCount = 500
-
-delegateSilenceMs :: Integer
-delegateSilenceMs = 180000
+generationTokensCount :: Integer
+generationTokensCount = 500
 
 jobClaimTimeoutMs :: Integer
 jobClaimTimeoutMs = 10000

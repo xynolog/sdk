@@ -124,16 +124,22 @@ export const BUS_OPERATIONS = {
     result: 'job:list-result',
     failure: 'job:list-failed',
   },
-  'job:limits-requested': {
-    result: 'job:limits-result',
-    failure: 'job:limits-failed',
-  },
+  'job:take': { result: 'job:take-ok', failure: 'job:take-failed' },
+  'job:claim': { result: 'job:claimed', failure: 'job:claim-failed' },
+  'job:settle': { result: 'job:settle-ok', failure: 'job:settle-failed' },
   'job:cancel-requested': {
     result: 'job:cancel-ok',
     failure: 'job:cancel-failed',
   },
-  // worker-side: the worker claims a queued job (not an SDK call)
-  'job:claim': { result: 'job:claimed', failure: 'job:claim-failed' },
+  'job:register-workers': {
+    result: 'job:register-workers-ok',
+    failure: 'job:register-workers-failed',
+  },
+  'job:workers-requested': {
+    result: 'job:workers-result',
+    failure: 'job:workers-failed',
+  },
+  'job:append': { result: 'job:append-ok', failure: 'job:append-failed' },
 
   // ── CONVERSATIONS ───────────────────────────────────────────────
   'conversation:start-run': {
@@ -264,9 +270,13 @@ export const REPLY_NAMES = {
   'job:ask': [],
   'job:status-requested': [],
   'job:list-requested': [],
-  'job:limits-requested': [],
-  'job:cancel-requested': [],
+  'job:take': [],
   'job:claim': [],
+  'job:settle': [],
+  'job:cancel-requested': [],
+  'job:register-workers': [],
+  'job:workers-requested': [],
+  'job:append': [],
   'conversation:start-run': [],
   'conversation:call-tools': [],
   'conversation:return-tool': [],
@@ -333,9 +343,13 @@ export const FAILURE_NAMES = {
   'job:ask': [],
   'job:status-requested': [],
   'job:list-requested': [],
-  'job:limits-requested': [],
-  'job:cancel-requested': [],
+  'job:take': [],
   'job:claim': [],
+  'job:settle': [],
+  'job:cancel-requested': [],
+  'job:register-workers': [],
+  'job:workers-requested': [],
+  'job:append': [],
   'conversation:start-run': [],
   'conversation:call-tools': [],
   'conversation:return-tool': [],
@@ -369,7 +383,6 @@ export const FAILURE_NAMES = {
  */
 export const LIMITS_OPERATIONS = [
   'gather:limits-requested',
-  'job:limits-requested',
   'match:limits-requested',
 ] as const satisfies readonly BusOperationKey[];
 

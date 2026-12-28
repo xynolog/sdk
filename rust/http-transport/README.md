@@ -233,10 +233,13 @@ let client = client(
 );
 
 // Every job that completes, from now on.
-let mut completed = client.job.complete();
-while let Some(event) = completed.next().await {
-    if let Ok(job) = event {
-        done(job.payload);
+let mut announced = client.job.announce();
+while let Some(event) = announced.next().await {
+    // An announcement has the job as it stands.
+    if let Ok(said) = event
+        && let Some(Job::JobComplete(job)) = said.payload.job
+    {
+        done(job);
     }
 }
 ```
@@ -309,20 +312,24 @@ let client = client(
     },
 );
 
-// What it accepts: the `mark` jobs of one motivation.
+// The worker: what it takes, the `mark` jobs of one motivation, and the
+// engine it does them with. A program makes each of its workers once,
+// when it starts, and gives it to whatever client it has.
 let highlighting = MarkJobFilter::new(MarkJobFilterParams {
     motivation: Motivation::Highlighting,
 });
-let claims = client
-    .job
-    .claim(ClaimOptions::new(vec![highlighting.into()]));
+let engine = Engine {
+    provider: InferenceProvider::Ollama,
+    model: "gemma3:4b".to_owned(),
+};
+let highlighter = Worker::new(vec![highlighting.into()], Some(engine), None);
+let claims = client.job.claim(&highlighter, None);
 
 // Each job the worker comes to hold, one at a time. The next is claimed
-// when this one settles.
+// once the queue has this one's end.
 while let Some(handed) = claims.next().await {
     match handed {
         Ok(HeldJob::Mark(job)) => {
-            job.start(Some(used.clone())).await?;
             // Your work: read the resource, have its passages quoted,
             // and commit a highlight of each one the text has.
             let resource_id = job.resource_id().clone();
@@ -349,11 +356,11 @@ while let Some(handed) = claims.next().await {
                     highlights.push(built);
                 }
             }
-            let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
             job.commit(&resource_id, highlights, Some(used.clone()))
                 .await?;
-            // A settle takes the job, so it cannot be settled twice. A
-            // job dropped unsettled is failed, and the queue retries it.
+            // An end takes the job, so it cannot be ended twice. A job
+            // dropped with no end said is failed.
+            let result = MarkJobDone::new(quoted.len() as u64);
             job.complete(result.into(), Some(used.clone())).await?;
         }
         Ok(HeldJob::Yield(job)) => {
@@ -365,17 +372,12 @@ while let Some(handed) = claims.next().await {
             job.fail("this worker runs no yield job", never, None)
                 .await?;
         }
-        Err(refusal) => {
-            eprintln!("claim refused: {}", refusal.message);
-            // This credential can never claim. Stop, so that whoever
-            // runs the worker sees it.
-            if refusal.code == Some(BusRequestErrorCode::Unauthorized) {
-                break;
-            }
-        }
+        // The queue refused, or did not answer. The worker goes on.
+        Err(refusal) => eprintln!("refused: {}", refusal.message),
     }
 }
-// Stopping fails a job the worker still holds.
+// Stopping lets go of a job the worker still holds: it waits for
+// somebody again.
 claims.stop().await;
 ```
 
@@ -388,8 +390,9 @@ the worker's model: given the text, the passages it would highlight, each as
 the words it quoted (a `Vec<QuotedText>`).
 
 Its account at the issuer is an agent's: the realm stamps `"kind": "agent"`
-on its tokens, and the gateway names a token without it a person. It carries
-the role `xynolog-worker`, without which every claim is refused.
+on its tokens, and the gateway names a token without it a person. Any account
+the knowledge base lets in may claim: the queue asks who a worker is, and for
+no role.
 What claiming does, what a held job is, and what `reconcile` and
 `annotation_of_span` do with a model's words are in the SDK's
 [A worker](https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md#a-worker).

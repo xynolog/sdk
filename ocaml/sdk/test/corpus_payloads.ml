@@ -14,7 +14,8 @@
    holds. So is a frame a `carry` step writes: the proxy writes it past the gateway, one the
    gateway never sends for a client to refuse or one carrying its trace as a
    gateway that exports writes it, and its case holds what the client does
-   with it. A backend step that marks
+   with it. A member that a gateway stamps (its name begins with `_`) and the
+   channel does not declare is left out as it is read. A backend step that marks
    its payload `turnedAway` (protocol/conformance/sdk/README.md) is read as
    the mark says: `refused`, not read; `readWithout`, read and written back
    without the members named, each by the names of the members it is within
@@ -188,6 +189,11 @@ let rec without (value : Yojson.Safe.t) (written : Yojson.Safe.t) =
       `List (List.map2 without items back)
   | value, _ -> value
 
+(* Whether [path], of a member left out, is that of one a gateway stamps. *)
+let is_stamp path =
+  let name = List.hd (List.rev (String.split_on_char '.' path)) in
+  String.starts_with ~prefix:"_" name
+
 let channel name =
   List.find_opt (fun (B.Channel channel) -> B.name channel = name) B.channels
 
@@ -270,7 +276,11 @@ let payloads () =
               | Ok back, None ->
                   incr held;
                   if recorded_event channel then incr recorded;
-                  if sorted payload <> sorted back then
+                  if
+                    not
+                      (List.for_all is_stamp (left_out "" payload back)
+                      && sorted (without payload back) = sorted back)
+                  then
                     fail "%s %s: %s was written back as %s" file name shown
                       (Yojson.Safe.to_string back)))
         (frames file case))

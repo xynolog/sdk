@@ -19,6 +19,8 @@ public sealed record JobsRetryCasesCasesItem
     [global::Xynolog.Serialization.Wire("retryCount")] public required long RetryCount { get; init; }
     [global::Xynolog.Serialization.Wire("maxRetries")] public required long MaxRetries { get; init; }
     [global::Xynolog.Serialization.Wire("failureClass")] public global::Xynolog.Tests.JobsRetryCasesFailureClass? FailureClass { get; init; }
+    [global::Xynolog.Serialization.Wire("stopAsked")] public bool? StopAsked { get; init; }
+    [global::Xynolog.Serialization.Wire("resourceMade")] public bool? ResourceMade { get; init; }
     [global::Xynolog.Serialization.Wire("retries")] public required bool Retries { get; init; }
 }
 

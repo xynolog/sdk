@@ -142,7 +142,7 @@ public class SessionError(
     override val code: String get() = reason.code
 }
 
-/** A followed job that ended without its result: it failed, was cancelled, or stalled. */
+/** A followed job that ended without its result: it failed, or was cancelled. */
 public class JobError @JvmExposeBoxed constructor(
     /** Why, as a code of the job vocabulary. */
     override val reason: JobErrorCode,

@@ -63,18 +63,20 @@ let received text =
   | Ok json -> json
   | Error message -> raise (Yojson.Json_error message)
 
+let id_of job = Xynolog.Identifiers.Job_id.to_string (W.job_id job)
+
 (* A held job, run as a worker's code runs it: in a span of its own,
    job:{jobType}, carrying the job's id as job.id, begun in the trace the job
    states, its state among it, where the job is handed over ([begun]), and
-   ended, once, by forcing [ended]. *)
+   ended, once, by forcing [ended], which lets the job's switch end too. *)
 type running = { job : W.held; span : Otel.Span.t; ended : unit Lazy.t }
 
-let begun job =
+let begun job ~let_go =
   let stated = W.trace job in
   let opened, finished =
     Otel.Trace_provider.with_thunk_and_finally
       Otel.Trace_provider.default_tracer ~kind:Otel.Span_kind.Span_kind_consumer
-      ~attrs:[ ("job.id", `String (W.id job)) ]
+      ~attrs:[ ("job.id", `String (id_of job)) ]
       ~parent_ctx:
         (Otel.Span_ctx.of_w3c_trace_context_exn
            (Bytes.of_string stated.traceparent))
@@ -82,7 +84,14 @@ let begun job =
       ("job:" ^ Xynolog.Enums.Job_type.to_string (W.job_type job))
       Fun.id
   in
-  { job; span = opened (); ended = lazy (finished (Ok ())) }
+  {
+    job;
+    span = opened ();
+    ended =
+      lazy
+        (finished (Ok ());
+         let_go ());
+  }
 
 (* [made] made as code serving something else makes it: given [continuing],
    a traceparent, in a span of the driver's own, caller, whose parent is that
@@ -127,6 +136,7 @@ let held_job_of job : Xynolog.Records.Conformance_held_job.t =
     job_type = record.job_type;
     resource_id = Xynolog.Identifiers.Resource_id.to_string record.resource_id;
     params = Xynolog.Records.Job_params.of_model record.params;
+    attempt = record.attempt;
     completed_units = record.completed_units;
     unit_cursors =
       List.map
@@ -220,9 +230,10 @@ let retry_budget value =
   | Ok budget -> Xynolog.Records.Retry_budget.of_model budget
   | Error _ -> raise (Misuse "invalid retry budget")
 
-(* Every mode holds the transport's rows, a worker the members of
-   ClaimOptions, and a live driver the client's (conformance/worker/README.md,
-   conformance/sdk/README.md): a name the mode does not hold is misuse. *)
+(* Every mode holds the transport's rows, a worker and a live driver the
+   client's, and a worker the members of ClaimOptions
+   (conformance/worker/README.md, conformance/sdk/README.md): a name the mode
+   does not hold is misuse. *)
 let read_timing mode settings =
   let rows =
     match settings with
@@ -246,13 +257,12 @@ let read_timing mode settings =
   in
   let timing =
     {
-      client = setting (mode = Live) T.client_rows T.client_defaults;
+      client = setting (mode <> Wire) T.client_rows T.client_defaults;
       transport = setting true T.transport_rows T.transport_defaults;
       claims =
         setting (mode = Worker) T.claim_options_rows
           {
-            Xynolog.Records.Claim_options.accepts = [];
-            job_claim_timeout_ms = None;
+            Xynolog.Records.Claim_options.job_claim_timeout_ms = None;
             held_job_stall_ms = None;
             held_job_stall_check_ms = None;
             mark_commit_timeout_ms = None;
@@ -345,15 +355,16 @@ let run mode env =
   let persist = ref false in
   let live = ref None in
   let observers = Hashtbl.create 8 in
+  (* The worker, from the first claim on: a later client is given it too. And
+     the job it holds, until an operation ends its attempt. *)
+  let worker = ref None in
   let held = ref None in
   let worker_facade = ref None in
   let claims = ref None in
+  let claiming = ref None in
   let stopping = ref false in
-  let claim_timeout = ref None in
-  let stall_ms = ref None and stall_check_ms = ref None in
   let listens = Hashtbl.create 8 in
   let holds = Hashtbl.create 8 in
-  let commit_timeout = ref None and commit_again = ref None in
   let delegates = Hashtbl.create 4 in
   let active = Hashtbl.create 8 in
   let get_client () =
@@ -388,9 +399,34 @@ let run mode env =
     | Ok _ | Error (Invalid_frame _ | Unknown_channel _) -> ()
   in
   let on_event = report_frame in
+  let close_client () =
+    stopping := true;
+    Option.iter Xynolog.Client.close !live;
+    live := None;
+    Hashtbl.to_seq_keys delegates
+    |> List.of_seq
+    |> List.iter (fun key ->
+        Option.iter (fun finish -> finish ()) (Hashtbl.find_opt observers key));
+    Hashtbl.clear observers;
+    Option.iter Xynolog.Client.close !worker_facade;
+    worker_facade := None;
+    claims := None;
+    Option.iter
+      (fun client ->
+        S.close client.subscription;
+        Session.close client.session;
+        S.await_closed client.subscription;
+        Session.await_closed client.session)
+      !client;
+    client := None
+  in
+  (* A worker's client that was open is closed first, as that of a worker whose
+     token is gone: its claims go with it, and the worker, with the job it
+     holds, does not. *)
   let open_client input =
     if Option.is_some !client then
-      raise (Misuse "close the client before reopening");
+      if mode = Worker then close_client ()
+      else raise (Misuse "close the client before reopening");
     stopping := false;
     persist := field "persist" input = `Bool true;
     let gateway = string "baseUrl" input in
@@ -521,11 +557,7 @@ let run mode env =
           clock;
           request_timeout_ms = timing.client.bus_request_timeout_ms;
         };
-    claim_timeout := timing.claims.job_claim_timeout_ms;
-    stall_ms := timing.claims.held_job_stall_ms;
-    stall_check_ms := timing.claims.held_job_stall_check_ms;
-    commit_timeout := timing.claims.mark_commit_timeout_ms;
-    commit_again := timing.claims.mark_commit_again_ms;
+    claiming := Some timing.claims;
     Fiber.fork_daemon ~sw (fun () ->
         let rec report previous =
           let current = S.await_state_change subscription ~from:previous in
@@ -661,17 +693,14 @@ let run mode env =
     let output state =
       output_json (Line.Emission { emission = { observer; state } })
     in
-    let on_report to_json event =
+    let on_report job =
       output
         (emission_state
            (Cache_state.Ready
               {
                 value =
-                  Xynolog.Records.Job_event.to_json
-                    (fun completion ->
-                      Yojson.Safe.from_string
-                        (Yojson.Raw.to_string (to_json completion)))
-                    event;
+                  Yojson.Safe.from_string
+                    (Yojson.Raw.to_string (Xynolog.Records.Job.to_json job));
               }))
     in
     let on_failure (failure : D.failure) =
@@ -707,41 +736,55 @@ let run mode env =
         Xynolog.Client.Mark.delegate client
           (resource_of_name (string "resource" input))
           (params Xynolog.Models.mark_job_params R.Mark_job_params.of_model)
-          ~on_report:(on_report R.Mark_job_complete_command.to_json)
-          ~on_failure ~on_close ()
+          ~on_report ~on_failure ~on_close ()
       else
         Xynolog.Client.Yield.delegate client
-          ?stall_deadline_ms:(optional J.to_int "stallDeadlineMs" input)
           (params Xynolog.Models.generation_job_params
              R.Generation_job_params.of_model)
-          ~on_report:(on_report R.Yield_job_complete_command.to_json)
-          ~on_failure ~on_close ()
+          ~on_report ~on_failure ~on_close ()
     in
     Hashtbl.replace delegates observer release;
     Hashtbl.replace observers observer release
   in
-  let start_claims accepts =
+  let get_worker () =
+    match !worker with
+    | Some worker -> worker
+    | None -> raise (Misuse "no worker was made")
+  in
+  let limits =
+    optional
+      (fun limits ->
+        Xynolog.Records.Inference_limits.of_model
+          (model Xynolog.Models.inference_limits limits))
+      "limits"
+  in
+  let start_claims input =
     if Option.is_some !claims then raise (Misuse "claims already started");
-    let filters =
-      J.to_list accepts
-      |> List.map (fun value ->
-          match
-            Xynolog.Models.decode Xynolog.Models.job_filter
-              (Yojson.Safe.to_string value)
-          with
-          | Ok filter -> filter
-          | Error _ -> raise (Misuse "invalid claim filter"))
+    let facade =
+      match !worker_facade with
+      | Some facade -> facade
+      | None -> raise (Misuse "open first")
     in
-    let trace () =
-      Option.map
-        (fun _ ->
-          let hex () = String.concat "" (String.split_on_char '-' (uuid env)) in
-          {
-            Xynolog.Records.Trace_carrier.traceparent =
-              "00-" ^ hex () ^ "-" ^ String.sub (hex ()) 0 16 ^ "-01";
-            tracestate = None;
-          })
-        telemetry
+    Option.iter
+      (fun accepts ->
+        worker :=
+          Some
+            (W.make
+               ?engine:
+                 (optional
+                    (fun engine ->
+                      Xynolog.Records.Engine.of_model
+                        (model Xynolog.Models.engine engine))
+                    "engine" input)
+               ?limits:(limits input)
+               (List.map
+                  (fun filter ->
+                    Xynolog.Records.Job_filter.of_model
+                      (model Xynolog.Models.job_filter filter))
+                  accepts)))
+      (optional J.to_list "accepts" input);
+    let stream =
+      Xynolog.Client.Job.claim facade ?options:!claiming (get_worker ())
     in
     let on_refused (refusal : Xynolog.Records.Claim_refusal.t) =
       output_json
@@ -756,18 +799,10 @@ let run mode env =
                };
            })
     in
-    let on_cancel job = output_json (Line.Signalled { signalled = W.id job }) in
     let on_stalled (stall : Xynolog.Records.Held_job_stall.t) =
       output_json
         (Line.Stalled
            { stalled = Xynolog.Identifiers.Job_id.to_string stall.job_id })
-    in
-    let stream =
-      Xynolog.Claims.make
-        (Option.get !worker_facade)
-        ?timeout_ms:!claim_timeout ?commit_again_ms:!commit_again
-        ?stall_ms:!stall_ms ?stall_check_ms:!stall_check_ms ~trace ~on_cancel
-        filters
     in
     let _release =
       Xynolog.Claims.refused stream ~on_value:on_refused ~on_close:ignore
@@ -776,16 +811,28 @@ let run mode env =
       Xynolog.Claims.stalled stream ~on_value:on_stalled ~on_close:ignore
     in
     claims := Some stream;
-    Fiber.fork ~sw (fun () ->
-        let rec consume () =
-          match Xynolog.Claims.next stream with
-          | Some job when not !stopping ->
-              held := Some (begun job);
-              output_json (Line.Claimed { claimed = held_job_of job });
-              consume ()
-          | _ -> ()
-        in
-        consume ())
+    (* Each job is on a switch of its own, which lasts until an operation has
+       ended its attempt. *)
+    let run_next () =
+      Switch.run @@ fun job_switch ->
+      match Xynolog.Claims.next ~sw:job_switch stream with
+      | None -> false
+      | Some job ->
+          let ended, let_go = Promise.create () in
+          held := Some (begun job ~let_go:(Promise.resolve let_go));
+          output_json (Line.Claimed { claimed = held_job_of job });
+          let _release =
+            Xynolog.State_value.observe (W.cancelled job)
+              ~on_value:(fun cancelled ->
+                if cancelled then
+                  output_json (Line.Signalled { signalled = id_of job }))
+              ~on_close:ignore
+          in
+          Promise.await ended;
+          true
+    in
+    let rec consume () = if run_next () then consume () in
+    Fiber.fork ~sw consume
   in
   let held_job () =
     match !held with
@@ -806,45 +853,30 @@ let run mode env =
           [] action)
       (optional J.to_string "continuing" input)
   in
-  let working input action =
-    let running = held_job () in
+  let working_on running input action =
     match elsewhere input with
     | Some within -> within (fun () -> action running.job)
     | None ->
         Otel.Ambient_span.with_ambient running.span (fun () ->
             action running.job)
   in
-  (* A settle ends the job's span, however it went. *)
-  let settle input action =
+  (* What the queue answers to the end of the attempt. Ending it ends the job's
+     span, however it went. *)
+  let settle id input action =
     let running = held_job () in
-    Fun.protect
-      ~finally:(fun () -> Lazy.force running.ended)
-      (fun () -> working input action);
-    held := None
-  in
-  let close ?(settle_worker = false) () =
-    stopping := true;
-    Option.iter Xynolog.Client.close !live;
-    live := None;
-    Hashtbl.to_seq_keys delegates
-    |> List.of_seq
-    |> List.iter (fun key ->
-        Option.iter (fun finish -> finish ()) (Hashtbl.find_opt observers key));
-    Hashtbl.clear observers;
-    Option.iter (Xynolog.Claims.stop ~settle:settle_worker) !claims;
-    claims := None;
-    Option.iter Xynolog.Client.close !worker_facade;
-    worker_facade := None;
     held := None;
-    Option.iter
-      (fun client ->
-        S.close client.subscription;
-        Session.close client.session;
-        S.await_closed client.subscription;
-        Session.await_closed client.session)
-      !client;
-    client := None;
-    flush_telemetry ()
+    match
+      Fun.protect
+        ~finally:(fun () -> Lazy.force running.ended)
+        (fun () -> working_on running input action)
+    with
+    | Ok reply -> Line.Ok { id; ok = Xynolog.Records.Job_reply.to_json reply }
+    | Error failure -> Line.Failed { id; error = request_failed failure }
+  in
+  let working id input action =
+    match working_on (held_job ()) input action with
+    | Ok () -> Line.Ok { id; ok = raw `Null }
+    | Error failure -> Line.Failed { id; error = request_failed failure }
   in
   let held_files = Hashtbl.create 1 in
   let write_held path bytes =
@@ -869,12 +901,20 @@ let run mode env =
         open_client input;
         done_
     | "close" ->
-        close ~settle_worker:true ();
+        Option.iter Xynolog.Claims.stop !claims;
+        close_client ();
+        flush_telemetry ();
         done_
     | "sync" -> done_
     | "claim" when mode = Worker ->
-        start_claims (field "accepts" input);
+        start_claims input;
         done_
+    | "limits" when mode = Worker -> (
+        match limits input with
+        | None -> raise (Misuse "limits must be an object")
+        | Some limits ->
+            W.set_limits (get_worker ()) limits;
+            done_)
     | "vitals" when mode = Worker -> (
         match !claims with
         | Some claims ->
@@ -882,10 +922,6 @@ let run mode env =
               (Xynolog.Records.Worker_vitals.to_json
                  (Xynolog.Claims.vitals claims))
         | None -> raise (Misuse "no claims"))
-    | "start" when mode = Worker ->
-        let instrument = instrument input in
-        working input (fun job -> W.start job ?instrument ());
-        done_
     | "progress" when mode = Worker ->
         let progress =
           Xynolog.Records.Job_progress.of_model
@@ -895,48 +931,44 @@ let run mode env =
                      (fun (name, _) -> name = "percentage" || name = "message")
                      (J.to_assoc input))))
         in
-        working input (fun job -> W.progress job progress);
-        done_
+        working id input (fun job -> W.progress job progress)
     | "checkpoint" when mode = Worker ->
         let checkpoint = record Xynolog.Records.Job_checkpoint.of_json input in
-        working input (fun job -> W.checkpoint job checkpoint);
-        done_
-    | "commit" when mode = Worker -> (
-        let client = get_client () in
+        working id input (fun job -> W.checkpoint job checkpoint)
+    | "commit" when mode = Worker ->
         let resource = resource_of_name (string "resourceId" input) in
-        let annotations = J.to_list (field "annotations" input) in
+        let annotations =
+          List.map
+            (fun annotation ->
+              Xynolog.Records.Annotation.of_model
+                (model Xynolog.Models.annotation annotation))
+            (J.to_list (field "annotations" input))
+        in
         let instrument = instrument input in
-        match
-          working input (fun job ->
-              W.commit job client.subscription
-                ~correlation_id:(fun () -> uuid env)
-                ?timeout_ms:!commit_timeout ?instrument ~resource ~annotations
-                ())
-        with
-        | Ok () -> done_
-        | Error failure -> failed (request_failed failure))
+        working id input (fun job ->
+            W.commit job ?instrument resource annotations)
     | "complete" when mode = Worker ->
         let result = field "result" input in
         let instrument = instrument input in
-        settle input (fun job ->
+        settle id input (fun job ->
             match W.job_type job with
             | Mark ->
                 W.Mark.complete job ?instrument
-                  (model Xynolog.Models.mark_job_result result)
+                  (Xynolog.Records.Mark_job_result.of_model
+                     (model Xynolog.Models.mark_job_result result))
             | Yield ->
                 W.Yield.complete job ?instrument
-                  (model Xynolog.Models.yield_job_result result));
-        done_
-    | "cancel" when mode = Worker ->
+                  (Xynolog.Records.Yield_job_result.of_model
+                     (model Xynolog.Models.yield_job_result result)))
+    | "release" when mode = Worker ->
         let reached = record Xynolog.Records.Job_reached.of_json input in
-        settle input (fun job -> W.cancel job ~reached);
-        done_
+        let instrument = instrument input in
+        settle id input (fun job -> W.release job ~reached ?instrument)
     | "fail" when mode = Worker ->
         let failure = record Xynolog.Records.Job_failure.of_json input in
         let instrument = instrument input in
-        settle input (fun job ->
-            W.fail job ~failure ?instrument ~error:(string "error" input));
-        done_
+        settle id input (fun job ->
+            W.fail job ~failure ?instrument ~error:(string "error" input))
     | "delete" when mode = Live -> (
         let annotation =
           match
@@ -1216,7 +1248,15 @@ let run mode env =
   output_json (Line.Ready { ready = true });
   let rec loop () =
     match Eio.Buf_read.line input with
-    | exception End_of_file -> close ()
+    | exception End_of_file ->
+        (* A worker ends as one that is killed: it says nothing more, of a job
+           it holds or of anything else, so nothing of it is ended here. *)
+        if mode = Worker then (
+          flush_telemetry ();
+          Eio.Path.rmtree ~missing_ok:true held_directory;
+          exit 0);
+        close_client ();
+        flush_telemetry ()
     | line ->
         let input = received line in
         let id = J.to_int (field "id" input) in

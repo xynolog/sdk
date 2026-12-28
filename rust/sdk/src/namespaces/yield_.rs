@@ -1,7 +1,7 @@
 //! Yield: creating resources, by upload, by a generation delegated as a
 //! job, and by cloning; and a conversation's turns, each with its message.
 
-use super::follow::{Delegation, Following, follow};
+use super::follow::{Delegation, follow};
 use crate::channels::{
     Empty, YieldAddTurn, YieldClone, YieldCloneResourceRequested, YieldCloneTokenRequested,
 };
@@ -10,33 +10,19 @@ use crate::errors::XynologError;
 use crate::media_types::clone_format;
 use crate::prelude::YieldNamespace;
 use crate::resources::primary_media_type;
-use crate::timing::{
-    GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR, GENERATION_STALL_PER_TOKEN,
-};
 use crate::transport::{ContentTransport, Upload};
 use crate::types::{
     AddRepresentationResponse, AnchoredTextJobParams, CloneResourceWithTokenResponse,
     CreateFromTokenOptions, CreateResourceResponse, GenerationJobParams, Instrument,
     ResourceDescriptor, YieldAddTurnCommand, YieldCloneResourceRequest, YieldCloneTokenRequest,
-    YieldJobCompleteCommand, YieldJobCreateCommand, YieldJobParams,
+    YieldJobDescription, YieldJobParams,
 };
-use crate::types::{ConversationId, ResourceId, RunId, TurnId};
+use crate::types::{ConversationId, ResourceId, RunId, TurnId, UserId};
 use crate::types::{
     Envelope, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
     PutRepresentationRequest, byte_source_of,
 };
 use std::sync::Arc;
-use std::time::Duration;
-
-/// How long a followed generation may run and say nothing before its follower
-/// gives up on it: a floor, and a wait that grows with the length asked for. A
-/// generation says nothing while its model writes, so the silence it is
-/// allowed depends on how much it was asked to write.
-pub(crate) fn stall_deadline(max_tokens: Option<u64>) -> Duration {
-    let tokens = max_tokens.unwrap_or(GENERATION_STALL_ASSUMED_TOKENS_COUNT as u64);
-    let per_token_ms = GENERATION_STALL_PER_TOKEN.as_millis() as u64;
-    GENERATION_STALL_FLOOR.max(Duration::from_millis(per_token_ms.saturating_mul(tokens)))
-}
 
 pub struct Yield {
     links: Links,
@@ -125,52 +111,37 @@ impl YieldNamespace for Yield {
     }
 
     /// Delegate the making of a resource from a gathered context as a `yield`
-    /// job: its progress and its completion, whose result says which resource it
-    /// made, or is a decline. The context's focus says what
-    /// the job is about, so the job names no resource. A follower whose job
-    /// runs and says nothing for `stall_deadline_ms` milliseconds, or, when
-    /// none is stated, for a floor or a wait that grows with
-    /// `params.max_tokens`, whichever is longer, asks for that job to be
-    /// cancelled and ends as stalled. A job that waits for a worker, the first
-    /// time or to be tried again, is not given up on.
-    fn delegate(
-        &self,
-        params: GenerationJobParams,
-        stall_deadline_ms: Option<u64>,
-    ) -> Delegation<YieldJobCompleteCommand> {
-        let within = stall_deadline_ms
-            .map_or_else(|| stall_deadline(params.max_tokens), Duration::from_millis);
+    /// job, asked of `asked_of` alone where somebody is named: the job at each
+    /// change, and as it ended. The result of one that is complete says which
+    /// resource it made, or is a decline. The context's focus says what the
+    /// job is about, so the job names no resource.
+    fn delegate(&self, params: GenerationJobParams, asked_of: Option<&UserId>) -> Delegation {
         follow(
             self.links.clone(),
-            Following {
-                create: YieldJobCreateCommand::new(YieldJobParams::GenerationJobParams(params))
-                    .into(),
-                stall: Some(within),
-            },
+            YieldJobDescription::new(YieldJobParams::GenerationJobParams(params)),
+            asked_of,
         )
     }
 
-    /// Delegate the reading of a resource's text to a worker, as a `yield` job
-    /// too: its progress and its completion, whose result says what became of
-    /// the text, or a decline. The worker reads the bytes the display has by
-    /// then. Where those have a text already, it leaves it, unless
-    /// `params.replaces` names that text by its checksum. The follower waits
-    /// for as long as the job runs.
+    /// Delegate the reading of a resource's text, as a `yield` job too: the
+    /// job at each change, and as it ended. The result of one that is
+    /// complete says what became of the text, or is a decline. Whoever does it
+    /// reads the bytes the display has by then. Where those have a text
+    /// already, they leave it, unless `params.replaces` names that text by its
+    /// checksum.
     fn delegate_anchored_text(
         &self,
         resource_id: &ResourceId,
         params: AnchoredTextJobParams,
-    ) -> Delegation<YieldJobCompleteCommand> {
+        asked_of: Option<&UserId>,
+    ) -> Delegation {
         follow(
             self.links.clone(),
-            Following {
-                create: YieldJobCreateCommand {
-                    resource_id: Some(resource_id.clone()),
-                    ..YieldJobCreateCommand::new(YieldJobParams::AnchoredTextJobParams(params))
-                }
-                .into(),
-                stall: None,
+            YieldJobDescription {
+                resource_id: Some(resource_id.clone()),
+                ..YieldJobDescription::new(YieldJobParams::AnchoredTextJobParams(params))
             },
+            asked_of,
         )
     }
 
@@ -230,27 +201,5 @@ impl YieldNamespace for Yield {
     fn clone(&self) -> Result<(), XynologError> {
         self.links
             .signal::<YieldClone>(&Empty {}, Envelope::default())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::stall_deadline;
-    use crate::timing::GENERATION_STALL_FLOOR;
-    use std::time::Duration;
-
-    #[test]
-    fn how_long_a_generation_may_be_silent_grows_with_what_was_asked_of_it() {
-        // Unstated, and short: the floor decides.
-        assert_eq!(stall_deadline(None), GENERATION_STALL_FLOOR);
-        assert_eq!(stall_deadline(Some(100)), GENERATION_STALL_FLOOR);
-        // Long: the length does.
-        assert_eq!(stall_deadline(Some(4000)), Duration::from_secs(300));
-        assert_eq!(stall_deadline(Some(16_000)), Duration::from_secs(1200));
-        // The longest a schema allows is waited for exactly.
-        assert_eq!(
-            stall_deadline(Some(9_007_199_254_740_991)),
-            Duration::from_millis(75 * 9_007_199_254_740_991)
-        );
     }
 }

@@ -20,7 +20,7 @@ extension SessionError: LocalizedError {
   public var errorDescription: String? { description }
 }
 
-extension JobError: LocalizedError {
+extension DelegatedJobError: LocalizedError {
   public var errorDescription: String? { description }
 }
 

@@ -55,7 +55,8 @@ import Xynolog.Types
     ConformanceDriverLineEmissionEmissionStateReadyStatus (..),
     ConformanceDriverLineErrorStream (..),
     ConformanceDriverLineState (..),
-    JobEvent,
+    Job,
+    JobComplete,
     connectionStateText,
   )
 import Xynolog.WireJson (readJson)
@@ -208,7 +209,9 @@ free driver args = do
   when (Map.member name active) (throwIO (Misuse "observer is already in use"))
   pure name
 
-follow :: (ToJSON completion) => Driver -> Text -> Running.Running (JobEvent completion) completion -> IO Value
+-- | Each copy of the job is a ready state, its follower's failure a failed one,
+-- and the end a completion.
+follow :: Driver -> Text -> Running.Running Job JobComplete -> IO Value
 follow driver name run = do
   worker <- launch driver $ do
     let work = Running.withReports run (void . Stream.mapM_ (emitState driver name . CacheStateReady . toJSON))
@@ -236,13 +239,12 @@ perform driver operation args = case operation of
     name <- free driver args
     resource <- need args "resource"
     params <- need args "params"
-    Mark.delegate (Client.mark client) resource params >>= follow driver name
+    Mark.delegate (Client.mark client) resource params Nothing >>= follow driver name
   "yieldDelegate" -> Just $ do
     client <- opened driver
     name <- free driver args
     params <- need args "params"
-    deadline <- need args "stallDeadlineMs"
-    Yield.delegate (Client.yield client) params (Just deadline) >>= follow driver name
+    Yield.delegate (Client.yield client) params Nothing >>= follow driver name
   "anchoredText" -> Just $ do client <- opened driver; resource <- need args "resource"; found <- Browse.resourceAnchoredText (Client.browse client) resource; pure (object ["value" .= found])
   "delete" -> Just $ do client <- opened driver; resource <- need args "resource"; mark <- need args "annotation"; void (Mark.delete (Client.mark client) resource mark Nothing); pure Null
   "addEntityType" -> Just $ do client <- opened driver; tag <- need args "type"; added <- Frame.addEntityType (Client.frame client) tag Nothing; pure (object ["value" .= added])

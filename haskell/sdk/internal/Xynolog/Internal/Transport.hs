@@ -43,6 +43,7 @@ module Xynolog.Internal.Transport
     newEventBus,
     local,
     localSTM,
+    tapWire,
     tapLocal,
     events,
     closeEventBus,
@@ -332,6 +333,11 @@ local (EventBus hub held) frame = do
 
 tapLocal :: EventBus -> (Carried -> Maybe Context.Context -> STM ()) -> IO (IO ())
 tapLocal (EventBus hub context) action = Delivery.onFrameSTM hub (\frame -> readTVar context >>= action frame)
+
+-- | Hands @action@ each thing the transport delivers, within the transaction
+-- that delivers it, until the returned action ends it or the transport closes.
+tapWire :: Transport -> (Carried -> STM ()) -> IO (IO ())
+tapWire (Transport runtime) = Delivery.onFrameSTM (received runtime)
 
 localSTM :: EventBus -> Frame -> STM ()
 localSTM (EventBus hub _) = Delivery.publish hub . Arrived

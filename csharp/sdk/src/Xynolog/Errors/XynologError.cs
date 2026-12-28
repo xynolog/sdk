@@ -19,6 +19,9 @@ public abstract class XynologError : Exception
 
     /// <summary>The HTTP status the failure was answered with, when one was.</summary>
     public int? Status { get; }
+
+    /// <summary>Whether what failed so is asked again after a wait, as the retry rule <c>follow</c> has it.</summary>
+    internal bool IsAskedAgain => this is IRequestFailure failure && ProtocolFacts.RetryFollow(failure.RequestFailureCode);
 }
 
 /// <summary>An error that carries the protocol's code for its failure, a code of its own vocabulary, which a caller can
@@ -110,7 +113,7 @@ public sealed class SessionError(string code, string message, Exception? inner =
     public string Code { get; } = code;
 }
 
-/// <summary>Thrown when a job a caller follows fails, stalls or is cancelled.</summary>
+/// <summary>Thrown when a job a caller follows fails or is cancelled.</summary>
 public sealed class JobError : XynologError, IDelegationFailure
 {
     internal JobError(string code, string message, JobId jobId, FailureClass? failureClass = null) : base(message)
@@ -125,7 +128,7 @@ public sealed class JobError : XynologError, IDelegationFailure
     public string Code { get; }
     /// <inheritdoc/>
     public DelegationFailureCode DelegationFailureCode { get; }
-    /// <summary>The job that failed, stalled or was cancelled.</summary>
+    /// <summary>The job that failed or was cancelled.</summary>
     public JobId JobId { get; }
     /// <summary>Whether the job's failure is transient or permanent, when the job stated it.</summary>
     public FailureClass? FailureClass { get; }

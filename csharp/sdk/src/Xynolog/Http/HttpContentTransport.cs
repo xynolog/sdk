@@ -256,6 +256,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             (ResourceUploadField.OriginatedFrom, Json(request.OriginatedFrom)),
             (ResourceUploadField.Instrument, Json(request.Instrument)),
             (ResourceUploadField.JobId, request.JobId?.Value),
+            (ResourceUploadField.Attempt, Json(request.Attempt)),
             (ResourceUploadField.IsDraft, Json(request.IsDraft)),
             (ResourceUploadField.CloneToken, request.CloneToken),
             (ResourceUploadField.ArchiveOriginal, Json(request.ArchiveOriginal)),
@@ -308,6 +309,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
             ContentChecksum = request.ContentChecksum,
             Replaces = request.Replaces,
             JobId = request.JobId,
+            Attempt = Json(request.Attempt),
             Language = request.Language is "" ? null : request.Language,
             Instrument = Json(request.Instrument),
         };

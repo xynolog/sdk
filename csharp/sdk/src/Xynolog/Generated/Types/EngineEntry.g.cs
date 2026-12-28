@@ -8,5 +8,4 @@ namespace Xynolog.Types;
 public sealed record EngineEntry
 {
     [global::Xynolog.Serialization.Wire("engine")] public required global::Xynolog.Types.Engine Engine { get; init; }
-    [global::Xynolog.Serialization.Wire("jobs")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.JobFilter>? Jobs { get; init; }
 }

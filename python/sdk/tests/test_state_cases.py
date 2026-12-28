@@ -18,7 +18,6 @@ import xynolog_protocol_data
 from aio import pass_time, run_still, turns
 from checkout import PROTOCOL
 from json_values import text
-from kb import job_held
 from pydantic import JsonValue, TypeAdapter
 from timing_rows import timing_row
 from xynolog_protocol_data import (
@@ -67,7 +66,7 @@ from xynolog.state import (
     YieldStateUnit,
 )
 from xynolog.state_unit import StateUnit
-from xynolog.testing import Delay, DropReply, FaultAction, FaultyTransport, create_test_client, refuse_unscripted_operation
+from xynolog.testing import Delay, DropReply, FaultAction, FaultyTransport, create_test_client
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame, Transport
 from xynolog.types import FrameRefusal, GatherAnnotationOptions
@@ -211,16 +210,6 @@ def _never(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
     return None
 
 
-def _jobs(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
-    match operation:
-        case "job:create":
-            return {"jobId": "job-1"}
-        case "job:status-requested":
-            return job_held("running")
-        case _:
-            refuse_unscripted_operation(operation, asked)
-
-
 def answering(answers: ClientStateUnitsAnswers, delay_ms: int | None) -> FaultyTransport:
     """A transport that answers as `answers` says, after `delay_ms`, when the case states one."""
     schedule: list[FaultAction] = [] if delay_ms is None else [Delay(ms=delay_ms)]
@@ -230,8 +219,6 @@ def answering(answers: ClientStateUnitsAnswers, delay_ms: int | None) -> FaultyT
             return FaultyTransport([DropReply()], make_response=_never, channels=BRIDGED_CHANNELS)
         case "refuses":
             return FaultyTransport(schedule, channels=BRIDGED_CHANNELS)
-        case "jobs":
-            return FaultyTransport(schedule, make_response=_jobs, channels=BRIDGED_CHANNELS)
 
 
 def transport_of(stated: ClientStateUnitsTransport) -> FaultyTransport:

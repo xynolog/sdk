@@ -13,12 +13,12 @@ let status_code = function
   | _ -> Error_codes.Transport.Error
 
 module Failure_code = struct
-  type t = Not_found | Peer_unavailable | Unauthorized | None_pending
+  type t = Not_found | Peer_unavailable | Not_registered | None_pending
 
   let of_wire = function
     | "not-found" -> Not_found
     | "peer-unavailable" -> Peer_unavailable
-    | "unauthorized" -> Unauthorized
+    | "not-registered" -> Not_registered
     | "none-pending" -> None_pending
     | code ->
         invalid_arg
@@ -31,5 +31,5 @@ let bus_failure = function
   | Some Failure_code.Not_found -> Error_codes.Bus_request.Not_found
   | Some Failure_code.Peer_unavailable ->
       Error_codes.Bus_request.Peer_unavailable
-  | Some Failure_code.Unauthorized -> Error_codes.Bus_request.Unauthorized
+  | Some Failure_code.Not_registered -> Error_codes.Bus_request.Not_registered
   | Some Failure_code.None_pending -> Error_codes.Bus_request.None_pending

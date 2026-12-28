@@ -32,7 +32,7 @@ use xynolog::timing::REQUEST_RETRY_PAUSE;
 use xynolog::transport::{BoxFuture, ContentTransport, Failures, Transport, Upload};
 use xynolog::types::{
     AddRepresentationResponse, AddedRepresentationRole, ByteSource, ByteStream, GivenTextKind,
-    Instrument, InstrumentSettingsValue, PutAnchoredTextRequest, PutBinaryRequest,
+    Instrument, InstrumentSettingsValue, JobAttempt, PutAnchoredTextRequest, PutBinaryRequest,
     PutGivenTextRequest, PutMessageRequest, PutRepresentationRequest, ResourceId,
     ServiceTelemetryLogLinesBusOpsItem, UploadProgress, UploadProgressFinished,
     UploadProgressProgress, UploadProgressStarted, byte_source_of,
@@ -1745,6 +1745,7 @@ async fn an_anchored_text_is_sent_to_its_resource_with_what_was_stated_of_it() {
     let whole = PutAnchoredTextRequest {
         replaces: Some("ef0e".to_owned()),
         job_id: Some("job-1".parse().expect("a job's id")),
+        attempt: Some(JobAttempt(2)),
         language: Some("en".to_owned()),
         instrument: Some(vec![Instrument::new("a reader")]),
         ..least.clone()
@@ -1793,6 +1794,7 @@ async fn an_anchored_text_is_sent_to_its_resource_with_what_was_stated_of_it() {
             sent(&[
                 ("replaces", "ef0e"),
                 ("jobId", "job-1"),
+                ("attempt", "2"),
                 ("language", "en"),
                 ("instrument", r#"[{"name":"a reader"}]"#),
             ]),

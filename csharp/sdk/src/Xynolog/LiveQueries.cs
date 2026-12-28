@@ -168,7 +168,7 @@ internal sealed class LiveQueries : IDisposable
     {
         var limits = new Dictionary<Engine, InferenceLimits>();
         foreach (var entry in Volatile.Read(ref reportedLimits)) limits[entry.Engine] = entry.Limits;
-        return new(engines.Select(entry => new EngineWithLimits { Engine = entry.Engine, Jobs = entry.Jobs, Limits = limits.GetValueOrDefault(entry.Engine) }).ToArray());
+        return new(engines.Select(entry => new EngineWithLimits { Engine = entry.Engine, Limits = limits.GetValueOrDefault(entry.Engine) }).ToArray());
     }
 
     private static bool ResourceMatches(ResourceId resource, Subject subject) => subject.Resource == resource;

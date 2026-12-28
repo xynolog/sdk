@@ -127,6 +127,12 @@ internal sealed class BrowseNamespace : IBrowseNamespace
             new BrowseAnnotationHistoryRequest { ResourceId = resourceId, AnnotationId = annotationId },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 
+    /// <summary>Asks for everybody the knowledge base knows by name, or for those of <paramref name="dids"/>: whom a job can
+    /// be asked of, and who somebody is that a job or an event names.</summary>
+    public async Task<IReadOnlyList<Agent>> ProfilesAsync(IReadOnlyList<UserId>? dids = null, CancellationToken cancellation = default) =>
+        (await wire.RequestAsync(BusOperations.BrowseProfilesRequested, new BrowseProfilesRequest { Dids = dids },
+            cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response.Profiles;
+
     /// <summary>Lists a directory of the knowledge base's working tree, in the order asked for: the root, and by name, where
     /// either is left out.</summary>
     public async Task<BrowseDirectoryResultResponse> FilesAsync(string? dirPath = null, BrowseDirectoryRequestSort? sort = null,

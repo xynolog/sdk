@@ -30,8 +30,8 @@ import {
 import { filter } from 'rxjs/operators';
 import type {
   CacheState,
-  JobEvent,
-  JobCompleteCommand,
+  Job,
+  JobComplete,
   UploadProgress,
 } from '@xynolog/core';
 
@@ -258,57 +258,54 @@ export class UploadObservable<T>
   }
 }
 
-/** The completion a delegated job's last event carries. */
-function completionOf<C extends JobCompleteCommand>(
-  last: JobEvent<C> | undefined,
-): C {
-  if (last?.kind !== 'complete') {
+/** The job as it ended: a delegation completes only with one that is complete. */
+function completed(last: Job | undefined): JobComplete {
+  if (last?.status !== 'complete') {
     throw new Error(
-      `A delegated job ended on ${last ? `a ${last.kind} event` : 'no event'}, not on its completion`,
+      `A delegated job's stream completed with ${last ? `a job that is ${last.status}` : 'no job'}, and not with one that is complete`,
     );
   }
-  return last.data;
+  return last;
 }
 
 /**
- * A delegated job, from `mark.delegate` and `yield.delegate`. Subscribers see
- * the job's events as it goes (`JobEvent`), the queue's naming of it the
- * first of them and its completion the last. Awaiting resolves to the
- * completion itself, so `(await ...).result` is read without narrowing an
- * event, and is the result its verb reports.
+ * A delegated job, from `mark.delegate`, `yield.delegate` and
+ * `yield.delegateAnchoredText`. Subscribers are given the job as the queue has
+ * it at each change of it: who holds it, how far they are, and how it ended.
+ * Awaiting resolves to the job that is complete, so its result is
+ * `(await ...).result`. One that failed, or was cancelled, is given to
+ * subscribers too, and rejects.
  */
-export class DelegationObservable<
-  C extends JobCompleteCommand = JobCompleteCommand,
->
-  extends Observable<JobEvent<C>>
-  implements PromiseLike<C>
+export class DelegationObservable
+  extends Observable<Job>
+  implements PromiseLike<JobComplete>
 {
-  then<R1 = C, R2 = never>(
-    onfulfilled?: ((v: C) => R1 | PromiseLike<R1>) | null,
+  then<R1 = JobComplete, R2 = never>(
+    onfulfilled?: ((v: JobComplete) => R1 | PromiseLike<R1>) | null,
     onrejected?: ((e: unknown) => R2 | PromiseLike<R2>) | null,
   ): PromiseLike<R1 | R2> {
-    return lastValueFrom(this).then(completionOf).then(onfulfilled, onrejected);
+    return this.run(() => {}).then(onfulfilled, onrejected);
   }
 
   /**
-   * Subscribe **once**, delivering every `JobEvent` to `onNext`, and resolve
-   * to the job's completion (rejects on error). The single-subscription way
-   * to follow a job's progress *and* get how it ended — unlike
-   * `.subscribe(...)` + `await`, which re-runs this cold Observable and
-   * creates the job twice.
+   * Subscribe **once**, delivering the job at each change to `onNext`, and
+   * resolve to it once it is complete (rejects on error). The
+   * single-subscription way to follow how a job goes *and* get how it ended —
+   * unlike `.subscribe(...)` + `await`, which re-runs this cold Observable and
+   * asks for two jobs.
    */
-  run(onNext: (event: JobEvent<C>) => void): Promise<C> {
-    return new Promise<C>((resolve, reject) => {
-      let last: JobEvent<C> | undefined;
+  run(onNext: (job: Job) => void): Promise<JobComplete> {
+    return new Promise<JobComplete>((resolve, reject) => {
+      let last: Job | undefined;
       this.subscribe({
-        next: (event) => {
-          last = event;
-          onNext(event);
+        next: (job) => {
+          last = job;
+          onNext(job);
         },
         error: reject,
         complete: () => {
           try {
-            resolve(completionOf(last));
+            resolve(completed(last));
           } catch (error) {
             reject(error);
           }

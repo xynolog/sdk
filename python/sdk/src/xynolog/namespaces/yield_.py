@@ -9,14 +9,13 @@ from typing import Final, final
 
 from xynolog._instrument import carried
 from xynolog.channels import YIELD_CLONE
-from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId
+from xynolog.identifiers import ConversationId, ResourceId, RunId, TurnId, UserId
 from xynolog.media_types import clone_format
 from xynolog.model import Empty, stated
 from xynolog.namespaces.follow import Delegation, follow
 from xynolog.namespaces.links import Links
 from xynolog.operations import YIELD_ADD_TURN, YIELD_CLONE_RESOURCE_REQUESTED, YIELD_CLONE_TOKEN_REQUESTED
 from xynolog.resources import primary_media_type
-from xynolog.timing import GENERATION_STALL_ASSUMED_TOKENS_COUNT, GENERATION_STALL_FLOOR_MS, GENERATION_STALL_PER_TOKEN_MS
 from xynolog.transport import ContentTransport, Upload, byte_source_of
 from xynolog.types import (
     AddRepresentationResponse,
@@ -35,22 +34,10 @@ from xynolog.types import (
     YieldAddTurnCommand,
     YieldCloneResourceRequest,
     YieldCloneTokenRequest,
-    YieldJobCompleteCommand,
-    YieldJobCreateCommand,
+    YieldJobDescription,
 )
 
-__all__ = ["YieldNamespace", "generation_stall_deadline_ms"]
-
-
-def generation_stall_deadline_ms(max_tokens: int | None) -> int:
-    """How long a followed generation may run and say nothing before its follower gives up on it.
-
-    A floor, and a wait that grows with the length asked for: a generation
-    says nothing while its model writes, so the silence it is allowed depends
-    on how much it was asked to write.
-    """
-    tokens = GENERATION_STALL_ASSUMED_TOKENS_COUNT if max_tokens is None else max(max_tokens, 0)
-    return max(GENERATION_STALL_FLOOR_MS, round(GENERATION_STALL_PER_TOKEN_MS * tokens))
+__all__ = ["YieldNamespace"]
 
 
 @final
@@ -118,31 +105,24 @@ class YieldNamespace:
         """
         return self._content.put_given_text(data)
 
-    def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = None) -> Delegation[YieldJobCompleteCommand]:
-        """Delegate the making of a resource from a gathered context, as a `yield` job: its progress and its completion.
+    def delegate(self, params: GenerationJobParams, asked_of: UserId | None = None) -> Delegation:
+        """Delegate the making of a resource from a gathered context, as a `yield` job: the job at each change of it, until it is complete.
 
         The context's focus says what the job is about, so the job names no
         resource. An option of `params` given as `None` is an option not
-        given. A follower that hears nothing of a job that runs for
-        `stall_deadline_ms`, or for
-        `generation_stall_deadline_ms(params.max_tokens)` when none is
-        stated, asks for that job to be cancelled and ends as stalled. The
-        time a job waits for a worker is not counted.
+        given. `asked_of` is whom it is asked of, by their DID; left out, it
+        is anybody's.
         """
-        within = generation_stall_deadline_ms(params.max_tokens) if stall_deadline_ms is None else stall_deadline_ms
-        create = YieldJobCreateCommand(job_type="yield", params=stated(params))
-        return follow(self._links, create, YieldJobCompleteCommand, stall_ms=within)
+        return follow(self._links, YieldJobDescription(job_type="yield", params=stated(params)), asked_of)
 
-    def delegate_anchored_text(self, resource_id: ResourceId, params: AnchoredTextJobParams) -> Delegation[YieldJobCompleteCommand]:
-        """Delegate the reading of a resource's anchored text from its bytes, as a `yield` job: its progress and its completion.
+    def delegate_anchored_text(self, resource_id: ResourceId, params: AnchoredTextJobParams, asked_of: UserId | None = None) -> Delegation:
+        """Delegate the reading of a resource's anchored text from its bytes, as a `yield` job: the job at each change of it.
 
         The job names its resource, for it has no context that would. An
-        option of `params` given as `None` is an option not given. It has no
-        stall deadline: a worker reads a long scan in silence, and gives up by
-        itself.
+        option of `params` given as `None` is an option not given. `asked_of`
+        is whom it is asked of, by their DID; left out, it is anybody's.
         """
-        create = YieldJobCreateCommand(job_type="yield", resource_id=resource_id, params=stated(params))
-        return follow(self._links, create, YieldJobCompleteCommand, stall_ms=None)
+        return follow(self._links, YieldJobDescription(job_type="yield", resource_id=resource_id, params=stated(params)), asked_of)
 
     async def clone_token(self, resource_id: ResourceId) -> CloneResourceWithTokenResponse:
         """A token another resource can be created from: a clone of this one."""

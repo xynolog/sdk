@@ -20,14 +20,14 @@ public data class YieldCreateCommand(
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
-    /** The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this resource fulfils in `jobId`; the Stower refuses the create otherwise. */
-    @SerialName("_roles")
-    public val roles: kotlin.collections.List<String>? = null,
     /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
     public val instrument: kotlin.collections.List<Instrument>? = null,
-    /** The job this resource fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested this resource from the cited job's own events — the emitter never says who the work was for. */
+    /** The job this resource is made for, of which it is the one resource. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the sender makes it on their own account. */
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
+    /** The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. */
+    @get:JvmExposeBoxed
+    public val attempt: JobAttempt? = null,
     public val name: String,
     /** The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md). */
     public val storageUri: String,
@@ -52,9 +52,9 @@ public data class YieldCreateCommand(
         private val format: ContentFormat,
     ) {
         private var userId: UserId? = null
-        private var roles: kotlin.collections.List<String>? = null
         private var instrument: kotlin.collections.List<Instrument>? = null
         private var jobId: JobId? = null
+        private var attempt: JobAttempt? = null
         private var language: String? = null
         private var entityTypes: kotlin.collections.List<String>? = null
         private var isDraft: Boolean? = null
@@ -65,11 +65,13 @@ public data class YieldCreateCommand(
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
-        public fun roles(roles: kotlin.collections.List<String>?): Builder = apply { this.roles = roles }
         public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
 
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
+
+        @JvmExposeBoxed
+        public fun attempt(attempt: JobAttempt?): Builder = apply { this.attempt = attempt }
 
         public fun language(language: String?): Builder = apply { this.language = language }
         public fun entityTypes(entityTypes: kotlin.collections.List<String>?): Builder = apply { this.entityTypes = entityTypes }
@@ -78,7 +80,7 @@ public data class YieldCreateCommand(
         public fun generationPrompt(generationPrompt: String?): Builder = apply { this.generationPrompt = generationPrompt }
         public fun originatedFrom(originatedFrom: ResourceOrigin?): Builder = apply { this.originatedFrom = originatedFrom }
 
-        public fun build(): YieldCreateCommand = YieldCreateCommand(userId = userId, roles = roles, instrument = instrument, jobId = jobId, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, isDraft = isDraft, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom)
+        public fun build(): YieldCreateCommand = YieldCreateCommand(userId = userId, instrument = instrument, jobId = jobId, attempt = attempt, name = name, storageUri = storageUri, contentChecksum = contentChecksum, byteSize = byteSize, format = format, language = language, entityTypes = entityTypes, isDraft = isDraft, generatedFrom = generatedFrom, generationPrompt = generationPrompt, originatedFrom = originatedFrom)
     }
 
     public companion object {

@@ -4,8 +4,8 @@
 
 The Haskell SDK implements Xynolog's client and protocol contracts with `IO`,
 STM observations and scoped streams. It provides all twelve client namespaces,
-live queries and durable caches, typed delegation, uploads, claims, held jobs and
-durable worker commits. Device, redirect, kept-grant and service-account sign-in
+live queries and durable caches, jobs asked for, taken and followed, uploads,
+claims, held jobs and durable worker commits. Device, redirect, kept-grant and service-account sign-in
 share real sessions with token renewal and late-refusal handling.
 
 The SDK also provides the knowledge-base registry, all eleven state units,
@@ -15,7 +15,7 @@ public API.
 
 [Install](#install) · [A first program](#a-first-program) ·
 [Signing in](#signing-in) · [Connect](#connect) ·
-[Delegation](#delegation) · [Live queries](#live-queries) ·
+[Delegation](#delegation) · [Jobs](#jobs) · [Uploads](#uploads) · [Live queries](#live-queries) ·
 [Running a worker](#running-a-worker)
 
 ## Install
@@ -345,9 +345,11 @@ software alike, from the account that made the call.
 
 ## Delegation
 
-`Mark.delegate` and `Yield.delegate` create and follow typed jobs. Each returns
-an opaque `Running (JobEvent completion) completion`: a mark job completes with
-`MarkJobCompleteCommand`, and a yield job with `YieldJobCompleteCommand`.
+`Mark.delegate` and `Yield.delegate` ask for a job and follow it, whoever does
+it: a program, or a person. `Yield.delegateAnchoredText` asks for the reading of
+a file for its [text](#a-pdfs-text) in the same way. Each takes last whom the
+job is asked of, and `Nothing` for anybody, and returns an opaque
+`Running Job JobComplete`.
 
 ```haskell
 module DelegateMarks (runMarks) where
@@ -355,36 +357,74 @@ module DelegateMarks (runMarks) where
 import qualified Xynolog.Client as Client
 import qualified Xynolog.Mark as Mark
 import qualified Xynolog.Running as Running
-import Xynolog.Types (ResourceId, MarkJobParams, MarkJobCompleteCommand)
+import Xynolog.Types (JobComplete, MarkJobParams, ResourceId)
 
-runMarks :: Client.Client -> ResourceId -> MarkJobParams -> IO MarkJobCompleteCommand
+runMarks :: Client.Client -> ResourceId -> MarkJobParams -> IO JobComplete
 runMarks client identity params =
-  Mark.delegate (Client.mark client) identity params >>= Running.await
+  Mark.delegate (Client.mark client) identity params Nothing >>= Running.await
 ```
 
-The first report names the created job. Progress and retryable failures follow;
-the final report carries its completion. A final failure or cancellation raises
-`JobError` with the shared job code. The follower is told how the job goes, by
-its worker's frames and by the queue's announcement of each change of it, and
-asks for its status only where it may have missed something: the stream opened
-again after a drop, a frame was refused, or the queue let go of the job. An ask
-that fails is made again after `jobAskAgainMs` when the retry table's `follow`
-rule names its code; any other failure ends the follower with that
-`BusRequestError` or `TransportError`, and the job is not cancelled.
-`Delegation.delegationFailureOf` reads the code a follower ended with. Early
-frames wait behind creation, and a completion of another verb is refused.
-Following a job acquires no resource subscription. A malformed lifecycle frame
-produces a `JobEventRefused` report with its channel, fault path and reason. It
-neither completes the job nor moves its stall deadline.
+A report is the job itself: as it was asked for first, and then as the queue has
+it after each change. A job that waits again after an attempt that failed is
+given as that, with its `jobPendingLastAttempt`. One that is complete is given,
+and is the operation's result, whose `jobCompleteMade` says what the record has
+that was made for it. One that failed or was cancelled is given, and the
+operation then raises a `JobError` with the job code, the job's id, its error and
+its failure class. A follower waits for as long as the job does: whoever has it
+may need days, and no clock of the SDK ends it.
 
-Yield's stall deadline derives from the requested token budget and the protocol
-floor, or is an explicit one of the call's. It runs only while the job does:
-from when the queue says that it runs, and again from each later word of it. A
-job that waits for a worker, the first time or to be tried again, is not given
-up on. On expiry it requests cancellation of the job and raises `job.stalled`.
-`Yield.delegateAnchoredText` asks a worker to read a file for its
-[text](#a-pdfs-text), and is followed as `Yield.delegate` is. It has no stall
-deadline: a page that is read says nothing, and a scan's may take minutes.
+The queue announces each change, and a follower asks for the job's status only
+where it may have missed one: the stream opened again after a drop, an
+announcement could not be read, or the queue let go of the job. An ask that
+fails is made again after `jobAskAgainMs` when the retry table's `follow` rule
+names its code; any other failure ends the follower with that `BusRequestError`
+or `TransportError`, and the job is not cancelled.
+`Delegation.delegationFailureOf` reads the code a follower ended with. What is
+announced before the answer that names the job is given after it. Following a job
+acquires no resource subscription.
+
+## Jobs
+
+`Xynolog.Job` is for whoever asks for a job without following it, and for
+whoever does one. `Job.create` asks for a job, a `JobDescription`, and answers
+with the `Job`. `Job.take` takes one that waits, and `Job.complete` and
+`Job.release` end the attempt of whoever holds it: done, or given back, so that
+it waits for somebody again. `Job.cancel` asks for a stop. Each of these answers
+whether it was accepted and the job as it stands, so somebody who comes too late
+is told who has it, and nothing fails.
+
+```haskell
+module TakeAJob (doJob) where
+
+import Control.Monad (void)
+import qualified Xynolog.Client as Client
+import qualified Xynolog.Job as Job
+import Xynolog.Types (Job (..), JobRunning, JobTakeReply (..))
+
+-- | Does a job that waits, unless somebody else has it. The record has what was
+-- made for it, so its end states no result.
+doJob :: Client.Client -> Job -> (JobRunning -> IO ()) -> IO ()
+doJob client waiting work = do
+  answer <- Job.take jobs waiting Nothing
+  case (jobTakeReplyAccepted answer, jobTakeReplyJob answer) of
+    (True, JobJobRunning held) -> work held >> void (Job.complete jobs held Nothing Nothing)
+    _ -> pure ()
+  where
+    jobs = Client.job client
+```
+
+What is made for a job names it and the attempt it was made in:
+`markAnnotationRequestJobId` and `markAnnotationRequestAttempt` of an annotation,
+`putBinaryRequestJobId` and `putBinaryRequestAttempt` of an upload.
+
+`Job.status` gives one job, `Job.list` a page of the queue's, and `Job.announce`
+each change of any of them. `Xynolog.JobDescription.jobDescription` reads what a
+job asks for. `Job.workers` says which accounts run programs that take jobs, and
+what each of their workers accepts, and `Browse.profiles` names everybody the
+knowledge base knows, for whoever is to ask somebody by name.
+
+## Uploads
+
 `Yield.resource` takes a `PutBinaryRequest`, its bytes a
 `ByteSource`, and returns `Running UploadProgress CreateResourceResponse`,
 reporting started, byte progress and finished; abandoning its reader cancels
@@ -441,8 +481,8 @@ cancels and joins owned work and completes readers.
 observations hold the resource subscription until their callback returns. The
 shared event refresh table applies before request continuations run, coalesces
 repeated invalidations, writes known annotation values, and refreshes the held
-global queries when a dropped connection reopens. Engines retain their job
-assignments and gain each inference service's limits as those arrive.
+global queries when a dropped connection reopens. Engines gain each inference
+service's limits as those arrive.
 
 ```haskell
 module ResourceNames (readResourceName) where
@@ -577,11 +617,10 @@ are state units too. Each has an idempotent `dispose` that joins its work and
 ends its observations without disposing the borrowed client. See
 [State units](https://github.com/xynolog/docs/blob/main/builder/STATE-UNITS.md).
 
-Mark and hover take the caller's `RetryOptions`; search takes it with an
-explicit debounce and initial query. Mark says a job quiet after
-`delegateSilenceMs` (`Xynolog.Timing`). No state unit reads an ambient timer. Job creation is
-queued in invocation order within a unit; once a creation is answered, the next
-can start while the earlier job remains followed.
+Mark and Yield each hold the job last asked of them, as it stands at each
+change, and why it failed where it did, until `dismissJob` lets go of both.
+Hover takes the caller's `RetryOptions`; search takes it with an explicit
+debounce and initial query. No state unit reads an ambient timer.
 
 
 ```haskell
@@ -683,68 +722,47 @@ are recursively replaced with `[withheld]`; the logger does not print headers.
 
 ## Running a worker
 
-`Xynolog.JobFilter.jobMatchesFilter` compares a typed `JobFilter` with a job's
-JSON representation, including queued events and claimed job descriptions.
-It compares every field the filter states at the same path; other fields do
-not affect the match. `Xynolog.Claims.willRetryAfter` takes the job's metadata
-before applying a failure and its optional `FailureClass`. Its answer follows
-the shared job retry cases: deterministic and withheld failures do not retry;
-transient and unclassified failures retry while the record has budget left.
+A worker claims jobs from a knowledge base's queue, does each one, and says what
+became of it. A program makes a `Worker` for each of its loops when it starts:
+what it accepts, a list of `JobFilter`, each the mark jobs of one motivation, or
+the yield jobs that yield a resource, or the text of a file of one media type;
+the engine it does them with, where it has one; and that engine's limits, where
+they are known. `Job.claim` of the client gives its `Claims`, from which
+`Worker.next` hands the program each job the worker comes to hold, one at a
+time.
 
-`Xynolog.Claims.jobClaimChannels` and `jobCommitChannels` give a worker the
-channels to subscribe to for claiming and committing. They are generated from
-the existing SDK's worker channel declarations and the typed bus descriptors.
-
-`Xynolog.Worker` claims one job at a time. `newClaims` takes the transport,
-the bus options and the `ClientTiming` of the bus it makes; `Job.claim` passes
-its client's. It is lazy: the first
-`next` starts claiming, and the worker claims again after settlement, a
-matching announcement while idle, or a stream reopening. Bracket it with
-`stop` so a job still held when the worker stops is failed for retry before
-the transport closes.
-What it accepts is a list of `JobFilter`, each the mark jobs of one motivation,
-or the yield jobs that yield a resource, or the text of a file of one media type.
-A claimed job whose params are not its job type's, `MarkJobParams` or
-`YieldJobParams`, is never handed out: the worker fails it at once as
-deterministic, naming the first fault, and claims again. A job it hands out
-gives those params as it read them in its `description`, a `MarkDescription`
-or a `YieldDescription` as its verb is, a generation's or a text's, and whoever
-holds it reads them there and never decodes `params` again. A generation's
-`annotationId` is the annotation its context is focused on.
-
-A worker says what it did a job with, as the last argument of `start`, `commit`,
-`complete` and `fail`. The example states its model, and who provides it, as it
-starts a job and as it completes it, and hands your `mark` and `yield` the same,
-for each `commit` and for the upload of what a yield job made. A worker that
-fails a job because its own work failed states it on that `fail`. Each message
-carries what its call was given, and the job keeps none for the next. A failure
-the SDK sends of itself, as when the worker stops while it holds a job, carries
-none. The worker says nothing else about itself: the knowledge base names it,
-from the account it signed in with.
+A `Worker` outlives the client it was given to. The job in hand is the worker's,
+so a program that makes a new client, as after a new sign-in, gives it the same
+`Worker`: an end that was not answered is said again before the worker claims.
 
 ```haskell
-{-# LANGUAGE GADTs #-}
 {-# LANGUAGE OverloadedStrings #-}
 module WorkerExample where
 
 import Control.Exception (bracket)
+import Control.Monad (void)
 import Data.Text (Text)
 import qualified Xynolog.Client as Client
 import qualified Xynolog.Job as Job
 import qualified Xynolog.Worker as Worker
-import Xynolog.Types (ClaimOptions, Instrument (..), MarkJobResult, YieldJobResult)
+import Xynolog.Types (ClaimRefusal, Instrument (..), MarkJobResult, YieldJobResult)
 
 model, provider :: Text
 model = "gemma3:4b"
 provider = "ollama"
 
-runWorker :: Client.Client -> ClaimOptions
+runWorker :: Client.Client -> Worker.Worker
+  -> (ClaimRefusal -> IO ())
   -> (Worker.HeldJob MarkJobResult -> Maybe [Instrument] -> IO MarkJobResult)
   -> (Worker.HeldJob YieldJobResult -> Maybe [Instrument] -> IO YieldJobResult)
   -> IO ()
-runWorker client options mark yield =
-  bracket (Job.claim (Client.job client) options) Worker.stop loop
+runWorker client worker refused mark yield =
+  bracket (Job.claim (Client.job client) worker Nothing) Worker.stop loop
   where
+    loop claims = Worker.next claims (either refused perform) >>= mapM_ (const (loop claims))
+    perform (Worker.HeldMark job) = mark job instrument >>= ended job
+    perform (Worker.HeldYield job) = yield job instrument >>= ended job
+    ended job result = void (Worker.complete job result instrument)
     instrument = Just
       [ Instrument
           { instrumentName = model,
@@ -753,55 +771,84 @@ runWorker client options mark yield =
             instrumentSettings = Nothing
           }
       ]
-    loop claims = do
-      next <- Worker.next claims
-      case next of
-        Nothing -> pure ()
-        Just (Worker.HeldMark job) -> do
-          Worker.start job instrument
-          result <- mark job instrument
-          Worker.complete job result instrument
-          loop claims
-        Just (Worker.HeldYield job) -> do
-          Worker.start job instrument
-          result <- yield job instrument
-          Worker.complete job result instrument
-          loop claims
 ```
 
-`ClaimOptions`, the type Protocol states, supplies a nonempty list of
-generated filters and any of the claims' waits to set; each it leaves out is
-the constant of `Xynolog.Timing` of that name. The claims take their clock from
-the client. The transport
-must subscribe to `jobClaimChannels`, plus `jobCommitChannels` when the worker
-commits annotations.
+- **Its transport subscribes to `Xynolog.Claims.jobClaimChannels`**, and to
+  `jobCommitChannels` when the worker commits annotations. A client whose stream
+  names not all of the first is handed one refusal, and claims nothing.
+- **It says who works here first.** Before any of its workers claims, a client
+  tells the queue which workers its program runs: each by the id it was made
+  with, what it accepts, and its engine and limits. It says so again when its
+  stream opens again, when a worker is given to it or stopped, and when
+  `Worker.setLimits` states a limit. The answer is what those workers hold. A job
+  a killed run of the program left is ended then, as a failure that may be tried
+  again.
+- **It claims when it is idle**: once the queue has that list, each time the end
+  of a job is answered, and when a job it accepts is announced as waiting.
+  Claiming begins with the first `next`. A claim answered with nothing pending is
+  no refusal, and the worker waits.
+- **`next` hands over a job for as long as its action runs**, or a refusal: of a
+  claim, of the list, or of an answer that did not come, which the host judges.
+  It is `Nothing` once the claiming has ended.
+- **A held job is its verb's**, `HeldMark` or `HeldYield`, matched before
+  `complete`: a mark job's completion accepts only a `MarkJobResult`, and a yield
+  job's only a `YieldJobResult`. `withHeldJob` does the same with either.
+- **A job whose params are not its type's is never handed out.** The worker fails
+  it at once as deterministic, naming the first fault, and claims again. A job it
+  hands out gives those params as it read them in its `description`, a
+  `MarkDescription` or a `YieldDescription`.
+- **It says how far it is**: `progress` and `checkpoint`, as often as there is
+  something to say.
+- **A held job commits for itself.** `commit` returns once the record says it
+  holds the batch. When no answer comes, or one that cannot be read, it sends the
+  same batch again, for up to two minutes: an annotation is recorded once, by its
+  id. The record's refusal fails the commit at once. A commit that fails throws
+  the failure of its last sending, and the record may hold the batch all the
+  same. One still waiting when the job is ended, or the worker stops, fails as
+  `BusRequestClosed`, and cancelling the thread it runs in abandons it: neither
+  sends anything more. A batch of no annotations sends nothing. Supply stable
+  annotation ids across attempts, and count a unit completed only after its
+  commit returns.
+- **An attempt ends once**, by `complete`, `fail` or `release`. `release` gives
+  the job back: it waits for somebody again, with the units it reached, and no
+  try is spent. A second end of the same job throws a `TransportError`, `error`,
+  and says nothing. An action that returns or throws with no end said ends its
+  job as failed, and `stop` gives back the job the worker still holds.
+- **An end is said until it is answered.** The call gives a `JobReply`: whether
+  the attempt ended as was said, and the job as it stands. It is not accepted
+  when the job was no longer this worker's to end. An end the queue refuses for
+  what it says, such as a result that is not the job's, is said once more as a
+  failure, and the call throws that refusal.
+- **`fail` says what went wrong, and the queue decides what follows.** It takes
+  the error and a `JobFailure`: its class where it is known, and the units
+  finished. A deterministic failure and a withheld one are not tried again.
+- **A stop is signalled.** `cancelled` turns true when somebody asks for the held
+  job to stop, and when the queue no longer has it held in this attempt. The work
+  stops where it can, and says `release`: the job is cancelled then, where that
+  was asked. `cancelled` and `settled` are read-only STM actions.
+- **Each act says what it was done with**: `commit`, `complete`, `fail` and
+  `release` take it last. Each message carries what its call was given, and the
+  job keeps none for the next. An end the SDK says of itself carries none. The
+  worker never says who did the work: the knowledge base names it, from the
+  account it signed in with.
+- **Each job has a trace of its own.** `trace` exposes the carrier that handed
+  over the job; a host exporting telemetry runs its job span inside
+  `Xynolog.Telemetry.inTrace (Just (Worker.trace job))`, so the span is a child of
+  that carrier. A claim is made in no job's trace.
 
-A held job exposes the claimed record's identity, parameters, retry budget,
-completed units and unit cursors. Its `cancelled` and `settled` observations
-are read-only STM actions. The worker's code watches cancellation and calls
-`cancel` after its work has stopped. `progress` and `checkpoint` report activity;
-`complete`, `fail` and `cancel` settle once, releasing the job even if sending
-the outcome fails. A mark job's completion accepts only `MarkJobResult`, and a
-yield job's only `YieldJobResult`.
+A held job exposes the claimed record's identity, params, attempt, retry count,
+completed units and unit cursors. The scoped `stalled` stream gives each held job
+that has shown no activity for longer than `claimOptionsHeldJobStallMs`, once
+each: its first reader is given the latest `errorsKeptForFirstReaderCount` said
+before it came, in that order, and what is still kept when the claiming ends is
+dropped. `vitals` is a snapshot of what the worker can say of itself.
+`ClaimOptions` states any of the claims' waits; each it leaves out is the
+constant of `Xynolog.Timing` of that name. The claims take their clock from the
+client.
 
-`commit` returns once the record says it holds the batch. When no answer comes,
-or one that cannot be read, it sends the same batch again, for up to two
-minutes: an annotation is recorded once, by its id. The record's refusal fails
-the commit at once. A commit that fails throws the failure of its last sending,
-and the record may hold the batch all the same. One still waiting when the job
-is settled, or the worker stops, fails as `BusRequestClosed`, and cancelling the
-thread it runs in abandons it: neither sends anything more. A batch of no
-annotations sends nothing. Supply stable annotation ids across attempts, and
-count a unit completed only after its commit returns.
-
-Use the scoped `refused` and `stalled` streams for faults the host must judge,
-and `vitals` for activity snapshots. An empty queue is not a refusal. Each
-stream's first reader is given the latest `errorsKeptForFirstReaderCount` said
-before it came, in that order; what is still kept when the claims stop is
-dropped. `trace`
-exposes the carrier that handed over the job; a host exporting telemetry runs
-its job span inside `Xynolog.Telemetry.inTrace (Just (Worker.trace job))`, so the span
-is a child of that carrier. Claims start outside the trace of the previous job. The shared
+`Xynolog.JobFilter.jobMatchesFilter` compares a typed `JobFilter` with a job's
+JSON representation. It compares every field the filter states at the same path;
+other fields do not affect the match. The shared
 [worker contract](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md) states these
 lifetimes and observations.
 

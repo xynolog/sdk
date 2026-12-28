@@ -26,7 +26,6 @@ import xynolog.http.HttpTransport
 import xynolog.http.TokenRefresher
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ConversationId
-import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
@@ -281,7 +280,8 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             file = byteSourceOf(decoded(args)),
             contentChecksum = args.text("contentChecksum"),
             replaces = args.optionalText("replaces"),
-            jobId = args.optionalText("jobId")?.let { JobId.parse(it) ?: throw Misuse("jobId: $it is not a job's id") },
+            jobId = args["jobId"]?.let(Stated::jobId),
+            attempt = args["attempt"]?.let(Stated::attempt),
             language = args.optionalText("language"),
             instrument = args["instrument"]?.let(Stated::instrument),
         )
@@ -303,7 +303,8 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             generationPrompt = args.optionalText("generationPrompt"),
             originatedFrom = args["originatedFrom"]?.let(Stated::origin),
             instrument = args["instrument"]?.let(Stated::instrument),
-            jobId = args.optionalText("jobId")?.let { JobId.parse(it) ?: throw Misuse("jobId: $it is not a job's id") },
+            jobId = args["jobId"]?.let(Stated::jobId),
+            attempt = args["attempt"]?.let(Stated::attempt),
             isDraft = if ("isDraft" in args) (args["isDraft"] as? JsonPrimitive)?.booleanOrNull ?: throw Misuse("isDraft must be a boolean") else null,
         )
         val upload = current().content.putBinary(request)

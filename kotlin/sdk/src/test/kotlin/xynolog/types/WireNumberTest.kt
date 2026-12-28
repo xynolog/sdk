@@ -3,19 +3,18 @@ package xynolog.types
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
-import xynolog.BOUND
 import xynolog.PROTOCOL
-import xynolog.jobs.ParamsRead
-import xynolog.jobs.paramsRead
-import xynolog.protocoldata.CorpusCase
+import xynolog.jobs.HIGHLIGHTING_PARAMS
+import xynolog.jobs.JobRequest
+import xynolog.jobs.jobDescription
+import xynolog.jobs.running
+import xynolog.jobs.with
 import xynolog.protocoldata.ProtocolData
 import xynolog.protocoldata.TextUnpackCasesCasesItem
-import xynolog.resolved
 
 /**
  * A `number` is written as NumberCasesTest holds one alone, wherever a
@@ -23,13 +22,6 @@ import xynolog.resolved
  * they were read.
  */
 class WireNumberTest {
-    /** What the case of `suite` named `case` binds `name` to in a `let`, resolved as the suite resolves it. */
-    private fun let(suite: List<CorpusCase>, case: String, name: String): JsonObject {
-        val steps = suite.single { it.name == case }.json.jsonObject.getValue("steps").jsonArray
-        val stated = steps.firstNotNullOf { (it.jsonObject["let"] as? JsonObject)?.get(name) }
-        return checkNotNull(resolved(stated, BOUND)) { "$case binds $name to what only a run tells" }.jsonObject
-    }
-
     @Test
     fun aNumberMaybeLeftOutOrInAListIsWrittenAsOneAloneIs() {
         assertEquals("""{"motivation":"highlighting","density":3}""", wireJson.encodeToString(MarkJobParams.serializer(), HighlightingJobParams(density = 3.0)))
@@ -40,12 +32,12 @@ class WireNumberTest {
 
     @Test
     fun aClaimedJobsParamsAreWrittenBackByteForByte() {
-        val job = let(ProtocolData.workerSuite(PROTOCOL), "claim-on-start", "job")
-        val running = wireJson.decodeFromJsonElement(JobRunning.serializer(), job)
-        val read = assertInstanceOf(ParamsRead.Mark::class.java, paramsRead(running.metadata.type, running.params))
+        val job = running("job-1", params = HIGHLIGHTING_PARAMS.with("density" to 2.5))
+        val held = wireJson.decodeFromJsonElement(JobRunning.serializer(), job)
+        val read = assertInstanceOf(JobRequest.Mark::class.java, jobDescription(held))
         val dispatcherAdds = JobParams.serializer().descriptor.elementNames.toSet()
         val stated = JsonObject(job.getValue("params").jsonObject - dispatcherAdds)
-        assertEquals(stated.toString(), wireJson.encodeToString(MarkJobParams.serializer(), read.description))
+        assertEquals(stated.toString(), wireJson.encodeToString(MarkJobParams.serializer(), read.params))
     }
 
     @Test

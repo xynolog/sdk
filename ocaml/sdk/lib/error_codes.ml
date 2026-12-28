@@ -9,7 +9,7 @@ module Bus_request = struct
     | Not_found
     | Unsubscribed
     | Peer_unavailable
-    | Unauthorized
+    | Not_registered
     | None_pending
 
   let code = function
@@ -19,7 +19,7 @@ module Bus_request = struct
     | Not_found -> "bus.not-found"
     | Unsubscribed -> "bus.unsubscribed"
     | Peer_unavailable -> "bus.peer-unavailable"
-    | Unauthorized -> "bus.unauthorized"
+    | Not_registered -> "bus.not-registered"
     | None_pending -> "bus.none-pending"
 
   let of_code = function
@@ -29,7 +29,7 @@ module Bus_request = struct
     | "bus.not-found" -> Some Not_found
     | "bus.unsubscribed" -> Some Unsubscribed
     | "bus.peer-unavailable" -> Some Peer_unavailable
-    | "bus.unauthorized" -> Some Unauthorized
+    | "bus.not-registered" -> Some Not_registered
     | "bus.none-pending" -> Some None_pending
     | _ -> None
 end
@@ -71,17 +71,13 @@ module Transport = struct
 end
 
 module Job = struct
-  type t = Failed | Cancelled | Stalled
+  type t = Failed | Cancelled
 
-  let code = function
-    | Failed -> "job.failed"
-    | Cancelled -> "job.cancelled"
-    | Stalled -> "job.stalled"
+  let code = function Failed -> "job.failed" | Cancelled -> "job.cancelled"
 
   let of_code = function
     | "job.failed" -> Some Failed
     | "job.cancelled" -> Some Cancelled
-    | "job.stalled" -> Some Stalled
     | _ -> None
 end
 
@@ -402,7 +398,7 @@ let code_vocabularies : (string * string list) list =
         "bus.not-found";
         "bus.unsubscribed";
         "bus.peer-unavailable";
-        "bus.unauthorized";
+        "bus.not-registered";
         "bus.none-pending";
       ] );
     ( "transport",
@@ -417,7 +413,7 @@ let code_vocabularies : (string * string list) list =
         "unavailable";
         "error";
       ] );
-    ("job", [ "job.failed"; "job.cancelled"; "job.stalled" ]);
+    ("job", [ "job.failed"; "job.cancelled" ]);
     ( "session",
       [
         "session.construct-failed";

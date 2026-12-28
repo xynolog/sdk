@@ -8,6 +8,7 @@ import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Text (Text)
 import Xynolog.Internal.Codec
+import Xynolog.Internal.Generated.Models.JobAttempt
 import Xynolog.Internal.Generated.Models.JobId
 import Xynolog.Internal.Generated.Models.JobParams
 import Xynolog.Internal.Generated.Models.JobType
@@ -22,6 +23,7 @@ data ConformanceHeldJob = ConformanceHeldJob
     conformanceHeldJobJobType :: JobType,
     conformanceHeldJobResourceId :: ResourceId,
     conformanceHeldJobParams :: JobParams,
+    conformanceHeldJobAttempt :: JobAttempt,
     conformanceHeldJobCompletedUnits :: [Text],
     conformanceHeldJobUnitCursors :: KM.KeyMap UnitCursor,
     conformanceHeldJobRetryCount :: Integer,
@@ -30,9 +32,9 @@ data ConformanceHeldJob = ConformanceHeldJob
   }
   deriving (Eq, Show)
 
-instance FromJSON ConformanceHeldJob where parseJSON = checked "ConformanceHeldJob" $ withObject "ConformanceHeldJob" (\fields -> ConformanceHeldJob <$> (fields .: "jobId") <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "params") <*> (fields .: "completedUnits") <*> (fields .: "unitCursors") <*> (fields .: "retryCount") <*> (fields .: "maxRetries") <*> (fields .: "description"))
+instance FromJSON ConformanceHeldJob where parseJSON = checked "ConformanceHeldJob" $ withObject "ConformanceHeldJob" (\fields -> ConformanceHeldJob <$> (fields .: "jobId") <*> (fields .: "jobType") <*> (fields .: "resourceId") <*> (fields .: "params") <*> (fields .: "attempt") <*> (fields .: "completedUnits") <*> (fields .: "unitCursors") <*> (fields .: "retryCount") <*> (fields .: "maxRetries") <*> (fields .: "description"))
 
-instance ToJSON ConformanceHeldJob where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (conformanceHeldJobJobId value))], [("jobType", toJSON (conformanceHeldJobJobType value))], [("resourceId", toJSON (conformanceHeldJobResourceId value))], [("params", toJSON (conformanceHeldJobParams value))], [("completedUnits", toJSON (conformanceHeldJobCompletedUnits value))], [("unitCursors", toJSON (conformanceHeldJobUnitCursors value))], [("retryCount", toJSON (conformanceHeldJobRetryCount value))], [("maxRetries", toJSON (conformanceHeldJobMaxRetries value))], [("description", toJSON (conformanceHeldJobDescription value))]]))
+instance ToJSON ConformanceHeldJob where toJSON value = Object (KM.fromList (concat [[("jobId", toJSON (conformanceHeldJobJobId value))], [("jobType", toJSON (conformanceHeldJobJobType value))], [("resourceId", toJSON (conformanceHeldJobResourceId value))], [("params", toJSON (conformanceHeldJobParams value))], [("attempt", toJSON (conformanceHeldJobAttempt value))], [("completedUnits", toJSON (conformanceHeldJobCompletedUnits value))], [("unitCursors", toJSON (conformanceHeldJobUnitCursors value))], [("retryCount", toJSON (conformanceHeldJobRetryCount value))], [("maxRetries", toJSON (conformanceHeldJobMaxRetries value))], [("description", toJSON (conformanceHeldJobDescription value))]]))
 
 instance Held ConformanceHeldJob where heldAs _ = Component "ConformanceHeldJob"
 

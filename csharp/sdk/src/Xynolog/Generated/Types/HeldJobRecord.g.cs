@@ -11,6 +11,7 @@ public sealed record HeldJobRecord
     [global::Xynolog.Serialization.Wire("jobType")] public required global::Xynolog.Types.JobType JobType { get; init; }
     [global::Xynolog.Serialization.Wire("resourceId")] public required global::Xynolog.Identifiers.ResourceId ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("params")] public required global::Xynolog.Types.JobParams Params { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public required global::Xynolog.Types.JobAttempt Attempt { get; init; }
     [global::Xynolog.Serialization.Wire("completedUnits")] public required global::System.Collections.Generic.IReadOnlyList<string> CompletedUnits { get; init; }
     [global::Xynolog.Serialization.Wire("unitCursors")] public required global::System.Collections.Generic.IReadOnlyDictionary<string, global::Xynolog.Types.UnitCursor> UnitCursors { get; init; }
     [global::Xynolog.Serialization.Wire("retryCount")] public required long RetryCount { get; init; }

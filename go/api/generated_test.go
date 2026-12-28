@@ -109,7 +109,7 @@ func TestAListItsSchemaRequiresIsWrittenEmptyWhereGoHoldsNil(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	linking := api.MarkJobCreateCommand{ResourceId: resource}
+	linking := api.MarkJobDescription{ResourceId: resource}
 	if err := linking.Params.From(api.LinkingJobParams{}); err != nil {
 		t.Fatal(err)
 	}

@@ -20,8 +20,9 @@ import {
   type XynologSession,
 } from '@xynolog/sdk';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { queuedJob } from '../../../../__tests__/queued-job';
 import { testTiming } from '../../../../__tests__/test-timing';
-import { Refused, jobId, resourceId } from '@xynolog/core';
+import { Refused, resourceId } from '@xynolog/core';
 
 // Composition-based event tracker
 interface TrackedEvent {
@@ -116,6 +117,19 @@ vi.mock('../../../../contexts/TranslationContext', () => ({
     children,
 }));
 
+/** A linking job, whose entity types are not among the ones its panel offers. */
+const job = queuedJob('job-1', {
+  jobType: 'mark',
+  params: { motivation: 'linking', entityTypes: ['Animal', 'Plant'] },
+});
+
+/** That job done, having found these. */
+const found = (...completedItems: { value: string; foundCount: number }[]) =>
+  job.complete({
+    progress: { percentage: 100, completedItems },
+    made: { annotations: 5 },
+  });
+
 describe('ReferencesPanel Component', () => {
   // Mock Link component
   const MockLink = ({ href, children, ...props }: LinkComponentProps) => (
@@ -132,10 +146,8 @@ describe('ReferencesPanel Component', () => {
   const defaultProps = {
     resourceId: resourceId('res-1'),
     allEntityTypes: ['Person', 'Organization', 'Location', 'Date'],
-    isDelegating: false,
-    progress: null,
-    jobId: null,
-    cancelled: false,
+    job: null,
+    failure: null,
     annotateMode: true,
     Link: MockLink,
     routes: mockRoutes,
@@ -467,35 +479,16 @@ describe('ReferencesPanel Component', () => {
       );
     });
 
-    it('the control of a running job asks for that job to be cancelled, by its id', async () => {
+    it('the control of a job asks for that job to be stopped, by its id', async () => {
       const cancelSpy = vi
         .spyOn(session.client.job, 'cancel')
-        .mockResolvedValue(true);
+        .mockResolvedValue({ accepted: true, job: job.running() });
       renderWithEventBus(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          jobId={jobId('job-1')}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
+        <ReferencesPanel {...panelProps()} job={job.running()} />,
       );
 
       await userEvent.click(screen.getByTestId('xynolog-delegate-control'));
       expect(cancelSpy).toHaveBeenCalledExactlyOnceWith('job-1');
-    });
-
-    it('a running job the queue has not named yet has no cancel control', () => {
-      renderWithEventBus(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          jobId={null}
-          cancelled={false}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
-      );
-
-      expect(screen.queryByTestId('xynolog-delegate-control')).toBeNull();
     });
 
     it('shows how many of the priced entities a running job has found', () => {
@@ -505,8 +498,13 @@ describe('ReferencesPanel Component', () => {
       renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={true}
-          progress={{ percentage: 40, entitiesFound: 3, entitiesExpected: 10 }}
+          job={job.running({
+            progress: {
+              percentage: 40,
+              entitiesFound: 3,
+              entitiesExpected: 10,
+            },
+          })}
         />,
       );
 
@@ -524,23 +522,13 @@ describe('ReferencesPanel Component', () => {
       await userEvent.click(startButton);
 
       // Simulate detection starting
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
-      );
+      rerender(<ReferencesPanel {...panelProps()} job={job.running()} />);
 
       // Simulate detection completing
       rerender(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
 
@@ -574,32 +562,27 @@ describe('ReferencesPanel Component', () => {
   });
 
   describe('Detection Progress', () => {
-    it('should show progress widget when detecting', () => {
+    it('should show the job when detecting', () => {
       renderWithEventBus(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
+        <ReferencesPanel {...panelProps()} job={job.running()} />,
       );
 
       expect(screen.getByText('Annotating...')).toBeInTheDocument();
     });
 
-    it('should pass progress data to widget', () => {
-      const progress = {
-        percentage: 100,
-        completedItems: [
-          { value: 'Person', foundCount: 5 },
-          { value: 'Organization', foundCount: 3 },
-        ],
-      };
-
+    it('should show what a running job has finished', () => {
       renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={true}
-          progress={progress}
+          job={job.running({
+            progress: {
+              percentage: 80,
+              completedItems: [
+                { value: 'Person', foundCount: 5 },
+                { value: 'Organization', foundCount: 3 },
+              ],
+            },
+          })}
         />,
       );
 
@@ -616,20 +599,10 @@ describe('ReferencesPanel Component', () => {
       const { container, rerender } = renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
 
       expect(
         container.querySelector('.xynolog-annotation-log'),
@@ -644,25 +617,16 @@ describe('ReferencesPanel Component', () => {
 
     it('should hide entity type selection during detection', () => {
       renderWithEventBus(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
+        <ReferencesPanel {...panelProps()} job={job.running()} />,
       );
 
       expect(screen.queryByText('Select entity types')).not.toBeInTheDocument();
       expect(screen.queryByText('Person')).not.toBeInTheDocument();
     });
 
-    it('should render cancel button when detecting, once the job has its id', async () => {
+    it('should render cancel button when detecting', () => {
       renderWithEventBus(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          jobId={jobId('job-1')}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
+        <ReferencesPanel {...panelProps()} job={job.running()} />,
       );
 
       // The control's label comes from the DelegateProgress namespace's `cancel`.
@@ -676,25 +640,15 @@ describe('ReferencesPanel Component', () => {
       const { rerender } = renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [
-              { value: 'Person', foundCount: 5 },
-              { value: 'Organization', foundCount: 3 },
-            ],
-          }}
+          job={found(
+            { value: 'Person', foundCount: 5 },
+            { value: 'Organization', foundCount: 3 },
+          )}
         />,
       );
 
-      // Parent clears progress after completion
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      // The job is dismissed
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
 
       expect(screen.getByText('Person:')).toBeInTheDocument();
       expect(screen.getByText('Organization:')).toBeInTheDocument();
@@ -704,21 +658,11 @@ describe('ReferencesPanel Component', () => {
       const { rerender } = renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
 
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
       expect(screen.getByText(/Found.*5/i)).toBeInTheDocument();
     });
 
@@ -726,21 +670,11 @@ describe('ReferencesPanel Component', () => {
       const { rerender } = renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
 
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
       expect(screen.getByText('✓')).toBeInTheDocument();
     });
 
@@ -748,21 +682,11 @@ describe('ReferencesPanel Component', () => {
       const { rerender } = renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
 
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
 
       // Should show both the completed log AND the selection UI
       expect(screen.getByText('Person:')).toBeInTheDocument(); // Log entry
@@ -773,21 +697,11 @@ describe('ReferencesPanel Component', () => {
       const { rerender } = renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
 
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
 
       // Selection UI should be immediately available (no button click needed)
       expect(screen.getByText('Select entity types')).toBeInTheDocument();
@@ -795,20 +709,10 @@ describe('ReferencesPanel Component', () => {
     });
 
     it('should not show log when empty', () => {
-      renderWithEventBus(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [],
-          }}
-        />,
-      );
+      renderWithEventBus(<ReferencesPanel {...panelProps()} job={found()} />);
 
-      // Should not show any log items. Terminal progress (dismissable) is
-      // shown instead of the form — the DelegateShell normalization; the
-      // form returns once progress clears.
+      // Should not show any log items. The job that ended is shown instead of
+      // the form, which returns once the job is dismissed.
       expect(screen.queryByText('✓')).not.toBeInTheDocument();
       expect(screen.queryByText('Select entity types')).not.toBeInTheDocument();
     });
@@ -824,13 +728,7 @@ describe('ReferencesPanel Component', () => {
       expect(screen.getByText('Select entity types')).toBeInTheDocument();
 
       // Start detecting
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
-      );
+      rerender(<ReferencesPanel {...panelProps()} job={job.running()} />);
 
       // Detecting state
       expect(screen.getByText('Annotating...')).toBeInTheDocument();
@@ -839,11 +737,7 @@ describe('ReferencesPanel Component', () => {
 
     it('should transition from detecting to complete', () => {
       const { rerender } = renderWithEventBus(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={true}
-          progress={{ percentage: 0, completedItems: [] }}
-        />,
+        <ReferencesPanel {...panelProps()} job={job.running()} />,
       );
 
       // Detecting
@@ -853,22 +747,12 @@ describe('ReferencesPanel Component', () => {
       rerender(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
 
-      // Then clear progress to show the log
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      // Then dismiss the job to show the log
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
 
       expect(
         screen.queryByText('Annotation complete!'),
@@ -882,22 +766,12 @@ describe('ReferencesPanel Component', () => {
       const { rerender } = renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 5 }],
-          }}
+          job={found({ value: 'Person', foundCount: 5 })}
         />,
       );
 
-      // Clear progress to show the log
-      rerender(
-        <ReferencesPanel
-          {...panelProps()}
-          isDelegating={false}
-          progress={null}
-        />,
-      );
+      // Dismiss the job to show the log
+      rerender(<ReferencesPanel {...panelProps()} job={null} />);
 
       // Selection UI should be immediately available
       expect(screen.getByText('Select entity types')).toBeInTheDocument();
@@ -982,28 +856,11 @@ describe('ReferencesPanel Component', () => {
       renderWithEventBus(
         <ReferencesPanel
           {...panelProps()}
-          isDelegating={false}
-          progress={{
-            percentage: 100,
-            completedItems: [{ value: 'Person', foundCount: 0 }],
-          }}
+          job={found({ value: 'Person', foundCount: 0 })}
         />,
       );
 
       expect(screen.getByText(/Found.*0/i)).toBeInTheDocument();
-    });
-
-    it('should handle undefined progress', () => {
-      expect(() => {
-        renderWithEventBus(
-          <ReferencesPanel
-            {...panelProps()}
-            isDelegating={false}
-            // @ts-expect-error — progress is JobProgress or null; this holds that undefined does not throw
-            progress={undefined}
-          />,
-        );
-      }).not.toThrow();
     });
   });
 

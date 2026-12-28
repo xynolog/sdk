@@ -45,3 +45,23 @@ let schema s pointer =
   match String.split_on_char '/' pointer with
   | "" :: segments -> walk s segments
   | _ -> None
+
+(* The members a JSON pointer names, one within another, by their names in
+   letters and digits: ["/properties/a/properties/b"] is [a; b], and a whole
+   schema's, [""], none. *)
+let members pointer =
+  let plain =
+    String.for_all (function
+      | '0' .. '9' | 'a' .. 'z' | 'A' .. 'Z' -> true
+      | _ -> false)
+  in
+  let rec go = function
+    | [] -> Some []
+    | "properties" :: name :: rest when name <> "" && plain name ->
+        Option.map (fun names -> name :: names) (go rest)
+    | _ -> None
+  in
+  match String.split_on_char '/' pointer with
+  | [ "" ] -> Some []
+  | "" :: segments -> go segments
+  | _ -> None

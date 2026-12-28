@@ -51,7 +51,7 @@ use tokio::sync::watch;
 use xynolog::bus::{self, operation};
 use xynolog::cache::{Cache, CachePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::claims::JOB_CLAIM_CHANNELS;
+use xynolog::claims::{JOB_CLAIM_CHANNELS, Worker};
 use xynolog::client::ClientTiming;
 use xynolog::errors::{BusRequestErrorCode, RequestFailure};
 use xynolog::gateway_http::{
@@ -62,7 +62,7 @@ use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_sess
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
 use xynolog::transport::{BoxFuture, GatewayOperations, ResourceHold, Transport};
-use xynolog::types::{AccessToken, ClaimOptions, StoredSession};
+use xynolog::types::{AccessToken, StoredSession};
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{
     HttpEndpoint, HttpEndpointProtocol, JobFilter, JobProgress, KbTarget, UserResponse,
@@ -1160,7 +1160,8 @@ fn refused_account_token(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'st
 /// A dispatcher with one job: it answers `job:claim` with it.
 fn dispatcher(operation: &str, _: &Map<String, Value>) -> Result<Option<Value>, String> {
     match operation {
-        "job:claim" => Ok(Some(json!({
+        "job:register-workers" => Ok(Some(json!({ "held": [] }))),
+        "job:claim" => Ok(Some(json!({ "job": {
             "status": "running",
             "metadata": {
                 "id": "job-1",
@@ -1172,9 +1173,12 @@ fn dispatcher(operation: &str, _: &Map<String, Value>) -> Result<Option<Value>, 
                 "maxRetries": 1,
             },
             "params": { "resourceId": "res-1", "motivation": "highlighting" },
+            "attempt": 1,
+            "holder": "did:web:example.org:users:bob",
             "startedAt": "2026-10-01T00:00:01.000Z",
             "progress": {},
-        }))),
+            "heardAt": "2026-10-01T00:00:01.000Z",
+        } }))),
         other => Err(format!(
             "the dispatcher was asked {other}, which it does not answer"
         )),
@@ -1193,7 +1197,7 @@ fn held_job_stall(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, S
             json!([{ "jobType": "mark", "params": { "motivation": "highlighting" } }]),
         )
         .expect("a filter");
-        let claims = client.job.claim(ClaimOptions::new(accepts));
+        let claims = client.job.claim(&Worker::new(accepts, None, None), None);
         let stalls = Arc::new(AtomicUsize::new(0));
         let counting = stalls.clone();
         let mut stalled = claims.stalled();

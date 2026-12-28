@@ -37,9 +37,13 @@ message JobCreateOperation = Types.commandErrorMessage
 message JobAskOperation = Types.commandErrorMessage
 message JobStatusRequestedOperation = Types.commandErrorMessage
 message JobListRequestedOperation = Types.commandErrorMessage
-message JobLimitsRequestedOperation = Types.commandErrorMessage
-message JobCancelRequestedOperation = Types.commandErrorMessage
+message JobTakeOperation = Types.commandErrorMessage
 message JobClaimOperation = Types.commandErrorMessage
+message JobSettleOperation = Types.commandErrorMessage
+message JobCancelRequestedOperation = Types.commandErrorMessage
+message JobRegisterWorkersOperation = Types.commandErrorMessage
+message JobWorkersRequestedOperation = Types.commandErrorMessage
+message JobAppendOperation = Types.commandErrorMessage
 message ConversationStartRunOperation = Types.commandErrorMessage
 message ConversationCallToolsOperation = Types.commandErrorMessage
 message ConversationReturnToolOperation = Types.commandErrorMessage
@@ -90,9 +94,13 @@ code JobCreateOperation = fromCommandErrorCode . Types.commandErrorCode
 code JobAskOperation = fromCommandErrorCode . Types.commandErrorCode
 code JobStatusRequestedOperation = fromCommandErrorCode . Types.commandErrorCode
 code JobListRequestedOperation = fromCommandErrorCode . Types.commandErrorCode
-code JobLimitsRequestedOperation = fromCommandErrorCode . Types.commandErrorCode
-code JobCancelRequestedOperation = fromCommandErrorCode . Types.commandErrorCode
+code JobTakeOperation = fromCommandErrorCode . Types.commandErrorCode
 code JobClaimOperation = fromCommandErrorCode . Types.commandErrorCode
+code JobSettleOperation = fromCommandErrorCode . Types.commandErrorCode
+code JobCancelRequestedOperation = fromCommandErrorCode . Types.commandErrorCode
+code JobRegisterWorkersOperation = fromCommandErrorCode . Types.commandErrorCode
+code JobWorkersRequestedOperation = fromCommandErrorCode . Types.commandErrorCode
+code JobAppendOperation = fromCommandErrorCode . Types.commandErrorCode
 code ConversationStartRunOperation = fromCommandErrorCode . Types.commandErrorCode
 code ConversationCallToolsOperation = fromCommandErrorCode . Types.commandErrorCode
 code ConversationReturnToolOperation = fromCommandErrorCode . Types.commandErrorCode
@@ -121,5 +129,5 @@ fromCommandErrorCode value = case value of
   Nothing -> BusRequestRejected
   (Just Types.CommandErrorCodePeerUnavailable) -> BusRequestPeerUnavailable
   (Just Types.CommandErrorCodeNotFound) -> BusRequestNotFound
-  (Just Types.CommandErrorCodeUnauthorized) -> BusRequestUnauthorized
+  (Just Types.CommandErrorCodeNotRegistered) -> BusRequestNotRegistered
   (Just Types.CommandErrorCodeNonePending) -> BusRequestNonePending

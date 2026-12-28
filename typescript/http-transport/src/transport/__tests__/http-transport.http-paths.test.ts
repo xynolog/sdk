@@ -962,26 +962,23 @@ describe('HttpTransport — HTTP wire shape', () => {
 
       const wire: unknown[] = [];
       transport
-        .frames('job:fail')
+        .frames('job:announce')
         .subscribe((frame) => wire.push(frame.payload));
       const bridged: unknown[] = [];
-      bus.on('job:fail').subscribe((payload) => bridged.push(payload));
+      bus.on('job:announce').subscribe((payload) => bridged.push(payload));
 
-      // job:fail's payload declares `_userId` and not `_roles`.
-      const failed = {
-        resourceId: 'res-1',
+      // job:announce's payload declares `_userId` and not `_roles`.
+      const announced = {
         jobId: 'job-1',
-        jobType: 'mark',
-        error: 'the model did not answer',
-        _userId: 'did:web:example.org:agents:worker',
+        _userId: 'did:web:example.org:agents:dispatcher',
       };
-      actorHarness.pushEvent('job:fail', {
-        ...failed,
+      actorHarness.pushEvent('job:announce', {
+        ...announced,
         _roles: ['xynolog-service'],
       });
 
-      expect(wire).toEqual([{ ...failed, _roles: ['xynolog-service'] }]);
-      expect(bridged).toEqual([failed]);
+      expect(wire).toEqual([{ ...announced, _roles: ['xynolog-service'] }]);
+      expect(bridged).toEqual([announced]);
 
       bus.destroy();
     });
@@ -995,32 +992,28 @@ describe('HttpTransport — HTTP wire shape', () => {
       // The wire's own frames are read first, which is what makes the actor the bridge relays from.
       const wire: unknown[] = [];
       transport
-        .frames('job:fail')
+        .frames('job:announce')
         .subscribe((frame) => wire.push(frame.payload));
       const bridged: unknown[] = [];
-      bus.on('job:fail').subscribe((payload) => bridged.push(payload));
+      bus.on('job:announce').subscribe((payload) => bridged.push(payload));
 
-      const lacking = {
-        resourceId: 'res-1',
-        jobType: 'mark',
-        error: 'the model did not answer',
-      };
-      const failed = { ...lacking, jobId: 'job-1' };
-      actorHarness.pushEvent('job:fail', lacking);
-      actorHarness.pushEvent('job:fail', failed);
+      const lacking = { _userId: 'did:web:example.org:agents:dispatcher' };
+      const announced = { ...lacking, jobId: 'job-1' };
+      actorHarness.pushEvent('job:announce', lacking);
+      actorHarness.pushEvent('job:announce', announced);
 
       expect(wire, "the transport's own frames are the wire's").toEqual([
         lacking,
-        failed,
+        announced,
       ]);
       expect(bridged).toStrictEqual([
         new Refused({
-          channel: 'job:fail',
+          channel: 'job:announce',
           member: 'payload.jobId',
           reason: 'lacks',
           payload: lacking,
         }),
-        failed,
+        announced,
       ]);
       expect(warned).not.toHaveBeenCalled();
 

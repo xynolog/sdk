@@ -9,9 +9,9 @@ public static class BusChannels
 {
     internal const string UserField = "_userId";
     internal const string TraceField = "_trace";
-    internal static global::System.Collections.Generic.IReadOnlyList<string> Bridged { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "job:limits-result", "job:limits-failed", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:claimed", "job:claim-failed", "job:cancel-ok", "job:cancel-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined", "session:left"];
-    internal static global::System.Collections.Generic.IReadOnlyList<string> Scoped { get; } = ["yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled"];
-    internal static global::System.Collections.Generic.IReadOnlyList<string> Recorded { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended"];
+    internal static global::System.Collections.Generic.IReadOnlyList<string> Bridged { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:append-ok", "job:append-failed", "job:announce", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:take-ok", "job:take-failed", "job:claimed", "job:claim-failed", "job:settle-ok", "job:settle-failed", "job:cancel-ok", "job:cancel-failed", "job:register-workers-ok", "job:register-workers-failed", "job:workers-result", "job:workers-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined", "session:left"];
+    internal static global::System.Collections.Generic.IReadOnlyList<string> Scoped { get; } = ["yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled"];
+    internal static global::System.Collections.Generic.IReadOnlyList<string> Recorded { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended"];
     /// <summary>Each channel's facts, by its name.</summary>
     public static global::System.Collections.Generic.IReadOnlyDictionary<string, ChannelFacts> ChannelFacts { get; } = new global::System.Collections.Generic.Dictionary<string, ChannelFacts>(global::System.StringComparer.Ordinal)
     {
@@ -117,7 +117,7 @@ public static class BusChannels
             MayEmit = new MayEmit.Anyone(),
             Instrument = true,
             Delivery = ChannelDelivery.Passing,
-            Stamps = ["_roles", "_userId"],
+            Stamps = ["_userId"],
         },
         ["yield:clone-persist"] = new()
         {
@@ -611,7 +611,7 @@ public static class BusChannels
             MayEmit = new MayEmit.Anyone(),
             Instrument = true,
             Delivery = ChannelDelivery.Passing,
-            Stamps = ["_roles", "_userId"],
+            Stamps = ["_userId"],
         },
         ["mark:commit-ok"] = new()
         {
@@ -812,19 +812,6 @@ public static class BusChannels
         {
             Shape = new ChannelShape.Schema("MarkSubmitEvent"),
             Validate = "MarkSubmitEvent",
-            Kind = null,
-            Audience = null,
-            Effect = null,
-            InProcess = true,
-            MayEmit = new MayEmit.Nobody(),
-            Instrument = false,
-            Delivery = null,
-            Stamps = [],
-        },
-        ["mark:delegate-timeout"] = new()
-        {
-            Shape = new ChannelShape.Schema("MarkDelegateTimeoutEvent"),
-            Validate = null,
             Kind = null,
             Audience = null,
             Effect = null,
@@ -2043,9 +2030,9 @@ public static class BusChannels
             Delivery = ChannelDelivery.Passing,
             Stamps = [],
         },
-        ["job:started"] = new()
+        ["job:assigned"] = new()
         {
-            Shape = new ChannelShape.StoredEvent("JobStartedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Shape = new ChannelShape.StoredEvent("JobAssignedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
             Validate = null,
             Kind = ChannelKind.Event,
             Audience = ChannelAudience.Scoped,
@@ -2056,9 +2043,22 @@ public static class BusChannels
             Delivery = ChannelDelivery.Positioned,
             Stamps = [],
         },
-        ["job:assigned"] = new()
+        ["job:cancel-accepted"] = new()
         {
-            Shape = new ChannelShape.StoredEvent("JobAssignedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Shape = new ChannelShape.StoredEvent("JobCancelAcceptedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["job:released"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("JobReleasedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
             Validate = null,
             Kind = ChannelKind.Event,
             Audience = ChannelAudience.Scoped,
@@ -2108,25 +2108,12 @@ public static class BusChannels
             Delivery = ChannelDelivery.Positioned,
             Stamps = [],
         },
-        ["job:start"] = new()
+        ["job:append"] = new()
         {
-            Shape = new ChannelShape.Schema("JobStartCommand"),
-            Validate = "JobStartCommand",
-            Kind = ChannelKind.Command,
-            Audience = ChannelAudience.Declared,
-            Effect = ChannelEffect.Writes,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
-            Instrument = true,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = ["_userId"],
-        },
-        ["job:assign"] = new()
-        {
-            Shape = new ChannelShape.Schema("JobAssignCommand"),
-            Validate = "JobAssignCommand",
-            Kind = ChannelKind.Command,
-            Audience = ChannelAudience.Declared,
+            Shape = new ChannelShape.Schema("JobAppendCommand"),
+            Validate = "JobAppendCommand",
+            Kind = null,
+            Audience = null,
             Effect = ChannelEffect.Writes,
             InProcess = false,
             MayEmit = new MayEmit.Role("xynolog-service"),
@@ -2134,42 +2121,42 @@ public static class BusChannels
             Delivery = ChannelDelivery.Passing,
             Stamps = ["_userId"],
         },
+        ["job:append-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobAppendOk"),
+            Validate = "JobAppendOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:append-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
         ["job:report-progress"] = new()
         {
             Shape = new ChannelShape.Schema("JobReportProgressCommand"),
             Validate = "JobReportProgressCommand",
-            Kind = ChannelKind.Event,
-            Audience = ChannelAudience.Everyone,
-            Effect = null,
+            Kind = ChannelKind.Command,
+            Audience = ChannelAudience.Declared,
+            Effect = ChannelEffect.Writes,
             InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
+            MayEmit = new MayEmit.Anyone(),
             Instrument = false,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = ["_userId"],
-        },
-        ["job:complete"] = new()
-        {
-            Shape = new ChannelShape.Schema("JobCompleteCommand"),
-            Validate = "JobCompleteCommand",
-            Kind = ChannelKind.Event,
-            Audience = ChannelAudience.Everyone,
-            Effect = null,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
-            Instrument = true,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = ["_userId"],
-        },
-        ["job:fail"] = new()
-        {
-            Shape = new ChannelShape.Schema("JobFailCommand"),
-            Validate = "JobFailCommand",
-            Kind = ChannelKind.Event,
-            Audience = ChannelAudience.Everyone,
-            Effect = null,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
-            Instrument = true,
             Delivery = ChannelDelivery.Passing,
             Stamps = ["_userId"],
         },
@@ -2181,59 +2168,7 @@ public static class BusChannels
             Audience = ChannelAudience.Declared,
             Effect = ChannelEffect.Writes,
             InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
-            Instrument = false,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = ["_userId"],
-        },
-        ["job:queued"] = new()
-        {
-            Shape = new ChannelShape.Schema("JobQueuedEvent"),
-            Validate = "JobQueuedEvent",
-            Kind = ChannelKind.Event,
-            Audience = ChannelAudience.Declared,
-            Effect = null,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-service"),
-            Instrument = false,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = [],
-        },
-        ["job:cancel-requested"] = new()
-        {
-            Shape = new ChannelShape.Schema("JobCancelRequest"),
-            Validate = "JobCancelRequest",
-            Kind = null,
-            Audience = null,
-            Effect = ChannelEffect.Writes,
-            InProcess = false,
             MayEmit = new MayEmit.Anyone(),
-            Instrument = false,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = ["_userId"],
-        },
-        ["job:cancel"] = new()
-        {
-            Shape = new ChannelShape.Schema("JobCancelCommand"),
-            Validate = "JobCancelCommand",
-            Kind = ChannelKind.Command,
-            Audience = ChannelAudience.Declared,
-            Effect = ChannelEffect.Writes,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
-            Instrument = false,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = ["_userId"],
-        },
-        ["job:conclude"] = new()
-        {
-            Shape = new ChannelShape.Schema("JobConclusion"),
-            Validate = "JobConclusion",
-            Kind = ChannelKind.Event,
-            Audience = ChannelAudience.Everyone,
-            Effect = null,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-service"),
             Instrument = false,
             Delivery = ChannelDelivery.Passing,
             Stamps = ["_userId"],
@@ -2250,45 +2185,6 @@ public static class BusChannels
             Instrument = false,
             Delivery = ChannelDelivery.Passing,
             Stamps = ["_userId"],
-        },
-        ["job:limits-requested"] = new()
-        {
-            Shape = new ChannelShape.Schema("InferenceLimitsRequest"),
-            Validate = "InferenceLimitsRequest",
-            Kind = null,
-            Audience = null,
-            Effect = ChannelEffect.Reads,
-            InProcess = false,
-            MayEmit = new MayEmit.Anyone(),
-            Instrument = false,
-            Delivery = ChannelDelivery.Passing,
-            Stamps = [],
-        },
-        ["job:limits-result"] = new()
-        {
-            Shape = new ChannelShape.Schema("InferenceLimitsResult"),
-            Validate = "InferenceLimitsResult",
-            Kind = null,
-            Audience = null,
-            Effect = null,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
-            Instrument = false,
-            Delivery = ChannelDelivery.Correlated,
-            Stamps = [],
-        },
-        ["job:limits-failed"] = new()
-        {
-            Shape = new ChannelShape.Schema("CommandError"),
-            Validate = null,
-            Kind = null,
-            Audience = null,
-            Effect = null,
-            InProcess = false,
-            MayEmit = new MayEmit.Role("xynolog-worker"),
-            Instrument = false,
-            Delivery = ChannelDelivery.Correlated,
-            Stamps = [],
         },
         ["job:status-requested"] = new()
         {
@@ -2327,7 +2223,7 @@ public static class BusChannels
             MayEmit = new MayEmit.Anyone(),
             Instrument = false,
             Delivery = ChannelDelivery.Passing,
-            Stamps = ["_roles", "_userId"],
+            Stamps = ["_userId"],
         },
         ["job:ask"] = new()
         {
@@ -2340,7 +2236,20 @@ public static class BusChannels
             MayEmit = new MayEmit.Role("xynolog-service"),
             Instrument = false,
             Delivery = ChannelDelivery.Passing,
-            Stamps = ["_roles", "_userId"],
+            Stamps = ["_userId"],
+        },
+        ["job:take"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobTakeCommand"),
+            Validate = "JobTakeCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
         },
         ["job:claim"] = new()
         {
@@ -2351,9 +2260,61 @@ public static class BusChannels
             Effect = ChannelEffect.Writes,
             InProcess = false,
             MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:settle"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobSettleCommand"),
+            Validate = "JobSettleCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:cancel-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobCancelRequest"),
+            Validate = "JobCancelRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:register-workers"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobRegisterWorkersCommand"),
+            Validate = "JobRegisterWorkersCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
             Instrument = false,
             Delivery = ChannelDelivery.Passing,
-            Stamps = ["_roles", "_userId"],
+            Stamps = ["_userId"],
+        },
+        ["job:workers-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobWorkersRequest"),
+            Validate = "JobWorkersRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
         },
         ["job:status-result"] = new()
         {
@@ -2459,10 +2420,36 @@ public static class BusChannels
             Delivery = ChannelDelivery.Correlated,
             Stamps = [],
         },
+        ["job:take-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobTakeResult"),
+            Validate = "JobTakeResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:take-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
         ["job:claimed"] = new()
         {
             Shape = new ChannelShape.Schema("JobClaimedResult"),
-            Validate = null,
+            Validate = "JobClaimedResult",
             Kind = null,
             Audience = null,
             Effect = null,
@@ -2485,10 +2472,36 @@ public static class BusChannels
             Delivery = ChannelDelivery.Correlated,
             Stamps = [],
         },
+        ["job:settle-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobSettleResult"),
+            Validate = "JobSettleResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:settle-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
         ["job:cancel-ok"] = new()
         {
-            Shape = new ChannelShape.Envelope("JobCancelResult"),
-            Validate = null,
+            Shape = new ChannelShape.Schema("JobCancelResult"),
+            Validate = "JobCancelResult",
             Kind = null,
             Audience = null,
             Effect = null,
@@ -2502,6 +2515,58 @@ public static class BusChannels
         {
             Shape = new ChannelShape.Schema("CommandError"),
             Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:register-workers-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobRegisterWorkersResult"),
+            Validate = "JobRegisterWorkersResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:register-workers-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:workers-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobWorkersResult"),
+            Validate = "JobWorkersResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:workers-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
             Kind = null,
             Audience = null,
             Effect = null,
@@ -2939,7 +3004,6 @@ public static class BusChannels
     public static BusChannel<CommandError> MarkBodyUpdateFailed { get; } = new("mark:body-update-failed", false);
     public static BusChannel<MarkRequestedEvent> MarkRequested { get; } = new("mark:requested", false);
     public static BusChannel<MarkSubmitEvent> MarkSubmit { get; } = new("mark:submit", false);
-    public static BusChannel<MarkDelegateTimeoutEvent> MarkDelegateTimeout { get; } = new("mark:delegate-timeout", false);
     public static BusChannel<ResourceErrorEvent> MarkCreateError { get; } = new("mark:create-error", false);
     public static BusChannel<ResourceErrorEvent> MarkDeleteError { get; } = new("mark:delete-error", false);
     public static BusChannel<ResourceErrorEvent> BindBodyError { get; } = new("bind:body-error", false);
@@ -3033,30 +3097,28 @@ public static class BusChannels
     public static BusChannel<BeckonHoverEvent> BeckonHover { get; } = new("beckon:hover", false);
     public static BusChannel<BeckonFocusEvent> BeckonFocus { get; } = new("beckon:focus", false);
     public static BusChannel<BeckonSparkleEvent> BeckonSparkle { get; } = new("beckon:sparkle", false);
-    public static BusChannel<StoredEventResponse> JobStarted { get; } = new("job:started", true);
     public static BusChannel<StoredEventResponse> JobAssigned { get; } = new("job:assigned", true);
+    public static BusChannel<StoredEventResponse> JobCancelAccepted { get; } = new("job:cancel-accepted", true);
+    public static BusChannel<StoredEventResponse> JobReleased { get; } = new("job:released", true);
     public static BusChannel<StoredEventResponse> JobCompleted { get; } = new("job:completed", true);
     public static BusChannel<StoredEventResponse> JobFailed { get; } = new("job:failed", true);
     public static BusChannel<StoredEventResponse> JobCancelled { get; } = new("job:cancelled", true);
-    public static BusChannel<JobStartCommand> JobStart { get; } = new("job:start", false);
-    public static BusChannel<JobAssignCommand> JobAssign { get; } = new("job:assign", false);
+    public static BusChannel<JobAppendCommand> JobAppend { get; } = new("job:append", false);
+    public static BusChannel<JobAppendOk> JobAppendOk { get; } = new("job:append-ok", false);
+    public static BusChannel<CommandError> JobAppendFailed { get; } = new("job:append-failed", false);
     public static BusChannel<JobReportProgressCommand> JobReportProgress { get; } = new("job:report-progress", false);
-    public static BusChannel<JobCompleteCommand> JobComplete { get; } = new("job:complete", false);
-    public static BusChannel<JobFailCommand> JobFail { get; } = new("job:fail", false);
     public static BusChannel<JobCheckpointCommand> JobCheckpoint { get; } = new("job:checkpoint", false);
-    public static BusChannel<JobQueuedEvent> JobQueued { get; } = new("job:queued", false);
-    public static BusChannel<JobCancelRequest> JobCancelRequested { get; } = new("job:cancel-requested", false);
-    public static BusChannel<JobCancelCommand> JobCancel { get; } = new("job:cancel", false);
-    public static BusChannel<JobConclusion> JobConclude { get; } = new("job:conclude", false);
     public static BusChannel<JobAnnouncement> JobAnnounce { get; } = new("job:announce", false);
-    public static BusChannel<InferenceLimitsRequest> JobLimitsRequested { get; } = new("job:limits-requested", false);
-    public static BusChannel<InferenceLimitsResult> JobLimitsResult { get; } = new("job:limits-result", false);
-    public static BusChannel<CommandError> JobLimitsFailed { get; } = new("job:limits-failed", false);
     public static BusChannel<JobStatusRequest> JobStatusRequested { get; } = new("job:status-requested", false);
     public static BusChannel<JobListRequest> JobListRequested { get; } = new("job:list-requested", false);
     public static BusChannel<JobCreateCommand> JobCreate { get; } = new("job:create", false);
     public static BusChannel<JobAskCommand> JobAsk { get; } = new("job:ask", false);
+    public static BusChannel<JobTakeCommand> JobTake { get; } = new("job:take", false);
     public static BusChannel<JobClaimCommand> JobClaim { get; } = new("job:claim", false);
+    public static BusChannel<JobSettleCommand> JobSettle { get; } = new("job:settle", false);
+    public static BusChannel<JobCancelRequest> JobCancelRequested { get; } = new("job:cancel-requested", false);
+    public static BusChannel<JobRegisterWorkersCommand> JobRegisterWorkers { get; } = new("job:register-workers", false);
+    public static BusChannel<JobWorkersRequest> JobWorkersRequested { get; } = new("job:workers-requested", false);
     public static BusChannel<JobStatusResult> JobStatusResult { get; } = new("job:status-result", false);
     public static BusChannel<CommandError> JobStatusFailed { get; } = new("job:status-failed", false);
     public static BusChannel<JobListResult> JobListResult { get; } = new("job:list-result", false);
@@ -3065,10 +3127,18 @@ public static class BusChannels
     public static BusChannel<CommandError> JobCreateFailed { get; } = new("job:create-failed", false);
     public static BusChannel<JobCreatedResult> JobAskOk { get; } = new("job:ask-ok", false);
     public static BusChannel<CommandError> JobAskFailed { get; } = new("job:ask-failed", false);
+    public static BusChannel<JobTakeResult> JobTakeOk { get; } = new("job:take-ok", false);
+    public static BusChannel<CommandError> JobTakeFailed { get; } = new("job:take-failed", false);
     public static BusChannel<JobClaimedResult> JobClaimed { get; } = new("job:claimed", false);
     public static BusChannel<CommandError> JobClaimFailed { get; } = new("job:claim-failed", false);
-    public static BusChannel<JobCancelResultBusEnvelope> JobCancelOk { get; } = new("job:cancel-ok", false);
+    public static BusChannel<JobSettleResult> JobSettleOk { get; } = new("job:settle-ok", false);
+    public static BusChannel<CommandError> JobSettleFailed { get; } = new("job:settle-failed", false);
+    public static BusChannel<JobCancelResult> JobCancelOk { get; } = new("job:cancel-ok", false);
     public static BusChannel<CommandError> JobCancelFailed { get; } = new("job:cancel-failed", false);
+    public static BusChannel<JobRegisterWorkersResult> JobRegisterWorkersOk { get; } = new("job:register-workers-ok", false);
+    public static BusChannel<CommandError> JobRegisterWorkersFailed { get; } = new("job:register-workers-failed", false);
+    public static BusChannel<JobWorkersResult> JobWorkersResult { get; } = new("job:workers-result", false);
+    public static BusChannel<CommandError> JobWorkersFailed { get; } = new("job:workers-failed", false);
     public static BusChannel<StoredEventResponse> ConversationRunStarted { get; } = new("conversation:run-started", false);
     public static BusChannel<StoredEventResponse> ConversationToolsCalled { get; } = new("conversation:tools-called", false);
     public static BusChannel<StoredEventResponse> ConversationToolReturned { get; } = new("conversation:tool-returned", false);
@@ -3163,7 +3233,6 @@ public static class BusChannels
         ["mark:body-update-failed"] = carried => Bus.Heard<CommandError>(MarkBodyUpdateFailed, carried) is Heard<CommandError>.Delivered,
         ["mark:requested"] = carried => Bus.Heard<MarkRequestedEvent>(MarkRequested, carried) is Heard<MarkRequestedEvent>.Delivered,
         ["mark:submit"] = carried => Bus.Heard<MarkSubmitEvent>(MarkSubmit, carried) is Heard<MarkSubmitEvent>.Delivered,
-        ["mark:delegate-timeout"] = carried => Bus.Heard<MarkDelegateTimeoutEvent>(MarkDelegateTimeout, carried) is Heard<MarkDelegateTimeoutEvent>.Delivered,
         ["mark:create-error"] = carried => Bus.Heard<ResourceErrorEvent>(MarkCreateError, carried) is Heard<ResourceErrorEvent>.Delivered,
         ["mark:delete-error"] = carried => Bus.Heard<ResourceErrorEvent>(MarkDeleteError, carried) is Heard<ResourceErrorEvent>.Delivered,
         ["bind:body-error"] = carried => Bus.Heard<ResourceErrorEvent>(BindBodyError, carried) is Heard<ResourceErrorEvent>.Delivered,
@@ -3257,30 +3326,28 @@ public static class BusChannels
         ["beckon:hover"] = carried => Bus.Heard<BeckonHoverEvent>(BeckonHover, carried) is Heard<BeckonHoverEvent>.Delivered,
         ["beckon:focus"] = carried => Bus.Heard<BeckonFocusEvent>(BeckonFocus, carried) is Heard<BeckonFocusEvent>.Delivered,
         ["beckon:sparkle"] = carried => Bus.Heard<BeckonSparkleEvent>(BeckonSparkle, carried) is Heard<BeckonSparkleEvent>.Delivered,
-        ["job:started"] = carried => Bus.Heard<StoredEventResponse>(JobStarted, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:assigned"] = carried => Bus.Heard<StoredEventResponse>(JobAssigned, carried) is Heard<StoredEventResponse>.Delivered,
+        ["job:cancel-accepted"] = carried => Bus.Heard<StoredEventResponse>(JobCancelAccepted, carried) is Heard<StoredEventResponse>.Delivered,
+        ["job:released"] = carried => Bus.Heard<StoredEventResponse>(JobReleased, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:completed"] = carried => Bus.Heard<StoredEventResponse>(JobCompleted, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:failed"] = carried => Bus.Heard<StoredEventResponse>(JobFailed, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:cancelled"] = carried => Bus.Heard<StoredEventResponse>(JobCancelled, carried) is Heard<StoredEventResponse>.Delivered,
-        ["job:start"] = carried => Bus.Heard<JobStartCommand>(JobStart, carried) is Heard<JobStartCommand>.Delivered,
-        ["job:assign"] = carried => Bus.Heard<JobAssignCommand>(JobAssign, carried) is Heard<JobAssignCommand>.Delivered,
+        ["job:append"] = carried => Bus.Heard<JobAppendCommand>(JobAppend, carried) is Heard<JobAppendCommand>.Delivered,
+        ["job:append-ok"] = carried => Bus.Heard<JobAppendOk>(JobAppendOk, carried) is Heard<JobAppendOk>.Delivered,
+        ["job:append-failed"] = carried => Bus.Heard<CommandError>(JobAppendFailed, carried) is Heard<CommandError>.Delivered,
         ["job:report-progress"] = carried => Bus.Heard<JobReportProgressCommand>(JobReportProgress, carried) is Heard<JobReportProgressCommand>.Delivered,
-        ["job:complete"] = carried => Bus.Heard<JobCompleteCommand>(JobComplete, carried) is Heard<JobCompleteCommand>.Delivered,
-        ["job:fail"] = carried => Bus.Heard<JobFailCommand>(JobFail, carried) is Heard<JobFailCommand>.Delivered,
         ["job:checkpoint"] = carried => Bus.Heard<JobCheckpointCommand>(JobCheckpoint, carried) is Heard<JobCheckpointCommand>.Delivered,
-        ["job:queued"] = carried => Bus.Heard<JobQueuedEvent>(JobQueued, carried) is Heard<JobQueuedEvent>.Delivered,
-        ["job:cancel-requested"] = carried => Bus.Heard<JobCancelRequest>(JobCancelRequested, carried) is Heard<JobCancelRequest>.Delivered,
-        ["job:cancel"] = carried => Bus.Heard<JobCancelCommand>(JobCancel, carried) is Heard<JobCancelCommand>.Delivered,
-        ["job:conclude"] = carried => Bus.Heard<JobConclusion>(JobConclude, carried) is Heard<JobConclusion>.Delivered,
         ["job:announce"] = carried => Bus.Heard<JobAnnouncement>(JobAnnounce, carried) is Heard<JobAnnouncement>.Delivered,
-        ["job:limits-requested"] = carried => Bus.Heard<InferenceLimitsRequest>(JobLimitsRequested, carried) is Heard<InferenceLimitsRequest>.Delivered,
-        ["job:limits-result"] = carried => Bus.Heard<InferenceLimitsResult>(JobLimitsResult, carried) is Heard<InferenceLimitsResult>.Delivered,
-        ["job:limits-failed"] = carried => Bus.Heard<CommandError>(JobLimitsFailed, carried) is Heard<CommandError>.Delivered,
         ["job:status-requested"] = carried => Bus.Heard<JobStatusRequest>(JobStatusRequested, carried) is Heard<JobStatusRequest>.Delivered,
         ["job:list-requested"] = carried => Bus.Heard<JobListRequest>(JobListRequested, carried) is Heard<JobListRequest>.Delivered,
         ["job:create"] = carried => Bus.Heard<JobCreateCommand>(JobCreate, carried) is Heard<JobCreateCommand>.Delivered,
         ["job:ask"] = carried => Bus.Heard<JobAskCommand>(JobAsk, carried) is Heard<JobAskCommand>.Delivered,
+        ["job:take"] = carried => Bus.Heard<JobTakeCommand>(JobTake, carried) is Heard<JobTakeCommand>.Delivered,
         ["job:claim"] = carried => Bus.Heard<JobClaimCommand>(JobClaim, carried) is Heard<JobClaimCommand>.Delivered,
+        ["job:settle"] = carried => Bus.Heard<JobSettleCommand>(JobSettle, carried) is Heard<JobSettleCommand>.Delivered,
+        ["job:cancel-requested"] = carried => Bus.Heard<JobCancelRequest>(JobCancelRequested, carried) is Heard<JobCancelRequest>.Delivered,
+        ["job:register-workers"] = carried => Bus.Heard<JobRegisterWorkersCommand>(JobRegisterWorkers, carried) is Heard<JobRegisterWorkersCommand>.Delivered,
+        ["job:workers-requested"] = carried => Bus.Heard<JobWorkersRequest>(JobWorkersRequested, carried) is Heard<JobWorkersRequest>.Delivered,
         ["job:status-result"] = carried => Bus.Heard<JobStatusResult>(JobStatusResult, carried) is Heard<JobStatusResult>.Delivered,
         ["job:status-failed"] = carried => Bus.Heard<CommandError>(JobStatusFailed, carried) is Heard<CommandError>.Delivered,
         ["job:list-result"] = carried => Bus.Heard<JobListResult>(JobListResult, carried) is Heard<JobListResult>.Delivered,
@@ -3289,10 +3356,18 @@ public static class BusChannels
         ["job:create-failed"] = carried => Bus.Heard<CommandError>(JobCreateFailed, carried) is Heard<CommandError>.Delivered,
         ["job:ask-ok"] = carried => Bus.Heard<JobCreatedResult>(JobAskOk, carried) is Heard<JobCreatedResult>.Delivered,
         ["job:ask-failed"] = carried => Bus.Heard<CommandError>(JobAskFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:take-ok"] = carried => Bus.Heard<JobTakeResult>(JobTakeOk, carried) is Heard<JobTakeResult>.Delivered,
+        ["job:take-failed"] = carried => Bus.Heard<CommandError>(JobTakeFailed, carried) is Heard<CommandError>.Delivered,
         ["job:claimed"] = carried => Bus.Heard<JobClaimedResult>(JobClaimed, carried) is Heard<JobClaimedResult>.Delivered,
         ["job:claim-failed"] = carried => Bus.Heard<CommandError>(JobClaimFailed, carried) is Heard<CommandError>.Delivered,
-        ["job:cancel-ok"] = carried => Bus.Heard<JobCancelResultBusEnvelope>(JobCancelOk, carried) is Heard<JobCancelResultBusEnvelope>.Delivered,
+        ["job:settle-ok"] = carried => Bus.Heard<JobSettleResult>(JobSettleOk, carried) is Heard<JobSettleResult>.Delivered,
+        ["job:settle-failed"] = carried => Bus.Heard<CommandError>(JobSettleFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:cancel-ok"] = carried => Bus.Heard<JobCancelResult>(JobCancelOk, carried) is Heard<JobCancelResult>.Delivered,
         ["job:cancel-failed"] = carried => Bus.Heard<CommandError>(JobCancelFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:register-workers-ok"] = carried => Bus.Heard<JobRegisterWorkersResult>(JobRegisterWorkersOk, carried) is Heard<JobRegisterWorkersResult>.Delivered,
+        ["job:register-workers-failed"] = carried => Bus.Heard<CommandError>(JobRegisterWorkersFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:workers-result"] = carried => Bus.Heard<JobWorkersResult>(JobWorkersResult, carried) is Heard<JobWorkersResult>.Delivered,
+        ["job:workers-failed"] = carried => Bus.Heard<CommandError>(JobWorkersFailed, carried) is Heard<CommandError>.Delivered,
         ["conversation:run-started"] = carried => Bus.Heard<StoredEventResponse>(ConversationRunStarted, carried) is Heard<StoredEventResponse>.Delivered,
         ["conversation:tools-called"] = carried => Bus.Heard<StoredEventResponse>(ConversationToolsCalled, carried) is Heard<StoredEventResponse>.Delivered,
         ["conversation:tool-returned"] = carried => Bus.Heard<StoredEventResponse>(ConversationToolReturned, carried) is Heard<StoredEventResponse>.Delivered,
@@ -3350,9 +3425,13 @@ public static class BusOperations
     public static BusOperation<JobAskCommand, JobCreatedResult, CommandError> JobAsk { get; } = new(BusChannels.JobAsk, BusChannels.JobAskOk, BusChannels.JobAskFailed);
     public static BusOperation<JobStatusRequest, JobStatusResult, CommandError> JobStatusRequested { get; } = new(BusChannels.JobStatusRequested, BusChannels.JobStatusResult, BusChannels.JobStatusFailed);
     public static BusOperation<JobListRequest, JobListResult, CommandError> JobListRequested { get; } = new(BusChannels.JobListRequested, BusChannels.JobListResult, BusChannels.JobListFailed);
-    public static BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> JobLimitsRequested { get; } = new(BusChannels.JobLimitsRequested, BusChannels.JobLimitsResult, BusChannels.JobLimitsFailed);
-    public static BusOperation<JobCancelRequest, JobCancelResultBusEnvelope, CommandError> JobCancelRequested { get; } = new(BusChannels.JobCancelRequested, BusChannels.JobCancelOk, BusChannels.JobCancelFailed);
+    public static BusOperation<JobTakeCommand, JobTakeResult, CommandError> JobTake { get; } = new(BusChannels.JobTake, BusChannels.JobTakeOk, BusChannels.JobTakeFailed);
     public static BusOperation<JobClaimCommand, JobClaimedResult, CommandError> JobClaim { get; } = new(BusChannels.JobClaim, BusChannels.JobClaimed, BusChannels.JobClaimFailed);
+    public static BusOperation<JobSettleCommand, JobSettleResult, CommandError> JobSettle { get; } = new(BusChannels.JobSettle, BusChannels.JobSettleOk, BusChannels.JobSettleFailed);
+    public static BusOperation<JobCancelRequest, JobCancelResult, CommandError> JobCancelRequested { get; } = new(BusChannels.JobCancelRequested, BusChannels.JobCancelOk, BusChannels.JobCancelFailed);
+    public static BusOperation<JobRegisterWorkersCommand, JobRegisterWorkersResult, CommandError> JobRegisterWorkers { get; } = new(BusChannels.JobRegisterWorkers, BusChannels.JobRegisterWorkersOk, BusChannels.JobRegisterWorkersFailed);
+    public static BusOperation<JobWorkersRequest, JobWorkersResult, CommandError> JobWorkersRequested { get; } = new(BusChannels.JobWorkersRequested, BusChannels.JobWorkersResult, BusChannels.JobWorkersFailed);
+    public static BusOperation<JobAppendCommand, JobAppendOk, CommandError> JobAppend { get; } = new(BusChannels.JobAppend, BusChannels.JobAppendOk, BusChannels.JobAppendFailed);
     public static BusOperation<ConversationStartRunCommand, EmptyBusPayload, CommandError> ConversationStartRun { get; } = new(BusChannels.ConversationStartRun, BusChannels.ConversationStartRunOk, BusChannels.ConversationStartRunFailed);
     public static BusOperation<ConversationCallToolsCommand, EmptyBusPayload, CommandError> ConversationCallTools { get; } = new(BusChannels.ConversationCallTools, BusChannels.ConversationCallToolsOk, BusChannels.ConversationCallToolsFailed);
     public static BusOperation<ConversationReturnToolCommand, EmptyBusPayload, CommandError> ConversationReturnTool { get; } = new(BusChannels.ConversationReturnTool, BusChannels.ConversationReturnToolOk, BusChannels.ConversationReturnToolFailed);
@@ -3375,8 +3454,8 @@ public static class BusOperations
     public static BusOperation<YieldCloneResourceRequest, GetResourceByTokenResponseBusEnvelope, CommandError> YieldCloneResourceRequested { get; } = new(BusChannels.YieldCloneResourceRequested, BusChannels.YieldCloneResourceResult, BusChannels.YieldCloneResourceFailed);
     public static BusOperation<YieldCloneTokenRequest, CloneResourceWithTokenResponseBusEnvelope, CommandError> YieldCloneTokenRequested { get; } = new(BusChannels.YieldCloneTokenRequested, BusChannels.YieldCloneTokenGenerated, BusChannels.YieldCloneTokenFailed);
     public static BusOperation<YieldAddTurnCommand, EmptyBusPayload, CommandError> YieldAddTurn { get; } = new(BusChannels.YieldAddTurn, BusChannels.YieldAddTurnOk, BusChannels.YieldAddTurnFailed);
-    internal static global::System.Collections.Generic.IReadOnlyList<(string Request, string Result, string Failure, string FailureSchema)> Replies { get; } = [new("bind:update-body", "bind:body-updated", "bind:body-update-failed", "CommandError"), new("browse:resource-requested", "browse:resource-result", "browse:resource-failed", "CommandError"), new("browse:resources-requested", "browse:resources-result", "browse:resources-failed", "CommandError"), new("browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "CommandError"), new("browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "CommandError"), new("browse:events-requested", "browse:events-result", "browse:events-failed", "CommandError"), new("browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "CommandError"), new("browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "CommandError"), new("browse:engines-requested", "browse:engines-result", "browse:engines-failed", "CommandError"), new("browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "CommandError"), new("browse:kb-requested", "browse:kb-result", "browse:kb-failed", "CommandError"), new("browse:directory-requested", "browse:directory-result", "browse:directory-failed", "BrowseDirectoryFailed"), new("browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "CommandError"), new("frame:add-entity-type", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "CommandError"), new("frame:add-tag-schema", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "CommandError"), new("gather:requested", "gather:complete", "gather:failed", "GatherFailed"), new("gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "GatherResourceFailed"), new("gather:summary-requested", "gather:summary-result", "gather:summary-failed", "CommandError"), new("gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "CommandError"), new("gather:limits-requested", "gather:limits-result", "gather:limits-failed", "CommandError"), new("job:create", "job:created", "job:create-failed", "CommandError"), new("job:ask", "job:ask-ok", "job:ask-failed", "CommandError"), new("job:status-requested", "job:status-result", "job:status-failed", "CommandError"), new("job:list-requested", "job:list-result", "job:list-failed", "CommandError"), new("job:limits-requested", "job:limits-result", "job:limits-failed", "CommandError"), new("job:cancel-requested", "job:cancel-ok", "job:cancel-failed", "CommandError"), new("job:claim", "job:claimed", "job:claim-failed", "CommandError"), new("conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "CommandError"), new("conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "CommandError"), new("conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "CommandError"), new("conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "CommandError"), new("mark:create-request", "mark:create-ok", "mark:create-failed", "CommandError"), new("mark:commit", "mark:commit-ok", "mark:commit-failed", "CommandError"), new("mark:delete", "mark:delete-ok", "mark:delete-failed", "CommandError"), new("mark:archive", "mark:archive-ok", "mark:archive-failed", "CommandError"), new("mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed", "CommandError"), new("mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "CommandError"), new("mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "CommandError"), new("match:search-requested", "match:search-results", "match:search-failed", "MatchSearchFailed"), new("match:resources-requested", "match:resources-result", "match:resources-failed", "CommandError"), new("match:limits-requested", "match:limits-result", "match:limits-failed", "CommandError"), new("weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "CommandError"), new("yield:create", "yield:create-ok", "yield:create-failed", "CommandError"), new("yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed", "CommandError"), new("yield:update", "yield:update-ok", "yield:update-failed", "CommandError"), new("yield:clone-create", "yield:clone-created", "yield:clone-create-failed", "CommandError"), new("yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed", "CommandError"), new("yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed", "CommandError"), new("yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "CommandError")];
-    internal static System.Collections.Generic.IReadOnlyList<BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>> Limits { get; } = [GatherLimitsRequested, JobLimitsRequested, MatchLimitsRequested];
+    internal static global::System.Collections.Generic.IReadOnlyList<(string Request, string Result, string Failure, string FailureSchema)> Replies { get; } = [new("bind:update-body", "bind:body-updated", "bind:body-update-failed", "CommandError"), new("browse:resource-requested", "browse:resource-result", "browse:resource-failed", "CommandError"), new("browse:resources-requested", "browse:resources-result", "browse:resources-failed", "CommandError"), new("browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "CommandError"), new("browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "CommandError"), new("browse:events-requested", "browse:events-result", "browse:events-failed", "CommandError"), new("browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "CommandError"), new("browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "CommandError"), new("browse:engines-requested", "browse:engines-result", "browse:engines-failed", "CommandError"), new("browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "CommandError"), new("browse:kb-requested", "browse:kb-result", "browse:kb-failed", "CommandError"), new("browse:directory-requested", "browse:directory-result", "browse:directory-failed", "BrowseDirectoryFailed"), new("browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "CommandError"), new("frame:add-entity-type", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "CommandError"), new("frame:add-tag-schema", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "CommandError"), new("gather:requested", "gather:complete", "gather:failed", "GatherFailed"), new("gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "GatherResourceFailed"), new("gather:summary-requested", "gather:summary-result", "gather:summary-failed", "CommandError"), new("gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "CommandError"), new("gather:limits-requested", "gather:limits-result", "gather:limits-failed", "CommandError"), new("job:create", "job:created", "job:create-failed", "CommandError"), new("job:ask", "job:ask-ok", "job:ask-failed", "CommandError"), new("job:status-requested", "job:status-result", "job:status-failed", "CommandError"), new("job:list-requested", "job:list-result", "job:list-failed", "CommandError"), new("job:take", "job:take-ok", "job:take-failed", "CommandError"), new("job:claim", "job:claimed", "job:claim-failed", "CommandError"), new("job:settle", "job:settle-ok", "job:settle-failed", "CommandError"), new("job:cancel-requested", "job:cancel-ok", "job:cancel-failed", "CommandError"), new("job:register-workers", "job:register-workers-ok", "job:register-workers-failed", "CommandError"), new("job:workers-requested", "job:workers-result", "job:workers-failed", "CommandError"), new("job:append", "job:append-ok", "job:append-failed", "CommandError"), new("conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "CommandError"), new("conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "CommandError"), new("conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "CommandError"), new("conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "CommandError"), new("mark:create-request", "mark:create-ok", "mark:create-failed", "CommandError"), new("mark:commit", "mark:commit-ok", "mark:commit-failed", "CommandError"), new("mark:delete", "mark:delete-ok", "mark:delete-failed", "CommandError"), new("mark:archive", "mark:archive-ok", "mark:archive-failed", "CommandError"), new("mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed", "CommandError"), new("mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "CommandError"), new("mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "CommandError"), new("match:search-requested", "match:search-results", "match:search-failed", "MatchSearchFailed"), new("match:resources-requested", "match:resources-result", "match:resources-failed", "CommandError"), new("match:limits-requested", "match:limits-result", "match:limits-failed", "CommandError"), new("weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "CommandError"), new("yield:create", "yield:create-ok", "yield:create-failed", "CommandError"), new("yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed", "CommandError"), new("yield:update", "yield:update-ok", "yield:update-failed", "CommandError"), new("yield:clone-create", "yield:clone-created", "yield:clone-create-failed", "CommandError"), new("yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed", "CommandError"), new("yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed", "CommandError"), new("yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "CommandError")];
+    internal static System.Collections.Generic.IReadOnlyList<BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>> Limits { get; } = [GatherLimitsRequested, MatchLimitsRequested];
     internal static string[] ReplyFields(string operation) => operation switch
     {
         "gather:requested" => ["annotationId"],
@@ -3415,7 +3494,7 @@ public sealed record ChannelFacts
     public required bool Instrument { get; init; }
     /// <summary>Absent exactly when the channel never crosses the wire.</summary>
     public required ChannelDelivery? Delivery { get; init; }
-    /// <summary>The stamps a gateway puts on a payload (`_userId`, `_roles`) that its payload's schema declares. Any other is the bus's, not the payload's. It is left out of what a reader is given.</summary>
+    /// <summary>The stamp a gateway puts on a payload (`_userId`), where its payload's schema declares it. Elsewhere it is the bus's, not the payload's, and is left out of what a reader is given.</summary>
     public required global::System.Collections.Generic.IReadOnlyList<string> Stamps { get; init; }
 }
 

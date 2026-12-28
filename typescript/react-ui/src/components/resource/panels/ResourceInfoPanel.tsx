@@ -1,15 +1,12 @@
 'use client';
 
-import type {
-  JobId,
-  ResourceId,
-  YieldJobDone,
-  Agent,
-  Instrument,
-  JobProgress,
-} from '@xynolog/core';
+import type { Agent, Instrument, Job, ResourceId } from '@xynolog/core';
 import { useTranslations } from '../../../contexts/TranslationContext';
-import { readyValue, type XynologSession } from '@xynolog/sdk';
+import {
+  readyValue,
+  type DelegationFailure,
+  type XynologSession,
+} from '@xynolog/sdk';
 import { formatLocaleDisplay } from '@xynolog/core';
 import { type components } from '@xynolog/core';
 import { useAnchoredTextReading } from '../../../hooks/useAnchoredText';
@@ -44,27 +41,16 @@ interface Props {
    */
   onGenerate?: () => void;
   /**
-   * Generation lifecycle, page-held (`yield.isGenerating$` / `yield.progress$`
-   * / `yield.outcome$`): this panel is generation's progress surface — the
-   * run reports where it was started.
+   * The job that generates from this resource, page-held (`yield.job$`): this
+   * panel is generation's display, so the job is shown where it was asked for.
+   * Once complete, the resource it made is linked by its name. Null before the
+   * queue has the job, and once it is dismissed.
    */
-  isGenerating?: boolean;
-  generationProgress?: JobProgress | null;
-  /**
-   * The id of the generation job (`yield.jobId$`): what the cancel control
-   * names. Null until the queue has answered the job's creation and once the
-   * job is over, and then there is no control.
-   */
-  generationJobId?: JobId | null;
-  /** The finished run's result; the ended frame links it by name. */
-  generationOutcome?: YieldJobDone | null;
-  /**
-   * The run ended cancelled (`yield.failure$` holds a `JobCancelledError`):
-   * its display stays, in its cancelled form, until dismissed.
-   */
-  generationCancelled?: boolean;
-  /** Clear the finished display — wires `yield.dismissProgress()`. */
-  onDismissProgress?: () => void;
+  generationJob?: Job | null;
+  /** Why that job is followed no further (`yield.failure$`). */
+  generationFailure?: DelegationFailure | null;
+  /** Show the job no more, once it is over — wires `yield.dismissJob()`. */
+  onDismissJob?: () => void;
 }
 
 /**
@@ -90,12 +76,9 @@ export function ResourceInfoPanel({
   wasDerivedFrom,
   instrument,
   onGenerate,
-  isGenerating = false,
-  generationProgress = null,
-  generationJobId = null,
-  generationOutcome = null,
-  generationCancelled = false,
-  onDismissProgress,
+  generationJob = null,
+  generationFailure = null,
+  onDismissJob,
 }: Props) {
   const t = useTranslations('ResourceInfoPanel');
   const ta = useTranslations('DelegateProgress');
@@ -307,39 +290,19 @@ export function ResourceInfoPanel({
         </div>
       )}
 
-      {/* Generate — the run reports where it was started: the same DelegateShell
-          every delegated job uses, its form the Generate control, the progress frame
-          in its place while a generation runs. */}
+      {/* Generate — the job is shown where it was asked for: the same DelegateShell
+          every delegated job uses, its form the Generate control, the job's display
+          in its place once there is one. */}
       {onGenerate && (
         <DelegateShell
           delegateType="generation"
           title={t('generate')}
-          isDelegating={isGenerating}
-          cancelled={generationCancelled}
-          progress={generationProgress}
-          controls={delegatedJobControls(
-            session,
-            generationJobId ?? null,
-            onDismissProgress,
-          )}
+          session={session}
+          job={generationJob}
+          failure={generationFailure}
+          controls={delegatedJobControls(session, generationJob, onDismissJob)}
           progressProps={{
-            ...(generationOutcome
-              ? {
-                  outcome: {
-                    label: generationOutcome.resourceName,
-                    onOpen: () =>
-                      session?.client.browse.openResource(
-                        generationOutcome.resourceId,
-                      ),
-                  },
-                  // The terminal sentence derives from the OUTCOME, not the final
-                  // progress frame — whose fire-and-forget emit can lose the race
-                  // with job:complete and leave "creating…" beside a ✅.
-                  endedMessage: generationOutcome.truncated
-                    ? ta('codeCompleteGeneratedTruncated')
-                    : ta('codeCompleteGenerated'),
-                }
-              : {}),
+            onOpenResource: (made) => session?.client.browse.openResource(made),
             translations: delegateProgressTranslations(ta),
           }}
           form={

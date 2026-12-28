@@ -38,10 +38,17 @@ let wrappers =
     ("Delegation", "xynolog");
     ("Upload", "xynolog.transport");
     ("Claims", "xynolog.jobs");
+    ("Worker", "xynolog.jobs");
     ("Typed", "xynolog.bus");
     ("CompletableFuture", "java.util.concurrent");
     ("Consumer", "java.util.function");
   ]
+
+(* The SDK's type of a thing its caller hands a method. *)
+let handed =
+  Methods.handed_type ~sdk:"Kotlin" (function
+    | "worker" -> Some "Worker"
+    | _ -> None)
 
 (* Kotlin's own types, and the first part of a name written in full. *)
 let unimported = [ "String"; "Boolean"; "Long"; "Unit"; "kotlin"; "xynolog" ]
@@ -90,7 +97,7 @@ let written (spec : Spec.t) (methods : M.method_ list) =
     | Signal, _ -> (Some (K.Type "Unit"), false)
     | Cache, _ -> (Some (wrapped "Cached"), false)
     | Stream, _ -> (Some (wrapped "Running"), false)
-    | Delegation, _ -> (Some (wrapped "Delegation"), false)
+    | Delegation, _ -> (Some (K.Type "Delegation"), false)
     | Upload, _ -> (Some (wrapped "Upload"), false)
     | Claims, _ -> (Some (K.Type "Claims"), false)
     | Events, _ -> (Some (wrapped "Typed"), false)
@@ -104,6 +111,7 @@ let written (spec : Spec.t) (methods : M.method_ list) =
       | Spread { owner; _ } ->
           let record = K.Type (Types.named st owner) in
           if p.required then record else K.Nullable record
+      | Handed { handed = thing; _ } -> K.Type (handed thing)
       | Callback { returns = Some _; _ } ->
           refuse
             "%s: %s is a callback that returns a value, which Java takes as no \

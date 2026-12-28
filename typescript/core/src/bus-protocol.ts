@@ -41,8 +41,8 @@ export type StatedEventMap = {
   >;
   'yield:turn-added': StoredEvent<EventOfType<'yield:turn-added'>>;
 
-  // Generation lifecycle flows through the unified job:* family (job:start,
-  // job:report-progress, job:complete, job:fail).
+  // Generation lifecycle flows through the unified job:* family (job:create,
+  // job:announce).
 
   // Commands
   'yield:create': components['schemas']['YieldCreateCommand'];
@@ -94,9 +94,8 @@ export type StatedEventMap = {
     EventOfType<'mark:conversation-named'>
   >;
 
-  // Annotation-job lifecycle flows through the unified job:* family (job:start,
-  // job:report-progress, job:complete, job:fail). UI consumers filter by
-  // jobType.
+  // Annotation-job lifecycle flows through the unified job:* family
+  // (job:create, job:announce). UI consumers filter by jobType.
 
   // Commands
   'mark:create-request': components['schemas']['MarkCreateRequest'];
@@ -141,11 +140,6 @@ export type StatedEventMap = {
   // UI events
   'mark:requested': components['schemas']['MarkRequestedEvent'];
   'mark:submit': components['schemas']['MarkSubmitEvent'];
-  // Client-local: a delegated job went silent past its deadline (no progress,
-  // no completion, no job:fail). Emitted by mark-state-unit so the
-  // outcome-notification layer can tell the user; a real job failure arrives as
-  // job:fail instead and never produces this.
-  'mark:delegate-timeout': components['schemas']['MarkDelegateTimeoutEvent'];
   // Client-local UI notifications for annotation command failures, emitted by
   // the awaiting catch (mark-state-unit), which inherently knows whose command
   // failed on which resource. Distinct from the `mark:create-failed` /
@@ -337,32 +331,30 @@ export type StatedEventMap = {
   // ========================================================================
 
   // Domain events (branded — system of record)
-  'job:started': StoredEvent<EventOfType<'job:started'>>;
   'job:assigned': StoredEvent<EventOfType<'job:assigned'>>;
+  'job:cancel-accepted': StoredEvent<EventOfType<'job:cancel-accepted'>>;
+  'job:released': StoredEvent<EventOfType<'job:released'>>;
   'job:completed': StoredEvent<EventOfType<'job:completed'>>;
   'job:failed': StoredEvent<EventOfType<'job:failed'>>;
   'job:cancelled': StoredEvent<EventOfType<'job:cancelled'>>;
 
   // Commands
-  'job:start': components['schemas']['JobStartCommand'];
-  'job:assign': components['schemas']['JobAssignCommand'];
+  'job:append': components['schemas']['JobAppendCommand'];
+  'job:append-ok': components['schemas']['JobAppendOk'];
+  'job:append-failed': components['schemas']['CommandError'];
   'job:report-progress': components['schemas']['JobReportProgressCommand'];
-  'job:complete': components['schemas']['JobCompleteCommand'];
-  'job:fail': components['schemas']['JobFailCommand'];
   'job:checkpoint': components['schemas']['JobCheckpointCommand'];
-  'job:queued': components['schemas']['JobQueuedEvent'];
-  'job:cancel-requested': components['schemas']['JobCancelRequest'];
-  'job:cancel': components['schemas']['JobCancelCommand'];
-  'job:conclude': components['schemas']['JobConclusion'];
   'job:announce': components['schemas']['JobAnnouncement'];
-  'job:limits-requested': components['schemas']['InferenceLimitsRequest'];
-  'job:limits-result': components['schemas']['InferenceLimitsResult'];
-  'job:limits-failed': components['schemas']['CommandError'];
   'job:status-requested': components['schemas']['JobStatusRequest'];
   'job:list-requested': components['schemas']['JobListRequest'];
   'job:create': components['schemas']['JobCreateCommand'];
   'job:ask': components['schemas']['JobAskCommand'];
+  'job:take': components['schemas']['JobTakeCommand'];
   'job:claim': components['schemas']['JobClaimCommand'];
+  'job:settle': components['schemas']['JobSettleCommand'];
+  'job:cancel-requested': components['schemas']['JobCancelRequest'];
+  'job:register-workers': components['schemas']['JobRegisterWorkersCommand'];
+  'job:workers-requested': components['schemas']['JobWorkersRequest'];
 
   // Results
   'job:status-result': components['schemas']['JobStatusResult'];
@@ -373,13 +365,20 @@ export type StatedEventMap = {
   'job:create-failed': components['schemas']['CommandError'];
   'job:ask-ok': components['schemas']['JobCreatedResult'];
   'job:ask-failed': components['schemas']['CommandError'];
+  'job:take-ok': components['schemas']['JobTakeResult'];
+  'job:take-failed': components['schemas']['CommandError'];
   'job:claimed': components['schemas']['JobClaimedResult'];
   'job:claim-failed': components['schemas']['CommandError'];
-  // confirmed-write reply to a cancellation: whether the queue acted on the job
-  // it named (a pending job is cancelled; a running one is left to its worker).
-  // Failure surfaces a queue error rather than being swallowed.
-  'job:cancel-ok': { response: components['schemas']['JobCancelResult'] };
+  'job:settle-ok': components['schemas']['JobSettleResult'];
+  'job:settle-failed': components['schemas']['CommandError'];
+  // whether the job is stopped or is to be: one that waited is cancelled, and
+  // one that is held is asked of its holder. The job beside it says which.
+  'job:cancel-ok': components['schemas']['JobCancelResult'];
   'job:cancel-failed': components['schemas']['CommandError'];
+  'job:register-workers-ok': components['schemas']['JobRegisterWorkersResult'];
+  'job:register-workers-failed': components['schemas']['CommandError'];
+  'job:workers-result': components['schemas']['JobWorkersResult'];
+  'job:workers-failed': components['schemas']['CommandError'];
 
   // ========================================================================
   // CONVERSATIONS — running a model over one: what it was given, the tools it

@@ -1,25 +1,25 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
-@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class, kotlin.ExperimentalStdlibApi::class)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.UserId
 
-/** Request to cancel one job, named by its id. A pending job is cancelled immediately by the dispatcher. A running job is cancelled only by the worker that holds it: the worker stops its work and settles the job with `job:cancel` (JobCancelCommand). The queue is never made to yank a running job out from under a live worker. */
+/** Ask for one job to be stopped, by its id. One that waits is cancelled. One that is held stays with its holder, who is told of this and says how it ended. */
 @Generated
 @Serializable
-@JsonIgnoreUnknownKeys
 public data class JobCancelRequest(
-    /** Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this. */
+    /** The emitter's verified DID, injected by the gateway. Clients do not set this. */
     @SerialName("_userId")
     @get:JvmExposeBoxed
     public val userId: UserId? = null,
+    /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
+    public val instrument: kotlin.collections.List<Instrument>? = null,
     @get:JvmExposeBoxed
     public val jobId: JobId,
 ) {
@@ -28,11 +28,14 @@ public data class JobCancelRequest(
         private val jobId: JobId,
     ) {
         private var userId: UserId? = null
+        private var instrument: kotlin.collections.List<Instrument>? = null
 
         @JvmExposeBoxed
         public fun userId(userId: UserId?): Builder = apply { this.userId = userId }
 
-        public fun build(): JobCancelRequest = JobCancelRequest(userId = userId, jobId = jobId)
+        public fun instrument(instrument: kotlin.collections.List<Instrument>?): Builder = apply { this.instrument = instrument }
+
+        public fun build(): JobCancelRequest = JobCancelRequest(userId = userId, instrument = instrument, jobId = jobId)
     }
 
     public companion object {

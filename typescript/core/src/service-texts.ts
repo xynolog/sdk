@@ -270,14 +270,14 @@ export function archivistMessagesUnsentNotSent(placeholders: {
 }
 
 /**
- * A sender holding the worker role whose command cites no `jobId`.
+ * A command that has one of `jobId` and `attempt` and not the other.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/0/message.
  */
-export function archivistMessagesRefusalsUncitedWorker(placeholders: {
+export function archivistMessagesRefusalsJobHalfCited(placeholders: {
   readonly channel: string;
 }): string {
-  return `${placeholders.channel} refused: a worker-role emitter must cite the job it fulfils in \`jobId\``;
+  return `${placeholders.channel} refused: a write for a job names both \`jobId\` and \`attempt\``;
 }
 
 /**
@@ -296,9 +296,9 @@ export function archivistMessagesRefusalsUnassignedJob(placeholders: {
 }
 
 /**
- * A command citing a job whose recorded holder is not its sender: `{jobId}` is
- * the cited job, `{holder}` the assignment's `holder` or the sender of the
- * `yield:created` the job made, and `{writer}` the command's sender.
+ * A command citing a job that its sender was not the last to take: `{jobId}` is
+ * the cited job, `{holder}` the `holder` of its last `job:assigned`, and
+ * `{writer}` the command's sender.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/2/message.
  */
@@ -312,9 +312,67 @@ export function archivistMessagesRefusalsNotTheHolder(placeholders: {
 }
 
 /**
- * A `yield:create` that cites a job and names no `generatedFrom.resourceId`.
+ * A command citing an attempt of its sender's that is not the job's last, or is
+ * over: `{attempt}` is the attempt, and `{jobId}` the cited job.
  *
  * protocol/specs/src/archivist/messages.json, /refusals/3/message.
+ */
+export function archivistMessagesRefusalsAttemptNotOpen(placeholders: {
+  readonly channel: string;
+  readonly attempt: string;
+  readonly jobId: string;
+}): string {
+  return `${placeholders.channel} refused: attempt ${placeholders.attempt} of job ${placeholders.jobId} is not open`;
+}
+
+/**
+ * A command that writes what the cited job is not for (ARCHIVIST.md § What a
+ * job is for): `{jobId}` is the cited job, and `{resourceId}` the resource the
+ * command writes on, or, for `yield:create`, names in `generatedFrom`.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/4/message.
+ */
+export function archivistMessagesRefusalsJobNotForThis(placeholders: {
+  readonly channel: string;
+  readonly jobId: string;
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.channel} refused: job ${placeholders.jobId} does not ask for this of ${placeholders.resourceId}`;
+}
+
+/**
+ * A command citing a job that has made its resource, and that would record
+ * another than the one there: `{jobId}` is the cited job, and `{resourceId}`
+ * the resource it made.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/5/message.
+ */
+export function archivistMessagesRefusalsJobMadeAnother(placeholders: {
+  readonly channel: string;
+  readonly jobId: string;
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.channel} refused: job ${placeholders.jobId} has made ${placeholders.resourceId}, from other fields or other content`;
+}
+
+/**
+ * An annotation whose target is not the resource the command names: `{source}`
+ * is the target's, and `{resourceId}` the command's.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/6/message.
+ */
+export function archivistMessagesRefusalsAnnotationElsewhere(placeholders: {
+  readonly channel: string;
+  readonly source: string;
+  readonly resourceId: string;
+}): string {
+  return `${placeholders.channel} refused: an annotation is recorded on the resource it targets, ${placeholders.source}, and not on ${placeholders.resourceId}`;
+}
+
+/**
+ * A `yield:create` that cites a job and names no `generatedFrom.resourceId`.
+ *
+ * protocol/specs/src/archivist/messages.json, /refusals/7/message.
  */
 export function archivistMessagesRefusalsSourcelessCreate(): string {
   return 'yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)';
@@ -326,7 +384,7 @@ export function archivistMessagesRefusalsSourcelessCreate(): string {
  * `instrument`, in that order, and `{annotationId}` is its `id`. What it was
  * made with is said beside it, in the command's own `instrument`.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/4/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/8/message.
  */
 export function archivistMessagesRefusalsAnnotationWithProvenance(placeholders: {
   readonly channel: string;
@@ -340,7 +398,7 @@ export function archivistMessagesRefusalsAnnotationWithProvenance(placeholders: 
  * A target whose resource's content cannot be annotated: `{mediaType}` is its
  * media type.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/5/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/9/message.
  */
 export function archivistMessagesRefusalsNotAnnotatable(placeholders: {
   readonly mediaType: string;
@@ -352,7 +410,7 @@ export function archivistMessagesRefusalsNotAnnotatable(placeholders: {
  * New content at a place the resource's display is not at, or for a resource
  * the record holds no display of: `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/6/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/10/message.
  */
 export function archivistMessagesRefusalsUpdateNotTheDisplay(placeholders: {
   readonly uri: string;
@@ -363,7 +421,7 @@ export function archivistMessagesRefusalsUpdateNotTheDisplay(placeholders: {
 /**
  * A storage URI that does not begin `file://`: `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/7/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/11/message.
  */
 export function archivistMessagesRefusalsStorageUriScheme(placeholders: {
   readonly uri: string;
@@ -375,7 +433,7 @@ export function archivistMessagesRefusalsStorageUriScheme(placeholders: {
  * A storage URI that begins `file://` and either names the working tree's root
  * or has a `..` part: `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/8/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/12/message.
  */
 export function archivistMessagesRefusalsStorageUriOutside(placeholders: {
   readonly uri: string;
@@ -389,7 +447,7 @@ export function archivistMessagesRefusalsStorageUriOutside(placeholders: {
  * passed over, and is not `.` alone: the event log, the project file and git's
  * own files are in such places. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/9/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/13/message.
  */
 export function archivistMessagesRefusalsStorageUriHidden(placeholders: {
   readonly uri: string;
@@ -402,7 +460,7 @@ export function archivistMessagesRefusalsStorageUriHidden(placeholders: {
  * though that resource be archived or its file be gone: `{uri}` is the URI the
  * command names.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/10/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/14/message.
  */
 export function archivistMessagesRefusalsStorageUriTaken(placeholders: {
   readonly uri: string;
@@ -415,7 +473,7 @@ export function archivistMessagesRefusalsStorageUriTaken(placeholders: {
  * URI, `{expected}` the first 8 characters of the checksum expected, and
  * `{actual}` the first 8 of the file's.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/11/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/15/message.
  */
 export function archivistMessagesRefusalsChecksumMismatch(placeholders: {
   readonly uri: string;
@@ -430,7 +488,7 @@ The file on disk differs from the recorded checksum. Has it been modified since 
  * Types to add that are not in the vocabulary: `{types}` is each that is not,
  * in the order the command names them, joined by `, `.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/12/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/16/message.
  */
 export function archivistMessagesRefusalsEntityTypeNotRegistered(placeholders: {
   readonly types: string;
@@ -439,11 +497,12 @@ export function archivistMessagesRefusalsEntityTypeNotRegistered(placeholders: {
 }
 
 /**
- * A resource with no events; and, for `mark:create-request`, a target whose
- * resource the Archivist holds no view of, or whose view holds no display, so
- * names no media type to annotate.
+ * A resource with no events; for `mark:create-request`, also one whose view
+ * holds no display, so names no media type to annotate; and for `yield:create`,
+ * one whose annotation `generatedFrom` names, which the new resource would be
+ * linked from.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/13/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/17/message.
  */
 export function archivistMessagesRefusalsResourceNotFound(): string {
   return 'Resource not found';
@@ -453,7 +512,7 @@ export function archivistMessagesRefusalsResourceNotFound(): string {
  * An annotation asked for on a resource the Archivist holds no view of:
  * `{resourceId}` is the resource's id.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/14/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/18/message.
  */
 export function archivistMessagesRefusalsAnnotatedResourceNotFound(placeholders: {
   readonly resourceId: string;
@@ -464,7 +523,7 @@ export function archivistMessagesRefusalsAnnotatedResourceNotFound(placeholders:
 /**
  * An annotation the resource's view does not hold.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/15/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/19/message.
  */
 export function archivistMessagesRefusalsAnnotationNotFound(): string {
   return 'Annotation not found';
@@ -473,7 +532,7 @@ export function archivistMessagesRefusalsAnnotationNotFound(): string {
 /**
  * A path outside the working tree.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/16/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/20/message.
  */
 export function archivistMessagesRefusalsPathEscapes(): string {
   return 'path escapes project root';
@@ -482,7 +541,7 @@ export function archivistMessagesRefusalsPathEscapes(): string {
 /**
  * A path of the working tree that is not there.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/17/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/21/message.
  */
 export function archivistMessagesRefusalsPathNotFound(): string {
   return 'path not found';
@@ -491,7 +550,7 @@ export function archivistMessagesRefusalsPathNotFound(): string {
 /**
  * A token asked for a resource with no view.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/18/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/22/message.
  */
 export function archivistMessagesRefusalsCloneSourceNotFound(): string {
   return 'Resource not found';
@@ -500,7 +559,7 @@ export function archivistMessagesRefusalsCloneSourceNotFound(): string {
 /**
  * A token asked for a resource whose content is not in the working tree.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/19/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/23/message.
  */
 export function archivistMessagesRefusalsCloneContentNotFound(): string {
   return 'Resource content not found';
@@ -509,7 +568,7 @@ export function archivistMessagesRefusalsCloneContentNotFound(): string {
 /**
  * A token the Archivist did not issue, or has forgotten or spent.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/20/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/24/message.
  */
 export function archivistMessagesRefusalsInvalidToken(): string {
   return 'Invalid or expired token';
@@ -518,7 +577,7 @@ export function archivistMessagesRefusalsInvalidToken(): string {
 /**
  * A token issued more than fifteen minutes before.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/21/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/25/message.
  */
 export function archivistMessagesRefusalsTokenExpired(): string {
   return 'Token expired';
@@ -527,7 +586,7 @@ export function archivistMessagesRefusalsTokenExpired(): string {
 /**
  * A token whose resource is no longer held.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/22/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/26/message.
  */
 export function archivistMessagesRefusalsTokenSourceNotFound(): string {
   return 'Source resource not found';
@@ -536,7 +595,7 @@ export function archivistMessagesRefusalsTokenSourceNotFound(): string {
 /**
  * A conversation that has no turn: only a turn begins one.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/23/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/27/message.
  */
 export function archivistMessagesRefusalsConversationNotFound(): string {
   return 'Conversation not found';
@@ -545,7 +604,7 @@ export function archivistMessagesRefusalsConversationNotFound(): string {
 /**
  * A run the conversation does not have: `{runId}` is the run.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/24/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/28/message.
  */
 export function archivistMessagesRefusalsRunNotFound(placeholders: {
   readonly runId: string;
@@ -558,7 +617,7 @@ export function archivistMessagesRefusalsRunNotFound(placeholders: {
  * not have: `{turnId}` is the turn. A conversation that has no turn yet has
  * none to come after.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/25/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/29/message.
  */
 export function archivistMessagesRefusalsTurnNotFound(placeholders: {
   readonly turnId: string;
@@ -569,7 +628,7 @@ export function archivistMessagesRefusalsTurnNotFound(placeholders: {
 /**
  * A turn whose message is a resource with no view.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/26/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/30/message.
  */
 export function archivistMessagesRefusalsMessageNotFound(): string {
   return 'Resource not found';
@@ -583,7 +642,7 @@ export function archivistMessagesRefusalsMessageNotFound(): string {
  * id its run has, where the command is not the very one recorded; or whose id
  * the command has twice.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/27/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/31/message.
  */
 export function archivistMessagesRefusalsIdTaken(placeholders: {
   readonly kind: string;
@@ -596,7 +655,7 @@ export function archivistMessagesRefusalsIdTaken(placeholders: {
  * A run that is over, by its turn or by its end, and whose ending is not this
  * command: `{runId}` is the run.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/28/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/32/message.
  */
 export function archivistMessagesRefusalsRunOver(placeholders: {
   readonly runId: string;
@@ -608,7 +667,7 @@ export function archivistMessagesRefusalsRunOver(placeholders: {
  * A turn made by a run that does not come after the turn the run answers, next
  * or further on: `{turnId}` is the turn the run answers, and `{runId}` the run.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/29/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/33/message.
  */
 export function archivistMessagesRefusalsAnswerElsewhere(placeholders: {
   readonly turnId: string;
@@ -622,7 +681,7 @@ export function archivistMessagesRefusalsAnswerElsewhere(placeholders: {
  * from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one
  * the run answers.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/30/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/34/message.
  */
 export function archivistMessagesRefusalsShownElsewhere(placeholders: {
   readonly turnId: string;
@@ -635,7 +694,7 @@ export function archivistMessagesRefusalsShownElsewhere(placeholders: {
  * A text the model is given by a resource that is not there, or was made as
  * neither instructions nor tool definitions: `{resourceId}` is the resource.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/31/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/35/message.
  */
 export function archivistMessagesRefusalsNotAGivenText(placeholders: {
   readonly resourceId: string;
@@ -647,7 +706,7 @@ export function archivistMessagesRefusalsNotAGivenText(placeholders: {
  * A result of a call the run did not make: `{callId}` is the call, and
  * `{runId}` the run.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/32/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/36/message.
  */
 export function archivistMessagesRefusalsCallNotFound(placeholders: {
   readonly runId: string;
@@ -660,7 +719,7 @@ export function archivistMessagesRefusalsCallNotFound(placeholders: {
  * New content for a resource made for a conversation: `{resourceId}` is the
  * resource, and `{madeAs}` what it was made as.
  *
- * protocol/specs/src/archivist/messages.json, /refusals/33/message.
+ * protocol/specs/src/archivist/messages.json, /refusals/37/message.
  */
 export function archivistMessagesRefusalsContentFixed(placeholders: {
   readonly resourceId: string;
@@ -869,13 +928,64 @@ export function archivistMessagesHttpUploadKeyReused(): string {
 }
 
 /**
- * Bytes that could not be stored, the display's or a further file's, or a
- * record that is refused: `{refusal}` says why. For a file that could not be
- * stored it has the file's `storageUri`, and for a refused resource it is as
- * `refusals` states it for `yield:create`, or `yield:clone-create` with a clone
- * token.
+ * An upload that names an annotation it was made for, on a resource with no
+ * events.
  *
  * protocol/specs/src/archivist/messages.json, /http/20/error.
+ */
+export function archivistMessagesHttpUploadSourceNotFound(): string {
+  return 'Resource not found';
+}
+
+/**
+ * An upload for a job in an attempt that its sender does not hold or that is
+ * over: `{refusal}` is the refusal's message, as `refusals` states it of
+ * `yield:create` for `unassigned-job`, `not-the-holder` or `attempt-not-open`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/21/error.
+ */
+export function archivistMessagesHttpUploadJobNotHeld(placeholders: {
+  readonly refusal: string;
+}): string {
+  return `${placeholders.refusal}`;
+}
+
+/**
+ * An upload that cites a job by one of `jobId` and `attempt`, cites one and
+ * names no resource it was made from, or is not what the job is for:
+ * `{refusal}` is the refusal's message, as `refusals` states it of
+ * `yield:create` for `job-half-cited`, `sourceless-create` or
+ * `job-not-for-this`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/22/error.
+ */
+export function archivistMessagesHttpUploadJobNotForThis(placeholders: {
+  readonly refusal: string;
+}): string {
+  return `${placeholders.refusal}`;
+}
+
+/**
+ * An upload for a job that has made its resource, from other fields or other
+ * bytes of the display: `{refusal}` is the refusal's message, as `refusals`
+ * states it of `yield:create` for `job-made-another`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/23/error.
+ */
+export function archivistMessagesHttpUploadJobMadeAnother(placeholders: {
+  readonly refusal: string;
+}): string {
+  return `${placeholders.refusal}`;
+}
+
+/**
+ * Bytes that could not be stored, the display's or a further file's, or a
+ * record that could not be written or is refused, a further file's or a link's
+ * among them: `{refusal}` says why. For a file that could not be stored it has
+ * the file's `storageUri`, and for a refused copy it is as `refusals` states it
+ * for `yield:clone-create`.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/24/error.
  */
 export function archivistMessagesHttpUploadRefused(placeholders: {
   readonly refusal: string;
@@ -886,7 +996,7 @@ export function archivistMessagesHttpUploadRefused(placeholders: {
 /**
  * A file added without `Xynolog-Principal`.
  *
- * protocol/specs/src/archivist/messages.json, /http/21/error.
+ * protocol/specs/src/archivist/messages.json, /http/25/error.
  */
 export function archivistMessagesHttpRepresentationUnattributed(): string {
   return 'Xynolog-Principal is required: the record attributes every resource to someone';
@@ -895,7 +1005,7 @@ export function archivistMessagesHttpRepresentationUnattributed(): string {
 /**
  * A body that is not `multipart/form-data`.
  *
- * protocol/specs/src/archivist/messages.json, /http/22/error.
+ * protocol/specs/src/archivist/messages.json, /http/26/error.
  */
 export function archivistMessagesHttpRepresentationNotMultipart(): string {
   return 'The body is not multipart/form-data';
@@ -905,7 +1015,7 @@ export function archivistMessagesHttpRepresentationNotMultipart(): string {
  * A `format` whose media type is not one Xynolog knows: `{type}` is the media
  * type.
  *
- * protocol/specs/src/archivist/messages.json, /http/23/error.
+ * protocol/specs/src/archivist/messages.json, /http/27/error.
  */
 export function archivistMessagesHttpRepresentationUnsupportedMedia(placeholders: {
   readonly type: string;
@@ -917,7 +1027,7 @@ export function archivistMessagesHttpRepresentationUnsupportedMedia(placeholders
  * An anchored text whose bytes do not unpack, as
  * definitions/tables/text/unpack_cases.ml says: `{why}` is why, which varies.
  *
- * protocol/specs/src/archivist/messages.json, /http/24/error.
+ * protocol/specs/src/archivist/messages.json, /http/28/error.
  */
 export function archivistMessagesHttpRepresentationNotAnAnchoredText(placeholders: {
   readonly why: string;
@@ -926,13 +1036,13 @@ export function archivistMessagesHttpRepresentationNotAnAnchoredText(placeholder
 }
 
 /**
- * An anchored text from a principal holding the worker role, whose upload cites
- * no `jobId`.
+ * An anchored text whose upload has one of `jobId` and `attempt` and not the
+ * other.
  *
- * protocol/specs/src/archivist/messages.json, /http/25/error.
+ * protocol/specs/src/archivist/messages.json, /http/29/error.
  */
-export function archivistMessagesHttpRepresentationTextUncited(): string {
-  return 'A worker cites the job an anchored text is for';
+export function archivistMessagesHttpRepresentationTextHalfCited(): string {
+  return 'A text for a job names both `jobId` and `attempt`';
 }
 
 /**
@@ -940,7 +1050,7 @@ export function archivistMessagesHttpRepresentationTextUncited(): string {
  * of, and that did not make the resource: `{jobId}` is the cited job, and
  * `{resourceId}` the resource.
  *
- * protocol/specs/src/archivist/messages.json, /http/26/error.
+ * protocol/specs/src/archivist/messages.json, /http/30/error.
  */
 export function archivistMessagesHttpRepresentationTextUnassigned(placeholders: {
   readonly resourceId: string;
@@ -950,12 +1060,11 @@ export function archivistMessagesHttpRepresentationTextUnassigned(placeholders: 
 }
 
 /**
- * An anchored text citing a job whose recorded holder is not its sender:
- * `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the
- * sender of the `yield:created` the job made, and `{writer}` the upload's
- * sender.
+ * An anchored text citing a job that its sender was not the last to take:
+ * `{jobId}` is the cited job, `{holder}` the `holder` of its last
+ * `job:assigned`, and `{writer}` the upload's sender.
  *
- * protocol/specs/src/archivist/messages.json, /http/27/error.
+ * protocol/specs/src/archivist/messages.json, /http/31/error.
  */
 export function archivistMessagesHttpRepresentationTextNotTheHolder(placeholders: {
   readonly jobId: string;
@@ -966,22 +1075,37 @@ export function archivistMessagesHttpRepresentationTextNotTheHolder(placeholders
 }
 
 /**
- * An anchored text citing a job that its sender holds, whose `job:assigned`
- * does not say that it `yields` an anchored text: `{jobId}` is the cited job.
+ * An anchored text citing an attempt of its sender's that is not the job's
+ * last, or is over: `{attempt}` is the attempt, and `{jobId}` the cited job.
  *
- * protocol/specs/src/archivist/messages.json, /http/28/error.
+ * protocol/specs/src/archivist/messages.json, /http/32/error.
+ */
+export function archivistMessagesHttpRepresentationTextAttemptNotOpen(placeholders: {
+  readonly attempt: string;
+  readonly jobId: string;
+}): string {
+  return `Attempt ${placeholders.attempt} of job ${placeholders.jobId} is not open`;
+}
+
+/**
+ * An anchored text citing a job that is not for the text of this resource
+ * (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, and
+ * `{resourceId}` the resource.
+ *
+ * protocol/specs/src/archivist/messages.json, /http/33/error.
  */
 export function archivistMessagesHttpRepresentationTextOfAnotherJob(placeholders: {
   readonly jobId: string;
+  readonly resourceId: string;
 }): string {
-  return `Job ${placeholders.jobId} yields no anchored text`;
+  return `Job ${placeholders.jobId} does not ask for the text of ${placeholders.resourceId}`;
 }
 
 /**
  * An anchored text for a resource whose display has none: `{type}` is the
  * display's media type, or `no display`.
  *
- * protocol/specs/src/archivist/messages.json, /http/29/error.
+ * protocol/specs/src/archivist/messages.json, /http/34/error.
  */
 export function archivistMessagesHttpRepresentationTextNotDerived(placeholders: {
   readonly type: string;
@@ -993,7 +1117,7 @@ export function archivistMessagesHttpRepresentationTextNotDerived(placeholders: 
  * An anchored text whose `contentChecksum` is that of no content the resource's
  * log has given its display.
  *
- * protocol/specs/src/archivist/messages.json, /http/30/error.
+ * protocol/specs/src/archivist/messages.json, /http/35/error.
  */
 export function archivistMessagesHttpRepresentationTextOfOtherContent(): string {
   return 'This text was read from content the resource never had';
@@ -1004,7 +1128,7 @@ export function archivistMessagesHttpRepresentationTextOfOtherContent(): string 
  * has, or that has none where its content has one: `{checksum}` is the checksum
  * of the one that content has, or `none`.
  *
- * protocol/specs/src/archivist/messages.json, /http/31/error.
+ * protocol/specs/src/archivist/messages.json, /http/36/error.
  */
 export function archivistMessagesHttpRepresentationTextReplaced(placeholders: {
   readonly checksum: string;
@@ -1015,7 +1139,7 @@ export function archivistMessagesHttpRepresentationTextReplaced(placeholders: {
 /**
  * No view of the resource, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/32/error.
+ * protocol/specs/src/archivist/messages.json, /http/37/error.
  */
 export function archivistMessagesHttpRepresentationNoResource(): string {
   return 'Resource not found';
@@ -1025,7 +1149,7 @@ export function archivistMessagesHttpRepresentationNoResource(): string {
  * Bytes that could not be stored, or a record that is refused: `{refusal}` says
  * why, and has the `storageUri` of a file that could not be stored.
  *
- * protocol/specs/src/archivist/messages.json, /http/33/error.
+ * protocol/specs/src/archivist/messages.json, /http/38/error.
  */
 export function archivistMessagesHttpRepresentationRefused(placeholders: {
   readonly refusal: string;
@@ -1036,7 +1160,7 @@ export function archivistMessagesHttpRepresentationRefused(placeholders: {
 /**
  * A message without `Xynolog-Principal`.
  *
- * protocol/specs/src/archivist/messages.json, /http/34/error.
+ * protocol/specs/src/archivist/messages.json, /http/39/error.
  */
 export function archivistMessagesHttpMessageUnattributed(): string {
   return 'Xynolog-Principal is required: the record attributes every resource to someone';
@@ -1046,7 +1170,7 @@ export function archivistMessagesHttpMessageUnattributed(): string {
  * An id of the path that is not one: `{name}` is the path's parameter,
  * `conversationId` or `turnId`.
  *
- * protocol/specs/src/archivist/messages.json, /http/35/error.
+ * protocol/specs/src/archivist/messages.json, /http/40/error.
  */
 export function archivistMessagesHttpMessageNotAnId(placeholders: {
   readonly name: string;
@@ -1057,7 +1181,7 @@ export function archivistMessagesHttpMessageNotAnId(placeholders: {
 /**
  * A body that is not `multipart/form-data`.
  *
- * protocol/specs/src/archivist/messages.json, /http/36/error.
+ * protocol/specs/src/archivist/messages.json, /http/41/error.
  */
 export function archivistMessagesHttpMessageNotMultipart(): string {
   return 'The body is not multipart/form-data';
@@ -1067,7 +1191,7 @@ export function archivistMessagesHttpMessageNotMultipart(): string {
  * A `format` whose media type is not one Xynolog knows: `{type}` is the media
  * type.
  *
- * protocol/specs/src/archivist/messages.json, /http/37/error.
+ * protocol/specs/src/archivist/messages.json, /http/42/error.
  */
 export function archivistMessagesHttpMessageUnsupportedMedia(placeholders: {
   readonly type: string;
@@ -1080,7 +1204,7 @@ export function archivistMessagesHttpMessageUnsupportedMedia(placeholders: {
  * for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`,
  * `run-over` or `answer-elsewhere`.
  *
- * protocol/specs/src/archivist/messages.json, /http/38/error.
+ * protocol/specs/src/archivist/messages.json, /http/43/error.
  */
 export function archivistMessagesHttpMessageMisplaced(placeholders: {
   readonly refusal: string;
@@ -1093,7 +1217,7 @@ export function archivistMessagesHttpMessageMisplaced(placeholders: {
  * with other bytes: `{turnId}` is the turn. What was sent with the same two ids
  * and recorded without its turn is held to the same.
  *
- * protocol/specs/src/archivist/messages.json, /http/39/error.
+ * protocol/specs/src/archivist/messages.json, /http/44/error.
  */
 export function archivistMessagesHttpMessageAnother(placeholders: {
   readonly turnId: string;
@@ -1105,7 +1229,7 @@ export function archivistMessagesHttpMessageAnother(placeholders: {
  * Bytes that could not be stored, or a record that is refused: `{refusal}` says
  * why.
  *
- * protocol/specs/src/archivist/messages.json, /http/40/error.
+ * protocol/specs/src/archivist/messages.json, /http/45/error.
  */
 export function archivistMessagesHttpMessageRefused(placeholders: {
   readonly refusal: string;
@@ -1116,7 +1240,7 @@ export function archivistMessagesHttpMessageRefused(placeholders: {
 /**
  * A text without `Xynolog-Principal`.
  *
- * protocol/specs/src/archivist/messages.json, /http/41/error.
+ * protocol/specs/src/archivist/messages.json, /http/46/error.
  */
 export function archivistMessagesHttpGivenUnattributed(): string {
   return 'Xynolog-Principal is required: the record attributes every resource to someone';
@@ -1125,7 +1249,7 @@ export function archivistMessagesHttpGivenUnattributed(): string {
 /**
  * A body that is not `multipart/form-data`.
  *
- * protocol/specs/src/archivist/messages.json, /http/42/error.
+ * protocol/specs/src/archivist/messages.json, /http/47/error.
  */
 export function archivistMessagesHttpGivenNotMultipart(): string {
   return 'The body is not multipart/form-data';
@@ -1134,7 +1258,7 @@ export function archivistMessagesHttpGivenNotMultipart(): string {
 /**
  * A text that is empty or not UTF-8.
  *
- * protocol/specs/src/archivist/messages.json, /http/43/error.
+ * protocol/specs/src/archivist/messages.json, /http/48/error.
  */
 export function archivistMessagesHttpGivenNoText(): string {
   return 'The text is empty, or is not UTF-8';
@@ -1143,7 +1267,7 @@ export function archivistMessagesHttpGivenNoText(): string {
 /**
  * Tool definitions that are not JSON.
  *
- * protocol/specs/src/archivist/messages.json, /http/44/error.
+ * protocol/specs/src/archivist/messages.json, /http/49/error.
  */
 export function archivistMessagesHttpGivenNotJson(): string {
   return 'The tool definitions are not JSON';
@@ -1152,7 +1276,7 @@ export function archivistMessagesHttpGivenNotJson(): string {
 /**
  * A text the record holds as the other kind: `{madeAs}` is what it was made as.
  *
- * protocol/specs/src/archivist/messages.json, /http/45/error.
+ * protocol/specs/src/archivist/messages.json, /http/50/error.
  */
 export function archivistMessagesHttpGivenMadeOtherwise(placeholders: {
   readonly madeAs: string;
@@ -1164,7 +1288,7 @@ export function archivistMessagesHttpGivenMadeOtherwise(placeholders: {
  * A text that could not be stored, or a record that is refused: `{refusal}`
  * says why.
  *
- * protocol/specs/src/archivist/messages.json, /http/46/error.
+ * protocol/specs/src/archivist/messages.json, /http/51/error.
  */
 export function archivistMessagesHttpGivenRefused(placeholders: {
   readonly refusal: string;
@@ -1175,7 +1299,7 @@ export function archivistMessagesHttpGivenRefused(placeholders: {
 /**
  * A conversation that has no turn, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/47/error.
+ * protocol/specs/src/archivist/messages.json, /http/52/error.
  */
 export function archivistMessagesHttpConversationReadNotFound(): string {
   return 'Conversation not found';
@@ -1184,7 +1308,7 @@ export function archivistMessagesHttpConversationReadNotFound(): string {
 /**
  * A conversation that has no turn, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/48/error.
+ * protocol/specs/src/archivist/messages.json, /http/53/error.
  */
 export function archivistMessagesHttpRunReadNoConversation(): string {
   return 'Conversation not found';
@@ -1193,7 +1317,7 @@ export function archivistMessagesHttpRunReadNoConversation(): string {
 /**
  * A run the conversation does not have, or an id that is not one.
  *
- * protocol/specs/src/archivist/messages.json, /http/49/error.
+ * protocol/specs/src/archivist/messages.json, /http/54/error.
  */
 export function archivistMessagesHttpRunReadNotFound(): string {
   return 'Run not found';
@@ -1203,7 +1327,7 @@ export function archivistMessagesHttpRunReadNotFound(): string {
  * The display, or a further, file whose `format` is the media type of an
  * anchored text, and which is not added as one: `{type}` is the media type.
  *
- * protocol/specs/src/archivist/messages.json, /http/50/error.
+ * protocol/specs/src/archivist/messages.json, /http/55/error.
  */
 export function archivistMessagesHttpUploadAnchoredTextType(placeholders: {
   readonly type: string;
@@ -1216,7 +1340,7 @@ export function archivistMessagesHttpUploadAnchoredTextType(placeholders: {
  * an upload may: `{refusal}` is the refusal's message, as `refusals` states it
  * for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/51/error.
+ * protocol/specs/src/archivist/messages.json, /http/56/error.
  */
 export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
   readonly refusal: string;
@@ -1232,7 +1356,7 @@ export function archivistMessagesHttpUploadPlaceInvalid(placeholders: {
  * would be. Another file of the same upload that is to be there, inside it or
  * around it, is such a file too. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/52/error.
+ * protocol/specs/src/archivist/messages.json, /http/57/error.
  */
 export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
   readonly uri: string;
@@ -1245,7 +1369,7 @@ export function archivistMessagesHttpUploadPlaceTaken(placeholders: {
  * is that no resource holds, and the bytes sent are not empty. `{uri}` is the
  * URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/53/error.
+ * protocol/specs/src/archivist/messages.json, /http/58/error.
  */
 export function archivistMessagesHttpUploadPlaceEmpty(placeholders: {
   readonly uri: string;
@@ -1257,7 +1381,7 @@ export function archivistMessagesHttpUploadPlaceEmpty(placeholders: {
  * A file whose `format` is the media type of an anchored text, and which is not
  * added as one: `{type}` is the media type.
  *
- * protocol/specs/src/archivist/messages.json, /http/54/error.
+ * protocol/specs/src/archivist/messages.json, /http/59/error.
  */
 export function archivistMessagesHttpRepresentationAnchoredTextType(placeholders: {
   readonly type: string;
@@ -1269,7 +1393,7 @@ export function archivistMessagesHttpRepresentationAnchoredTextType(placeholders
  * A message's file whose `format` is the media type of an anchored text, and
  * which is not added as one: `{type}` is the media type.
  *
- * protocol/specs/src/archivist/messages.json, /http/55/error.
+ * protocol/specs/src/archivist/messages.json, /http/60/error.
  */
 export function archivistMessagesHttpMessageAnchoredTextType(placeholders: {
   readonly type: string;
@@ -1282,7 +1406,7 @@ export function archivistMessagesHttpMessageAnchoredTextType(placeholders: {
  * refusal's message, as `refusals` states it for `storage-uri-scheme`,
  * `storage-uri-outside` or `storage-uri-hidden`.
  *
- * protocol/specs/src/archivist/messages.json, /http/56/error.
+ * protocol/specs/src/archivist/messages.json, /http/61/error.
  */
 export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
   readonly refusal: string;
@@ -1296,7 +1420,7 @@ export function archivistMessagesHttpRepresentationPlaceInvalid(placeholders: {
  * there that is neither a file of these bytes nor an empty one, or a file or a
  * link to nothing where one of its directories would be. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/57/error.
+ * protocol/specs/src/archivist/messages.json, /http/62/error.
  */
 export function archivistMessagesHttpRepresentationPlaceTaken(placeholders: {
   readonly uri: string;
@@ -1308,7 +1432,7 @@ export function archivistMessagesHttpRepresentationPlaceTaken(placeholders: {
  * A `storageUri` where an empty file is that no resource holds, and the bytes
  * sent are not empty. `{uri}` is the URI.
  *
- * protocol/specs/src/archivist/messages.json, /http/58/error.
+ * protocol/specs/src/archivist/messages.json, /http/63/error.
  */
 export function archivistMessagesHttpRepresentationPlaceEmpty(placeholders: {
   readonly uri: string;
@@ -1336,7 +1460,7 @@ export function archivistMessagesLoggedNotAnEventFieldsWhat(placeholders: {
  * The Archivist flushes the root when it starts, so each start on such storage
  * logs this.
  *
- * protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.
+ * protocol/specs/src/archivist/messages.json, /logged/1/fields/directory.
  */
 export function archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(placeholders: {
   readonly directory: string;
@@ -1345,14 +1469,17 @@ export function archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(placeh
 }
 
 /**
- * A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on
- * every frame it accepts, so only a frame that reached the bus around it is
- * refused so.
+ * A request with no `_userId`, refused before anything else is looked at: each
+ * of these says who asks. The gateway stamps `_userId` on every frame it
+ * accepts, so only a frame that reached the bus around it is refused so.
+ * `{operation}` is the request's channel.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/0/message.
  */
-export function dispatcherMessagesRefusalsCreateWithoutUser(): string {
-  return '_userId is required (injected by bus gateway)';
+export function dispatcherMessagesRefusalsWithoutUser(placeholders: {
+  readonly operation: string;
+}): string {
+  return `${placeholders.operation} missing _userId (gateway injection)`;
 }
 
 /**
@@ -1394,18 +1521,18 @@ export function dispatcherMessagesRefusalsYieldParameter(placeholders: {
 }
 
 /**
- * A `job:claim` whose `_roles` does not hold the worker role, checked before
- * the queue is consulted.
+ * A job that no message could carry to its holder, with its `context` and with
+ * all it can gain by its end (check 6).
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
  */
-export function dispatcherMessagesRefusalsNotAWorker(): string {
-  return 'job:claim refused: the caller is not a worker for this knowledge base';
+export function dispatcherMessagesRefusalsJobTooLarge(): string {
+  return 'The job is too large to be told of';
 }
 
 /**
- * A `job:claim` from a worker that no pending job matches: a decline, not an
- * error.
+ * A `job:claim` for a worker that takes none of the jobs that wait: a decline,
+ * not an error.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/5/message.
  */
@@ -1414,63 +1541,57 @@ export function dispatcherMessagesRefusalsNonePending(): string {
 }
 
 /**
- * A `job:claim` from a worker with no `_userId`, checked after the transition,
- * which leaves the job `running`. The gateway stamps `_userId` on every frame
- * it accepts, so only a frame that reached the bus around it is refused so.
+ * A `job:claim` for a worker that its account has not registered, or no longer.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/6/message.
  */
-export function dispatcherMessagesRefusalsClaimWithoutUser(): string {
-  return 'job:claim missing _userId (gateway injection)';
+export function dispatcherMessagesRefusalsNotRegistered(): string {
+  return 'The worker is not registered';
 }
 
 /**
- * A `job:cancel-requested` with no `_userId`, checked before the queue is
- * consulted: a request to cancel names who asks. The gateway stamps `_userId`
- * on every frame it accepts, so only a frame that reached the bus around it is
- * refused so.
+ * A request naming a job the queue holds no record of, never created or let go
+ * of, or one it keeps no longer and has yet to delete.
  *
  * protocol/specs/src/dispatcher/messages.json, /refusals/7/message.
- */
-export function dispatcherMessagesRefusalsCancelWithoutUser(): string {
-  return 'job:cancel-requested missing _userId (gateway injection)';
-}
-
-/**
- * A `job:status-requested` naming a job the queue holds no record of, never
- * created or deleted by retention, or one it keeps no longer and has yet to
- * delete.
- *
- * protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
  */
 export function dispatcherMessagesRefusalsJobNotFound(): string {
   return 'Job not found';
 }
 
 /**
+ * A `job:settle` that says a job is completed, with the result of another kind
+ * of job than it is.
+ *
+ * protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
+ */
+export function dispatcherMessagesRefusalsResultOfAnother(): string {
+  return "The result is another kind of job's";
+}
+
+/**
+ * The Archivist did not answer in time, or the queue's own store did not:
+ * `{who}` is `Archivist` or `queue's store`. Where the Archivist answers that
+ * it cannot write, the refusal has this code and the Archivist's words.
+ *
+ * protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+ */
+export function dispatcherMessagesRefusalsNoAnswerInTime(placeholders: {
+  readonly who: string;
+}): string {
+  return `The ${placeholders.who} did not answer in time`;
+}
+
+/**
  * A page of a `job:list-requested` that could not be sent, once the transport
  * gives up: `{why}` is why.
  *
- * protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+ * protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
  */
 export function dispatcherMessagesRefusalsListNotSent(placeholders: {
   readonly why: string;
 }): string {
   return `The page could not be sent: ${placeholders.why}`;
-}
-
-/**
- * The dead-worker sweep's, for a running job with no write for
- * `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the
- * shortest decimal that reads back as that number, with no `.0` when it is
- * whole.
- *
- * protocol/specs/src/dispatcher/messages.json, /errors/0/error.
- */
-export function dispatcherMessagesErrorsPresumedDead(placeholders: {
-  readonly minutes: string;
-}): string {
-  return `worker presumed dead — no progress within ${placeholders.minutes} minutes`;
 }
 
 /**
@@ -3052,10 +3173,50 @@ export function workerMessagesErrorsTextNotYet(placeholders: {
 }
 
 /**
+ * Such a job, where the job for that text that ended last has failed
+ * (WORKER-SERVICE.md N4): `{resourceId}` is the resource, and `{why}` that
+ * job's `error`.
+ *
+ * protocol/specs/src/worker/messages.json, /errors/2/error.
+ */
+export function workerMessagesErrorsTextNotMade(placeholders: {
+  readonly job: string;
+  readonly resourceId: string;
+  readonly why: string;
+}): string {
+  return `Cannot run ${placeholders.job} on resource ${placeholders.resourceId}: its text could not be made: ${placeholders.why}`;
+}
+
+/**
+ * A job a worker held that showed no activity for `heldJobStallMs` of
+ * definitions/tables/client/timing.ml (WORKER-SERVICE.md R3): `{minutes}` is
+ * that, in minutes, in decimal digits.
+ *
+ * protocol/specs/src/worker/messages.json, /errors/3/error.
+ */
+export function workerMessagesErrorsJobStalled(placeholders: {
+  readonly minutes: string;
+}): string {
+  return `The job stalled: nothing was heard of it for ${placeholders.minutes} minutes`;
+}
+
+/**
+ * A job a worker held when its work at the knowledge base ended for any other
+ * trouble (WORKER-SERVICE.md R3): `{why}` is what the trouble was.
+ *
+ * protocol/specs/src/worker/messages.json, /errors/4/error.
+ */
+export function workerMessagesErrorsBaseInTrouble(placeholders: {
+  readonly why: string;
+}): string {
+  return `The worker had to start again while it did the job: ${placeholders.why}`;
+}
+
+/**
  * A mark job on a resource whose text was derived by the description the job
  * read first, and is not by a later one: `{resourceId}` is the resource.
  *
- * protocol/specs/src/worker/messages.json, /errors/2/error.
+ * protocol/specs/src/worker/messages.json, /errors/5/error.
  */
 export function workerMessagesErrorsDisplayChanged(placeholders: {
   readonly job: string;
@@ -3070,7 +3231,7 @@ export function workerMessagesErrorsDisplayChanged(placeholders: {
  * `{program}` the program's name, and `{why}` the system's reason, which
  * varies.
  *
- * protocol/specs/src/worker/messages.json, /errors/3/error.
+ * protocol/specs/src/worker/messages.json, /errors/6/error.
  */
 export function workerMessagesErrorsReaderUnstarted(placeholders: {
   readonly job: string;
@@ -3087,7 +3248,7 @@ export function workerMessagesErrorsReaderUnstarted(placeholders: {
  * after it (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}`
  * the program's name, and `{why}` how the second ended, which varies.
  *
- * protocol/specs/src/worker/messages.json, /errors/4/error.
+ * protocol/specs/src/worker/messages.json, /errors/7/error.
  */
 export function workerMessagesErrorsReaderEndedAgain(placeholders: {
   readonly job: string;
@@ -3104,7 +3265,7 @@ export function workerMessagesErrorsReaderEndedAgain(placeholders: {
  * (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and `{pages}` how
  * many pages it has, in decimal digits.
  *
- * protocol/specs/src/worker/messages.json, /errors/5/error.
+ * protocol/specs/src/worker/messages.json, /errors/8/error.
  */
 export function workerMessagesErrorsDocumentOverdue(placeholders: {
   readonly job: string;
@@ -3117,7 +3278,7 @@ export function workerMessagesErrorsDocumentOverdue(placeholders: {
 /**
  * A job the filters of the engine that took it do not take.
  *
- * protocol/specs/src/worker/messages.json, /errors/6/error.
+ * protocol/specs/src/worker/messages.json, /errors/9/error.
  */
 export function workerMessagesErrorsNotServed(placeholders: {
   readonly job: string;
@@ -3128,7 +3289,7 @@ export function workerMessagesErrorsNotServed(placeholders: {
 /**
  * A tagging job handed over without the schema it names.
  *
- * protocol/specs/src/worker/messages.json, /errors/7/error.
+ * protocol/specs/src/worker/messages.json, /errors/10/error.
  */
 export function workerMessagesErrorsNoProcessor(placeholders: {
   readonly job: string;
@@ -3141,7 +3302,7 @@ export function workerMessagesErrorsNoProcessor(placeholders: {
  * the window, `{scaffoldTokens}` the tokens of the prompt without its piece,
  * and `{inputBudget}` what is left, each in decimal digits.
  *
- * protocol/specs/src/worker/messages.json, /errors/8/error.
+ * protocol/specs/src/worker/messages.json, /errors/11/error.
  */
 export function workerMessagesErrorsWindowTooSmall(placeholders: {
   readonly contextTokens: string;
@@ -3158,7 +3319,7 @@ export function workerMessagesErrorsWindowTooSmall(placeholders: {
  * `error.message`, or the body as it was sent where it is not JSON whose
  * `error` has a `message` that is a text.
  *
- * protocol/specs/src/worker/messages.json, /errors/9/error.
+ * protocol/specs/src/worker/messages.json, /errors/12/error.
  */
 export function workerMessagesErrorsRefused(placeholders: {
   readonly called: string;
@@ -3176,7 +3337,7 @@ export function workerMessagesErrorsRefused(placeholders: {
  * and `{called}` is the provider's `called` in
  * definitions/tables/inference/provider_keys.ml.
  *
- * protocol/specs/src/worker/messages.json, /errors/10/error.
+ * protocol/specs/src/worker/messages.json, /errors/13/error.
  */
 export function workerMessagesErrorsGenerationUnanswered(placeholders: {
   readonly model: string;
@@ -3194,7 +3355,7 @@ export function workerMessagesErrorsGenerationUnanswered(placeholders: {
  * `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`'
  * `explanation`, where its situation holds.
  *
- * protocol/specs/src/worker/messages.json, /errors/11/error.
+ * protocol/specs/src/worker/messages.json, /errors/14/error.
  */
 export function workerMessagesErrorsGenerationFailed(placeholders: {
   readonly called: string;
@@ -3210,7 +3371,7 @@ export function workerMessagesErrorsGenerationFailed(placeholders: {
  * `max_tokens` where it was cut off, the provider's own word for any other
  * reason, and `unknown` where the provider states none.
  *
- * protocol/specs/src/worker/messages.json, /errors/12/error.
+ * protocol/specs/src/worker/messages.json, /errors/15/error.
  */
 export function workerMessagesErrorsUnreadable(placeholders: {
   readonly detail: string;
@@ -3223,7 +3384,7 @@ export function workerMessagesErrorsUnreadable(placeholders: {
  * A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's
  * error, `refused` or `limits-refused`, and `{said}` one of `waits`.
  *
- * protocol/specs/src/worker/messages.json, /errors/13/error.
+ * protocol/specs/src/worker/messages.json, /errors/16/error.
  */
 export function workerMessagesErrorsWaitStated(placeholders: {
   readonly failure: string;
@@ -3243,7 +3404,7 @@ export function workerMessagesErrorsWaitStated(placeholders: {
  * `finishReason`. A streamed Anthropic answer states its `stop_details` on its
  * `message_delta` event, beside its `stop_reason`.
  *
- * protocol/specs/src/worker/messages.json, /errors/14/error.
+ * protocol/specs/src/worker/messages.json, /errors/17/error.
  */
 export function workerMessagesErrorsWithheld(placeholders: {
   readonly reason: string;
@@ -3256,7 +3417,7 @@ export function workerMessagesErrorsWithheld(placeholders: {
  * A mark job on an Anthropic model the Models API does not report strict
  * structured outputs for: `{model}` is the model.
  *
- * protocol/specs/src/worker/messages.json, /errors/15/error.
+ * protocol/specs/src/worker/messages.json, /errors/18/error.
  */
 export function workerMessagesErrorsNoStructuredOutputs(placeholders: {
   readonly model: string;
@@ -3270,7 +3431,7 @@ export function workerMessagesErrorsNoStructuredOutputs(placeholders: {
  * schema, whether it says that it does not or says nothing of it: `{model}` is
  * the model.
  *
- * protocol/specs/src/worker/messages.json, /errors/16/error.
+ * protocol/specs/src/worker/messages.json, /errors/19/error.
  */
 export function workerMessagesErrorsCatalogueNoStructuredOutputs(placeholders: {
   readonly model: string;
@@ -3284,7 +3445,7 @@ export function workerMessagesErrorsCatalogueNoStructuredOutputs(placeholders: {
  * status, in decimal digits, and `{message}` what `refused` fills its
  * `{message}` with.
  *
- * protocol/specs/src/worker/messages.json, /errors/17/error.
+ * protocol/specs/src/worker/messages.json, /errors/20/error.
  */
 export function workerMessagesErrorsLimitsRefused(placeholders: {
   readonly model: string;
@@ -3300,7 +3461,7 @@ export function workerMessagesErrorsLimitsRefused(placeholders: {
  * answer, on every asking it was given: `{model}` is the model, and `{source}`
  * what was asked, `said`'s row for the provider.
  *
- * protocol/specs/src/worker/messages.json, /errors/18/error.
+ * protocol/specs/src/worker/messages.json, /errors/21/error.
  */
 export function workerMessagesErrorsLimitsUnanswered(placeholders: {
   readonly model: string;
@@ -3318,7 +3479,7 @@ export function workerMessagesErrorsLimitsUnanswered(placeholders: {
  * `outputTokenLimit` (M6). Together's model list is no array, or has no entry
  * for the model (M8).
  *
- * protocol/specs/src/worker/messages.json, /errors/19/error.
+ * protocol/specs/src/worker/messages.json, /errors/22/error.
  */
 export function workerMessagesErrorsLimitsUnstated(placeholders: {
   readonly model: string;
@@ -3333,7 +3494,7 @@ export function workerMessagesErrorsLimitsUnstated(placeholders: {
  * definitions/tables/media_types/registry.ml says is generatable, in its order,
  * joined by ` or `.
  *
- * protocol/specs/src/worker/messages.json, /errors/20/error.
+ * protocol/specs/src/worker/messages.json, /errors/23/error.
  */
 export function workerMessagesErrorsUnsupportedOutput(placeholders: {
   readonly mediaType: string;
@@ -3351,7 +3512,7 @@ export function workerMessagesErrorsUnsupportedOutput(placeholders: {
  * `{model}` the model, and `{contextTokens}` its window, each number in decimal
  * digits.
  *
- * protocol/specs/src/worker/messages.json, /errors/21/error.
+ * protocol/specs/src/worker/messages.json, /errors/24/error.
  */
 export function workerMessagesErrorsOverWindow(placeholders: {
   readonly promptTokens: string;
@@ -3368,7 +3529,7 @@ export function workerMessagesErrorsOverWindow(placeholders: {
  * what the compiler said, which varies, or `said`'s `compile-timed-out` or
  * `compile-outgrew`.
  *
- * protocol/specs/src/worker/messages.json, /errors/22/error.
+ * protocol/specs/src/worker/messages.json, /errors/25/error.
  */
 export function workerMessagesErrorsPdfCutOff(placeholders: {
   readonly maxTokens: string;
@@ -3382,7 +3543,7 @@ export function workerMessagesErrorsPdfCutOff(placeholders: {
  * repair of it (Y12): `{said}` is what the compiler said of the last, which
  * varies, or `said`'s `compile-timed-out` or `compile-outgrew`.
  *
- * protocol/specs/src/worker/messages.json, /errors/23/error.
+ * protocol/specs/src/worker/messages.json, /errors/26/error.
  */
 export function workerMessagesErrorsPdfUncompiled(placeholders: {
   readonly said: string;
@@ -3394,7 +3555,7 @@ export function workerMessagesErrorsPdfUncompiled(placeholders: {
  * A yield job that made a document of more than 209715200 bytes (Y14):
  * `{bytes}` is how many it is, in decimal digits.
  *
- * protocol/specs/src/worker/messages.json, /errors/24/error.
+ * protocol/specs/src/worker/messages.json, /errors/27/error.
  */
 export function workerMessagesErrorsOutputTooLarge(placeholders: {
   readonly bytes: string;
@@ -4491,7 +4652,7 @@ export function workerMessagesLoggedUnreadableFieldsStopReason(placeholders: {
 }
 
 /**
- * An engine left out of a limits answer because its limits could not be learned
+ * An engine whose limits could not be learned, and are not stated
  * (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider
  * and `{model}` its model. `reason` is the failure's words.
  *
@@ -4506,10 +4667,9 @@ export function workerMessagesLoggedLimitsUnlearnedFieldsEngine(placeholders: {
 
 /**
  * An engine left out of a limits answer because its limits were not learned in
- * time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its
- * provider and `{model}` its model, and `{budgetMs}` is
- * `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal
- * digits.
+ * time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its
+ * model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of
+ * definitions/tables/client/timing.ml, in decimal digits.
  *
  * protocol/specs/src/worker/messages.json, /logged/24/fields/engine.
  */
@@ -4522,10 +4682,9 @@ export function workerMessagesLoggedLimitsLateFieldsEngine(placeholders: {
 
 /**
  * An engine left out of a limits answer because its limits were not learned in
- * time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its
- * provider and `{model}` its model, and `{budgetMs}` is
- * `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal
- * digits.
+ * time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its
+ * model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of
+ * definitions/tables/client/timing.ml, in decimal digits.
  *
  * protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs.
  */
@@ -4537,9 +4696,9 @@ export function workerMessagesLoggedLimitsLateFieldsBudgetMs(placeholders: {
 
 /**
  * Requests a service never read, because it fell behind the stream that carries
- * them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits):
- * `{missed}` is how many, in decimal digits. Which they were is not known, so
- * none is answered, and each asker's own wait ends its request.
+ * them, where it answers limits (LIBRARIAN.md § Limits): `{missed}` is how
+ * many, in decimal digits. Which they were is not known, so none is answered,
+ * and each asker's own wait ends its request.
  *
  * protocol/specs/src/worker/messages.json, /logged/25/fields/missed.
  */
@@ -4551,9 +4710,8 @@ export function workerMessagesLoggedLimitsMissedFieldsMissed(placeholders: {
 
 /**
  * A limits answer the bus did not take, after which the service goes on
- * answering: `{operation}` is the request's channel, `job:limits-requested`,
- * `match:limits-requested` or `gather:limits-requested`. `error` is the
- * failure's words.
+ * answering: `{operation}` is the request's channel, `match:limits-requested`
+ * or `gather:limits-requested`. `error` is the failure's words.
  *
  * protocol/specs/src/worker/messages.json, /logged/26/fields/operation.
  */
@@ -4751,10 +4909,10 @@ export function workerMessagesLoggedCitationUnfoundFieldsLandedPage(placeholders
 }
 
 /**
- * A claim refused for any reason but `unauthorized`, after which the engine
- * claims again at its next idle moment (P3): `{domain}` is the knowledge base's
- * domain. `code` is the refusal's code as the SDK says it, or null where the
- * refusal was the worker's own, and `refusal` what it said.
+ * A claim, or a list of the workers, refused for any reason but `none-pending`
+ * (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code
+ * as the SDK says it, or null where the refusal was the worker's own, and
+ * `refusal` what it said.
  *
  * protocol/specs/src/worker/messages.json, /logged/33/fields/domain.
  */
@@ -4765,7 +4923,7 @@ export function workerMessagesLoggedClaimDeclinedFieldsDomain(placeholders: {
 }
 
 /**
- * A cancellation that names the job an engine holds, as it arrives (Q4):
+ * A stop asked for of the job an engine holds, as the engine hears of it (Q4):
  * `{jobId}` is the job.
  *
  * protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
@@ -4790,8 +4948,9 @@ export function workerMessagesLoggedJobFailedFieldsJobId(placeholders: {
 }
 
 /**
- * A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why,
- * in words.
+ * An end of a job that the dispatcher did not take, or that nobody answered
+ * while the client was open (F1): `{jobId}` is the job. `error` is why, in
+ * words.
  *
  * protocol/specs/src/worker/messages.json, /logged/36/fields/jobId.
  */

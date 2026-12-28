@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a `yield` job reports when it concludes without failing: the resource it made, what became of the anchored text it was to add, or a decline. None names its kind: each is told by what it alone carries, a decline by `declined`. */
+/** What the holder of a `yield` job says of it once it is done: how its resource was written, what became of the anchored text it was to add, or a decline. None names its kind: each is told by what it alone carries, a decline by `declined`. */
 @Generated
 @Serializable(with = YieldJobResultSerializer::class)
 public sealed interface YieldJobResult
@@ -18,8 +18,8 @@ internal object YieldJobResultSerializer : SignatureUnionSerializer<YieldJobResu
         listOf(
             Signature(
                 kind = Kind.OBJECT,
-                required = listOf("resourceId", "resourceName", "truncated", "citations", "citationsDropped"),
-                allowed = listOf("resourceId", "resourceName", "truncated", "citations", "citationsDropped"),
+                required = listOf("truncated", "citations", "citationsDropped"),
+                allowed = listOf("truncated", "citations", "citationsDropped"),
                 fixed = emptyList(),
                 values = null,
             ),

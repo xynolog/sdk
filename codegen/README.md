@@ -288,7 +288,7 @@ per language it writes:
 - `job-storage`: the stream, subjects, consumer and bucket jobs are kept in,
   from `jobs/storage.json`, with the `JobType` enum and the motivations
   `MarkJobParams` is told apart by, for the TypeScript SDK; and each job
-  type's params schema, from `JobCreateCommand`'s branches, for the
+  type's params schema, from `JobDescription`'s branches, for the
   TypeScript and Haskell SDKs' workers.
 - `limits`: each gateway operation's `x-xynolog-limits` and each component
   property's `maxItems`, from `openapi.json`, for the TypeScript SDK.

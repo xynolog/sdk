@@ -30,13 +30,31 @@ let decoded =
         Author.schema ~type_:[ Object ]
           ~properties:[ ("tag", Author.schema ~type_:[ String ] ()) ]
           ~required:[ "tag" ] () );
+      ( "Listing",
+        Author.schema ~type_:[ Object ]
+          ~properties:
+            [
+              ( "response",
+                Author.schema ~type_:[ Object ]
+                  ~properties:
+                    [
+                      ("tags", Author.schema ~type_:[ String ] ());
+                      ("next", Author.schema ~type_:[ String ] ());
+                    ]
+                  ~required:[ "tags" ] () );
+              ("command", Author.schema ~ref_:(Fixture.r "./Command.json") ());
+            ]
+          ~required:[ "response" ] () );
+      ("JobComplete", Author.schema ~type_:[ Object ] ());
     ];
   t
 
 let named f = if Hashtbl.mem decoded f then Some (D.stem f) else None
 let view = D.view ~ids ~named ~schemas:decoded ~referred:(fun _ -> false)
 let schema name = view ~at:None (Hashtbl.find decoded (file name))
-let definitions = { D.names = [ "Filters"; "Command" ]; schema }
+
+let definitions =
+  { D.names = [ "Filters"; "Command"; "Listing"; "JobComplete" ]; schema }
 
 let reference target : S.schema =
   Reference
@@ -49,6 +67,14 @@ let value ?(required = true) parameter schema : S.parameters_item =
   Value
     { parameter; schema = Some schema; required; absent = None; refused = None }
 
+let handed parameter handed : S.parameters_item =
+  Handed
+    {
+      parameter;
+      handed;
+      schema = reference "../components/schemas/Command.json";
+    }
+
 let callback ?(required = false) parameter : S.parameters_item =
   Callback
     {
@@ -58,18 +84,23 @@ let callback ?(required = false) parameter : S.parameters_item =
       required;
     }
 
-let row ?(shape = S.Promise) method_ parameters : S.methods_item =
+let row ?(shape = S.Promise) ?returns method_ parameters : S.methods_item =
   {
     method_;
     shape;
     via = Request { request = "a:b" };
     parameters;
-    returns = None;
+    returns;
     cases = [];
   }
 
 let methods rows =
-  M.methods ~ids ~view:(view ~at:None) ~schema
+  M.methods ~ids ~view:(view ~at:None)
+    ~schemas:
+      {
+        M.named = schema;
+        defined = (fun name -> List.mem name definitions.names);
+      }
     [ { namespace = "frame"; docs = "d"; methods = rows } ]
 
 let taken rows =
@@ -110,7 +141,10 @@ let derived =
                 ];
             ]
         with
-        | M.Value { view = D.Ref { name = "Command"; _ }; at = None } -> ()
+        | M.Value
+            { view = D.Ref { name = "Command"; _ }; at = None; always = true }
+          ->
+            ()
         | _ -> Alcotest.fail "command is not the one value Command");
     case "a member of a schema is stated where it is" (fun () ->
         match
@@ -124,8 +158,33 @@ let derived =
                 ];
             ]
         with
-        | M.Value { at = Some ("Command", "tag"); _ } -> ()
+        | M.Value { at = Some ("Command", "tag"); always = true; _ } -> ()
         | _ -> Alcotest.fail "type is not Command's tag");
+    case "a member of an object stated in place is that object's" (fun () ->
+        let at member =
+          match
+            taken
+              [
+                row "add"
+                  [
+                    value member
+                      (reference
+                         ("../components/schemas/Listing.json#/properties/response/properties/"
+                        ^ member));
+                  ];
+              ]
+          with
+          | M.Value { at; always; _ } -> (at, always)
+          | _ -> Alcotest.failf "%s is not one value" member
+        in
+        Alcotest.(check (pair (option (pair string string)) bool))
+          "one it always has"
+          (Some ("ListingResponse", "tags"), true)
+          (at "tags");
+        Alcotest.(check (pair (option (pair string string)) bool))
+          "one it may lack"
+          (Some ("ListingResponse", "next"), false)
+          (at "next"));
     case "a scalar the table states is a value stated nowhere else" (fun () ->
         match
           taken
@@ -145,9 +204,37 @@ let derived =
             ]
         with
         | M.Value
-            { view = D.Node { type_ = Some (D.One Integer); _ }; at = None } ->
+            {
+              view = D.Node { type_ = Some (D.One Integer); _ };
+              at = None;
+              always = true;
+            } ->
             ()
         | _ -> Alcotest.fail "ms is not an integer stated alone");
+    case "a thing the caller made is handed, as the component it is made of"
+      (fun () ->
+        match methods [ row "claim" [ handed "worker" "worker" ] ] with
+        | [
+         {
+           parameters =
+             [
+               {
+                 name = "worker";
+                 required = true;
+                 taken =
+                   M.Handed
+                     {
+                       handed = "worker";
+                       made_of =
+                         { view = D.Ref { name = "Command"; _ }; at = None; _ };
+                     };
+               };
+             ];
+           _;
+         };
+        ] ->
+            ()
+        | _ -> Alcotest.fail "worker is not handed");
     case "a callback is no argument" (fun () ->
         match taken [ row "poll" [ callback "onStatus" ] ] with
         | M.Callback _ -> ()
@@ -155,17 +242,36 @@ let derived =
     case "a callback a caller must give is refused" (fun () ->
         refused (fun () ->
             methods [ row "poll" [ callback ~required:true "onStatus" ] ]));
-    case "a reference into a schema at no member of it is refused" (fun () ->
+    case "a delegation that ends with anything but the job is refused"
+      (fun () ->
+        let delegates returns =
+          methods [ row ~shape:Delegation ?returns "delegate" [] ]
+        in
+        ignore
+          (delegates
+             (Some (reference "../components/schemas/JobComplete.json")));
+        refused (fun () -> delegates None);
         refused (fun () ->
-            methods
-              [
-                row "add"
+            delegates (Some (reference "../components/schemas/Command.json"))));
+    case "a reference into a schema at no member of it is refused" (fun () ->
+        List.iter
+          (fun pointer ->
+            refused (fun () ->
+                methods
                   [
-                    value "tag"
-                      (reference
-                         "../components/schemas/Command.json#/properties/tag/enum");
-                  ];
-              ]));
+                    row "add"
+                      [
+                        value "tag"
+                          (reference ("../components/schemas/" ^ pointer));
+                      ];
+                  ]))
+          [
+            "Command.json#/properties/tag/enum";
+            "Command.json#/properties/colour";
+            "Command.json#/properties/tag/properties/colour";
+            "Listing.json#/properties/response/properties/colour";
+            "Listing.json#/properties/command/properties/tag";
+          ]);
   ]
 
 let contains ~sub text =
@@ -210,6 +316,11 @@ let written =
         in
         has code {|limit=member(args, "filters", "limit", INT)|};
         has code {|entity_type=member(args, "filters", "entityType", STR)|});
+    case "a thing the caller made is made by the helper of its name" (fun () ->
+        let code = python [ row "claim" [ handed "with" "worker" ] ] in
+        has code "COMMAND: Final = TypeAdapter[Command](Command)";
+        has code {|client.frame.claim(with_=worker(args, "with", COMMAND))|};
+        has code ", maybe, member, worker\n");
     case "two arguments Python names alike are refused" (fun () ->
         refused (fun () ->
             python [ row "add" [ value "aB" tag; value "a_b" tag ] ]));

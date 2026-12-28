@@ -6,15 +6,15 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** The reply to a successful `job:claim`: the claimed job, now running under the claimant. */
+/** The reply to a `job:claim` that was given a job. */
 @Generated
 @Serializable
 public data class JobClaimedResult(
-    public val response: JobRunning,
+    public val response: JobClaimReply,
 ) {
     /** How Java makes a `JobClaimedResult`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val response: JobRunning,
+        private val response: JobClaimReply,
     ) {
         public fun build(): JobClaimedResult = JobClaimedResult(response = response)
     }
@@ -22,6 +22,6 @@ public data class JobClaimedResult(
     public companion object {
         /** A builder of a `JobClaimedResult` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(response: JobRunning): Builder = Builder(response)
+        public fun builder(response: JobClaimReply): Builder = Builder(response)
     }
 }

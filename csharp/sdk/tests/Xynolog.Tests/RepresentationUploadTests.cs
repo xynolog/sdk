@@ -57,8 +57,8 @@ public sealed partial class TransportTests
         Assert.Equal(("anchored-text", AnchoredTextFormat), (sent[^1].FileName, sent[^1].MediaType));
 
         sent = await SentAsync(content => content.PutAnchoredTextAsync(ResourceId.Parse("r1"),
-            least with { Replaces = "60303ae2", JobId = JobId.Parse("job-1"), Instrument = [new Instrument { Name = "tesseract" }] }), answer);
-        Assert.Equal([.. stated, ("replaces", "60303ae2"), ("jobId", "job-1"), .. spoken, ("instrument", "[{\"name\":\"tesseract\"}]"), ("file", NoTextLayer)],
+            least with { Replaces = "60303ae2", JobId = JobId.Parse("job-1"), Attempt = new JobAttempt(2), Instrument = [new Instrument { Name = "tesseract" }] }), answer);
+        Assert.Equal([.. stated, ("replaces", "60303ae2"), ("jobId", "job-1"), ("attempt", "2"), .. spoken, ("instrument", "[{\"name\":\"tesseract\"}]"), ("file", NoTextLayer)],
             sent.Select(part => (part.Name, part.Text)));
     }
 

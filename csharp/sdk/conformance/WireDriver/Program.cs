@@ -163,6 +163,7 @@ internal sealed class WireDriver : IDisposable
                         ContentChecksum = Text(args, "contentChecksum"),
                         Replaces = TextIfStated(args, "replaces"),
                         JobId = TextIfStated(args, "jobId") is { } job ? JobId.Parse(job) : null,
+                        Attempt = ReadIfStated<JobAttempt>(args, "attempt"),
                         Language = TextIfStated(args, "language"),
                         Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
                     }, cancellation: cancellation.Token);
@@ -241,13 +242,13 @@ internal sealed class WireDriver : IDisposable
     }
 
     private static readonly string[] UploadArguments =
-        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "instrument", "jobId", "isDraft", "representations"];
+        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "instrument", "jobId", "attempt", "isDraft", "representations"];
     private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
     private static readonly string[] MessageArguments = ["id", "op", "conversation", "turn", "bytes", "name", "format", "priorTurnId", "runId", "instrument"];
     private static readonly string[] GivenTextArguments = ["id", "op", "madeAs", "bytes"];
     private static readonly string[] RepresentationArguments = ["bytes", "format", "rel", "storageUri", "language", "instrument"];
     private static readonly string[] AddedRepresentationArguments = ["id", "op", "resource", .. RepresentationArguments];
-    private static readonly string[] AnchoredTextArguments = ["id", "op", "resource", "contentChecksum", "replaces", "jobId", "language", "instrument", "bytes"];
+    private static readonly string[] AnchoredTextArguments = ["id", "op", "resource", "contentChecksum", "replaces", "jobId", "attempt", "language", "instrument", "bytes"];
 
     // The file the suite names, in the driver's own directory: a name that is not a bare file name is the suite's bug.
     private FileInfo HeldFile(JsonElement args)
@@ -307,6 +308,7 @@ internal sealed class WireDriver : IDisposable
             OriginatedFrom = ReadIfStated<ResourceOrigin>(args, "originatedFrom"),
             Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
             JobId = TextIfStated(args, "jobId") is { } job ? JobId.Parse(job) : null,
+            Attempt = ReadIfStated<JobAttempt>(args, "attempt"),
             IsDraft = args.TryGetProperty("isDraft", out var isDraft) ? isDraft.GetBoolean() : null,
         };
     }

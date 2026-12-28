@@ -56,6 +56,8 @@ import xynolog.types.GatherSummaryRequest
 import xynolog.types.GetResourceByTokenResponse
 import xynolog.types.InferenceLimitsRequest
 import xynolog.types.InferenceLimitsResult
+import xynolog.types.JobAppendCommand
+import xynolog.types.JobAppendOk
 import xynolog.types.JobAskCommand
 import xynolog.types.JobCancelRequest
 import xynolog.types.JobCancelResult
@@ -65,8 +67,16 @@ import xynolog.types.JobCreateCommand
 import xynolog.types.JobCreatedResult
 import xynolog.types.JobListRequest
 import xynolog.types.JobListResult
+import xynolog.types.JobRegisterWorkersCommand
+import xynolog.types.JobRegisterWorkersResult
+import xynolog.types.JobSettleCommand
+import xynolog.types.JobSettleResult
 import xynolog.types.JobStatusRequest
 import xynolog.types.JobStatusResult
+import xynolog.types.JobTakeCommand
+import xynolog.types.JobTakeResult
+import xynolog.types.JobWorkersRequest
+import xynolog.types.JobWorkersResult
 import xynolog.types.MarkArchiveCommand
 import xynolog.types.MarkCommitCommand
 import xynolog.types.MarkCommitOk
@@ -195,16 +205,32 @@ public object Operations {
         Operation(Channels.JOB_LIST_REQUESTED, Channels.JOB_LIST_RESULT, Channels.JOB_LIST_FAILED, emptyList(), emptyList())
 
     @JvmField
-    public val JOB_LIMITS_REQUESTED: Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> =
-        Operation(Channels.JOB_LIMITS_REQUESTED, Channels.JOB_LIMITS_RESULT, Channels.JOB_LIMITS_FAILED, emptyList(), emptyList())
-
-    @JvmField
-    public val JOB_CANCEL_REQUESTED: Operation<JobCancelRequest, Response<JobCancelResult>, CommandError> =
-        Operation(Channels.JOB_CANCEL_REQUESTED, Channels.JOB_CANCEL_OK, Channels.JOB_CANCEL_FAILED, emptyList(), emptyList())
+    public val JOB_TAKE: Operation<JobTakeCommand, JobTakeResult, CommandError> =
+        Operation(Channels.JOB_TAKE, Channels.JOB_TAKE_OK, Channels.JOB_TAKE_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val JOB_CLAIM: Operation<JobClaimCommand, JobClaimedResult, CommandError> =
         Operation(Channels.JOB_CLAIM, Channels.JOB_CLAIMED, Channels.JOB_CLAIM_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val JOB_SETTLE: Operation<JobSettleCommand, JobSettleResult, CommandError> =
+        Operation(Channels.JOB_SETTLE, Channels.JOB_SETTLE_OK, Channels.JOB_SETTLE_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val JOB_CANCEL_REQUESTED: Operation<JobCancelRequest, JobCancelResult, CommandError> =
+        Operation(Channels.JOB_CANCEL_REQUESTED, Channels.JOB_CANCEL_OK, Channels.JOB_CANCEL_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val JOB_REGISTER_WORKERS: Operation<JobRegisterWorkersCommand, JobRegisterWorkersResult, CommandError> =
+        Operation(Channels.JOB_REGISTER_WORKERS, Channels.JOB_REGISTER_WORKERS_OK, Channels.JOB_REGISTER_WORKERS_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val JOB_WORKERS_REQUESTED: Operation<JobWorkersRequest, JobWorkersResult, CommandError> =
+        Operation(Channels.JOB_WORKERS_REQUESTED, Channels.JOB_WORKERS_RESULT, Channels.JOB_WORKERS_FAILED, emptyList(), emptyList())
+
+    @JvmField
+    public val JOB_APPEND: Operation<JobAppendCommand, JobAppendOk, CommandError> =
+        Operation(Channels.JOB_APPEND, Channels.JOB_APPEND_OK, Channels.JOB_APPEND_FAILED, emptyList(), emptyList())
 
     @JvmField
     public val CONVERSATION_START_RUN: Operation<ConversationStartRunCommand, EmptyObject, CommandError> =
@@ -322,9 +348,13 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
     "job:ask" to Operations.JOB_ASK,
     "job:status-requested" to Operations.JOB_STATUS_REQUESTED,
     "job:list-requested" to Operations.JOB_LIST_REQUESTED,
-    "job:limits-requested" to Operations.JOB_LIMITS_REQUESTED,
-    "job:cancel-requested" to Operations.JOB_CANCEL_REQUESTED,
+    "job:take" to Operations.JOB_TAKE,
     "job:claim" to Operations.JOB_CLAIM,
+    "job:settle" to Operations.JOB_SETTLE,
+    "job:cancel-requested" to Operations.JOB_CANCEL_REQUESTED,
+    "job:register-workers" to Operations.JOB_REGISTER_WORKERS,
+    "job:workers-requested" to Operations.JOB_WORKERS_REQUESTED,
+    "job:append" to Operations.JOB_APPEND,
     "conversation:start-run" to Operations.CONVERSATION_START_RUN,
     "conversation:call-tools" to Operations.CONVERSATION_CALL_TOOLS,
     "conversation:return-tool" to Operations.CONVERSATION_RETURN_TOOL,
@@ -351,4 +381,4 @@ public val OPERATIONS: Map<String, Operation<*, *, *>> = mapOf(
 
 /** The operations that report the limits of the models a service holds credentials for. */
 @Generated
-public val LIMITS_OPERATIONS: List<Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>> = listOf(Operations.GATHER_LIMITS_REQUESTED, Operations.JOB_LIMITS_REQUESTED, Operations.MATCH_LIMITS_REQUESTED)
+public val LIMITS_OPERATIONS: List<Operation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>> = listOf(Operations.GATHER_LIMITS_REQUESTED, Operations.MATCH_LIMITS_REQUESTED)

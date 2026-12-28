@@ -102,8 +102,9 @@ pending = do
   pure
     ( JobPending
         { jobPendingStatus = JobPendingStatusPending,
-          jobPendingMetadata = JobMetadata {jobMetadataId = identity, jobMetadataType = JobTypeMark, jobMetadataUserId = user, jobMetadataCreated = "2026-10-01T00:00:00.000Z", jobMetadataRevision = 1, jobMetadataRetryCount = 0, jobMetadataMaxRetries = 1, jobMetadataCompletedUnits = Nothing, jobMetadataUnitCursors = Nothing, jobMetadataRule = Nothing},
-          jobPendingParams = JobParams {jobParamsResourceId = resource, jobParamsAnnotationId = Nothing, jobParamsSchema = Nothing, jobParamsAdditionalProperties = mempty}
+          jobPendingMetadata = JobMetadata {jobMetadataId = identity, jobMetadataType = JobTypeMark, jobMetadataUserId = user, jobMetadataCreated = "2026-10-01T00:00:00.000Z", jobMetadataRevision = 1, jobMetadataRetryCount = 0, jobMetadataMaxRetries = 1, jobMetadataCompletedUnits = Nothing, jobMetadataUnitCursors = Nothing, jobMetadataRule = Nothing, jobMetadataAskedOf = Nothing},
+          jobPendingParams = JobParams {jobParamsResourceId = resource, jobParamsAnnotationId = Nothing, jobParamsSchema = Nothing, jobParamsAdditionalProperties = mempty},
+          jobPendingLastAttempt = Nothing
         }
     )
   where

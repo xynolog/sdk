@@ -74,8 +74,8 @@ private func memberText(_ name: String, in text: String) -> String? {
   let emitted = Mutex(0)
   for nonFinite in [Double.nan, .infinity, -.infinity] {
     let progress = JobReportProgressCommand(
-      resourceId: try ResourceId("res-1"), jobId: try JobId("job-1"), jobType: .mark,
-      percentage: nonFinite)
+      jobId: try JobId("job-1"), attempt: JobAttempt(1),
+      progress: JobProgress(percentage: nonFinite))
     let bus = Bus(
       ScriptedTransport(channels: [Channels.jobReportProgress.name]), timing: ClientTiming())
     await #expect(throws: EncodingError.self, "\(nonFinite)") {

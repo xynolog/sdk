@@ -42,27 +42,15 @@ public sealed partial class TransportTests
     {
         var gathered = BusOperations.GatherResourceRequested.Request.Name;
         var create = BusOperations.JobCreate.Request.Name;
-        var seenCreate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var context = GenerationParameters().Context;
-        using var gateway = new FaultyTransport(respond: (operation, _) =>
-        {
-            if (operation == gathered) return JsonSerializer.SerializeToElement(context);
-            Assert.Equal(create, operation);
-            seenCreate.TrySetResult();
-            return JsonSerializer.SerializeToElement(new JobCreatedResultResponse { JobId = DelegatedJob });
-        });
+        var context = SurfaceFixture("context");
+        var complete = Jobs.At("job-1", "complete", 3).With(new { made = new { resourceId = "res-new", resourceName = "Notes" } });
+        using var gateway = new FaultyTransport(respond: (operation, _) => operation == gathered ? context : Js.Element(complete));
         using var http = new HttpClient(gateway, disposeHandler: false);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var pending = GatherAndDelegate.RunAsync("http://unit.test", "test", DelegatedResource, "file://notes.md", http, deadline.Token);
-        if (await Task.WhenAny(pending, seenCreate.Task).WaitAsync(deadline.Token) == pending) await pending;
-        var done = new YieldJobCompleteCommand { JobId = DelegatedJob, ResourceId = DelegatedResource };
-        gateway.Deliver(new BusFrame
-        {
-            Channel = BusChannels.JobComplete.Name,
-            Payload = JsonSerializer.SerializeToElement<JobCompleteCommand>(new JobCompleteCommand.YieldJobCompleteCommand(done)),
-        });
-        Assert.Equal(done, await pending);
+        Js.Same(complete, await GatherAndDelegate.RunAsync("http://unit.test", "test", ResourceId.Parse("res-1"), "file://notes.md", http, deadline.Token));
         Assert.Equal(new[] { gathered, create }, gateway.RequestLog.Select(entry => entry.Channel));
+        Js.Same(new { jobType = "yield", @params = new { yields = "resource", context, title = "Notes", storageUri = "file://notes.md" } },
+            gateway.RequestLog[1].Payload.GetProperty("job"));
     }
 
     /// <summary>The example records what the model is given before it is asked, and its answer after.</summary>
@@ -127,7 +115,7 @@ public sealed partial class TransportTests
     }
 
     [Fact]
-    public async Task ReadmeWorkerRefreshesARefusedTokenAndSettlesTheHeldJobOnStop()
+    public async Task ReadmeWorkerRefreshesARefusedTokenAndGivesBackTheHeldJobOnStop()
     {
         var grants = 0;
         using var gateway = new Handler
@@ -165,34 +153,54 @@ public sealed partial class TransportTests
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
         var endpoint = new HttpEndpoint { Host = "kb.example", Port = 443, Protocol = HttpEndpointProtocol.Https };
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } }));
+        var worker = new Worker([Js.Read<JobFilter>(Js.Of(new { jobType = "mark", @params = new { motivation = "highlighting" } }))]);
         var handling = new TaskCompletionSource<IHeldJob>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var worker = RunWorker.RunAsync(endpoint, service, filters, "gemma3:4b", "ollama", (job, _, cancellation) =>
+        var running = RunWorker.RunAsync(endpoint, service, worker, [new Instrument { Name = "gemma3:4b", Provider = "ollama" }], (job, instrument, cancellation) =>
         {
+            Assert.Equal("gemma3:4b", Assert.Single(instrument).Name);
             handling.TrySetResult(job);
             return Task.Delay(Timeout.InfiniteTimeSpan, cancellation);
         }, http: http, cancellation: stop.Token);
 
-        var (refused, firstToken) = await gateway.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(refused, "channel"));
-        Assert.Equal("first-token", firstToken);
-        var (claim, renewedToken) = await gateway.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(claim, "channel"));
-        Assert.Equal("renewed-token", renewedToken);
-        var claimKey = await gateway.EmitKeys.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(claimKey, await gateway.EmitKeys.Reader.ReadAsync(deadline.Token));
-        Reply(gateway, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-        var (started, startToken) = await gateway.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
-        Assert.Equal("""[{"name":"gemma3:4b","provider":"ollama"}]""", started.GetProperty("payload").GetProperty("instrument").GetRawText());
-        Assert.Equal(renewedToken, startToken);
-        Assert.NotEqual(claimKey, await gateway.EmitKeys.Reader.ReadAsync(deadline.Token));
+        async Task<(JsonElement Sent, string? Token, string? Key)> SentAsync(string channel)
+        {
+            var (sent, token) = await gateway.Emits.Reader.ReadAsync(deadline.Token);
+            Assert.Equal(channel, Text(sent, "channel"));
+            return (sent, token, await gateway.EmitKeys.Reader.ReadAsync(deadline.Token));
+        }
+
+        var register = BusOperations.JobRegisterWorkers;
+        var refused = await SentAsync(register.Request.Name);
+        Assert.Equal("first-token", refused.Token);
+        var listed = await SentAsync(register.Request.Name);
+        Assert.Equal(("renewed-token", refused.Key), (listed.Token, listed.Key));
+        Reply(gateway, listed.Sent, register.Result.Name, new { response = new { held = Array.Empty<string>() } });
+        var claim = await SentAsync(BusOperations.JobClaim.Request.Name);
+        Assert.Equal("renewed-token", claim.Token);
+        Assert.NotEqual(listed.Key, claim.Key);
+        Reply(gateway, claim.Sent, BusOperations.JobClaim.Result.Name,
+            new { response = new { job = Jobs.Running("job-1", Jobs.ToHighlight).With(new { worker = worker.Id.Value }) } });
         var held = await handling.Task.WaitAsync(deadline.Token);
+
+        // The worker is listed as taking no more, and gives its job back.
+        gateway.Answer = sent =>
+        {
+            var channel = Text(sent, "channel");
+            if (channel == register.Request.Name)
+                Reply(gateway, sent, register.Result.Name, new { response = new { held = new[] { new { jobId = "job-1", worker = worker.Id.Value, attempt = 1 } } } });
+            else Reply(gateway, sent, BusOperations.JobSettle.Result.Name, new { response = new { accepted = true, job = Jobs.At("job-1", "pending", 3) } });
+        };
         stop.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => worker.WaitAsync(deadline.Token));
-        var (failed, stopToken) = await gateway.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusChannels.JobFail.Name, Text(failed, "channel"));
-        Assert.Equal(renewedToken, stopToken);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running.WaitAsync(deadline.Token));
+        gateway.Emits.Writer.Complete();
+        var last = new Dictionary<string, JsonElement>();
+        await foreach (var (sent, token) in gateway.Emits.Reader.ReadAllAsync(deadline.Token))
+        {
+            Assert.Equal("renewed-token", token);
+            last.Add(Text(sent, "channel"), sent.GetProperty("payload"));
+        }
+        Assert.Equal([register.Request.Name, BusOperations.JobSettle.Request.Name], last.Keys.Order(StringComparer.Ordinal));
+        Js.Same(new { jobId = "job-1", attempt = 1, outcome = "released" }, last[BusOperations.JobSettle.Request.Name]);
         Assert.True(held.Settled);
         Assert.Equal(2, grants);
     }

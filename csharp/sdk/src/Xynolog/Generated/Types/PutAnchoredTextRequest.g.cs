@@ -9,6 +9,7 @@ public sealed record PutAnchoredTextRequest
     public required global::Xynolog.Types.ByteSource File { get; init; }
     public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
     public global::Xynolog.Identifiers.JobId? JobId { get; init; }
+    public global::Xynolog.Types.JobAttempt? Attempt { get; init; }
     public required string ContentChecksum { get; init; }
     public string? Replaces { get; init; }
     public string? Language { get; init; }

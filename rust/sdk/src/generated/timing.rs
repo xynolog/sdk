@@ -32,17 +32,11 @@ pub const SAVE_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(
 pub const MAX_STORED_BYTES_COUNT: usize = 2097152;
 /// How many of what a stream says it keeps for its first reader while none has come: a session's errors, its own and its transport's failures, a transport's failures, a registry's own errors, and a worker's claim refusals and stalls. One more drops the oldest kept, so the first reader hears the latest this many, in the order they were said. A registry reads a session as soon as it is handed back, so it hears everything the opening said, which is a handful; the bound is for a stream nobody reads, which would otherwise keep everything it says until it ends.
 pub const ERRORS_KEPT_FOR_FIRST_READER_COUNT: usize = 100;
-/// The shortest a client waits, with a generation it follows running and saying nothing, before it asks for the job to be cancelled and gives up on it. The time a job waits for a worker is not counted. A floor, so a job that says nothing at all once it runs is caught whatever its size.
-pub const GENERATION_STALL_FLOOR: std::time::Duration = std::time::Duration::from_millis(120000);
-/// How long a followed generation that runs may be silent for each token it was asked for. A generation says nothing while its model writes, so the wait grows with the length of what was asked: four thousand tokens allow five minutes. The floor applies below it.
-pub const GENERATION_STALL_PER_TOKEN: std::time::Duration = std::time::Duration::from_millis(75);
-/// The length assumed of a generation whose request states no `maxTokens`: the worker's own ceiling for one. At this length the floor decides the wait.
-pub const GENERATION_STALL_ASSUMED_TOKENS_COUNT: usize = 500;
-/// How long a delegated job a client's state is following may say nothing before that state says the job has gone quiet (`mark:delegate-timeout`). Not a deadline on the job: the job goes on, the state keeps following it, and a completion that arrives later still ends it. Above `inferenceHeartbeatMs`, so reaching it means silence and not a long call.
-pub const DELEGATE_SILENCE: std::time::Duration = std::time::Duration::from_millis(180000);
-/// How long a party that takes jobs waits for the answer to one claim (`job:claim`), from the call and its emit included, as `busRequestTimeoutMs` is for any request. A claim is answered at once, with a job or with nothing pending; one still unanswered here is given up and reported as a refusal, and the party asks again at its next idle moment.
+/// The length of a generation whose request states no `maxTokens`: what its worker asks of its model (contract/WORKER-SERVICE.md Y2).
+pub const GENERATION_TOKENS_COUNT: usize = 500;
+/// How long a party that takes jobs waits for the queue's answer: to a claim (`job:claim`), to what it says of its workers (`job:register-workers`) and to the end of an attempt (`job:settle`). It is from the call, its emit included, as `busRequestTimeoutMs` is for any request. The dispatcher answers sooner, also where the record does not answer it. One still unanswered here is given up, and made again after `jobAskAgainMs`.
 pub const JOB_CLAIM_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(10000);
-/// How long a held job may show no activity (its claim, a progress report, its settle) before whoever holds it calls it stalled. Not a limit on how long a job runs: one that keeps reporting is never stalled. The dispatcher's own sweep of running jobs is the backstop for a holder too wedged to notice.
+/// How long a held job may show no activity (its claim, a progress report, a checkpoint, a commit) before the program that holds it calls it stalled. Not a limit on how long a job runs: one that keeps reporting is never stalled. It is a program's watch over its own work: the dispatcher has none.
 pub const HELD_JOB_STALL: std::time::Duration = std::time::Duration::from_millis(900000);
 /// How often a party that holds a job looks at how long it has shown no activity.
 pub const HELD_JOB_STALL_CHECK: std::time::Duration = std::time::Duration::from_millis(60000);
@@ -56,7 +50,7 @@ pub const PDF_COMPILE_TIMEOUT: std::time::Duration = std::time::Duration::from_m
 pub const READER_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(180000);
 /// How long a worker gives one generation, from its request to the whole of its answer, with every asking again of it and the waits between them (WORKER-SERVICE.md F9). One not answered by then is ended. Without it a request its provider never answers holds its engine for good, since an engine that holds a job claims no other. A slow model on a long prompt writes for minutes, and not for tens of them: a detection asks for no more than is written in half of this (definitions/tables/worker/chunk_plan_cases.ml).
 pub const INFERENCE_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(600000);
-/// How often a worker says again where a job stands (`job:report-progress`) while a detection awaits a generation (WORKER-SERVICE.md F9), while a commit of a job's annotations awaits the record's answer (F16), and while a file is read for its text (W11, Y15). A text that is one piece crosses no boundary between pieces, so a job on it would otherwise say nothing from its first asking to its last, and whoever follows it would take minutes of silence for a job that died (`delegateSilenceMs`, `heldJobStallMs`).
+/// How often a worker says again where a job stands (`job:report-progress`) while a detection awaits a generation (WORKER-SERVICE.md F9), while a commit of a job's annotations awaits the record's answer (F16), and while a file is read for its text (W11, Y15). A text that is one piece crosses no boundary between pieces, so a job on it would otherwise say nothing from its first asking to its last: whoever follows it would not see that anybody is at work, and its own worker would take it for a job that stalled (`heldJobStallMs`).
 pub const INFERENCE_HEARTBEAT: std::time::Duration = std::time::Duration::from_millis(15000);
 /// How long a pointer rests on an annotation before the viewer says it is hovered. Shorter, and a pointer crossing the page hovers everything on its way.
 pub const HOVER_DELAY: std::time::Duration = std::time::Duration::from_millis(150);
@@ -64,7 +58,7 @@ pub const HOVER_DELAY: std::time::Duration = std::time::Duration::from_millis(15
 pub const SEARCH_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(250);
 /// How many of the resources open in a knowledge base a registry checks against it at once when its session comes up. A connection that has just opened is not handed every check together.
 pub const CHECKS_AT_ONCE_COUNT: usize = 4;
-/// How long a service asked for its engines' limits waits for what a provider says of one (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by then is left out of the answer, so that one provider that is slow or gone does not keep back what the others said. Whoever asks is choosing a model, and is told of the rest at once.
+/// How long a service asked for its engines' limits waits for what a provider says of one (LIBRARIAN.md § Limits). An engine not heard of by then is left out of the answer, so that one provider that is slow or gone does not keep back what the others said. Whoever asks is choosing a model, and is told of the rest at once.
 pub const INFERENCE_LIMITS_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
 /// How long a Librarian that starts waits to learn whether each of its actors' models holds a reply to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not keep it from starting: it logs that it does not know, and starts.
 pub const INFERENCE_SCHEMA_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
@@ -78,7 +72,7 @@ pub struct ClientTiming {
     pub bus_request_timeout: std::time::Duration,
     /// How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event.
     pub invalidation_window: std::time::Duration,
-    /// How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job).
+    /// How long a client waits before it asks the queue again, after a request that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, one that follows every job for the list of them, and one that takes jobs to claim, to say who works there or to end an attempt. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job, contract/WORKER-CONTRACT.md).
     pub job_ask_again: std::time::Duration,
 }
 

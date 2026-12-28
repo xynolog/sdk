@@ -131,7 +131,7 @@ class XynologClient[T: Transport]:
         self.beckon: Final[_surface.BeckonNamespace] = BeckonNamespace(self._links)
         """Attention: driving the other participants' viewers."""
         self.job: Final[_surface.JobNamespace] = JobNamespace(self._links)
-        """Jobs: their lifecycle, their status, the list of those the queue has, their cancellation, and a worker's claiming of them."""
+        """Jobs: asking for one, how each stands, taking one and ending it, asking for a stop, who takes which, and a worker's claiming."""
         self.conversation: Final[_surface.ConversationNamespace] = ConversationNamespace(self._links)
         """Running a model over a conversation: what is recorded of the run."""
         self.auth: Final[_surface.AuthNamespace] = AuthNamespace(gateway)

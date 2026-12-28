@@ -19,7 +19,7 @@ public data class DispatcherConfig(
     public val queue: DispatcherConfigQueue,
     /** The port the dispatcher answers `/health` on. */
     public val port: Long,
-    /** The queue's clocks, in milliseconds. The launcher writes the values a deployment runs with; a test harness shrinks them. */
+    /** The queue's clocks, in milliseconds. None of them is on how long a job is held. The launcher writes the values a deployment runs with; a test harness shrinks them. */
     public val timing: DispatcherConfigTiming,
     public val logLevel: LogLevel,
     public val logFormat: LogFormat,

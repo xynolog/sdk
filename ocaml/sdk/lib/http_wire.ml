@@ -612,6 +612,11 @@ let instrument_text =
   Option.map (fun used ->
       Strict_json.write (Table_codec.json_list Table_codec.json_model used))
 
+(* The attempt of its job a file was made in, as an upload's form says it. *)
+let attempt_text =
+  Option.map (fun (Records.Job_attempt.Job_attempt number) ->
+      string_of_int number)
+
 (* The language a file is stated in: an empty one is none. *)
 let stated_language language = if language = Some "" then None else language
 
@@ -646,6 +651,7 @@ let[@warning "+9"] resource_parts
        originated_from = originated_from_;
        instrument = instrument_;
        job_id = job_id_;
+       attempt = attempt_;
        is_draft = is_draft_;
        clone_token = clone_token_;
        archive_original = archive_original_;
@@ -688,6 +694,7 @@ let[@warning "+9"] resource_parts
           originated_from_ );
       (instrument, instrument_text instrument_);
       (job_id, Option.map Identifiers.Job_id.to_string job_id_);
+      (attempt, attempt_text attempt_);
       (is_draft, Option.map string_of_bool is_draft_);
       (clone_token, clone_token_);
       (archive_original, Option.map string_of_bool archive_original_);
@@ -740,6 +747,7 @@ let[@warning "+9"] anchored_text_parts t
        file = file_;
        instrument = instrument_;
        job_id = job_id_;
+       attempt = attempt_;
        content_checksum = content_checksum_;
        replaces = replaces_;
        language = language_;
@@ -753,6 +761,7 @@ let[@warning "+9"] anchored_text_parts t
       (content_checksum, Some content_checksum_);
       (replaces, replaces_);
       (job_id, Option.map Identifiers.Job_id.to_string job_id_);
+      (attempt, attempt_text attempt_);
       (language, stated_language language_);
       (instrument, instrument_text instrument_);
     ]

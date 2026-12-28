@@ -7,11 +7,11 @@ module Xynolog.Internal.Generated.Models.JobCreatedResult (JobCreatedResult (..)
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.JobCreatedResultResponse
+import Xynolog.Internal.Generated.Models.Job
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobCreatedResult = JobCreatedResult
-  { jobCreatedResultResponse :: JobCreatedResultResponse
+  { jobCreatedResultResponse :: Job
   }
   deriving (Eq, Show)
 

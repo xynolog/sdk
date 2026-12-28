@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import {
-  delegateProgressCopy,
-  delegateSubjectCopy,
-  delegateParamLabel,
-} from '../../../lib/delegate-progress-copy';
+import { delegateProgressTranslations } from '../../../lib/delegate-progress-copy';
 import { useTranslations } from '../../../contexts/TranslationContext';
-import type { MarkStateUnit, XynologSession } from '@xynolog/sdk';
-import type { JobId, MarkJobParams, JobProgress } from '@xynolog/core';
+import type {
+  DelegationFailure,
+  MarkStateUnit,
+  XynologSession,
+} from '@xynolog/sdk';
+import type { Job, MarkJobParams } from '@xynolog/core';
 import type { AnnotatorKey } from '../../../lib/annotation-registry';
 import { markJobControls } from '../../../lib/delegated-job-controls';
 import { DelegateShell } from './DelegateShell';
@@ -59,16 +59,14 @@ interface DelegateSectionProps {
   /** The resource's mark unit, which delegations, cancels and dismissals are asked of; undefined renders inert. */
   mark: MarkStateUnit | undefined;
   annotationType: Subset<AnnotatorKey, 'highlight' | 'assessment' | 'comment'>;
-  isDelegating: boolean;
   /** User UI locale — written into the annotation body's `language` field for comment/assessment. */
   locale?: string;
   /** BCP-47 tag of the resource being analyzed. Forwarded to the prompt so the LLM analyzes non-English source correctly. */
   sourceLanguage?: string;
-  progress?: JobProgress | null | undefined;
-  /** The id of the delegated job: what the cancel control names. Null until the queue has named it. */
-  jobId: JobId | null;
-  /** The delegated job ended cancelled: its display stays, in its cancelled form. */
-  cancelled: boolean;
+  /** The delegated job, as the mark unit holds it (`mark.job$`): null before the queue has it, and once dismissed. */
+  job: Job | null;
+  /** Why the job is followed no further (`mark.failure$`). */
+  failure: DelegationFailure | null;
 }
 
 /**
@@ -81,12 +79,10 @@ export function DelegateSection({
   session,
   mark,
   annotationType,
-  isDelegating,
   locale,
   sourceLanguage,
-  progress,
-  jobId,
-  cancelled,
+  job,
+  failure,
 }: DelegateSectionProps) {
   const panelName =
     annotationType === 'highlight'
@@ -158,20 +154,15 @@ export function DelegateSection({
             ? 'annotateAssessments'
             : 'annotateComments',
       )}
-      isDelegating={isDelegating}
-      cancelled={cancelled}
-      progress={progress}
-      controls={markJobControls(session, mark, jobId)}
+      session={session}
+      job={job}
+      failure={failure}
+      controls={markJobControls(session, mark, job)}
       progressProps={{
         translations: {
+          ...delegateProgressTranslations(ta),
           cancel: t('cancel'),
-          cancelling: ta('cancelling'),
-          cancelled: ta('cancelled'),
           inProgress: t('annotating'),
-          close: ta('close'),
-          message: delegateProgressCopy(ta),
-          subject: delegateSubjectCopy(ta),
-          paramLabel: delegateParamLabel(ta),
         },
       }}
       form={

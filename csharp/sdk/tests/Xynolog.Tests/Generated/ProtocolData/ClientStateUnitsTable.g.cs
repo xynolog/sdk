@@ -16,7 +16,6 @@ public enum ClientStateUnitsAnswers
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("refuses")] Refuses,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("never")] Never,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("jobs")] Jobs,
 }
 
 [global::Xynolog.Serialization.WireObject]

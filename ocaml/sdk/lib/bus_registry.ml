@@ -294,7 +294,7 @@ module Channels = struct
           may_emit = Anyone;
           instrument = true;
           delivery = Some Passing;
-          stamps = [ "_roles"; "_userId" ];
+          stamps = [ "_userId" ];
         };
     }
 
@@ -1030,7 +1030,7 @@ module Channels = struct
           may_emit = Anyone;
           instrument = true;
           delivery = Some Passing;
-          stamps = [ "_roles"; "_userId" ];
+          stamps = [ "_userId" ];
         };
     }
 
@@ -1311,24 +1311,6 @@ module Channels = struct
         {
           shape = Schema { component = "MarkSubmitEvent" };
           validate = Some "MarkSubmitEvent";
-          kind = None;
-          audience = None;
-          effect_ = None;
-          in_process = true;
-          may_emit = Nobody;
-          instrument = false;
-          delivery = None;
-          stamps = [];
-        };
-    }
-
-  let mark_delegate_timeout =
-    {
-      name = "mark:delegate-timeout";
-      facts =
-        {
-          shape = Schema { component = "MarkDelegateTimeoutEvent" };
-          validate = None;
           kind = None;
           audience = None;
           effect_ = None;
@@ -3032,15 +3014,15 @@ module Channels = struct
         };
     }
 
-  let job_started =
+  let job_assigned =
     {
-      name = "job:started";
+      name = "job:assigned";
       facts =
         {
           shape =
             Stored_event
               {
-                payload = "JobStartedPayload";
+                payload = "JobAssignedPayload";
                 enriched = false;
                 stream = { kind = Resource; named_by = Some "/resourceId" };
               };
@@ -3056,15 +3038,39 @@ module Channels = struct
         };
     }
 
-  let job_assigned =
+  let job_cancel_accepted =
     {
-      name = "job:assigned";
+      name = "job:cancel-accepted";
       facts =
         {
           shape =
             Stored_event
               {
-                payload = "JobAssignedPayload";
+                payload = "JobCancelAcceptedPayload";
+                enriched = false;
+                stream = { kind = Resource; named_by = Some "/resourceId" };
+              };
+          validate = None;
+          kind = Some Event;
+          audience = Some Scoped;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Positioned;
+          stamps = [];
+        };
+    }
+
+  let job_released =
+    {
+      name = "job:released";
+      facts =
+        {
+          shape =
+            Stored_event
+              {
+                payload = "JobReleasedPayload";
                 enriched = false;
                 stream = { kind = Resource; named_by = Some "/resourceId" };
               };
@@ -3152,39 +3158,57 @@ module Channels = struct
         };
     }
 
-  let job_start =
+  let job_append =
     {
-      name = "job:start";
+      name = "job:append";
       facts =
         {
-          shape = Schema { component = "JobStartCommand" };
-          validate = Some "JobStartCommand";
-          kind = Some Command;
-          audience = Some Declared;
-          effect_ = Some Writes;
-          in_process = false;
-          may_emit = Role "xynolog-worker";
-          instrument = true;
-          delivery = Some Passing;
-          stamps = [ "_userId" ];
-        };
-    }
-
-  let job_assign =
-    {
-      name = "job:assign";
-      facts =
-        {
-          shape = Schema { component = "JobAssignCommand" };
-          validate = Some "JobAssignCommand";
-          kind = Some Command;
-          audience = Some Declared;
+          shape = Schema { component = "JobAppendCommand" };
+          validate = Some "JobAppendCommand";
+          kind = None;
+          audience = None;
           effect_ = Some Writes;
           in_process = false;
           may_emit = Role "xynolog-service";
           instrument = false;
           delivery = Some Passing;
           stamps = [ "_userId" ];
+        };
+    }
+
+  let job_append_ok =
+    {
+      name = "job:append-ok";
+      facts =
+        {
+          shape = Schema { component = "JobAppendOk" };
+          validate = Some "JobAppendOk";
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_append_failed =
+    {
+      name = "job:append-failed";
+      facts =
+        {
+          shape = Schema { component = "CommandError" };
+          validate = None;
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
         };
     }
 
@@ -3195,48 +3219,12 @@ module Channels = struct
         {
           shape = Schema { component = "JobReportProgressCommand" };
           validate = Some "JobReportProgressCommand";
-          kind = Some Event;
-          audience = Some Everyone;
-          effect_ = None;
+          kind = Some Command;
+          audience = Some Declared;
+          effect_ = Some Writes;
           in_process = false;
-          may_emit = Role "xynolog-worker";
+          may_emit = Anyone;
           instrument = false;
-          delivery = Some Passing;
-          stamps = [ "_userId" ];
-        };
-    }
-
-  let job_complete =
-    {
-      name = "job:complete";
-      facts =
-        {
-          shape = Schema { component = "JobCompleteCommand" };
-          validate = Some "JobCompleteCommand";
-          kind = Some Event;
-          audience = Some Everyone;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-worker";
-          instrument = true;
-          delivery = Some Passing;
-          stamps = [ "_userId" ];
-        };
-    }
-
-  let job_fail =
-    {
-      name = "job:fail";
-      facts =
-        {
-          shape = Schema { component = "JobFailCommand" };
-          validate = Some "JobFailCommand";
-          kind = Some Event;
-          audience = Some Everyone;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-worker";
-          instrument = true;
           delivery = Some Passing;
           stamps = [ "_userId" ];
         };
@@ -3253,79 +3241,7 @@ module Channels = struct
           audience = Some Declared;
           effect_ = Some Writes;
           in_process = false;
-          may_emit = Role "xynolog-worker";
-          instrument = false;
-          delivery = Some Passing;
-          stamps = [ "_userId" ];
-        };
-    }
-
-  let job_queued =
-    {
-      name = "job:queued";
-      facts =
-        {
-          shape = Schema { component = "JobQueuedEvent" };
-          validate = Some "JobQueuedEvent";
-          kind = Some Event;
-          audience = Some Declared;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-service";
-          instrument = false;
-          delivery = Some Passing;
-          stamps = [];
-        };
-    }
-
-  let job_cancel_requested =
-    {
-      name = "job:cancel-requested";
-      facts =
-        {
-          shape = Schema { component = "JobCancelRequest" };
-          validate = Some "JobCancelRequest";
-          kind = None;
-          audience = None;
-          effect_ = Some Writes;
-          in_process = false;
           may_emit = Anyone;
-          instrument = false;
-          delivery = Some Passing;
-          stamps = [ "_userId" ];
-        };
-    }
-
-  let job_cancel =
-    {
-      name = "job:cancel";
-      facts =
-        {
-          shape = Schema { component = "JobCancelCommand" };
-          validate = Some "JobCancelCommand";
-          kind = Some Command;
-          audience = Some Declared;
-          effect_ = Some Writes;
-          in_process = false;
-          may_emit = Role "xynolog-worker";
-          instrument = false;
-          delivery = Some Passing;
-          stamps = [ "_userId" ];
-        };
-    }
-
-  let job_conclude =
-    {
-      name = "job:conclude";
-      facts =
-        {
-          shape = Schema { component = "JobConclusion" };
-          validate = Some "JobConclusion";
-          kind = Some Event;
-          audience = Some Everyone;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-service";
           instrument = false;
           delivery = Some Passing;
           stamps = [ "_userId" ];
@@ -3347,60 +3263,6 @@ module Channels = struct
           instrument = false;
           delivery = Some Passing;
           stamps = [ "_userId" ];
-        };
-    }
-
-  let job_limits_requested =
-    {
-      name = "job:limits-requested";
-      facts =
-        {
-          shape = Schema { component = "InferenceLimitsRequest" };
-          validate = Some "InferenceLimitsRequest";
-          kind = None;
-          audience = None;
-          effect_ = Some Reads;
-          in_process = false;
-          may_emit = Anyone;
-          instrument = false;
-          delivery = Some Passing;
-          stamps = [];
-        };
-    }
-
-  let job_limits_result =
-    {
-      name = "job:limits-result";
-      facts =
-        {
-          shape = Schema { component = "InferenceLimitsResult" };
-          validate = Some "InferenceLimitsResult";
-          kind = None;
-          audience = None;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-worker";
-          instrument = false;
-          delivery = Some Correlated;
-          stamps = [];
-        };
-    }
-
-  let job_limits_failed =
-    {
-      name = "job:limits-failed";
-      facts =
-        {
-          shape = Schema { component = "CommandError" };
-          validate = None;
-          kind = None;
-          audience = None;
-          effect_ = None;
-          in_process = false;
-          may_emit = Role "xynolog-worker";
-          instrument = false;
-          delivery = Some Correlated;
-          stamps = [];
         };
     }
 
@@ -3454,7 +3316,7 @@ module Channels = struct
           may_emit = Anyone;
           instrument = false;
           delivery = Some Passing;
-          stamps = [ "_roles"; "_userId" ];
+          stamps = [ "_userId" ];
         };
     }
 
@@ -3472,7 +3334,25 @@ module Channels = struct
           may_emit = Role "xynolog-service";
           instrument = false;
           delivery = Some Passing;
-          stamps = [ "_roles"; "_userId" ];
+          stamps = [ "_userId" ];
+        };
+    }
+
+  let job_take =
+    {
+      name = "job:take";
+      facts =
+        {
+          shape = Schema { component = "JobTakeCommand" };
+          validate = Some "JobTakeCommand";
+          kind = None;
+          audience = None;
+          effect_ = Some Writes;
+          in_process = false;
+          may_emit = Anyone;
+          instrument = true;
+          delivery = Some Passing;
+          stamps = [ "_userId" ];
         };
     }
 
@@ -3488,9 +3368,81 @@ module Channels = struct
           effect_ = Some Writes;
           in_process = false;
           may_emit = Anyone;
+          instrument = true;
+          delivery = Some Passing;
+          stamps = [ "_userId" ];
+        };
+    }
+
+  let job_settle =
+    {
+      name = "job:settle";
+      facts =
+        {
+          shape = Schema { component = "JobSettleCommand" };
+          validate = Some "JobSettleCommand";
+          kind = None;
+          audience = None;
+          effect_ = Some Writes;
+          in_process = false;
+          may_emit = Anyone;
+          instrument = true;
+          delivery = Some Passing;
+          stamps = [ "_userId" ];
+        };
+    }
+
+  let job_cancel_requested =
+    {
+      name = "job:cancel-requested";
+      facts =
+        {
+          shape = Schema { component = "JobCancelRequest" };
+          validate = Some "JobCancelRequest";
+          kind = None;
+          audience = None;
+          effect_ = Some Writes;
+          in_process = false;
+          may_emit = Anyone;
+          instrument = true;
+          delivery = Some Passing;
+          stamps = [ "_userId" ];
+        };
+    }
+
+  let job_register_workers =
+    {
+      name = "job:register-workers";
+      facts =
+        {
+          shape = Schema { component = "JobRegisterWorkersCommand" };
+          validate = Some "JobRegisterWorkersCommand";
+          kind = None;
+          audience = None;
+          effect_ = Some Writes;
+          in_process = false;
+          may_emit = Anyone;
           instrument = false;
           delivery = Some Passing;
-          stamps = [ "_roles"; "_userId" ];
+          stamps = [ "_userId" ];
+        };
+    }
+
+  let job_workers_requested =
+    {
+      name = "job:workers-requested";
+      facts =
+        {
+          shape = Schema { component = "JobWorkersRequest" };
+          validate = Some "JobWorkersRequest";
+          kind = None;
+          audience = None;
+          effect_ = Some Reads;
+          in_process = false;
+          may_emit = Anyone;
+          instrument = false;
+          delivery = Some Passing;
+          stamps = [];
         };
     }
 
@@ -3638,13 +3590,49 @@ module Channels = struct
         };
     }
 
+  let job_take_ok =
+    {
+      name = "job:take-ok";
+      facts =
+        {
+          shape = Schema { component = "JobTakeResult" };
+          validate = Some "JobTakeResult";
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_take_failed =
+    {
+      name = "job:take-failed";
+      facts =
+        {
+          shape = Schema { component = "CommandError" };
+          validate = None;
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
   let job_claimed =
     {
       name = "job:claimed";
       facts =
         {
           shape = Schema { component = "JobClaimedResult" };
-          validate = None;
+          validate = Some "JobClaimedResult";
           kind = None;
           audience = None;
           effect_ = None;
@@ -3674,13 +3662,49 @@ module Channels = struct
         };
     }
 
+  let job_settle_ok =
+    {
+      name = "job:settle-ok";
+      facts =
+        {
+          shape = Schema { component = "JobSettleResult" };
+          validate = Some "JobSettleResult";
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_settle_failed =
+    {
+      name = "job:settle-failed";
+      facts =
+        {
+          shape = Schema { component = "CommandError" };
+          validate = None;
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
   let job_cancel_ok =
     {
       name = "job:cancel-ok";
       facts =
         {
-          shape = Envelope { component = "JobCancelResult" };
-          validate = None;
+          shape = Schema { component = "JobCancelResult" };
+          validate = Some "JobCancelResult";
           kind = None;
           audience = None;
           effect_ = None;
@@ -3699,6 +3723,78 @@ module Channels = struct
         {
           shape = Schema { component = "CommandError" };
           validate = Some "CommandError";
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_register_workers_ok =
+    {
+      name = "job:register-workers-ok";
+      facts =
+        {
+          shape = Schema { component = "JobRegisterWorkersResult" };
+          validate = Some "JobRegisterWorkersResult";
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_register_workers_failed =
+    {
+      name = "job:register-workers-failed";
+      facts =
+        {
+          shape = Schema { component = "CommandError" };
+          validate = None;
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_workers_result =
+    {
+      name = "job:workers-result";
+      facts =
+        {
+          shape = Schema { component = "JobWorkersResult" };
+          validate = Some "JobWorkersResult";
+          kind = None;
+          audience = None;
+          effect_ = None;
+          in_process = false;
+          may_emit = Role "xynolog-service";
+          instrument = false;
+          delivery = Some Correlated;
+          stamps = [];
+        };
+    }
+
+  let job_workers_failed =
+    {
+      name = "job:workers-failed";
+      facts =
+        {
+          shape = Schema { component = "CommandError" };
+          validate = None;
           kind = None;
           audience = None;
           effect_ = None;
@@ -4472,11 +4568,29 @@ module Operations = struct
       failure_names = [];
     }
 
-  let job_limits_requested =
+  let job_take =
     {
-      request = Channels.job_limits_requested;
-      result = Channels.job_limits_result;
-      failure = Channels.job_limits_failed;
+      request = Channels.job_take;
+      result = Channels.job_take_ok;
+      failure = Channels.job_take_failed;
+      reply_names = [];
+      failure_names = [];
+    }
+
+  let job_claim =
+    {
+      request = Channels.job_claim;
+      result = Channels.job_claimed;
+      failure = Channels.job_claim_failed;
+      reply_names = [];
+      failure_names = [];
+    }
+
+  let job_settle =
+    {
+      request = Channels.job_settle;
+      result = Channels.job_settle_ok;
+      failure = Channels.job_settle_failed;
       reply_names = [];
       failure_names = [];
     }
@@ -4490,11 +4604,29 @@ module Operations = struct
       failure_names = [];
     }
 
-  let job_claim =
+  let job_register_workers =
     {
-      request = Channels.job_claim;
-      result = Channels.job_claimed;
-      failure = Channels.job_claim_failed;
+      request = Channels.job_register_workers;
+      result = Channels.job_register_workers_ok;
+      failure = Channels.job_register_workers_failed;
+      reply_names = [];
+      failure_names = [];
+    }
+
+  let job_workers_requested =
+    {
+      request = Channels.job_workers_requested;
+      result = Channels.job_workers_result;
+      failure = Channels.job_workers_failed;
+      reply_names = [];
+      failure_names = [];
+    }
+
+  let job_append =
+    {
+      request = Channels.job_append;
+      result = Channels.job_append_ok;
+      failure = Channels.job_append_failed;
       reply_names = [];
       failure_names = [];
     }
@@ -4762,7 +4894,6 @@ let channels =
     Channel Channels.mark_body_update_failed;
     Channel Channels.mark_requested;
     Channel Channels.mark_submit;
-    Channel Channels.mark_delegate_timeout;
     Channel Channels.mark_create_error;
     Channel Channels.mark_delete_error;
     Channel Channels.bind_body_error;
@@ -4856,30 +4987,28 @@ let channels =
     Channel Channels.beckon_hover;
     Channel Channels.beckon_focus;
     Channel Channels.beckon_sparkle;
-    Channel Channels.job_started;
     Channel Channels.job_assigned;
+    Channel Channels.job_cancel_accepted;
+    Channel Channels.job_released;
     Channel Channels.job_completed;
     Channel Channels.job_failed;
     Channel Channels.job_cancelled;
-    Channel Channels.job_start;
-    Channel Channels.job_assign;
+    Channel Channels.job_append;
+    Channel Channels.job_append_ok;
+    Channel Channels.job_append_failed;
     Channel Channels.job_report_progress;
-    Channel Channels.job_complete;
-    Channel Channels.job_fail;
     Channel Channels.job_checkpoint;
-    Channel Channels.job_queued;
-    Channel Channels.job_cancel_requested;
-    Channel Channels.job_cancel;
-    Channel Channels.job_conclude;
     Channel Channels.job_announce;
-    Channel Channels.job_limits_requested;
-    Channel Channels.job_limits_result;
-    Channel Channels.job_limits_failed;
     Channel Channels.job_status_requested;
     Channel Channels.job_list_requested;
     Channel Channels.job_create;
     Channel Channels.job_ask;
+    Channel Channels.job_take;
     Channel Channels.job_claim;
+    Channel Channels.job_settle;
+    Channel Channels.job_cancel_requested;
+    Channel Channels.job_register_workers;
+    Channel Channels.job_workers_requested;
     Channel Channels.job_status_result;
     Channel Channels.job_status_failed;
     Channel Channels.job_list_result;
@@ -4888,10 +5017,18 @@ let channels =
     Channel Channels.job_create_failed;
     Channel Channels.job_ask_ok;
     Channel Channels.job_ask_failed;
+    Channel Channels.job_take_ok;
+    Channel Channels.job_take_failed;
     Channel Channels.job_claimed;
     Channel Channels.job_claim_failed;
+    Channel Channels.job_settle_ok;
+    Channel Channels.job_settle_failed;
     Channel Channels.job_cancel_ok;
     Channel Channels.job_cancel_failed;
+    Channel Channels.job_register_workers_ok;
+    Channel Channels.job_register_workers_failed;
+    Channel Channels.job_workers_result;
+    Channel Channels.job_workers_failed;
     Channel Channels.conversation_run_started;
     Channel Channels.conversation_tools_called;
     Channel Channels.conversation_tool_returned;
@@ -4948,9 +5085,13 @@ let operations =
     Operation Operations.job_ask;
     Operation Operations.job_status_requested;
     Operation Operations.job_list_requested;
-    Operation Operations.job_limits_requested;
-    Operation Operations.job_cancel_requested;
+    Operation Operations.job_take;
     Operation Operations.job_claim;
+    Operation Operations.job_settle;
+    Operation Operations.job_cancel_requested;
+    Operation Operations.job_register_workers;
+    Operation Operations.job_workers_requested;
+    Operation Operations.job_append;
     Operation Operations.conversation_start_run;
     Operation Operations.conversation_call_tools;
     Operation Operations.conversation_return_tool;
@@ -5064,13 +5205,9 @@ let bridged_channels =
     Channel Channels.browse_resource_viewed;
     Channel Channels.beckon_focus;
     Channel Channels.beckon_sparkle;
-    Channel Channels.job_report_progress;
-    Channel Channels.job_complete;
-    Channel Channels.job_fail;
-    Channel Channels.job_conclude;
+    Channel Channels.job_append_ok;
+    Channel Channels.job_append_failed;
     Channel Channels.job_announce;
-    Channel Channels.job_limits_result;
-    Channel Channels.job_limits_failed;
     Channel Channels.job_status_result;
     Channel Channels.job_status_failed;
     Channel Channels.job_list_result;
@@ -5079,10 +5216,18 @@ let bridged_channels =
     Channel Channels.job_create_failed;
     Channel Channels.job_ask_ok;
     Channel Channels.job_ask_failed;
+    Channel Channels.job_take_ok;
+    Channel Channels.job_take_failed;
     Channel Channels.job_claimed;
     Channel Channels.job_claim_failed;
+    Channel Channels.job_settle_ok;
+    Channel Channels.job_settle_failed;
     Channel Channels.job_cancel_ok;
     Channel Channels.job_cancel_failed;
+    Channel Channels.job_register_workers_ok;
+    Channel Channels.job_register_workers_failed;
+    Channel Channels.job_workers_result;
+    Channel Channels.job_workers_failed;
     Channel Channels.conversation_run_started;
     Channel Channels.conversation_run_ended;
     Channel Channels.conversation_start_run_ok;
@@ -5112,8 +5257,9 @@ let scoped_channels =
     Channel Channels.mark_entity_tag_removed;
     Channel Channels.mark_archived;
     Channel Channels.mark_unarchived;
-    Channel Channels.job_started;
     Channel Channels.job_assigned;
+    Channel Channels.job_cancel_accepted;
+    Channel Channels.job_released;
     Channel Channels.job_completed;
     Channel Channels.job_failed;
     Channel Channels.job_cancelled;
@@ -5139,8 +5285,9 @@ let persisted_event_types =
     "frame:entity-type-added";
     "frame:tag-schema-added";
     "principal:profiled";
-    "job:started";
     "job:assigned";
+    "job:cancel-accepted";
+    "job:released";
     "job:completed";
     "job:failed";
     "job:cancelled";
@@ -5153,7 +5300,6 @@ let persisted_event_types =
 let limits_operations =
   [
     Operation Operations.gather_limits_requested;
-    Operation Operations.job_limits_requested;
     Operation Operations.match_limits_requested;
   ]
 

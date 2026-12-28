@@ -248,8 +248,8 @@ final class StateUnitsTest {
                 mark.requestDelegate(HighlightingJobParams.builder().build());
                 assertEquals(Optional.of(xynolog.types.Motivation.Highlighting), delegating.next());
                 mark.cancelPending();
-                mark.dismissProgress();
-                yielding.dismissProgress();
+                mark.dismissJob();
+                yielding.dismissJob();
                 assertFalse(yielding.isGenerating().getValue());
             }
             delegating.ended.get(10, SECONDS);
@@ -278,18 +278,14 @@ final class StateUnitsTest {
             while (resourceLoading.next().orElseThrow()) {}
 
             assertNull(mark.getPendingAnnotation().getValue());
-            assertNull(mark.getProgress().getValue());
-            assertNull(mark.getProgressMotivation().getValue());
+            assertNull(mark.getJob().getValue());
             assertNull(mark.getFailure().getValue());
-            assertNull(mark.getJobId().getValue());
 
             Reading<Optional<DelegationFailure>> yieldFailed = new Reading<>(yielding.getFailure().asPublisher());
             assertEquals(Optional.empty(), yieldFailed.next());
             yielding.generate(GenerationJobParams.builder("A summary", "file://summary.md", context).build());
             assertTrue(yieldFailed.next().isPresent());
-            assertNull(yielding.getProgress().getValue());
-            assertNull(yielding.getOutcome().getValue());
-            assertNull(yielding.getJobId().getValue());
+            assertNull(yielding.getJob().getValue());
         }
         client.close();
         transport.close();

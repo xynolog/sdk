@@ -15,12 +15,13 @@ func numbered(channel bus.Channel, n int) Frame {
 	return Frame{Channel: channel, Payload: json.RawMessage(fmt.Sprintf(`{"n":%d}`, n))}
 }
 
-// A job's progress and its completion are two channels; a follower reading
-// them must read the progress first, as it was delivered.
+// The answer that hands a job over and what is announced of the job are two
+// channels; a worker reading them must read the answer first, as it was
+// delivered.
 func TestOneListenerOfSeveralChannelsHearsThemInTheOrderDelivered(t *testing.T) {
 	hub := NewFrameHub(NewReplyRouter())
-	frames := hub.Frames(context.Background(), "job:report-progress", "job:complete")
-	for n, channel := range []bus.Channel{"job:report-progress", "job:complete", "job:report-progress", "job:fail", "job:complete"} {
+	frames := hub.Frames(context.Background(), "job:claimed", "job:announce")
+	for n, channel := range []bus.Channel{"job:claimed", "job:announce", "job:claimed", "job:claim-failed", "job:announce"} {
 		hub.Deliver(numbered(channel, n))
 	}
 	hub.Close()
@@ -36,12 +37,12 @@ func TestOneListenerOfSeveralChannelsHearsThemInTheOrderDelivered(t *testing.T) 
 
 func TestALoopThatStopsLetsGoOfEveryChannelItListenedTo(t *testing.T) {
 	hub := NewFrameHub(NewReplyRouter())
-	frames := hub.Frames(context.Background(), "job:report-progress", "job:complete")
-	hub.Deliver(numbered("job:complete", 0))
+	frames := hub.Frames(context.Background(), "job:claimed", "job:announce")
+	hub.Deliver(numbered("job:announce", 0))
 	for range frames {
 		break
 	}
-	for _, channel := range []bus.Channel{"job:report-progress", "job:complete"} {
+	for _, channel := range []bus.Channel{"job:claimed", "job:announce"} {
 		if listening := hub.channels[channel].Give(arrival{frame: numbered(channel, 1)}); listening != 0 {
 			t.Errorf("%s still has %d listener(s) after the loop stopped", channel, listening)
 		}

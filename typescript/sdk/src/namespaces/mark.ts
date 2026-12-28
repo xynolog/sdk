@@ -6,37 +6,19 @@ import type {
   EventBus,
   EventMap,
   Instrument,
+  MarkAnnotationRequest,
   MarkJobParams,
   ClientTiming,
   Bus,
   ITransport,
   components,
-  MarkJobCompleteCommand,
+  UserId,
 } from '@xynolog/core';
-import { isMarkJobResult, isReportedJobResult } from '@xynolog/core';
 import type { DelegationObservable } from '../awaitable';
 import { doneWith } from '../instrument';
-import { delegated, type DelegatedVerb } from './delegation';
+import { delegated } from './delegation';
 import { signal } from './signal';
 import type { MarkNamespace } from './surface';
-
-/** A `mark` job's completion, as its follower hears or learns it. */
-const MARK: DelegatedVerb<MarkJobCompleteCommand> = {
-  jobType: 'mark',
-  heard: (frame) => (frame.jobType === 'mark' ? frame : undefined),
-  learned: ({ metadata, params, result }) => {
-    if (metadata.type !== 'mark') return undefined;
-    const completion = {
-      jobId: metadata.id,
-      jobType: metadata.type,
-      resourceId: params.resourceId,
-    };
-    // A job completed without a result is stored with an empty one; the
-    // job:complete this stands for carried none.
-    if (!isReportedJobResult(result)) return completion;
-    return isMarkJobResult(result) ? { ...completion, result } : undefined;
-  },
-};
 
 export class Mark implements MarkNamespace {
   constructor(
@@ -48,18 +30,19 @@ export class Mark implements MarkNamespace {
   ) {}
 
   async annotation(
-    input: components['schemas']['CreateAnnotationRequest'],
+    { jobId, attempt, ...annotation }: MarkAnnotationRequest,
     instrument?: Instrument[],
   ): Promise<components['schemas']['MarkCreateOkResponse']> {
     // The wire schema (`MarkCreateRequest`) carries `resourceId` separately
-    // for routing — we derive it from `input.target.source`, which is the
-    // same value semantically.
-    const resourceId = input.target.source;
+    // for routing — we derive it from the annotation's `target.source`, which
+    // is the same value semantically.
     return (
       await this.wire.request('mark:create-request', {
-        resourceId,
-        request: input,
+        resourceId: annotation.target.source,
+        request: annotation,
         ...doneWith(instrument),
+        ...(jobId !== undefined ? { jobId } : {}),
+        ...(attempt !== undefined ? { attempt } : {}),
       })
     ).response;
   }
@@ -143,17 +126,28 @@ export class Mark implements MarkNamespace {
     });
   }
 
+  /**
+   * Delegate the annotating of a resource as a `mark` job of `params`, asked
+   * of `askedOf` alone where somebody is named: the job at each change, and as
+   * it ended. The result of one that is complete counts what it found, or is a
+   * decline.
+   *
+   * ⚠️ Cold: do NOT both `.subscribe(...)` and `await` the same instance —
+   * that asks for two jobs. Use `.run(onNext)` for the job at each change and
+   * as it ended.
+   */
   delegate(
     resourceId: ResourceId,
     params: MarkJobParams,
-  ): DelegationObservable<MarkJobCompleteCommand> {
+    askedOf?: UserId,
+  ): DelegationObservable {
     return delegated(
       this.transport,
       this.wire,
       this.bus,
       this.timing,
       { jobType: 'mark', resourceId, params },
-      MARK,
+      askedOf,
     );
   }
 

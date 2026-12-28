@@ -27,6 +27,8 @@ let refuse = Definitions.refuse
 let builtins =
   [ "str"; "int"; "float"; "bool"; "bytes"; "None"; "list"; "dict" ]
 
+let builtins_module = "builtins"
+
 (* Each SDK wrapper a shape gives, with the module that declares it. *)
 let wrappers =
   [
@@ -35,8 +37,15 @@ let wrappers =
     ("Delegation", "xynolog.namespaces.follow");
     ("Upload", "xynolog.transport");
     ("Claims", "xynolog.claims");
+    ("Worker", "xynolog.claims");
     ("Typed", "xynolog.bus");
   ]
+
+(* The SDK's type of a thing its caller hands a method. *)
+let handed =
+  Methods.handed_type ~sdk:"Python" (function
+    | "worker" -> Some "Worker"
+    | _ -> None)
 
 let rec read_only = function
   | P.Subscript (P.Name "list", items) ->
@@ -51,6 +60,26 @@ and read_only_items (items : P.items) =
     elements =
       List.map
         (fun (e : P.element) -> { e with value = read_only e.value })
+        items.elements;
+  }
+
+(* A type as it is said in a class that has a method of each of these names:
+   there, one that is a type's own name too is the method. *)
+let rec beside named = function
+  | P.Name n when List.mem n builtins && List.mem n named ->
+      P.Name (builtins_module ^ "." ^ n)
+  | P.Subscript (f, items) ->
+      P.Subscript (beside named f, beside_all named items)
+  | P.List items -> P.List (beside_all named items)
+  | P.Binary (a, op, b) -> P.Binary (beside named a, op, beside named b)
+  | e -> e
+
+and beside_all named (items : P.items) =
+  {
+    items with
+    elements =
+      List.map
+        (fun (e : P.element) -> { e with value = beside named e.value })
         items.elements;
   }
 
@@ -71,7 +100,7 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
     | Signal, _ -> P.Name "None"
     | Cache, _ -> P.sub "Cached" [ P.item (returned m) ]
     | Stream, _ -> P.sub "Running" [ P.item (returned m) ]
-    | Delegation, _ -> P.sub "Delegation" [ P.item (returned m) ]
+    | Delegation, _ -> P.Name "Delegation"
     | Upload, _ -> P.sub "Upload" [ P.item (returned m) ]
     | Claims, _ -> P.Name "Claims"
     | Events, _ -> P.sub "Typed" [ P.item (returned m) ]
@@ -86,12 +115,17 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
         default = Some P.Ellipsis;
       }
   in
-  let def (m : M.method_) =
+  let def named (m : M.method_) =
     (* Every parameter after one taken member by member is taken by its
        keyword. *)
     let positional, keyword_only, _ =
       List.fold_left
         (fun (positional, keyword_only, spread) (p : M.parameter) ->
+          let whole type_ =
+            let taken = param ~required:p.required p.name type_ in
+            if spread then (positional, keyword_only @ [ taken ], spread)
+            else (positional @ [ taken ], keyword_only, spread)
+          in
           match p.taken with
           | Spread { members; _ } ->
               ( positional,
@@ -101,25 +135,20 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
                       param ~required:false member (read_only (held v)))
                     members,
                 true )
-          | Value v ->
-              let taken =
-                param ~required:p.required p.name (read_only (held v))
-              in
-              if spread then (positional, keyword_only @ [ taken ], spread)
-              else (positional @ [ taken ], keyword_only, spread)
+          | Value v -> whole (read_only (held v))
+          | Handed { handed = thing; _ } -> whole (P.Name (handed thing))
           | Callback { calls; returns } ->
-              let callable =
-                P.sub "Callable"
-                  [
-                    P.item (P.List (P.items [ P.item (held calls) ]));
-                    P.item
-                      (Option.fold ~none:(P.Name "None") ~some:held returns);
-                  ]
-              in
-              let taken = param ~required:p.required p.name callable in
-              if spread then (positional, keyword_only @ [ taken ], spread)
-              else (positional @ [ taken ], keyword_only, spread))
+              whole
+                (P.sub "Callable"
+                   [
+                     P.item (P.List (P.items [ P.item (held calls) ]));
+                     P.item
+                       (Option.fold ~none:(P.Name "None") ~some:held returns);
+                   ]))
         ([], [], false) m.parameters
+    in
+    let takes =
+      List.map (fun (p : P.param) -> { p with type_ = beside named p.type_ })
     in
     let is_async = match m.shape with Promise | Count -> true | _ -> false in
     P.Def
@@ -127,9 +156,10 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
         is_async;
         name = Python.python m.name;
         self = true;
-        params = (match m.shape with Events -> [] | _ -> positional);
-        keyword_only = (match m.shape with Events -> [] | _ -> keyword_only);
-        returns = gives m;
+        params = (match m.shape with Events -> [] | _ -> takes positional);
+        keyword_only =
+          (match m.shape with Events -> [] | _ -> takes keyword_only);
+        returns = beside named (gives m);
         doc = None;
         body = [ P.Do P.Ellipsis ];
       }
@@ -137,6 +167,14 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
   let classes =
     List.map
       (fun (ns : S.namespaces_item) ->
+        let own =
+          List.filter
+            (fun (m : M.method_) -> m.namespace = ns.namespace)
+            methods
+        in
+        let named =
+          List.map (fun (m : M.method_) -> Python.python m.name) own
+        in
         P.Class
           {
             decorators = [];
@@ -145,11 +183,7 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
             bases = [ P.item (P.Name "Protocol") ];
             doc = Some (Wrapped ns.docs);
             spacing = P.Spaced;
-            body =
-              List.map def
-                (List.filter
-                   (fun (m : M.method_) -> m.namespace = ns.namespace)
-                   methods);
+            body = List.map (def named) own;
           })
       spec.tables.client_surface.namespaces
   in
@@ -188,8 +222,10 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
     List.filter
       (fun n ->
         not
-          (List.mem n builtins || List.mem_assoc n wrappers
-         || List.mem n from_abc || List.mem n from_typing))
+          (List.mem n builtins
+          || String.starts_with ~prefix:(builtins_module ^ ".") n
+          || List.mem_assoc n wrappers || List.mem n from_abc
+          || List.mem n from_typing))
       used
   in
   let identifiers, types = List.partition (fun n -> List.mem n kinds) schemas in
@@ -218,6 +254,12 @@ let file ~kinds (typing : Typing.t) (spec : Spec.t) (methods : M.method_ list) =
                each a protocol its class conforms to.";
           imports =
             [ [ P.From ("__future__", [ "annotations" ]) ] ]
+            @ (if
+                 List.exists
+                   (String.starts_with ~prefix:(builtins_module ^ "."))
+                   used
+               then [ [ P.Import builtins_module ] ]
+               else [])
             @ (if from_abc = [] then []
                else [ [ P.From ("collections.abc", from_abc) ] ])
             @ [

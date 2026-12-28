@@ -19,6 +19,14 @@ let carrier span : Records.Trace_carrier.t option =
    own is sent in. *)
 let ambient () = Option.bind (Opentelemetry.Ambient_span.get ()) carrier
 
+(* [f] with [span] as the ambient span, or with none. *)
+let under span f =
+  let module Ambient = Opentelemetry_ambient_context in
+  let key = Opentelemetry.Span.k_ambient in
+  match span with
+  | Some span -> Ambient.with_key_bound_to key span f
+  | None -> Ambient.with_key_unbound key f
+
 (* A span begun through the OpenTelemetry tracer the process installed, so
    that the installed sampler decides it: with no parent when [root], and under
    the ambient span otherwise. [f] runs in the span, handed the trace it is in,
@@ -47,9 +55,7 @@ let within ~root (name, kind) attributes f =
         name
         (fun span -> f ~recorded:(Otel.Span.is_recording span) (carrier span))
     in
-    if root then
-      Opentelemetry_ambient_context.with_key_unbound Otel.Span.k_ambient begun
-    else begun ()
+    if root then under None begun else begun ()
   else f ~recorded:false None
 
 (* Whether the ambient span is a valid span of the trace [trace] states: one
@@ -66,6 +72,23 @@ let ambient_in (trace : Records.Trace_carrier.t) =
            (Otel.Span_ctx.trace_id stated)
          = 0
   | _ -> false
+
+(* The ambient span when it is of the trace [trace] states, for what is sent
+   later to be sent [under] it. *)
+let span_in trace =
+  if ambient_in trace then Opentelemetry.Ambient_span.get () else None
+
+(* A trace begun here: a W3C traceparent of a trace id and a span id drawn from
+   the system's cryptographic source, never all zeros, unsampled. *)
+let fresh () : Records.Trace_carrier.t =
+  let rec nonzero bytes =
+    let id = Random_id.hex bytes in
+    if String.for_all (Char.equal '0') id then nonzero bytes else id
+  in
+  {
+    traceparent = String.concat "-" [ "00"; nonzero 16; nonzero 8; "00" ];
+    tracestate = None;
+  }
 
 (* The headers a request sent in [trace] carries. *)
 let headers (trace : Records.Trace_carrier.t) =

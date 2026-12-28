@@ -50,8 +50,7 @@ val subscribe :
 
 (** The trace an emit is sent in. *)
 type trace =
-  | Continuing of Records.Trace_carrier.t
-      (** This one, as it is given: a claim's. *)
+  | Continuing of Records.Trace_carrier.t  (** This one, as it is given. *)
   | Held of Records.Trace_carrier.t
       (** A held job's (WORKER-CONTRACT T1). The emit keeps the ambient span as
           its span's parent when that span is of the job's trace and the

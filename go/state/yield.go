@@ -1,14 +1,14 @@
 package state
 
-// Generation, as state: whether a resource is being generated, the job's id
-// and progress, and what the finished run produced.
+// Generation, as state: whether a resource is being generated, the job, and
+// why it ended without a result.
 //
-// The display it feeds stays once the run is over: the progress and the
-// outcome are there until they are dismissed, or until the next run begins. A
-// cancelled run's progress stays too, though it made nothing. A run that
-// fails, or stalls, clears its progress and is no longer generating. Why a
-// run ended without a result is held with the rest. A stall is said nowhere
-// else.
+// A generation is under way from when it is asked for to when its job ends, a
+// wait to be tried again among it. The job is held as the queue has it, from
+// its creation, and stays once it has ended, until it is dismissed (DismissJob)
+// or the next is asked for: what it made is in the job that is complete, and
+// how far it came in the one that is not. Why it ended without a result is held
+// with it.
 
 import (
 	xynolog "github.com/xynolog/sdk/go"
@@ -16,17 +16,14 @@ import (
 )
 
 // YieldStateUnit is generation, as state: see the file's documentation. A
-// state holding none is nil, or the zero JobId.
+// state holding none is nil.
 type YieldStateUnit struct {
 	client *xynolog.Client
 	locale string
 	life
 
-	generating *xynolog.Variable[bool]
-	progress   *xynolog.Variable[*api.JobProgress]
-	outcome    *xynolog.Variable[*api.YieldJobDone]
-	failure    *xynolog.Variable[xynolog.DelegationFailure]
-	jobID      *xynolog.Variable[api.JobId]
+	// Its underWay is whether a generation is.
+	delegated delegated[bool]
 }
 
 var _ xynolog.StateUnit = (*YieldStateUnit)(nil)
@@ -34,155 +31,55 @@ var _ xynolog.StateUnit = (*YieldStateUnit)(nil)
 // NewYieldStateUnit is a unit generating over client. locale is the language
 // a generation is written in when its request states none: BCP 47.
 func NewYieldStateUnit(client *xynolog.Client, locale string) *YieldStateUnit {
-	return &YieldStateUnit{
-		client:     client,
-		locale:     locale,
-		life:       newLife(),
-		generating: xynolog.NewVariable(false),
-		progress:   xynolog.NewVariable[*api.JobProgress](nil),
-		outcome:    xynolog.NewVariable[*api.YieldJobDone](nil),
-		failure:    xynolog.NewVariable[xynolog.DelegationFailure](nil),
-		jobID:      xynolog.NewVariable(api.JobId{}),
-	}
+	return &YieldStateUnit{client: client, locale: locale, life: newLife(), delegated: newDelegated[bool]()}
 }
 
-// IsGenerating is whether a run is under way: from its first progress to its
-// end.
-func (u *YieldStateUnit) IsGenerating() xynolog.Watched[bool] { return u.generating.Reading() }
+// IsGenerating is whether a generation is under way.
+func (u *YieldStateUnit) IsGenerating() xynolog.Watched[bool] {
+	return u.delegated.underWay.Reading()
+}
 
-// Progress is the run's progress, and the last run's until it is dismissed.
-func (u *YieldStateUnit) Progress() xynolog.Watched[*api.JobProgress] { return u.progress.Reading() }
+// Job is the job asked for last, as the queue has it and then as it ended. Nil
+// before the queue has it, and once dismissed.
+func (u *YieldStateUnit) Job() xynolog.Watched[*api.Job] { return u.delegated.job.Reading() }
 
-// Outcome is what the last finished run produced; nil while one runs, and
-// once dismissed.
-func (u *YieldStateUnit) Outcome() xynolog.Watched[*api.YieldJobDone] { return u.outcome.Reading() }
-
-// Failure is why the last run ended without a result: it failed, stalled or
-// was cancelled. Nil while one runs, after one that completed, and once
-// dismissed.
+// Failure is why the last job ended without a result: it failed or was
+// cancelled, or it could be followed no further. Nil while one is under way,
+// after one that completed, and once dismissed.
 func (u *YieldStateUnit) Failure() xynolog.Watched[xynolog.DelegationFailure] {
-	return u.failure.Reading()
+	return u.delegated.failure.Reading()
 }
-
-// JobId is the generation job's id, from the queue's answer to its creation
-// to its end: what Job.Cancel names.
-func (u *YieldStateUnit) JobId() xynolog.Watched[api.JobId] { return u.jobID.Reading() }
 
 // Generate generates a resource from a gathered context, as Yield.Delegate
-// does, given stallDeadlineMs as it is. It is written in this unit's locale
-// when params states no language. Runs are asked for in the order they are
-// begun: a run asks for its job once the run begun before it has had its
-// job's creation answered, or has ended.
-func (u *YieldStateUnit) Generate(params api.GenerationJobParams, stallDeadlineMs *int) {
+// does, in this unit's locale when params states no language.
+func (u *YieldStateUnit) Generate(params api.GenerationJobParams, askedOf *api.UserId) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.closed {
 		return
 	}
-	u.progress.Set(nil)
-	u.outcome.Set(nil)
-	u.failure.Set(nil)
-	u.jobID.Set(api.JobId{})
 	if params.Language == nil || *params.Language == "" {
 		locale := u.locale
 		params.Language = &locale
 	}
-	before, answered := u.nextRun()
-	go u.run(u.client.Yield.Delegate(params, stallDeadlineMs), before, answered)
+	u.delegated.show(&u.life, true, u.client.Yield.Delegate(params, askedOf))
 }
 
-// DismissProgress clears the display of a run: its progress, its outcome and
-// why it ended.
-func (u *YieldStateUnit) DismissProgress() {
+// DismissJob shows the last job no more, nor why it ended.
+func (u *YieldStateUnit) DismissJob() {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if u.closed {
-		return
-	}
-	u.progress.Set(nil)
-	u.outcome.Set(nil)
-	u.failure.Set(nil)
-}
-
-// run follows a run to its end, once its turn comes.
-func (u *YieldStateUnit) run(run *xynolog.Delegation[api.YieldJobCompleteCommand], before <-chan struct{}, answered func()) {
-	defer answered()
-	if !u.inTurn(before) {
-		return
-	}
-	// This job's id. At the job's end it is let go only while it is still the one held: a run begun later replaces it.
-	var created api.JobId
-	for event, failure := range run.Events(u.alive) {
-		// The first event answers the job's creation, or ends the run.
-		answered()
-		u.mu.Lock()
-		if u.closed {
-			// Closed while the run goes on: the reading stops, and the delegation is abandoned.
-			u.mu.Unlock()
-			return
-		}
-		switch event := event.(type) {
-		case api.JobEventCreated[api.YieldJobCompleteCommand]:
-			u.jobID.Set(event.Data.JobId)
-			created = event.Data.JobId
-		case api.JobEventProgress[api.YieldJobCompleteCommand]:
-			progress := event.Data
-			u.progress.Set(&progress)
-			u.generating.Set(true)
-		case api.JobEventComplete[api.YieldJobCompleteCommand]:
-			if done := generated(event.Data.Result); done != nil {
-				u.outcome.Set(done)
-			}
-		}
-		if failure != nil {
-			// Why it ended is said before the end itself. A cancelled run's progress stays.
-			u.failure.Set(failure)
-			if !cancelled(failure) {
-				u.progress.Set(nil)
-			}
-		}
-		u.mu.Unlock()
-	}
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	if u.closed {
-		return
-	}
-	u.generating.Set(false)
-	if !created.IsZero() && u.jobID.Value() == created {
-		u.jobID.Set(api.JobId{})
+	if !u.closed {
+		u.delegated.dismiss()
 	}
 }
 
-// generated is the resource a run's result says it made; nil for a result
-// that is none, or a decline. A decline is told by the member only a decline
-// carries.
-func generated(result *api.YieldJobResult) *api.YieldJobDone {
-	if result == nil {
-		return nil
-	}
-	var declined api.JobDeclined
-	if result.As(&declined) == nil && declined.Declined == api.JobDeclinedDeclinedTrue {
-		return nil
-	}
-	var done api.YieldJobDone
-	if result.As(&done) != nil {
-		return nil
-	}
-	return &done
-}
-
-// Close ends the unit: the run it was following is abandoned (the job goes
-// on), and every state ends. Closing twice is closing once.
+// Close ends the unit: the job it was following is followed no more (the job
+// goes on), and every state ends. Closing twice is closing once.
 func (u *YieldStateUnit) Close() {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if !u.close() {
-		return
+	if u.close() {
+		u.delegated.end()
 	}
-	u.generating.End()
-	u.progress.End()
-	u.outcome.End()
-	u.failure.End()
-	u.jobID.End()
 }

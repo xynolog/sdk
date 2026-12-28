@@ -36,8 +36,9 @@ type PersistedEventCatalog = {
   'frame:entity-type-added': components['schemas']['EntityTypeAddedPayload'];
   'frame:tag-schema-added': components['schemas']['TagSchemaAddedPayload'];
   'principal:profiled': components['schemas']['PrincipalProfiledPayload'];
-  'job:started': components['schemas']['JobStartedPayload'];
   'job:assigned': components['schemas']['JobAssignedPayload'];
+  'job:cancel-accepted': components['schemas']['JobCancelAcceptedPayload'];
+  'job:released': components['schemas']['JobReleasedPayload'];
   'job:completed': components['schemas']['JobCompletedPayload'];
   'job:failed': components['schemas']['JobFailedPayload'];
   'job:cancelled': components['schemas']['JobCancelledPayload'];
@@ -96,8 +97,9 @@ export const PERSISTED_EVENT_TYPES = [
   'frame:entity-type-added',
   'frame:tag-schema-added',
   'principal:profiled',
-  'job:started',
   'job:assigned',
+  'job:cancel-accepted',
+  'job:released',
   'job:completed',
   'job:failed',
   'job:cancelled',

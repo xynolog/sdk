@@ -1,1239 +1,1018 @@
-using System.Diagnostics;
-using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xynolog.Errors;
-using Xynolog.Http;
-using Xynolog.Identifiers;
 using Xynolog.Jobs;
 using Xynolog.Protocol;
-using Xynolog.Serialization;
+using Xynolog.Testing;
 using Xynolog.Types;
 using Xunit;
 
 namespace Xynolog.Tests;
 
-public sealed partial class TransportTests
+/// <summary>A worker's claims and the jobs it holds (WORKER-CONTRACT), against a queue the test stands in for.</summary>
+public sealed partial class WorkerTests
 {
-    // Claims.Health copies the vitals into the health member by member. Every member of WorkerVitals, each set to a value
-    // of its own, arrives in the health; a member of a type this census cannot fill fails it, so it grows with the type.
-    [Fact]
-    public void AWorkersHealthCarriesEveryMemberOfItsVitals()
+    private const string Register = "job:register-workers";
+    private const string Claim = "job:claim";
+    private const string Settle = "job:settle";
+    private const string Status = "job:status-requested";
+    private const string Commit = "mark:commit";
+
+    private static readonly int ClaimTimeoutMs = Timings.JobClaimTimeoutMs;
+    private static readonly int AskAgainMs = new ClientTiming().JobAskAgainMs;
+
+    /// <summary>The filters that take every job.</summary>
+    private static readonly JobFilter[] AnyJob =
+    [
+        Marking("highlighting"), Marking("commenting"), Marking("assessing"), Marking("linking"), Marking("tagging"),
+        Filter(new { jobType = "yield", @params = new { yields = "resource" } }),
+        Filter(new { jobType = "yield", @params = new { yields = "anchored-text", mediaType = "application/pdf" } }),
+    ];
+
+    private static JobFilter Marking(string motivation) => Filter(new { jobType = "mark", @params = new { motivation } });
+
+    private static JobFilter Filter<T>(T filter) => Js.Read<JobFilter>(Js.Of(filter));
+
+    private static Claims ClaimsOf(QueueWorld world, params JobFilter[] accepts) => world.Client.Job.Claim(new Worker(accepts));
+
+    /// <summary>That <paramref name="job"/> was given back, as its end is said.</summary>
+    private static JsonObject GivenBack(string job) => Js.Of(new { jobId = job, attempt = 1, outcome = "released" });
+
+    private static JsonObject FailedAs(string job, string error, FailureClass? failureClass = null)
     {
-        var vitals = Activator.CreateInstance<WorkerVitals>();
-        var members = typeof(WorkerVitals).GetProperties();
-        foreach (var member in members) member.SetValue(vitals, VitalsSample(member));
-        var health = Claims.Health(vitals, new Engine { Provider = InferenceProvider.Ollama, Model = "model" }, []);
-        foreach (var member in members)
-            Assert.Equal(member.GetValue(vitals), typeof(WorkerEngineHealth).GetProperty(member.Name)?.GetValue(health));
-        Assert.All(typeof(WorkerEngineHealth).GetProperties(), member => Assert.NotNull(member.GetValue(health)));
-        // An engine that reads files for their text has no model.
-        Assert.DoesNotContain("engine", JsonSerializer.SerializeToElement(Claims.Health(vitals, null, [])).EnumerateObject().Select(member => member.Name));
+        var failed = Js.Of(new { jobId = job, attempt = 1, outcome = "failed", error });
+        return failureClass is null ? failed : failed.With(new { failureClass });
     }
 
-    private static object VitalsSample(System.Reflection.PropertyInfo member) => member.PropertyType switch
+    /// <summary>job-1, which the worker holds, as the queue has it at <paramref name="revision"/>.</summary>
+    private static JsonObject JobOne(int revision) => Jobs.Running("job-1", Jobs.ToHighlight, revision: revision);
+
+    private static IReadOnlyList<Instrument> Used(string name) => [new Instrument { Name = name }];
+
+    private static readonly JsonObject ResourceOne =
+        Js.Of(new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@id"] = "res-1", ["name"] = "A resource", ["representations"] = Array.Empty<string>() });
+
+    private static JsonObject AnAnnotation(string id) => Js.Of(new Dictionary<string, object>
     {
-        var type when type == typeof(string) => member.Name,
-        var type when type == typeof(long) => (long)member.Name.Length,
-        var type when type == typeof(WorkerActiveJob) =>
-            new WorkerActiveJob { JobId = JobId.Parse("job-1"), Type = JobType.Mark, Since = member.Name },
-        var type => throw new InvalidOperationException("No sample for the vitals member " + member.Name + " of type " + type.Name),
-    };
+        ["@context"] = "http://www.w3.org/ns/anno.jsonld",
+        ["type"] = "Annotation",
+        ["id"] = id,
+        ["motivation"] = "highlighting",
+        ["target"] = new { source = "res-1", selector = new { type = "TextQuoteSelector", exact = "the words of " + id } },
+        ["created"] = "2026-01-01T00:00:00.000Z",
+    });
+
+    private static Annotation[] Batch(params string[] ids) => [.. ids.Select(id => Js.Read<Annotation>(AnAnnotation(id)))];
+
+    /// <summary>A gathered context focused on <paramref name="focus"/>.</summary>
+    private static JsonObject ContextOn<T>(T focus) =>
+        Js.Of(new { focus, graph = new { nodes = Array.Empty<string>(), edges = Array.Empty<string>() }, metadata = new { } });
+
+    private static JsonObject AboutTheResource() => ContextOn(new { kind = "resource", resource = ResourceOne });
 
     [Fact]
     public void JobFiltersAnswerTheSharedCases()
     {
+        var cases = ProtocolData.JobsFilterCases(ProtocolTree.Root).Cases;
         // The rule matches a job as the JSON it is: the case's job, all texts, written as the table's type of it holds it.
-        foreach (var row in ProtocolData.JobsFilterCases(ProtocolTree.Root).Cases)
-            Assert.Equal(row.Matches, WorkerRules.JobMatchesFilter(row.Filter, JsonSerializer.SerializeToElement(row.Job)));
+        foreach (var row in cases) Assert.Equal(row.Matches, WorkerRules.JobMatchesFilter(row.Filter, Js.Element(row.Job)));
+        Assert.Equal(2, cases.Select(row => row.Matches).Distinct().Count());
     }
 
+    // A client says which workers it runs, and each claims when it is idle.
+
     [Fact]
-    public void WorkerRetriesAnswerTheSharedCases()
+    public Task AWorkerSaysNothingUntilItsClaimsAreRead() => QueueWorld.PlayAsync(async world =>
     {
-        foreach (var row in ProtocolData.JobsRetryCases(ProtocolTree.Root).Cases)
+        var claims = ClaimsOf(world, AnyJob);
+        await world.SettleAsync();
+        // Claiming that never began ends at once.
+        await world.CameAsync(claims.StopAsync());
+        Assert.Empty(world.Order);
+        Assert.Null(await world.CameAsync(claims.NextAsync()));
+    });
+
+    [Fact]
+    public void AWorkerTakesSomeJob() => Assert.Throws<ArgumentException>(() => new Worker([]));
+
+    [Fact]
+    public Task AClientListsAWorkerAsItIsAndTheWorkerClaimsByItsId() => QueueWorld.PlayAsync(async world =>
+    {
+        var cursor = new { next = 1200, size = 800, found = 4, emitted = 3, errors = 0 };
+        world.Offer(Jobs.Running("job-1", Jobs.ToHighlight.With(new { density = 3 }))
+            .WithMetadata(new { retryCount = 1, maxRetries = 3, completedUnits = new[] { "Person" }, unitCursors = new { Place = cursor } })
+            .With(new { attempt = 4 }));
+        var engine = new Engine { Provider = InferenceProvider.Anthropic, Model = "a-model" };
+        var limits = new InferenceLimits { ContextTokens = 200_000, MaxOutputTokens = 8_000 };
+        var worker = new Worker([Marking("highlighting")], engine, limits);
+
+        var job = await world.JobAsync(world.Client.Job.Claim(worker));
+
+        var listed = Assert.Single(world.Sent(Register));
+        Assert.NotEmpty(Jobs.Text(listed, "client"));
+        Js.Same(new
         {
-            var failureClass = row.FailureClass is { } kind ? JsonSerializer.SerializeToElement(kind).Deserialize<FailureClass>() : (FailureClass?)null;
-            Assert.Equal(row.Retries, WorkerRules.WillRetryAfter(row.RetryCount, row.MaxRetries, failureClass));
+            client = listed["client"],
+            number = 1,
+            workers = new[] { new { id = worker.Id.Value, accepts = new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } }, engine, limits } },
+        }, listed);
+        Js.Same(new { worker = worker.Id.Value }, Assert.Single(world.Sent(Claim)));
+        Js.Same(new
+        {
+            jobId = "job-1",
+            jobType = "mark",
+            resourceId = "res-1",
+            @params = new { resourceId = "res-1", motivation = "highlighting", density = 3 },
+            attempt = 4,
+            completedUnits = new[] { "Person" },
+            unitCursors = new { Place = cursor },
+            retryCount = 1,
+            maxRetries = 3,
+        }, job.Record);
+        Assert.False(job.Cancelled.IsCancellationRequested);
+        Assert.False(job.Settled);
+        await world.FinishAsync(job);
+    });
+
+    // WORKER-CONTRACT G1, G2: a client has one list, of every worker it was given, and all of them wait for its answer.
+    [Fact]
+    public Task TheWorkersOfAClientAreOneListAndNoneClaimsBeforeItIsAnswered() => QueueWorld.PlayAsync(QueueWorld.WorkersChannels,
+        [new FaultAction.DropReply(), new FaultAction.DropReply()], async world =>
+    {
+        Worker first = new(AnyJob), second = new([Marking("tagging")]);
+        var claims = new[] { world.Client.Job.Claim(first), world.Client.Job.Claim(second) };
+        foreach (var of in claims)
+        {
+            _ = of.NextAsync();
+            await world.SettleAsync();
         }
-    }
+        // The list that was said as the first was read is unanswered, and the second worker is on the one after it.
+        world.Counts(1, 0);
+        await world.PassAsync(2 * ClaimTimeoutMs - 1);
+        world.Counts(2, 0);
+        var listed = world.Sent(Register);
+        Assert.Equal([1, 2], listed.Select(list => list["number"].Deserialize<int>()));
+        Assert.Single(listed.Select(list => Jobs.Text(list, "client")).Distinct());
+        Assert.Equal([first.Id.Value, second.Id.Value], WorkersIn(listed[1]).Select(worker => Jobs.Text(worker, "id")));
 
-    [Fact]
-    public async Task StopSettlesAClaimThatArrivesAfterTheWorkerStops()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var row = SurfaceStated("job", "claim");
-        foreach (var example in row.Cases)
+        // The third is answered, and each claims for itself.
+        await world.PassAsync(ClaimTimeoutMs);
+        Assert.Equal([first.Id.Value, second.Id.Value], world.Sent(Claim).Select(claim => Jobs.Text(claim, "worker")).Distinct());
+        foreach (var of in claims)
         {
-            var filters = Required<JobFilter[]>(example.Args.GetProperty("options").GetProperty("accepts"));
-            var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
-            Assert.False(server.Emits.Reader.TryPeek(out _));
-            var next = worker.NextAsync(deadline.Token);
-            var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Assert.Equal(SurfaceRequest(row), Text(claim, "channel"));
-            Assert.True(JsonElement.DeepEquals(example.Sends, claim.GetProperty("payload")));
-
-            var stop = worker.StopAsync();
-            Assert.False(stop.IsCompleted);
-            Assert.Null(await next);
-            Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-            var (failure, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Assert.Equal(BusChannels.JobFail.Name, Text(failure, "channel"));
-            Assert.False(failure.TryGetProperty("scope", out _));
-            var command = Required<JobFailCommand>(failure.GetProperty("payload"));
-            Assert.Equal(DelegatedJob, command.JobId);
-            Assert.True(command.WillRetry);
-            Assert.Null(command.FailureClass);
-            await stop.WaitAsync(deadline.Token);
-            Assert.False(server.Emits.Reader.TryPeek(out _));
+            await using var refused = of.Refused().GetAsyncEnumerator();
+            for (var unanswered = 0; unanswered < 2; unanswered++)
+                Assert.Equal(BusRequestErrorCode.Timeout, (await world.NextAsync(refused)).Code);
+            var further = Spawning.AsTask(refused.MoveNextAsync());
+            await world.CameAsync(of.StopAsync());
+            Assert.False(await world.CameAsync(further));
         }
-    }
+    });
+
+    private static IEnumerable<JsonObject> WorkersIn(JsonObject list) =>
+        (list["workers"] ?? throw new InvalidOperationException("The list has no workers.")).AsArray().Select(worker => worker?.AsObject() ?? throw new InvalidOperationException("No worker."));
 
     [Fact]
-    public async Task AWorkerCannotSettleTheSameJobTwice()
+    public Task AnEnginesLimitsAreSaidInAListWhenTheyBecomeKnownAndWhenTheyChange() => QueueWorld.PlayAsync(async world =>
     {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } }));
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
-        var next = worker.NextAsync(deadline.Token);
-        var (first, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, first, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-        var job = Assert.IsType<HeldMarkJob>(await next);
-
-        var result = new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 3, Persisted = 2 });
-        var completed = job.CompleteAsync(result, cancellation: deadline.Token);
-        var refused = job.FailAsync("late failure", cancellation: deadline.Token);
-        await completed;
-        await Assert.ThrowsAsync<InvalidOperationException>(() => refused);
-        Assert.True(job.Settled);
-        Assert.Equal(1, worker.Vitals().JobsCompleted);
-
-        var (completion, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusChannels.JobComplete.Name, Text(completion, "channel"));
-        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(nextClaim, "channel"));
-        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-        Assert.False(server.Emits.Reader.TryPeek(out _));
-    }
-
-    [Fact]
-    public async Task AYieldWorkerNamesItsAnchorInLifecycleAndCompletion()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "yield", @params = new { yields = "resource" } } }));
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        var annotation = ReaderCaseAnnotation();
-        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult
+        var worker = new Worker(AnyJob);
+        _ = world.Client.Job.Claim(worker).NextAsync();
+        await world.SettleAsync();
+        foreach (var tokens in new[] { 200_000, 200_000, 100_000 })
         {
-            Response = RunningJob("job-1", JobType.Yield, 0, Members(GenerationParameters() with { Context = FocusedOn(annotation) })),
-        });
-        var job = Assert.IsType<HeldYieldJob>(await next);
-        Assert.Equal(annotation.Id, job.AnnotationId);
-
-        await job.StartAsync(cancellation: deadline.Token);
-        var start = await ReadJobRequestAsync(server, BusChannels.JobStart.Name, deadline.Token);
-        var started = Required<JobStartCommand>(start.GetProperty("payload"));
-        Assert.Equal((annotation.Id, JobYield.Resource), (started.AnnotationId, started.Yields));
-        await job.ProgressAsync(new JobProgress { Percentage = 50 }, deadline.Token);
-        var progress = await ReadJobRequestAsync(server, BusChannels.JobReportProgress.Name, deadline.Token);
-        Assert.False(progress.GetProperty("payload").TryGetProperty("yields", out _));
-        var report = Required<JobReportProgressCommand>(progress.GetProperty("payload"));
-        Assert.Equal(annotation.Id, report.AnnotationId);
-        Assert.Equal(annotation.Id, report.Progress?.AnnotationId);
-
-        await job.CompleteAsync(new YieldJobResult.YieldJobDone(new YieldJobDone
-        {
-            ResourceId = ResourceId.Parse("res-2"),
-            ResourceName = "Generated",
-            Truncated = false,
-            Citations = 0,
-            CitationsDropped = 0,
-        }), cancellation: deadline.Token);
-        var completed = await ReadJobRequestAsync(server, BusChannels.JobComplete.Name, deadline.Token);
-        Assert.Equal(annotation.Id, Required<YieldJobCompleteCommand>(completed.GetProperty("payload")).AnnotationId);
-        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-    }
-
-    /// <summary>A job that reads a file for its text is a yield job too: its description is that kind's params, no annotation
-    /// anchors it, and its start says what it yields, which no message after it does.</summary>
-    [Fact]
-    public async Task AWorkerIsHandedAJobForATextAndSaysWhatItYields()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "yield", @params = new { yields = "anchored-text", mediaType = "application/pdf" } } }));
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        var parameters = new AnchoredTextJobParams { MediaType = DerivedTextMediaType.ApplicationPdf, Replaces = SumOf(NoTextLayer) };
-        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningJob("job-1", JobType.Yield, 0, Members(parameters)) });
-        var job = Assert.IsType<HeldYieldJob>(await next);
-        Assert.Equal(parameters, Assert.IsType<YieldJobParams.AnchoredTextJobParams>(job.Description).Value);
-        Assert.Null(job.AnnotationId);
-
-        await job.StartAsync(cancellation: deadline.Token);
-        var start = await ReadJobRequestAsync(server, BusChannels.JobStart.Name, deadline.Token);
-        Assert.Equal("anchored-text", Text(start.GetProperty("payload"), "yields"));
-        await job.ProgressAsync(new JobProgress { Percentage = 50 }, deadline.Token);
-        var progress = await ReadJobRequestAsync(server, BusChannels.JobReportProgress.Name, deadline.Token);
-        Assert.False(progress.GetProperty("payload").TryGetProperty("yields", out _));
-        await job.CompleteAsync(new YieldJobResult.AnchoredTextJobDone(TextAdded), cancellation: deadline.Token);
-        var completed = (await ReadJobRequestAsync(server, BusChannels.JobComplete.Name, deadline.Token)).GetProperty("payload");
-        Assert.True(JsonElement.DeepEquals(JsonSerializer.SerializeToElement(TextAdded), completed.GetProperty("result")), completed.GetRawText());
-        Assert.False(completed.TryGetProperty("yields", out _));
-        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-    }
-
-    // WORKER-CONTRACT A4: a commit is answered on these, and the worker asks nothing else about it.
-    [Fact]
-    public void AWorkerThatCommitsNamesTheRepliesOfACommitInItsStream()
-    {
-        Assert.Equal(["mark:commit-ok", "mark:commit-failed"], WorkerRules.JobCommitChannels);
-        Assert.Equal(BusRegistry.ReplyChannelsFor(BusOperations.MarkCommit.Request.Name), WorkerRules.JobCommitChannels);
-    }
-
-    [Fact]
-    public async Task ABatchOfNoAnnotationsIsNoCommit()
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        await holding.Job.CommitAsync(DelegatedResource, [], cancellation: holding.Deadline);
-        await holding.FailAsync();
-    }
-
-    [Fact]
-    public async Task ACommitNobodyAnswersIsSentAgainAtOnceAsARequestOfItsOwn()
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(ResourceId.Parse("res-new"), [ReaderCaseAnnotation()], [new Instrument { Name = "a" }], holding.Deadline);
-        var first = await holding.CommitAsync();
-        await holding.PassAsync(Holding.Each);
-        var second = await holding.CommitAsync();
-
-        Assert.True(JsonElement.DeepEquals(first.GetProperty("payload"), second.GetProperty("payload")));
-        Assert.NotEqual(Text(first, "correlationId"), Text(second, "correlationId"));
-        Assert.False(committing.IsCompleted, "established before the record acknowledged it");
-        holding.Acknowledge(second);
-        await committing;
-        await holding.FailAsync();
-    }
-
-    [Fact]
-    public async Task ACommitNobodyEverAnswersFailsAsItsSecondSendingDid()
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        for (var sending = 0; sending < 2; sending++)
-        {
-            await holding.CommitAsync();
-            await holding.PassAsync(Holding.Each);
+            worker.SetLimits(new InferenceLimits { ContextTokens = tokens, MaxOutputTokens = 8_000 });
+            await world.SettleAsync();
         }
-        Assert.Equal(BusRequestErrorCode.Timeout, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
-        await holding.FailAsync();
-    }
+        Assert.Equal([null, 200_000, 100_000], world.Sent(Register).Select(list => WorkersIn(list).Single()["limits"]?["contextTokens"].Deserialize<int?>()));
+        Assert.Equal(100_000, worker.Limits?.ContextTokens);
+    });
 
-    // An answer that cannot be read is no yes, and no refusal either.
+    [Fact]
+    public Task WhatAnEarlierRunOfTheProgramLeftIsEndedBeforeAnybodyClaims() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Hold(Jobs.Running("job-1", Jobs.ToHighlight).With(new { worker = "6f1c1a52-6a2f-4a7e-9d1c-0d6c1f7c2b11" }));
+        world.Offer(Jobs.Highlighting("job-2"));
+
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+
+        Assert.Equal([Register, Settle, Claim], world.Order);
+        Js.Same(FailedAs("job-1", "The program that was doing this job ended without saying how it went.", FailureClass.Transient), Assert.Single(world.Ends));
+        await world.FinishAsync(job);
+    });
+
+    [Fact]
+    public Task AWorkerWaitsForTheStreamToOpenBeforeItSaysAnything() => QueueWorld.PlayAsync(async world =>
+    {
+        await world.DropAsync();
+        world.Offer(Jobs.Highlighting("job-1"));
+        var coming = ClaimsOf(world, AnyJob).NextAsync();
+        await world.SettleAsync();
+        Assert.Empty(world.Order);
+        await world.OpenAsync();
+        world.Counts(1, 1);
+        Assert.NotNull(await world.CameAsync(coming));
+    });
+
+    [Fact]
+    public Task AWorkerClaimsAgainAsSoonAsAnEndIsAnsweredHoweverItEnded() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2", "job-3"));
+        var claims = ClaimsOf(world, AnyJob);
+
+        Assert.IsType<Job.JobComplete>(await world.FinishAsync(await world.JobAsync(claims)));
+        var second = await world.JobAsync(claims);
+        world.Counts(1, 2);
+
+        Assert.Equal("kaboom", Assert.IsType<Job.JobFailed>(await world.TakenAsync(second.FailAsync("kaboom"))).Value.Error.Value);
+        var third = await world.JobAsync(claims);
+        world.Counts(1, 3);
+
+        // The job waits for somebody again.
+        Assert.NotNull(Assert.IsType<Job.JobPending>(await world.TakenAsync(third.ReleaseAsync())).Value.LastAttempt);
+        await world.SettleAsync();
+        world.Counts(1, 4);
+    });
+
+    // An end that comes too late is answered all the same, and the worker goes on: it is no failure.
+    [Fact]
+    public Task AnEndTheQueueDidNotTakeIsAnAnswerAndCountsAsNoCompletion() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var claims = ClaimsOf(world, AnyJob);
+        var job = await world.JobAsync(claims);
+        world.Gateway.QueueReplies(Settle, Js.Element(new { accepted = false, job = JobOne(5).With(new { attempt = 2 }) }));
+
+        var reply = await world.CameAsync(job.CompleteAsync(QueueWorld.Found(0)));
+
+        Assert.False(reply.Accepted);
+        Assert.Equal(2, Assert.IsType<Job.JobRunning>(reply.Job).Value.Attempt.Value);
+        await world.SettleAsync();
+        Assert.Equal(0, claims.Vitals().JobsCompleted);
+        world.Counts(1, 2);
+    });
+
+    [Fact]
+    public Task AnAnnouncementOfAJobItTakesMakesAnIdleWorkerClaimAndNoOtherDoes() => QueueWorld.PlayAsync(async world =>
+    {
+        var worker = new Worker([Marking("tagging")]);
+        var coming = world.Client.Job.Claim(worker).NextAsync();
+        await world.SettleAsync();
+        world.Counts(1, 1);
+
+        // One it does not take, one that somebody holds, and one the queue let go of.
+        var somebodys = Jobs.Running("job-5", Jobs.ToTag);
+        world.Announce(Jobs.Waiting("highlighting"));
+        world.Announce(somebodys);
+        world.Announce(somebodys.With(new { worker = "somebody else's worker" }));
+        world.Relay(new { jobId = "job-5" });
+        await world.SettleAsync();
+        world.Counts(1, 1);
+
+        world.Announce(Jobs.Waiting("tagging"));
+        await world.SettleAsync();
+        world.Counts(1, 2);
+
+        // It is said to hold a job it never heard of: the claim's answer was lost.
+        world.Offer(Jobs.Running("job-1", Jobs.ToTag));
+        world.Announce(Jobs.Running("job-1", Jobs.ToTag).With(new { worker = worker.Id.Value }));
+        Assert.NotNull(await world.CameAsync(coming));
+        world.Counts(1, 3);
+    });
+
+    [Fact]
+    public Task AnAnnouncementWhileAJobIsHeldCausesNoClaimAndTheEndDoes() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        world.Announce(Jobs.Waiting("highlighting"));
+        await world.SettleAsync();
+        world.Counts(1, 1);
+        await world.FinishAsync(job);
+        await world.SettleAsync();
+        world.Counts(1, 2);
+    });
+
+    // The first claim's answer takes a while; every later one is prompt. Two announcements land while it is in flight: one
+    // bit, not a counter.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ACommitAnsweredWithWhatCannotBeReadIsSentAgainOnce(bool twice)
+    public Task WhatWakesAWorkerDuringAClaimInFlightEarnsExactlyOneMore(bool refused) => QueueWorld.PlayAsync(async world =>
     {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        holding.AnswerUnreadably(await holding.CommitAsync());
-        await holding.PassAsync(Holding.Again);
-        var second = await holding.CommitAsync();
-        if (twice)
+        _ = ClaimsOf(world, AnyJob).NextAsync();
+        await world.SettleAsync();
+        foreach (var motivation in new[] { "highlighting", "commenting" })
         {
-            holding.AnswerUnreadably(second);
-            Assert.Equal(TransportErrorCode.Error, (await Assert.ThrowsAsync<TransportError>(() => committing)).Code);
+            if (refused) world.AnnounceUnreadably();
+            else world.Announce(Jobs.Waiting(motivation));
         }
-        else
-        {
-            holding.Acknowledge(second);
-            await committing;
-        }
-        await holding.FailAsync();
-    }
-
-    /// <summary>The codes a failure may state: each the wire lists, one from a later peer, and none.</summary>
-    public static TheoryData<string?> StatedCodes =>
-        [.. Enum.GetValues<CommandErrorCode>().Select(WireEnumConverter<CommandErrorCode>.Wire), "not-a-code-yet", null];
-
-    [Theory]
-    [MemberData(nameof(StatedCodes))]
-    public async Task ACommitAnsweredWithAFailureIsSentAgainExactlyWhenTheFollowRuleNamesItsCode(string? stated)
-    {
-        CommandErrorCode? listed = null;
-        foreach (var code in Enum.GetValues<CommandErrorCode>())
-            if (WireEnumConverter<CommandErrorCode>.Wire(code) == stated) listed = code;
-        var expected = FailureCodes.Of(listed);
-
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        holding.Refuse(await holding.CommitAsync(), stated);
-        if (ProtocolFacts.RetryFollow(RequestFailureCode.OfBusRequest(expected)))
-        {
-            await holding.PassAsync(Holding.Again);
-            holding.Acknowledge(await holding.CommitAsync());
-            await committing;
-        }
-        else
-        {
-            var refused = await Assert.ThrowsAsync<BusRequestError>(() => committing);
-            Assert.Equal(expected, refused.Code);
-            Assert.Equal("refused", refused.Message);
-        }
-        await holding.FailAsync();
-    }
-
-    // One status for each code a refused emit fails with.
-    [Theory]
-    [InlineData(HttpStatusCode.BadRequest)]
-    [InlineData(HttpStatusCode.Unauthorized)]
-    [InlineData(HttpStatusCode.Forbidden)]
-    [InlineData(HttpStatusCode.NotFound)]
-    [InlineData(HttpStatusCode.Conflict)]
-    [InlineData(HttpStatusCode.UnprocessableEntity)]
-    [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task ACommitTheGatewayDoesNotTakeIsSentAgainExactlyWhenTheFollowRuleNamesItsCode(HttpStatusCode status)
-    {
-        var expected = TransportErrorCode.Of((int)status);
-        var emits = 0;
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler
-        {
-            // The claim is the first emit, and the commit the second.
-            EmitStatus = _ => Interlocked.Increment(ref emits) == 2 ? status : HttpStatusCode.Accepted,
-        });
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        await holding.CommitAsync();
-        if (ProtocolFacts.RetryFollow(RequestFailureCode.OfTransport(expected)))
-        {
-            await holding.PassAsync(Holding.Again);
-            holding.Acknowledge(await holding.CommitAsync());
-            await committing;
-        }
-        else
-        {
-            Assert.Equal(expected, (await Assert.ThrowsAsync<TransportError>(() => committing)).Code);
-        }
-        await holding.FailAsync();
-    }
-
-    // A commit has 2468 ms. Sent again after 900, it is sent at 0, 900 and 1800, and is over at 1800; after 2468, its
-    // second sending would begin at the end of its time.
-    [Theory]
-    [InlineData(900, 3)]
-    [InlineData(2468, 1)]
-    public async Task ACommitIsOverAtOnceWhenItsNextSendingWouldBeginAfterItsTime(int againMs, int sendings)
-    {
-        var again = TimeSpan.FromMilliseconds(againMs);
-        using var holding = await Holding.BeginAsync(again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        for (var sending = 1; sending <= sendings; sending++)
-        {
-            holding.Refuse(await holding.CommitAsync(), "peer-unavailable");
-            if (sending < sendings) await holding.PassAsync(again);
-        }
-        Assert.Equal(BusRequestErrorCode.PeerUnavailable, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
-        await holding.FailAsync();
-    }
-
-    // A wait can end late, as on a machine that slept.
-    [Fact]
-    public async Task ACommitWhoseWaitEndsAfterItsTimeIsNotSentAgain()
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        await holding.WaitingAsync(betweenSendings: true);
-        holding.Clock.Advance(2 * Holding.Each);
-        Assert.Equal(BusRequestErrorCode.PeerUnavailable, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
-        await holding.FailAsync();
-    }
-
-    // Its third sending, at 1800 of its 2468 ms, is given the 668 that are left, and is the last though it is the first
-    // that nobody answers.
-    [Fact]
-    public async Task ASendingIsGivenNoMoreThanWhatIsLeftOfItsCommitsTime()
-    {
-        var again = TimeSpan.FromMilliseconds(900);
-        using var holding = await Holding.BeginAsync(again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        for (var sending = 1; sending <= 2; sending++)
-        {
-            holding.Refuse(await holding.CommitAsync(), "peer-unavailable");
-            await holding.PassAsync(again);
-        }
-        await holding.CommitAsync();
-        await holding.PassAsync(TimeSpan.FromMilliseconds(668));
-        Assert.Equal(BusRequestErrorCode.Timeout, (await Assert.ThrowsAsync<BusRequestError>(() => committing)).Code);
-        await holding.FailAsync();
-    }
-
-    // The clock stands still, so whatever waited for the commit's next moment would wait for good.
-    [Theory]
-    [InlineData("job:complete", false)]
-    [InlineData("job:complete", true)]
-    [InlineData("job:fail", false)]
-    [InlineData("job:fail", true)]
-    [InlineData("job:cancel", false)]
-    [InlineData("job:cancel", true)]
-    public async Task ASettleDoesNotWaitForACommitWhichFailsAsClosed(string outcome, bool betweenSendings)
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        await holding.WaitingAsync(betweenSendings);
-
-        await (outcome switch
-        {
-            "job:complete" => holding.Job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 1, Persisted = 0 }), cancellation: holding.Deadline),
-            "job:fail" => holding.Job.FailAsync("the batch was not saved", cancellation: holding.Deadline),
-            "job:cancel" => holding.Job.CancelAsync(cancellation: holding.Deadline),
-            _ => throw new InvalidOperationException("No settle says " + outcome),
-        }).WaitAsync(holding.Deadline);
-
-        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => committing.WaitAsync(holding.Deadline))).Code);
-        await holding.SettledAsync(outcome);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AWorkerThatStopsDoesNotWaitForACommitWhichFailsAsClosed(bool betweenSendings)
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        await holding.WaitingAsync(betweenSendings);
-
-        await holding.Worker.StopAsync().WaitAsync(holding.Deadline);
-
-        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => committing.WaitAsync(holding.Deadline))).Code);
-        await holding.NoCommitWaitsAsync();
-        var failed = await ReadJobRequestAsync(holding.Server, BusChannels.JobFail.Name, holding.Deadline);
-        Assert.Equal("The worker stopped while it held the job", Text(failed.GetProperty("payload"), "error"));
-        Assert.False(holding.Server.Emits.Reader.TryPeek(out _), "the batch is not sent again");
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ACommitItsCallerAbandonsEndsAsCancelledAndIsNotSentAgain(bool betweenSendings)
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        using var caller = new CancellationTokenSource();
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: caller.Token);
-        await holding.WaitingAsync(betweenSendings);
-
-        await caller.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => committing.WaitAsync(holding.Deadline));
-        Assert.False(holding.Job.Settled);
-        await holding.FailAsync();
-    }
-
-    // WORKER-CONTRACT X1: the work is told, and the commit goes on.
-    [Fact]
-    public async Task ACancellationAskedOfTheJobEndsNoCommit()
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        await holding.WaitingAsync(betweenSendings: true);
-        PushJobFrame(holding.Server, BusChannels.JobCancelRequested, new JobCancelRequest { JobId = DelegatedJob });
-        while (!holding.Job.Cancelled.IsCancellationRequested) await Task.Delay(1, holding.Deadline);
-
-        holding.Clock.Advance(Holding.Again);
-        holding.Acknowledge(await holding.CommitAsync());
-        await committing;
-        await holding.FailAsync();
-    }
+        await world.SettleAsync();
+        world.Counts(1, 1);
+        await world.PassAsync(60);
+        world.Counts(1, 2);
+        await world.PassAsync(60_000);
+        world.Counts(1, 2);
+    }, new FaultAction.Delay(TimeSpan.FromMilliseconds(50)));
 
     [Fact]
-    public async Task ACommitSendsTheBatchItWasCalledWithWhateverItsCallerDoesWithItsLists()
+    public Task ARefusedAnnouncementIsStampedAsHeardAndWakesAnIdleWorker() => QueueWorld.PlayAsync(async world =>
     {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        var annotations = new List<Annotation> { ReaderCaseAnnotation() };
-        var instrument = new List<Instrument> { new() { Name = "a" } };
-        var committing = holding.Job.CommitAsync(DelegatedResource, annotations, instrument, holding.Deadline);
-        var first = await holding.CommitAsync();
-        annotations.Clear();
-        instrument.Clear();
-        await holding.PassAsync(Holding.Each);
-        var second = await holding.CommitAsync();
-
-        Assert.Equal(1, second.GetProperty("payload").GetProperty("annotations").GetArrayLength());
-        Assert.True(JsonElement.DeepEquals(first.GetProperty("payload"), second.GetProperty("payload")));
-        holding.Acknowledge(second);
-        await committing;
-        await holding.FailAsync();
-    }
-
-    // WORKER-CONTRACT T1: whatever trace the code that commits is in.
-    [Fact]
-    public async Task EverySendingOfACommitIsInTheJobsTrace()
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        await holding.Server.EmitTraces.Reader.ReadAsync(holding.Deadline);
-        Task committing;
-        using (new Activity("elsewhere").Start())
-            committing = holding.Job.CommitAsync(DelegatedResource, [ReaderCaseAnnotation()], cancellation: holding.Deadline);
-        holding.Refuse(await holding.CommitAsync(), "peer-unavailable");
-        await holding.PassAsync(Holding.Again);
-        await holding.CommitAsync();
-        await holding.PassAsync(Holding.Each);
-        holding.Acknowledge(await holding.CommitAsync());
-        await committing;
-
-        for (var sending = 0; sending < 3; sending++)
-            Assert.Equal(holding.Job.Trace.TraceId.ToHexString(), (await holding.Server.EmitTraces.Reader.ReadAsync(holding.Deadline))?.Split('-')[1]);
-        await holding.FailAsync();
-    }
-
-    [Fact]
-    public async Task ASettledJobCommitsNothing()
-    {
-        using var holding = await Holding.BeginAsync(Holding.Again, new Handler());
-        await holding.FailAsync();
-        foreach (var batch in new Annotation[][] { [ReaderCaseAnnotation()], [] })
-            await Assert.ThrowsAsync<InvalidOperationException>(() => holding.Job.CommitAsync(DelegatedResource, batch, cancellation: holding.Deadline));
-        Assert.False(holding.Server.Emits.Reader.TryPeek(out _));
-    }
-
-    /// <summary>A worker that holds a mark job, its stream naming the channels a commit is answered on, and the gateway it
-    /// commits to, which answers nothing of itself. Its clock moves only where the test moves it, and no other timer on it
-    /// is as long as a commit's waits. An emit is tried once, so a commit is sent again only by its own rule.</summary>
-    private sealed class Holding : IDisposable
-    {
-        internal static readonly TimeSpan Each = TimeSpan.FromMilliseconds(1234);
-        internal static readonly TimeSpan Again = TimeSpan.FromMilliseconds(321);
-        private readonly HttpClient http;
-        private readonly XynologClient client;
-        private readonly CancellationTokenSource deadline;
-        private readonly TimeSpan again;
-
-        private Holding(TimeSpan again, Handler server, HttpClient http, TestClock clock, XynologClient client, CancellationTokenSource deadline, Claims worker, HeldMarkJob job)
-        {
-            this.again = again;
-            Server = server;
-            this.http = http;
-            Clock = clock;
-            this.client = client;
-            this.deadline = deadline;
-            Worker = worker;
-            Job = job;
-        }
-
-        internal Handler Server { get; }
-        internal TestClock Clock { get; }
-        internal Claims Worker { get; }
-        internal HeldMarkJob Job { get; }
-        internal CancellationToken Deadline => deadline.Token;
-
-        /// <summary>Holds a job whose commits, sent to <paramref name="server"/>, are sent again after
-        /// <paramref name="again"/>.</summary>
-        internal static async Task<Holding> BeginAsync(TimeSpan again, Handler server)
-        {
-            var http = new HttpClient(server);
-            var clock = new TestClock();
-            var transport = new HttpTransport("http://unit.test", "token",
-                WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels),
-                new TransportTiming { EmitRetry = new RetryBudget { Attempts = 1, InitialDelayMs = 1, MaxDelayMs = 1 } },
-                httpClient: http, timeProvider: clock);
-            var client = new XynologClient(transport, new ClientTiming());
-            var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            await OpenAsync(transport);
-            var worker = client.Job.Claim(new ClaimOptions
-            {
-                Accepts = HighlightingFilters(),
-                MarkCommitTimeoutMs = (long)Each.TotalMilliseconds,
-                MarkCommitAgainMs = (long)again.TotalMilliseconds,
-            });
-            var next = worker.NextAsync(deadline.Token);
-            var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-            return new Holding(again, server, http, clock, client, deadline, worker, Assert.IsType<HeldMarkJob>(await next));
-        }
-
-        /// <summary>The next message the worker sent, which is a commit.</summary>
-        internal Task<JsonElement> CommitAsync() => ReadJobRequestAsync(Server, BusOperations.MarkCommit.Request.Name, Deadline);
-
-        internal void Acknowledge(JsonElement commit) => Reply(Server, commit, BusOperations.MarkCommit.Result.Name,
-            new MarkCommitOk { Response = new MarkCommitOkResponse { Persisted = 1, AnnotationIds = [ReaderCaseAnnotation().Id] } });
-
-        internal void AnswerUnreadably(JsonElement commit) => Reply(Server, commit, BusOperations.MarkCommit.Result.Name, new { });
-
-        internal void Refuse(JsonElement commit, string? code)
-        {
-            var failure = new JsonObject { ["message"] = "refused" };
-            if (code is not null) failure["code"] = code;
-            Reply(Server, commit, BusOperations.MarkCommit.Failure.Name, failure);
-        }
-
-        /// <summary>Lets <paramref name="wait"/> pass, once something waits for just that long.</summary>
-        internal async Task PassAsync(TimeSpan wait)
-        {
-            await Clock.WaitForAsync(wait);
-            Clock.Advance(wait);
-        }
-
-        /// <summary>Once the commit just called waits: for the answer to its first sending, or, with that one refused, to
-        /// be sent again.</summary>
-        internal async Task WaitingAsync(bool betweenSendings)
-        {
-            var commit = await CommitAsync();
-            if (!betweenSendings) return;
-            Refuse(commit, "peer-unavailable");
-            await Clock.WaitForAsync(Again);
-        }
-
-        /// <summary>Returns once nothing of a commit waits, for an answer or to be sent again: no later moment has it
-        /// send more.</summary>
-        internal async Task NoCommitWaitsAsync()
-        {
-            await Clock.WaitForNoneAsync(Each);
-            await Clock.WaitForNoneAsync(again);
-        }
-
-        /// <summary>Fails the job, once nothing of a commit waits, which is the next the gateway hears of the
-        /// worker.</summary>
-        internal async Task FailAsync()
-        {
-            await NoCommitWaitsAsync();
-            await Job.FailAsync("the batch was not saved", cancellation: Deadline);
-            await SettledAsync(BusChannels.JobFail.Name);
-        }
-
-        /// <summary>The job was settled with <paramref name="outcome"/>, and all the worker sends after it is its next
-        /// claim.</summary>
-        internal async Task SettledAsync(string outcome)
-        {
-            await ReadJobRequestAsync(Server, outcome, Deadline);
-            await NoCommitWaitsAsync();
-            var (claim, _) = await Server.Emits.Reader.ReadAsync(Deadline);
-            Assert.Equal(BusOperations.JobClaim.Request.Name, Text(claim, "channel"));
-            Reply(Server, claim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
-            await Worker.StopAsync().WaitAsync(Deadline);
-            Assert.False(Server.Emits.Reader.TryPeek(out _));
-        }
-
-        public void Dispose()
-        {
-            client.Dispose();
-            http.Dispose();
-            Server.Dispose();
-            deadline.Dispose();
-        }
-    }
-
-    // WORKER-CONTRACT L9: a start, each commit, and the completion or the failure that settles a job carry the instrument
-    // their own call was given, and none where it was given none. Every other call here is given one, under a name of its
-    // own, so one the job kept would be seen on the next.
-    [Theory]
-    [InlineData(JobType.Mark, false, true)]
-    [InlineData(JobType.Mark, false, false)]
-    [InlineData(JobType.Yield, false, true)]
-    [InlineData(JobType.Yield, false, false)]
-    [InlineData(JobType.Mark, true, true)]
-    [InlineData(JobType.Mark, true, false)]
-    public async Task AHeldJobsMessagesEachCarryTheInstrumentTheirOwnCallWasGiven(JobType type, bool fails, bool given)
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token",
-            WorkerRules.JobClaimChannels.Concat(WorkerRules.JobCommitChannels), new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var annotation = ReaderCaseAnnotation();
-        server.Answer = sent =>
-        {
-            if (Text(sent, "channel") == BusOperations.MarkCommit.Request.Name)
-                Reply(server, sent, BusOperations.MarkCommit.Result.Name, new MarkCommitOk { Response = new MarkCommitOkResponse { Persisted = 1, AnnotationIds = [annotation.Id] } });
-        };
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield", @params = new { yields = "resource" } } }));
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult
-        {
-            Response = type == JobType.Mark ? RunningMarkJob() : RunningJob("job-1", type, 0, Members(GenerationParameters())),
-        });
-        var job = await next ?? throw new InvalidOperationException("No job was handed out");
-
-        await HoldAsync("start", BusChannels.JobStart.Name, instrument => job.StartAsync(instrument, deadline.Token));
-        foreach (var commit in new[] { "first commit", "second commit" })
-            await HoldAsync(commit, BusOperations.MarkCommit.Request.Name, instrument => job.CommitAsync(job.ResourceId, [annotation], instrument, deadline.Token));
-        if (fails) await HoldAsync("failure", BusChannels.JobFail.Name, instrument => job.FailAsync("the model did not answer", instrument: instrument, cancellation: deadline.Token));
-        else await HoldAsync("completion", BusChannels.JobComplete.Name, CompleteAsync);
-
-        var (nextClaim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, nextClaim, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-
-        async Task HoldAsync(string call, string channel, Func<Instrument[]?, Task> make)
-        {
-            await make(given ? [new Instrument { Name = call }] : null);
-            var payload = (await ReadJobRequestAsync(server, channel, deadline.Token)).GetProperty("payload");
-            Assert.Equal(given ? "[{\"name\":\"" + call + "\"}]" : null, payload.TryGetProperty("instrument", out var instrument) ? instrument.GetRawText() : null);
-            given = !given;
-        }
-
-        Task CompleteAsync(Instrument[]? instrument) => job switch
-        {
-            HeldMarkJob marking => marking.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 2, Persisted = 2 }), instrument, deadline.Token),
-            HeldYieldJob generating => generating.CompleteAsync(new YieldJobResult.YieldJobDone(new YieldJobDone
-            {
-                ResourceId = ResourceId.Parse("res-2"),
-                ResourceName = "Generated",
-                Truncated = false,
-                Citations = 0,
-                CitationsDropped = 0,
-            }), instrument, deadline.Token),
-            var other => throw new InvalidOperationException("Held as neither verb's: " + other),
-        };
-    }
-
-    // WORKER-CONTRACT L8 and L9: a worker stopped while it holds a job fails it in the SDK's own words, which are not the
-    // worker's code's, so they carry no instrument, though its start did.
-    [Fact]
-    public async Task AWorkerStoppedWhileItHoldsAJobFailsItWithNoInstrument()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-        var job = Assert.IsType<HeldMarkJob>(await next);
-        await job.StartAsync([new Instrument { Name = "gemma3:27b", Provider = "ollama" }], deadline.Token);
-        var started = await ReadJobRequestAsync(server, BusChannels.JobStart.Name, deadline.Token);
-        Assert.True(started.GetProperty("payload").TryGetProperty("instrument", out _));
-
-        await worker.StopAsync().WaitAsync(deadline.Token);
-        var failed = await ReadJobRequestAsync(server, BusChannels.JobFail.Name, deadline.Token);
-        const string failure = """
-            {"resourceId":"res-1","jobId":"job-1","jobType":"mark","attempt":1,"error":"The worker stopped while it held the job","willRetry":true}
-            """;
-        Assert.True(JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(failure), failed.GetProperty("payload")),
-            failed.GetProperty("payload").GetRawText());
-    }
-
-    // A job whose params are not its job type's is failed at once, deterministically, and never handed out: no job:start,
-    // no refusal, and the worker claims again straight away.
-    [Fact]
-    public async Task AJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield", @params = new { yields = "resource" } } }));
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
-        await using var refused = worker.Refused(deadline.Token).GetAsyncEnumerator();
-        var told = refused.MoveNextAsync().AsTask();
-        var next = worker.NextAsync(deadline.Token);
-
-        var untitled = Members(GenerationParameters());
-        untitled.Remove("title");
-        // A null where the context allows none is a fault, not an absence.
-        var context = Members(FocusedOn(ReaderCaseAnnotation()));
-        context["semanticContext"] = null;
-        var unread = Members(GenerationParameters());
-        unread["context"] = context;
-        var malformed = new (JobRunning Job, string Failure)[]
-        {
-            (RunningJob("job-1", JobType.Yield, 0, untitled), """
-                {"resourceId":"res-1","jobId":"job-1","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `YieldJobParams`'s: it has no `title`","failureClass":"deterministic","willRetry":false}
-                """),
-            (RunningJob("job-2", JobType.Mark, 1, new JsonObject { ["motivation"] = "highlighting", ["density"] = "many" }), """
-                {"resourceId":"res-1","jobId":"job-2","jobType":"mark","attempt":2,"error":"the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed","failureClass":"deterministic","willRetry":false}
-                """),
-            (RunningJob("job-3", JobType.Yield, 0, unread), """
-                {"resourceId":"res-1","jobId":"job-3","jobType":"yield","attempt":1,"error":"the params of a `yield` job are not `YieldJobParams`'s: its `context.semanticContext` is malformed","failureClass":"deterministic","willRetry":false}
-                """),
-        };
-        foreach (var (job, failure) in malformed)
-        {
-            var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Assert.Equal(BusOperations.JobClaim.Request.Name, Text(claim, "channel"));
-            await server.EmitTraces.Reader.ReadAsync(deadline.Token);
-            // The job is dispatched in a trace of its own, which its failure continues.
-            var traceId = job.Metadata.Id.Value.Replace("job-", "4bf92f3577b34da6a3ce929d0e0e473", StringComparison.Ordinal);
-            var claimed = Members(new JobClaimedResult { Response = job });
-            claimed["_trace"] = new JsonObject { ["traceparent"] = "00-" + traceId + "-00f067aa0ba902b7-01" };
-            Reply(server, claim, BusOperations.JobClaim.Result.Name, claimed);
-            var (failed, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Assert.Equal(BusChannels.JobFail.Name, Text(failed, "channel"));
-            Assert.True(JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(failure), failed.GetProperty("payload")),
-                failed.GetProperty("payload").GetRawText());
-            Assert.StartsWith("00-" + traceId + "-", await server.EmitTraces.Reader.ReadAsync(deadline.Token));
-        }
-        var (fourth, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(fourth, "channel"));
-        Reply(server, fourth, BusOperations.JobClaim.Result.Name, new JobClaimedResult
-        {
-            Response = RunningJob("job-4", JobType.Mark, 0, new JsonObject { ["motivation"] = "highlighting" }),
-        });
-        Assert.Equal(JobId.Parse("job-4"), Assert.IsType<HeldMarkJob>(await next).JobId);
-        Assert.False(server.Emits.Reader.TryPeek(out _), "no job:start for any");
-
-        await worker.StopAsync().WaitAsync(deadline.Token);
-        Assert.False(await told.WaitAsync(deadline.Token), "none is a refusal");
-    }
-
-    // worker/job-trace-traceless (WORKER-CONTRACT T1): a job whose reply carried no trace has one of its own all the same,
-    // begun as the reply is read: the failure the SDK sends for params not its job type's is in it, a held job states it
-    // and every message the job sends is in it though the code sending it is in no trace, and it is no claim's and no
-    // other job's.
-    [Fact]
-    public async Task AJobHandedOverInNoTraceHasATraceOfItsOwn()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var filters = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } }, new { jobType = "yield", @params = new { yields = "resource" } } }));
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = filters });
-        var next = worker.NextAsync(deadline.Token);
-        var claimTraces = new List<string?>();
-        async Task<(JsonElement Body, string? Trace)> SentAsync()
-        {
-            var (body, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            return (body, await server.EmitTraces.Reader.ReadAsync(deadline.Token));
-        }
-        static string? TraceOf(string? traceparent) => traceparent?.Split('-')[1];
-
-        var untitled = Members(GenerationParameters());
-        untitled.Remove("title");
-        var (first, firstTrace) = await SentAsync();
-        claimTraces.Add(TraceOf(firstTrace));
-        Reply(server, first, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningJob("job-1", JobType.Yield, 0, untitled) });
-        var (failed, failedTrace) = await SentAsync();
-        Assert.Equal(BusChannels.JobFail.Name, Text(failed, "channel"));
-        var malformedTrace = TraceOf(failedTrace) ?? throw new InvalidOperationException("The SDK's job:fail was sent under no trace");
-
-        var (second, secondTrace) = await SentAsync();
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(second, "channel"));
-        claimTraces.Add(TraceOf(secondTrace));
-        Reply(server, second, BusOperations.JobClaim.Result.Name, new JobClaimedResult
-        {
-            Response = RunningJob("job-2", JobType.Mark, 0, new JsonObject { ["motivation"] = "highlighting" }),
-        });
-        var job = Assert.IsType<HeldMarkJob>(await next);
-        Assert.NotEqual(default, job.Trace);
-        var held = job.Trace.TraceId.ToHexString();
-        await job.StartAsync(cancellation: deadline.Token);
-        var (started, startedTrace) = await SentAsync();
-        Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
-        Assert.Equal(held, TraceOf(startedTrace));
-        await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 9, Persisted = 7 }), cancellation: deadline.Token);
-        var (completed, completedTrace) = await SentAsync();
-        Assert.Equal(BusChannels.JobComplete.Name, Text(completed, "channel"));
-        Assert.Equal(held, TraceOf(completedTrace));
-
-        var (third, thirdTrace) = await SentAsync();
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(third, "channel"));
-        claimTraces.Add(TraceOf(thirdTrace));
-        Reply(server, third, BusOperations.JobClaim.Failure.Name, new { message = "No work", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-
-        Assert.NotEqual(malformedTrace, held);
-        Assert.DoesNotContain(malformedTrace, claimTraces);
-        Assert.DoesNotContain(held, claimTraces);
-    }
-
-    // WORKER-CONTRACT R3 (heldJob's description): a held job gives its params as the worker read them, typed by its
-    // verb, so whoever holds it reads them there. Each case's job is claimed, and its description is the params the
-    // case's claimed step states, without what the dispatcher adds: the members JobParams declares.
-    [Theory]
-    [InlineData("lifecycle")]
-    [InlineData("anchored-job")]
-    public async Task AHeldJobGivesItsParamsAsItsVerbsDescription(string name)
-    {
-        var corpus = JsonNode.Parse(ProtocolData.WorkerSuite(ProtocolTree.Root).Single(found => found.Name == name).Json.GetRawText())
-            ?? throw new InvalidOperationException(name + " is null");
-        var names = new Dictionary<string, JsonNode?>(StringComparer.Ordinal)
-        {
-            ["r1"] = "r1",
-            ["client"] = "did:web:example.org:users:client",
-        };
-        JsonNode? Resolved(JsonNode? node) => node switch
-        {
-            JsonObject { Count: 1 } bound when bound["$var"] is JsonValue variable => names[variable.GetValue<string>()]?.DeepClone(),
-            JsonObject members => new JsonObject(members.Select(member => KeyValuePair.Create(member.Key, Resolved(member.Value)))),
-            JsonArray items => new JsonArray(items.Select(Resolved).ToArray()),
-            _ => node?.DeepClone(),
-        };
-        JsonNode? claimed = null;
-        foreach (var step in (corpus["steps"] ?? throw new InvalidOperationException(name + " has no steps")).AsArray())
-        {
-            if (step?["let"] is JsonObject bindings)
-                foreach (var binding in bindings) names[binding.Key] = Resolved(binding.Value);
-            claimed ??= Resolved(step?["claimed"]);
-        }
-        var held = Required<JobParams>(JsonSerializer.SerializeToElement(claimed?["params"] ?? throw new InvalidOperationException(name + " claims no job")));
-        var stated = JsonSerializer.SerializeToNode(held.AdditionalProperties) ?? throw new InvalidOperationException(name + ": no params");
-
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = Required<JobFilter[]>(JsonSerializer.SerializeToElement(names["accepts"])) });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JsonObject { ["response"] = names["job"]?.DeepClone() });
-        JsonNode? description = await next switch
-        {
-            HeldMarkJob marking => JsonSerializer.SerializeToNode(marking.Description),
-            HeldYieldJob generating => JsonSerializer.SerializeToNode(generating.Description),
-            var other => throw new InvalidOperationException("Held as neither verb's: " + other),
-        };
-        await worker.StopAsync().WaitAsync(deadline.Token);
-
-        Assert.True(JsonNode.DeepEquals(stated, description), name + ": the description is " + description?.ToJsonString() + ", not " + stated.ToJsonString());
-    }
-
-    // WORKER-CONTRACT T1: the fresh trace of a job whose reply carried none is the one the reply's bus.recv span began, in
-    // no other, when the tracing the process installed records that span (the sampled flag, 01; the tracer may set
-    // others, as .NET's does its random trace id's 02). With nothing listening, or a sampler that drops the span, it is
-    // a trace of the job's own, written unsampled, -00: the dropped span's ids are handed on to nothing.
-    [Theory]
-    [InlineData(null, false)]
-    [InlineData(ActivitySamplingResult.AllDataAndRecorded, true)]
-    [InlineData(ActivitySamplingResult.PropagationData, false)]
-    public async Task AFreshJobTraceIsRecordedAsTheInstalledSamplerDecides(ActivitySamplingResult? decision, bool recorded)
-    {
-        var received = TelemetrySpans.BusRecv.Replace(TelemetrySpans.Channel, BusOperations.JobClaim.Result.Name, StringComparison.Ordinal);
-        var begun = new List<ActivityContext>();
-        using var listener = decision is { } sampled
-            ? new ActivityListener
-            {
-                ShouldListenTo = source => source.Name == "xynolog",
-                Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
-                    options.Name == received && options.Parent == default ? sampled : ActivitySamplingResult.None,
-                ActivityStarted = activity => { lock (begun) begun.Add(activity.Context); },
-            }
-            : null;
-        if (listener is not null) ActivitySource.AddActivityListener(listener);
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var worker = client.Job.Claim(new ClaimOptions
-        {
-            Accepts = Required<JobFilter[]>(JsonSerializer.SerializeToElement(new object[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } })),
-        });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        await server.EmitTraces.Reader.ReadAsync(deadline.Token);
-        Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult
-        {
-            Response = RunningJob("job-1", JobType.Mark, 0, new JsonObject { ["motivation"] = "highlighting" }),
-        });
-        var job = Assert.IsType<HeldMarkJob>(await next);
-        await job.StartAsync(cancellation: deadline.Token);
-        var (started, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusChannels.JobStart.Name, Text(started, "channel"));
-        var traceparent = (await server.EmitTraces.Reader.ReadAsync(deadline.Token) ?? throw new InvalidOperationException("job:start was sent under no trace")).Split('-');
-        await worker.StopAsync().WaitAsync(deadline.Token);
-
-        Assert.Equal(job.Trace.TraceId.ToHexString(), traceparent[1]);
-        Assert.NotEqual(default, job.Trace.TraceId);
-        var flags = Convert.ToByte(traceparent[3], 16);
-        Assert.Equal((byte)job.Trace.TraceFlags, flags);
-        Assert.Equal(recorded, (flags & (byte)ActivityTraceFlags.Recorded) != 0);
-        if (!recorded) Assert.Equal("00", traceparent[3]);
-        lock (begun)
-        {
-            Assert.Equal(listener is not null, begun.Count > 0);
-            if (recorded) Assert.Contains(job.Trace, begun);
-            else Assert.DoesNotContain(begun, context => context.TraceId == job.Trace.TraceId);
-        }
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task CancellationAtClaimHandoverIsRoutedInReceiveOrder(bool afterReply)
-    {
-        var acknowledged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var server = new Handler
-        {
-            BeforeEmitReply = (body, cancellation) => Text(body, "channel") == BusOperations.JobClaim.Request.Name
-                ? acknowledged.Task.WaitAsync(cancellation) : Task.CompletedTask,
-        };
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var example = SurfaceStated("job", "claim").Cases[0];
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = Required<JobFilter[]>(example.Sends.GetProperty("accepts")) });
-        var next = worker.NextAsync(deadline.Token);
-        var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-
-        var job = RunningMarkJob();
-        void Answer() => Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = job });
-        if (afterReply) Answer();
-        PushJobFrame(server, BusChannels.JobCancelRequested, new JobCancelRequest { JobId = DelegatedJob });
-        if (!afterReply) Answer();
-        PushJobFrame(server, BusChannels.JobQueued, new JobQueuedEvent.MarkJobQueuedEvent(new MarkJobQueuedEvent
-        {
-            JobId = JobId.Parse("other-job"),
-            ResourceId = DelegatedResource,
-            UserId = job.Metadata.UserId,
-            Params = Highlighting(),
-        }));
-        while (worker.Vitals().LastQueuedEventAt is null) await Task.Delay(1, deadline.Token);
-
-        acknowledged.SetResult();
-        var held = Assert.IsType<HeldMarkJob>(await next);
-        Assert.Equal(afterReply, held.Cancelled.IsCancellationRequested);
-        await worker.StopAsync().WaitAsync(deadline.Token);
-    }
-
-    [Fact]
-    public async Task ARefusedAnnouncementIsHeardAndClaimsAsAMatchingOneDoes()
-    {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
-        var next = worker.NextAsync(deadline.Token);
-        var (first, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, first, BusOperations.JobClaim.Failure.Name, new { message = "No pending job matches", code = "none-pending" });
-        Assert.Null(worker.Vitals().LastQueuedEventAt);
+        var claims = ClaimsOf(world, Marking("tagging"));
+        var coming = claims.NextAsync();
+        await world.SettleAsync();
+        Assert.Null(claims.Vitals().LastQueuedEventAt);
 
         // No filter can be compared with what cannot be read.
-        PushRawFrame(server, BusChannels.JobQueued.Name, "job-8");
-        var (second, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(second, "channel"));
-        Assert.NotNull(worker.Vitals().LastQueuedEventAt);
-        Reply(server, second, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-        Assert.Equal(DelegatedJob, Assert.IsType<HeldMarkJob>(await next).JobId);
-        await worker.StopAsync().WaitAsync(deadline.Token);
-    }
+        world.Offer(Jobs.Running("job-1", Jobs.ToTag));
+        world.AnnounceUnreadably();
+        Assert.NotNull(await world.CameAsync(coming));
+        world.Counts(1, 2);
+        Assert.NotNull(claims.Vitals().LastQueuedEventAt);
+
+        // It may have been of the job held, which is asked for.
+        world.AnnounceUnreadably();
+        await world.SettleAsync();
+        world.Counts(1, 2);
+        Js.Same(new[] { new { jobId = "job-1" } }, world.Sent(Status));
+    });
 
     [Fact]
-    public async Task ARefusedAnnouncementWhileAClaimIsInFlightEarnsOneMoreClaim()
+    public Task TheListIsSaidAgainWhenTheStreamOpensAgain() => QueueWorld.PlayAsync(async world =>
     {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
-        var next = worker.NextAsync(deadline.Token);
-        var (first, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-
-        PushRawFrame(server, BusChannels.JobQueued.Name, "job-9");
-        while (worker.Vitals().LastQueuedEventAt is null) await Task.Delay(1, deadline.Token);
-        Assert.False(server.Emits.Reader.TryPeek(out _), "one claim is in flight at a time");
-        Reply(server, first, BusOperations.JobClaim.Failure.Name, new { message = "No pending job matches", code = "none-pending" });
-        var (second, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(second, "channel"));
-        Reply(server, second, BusOperations.JobClaim.Failure.Name, new { message = "No pending job matches", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-        Assert.Null(await next);
-        Assert.False(server.Emits.Reader.TryPeek(out _), "and exactly one");
-    }
+        _ = ClaimsOf(world, AnyJob).NextAsync();
+        await world.SettleAsync();
+        await world.DropAsync();
+        world.Counts(1, 1);
+        await world.OpenAsync();
+        world.Counts(2, 2);
+    });
 
     [Fact]
-    public async Task ARefusedAnnouncementWhileAJobIsHeldIsHeardAndIgnored()
+    public Task ARefusalIsHandedOutWithItsCodeAndNothingPendingIsNotOne() => QueueWorld.PlayAsync(async world =>
     {
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
-        var next = worker.NextAsync(deadline.Token);
-        var (first, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, first, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-        var job = Assert.IsType<HeldMarkJob>(await next);
+        world.Refuse(Claim, Js.Of(new { message = "the queue could not be read" }));
+        var claims = ClaimsOf(world, AnyJob);
+        var coming = claims.NextAsync();
+        await using var refused = claims.Refused().GetAsyncEnumerator();
+        // One that states no code is a rejection.
+        Assert.Equal(new ClaimRefusal { Code = BusRequestErrorCode.Rejected, Message = "the queue could not be read" }, await world.NextAsync(refused));
+        // It does not ask again by itself.
+        await world.PassAsync(60_000);
+        world.Counts(1, 1);
 
-        PushRawFrame(server, BusChannels.JobQueued.Name, "job-8");
-        while (worker.Vitals().LastQueuedEventAt is null) await Task.Delay(1, deadline.Token);
-        Assert.False(server.Emits.Reader.TryPeek(out _));
-        await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 0, Persisted = 0 }), cancellation: deadline.Token);
-        var (completion, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusChannels.JobComplete.Name, Text(completion, "channel"));
-        var (settled, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Assert.Equal(BusOperations.JobClaim.Request.Name, Text(settled, "channel"));
-        Reply(server, settled, BusOperations.JobClaim.Failure.Name, new { message = "No pending job matches", code = "none-pending" });
-        await worker.StopAsync().WaitAsync(deadline.Token);
-        Assert.False(server.Emits.Reader.TryPeek(out _), "the settle claims, and nothing was owed");
+        // An empty queue is told to nobody.
+        var further = Spawning.AsTask(refused.MoveNextAsync());
+        world.Announce(Jobs.Waiting("highlighting"));
+        await world.SettleAsync();
+        world.Offer(Jobs.Highlighting("job-1"));
+        world.Announce(Jobs.Waiting("highlighting"));
+        await world.FinishAsync(Assert.IsType<HeldMarkJob>(await world.CameAsync(coming)));
+        await world.SettleAsync();
+        world.Counts(1, 4);
+        Assert.False(further.IsCompleted);
+        await world.CameAsync(claims.StopAsync());
+        Assert.False(await world.CameAsync(further));
+    });
+
+    // WORKER-CONTRACT C7: a queue that does not know the worker is told of it again. One that does not know it straight after
+    // that says why.
+    [Fact]
+    public Task AQueueThatDoesNotKnowTheWorkerIsToldAgainAndASecondTimeIsARefusal() => QueueWorld.PlayAsync(async world =>
+    {
+        var unknown = Js.Of(new { message = "no such worker", code = "not-registered" });
+        world.Refuse(Claim, unknown);
+        world.Offer(Jobs.Highlighting("job-1"));
+        var claims = ClaimsOf(world, AnyJob);
+        var job = await world.JobAsync(claims);
+        world.Counts(2, 2);
+
+        world.Refuse(Claim, unknown, unknown);
+        await world.FinishAsync(job);
+        await using var refused = claims.Refused().GetAsyncEnumerator();
+        Assert.Equal(BusRequestErrorCode.NotRegistered, (await world.NextAsync(refused)).Code);
+        world.Counts(3, 4);
+    });
+
+    // WORKER-CONTRACT C9. A worker must not run what it cannot read, and must not stop claiming because of it.
+    [Theory]
+    [InlineData("all but a status")]
+    [InlineData("an id")]
+    [InlineData("a verb")]
+    [InlineData("params")]
+    [InlineData("an attempt")]
+    public Task AReplyThatIsNoClaimedJobIsRefusedNeverHeldAndTheNextAnnouncementClaims(string lacking) => QueueWorld.PlayAsync(async world =>
+    {
+        var whole = Jobs.Running("job-1", Jobs.ToHighlight);
+        world.Offer(lacking switch
+        {
+            "all but a status" => Js.Of(new { status = "running" }),
+            "an id" => whole.With(new { metadata = Jobs.MetadataIn(whole).Without("id") }),
+            "a verb" => whole.WithMetadata(new { type = "weave" }),
+            "params" => whole.Without("params"),
+            "an attempt" => whole.Without("attempt"),
+            _ => throw new InvalidOperationException("No reply lacks " + lacking + "."),
+        });
+        var claims = ClaimsOf(world, AnyJob);
+        var coming = claims.NextAsync();
+        await using var refused = claims.Refused().GetAsyncEnumerator();
+        // A failure of this worker's own is under no bus code.
+        Assert.Null((await world.NextAsync(refused)).Code);
+        Assert.False(coming.IsCompleted);
+        world.Offer(whole);
+        world.Announce(Jobs.Waiting("highlighting"));
+        Assert.NotNull(await world.CameAsync(coming));
+        world.Counts(1, 2);
+    });
+
+    // WORKER-CONTRACT C10. The table's wait is ten seconds; a caller that must not wait it out states its own.
+    [Fact]
+    public Task AClaimNobodyAnswersIsGivenUpAfterItsTimeoutReportedAndMadeAgain() => QueueWorld.PlayAsync(async world =>
+    {
+        var claims = world.Client.Job.Claim(new Worker(AnyJob), new ClaimOptions { JobClaimTimeoutMs = 20 });
+        var began = world.NowMs;
+        var coming = claims.NextAsync();
+        await using var refused = claims.Refused().GetAsyncEnumerator();
+        Assert.Equal(BusRequestErrorCode.Timeout, (await world.NextAsync(refused)).Code);
+        Assert.Equal(20, world.NowMs - began);
+        world.Offer(Jobs.Highlighting("job-1"));
+        Assert.NotNull(await world.CameAsync(coming));
+        Assert.Equal(20 + AskAgainMs, world.NowMs - began);
+    }, QueueWorld.FirstClaimUnanswered);
+
+    public static TheoryData<string> ClaimChannels => [.. WorkerRules.JobClaimChannels];
+
+    [Theory]
+    [MemberData(nameof(ClaimChannels))]
+    public Task AStreamThatDoesNotNameWhatClaimingReadsCannotCarryAWorkersClaims(string unnamed) =>
+        QueueWorld.PlayAsync(QueueWorld.WorkersChannels.Where(channel => channel != unnamed), [], async world =>
+    {
+        var claims = ClaimsOf(world, AnyJob);
+        for (var read = 0; read < 2; read++)
+        {
+            var refused = await Assert.ThrowsAsync<BusRequestError>(() => world.CameAsync(claims.NextAsync()));
+            Assert.Equal(BusRequestErrorCode.Unsubscribed, refused.Code);
+            Assert.Contains(unnamed, refused.Message);
+        }
+        await world.CameAsync(claims.StopAsync());
+        Assert.Empty(world.Order);
+    });
+
+    [Fact]
+    public void AWorkersStreamNamesAllThatClaimingReads()
+    {
+        var read = BusRegistry.ReplyChannelsFor([Register, Claim, Settle, Status]).Append(BusChannels.JobAnnounce.Name);
+        Assert.Equal(read.Order(StringComparer.Ordinal), WorkerRules.JobClaimChannels.Order(StringComparer.Ordinal));
     }
 
     // Of the claims refused before anyone reads the refusals, the latest errorsKeptForFirstReaderCount
     // (protocol/specs/src/client/timing.json) are kept, the oldest dropped beyond that: the first reader hears those, in
     // the order refused.
     [Fact]
-    public async Task TheFirstReaderOfRefusalsNobodyReadHearsTheLatestInOrder()
+    public Task TheFirstReaderOfRefusalsNobodyReadHearsTheLatestInOrder() => QueueWorld.PlayAsync(async world =>
     {
         var most = Timings.ErrorsKeptForFirstReaderCount;
-        var details = Enumerable.Range(0, most + 3).Select(at => $"refusal {at}").ToArray();
-        using var server = new Handler();
-        using var http = new HttpClient(server);
-        using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http);
-        using var client = new XynologClient(transport, new ClientTiming());
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        await OpenAsync(transport);
-        var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
-        var next = worker.NextAsync(deadline.Token);
-        foreach (var detail in details)
+        var said = Enumerable.Range(0, most + 3).Select(at => $"refusal {at}").ToArray();
+        world.Refuse(Claim, [.. said.Select(message => Js.Of(new { message }))]);
+        var claims = ClaimsOf(world, AnyJob);
+        _ = claims.NextAsync();
+        for (var refused = 1; refused < said.Length; refused++)
         {
-            var (claim, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-            Assert.Equal(BusOperations.JobClaim.Request.Name, Text(claim, "channel"));
-            Reply(server, claim, BusOperations.JobClaim.Failure.Name, new { message = detail, code = "unauthorized" });
-            PushRawFrame(server, BusChannels.JobQueued.Name, "job-8");
+            await world.SettleAsync();
+            world.Announce(Jobs.Waiting("highlighting"));
         }
-        // A claim is made only once the one before it has said its refusal, so by this one each has been said.
-        var (last, _) = await server.Emits.Reader.ReadAsync(deadline.Token);
-        Reply(server, last, BusOperations.JobClaim.Failure.Name, new { message = "No pending job matches", code = "none-pending" });
+        await world.SettleAsync();
+        world.Counts(1, said.Length);
 
-        await using var refused = worker.Refused(deadline.Token).GetAsyncEnumerator();
-        var told = refused.MoveNextAsync().AsTask();
-        await worker.StopAsync().WaitAsync(deadline.Token);
+        await using var first = claims.Refused().GetAsyncEnumerator();
         var heard = new List<string>();
-        while (await told.WaitAsync(deadline.Token))
-        {
-            heard.Add(refused.Current.Message);
-            told = refused.MoveNextAsync().AsTask();
-        }
-        Assert.Equal(details.TakeLast(most), heard);
-        Assert.Null(await next);
-    }
+        for (var kept = 0; kept < most; kept++) heard.Add((await world.NextAsync(first)).Message);
+        Assert.Equal(said.TakeLast(most), heard);
+        var further = Spawning.AsTask(first.MoveNextAsync());
+        await world.CameAsync(claims.StopAsync());
+        Assert.False(await world.CameAsync(further));
+    });
 
-    // Of the stalls found before anyone reads them, the latest errorsKeptForFirstReaderCount
-    // (protocol/specs/src/client/timing.json) are kept, the oldest dropped beyond that: the first reader hears those, in
-    // the order found. A held job stalls once, so each stall is another job's. The case runs on one thread, its clock
-    // moving only here, so once what a pass made ready has run, the job's stall has been found, before it is settled.
+    // The held job.
+
     [Fact]
-    public async Task TheFirstReaderOfStallsNobodyReadHearsTheLatestInOrder()
+    public Task AHeldJobSaysWhatItReachedAndItsEndByItsJobAndItsAttempt() => QueueWorld.PlayAsync(async world =>
     {
-        var most = Timings.ErrorsKeptForFirstReaderCount;
-        var quiet = TimeSpan.FromMilliseconds(Timings.HeldJobStallMs + Timings.HeldJobStallCheckMs);
-        await CaseContext.PlayAsync(async context =>
-        {
-            var clock = new StateCaseClock(DateTimeOffset.UnixEpoch);
-            using var server = new Handler();
-            using var http = new HttpClient(server);
-            using var transport = new HttpTransport("http://unit.test", "token", WorkerRules.JobClaimChannels, new TransportTiming(), httpClient: http, timeProvider: clock);
-            using var client = new XynologClient(transport, new ClientTiming());
-            await OpenAsync(transport);
-            var worker = client.Job.Claim(new ClaimOptions { Accepts = HighlightingFilters() });
-            var claimedAt = new List<DateTimeOffset>();
-            for (var at = 0; at < most + 3; at++)
-            {
-                var next = worker.NextAsync();
-                var (claim, _) = await server.Emits.Reader.ReadAsync();
-                Reply(server, claim, BusOperations.JobClaim.Result.Name, new JobClaimedResult { Response = RunningMarkJob() });
-                var job = Assert.IsType<HeldMarkJob>(await next);
-                claimedAt.Add(clock.GetUtcNow());
-                // Past the stall threshold by one look: the first look past it finds the job stalled.
-                var until = clock.GetTimestamp() + quiet.Ticks;
-                while (clock.FireNext(until)) await context.DrainAsync();
-                await context.DrainAsync();
-                await job.CompleteAsync(new MarkJobResult.MarkJobDone(new MarkJobDone { Found = 0, Persisted = 0 }));
-                var (completion, _) = await server.Emits.Reader.ReadAsync();
-                Assert.Equal(BusChannels.JobComplete.Name, Text(completion, "channel"));
-            }
-            var (last, _) = await server.Emits.Reader.ReadAsync();
-            Reply(server, last, BusOperations.JobClaim.Failure.Name, new { message = "No pending job matches", code = "none-pending" });
-            await context.DrainAsync();
+        world.Offer(Jobs.Running("job-1", Jobs.ToHighlight).WithMetadata(new { retryCount = 1 }).With(new { attempt = 2 }));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        var place = new UnitCursor { Next = 1200, Size = 800, Found = 4, Emitted = 3, Errors = 0 };
+        await world.CameAsync(job.ProgressAsync(new JobProgress { Percentage = 40 }));
+        await world.CameAsync(job.CheckpointAsync(new JobCheckpoint { CompletedUnits = ["Person"], UnitCursors = new Dictionary<string, UnitCursor> { ["Place"] = place } }));
+        await world.CameAsync(job.CommitAsync(job.ResourceId, Batch("ann-1")));
+        await world.TakenAsync(job.CompleteAsync(QueueWorld.Found(9)));
 
-            await using var stalls = worker.Stalled().GetAsyncEnumerator();
-            var told = stalls.MoveNextAsync().AsTask();
-            await worker.StopAsync();
-            var heard = new List<DateTimeOffset>();
-            while (await told)
-            {
-                heard.Add(DateTimeOffset.Parse(stalls.Current.HeldSince, System.Globalization.CultureInfo.InvariantCulture));
-                told = stalls.MoveNextAsync().AsTask();
-            }
-            Assert.Equal(claimedAt.TakeLast(most), heard);
+        Assert.Equal(["job:report-progress", "job:checkpoint", Settle], world.Said.Select(said => said.Channel));
+        Js.Same(new JsonObject[]
+        {
+            Js.Of(new { jobId = "job-1", attempt = 2, progress = new { percentage = 40 } }),
+            Js.Of(new { jobId = "job-1", attempt = 2, completedUnits = new[] { "Person" }, unitCursors = new { Place = place } }),
+            Js.Of(new { jobId = "job-1", attempt = 2, outcome = "completed", result = new { found = 9 } }),
+        }, world.Said.Select(said => said.Payload));
+    });
+
+    // WORKER-CONTRACT R1: what a yield job makes its resource from stands beside the job in the claim's answer, and is held
+    // with its params.
+    [Fact]
+    public Task AYieldJobIsHeldWithTheContextThatCameBesideIt() => QueueWorld.PlayAsync(async world =>
+    {
+        var gathered = ContextOn(new { kind = "annotation", annotation = AnAnnotation("ann-7"), sourceResource = ResourceOne });
+        world.Queue.Offered.Enqueue(Js.Of(new { job = Jobs.Running("job-1", Jobs.ToMake, "yield"), context = gathered }));
+        var job = Assert.IsType<HeldYieldJob>(await world.CameAsync(ClaimsOf(world, AnyJob).NextAsync()));
+
+        Js.Same(gathered, job.Params.AdditionalProperties["context"]);
+        Js.Same(gathered, Assert.IsType<YieldJobParams.GenerationJobParams>(job.Description).Value.Context);
+        var result = new YieldJobDone { Truncated = false, Citations = 2, CitationsDropped = 1 };
+        await world.TakenAsync(job.CompleteAsync(new YieldJobResult.YieldJobDone(result)));
+        Js.Same(result, Assert.Single(world.Ends)["result"]);
+    });
+
+    // WORKER-CONTRACT R3.
+    [Fact]
+    public Task AJobWhoseParamsAreNotItsJobTypesIsFailedAtOnceAndNeverHandedOut() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Queue.Offered.Enqueue(Js.Of(new { job = Jobs.Running("job-1", Jobs.ToMake.Without("title"), "yield"), context = AboutTheResource() }));
+        world.Offer(Jobs.Running("job-2", Jobs.ToHighlight.With(new { density = "many" })));
+        // The queue gives what it is made from, or it cannot be made.
+        world.Offer(Jobs.Running("job-3", Jobs.ToMake, "yield"));
+        world.Offer(Jobs.Highlighting("job-4"));
+        var claims = ClaimsOf(world, AnyJob);
+
+        var job = await world.JobAsync(claims);
+
+        Assert.Equal("job-4", job.JobId.Value);
+        // It goes on claiming after each, and none is a refusal.
+        world.Counts(1, 4);
+        Js.Same(new[]
+        {
+            FailedAs("job-1", "the params of a `yield` job are not `YieldJobParams`'s: it has no `title`", FailureClass.Deterministic),
+            FailedAs("job-2", "the params of a `mark` job are not `MarkJobParams`'s: its `density` is malformed", FailureClass.Deterministic),
+            FailedAs("job-3", "the params of a `yield` job are not `YieldJobParams`'s: it has no `context`", FailureClass.Deterministic),
+        }, world.Ends);
+        await world.FinishAsync(job);
+    });
+
+    // WORKER-CONTRACT L8.
+    [Fact]
+    public Task EachCallOfAHeldJobSaysTheInstrumentItWasGivenAndTheJobKeepsNone() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2", "job-3", "job-4"));
+        var claims = ClaimsOf(world, AnyJob);
+        var job = await world.JobAsync(claims);
+        await world.CameAsync(job.ProgressAsync(new JobProgress { Percentage = 40 }));
+        await world.CameAsync(job.CheckpointAsync(new JobCheckpoint { CompletedUnits = ["Person"] }));
+        foreach (var instrument in new[] { Used("a"), null, [] }) await world.CameAsync(job.CommitAsync(job.ResourceId, Batch("ann-1"), instrument));
+        await world.FinishAsync(job);
+        await world.TakenAsync((await world.JobAsync(claims)).CompleteAsync(QueueWorld.Found(0), Used("b")));
+        await world.TakenAsync((await world.JobAsync(claims)).FailAsync("the model timed out", instrument: Used("c")));
+        await world.TakenAsync((await world.JobAsync(claims)).ReleaseAsync(instrument: Used("d")));
+
+        var said = world.Requested("job:report-progress", "job:checkpoint", Commit, Settle);
+        Assert.Equal(new (string, string?)[]
+        {
+            ("job:report-progress", null), ("job:checkpoint", null),
+            (Commit, """[{"name":"a"}]"""), (Commit, null), (Commit, "[]"),
+            (Settle, null), (Settle, """[{"name":"b"}]"""), (Settle, """[{"name":"c"}]"""), (Settle, """[{"name":"d"}]"""),
+        }, said.Select(one => (one.Channel, one.Payload["instrument"]?.ToJsonString())));
+    });
+
+    [Fact]
+    public Task AFailureAndAReleaseSayWhatWasReached() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2"));
+        var claims = ClaimsOf(world, AnyJob);
+        var cursors = new Dictionary<string, UnitCursor> { ["Place"] = new() { Next = 1200, Size = 800, Found = 4, Emitted = 3, Errors = 0 } };
+        await world.TakenAsync((await world.JobAsync(claims)).FailAsync("the answer was withheld",
+            new JobFailure { CompletedUnits = ["Person"], UnitCursors = cursors, FailureClass = FailureClass.Withheld }));
+        await world.TakenAsync((await world.JobAsync(claims)).ReleaseAsync(new JobReached { CompletedUnits = ["Person"], UnitCursors = cursors }));
+        var reached = new { completedUnits = new[] { "Person" }, unitCursors = cursors };
+        Js.Same(new[] { FailedAs("job-1", "the answer was withheld", FailureClass.Withheld).With(reached), GivenBack("job-2").With(reached) }, world.Ends);
+    });
+
+    // WORKER-CONTRACT L4: an error is cut to the longest its schema allows, by whole characters.
+    [Theory]
+    [InlineData("é")]
+    [InlineData("\U0001F600")]
+    public Task AnErrorLongerThanItsSchemaAllowsIsCutToItsLongest(string character) => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2"));
+        const int longest = 2000;
+        var allowed = string.Concat(Enumerable.Repeat(character, longest));
+        var claims = ClaimsOf(world, AnyJob);
+        await world.TakenAsync((await world.JobAsync(claims)).FailAsync(allowed + character));
+        await world.TakenAsync((await world.JobAsync(claims)).FailAsync(allowed));
+        Assert.Equal([allowed, allowed], world.Ends.Select(end => Jobs.Text(end, "error")));
+    });
+
+    // WORKER-CONTRACT L5: work that is done is not lost because nobody could write that it is.
+    [Fact]
+    public Task AnEndIsSaidUntilItIsAnsweredAndTheJobIsHeldUntilThen() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var claims = ClaimsOf(world, AnyJob);
+        var job = await world.JobAsync(claims);
+        world.Refuse(Settle, Js.Of(new { message = "lost" }), QueueWorld.NobodyAnswers(Settle));
+
+        var began = world.NowMs;
+        var ending = job.CompleteAsync(QueueWorld.Found(9));
+        await world.SettleAsync();
+        world.Announce(Jobs.Waiting("highlighting"));
+        await world.PassAsync(ClaimTimeoutMs);
+        world.Counts(1, 1);
+        Assert.NotNull(claims.Vitals().ActiveJob);
+
+        await world.TakenAsync(ending);
+        Assert.Equal(ClaimTimeoutMs + 2 * AskAgainMs, world.NowMs - began);
+        Assert.Equal(3, world.Ends.Count);
+        Assert.All(world.Ends, end => Js.Same(new { jobId = "job-1", attempt = 1, outcome = "completed", result = new { found = 9 } }, end));
+        await world.SettleAsync();
+        world.Counts(1, 2);
+    }, new FaultAction.Deliver(), new FaultAction.DropReply());
+
+    // WORKER-CONTRACT L6: an end the queue refuses as it was said is said once more as a failure with an error alone, the
+    // attempt's own where it had one, and its call is told of the refusal.
+    [Theory]
+    [InlineData(true, "no such category")]
+    [InlineData(false, "the model timed out")]
+    public Task AnEndTheQueueRefusesIsSaidOnceMoreAsAFailure(bool done, string error) => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        world.Refuse(Settle, Js.Of(new { message = "no such category" }));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        var refused = await Assert.ThrowsAsync<BusRequestError>(() => world.CameAsync(done
+            ? job.CompleteAsync(QueueWorld.Found(9), Used("a"))
+            : job.FailAsync("the model timed out", new JobFailure { CompletedUnits = ["Person"], FailureClass = FailureClass.Transient }, Used("a"))));
+        Assert.Equal((BusRequestErrorCode.Rejected, "no such category"), (refused.Code, refused.Message));
+        Js.Same(new[] { FailedAs("job-1", error) }, world.Ends.Skip(1));
+        await world.SettleAsync();
+        world.Counts(1, 2);
+    });
+
+    // An attempt whose end is refused twice is over, and so is one of a job the queue does not have.
+    [Theory]
+    [InlineData(null, 2)]
+    [InlineData("not-found", 1)]
+    public Task AnAttemptWhoseEndIsRefusedForGoodIsOver(string? code, int said) => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2"));
+        var refusal = Js.Of(new { message = "refused first" });
+        if (code is not null) refusal["code"] = code;
+        world.Refuse(Settle, refusal, Js.Of(new { message = "refused again" }));
+        var claims = ClaimsOf(world, AnyJob);
+        var job = await world.JobAsync(claims);
+        var refused = await Assert.ThrowsAsync<BusRequestError>(() => world.CameAsync(job.CompleteAsync(QueueWorld.Found(9))));
+        Assert.Equal("refused first", refused.Message);
+        Assert.Equal(said, world.Ends.Count);
+        Assert.Equal("job-2", (await world.JobAsync(claims)).JobId.Value);
+        Assert.Equal(0, claims.Vitals().JobsCompleted);
+    });
+
+    // WORKER-CONTRACT X2, X3, X4.
+    [Theory]
+    [InlineData("a stop is asked for")]
+    [InlineData("another attempt runs")]
+    [InlineData("it has failed")]
+    [InlineData("the queue let it go")]
+    public Task TheWorkIsSignalledWhenAStopIsAskedForOrItsAttemptIsOver(string why) => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        var signals = 0;
+        using var told = job.Cancelled.Register(() => signals++);
+        // Another job's stop, a report of its own, and a copy no later than one that was heard already.
+        world.Announce(Jobs.Running("job-7", Jobs.ToHighlight, revision: 5).With(Jobs.StopAsked));
+        world.Announce(JobOne(3).With(new { progress = new { percentage = 5 } }));
+        world.Announce(JobOne(3).With(Jobs.StopAsked));
+        await world.SettleAsync();
+        Assert.Equal(0, signals);
+
+        world.Relay(why switch
+        {
+            "a stop is asked for" => Js.Of(new { jobId = "job-1", job = JobOne(4).With(Jobs.StopAsked) }),
+            "another attempt runs" => Js.Of(new { jobId = "job-1", job = JobOne(4).With(new { attempt = 2 }) }),
+            "it has failed" => Js.Of(new { jobId = "job-1", job = Jobs.At("job-1", "failed", 4) }),
+            "the queue let it go" => Js.Of(new { jobId = "job-1" }),
+            _ => throw new InvalidOperationException("Nothing is said for " + why + "."),
         });
-    }
+        world.Announce(JobOne(5).With(Jobs.StopAsked));
+        await world.SettleAsync();
+        Assert.Equal(1, signals);
+        Assert.False(job.Settled);
+        await world.TakenAsync(job.ReleaseAsync());
+    });
 
-    private static JobFilter[] HighlightingFilters() =>
-        Required<JobFilter[]>(JsonSerializer.SerializeToElement(new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } }));
-
-    /// <summary>A running job of <paramref name="type"/>, its params those the caller sent, <paramref name="parameters"/>,
-    /// and the resource the dispatcher adds.</summary>
-    private static JobRunning RunningJob(string id, JobType type, long retryCount, JsonObject parameters)
+    // A job a stop was asked for before its claim was answered is held as one that should stop.
+    [Fact]
+    public Task AJobClaimedWithAStopAskedForIsSignalledFromTheStart() => QueueWorld.PlayAsync(async world =>
     {
-        var job = RunningMarkJob();
-        return job with
-        {
-            Metadata = job.Metadata with { Id = JobId.Parse(id), Type = type, RetryCount = retryCount },
-            Params = new JobParams
-            {
-                ResourceId = DelegatedResource,
-                AdditionalProperties = parameters.ToDictionary(member => member.Key, member => JsonSerializer.SerializeToElement(member.Value)),
-            },
-        };
-    }
+        world.Offer(JobOne(3).With(Jobs.StopAsked));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        Assert.True(job.Cancelled.IsCancellationRequested);
+        await world.TakenAsync(job.ReleaseAsync());
+    });
 
-    private static JsonObject Members<T>(T value) => JsonSerializer.SerializeToNode(value)?.AsObject()
-        ?? throw new InvalidOperationException(typeof(T).Name + " is null.");
-
-    private static Annotation ReaderCaseAnnotation() =>
-        Required<Annotation>(ProtocolData.AnnotationsReaderCases(ProtocolTree.Root).Cases[0].Annotation);
-
-    /// <summary>A gathered context focused on <paramref name="annotation"/>.</summary>
-    private static GatheredContext FocusedOn(Annotation annotation) => GenerationParameters().Context with
+    // What is announced of a job right behind the reply that hands it over is read all the same, whichever the worker has come
+    // to handle first.
+    [Fact]
+    public Task AStopAnnouncedRightBehindTheReplyThatHandsTheJobOverIsHeard() => QueueWorld.PlayAsync(async world =>
     {
-        Focus = new GatheredContextFocus.Annotation(new GatheredContextFocusAnnotation
-        {
-            Annotation = annotation,
-            SourceResource = SourceResource(),
-        }),
-    };
+        var coming = ClaimsOf(world, AnyJob).NextAsync();
+        await world.SettleAsync();
+        world.AnswerFirstClaim(JobOne(2));
+        world.Announce(JobOne(3).With(Jobs.StopAsked));
+        var job = Assert.IsType<HeldMarkJob>(await world.CameAsync(coming));
+        await world.SettleAsync();
+        Assert.True(job.Cancelled.IsCancellationRequested);
+        await world.TakenAsync(job.ReleaseAsync());
+    }, QueueWorld.FirstClaimUnanswered);
 
-    private static JobRunning RunningMarkJob() => Required<JobRunning>(JsonSerializer.Deserialize<JsonElement>("""
-        {"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-01-01T00:00:00Z","revision":2,"retryCount":0,"maxRetries":3},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-01-01T00:00:01Z","progress":{}}
-        """));
+    // WORKER-CONTRACT X1: a worker that may have missed an announcement asks how its job stands.
+    [Fact]
+    public Task AWorkerWhoseStreamOpensAgainAsksHowTheJobItHoldsStands() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        Assert.Empty(world.Sent(Status));
+        await world.DropAsync();
+        world.Hold(JobOne(4).With(Jobs.StopAsked).With(new { worker = world.Sent(Claim)[0]["worker"] }));
+        await world.OpenAsync();
+        Js.Same(new[] { new { jobId = "job-1" } }, world.Sent(Status));
+        Assert.True(job.Cancelled.IsCancellationRequested);
+        await world.TakenAsync(job.ReleaseAsync());
+    });
+
+    // An ask how the job held stands that may yet be answered is made again; one that finds no such job signals the work.
+    [Fact]
+    public Task AnAskHowTheJobStandsIsMadeAgainWhereItMayYetBeAnswered() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        world.Refuse(Status, QueueWorld.NobodyAnswers(Status), Js.Of(new { message = "no such job", code = "not-found" }));
+        world.AnnounceUnreadably();
+        await world.PassAsync(AskAgainMs - 1);
+        Assert.Equal((1, false), (world.Sent(Status).Count, job.Cancelled.IsCancellationRequested));
+        await world.PassAsync(1);
+        Assert.Equal((2, true), (world.Sent(Status).Count, job.Cancelled.IsCancellationRequested));
+        await world.TakenAsync(job.ReleaseAsync());
+    });
+
+    [Fact]
+    public Task AJobItsCodeLetsGoOfWithoutAnEndIsFailedAndTheWorkerClaimsAgain() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2"));
+        var claims = ClaimsOf(world, AnyJob);
+        var kaboom = await Assert.ThrowsAsync<FormatException>(async () =>
+        {
+            using var job = await world.JobAsync(claims);
+            throw new FormatException("kaboom");
+        });
+        Assert.Equal("kaboom", kaboom.Message);
+        var next = await world.JobAsync(claims);
+        Assert.Equal("job-2", next.JobId.Value);
+        Js.Same(new[] { FailedAs("job-1", "The worker let go of the job without settling it") }, world.Ends);
+
+        // One that was ended says nothing more as its code lets go of it.
+        await world.FinishAsync(next);
+        next.Dispose();
+        await world.SettleAsync();
+        Assert.Equal(2, world.Ends.Count);
+    });
+
+    [Fact]
+    public Task AJobThatWasEndedSaysNothingMoreAndCannotBeEndedAgain() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        var ending = job.CompleteAsync(QueueWorld.Found(0));
+        // It is ended as soon as its end is called for, answered or not.
+        Assert.True(job.Settled);
+        foreach (var (channel, say) in new (string, Func<Task>)[]
+        {
+            ("job:report-progress", () => job.ProgressAsync(new JobProgress { Percentage = 50 })),
+            ("job:checkpoint", () => job.CheckpointAsync(new JobCheckpoint { CompletedUnits = [] })),
+            (Commit, () => job.CommitAsync(job.ResourceId, Batch("ann-1"))),
+            (Commit, () => job.CommitAsync(job.ResourceId, [])),
+            (Settle, () => job.CompleteAsync(QueueWorld.Found(0))),
+            (Settle, () => job.FailAsync("too late")),
+            (Settle, () => job.ReleaseAsync()),
+        })
+        {
+            var refused = await Assert.ThrowsAsync<TransportError>(say);
+            Assert.Equal((TransportErrorCode.Error, "Job job-1 is already settled: it cannot say " + channel), (refused.Code, refused.Message));
+        }
+        await world.TakenAsync(ending);
+        await world.SettleAsync();
+        Assert.Single(world.Said);
+        Assert.Empty(world.Sent(Commit));
+    });
+
+    // A caller that no longer waits for the answer has ended its job all the same: the worker says it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task AnEndWhoseCallerWaitsNoLongerIsSaidAllTheSame(bool beforeItsCall) => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        world.Refuse(Settle, QueueWorld.NobodyAnswers(Settle));
+        var job = await world.JobAsync(ClaimsOf(world, AnyJob));
+        using var hurried = new CancellationTokenSource();
+        if (beforeItsCall) hurried.Cancel();
+        var ending = job.CompleteAsync(QueueWorld.Found(0), cancellation: hurried.Token);
+        await world.SettleAsync();
+        hurried.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => world.CameAsync(ending));
+        await world.PassAsync(2 * AskAgainMs);
+        Assert.Equal(2, world.Ends.Count);
+        Assert.All(world.Ends, end => Js.Same(new { jobId = "job-1", attempt = 1, outcome = "completed", result = new { found = 0 } }, end));
+        world.Counts(1, 2);
+    });
+
+    // A worker that stops.
+
+    // WORKER-CONTRACT Q1.
+    [Fact]
+    public Task AWorkerThatStopsIsListedAsTakingNoneAndGivesBackTheJobItHolds() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2"));
+        var claims = ClaimsOf(world, Marking("highlighting"));
+        var job = await world.JobAsync(claims);
+
+        var stopping = claims.StopAsync();
+        await world.CameAsync(claims.StopAsync());
+        await world.CameAsync(stopping);
+
+        var listed = world.Sent(Register)[1];
+        Assert.Equal(2, listed["number"].Deserialize<int>());
+        // It is there without an id.
+        Js.Same(new[] { new { accepts = new[] { new { jobType = "mark", @params = new { motivation = "highlighting" } } } } }, listed["workers"]);
+        Js.Same(new[] { GivenBack("job-1") }, world.Ends);
+        // The work went on, and is told that the job is not its to end.
+        Assert.Contains("already settled", (await Assert.ThrowsAsync<TransportError>(() => job.FailAsync("too late"))).Message);
+        Assert.Null(await world.CameAsync(claims.NextAsync()));
+        Assert.Single(world.Ends);
+        world.Counts(2, 1);
+    });
+
+    [Fact]
+    public Task AWorkerThatStopsWhileItClaimsGivesBackWhatItWasGiven() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var claims = ClaimsOf(world, AnyJob);
+        var coming = claims.NextAsync();
+        await world.PassAsync(10);
+        await world.CameAsync(claims.StopAsync());
+        Assert.Null(await world.CameAsync(coming));
+        await world.PassAsync(100);
+        Js.Same(new[] { GivenBack("job-1") }, world.Ends);
+    }, new FaultAction.Delay(TimeSpan.FromMilliseconds(50)));
+
+    // The list shows the job as held, and is answered once it is over.
+    [Fact]
+    public Task AJobThatEndsAsItsWorkerStopsIsNotGivenBackAfterIt() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var claims = ClaimsOf(world, AnyJob);
+        var job = await world.JobAsync(claims);
+        var stopping = claims.StopAsync();
+        await world.PassAsync(10);
+        await world.FinishAsync(job);
+        await world.CameAsync(stopping);
+        await world.PassAsync(100);
+        Js.Same(new[] { new { jobId = "job-1", attempt = 1, outcome = "completed", result = new { found = 0 } } }, world.Ends);
+    }, new FaultAction.Deliver(), new FaultAction.Delay(TimeSpan.FromMilliseconds(50)));
+
+    // A job that was claimed, and that nobody has read when its worker stops, has no code to end it.
+    [Fact]
+    public Task AJobNobodyHasReadIsGivenBackWhenItsWorkerStops() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var claims = ClaimsOf(world, AnyJob);
+        using var hurried = new CancellationTokenSource();
+        var coming = claims.NextAsync(hurried.Token);
+        hurried.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => world.CameAsync(coming));
+        world.Counts(1, 1);
+
+        await world.CameAsync(claims.StopAsync());
+
+        Js.Same(new[] { GivenBack("job-1") }, world.Ends);
+        Assert.Null(await world.CameAsync(claims.NextAsync()));
+    });
+
+    // One that nobody answers has waited as long as a claim does, and what it leaves is the queue's to find.
+    [Fact]
+    public Task AWorkerThatStopsWaitsForNoAnswerLongerThanAClaimDoes() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1"));
+        var claims = ClaimsOf(world, AnyJob);
+        await world.JobAsync(claims);
+        var began = world.NowMs;
+        await world.CameAsync(claims.StopAsync());
+        Assert.Equal(ClaimTimeoutMs, world.NowMs - began);
+        Assert.Empty(world.Ends);
+    }, new FaultAction.Deliver(), new FaultAction.DropReply());
+
+    // One of two workers that stops takes nothing from the other.
+    [Fact]
+    public Task OneWorkerOfTwoStopsAndTheOtherWorksOn() => QueueWorld.PlayAsync(async world =>
+    {
+        world.Offer(Jobs.Highlighting("job-1", "job-2"));
+        var stopping = ClaimsOf(world, AnyJob);
+        await world.JobAsync(stopping);
+        var staying = new Worker(AnyJob);
+        var others = world.Client.Job.Claim(staying);
+        var job = await world.JobAsync(others);
+
+        await world.CameAsync(stopping.StopAsync());
+
+        Js.Same(new[] { GivenBack("job-1") }, world.Ends);
+        Assert.Equal([null, staying.Id.Value], WorkersIn(world.Sent(Register)[^1]).Select(worker => worker["id"]?.GetValue<string>()));
+        world.Offer(Jobs.Highlighting("job-3"));
+        await world.FinishAsync(job);
+        await world.FinishAsync(await world.JobAsync(others));
+    });
+
+    [Fact]
+    public Task AClientThatClosesEndsItsWorkersClaims() => QueueWorld.PlayAsync(async world =>
+    {
+        var claims = ClaimsOf(world, AnyJob);
+        var coming = claims.NextAsync();
+        await world.SettleAsync();
+        world.Client.Dispose();
+        Assert.Null(await world.CameAsync(coming));
+        await world.CameAsync(claims.StopAsync());
+    });
+
+    // WORKER-CONTRACT L7: the job in hand is its worker's, and not its client's.
+    [Fact]
+    public Task AnEndAClosedClientCouldNotSayIsSaidByTheNextTheWorkerIsGivenTo() => QueueWorld.PlayTwoAsync(async (first, second) =>
+    {
+        first.Offer(Jobs.Highlighting("job-1"));
+        first.Refuse(Settle, QueueWorld.NobodyAnswers(Settle));
+        var worker = new Worker(AnyJob);
+        var claims = first.Client.Job.Claim(worker);
+        var ending = (await first.JobAsync(claims)).CompleteAsync(QueueWorld.Found(9));
+        await first.SettleAsync();
+
+        first.Client.Dispose();
+
+        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => first.CameAsync(ending))).Code);
+        Assert.Null(await first.CameAsync(claims.NextAsync()));
+
+        second.Hold(Jobs.Running("job-1", Jobs.ToHighlight).With(new { worker = worker.Id.Value }));
+        second.Offer(Jobs.Highlighting("job-2"));
+        var next = await second.JobAsync(second.Client.Job.Claim(worker));
+        Assert.Equal("job-2", next.JobId.Value);
+        Assert.Equal([Register, Settle, Claim], second.Order);
+        Js.Same(new { found = 9 }, second.Ends[0]["result"]);
+        await second.FinishAsync(next);
+    });
+
+    // A worker that is given to another client while the first still works takes its job with it, and the first client's claims
+    // end.
+    [Fact]
+    public Task AWorkerGivenToAnotherClientGoesOnThereWithTheJobInHand() => QueueWorld.PlayTwoAsync(async (first, second) =>
+    {
+        first.Offer(Jobs.Highlighting("job-1"));
+        var worker = new Worker(AnyJob);
+        var before = first.Client.Job.Claim(worker);
+        var job = await first.JobAsync(before);
+        second.Hold(Jobs.Running("job-1", Jobs.ToHighlight).With(new { worker = worker.Id.Value }));
+        second.Offer(Jobs.Highlighting("job-2"));
+        var coming = second.Client.Job.Claim(worker).NextAsync();
+        await second.SettleAsync();
+        second.Counts(1, 0);
+
+        await second.FinishAsync(job);
+
+        Assert.Empty(first.Said);
+        Js.Same(new[] { new { jobId = "job-1", attempt = 1, outcome = "completed", result = new { found = 0 } } }, second.Ends);
+        await second.FinishAsync(Assert.IsType<HeldMarkJob>(await second.CameAsync(coming)));
+        Assert.Null(await first.CameAsync(before.NextAsync()));
+    });
+
+    // What a held job says while no client has its worker is refused, and its end is kept for the next.
+    [Fact]
+    public Task AJobHeldByAWorkerNoClientHasIsEndedByTheNext() => QueueWorld.PlayTwoAsync(async (first, second) =>
+    {
+        first.Offer(Jobs.Highlighting("job-1"));
+        var worker = new Worker(AnyJob);
+        var job = await first.JobAsync(first.Client.Job.Claim(worker));
+        first.Client.Dispose();
+        await first.SettleAsync();
+        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => job.ProgressAsync(new JobProgress { Percentage = 50 }))).Code);
+        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => job.CommitAsync(job.ResourceId, Batch("ann-1")))).Code);
+        Assert.False(job.Settled);
+        var ending = job.CompleteAsync(QueueWorld.Found(1));
+        Assert.Equal(BusRequestErrorCode.Closed, (await Assert.ThrowsAsync<BusRequestError>(() => first.CameAsync(ending))).Code);
+        Assert.True(job.Settled);
+
+        second.Hold(Jobs.Running("job-1", Jobs.ToHighlight).With(new { worker = worker.Id.Value }));
+        _ = second.Client.Job.Claim(worker).NextAsync();
+        await second.SettleAsync();
+        Js.Same(new { found = 1 }, Assert.Single(second.Ends)["result"]);
+    });
 }

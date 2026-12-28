@@ -14,12 +14,12 @@ use opentelemetry_sdk::trace::{IdGenerator, InMemorySpanExporter, Sampler, SdkTr
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
-use xynolog::claims::{Claims, JOB_CLAIM_CHANNELS};
+use xynolog::claims::{Claims, JOB_CLAIM_CHANNELS, Worker};
 use xynolog::client::ClientTiming;
 use xynolog::prelude::JobNamespace;
 use xynolog::testing::{FaultyTransport, TestClientOptions, create_test_client};
 use xynolog::trace::continuing;
-use xynolog::types::{ClaimOptions, JobFilter, TraceCarrier};
+use xynolog::types::{JobFilter, TraceCarrier};
 
 const TRACE: &str = "4bf92f3577b34da6a3ce929d0e0e4736";
 const SPAN: &str = "00f067aa0ba902b7";
@@ -45,7 +45,11 @@ fn claims(offered: Value) -> Claims {
     let offered = Arc::new(Mutex::new(VecDeque::from([offered])));
     let handing = offered.clone();
     let answer = move |operation: &str, _: &Map<String, Value>| match operation {
-        "job:claim" => Ok(handing.lock().expect("the offers").pop_front()),
+        "job:register-workers" => Ok(Some(json!({ "held": [] }))),
+        "job:claim" => {
+            let job = handing.lock().expect("the offers").pop_front();
+            Ok(job.map(|job| json!({ "job": job })))
+        }
         _ => Err(format!("nothing is scripted to answer {operation}")),
     };
     let transport = FaultyTransport::answering(&JOB_CLAIM_CHANNELS, vec![], answer);
@@ -62,7 +66,9 @@ fn claims(offered: Value) -> Claims {
         json!({ "jobType": "mark", "params": { "motivation": "highlighting" } }),
     )
     .expect("a filter");
-    client.job.claim(ClaimOptions::new(vec![accepts]))
+    client
+        .job
+        .claim(&Worker::new(vec![accepts], None, None), None)
 }
 
 fn highlighting(id: &str) -> Value {
@@ -74,8 +80,11 @@ fn highlighting(id: &str) -> Value {
             "maxRetries": 1,
         },
         "params": { "resourceId": "res-1", "motivation": "highlighting" },
+        "attempt": 1,
+        "holder": "did:web:kb.example:users:w",
         "startedAt": "2026-01-01T00:00:01.000Z",
         "progress": {},
+        "heardAt": "2026-01-01T00:00:01.000Z",
     })
 }
 

@@ -1,7 +1,12 @@
 'use client';
 
-import type { ConnectionState, EngineWithLimits } from '@xynolog/core';
+import type {
+  ConnectionState,
+  EngineWithLimits,
+  JobWorkersOfAccount,
+} from '@xynolog/core';
 import { useTranslations } from '../../../contexts/TranslationContext';
+import { jobsDoneWith } from '../../../lib/job-workers';
 import './CollaborationPanel.css';
 
 /**
@@ -52,6 +57,11 @@ interface Props {
    * an error.
    */
   engines?: EngineWithLimits[];
+  /**
+   * Who takes jobs at the KB (`client.job.workers()`, typically via
+   * `useJobWorkers`): each engine's row lists the jobs that are done with it.
+   */
+  workers?: JobWorkersOfAccount[];
 }
 
 export function CollaborationPanel({
@@ -60,6 +70,7 @@ export function CollaborationPanel({
   lastEventTimestamp,
   knowledgeBaseName,
   engines = [],
+  workers = [],
 }: Props) {
   const t = useTranslations('CollaborationPanel');
 
@@ -165,6 +176,7 @@ export function CollaborationPanel({
           {engines.map((entry) => {
             const { provider, model } = entry.engine;
             const limits = entry.limits;
+            const jobs = jobsDoneWith(entry.engine, workers);
             // `maxOutputTokens === contextTokens` is the schema's documented
             // sentinel for a provider with ONE shared window (Ollama). Showing
             // "128K in / 128K out" there would invent a distinction the
@@ -194,15 +206,9 @@ export function CollaborationPanel({
                     {model}
                   </span>
                 </div>
-                {entry.jobs && entry.jobs.length > 0 && (
+                {jobs.length > 0 && (
                   <div className="xynolog-collaboration-panel__engine-jobs">
-                    {entry.jobs
-                      .map((filter) =>
-                        filter.jobType === 'mark'
-                          ? filter.params.motivation
-                          : filter.jobType,
-                      )
-                      .join(', ')}
+                    {jobs.join(', ')}
                   </div>
                 )}
                 {ceiling && (

@@ -1,6 +1,6 @@
 -- Generated from protocol/specs/src/client/surface.json; do not edit.
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
-module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseConversations, browseConversation, browseConversationRun, browseEntityTypes, browseTagSchemas, browseEngines, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markNameConversation, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldRepresentation, yieldAnchoredText, yieldMessage, yieldTurn, yieldGivenText, yieldDelegate, yieldDelegateAnchoredText, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobQueued, jobProgress, jobComplete, jobFail, jobConclude, jobAnnounce, jobStatus, jobList, jobCancel, jobClaim, conversationStartRun, conversationCallTools, conversationReturnTool, conversationEndRun, authMe, authMediaUrl, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
+module Xynolog.Internal.Generated.NamespaceMethods (frameAddEntityType, frameAddEntityTypes, frameAddTagSchema, browseResource, browseResources, browseAnnotations, browseAnnotation, browseConversations, browseConversation, browseConversationRun, browseEntityTypes, browseTagSchemas, browseEngines, browseProfiles, browseEvents, browseResourceContent, browseResourceGraph, browseResourceAnchoredText, browseResourceRepresentation, browseResourceRepresentationStream, browseResourceEvents, browseAnnotationHistory, browseFiles, browseKb, browseClick, browseOpenResource, browseResourceViewed, markAnnotation, markDelete, markArchive, markUnarchive, markUpdateEntityTypes, markNameConversation, markDelegate, markRequest, markSubmit, markReportDeleteError, bindBody, bindInitiate, bindReportBodyError, gatherAnnotation, gatherResource, gatherReferencedBy, matchSearch, matchRequestSearch, matchResources, yieldResource, yieldRepresentation, yieldAnchoredText, yieldMessage, yieldTurn, yieldGivenText, yieldDelegate, yieldDelegateAnchoredText, yieldCloneToken, yieldFromToken, yieldCreateFromToken, yieldClone, beckonAttention, beckonClick, beckonOpenResource, beckonSparkleAll, beckonHover, beckonSparkle, jobAnnounce, jobStatus, jobList, jobCreate, jobTake, jobComplete, jobRelease, jobCancel, jobWorkers, jobClaim, conversationStartRun, conversationCallTools, conversationReturnTool, conversationEndRun, authMe, authMediaUrl, authProtectedResourceMetadata, systemHealthCheck, systemStatus) where
 
 import Xynolog.Auth qualified as Auth
 import Xynolog.Beckon qualified as Beckon
@@ -53,6 +53,9 @@ browseTagSchemas = Browse.tagSchemas
 
 browseEngines :: Browse.BrowseNamespace -> Browse.BrowseNamespaceEngines
 browseEngines = Browse.engines
+
+browseProfiles :: Browse.BrowseNamespace -> Browse.BrowseNamespaceProfiles
+browseProfiles = Browse.profiles
 
 browseEvents :: Browse.BrowseNamespace -> Browse.BrowseNamespaceEvents
 browseEvents = Browse.events
@@ -204,21 +207,6 @@ beckonHover = Beckon.hover
 beckonSparkle :: Beckon.BeckonNamespace -> Beckon.BeckonNamespaceSparkle
 beckonSparkle = Beckon.sparkle
 
-jobQueued :: Job.JobNamespace -> Job.JobNamespaceQueued result
-jobQueued = Job.queued
-
-jobProgress :: Job.JobNamespace -> Job.JobNamespaceProgress result
-jobProgress = Job.progress
-
-jobComplete :: Job.JobNamespace -> Job.JobNamespaceComplete result
-jobComplete = Job.complete
-
-jobFail :: Job.JobNamespace -> Job.JobNamespaceFail result
-jobFail = Job.fail
-
-jobConclude :: Job.JobNamespace -> Job.JobNamespaceConclude result
-jobConclude = Job.conclude
-
 jobAnnounce :: Job.JobNamespace -> Job.JobNamespaceAnnounce result
 jobAnnounce = Job.announce
 
@@ -228,8 +216,23 @@ jobStatus = Job.status
 jobList :: Job.JobNamespace -> Job.JobNamespaceList
 jobList = Job.list
 
+jobCreate :: Job.JobNamespace -> Job.JobNamespaceCreate
+jobCreate = Job.create
+
+jobTake :: Job.JobNamespace -> Job.JobNamespaceTake
+jobTake = Job.take
+
+jobComplete :: Job.JobNamespace -> Job.JobNamespaceComplete
+jobComplete = Job.complete
+
+jobRelease :: Job.JobNamespace -> Job.JobNamespaceRelease
+jobRelease = Job.release
+
 jobCancel :: Job.JobNamespace -> Job.JobNamespaceCancel
 jobCancel = Job.cancel
+
+jobWorkers :: Job.JobNamespace -> Job.JobNamespaceWorkers
+jobWorkers = Job.workers
 
 jobClaim :: Job.JobNamespace -> Job.JobNamespaceClaim
 jobClaim = Job.claim

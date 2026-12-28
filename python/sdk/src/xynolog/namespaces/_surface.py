@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import builtins
+
 from collections.abc import Sequence
 
 from typing import TYPE_CHECKING, Protocol
@@ -13,13 +15,14 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from xynolog.bus import Typed
     from xynolog.cached import Cached
-    from xynolog.claims import Claims
+    from xynolog.claims import Claims, Worker
     from xynolog.namespaces.follow import Delegation
     from xynolog.running import Running
     from xynolog.transport import Upload
-    from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, ResourceId, RunId, TurnId
+    from xynolog.identifiers import AnnotationId, CallId, ConversationId, JobId, ResourceId, RunId, TurnId, UserId
     from xynolog.types import (
         AddRepresentationResponse,
+        Agent,
         AnchorRect,
         AnchoredTextAnswer,
         AnchoredTextJobParams,
@@ -30,11 +33,9 @@ if TYPE_CHECKING:
         BindInitiateCommand,
         BrowseDirectoryRequestSort,
         BrowseDirectoryResultResponse,
-        ClaimOptions,
         CloneResourceWithTokenResponse,
         Conversation,
         ConversationRunDetail,
-        CreateAnnotationRequest,
         CreateFromTokenOptions,
         CreateResourceResponse,
         EnginesWithLimits,
@@ -48,18 +49,19 @@ if TYPE_CHECKING:
         Instrument,
         Job,
         JobAnnouncement,
-        JobCompleteCommand,
-        JobConclusion,
-        JobFailCommand,
+        JobDescription,
         JobListRequest,
         JobListResponse,
-        JobQueuedEvent,
-        JobReportProgressCommand,
+        JobReply,
+        JobResult,
+        JobRunning,
+        JobTakeReply,
+        JobWorkersOfAccount,
         KbDescription,
         ListConversationsResponse,
         ListResourcesResponse,
+        MarkAnnotationRequest,
         MarkCreateOkResponse,
-        MarkJobCompleteCommand,
         MarkJobParams,
         MarkSubmitEvent,
         MatchResourcesResponse,
@@ -82,8 +84,8 @@ if TYPE_CHECKING:
         TagSchema,
         ToolCall,
         ToolCallOutcome,
+        UnitCursor,
         UserResponse,
-        YieldJobCompleteCommand,
     )
 
 
@@ -134,6 +136,8 @@ class BrowseNamespace(Protocol):
 
     def engines(self) -> Cached[EnginesWithLimits]: ...
 
+    async def profiles(self, dids: Sequence[UserId] | None = ...) -> list[Agent]: ...
+
     def events(self, resource_id: ResourceId) -> Cached[list[AttributedEvent]]: ...
 
     async def resource_content(self, resource_id: ResourceId) -> str: ...
@@ -166,7 +170,7 @@ class MarkNamespace(Protocol):
     resource delegated as a job.
     """
 
-    async def annotation(self, input: CreateAnnotationRequest, instrument: Sequence[Instrument] | None = ...) -> MarkCreateOkResponse: ...
+    async def annotation(self, input: MarkAnnotationRequest, instrument: Sequence[Instrument] | None = ...) -> MarkCreateOkResponse: ...
 
     async def delete(self, resource_id: ResourceId, annotation_id: AnnotationId, instrument: Sequence[Instrument] | None = ...) -> None: ...
 
@@ -189,7 +193,7 @@ class MarkNamespace(Protocol):
         instrument: Sequence[Instrument] | None = ...,
     ) -> None: ...
 
-    def delegate(self, resource_id: ResourceId, params: MarkJobParams) -> Delegation[MarkJobCompleteCommand]: ...
+    def delegate(self, resource_id: ResourceId, params: MarkJobParams, asked_of: UserId | None = ...) -> Delegation: ...
 
     def request(self, source: ResourceId, selector: AnnotationSelector, motivation: Motivation) -> None: ...
 
@@ -299,9 +303,14 @@ class YieldNamespace(Protocol):
 
     def given_text(self, data: PutGivenTextRequest) -> Upload[CreateResourceResponse]: ...
 
-    def delegate(self, params: GenerationJobParams, stall_deadline_ms: int | None = ...) -> Delegation[YieldJobCompleteCommand]: ...
+    def delegate(self, params: GenerationJobParams, asked_of: UserId | None = ...) -> Delegation: ...
 
-    def delegate_anchored_text(self, resource_id: ResourceId, params: AnchoredTextJobParams) -> Delegation[YieldJobCompleteCommand]: ...
+    def delegate_anchored_text(
+        self,
+        resource_id: ResourceId,
+        params: AnchoredTextJobParams,
+        asked_of: UserId | None = ...,
+    ) -> Delegation: ...
 
     async def clone_token(self, resource_id: ResourceId) -> CloneResourceWithTokenResponse: ...
 
@@ -329,19 +338,10 @@ class BeckonNamespace(Protocol):
 
 
 class JobNamespace(Protocol):
-    """Jobs: their lifecycle as it is announced, their status, the list of those the queue has,
-    their cancellation, and, for a worker, the claiming of them.
+    """Jobs: asking for one, taking one and ending one's attempt at it, asking for one to be
+    stopped, how each stands, by itself, in a list and as it is announced, who takes which, and,
+    for a worker, the claiming of them.
     """
-
-    def queued(self) -> Typed[JobQueuedEvent]: ...
-
-    def progress(self) -> Typed[JobReportProgressCommand]: ...
-
-    def complete(self) -> Typed[JobCompleteCommand]: ...
-
-    def fail(self) -> Typed[JobFailCommand]: ...
-
-    def conclude(self) -> Typed[JobConclusion]: ...
 
     def announce(self) -> Typed[JobAnnouncement]: ...
 
@@ -349,9 +349,40 @@ class JobNamespace(Protocol):
 
     async def list(self, page: JobListRequest) -> JobListResponse: ...
 
-    async def cancel(self, job_id: JobId) -> bool: ...
+    async def create(self, job: JobDescription, asked_of: UserId | None = ...) -> Job: ...
 
-    def claim(self, options: ClaimOptions) -> Claims: ...
+    async def take(self, job: Job, instrument: Sequence[Instrument] | None = ...) -> JobTakeReply: ...
+
+    async def complete(
+        self,
+        job: JobRunning,
+        result: JobResult | None = ...,
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> JobReply: ...
+
+    async def release(
+        self,
+        job: JobRunning,
+        *,
+        completed_units: Sequence[str] | None = ...,
+        unit_cursors: dict[str, UnitCursor] | None = ...,
+        instrument: Sequence[Instrument] | None = ...,
+    ) -> JobReply: ...
+
+    async def cancel(self, job_id: JobId, instrument: Sequence[Instrument] | None = ...) -> JobReply: ...
+
+    async def workers(self) -> builtins.list[JobWorkersOfAccount]: ...
+
+    def claim(
+        self,
+        worker: Worker,
+        *,
+        job_claim_timeout_ms: int | None = ...,
+        held_job_stall_ms: int | None = ...,
+        held_job_stall_check_ms: int | None = ...,
+        mark_commit_timeout_ms: int | None = ...,
+        mark_commit_again_ms: int | None = ...,
+    ) -> Claims: ...
 
 
 class ConversationNamespace(Protocol):

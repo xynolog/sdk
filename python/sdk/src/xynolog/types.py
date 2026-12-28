@@ -36,6 +36,7 @@ __all__ = [
     "AnchoredTextJobDone",
     "AnchoredTextJobDoneAnchoredText",
     "AnchoredTextJobParams",
+    "AnchoredTextMade",
     "AnchoredTextUpload",
     "Annotation",
     "AnnotationAddedPayload",
@@ -51,6 +52,7 @@ __all__ = [
     "AnnotationTarget",
     "AnnotationTargetType",
     "AnnotationType",
+    "AnnotationsMade",
     "ApiVersion",
     "ArchivistConfig",
     "ArchivistConfigStaging",
@@ -93,6 +95,7 @@ __all__ = [
     "ArchivistStreamsResponse",
     "AssessingJobParams",
     "AssessingJobParamsTone",
+    "AssignedJobAppend",
     "AttributedEvent",
     "AuthLoginParams",
     "AuthLoginResult",
@@ -180,8 +183,9 @@ __all__ = [
     "CacheStatePending",
     "CacheStateReady",
     "CacheStatus",
+    "CancelAcceptedJobAppend",
     "Cancelled",
-    "CancelledJobConclusion",
+    "CancelledJobAppend",
     "ChannelName",
     "ClaimOptions",
     "ClaimRefusal",
@@ -235,6 +239,8 @@ __all__ = [
     "CommandErrorCode",
     "CommentingJobParams",
     "CommentingJobParamsTone",
+    "CompletedJobAppend",
+    "CompletedJobSettleCommand",
     "ConformanceBusFetch",
     "ConformanceCase",
     "ConformanceCaseTelemetry",
@@ -392,7 +398,8 @@ __all__ = [
     "ExtractionDeclinedReason",
     "ExtractionMethod",
     "ExtractionOutcome",
-    "FailedJobConclusion",
+    "FailedJobAppend",
+    "FailedJobSettleCommand",
     "FailureClass",
     "Fault",
     "FieldFault",
@@ -515,10 +522,14 @@ __all__ = [
     "JanusGraphConfig",
     "Job",
     "JobAnnouncement",
+    "JobAppendCommand",
+    "JobAppendEvent",
+    "JobAppendOk",
+    "JobAppendOkResponse",
     "JobAskCommand",
-    "JobAssignCommand",
     "JobAssignedPayload",
-    "JobCancelCommand",
+    "JobAttempt",
+    "JobCancelAcceptedPayload",
     "JobCancelRequest",
     "JobCancelResult",
     "JobCancelled",
@@ -526,32 +537,26 @@ __all__ = [
     "JobCheckpoint",
     "JobCheckpointCommand",
     "JobClaimCommand",
+    "JobClaimReply",
     "JobClaimedResult",
     "JobComplete",
-    "JobCompleteCommand",
     "JobCompletedPayload",
-    "JobConclusion",
     "JobCreateCommand",
     "JobCreatedResult",
-    "JobCreatedResultResponse",
     "JobDeclined",
     "JobDeclinedReason",
-    "JobEvent",
-    "JobEventComplete",
-    "JobEventCreated",
-    "JobEventFailed",
-    "JobEventKind",
-    "JobEventProgress",
-    "JobEventRefused",
-    "JobEventRefusedData",
-    "JobFailCommand",
+    "JobDescription",
+    "JobError",
     "JobFailed",
     "JobFailedPayload",
     "JobFailure",
     "JobFilter",
+    "JobHeld",
+    "JobLastAttempt",
     "JobListRequest",
     "JobListResponse",
     "JobListResult",
+    "JobMade",
     "JobMetadata",
     "JobParams",
     "JobPending",
@@ -572,24 +577,35 @@ __all__ = [
     "JobProgressGeneratingResource",
     "JobProgressLoading",
     "JobProgressMessage",
-    "JobProgressRequestParamsItem",
-    "JobProgressRequestParamsItemLabel",
-    "JobQueuedEvent",
     "JobReached",
     "JobRecord",
+    "JobRegisterWorkersCommand",
+    "JobRegisterWorkersResult",
+    "JobRegisterWorkersResultResponse",
+    "JobReleasedPayload",
+    "JobReply",
     "JobReportProgressCommand",
     "JobResult",
     "JobRule",
     "JobRunning",
-    "JobStartCommand",
-    "JobStartedPayload",
+    "JobSettleCommand",
+    "JobSettleResult",
     "JobStatusRequest",
     "JobStatusResult",
+    "JobStopRequested",
     "JobStoredProgress",
     "JobStoredProgressEmpty",
-    "JobStoredResult",
-    "JobStoredResultEmpty",
+    "JobTakeCommand",
+    "JobTakeReply",
+    "JobTakeResult",
     "JobType",
+    "JobWorker",
+    "JobWorkerId",
+    "JobWorkersOfAccount",
+    "JobWorkersRecord",
+    "JobWorkersRequest",
+    "JobWorkersResult",
+    "JobWorkersResultResponse",
     "JobYield",
     "JobsBudgets",
     "JobsBudgetsBudgetsItem",
@@ -598,6 +614,7 @@ __all__ = [
     "JobsStorageBucket",
     "JobsStorageConsumer",
     "JobsStorageStream",
+    "JobsStorageWorkers",
     "KbDescription",
     "KbEndpoint",
     "KbIdentity",
@@ -668,6 +685,7 @@ __all__ = [
     "LogsFollowParams",
     "LogsFollowResult",
     "MadeAs",
+    "MarkAnnotationRequest",
     "MarkArchiveCommand",
     "MarkCommitCommand",
     "MarkCommitOk",
@@ -675,17 +693,14 @@ __all__ = [
     "MarkCreateOk",
     "MarkCreateOkResponse",
     "MarkCreateRequest",
-    "MarkDelegateTimeoutEvent",
     "MarkDeleteCommand",
     "MarkDeleteOk",
     "MarkDeleteOkResponse",
-    "MarkJobCompleteCommand",
-    "MarkJobCreateCommand",
+    "MarkJobDescription",
     "MarkJobDone",
     "MarkJobFilter",
     "MarkJobFilterParams",
     "MarkJobParams",
-    "MarkJobQueuedEvent",
     "MarkJobResult",
     "MarkNameConversationCommand",
     "MarkRequestedEvent",
@@ -781,6 +796,8 @@ __all__ = [
     "ReconciledSpanFuzzyMatch",
     "ReconciledSpanUniqueMatch",
     "ReferencedByFilters",
+    "ReleasedJobAppend",
+    "ReleasedJobSettleCommand",
     "ReplyEventId",
     "Representation",
     "RepresentationAddedPayload",
@@ -802,6 +819,7 @@ __all__ = [
     "ResourceDescriptorContextItem",
     "ResourceDescriptorIdentifierObject",
     "ResourceErrorEvent",
+    "ResourceMade",
     "ResourceMovedPayload",
     "ResourceOrigin",
     "ResourceRepresentation",
@@ -1096,13 +1114,11 @@ __all__ = [
     "YieldCreateCommand",
     "YieldCreateCommandGeneratedFrom",
     "YieldCreateOk",
-    "YieldJobCompleteCommand",
-    "YieldJobCreateCommand",
+    "YieldJobDescription",
     "YieldJobDone",
     "YieldJobFilter",
     "YieldJobFilterParams",
     "YieldJobParams",
-    "YieldJobQueuedEvent",
     "YieldJobRequest",
     "YieldJobResult",
     "YieldUpdateCommand",
@@ -1473,7 +1489,13 @@ class AnchoredTextFields(WireModel, frozen=True):
         JobId | None,
         Field(
             alias="jobId",
-            description="The job this text is added for: one that yields it, or the one that made the resource. The knowledge base records it, holds the upload to that job, and refuses a worker-role upload that cites none. Absent for a person's own.",
+            description="The job this text is made for: one that yields it, or the one that made the resource. The knowledge base takes it from the job's holder alone. Absent when the uploader adds it on their own account.",
+        ),
+    ] = None
+    attempt: Annotated[
+        str | None,
+        Field(
+            description="The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. In decimal digits."
         ),
     ] = None
     language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
@@ -1518,7 +1540,7 @@ type DerivedTextMediaType = Annotated[
 
 class AnchoredTextJobParams(WireModel, frozen=True, extra="forbid"):
     """
-    The parameters of a `yield` job that yields a resource's anchored text. The resource is the `job:create`'s own `resourceId`. Whoever holds the job reads the bytes the resource's display has when it begins, and adds the text to the resource as theirs, or a decline that says why they have none.
+    The parameters of a `yield` job that yields a resource's anchored text. The resource is the description's own `resourceId`. Whoever holds the job reads the bytes the resource's display has when it begins, and adds the text to the resource as theirs, or a decline that says why they have none.
     """
 
     yields: Literal["anchored-text"]
@@ -1535,6 +1557,20 @@ class AnchoredTextJobParams(WireModel, frozen=True, extra="forbid"):
             description="The checksum of the anchored text this one is to take the place of. Where the bytes the display has by then have a text that is not named here, nothing is added. Where they have none, this says nothing."
         ),
     ] = None
+
+
+class AnchoredTextMade(WireModel, frozen=True, extra="forbid"):
+    """
+    What a job made that makes a resource's anchored text.
+    """
+
+    anchored_text: Annotated[
+        str,
+        Field(
+            alias="anchoredText",
+            description="The checksum of the text that was added for the job, or of the decline that says there is none, whatever became of it since.",
+        ),
+    ]
 
 
 type Binary = Annotated[
@@ -1762,6 +1798,13 @@ class AnnotationAddedPayload(WireModel, frozen=True):
     content_checksum: Annotated[
         str | None, Field(alias="contentChecksum", description="SHA-256 of resource content at annotation time")
     ] = None
+    job_id: Annotated[
+        JobId | None,
+        Field(
+            alias="jobId",
+            description="The job this annotation was added for, as the command that carried it cited it. Absent where it cited none.",
+        ),
+    ] = None
 
 
 type BodyOperationAddOp = Literal["add"]
@@ -1836,6 +1879,19 @@ class AnnotationRemovedPayload(WireModel, frozen=True):
     """
 
     annotation_id: Annotated[AnnotationId, Field(alias="annotationId")]
+
+
+class AnnotationsMade(WireModel, frozen=True, extra="forbid"):
+    """
+    What a job made that annotates a resource.
+    """
+
+    annotations: Annotated[
+        int,
+        Field(
+            description="How many annotations were added for the job and are still there. One that was there already was not added for it, so a job asked for twice makes none the second time."
+        ),
+    ]
 
 
 class ServiceIdentity(WireModel, frozen=True, extra="forbid"):
@@ -2261,9 +2317,9 @@ class ArchivistMessagesUnsentItem(WireModel, frozen=True, extra="forbid"):
 
 
 type CommandErrorCode = Annotated[
-    Literal["peer-unavailable", "not-found", "unauthorized", "none-pending"],
+    Literal["peer-unavailable", "not-found", "not-registered", "none-pending"],
     Field(
-        description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+        description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only."
     ),
 ]
 
@@ -2403,6 +2459,78 @@ class AssessingJobParams(WireModel, frozen=True, extra="forbid"):
     source_language: Annotated[
         str | None, Field(alias="sourceLanguage", description="The language of the resource being read. BCP 47.")
     ] = None
+
+
+type JobType = Annotated[
+    Literal["mark", "yield"],
+    Field(
+        description="What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one, or makes the anchored text of one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation, and a `yield` job's what it yields."
+    ),
+]
+
+type JobYield = Annotated[
+    Literal["resource", "anchored-text"],
+    Field(
+        description="What a `yield` job yields. `resource`: a new resource, made from a gathered context. `anchored-text`: the text of a resource that is there, with the place of each word, which is added to it."
+    ),
+]
+
+JobAttempt = NewType("JobAttempt", int)
+"""
+One time that somebody took a job, counted from 1 by the dispatcher. It is open from when they took it until they gave the job back or said how it ended. A job that is taken again is in a new attempt, whoever takes it.
+"""
+
+type JobRule = Annotated[
+    Literal["resource-text"],
+    Field(
+        description="A rule by which the Steward asks for jobs, by its name in definitions/tables/steward/rules.ml. `resource-text`: every resource that is not archived has its text."
+    ),
+]
+
+
+class JobAssignedPayload(WireModel, frozen=True):
+    """
+    Payload for job:assigned: somebody took the job, by its id or by a claim, and holds it from here until an event says that this attempt is over. A write that cites the job is taken from its holder alone, and is attributed to its requester, by this event.
+    """
+
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+    annotation_id: Annotated[
+        AnnotationId | None,
+        Field(
+            alias="annotationId",
+            description="The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing."
+        ),
+    ] = None
+    attempt: Annotated[JobAttempt, Field(description="The attempt that begins here.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever took the job.")]
+    requester: Annotated[
+        UserId,
+        Field(
+            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
+        ),
+    ]
+    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
+    asked_of: Annotated[
+        UserId | None,
+        Field(alias="askedOf", description="The DID of the one principal the job was asked of by name. Absent, anybody could take it."),
+    ] = None
+
+
+class AssignedJobAppend(WireModel, frozen=True, extra="forbid"):
+    """
+    A `job:assigned` to append.
+    """
+
+    type: Literal["job:assigned"]
+    payload: JobAssignedPayload
 
 
 class AttributedEvent(StoredEventResponse, frozen=True):
@@ -2870,7 +2998,7 @@ class CommandError(WireModel, frozen=True):
     code: Annotated[
         CommandErrorCode | None,
         Field(
-            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only."
         ),
     ] = None
     message: Annotated[str, Field(description="Human-readable error message")]
@@ -2958,67 +3086,12 @@ class BrowseEnginesRequest(WireModel, frozen=True):
     """
 
 
-class MarkJobFilterParams(WireModel, frozen=True, extra="forbid"):
-    motivation: Motivation
-
-
-class MarkJobFilter(WireModel, frozen=True, extra="forbid"):
-    """
-    `mark` jobs of one motivation.
-    """
-
-    job_type: Annotated[Literal["mark"], Field(alias="jobType")]
-    params: MarkJobFilterParams
-
-
-type JobYield = Annotated[
-    Literal["resource", "anchored-text"],
-    Field(
-        description="What a `yield` job yields. `resource`: a new resource, made from a gathered context. `anchored-text`: the text of a resource that is there, with the place of each word, which is added to it."
-    ),
-]
-
-
-class YieldJobFilterParams(WireModel, frozen=True, extra="forbid"):
-    yields: JobYield
-    media_type: Annotated[
-        DerivedTextMediaType | None,
-        Field(
-            alias="mediaType", description="The type of file whose text is yielded. Stated where that is what is yielded, and nowhere else."
-        ),
-    ] = None
-
-
-class YieldJobFilter(WireModel, frozen=True, extra="forbid"):
-    """
-    `yield` jobs that yield one thing: a resource, or the anchored text of a file of one media type.
-    """
-
-    job_type: Annotated[Literal["yield"], Field(alias="jobType")]
-    params: YieldJobFilterParams
-
-
-type JobFilter = Annotated[
-    MarkJobFilter | YieldJobFilter,
-    Field(
-        description="Some jobs, named by fields of the job description: a partial description, at the description's own paths. A job matches when every field stated here equals the job's. A `mark` filter always states its motivation.",
-        discriminator="job_type",
-    ),
-]
-
-
 class EngineEntry(WireModel, frozen=True, extra="forbid"):
     """
-    One of the knowledge base's engines: a provider and a model its Inference document names, and the jobs the document has it used for. An engine is not a principal: whichever worker claims a job does it, under its own account, and names on each write the engine it used, if any. Carries no inference limits: the services that hold the inference credentials report those (InferenceLimitsResult).
+    One of the knowledge base's engines: a provider and a model its Inference document names. An engine is not a principal: whoever takes a job does it, under their own account, and names on each write the engine they used, if any. Who takes which jobs, and with what engine, the dispatcher says (`job:workers-requested`).
     """
 
     engine: Engine
-    jobs: Annotated[
-        list[JobFilter] | None,
-        Field(
-            description="The jobs the knowledge base's Inference document has this engine used for, as a claim names them. Absent for an engine only Librarian actors ask."
-        ),
-    ] = None
 
 
 class BrowseEnginesResultResponse(WireModel, frozen=True):
@@ -3027,7 +3100,7 @@ class BrowseEnginesResultResponse(WireModel, frozen=True):
 
 class BrowseEnginesResult(WireModel, frozen=True):
     """
-    The knowledge base's engines: those its Inference document names, and the jobs it has each used for
+    The knowledge base's engines: those its Inference document names.
     """
 
     response: BrowseEnginesResultResponse
@@ -3161,28 +3234,21 @@ class BrowsePanelToggleEvent(WireModel, frozen=True):
 
 class BrowseProfilesRequest(WireModel, frozen=True, extra="forbid"):
     """
-    Request for the profiles of some principals: the DIDs a reply mentions. Bounded by the question: a reader that has more asks in parts.
+    Asks who some principals are, or who everybody is that the knowledge base knows by name.
     """
 
-    dids: Annotated[list[UserId], Field(description="The principals asked after.")]
-
-
-class Profile(WireModel, frozen=True, extra="forbid"):
-    """
-    What a principal is called, and since when: the profile its latest `principal:profiled` event gives.
-    """
-
-    name: Annotated[str, Field(description="The name its issuer last gave it.")]
-    since: Annotated[str, Field(description="The timestamp of the event that gave it.")]
+    dids: Annotated[
+        list[UserId] | None, Field(description="The principals asked after. A reader that has more asks in parts. Absent: everybody.")
+    ] = None
 
 
 class BrowseProfilesResultResponse(WireModel, frozen=True, extra="forbid"):
-    profiles: Annotated[dict[str, Profile], Field(description="Each profile, keyed by DID.")]
+    profiles: Annotated[list[Agent], Field(description="Each a person or a program, in the order of their DIDs' bytes.")]
 
 
 class BrowseProfilesResult(WireModel, frozen=True):
     """
-    The profiles of the principals asked after: each that has one, keyed by DID. A DID with no profile is absent, and is named by no one.
+    The principals asked after, or everybody, each with the name the knowledge base knows them by. One it knows no name of is absent.
     """
 
     response: BrowseProfilesResultResponse
@@ -3359,7 +3425,7 @@ class BusEmitRequest(WireModel, frozen=True):
     payload: Annotated[
         dict[str, JsonValue],
         Field(
-            description="The channel's payload, validated against the schema its registry entry names. `_userId` and `_roles` are the gateway's to write: whatever a caller puts there is replaced."
+            description="The channel's payload, validated against the schema its registry entry names. `_userId` is the gateway's to write: whatever a caller puts there is replaced."
         ),
     ]
     scope: Annotated[
@@ -3627,6 +3693,42 @@ type CacheStatus = Annotated[
     ),
 ]
 
+
+class JobCancelAcceptedPayload(WireModel, frozen=True):
+    """
+    Payload for job:cancel-accepted: somebody asked for a stop of a job that is held. Its holder still holds it, and says how the attempt ended. Nothing is tried again after this.
+    """
+
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+    annotation_id: Annotated[
+        AnnotationId | None,
+        Field(
+            alias="annotationId",
+            description="The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing."
+        ),
+    ] = None
+    attempt: Annotated[JobAttempt, Field(description="The attempt that was open.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever held the job.")]
+    cancel_requested_by: Annotated[UserId, Field(alias="cancelRequestedBy", description="The DID of whoever asked for the stop.")]
+
+
+class CancelAcceptedJobAppend(WireModel, frozen=True, extra="forbid"):
+    """
+    A `job:cancel-accepted` to append.
+    """
+
+    type: Literal["job:cancel-accepted"]
+    payload: JobCancelAcceptedPayload
+
+
 type RequestId = Annotated[
     str | int, Field(description="The request a notification is about: the JSON-RPC id its client gave it, as the client gave it.")
 ]
@@ -3641,34 +3743,46 @@ class Cancelled(WireModel, frozen=True, extra="forbid"):
     reason: Annotated[str | None, Field(description="Why, for the launcher's diagnostics.")] = None
 
 
-type JobType = Annotated[
-    Literal["mark", "yield"],
+class ResourceMade(WireModel, frozen=True, extra="forbid"):
+    """
+    What a job made that makes a resource.
+    """
+
+    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource.")]
+    resource_name: Annotated[str, Field(alias="resourceName", description="What it is called.")]
+
+
+type JobMade = Annotated[
+    AnnotationsMade | ResourceMade | AnchoredTextMade,
     Field(
-        description="What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one, or makes the anchored text of one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation, and a `yield` job's what it yields."
+        description="What was made for a job, by the record and by nobody's word. It has no discriminant of its own: the job beside it says what it makes, and the three share no member."
     ),
 ]
 
-type JobRule = Annotated[
-    Literal["resource-text"],
-    Field(
-        description="A rule by which the Steward asks for jobs, by its name in definitions/tables/steward/rules.ml. `resource-text`: every resource that is not archived has its text."
-    ),
-]
 
-
-class CancelledJobConclusion(WireModel, frozen=True):
+class JobCancelledPayload(WireModel, frozen=True):
     """
-    The dispatcher's word that it moved a job to `cancelled`: a pending one on a `job:cancel-requested` or a `job:cancel`, or a running one its worker stopped and confirmed with `job:cancel`.
+    Payload for job:cancelled: the job stopped, because somebody asked. Its holder let go of it after that, or nobody held it and it ended at once, without `attempt` and `holder`.
     """
 
-    user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this."),
-    ] = None
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
-    outcome: Literal["cancelled"]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+    annotation_id: Annotated[
+        AnnotationId | None,
+        Field(
+            alias="annotationId",
+            description="The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing."
+        ),
+    ] = None
+    attempt: Annotated[JobAttempt | None, Field(description="The attempt that is over, if one was open.")] = None
+    holder: Annotated[UserId | None, Field(description="The DID of whoever let go of the job.")] = None
     requester: Annotated[
         UserId,
         Field(
@@ -3676,13 +3790,26 @@ class CancelledJobConclusion(WireModel, frozen=True):
         ),
     ]
     rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
-    cancelled_by: Annotated[
+    asked_of: Annotated[
         UserId | None,
+        Field(alias="askedOf", description="The DID of the one principal the job was asked of by name. Absent, anybody could take it."),
+    ] = None
+    cancel_requested_by: Annotated[UserId, Field(alias="cancelRequestedBy", description="The DID of whoever asked for the stop.")]
+    made: Annotated[
+        JobMade | None,
         Field(
-            alias="cancelledBy",
-            description="The cancelled record's `cancelledBy`: the DID of the principal who asked for the cancellation. Absent when the record has none.",
+            description="What was made for the job by then. The Archivist fills it in from the record, whatever the command said. Absent when a job that makes a resource or a text made none."
         ),
     ] = None
+
+
+class CancelledJobAppend(WireModel, frozen=True, extra="forbid"):
+    """
+    A `job:cancelled` to append.
+    """
+
+    type: Literal["job:cancelled"]
+    payload: JobCancelledPayload
 
 
 type ChannelName = Annotated[
@@ -3749,7 +3876,6 @@ type ChannelName = Annotated[
         "mark:body-update-failed",
         "mark:requested",
         "mark:submit",
-        "mark:delegate-timeout",
         "mark:create-error",
         "mark:delete-error",
         "bind:body-error",
@@ -3843,30 +3969,28 @@ type ChannelName = Annotated[
         "beckon:hover",
         "beckon:focus",
         "beckon:sparkle",
-        "job:started",
         "job:assigned",
+        "job:cancel-accepted",
+        "job:released",
         "job:completed",
         "job:failed",
         "job:cancelled",
-        "job:start",
-        "job:assign",
+        "job:append",
+        "job:append-ok",
+        "job:append-failed",
         "job:report-progress",
-        "job:complete",
-        "job:fail",
         "job:checkpoint",
-        "job:queued",
-        "job:cancel-requested",
-        "job:cancel",
-        "job:conclude",
         "job:announce",
-        "job:limits-requested",
-        "job:limits-result",
-        "job:limits-failed",
         "job:status-requested",
         "job:list-requested",
         "job:create",
         "job:ask",
+        "job:take",
         "job:claim",
+        "job:settle",
+        "job:cancel-requested",
+        "job:register-workers",
+        "job:workers-requested",
         "job:status-result",
         "job:status-failed",
         "job:list-result",
@@ -3875,10 +3999,18 @@ type ChannelName = Annotated[
         "job:create-failed",
         "job:ask-ok",
         "job:ask-failed",
+        "job:take-ok",
+        "job:take-failed",
         "job:claimed",
         "job:claim-failed",
+        "job:settle-ok",
+        "job:settle-failed",
         "job:cancel-ok",
         "job:cancel-failed",
+        "job:register-workers-ok",
+        "job:register-workers-failed",
+        "job:workers-result",
+        "job:workers-failed",
         "conversation:run-started",
         "conversation:tools-called",
         "conversation:tool-returned",
@@ -3916,14 +4048,15 @@ type ChannelName = Annotated[
 
 class ClaimOptions(WireModel, frozen=True, extra="forbid"):
     """
-    What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is definitions/tables/client/timing.ml's of the same name.
+    How long a worker's claims wait for what they wait on. A wait left out is definitions/tables/client/timing.ml's of the same name.
     """
 
-    accepts: Annotated[
-        list[JobFilter], Field(description="The jobs this claim takes. A job is handed over when it matches any one of them.")
-    ]
     job_claim_timeout_ms: Annotated[
-        int | None, Field(alias="jobClaimTimeoutMs", description="How long it waits for the answer to one claim, in milliseconds.")
+        int | None,
+        Field(
+            alias="jobClaimTimeoutMs",
+            description="How long it waits for the dispatcher's answer to a claim, a registration or an end, in milliseconds.",
+        ),
     ] = None
     held_job_stall_ms: Annotated[
         int | None,
@@ -3951,7 +4084,7 @@ class ClaimOptions(WireModel, frozen=True, extra="forbid"):
 
 class ClaimRefusal(WireModel, frozen=True, extra="forbid"):
     """
-    A claim refused for a reason other than that nothing is pending, which is no fault: what a worker's claims say on `refused` (contract/WORKER-CONTRACT.md § Claiming). `bus.unauthorized` means the credential cannot claim, and will not be able to later.
+    A claim refused for a reason other than that nothing is pending, which is no fault: what a worker's claims say on `refused` (contract/WORKER-CONTRACT.md § Claiming). A `bus.not-registered` is none of these either: the client registers its workers again, and claims again.
     """
 
     code: Annotated[
@@ -4446,6 +4579,162 @@ class CommentingJobParams(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
+class MarkJobDone(WireModel, frozen=True, extra="forbid"):
+    """
+    What a `mark` job reports when it has done its work, whatever its motivation. How many annotations were made is no part of it: the record says that.
+    """
+
+    found: Annotated[int, Field(description="How many annotations were proposed, before any was checked against the text.")]
+    errors: Annotated[int | None, Field(description="How many of the proposed could not be anchored in the text. Absent means none.")] = (
+        None
+    )
+    by_category: Annotated[
+        dict[str, int] | None,
+        Field(alias="byCategory", description="The annotations persisted per category. A tagging job's; absent from every other."),
+    ] = None
+    under_reported_pieces: Annotated[
+        int | None,
+        Field(
+            alias="underReportedPieces",
+            description="Total floor-accepted under-reported pieces across the job's units. Absent means none — the per-unit evidence rides the terminal progress frame's completedItems; this keeps the result self-describing without the progress stream.",
+        ),
+    ] = None
+    unchecked_pieces: Annotated[
+        int | None,
+        Field(
+            alias="uncheckedPieces",
+            description="Pieces whose yield was to be checked against a count and was not: the count failed, was cut off, or answered no count. What they found was kept unchecked. Absent means none: every piece that was to be checked was. A job whose provider checks no yield has none.",
+        ),
+    ] = None
+
+
+class YieldJobDone(WireModel, frozen=True, extra="forbid"):
+    """
+    What a `yield` job that yields a resource reports when it has made it. Which resource that is, is no part of it: the record says that.
+    """
+
+    truncated: Annotated[
+        bool,
+        Field(
+            description="True when the work stopped at its length limit: the resource is cut off, not complete. Required, because whoever made it always knows: software that a model wrote it for, by the provider's stopReason ('max_tokens' → true)."
+        ),
+    ]
+    citations: Annotated[
+        int,
+        Field(
+            description="The citations made: the annotations committed on the generated resource, each linking a claim to what it cites. 0 when the job did not ask for `cite`."
+        ),
+    ]
+    citations_dropped: Annotated[
+        int,
+        Field(
+            alias="citationsDropped",
+            description="The citations written in the document uploaded that were not made, whatever the reason: a source the context did not show, a claim that could not be placed in the document, or a source the claim had named already. 0 when the job did not ask for `cite`.",
+        ),
+    ]
+
+
+type JobDeclinedReason = Annotated[
+    Literal["no-text-layer", "encrypted", "corrupt", "too-large", "empty"],
+    Field(
+        description="Why the resource could not be read. A CODE, not a sentence: the client owns the wording, so a browser renders it in the user's language and the CLI renders English terminal copy from the same value. A prose `message` composed server-side would be English everywhere."
+    ),
+]
+
+
+class JobDeclined(WireModel, frozen=True, extra="forbid"):
+    """
+    Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. A job that was to add a resource's anchored text completes so when there is none to add, and the decline is added in its place. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job fails. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
+    """
+
+    declined: Annotated[
+        Literal[True],
+        Field(description="Always true. It is what tells a decline from the result of a job that did its work, which never carries it."),
+    ]
+    reason: JobDeclinedReason
+    content_checksum: Annotated[
+        str | None,
+        Field(
+            alias="contentChecksum",
+            description="The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.",
+        ),
+    ] = None
+
+
+type JobResult = Annotated[
+    MarkJobDone | YieldJobDone | AnchoredTextJobDone | JobDeclined,
+    Field(
+        description="What the holder of a job says of it once it is done: a `mark` job's counts, how a `yield` job's resource was written or what became of the anchored text it was to add, or a decline from any. A result has no discriminant of its own: the job says which it is, and the four share no member, so each is told from the others by what it alone carries. What was made is no part of it: the record says that (JobMade)."
+    ),
+]
+
+
+class JobCompletedPayload(WireModel, frozen=True):
+    """
+    Payload for job:completed: its holder said that the job is done.
+    """
+
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+    annotation_id: Annotated[
+        AnnotationId | None,
+        Field(
+            alias="annotationId",
+            description="The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing."
+        ),
+    ] = None
+    attempt: Annotated[JobAttempt, Field(description="The attempt that is over.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever did the job.")]
+    made: Annotated[
+        JobMade | None,
+        Field(
+            description="What was made for the job by then. The Archivist fills it in from the record, whatever the command said. Absent when a job that makes a resource or a text made none."
+        ),
+    ] = None
+    result: Annotated[JobResult | None, Field(description="The holder's own account of the work, when they gave one.")] = None
+
+
+class CompletedJobAppend(WireModel, frozen=True, extra="forbid"):
+    """
+    A `job:completed` to append.
+    """
+
+    type: Literal["job:completed"]
+    payload: JobCompletedPayload
+
+
+class CompletedJobSettleCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    Its holder says that a job is done.
+    """
+
+    user_id: Annotated[
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    attempt: Annotated[JobAttempt, Field(description="The sender's attempt, which this ends.")]
+    outcome: Literal["completed"]
+    result: Annotated[
+        JobResult | None,
+        Field(
+            description="What the holder has to say of the work. A program states it, and a person need not. One of another kind of job than this one is refused. What was made is no part of it: the record says that."
+        ),
+    ] = None
+
+
 class ConformanceBusFetch(WireModel, frozen=True, extra="forbid"):
     """
     A request on the bus a live case expects the client to make, on this channel; `as` names its correlation id, for the backend to answer.
@@ -4866,7 +5155,7 @@ class ConformanceDriverLineOk(WireModel, frozen=True, extra="forbid"):
 type FailureClass = Annotated[
     Literal["transient", "deterministic", "withheld"],
     Field(
-        description="The class of a job's failure, stated by the worker, where the failure is still typed: at the gateway it is already text, and classing a failure by its text is what this exists to avoid. A job no worker concluded, because its worker stopped reporting, is classed by the dispatcher, as 'transient'. Each value is a claim. 'transient': nothing about the request was judged (the worker's own bound ran out, the provider said not now), so another attempt may succeed. 'deterministic': the same request cannot succeed on a second attempt. 'withheld': the model's provider had the request and withheld its answer, by a refusal or a content filter, and the same request is withheld again; nothing broke. A 'deterministic' or a 'withheld' failure is not retried, whatever retry budget is left. ABSENT means the failure was not classified, which is not the claim 'transient' makes; it is retried as a transient one is. Only a failure known to be deterministic or withheld is called so: calling a transient failure either one halves reliability, where the reverse costs one wasted attempt."
+        description="The class of a job's failure, stated by its holder, where the failure is still typed: at the gateway it is already text, and classing a failure by its text is what this exists to avoid. Each value is a claim. 'transient': nothing about the request was judged (the worker's own bound ran out, the provider said not now), so another attempt may succeed. 'deterministic': the same request cannot succeed on a second attempt. 'withheld': the model's provider had the request and withheld its answer, by a refusal or a content filter, and the same request is withheld again; nothing broke. A 'deterministic' or a 'withheld' failure is not retried, whatever retry budget is left. ABSENT means the failure was not classified, which is not the claim 'transient' makes; it is retried as a transient one is. Only a failure known to be deterministic or withheld is called so: calling a transient failure either one halves reliability, where the reverse costs one wasted attempt."
     ),
 ]
 
@@ -5048,7 +5337,7 @@ class ConformanceDriverLineCompleted(WireModel, frozen=True, extra="forbid"):
 
 class JobParams(WireModel, frozen=True, extra="allow"):
     """
-    A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: the one the `job:create` names, or, for a job that yields a resource, the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
+    A job's parameters, as everybody is told them: those of its JobDescription, but for the `context` a job makes a resource from, which its holder alone is given; and what the dispatcher adds. It adds `resourceId`, the resource the job is about: the one the description names, or, for a job that yields a resource, the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing else the asker sent is changed or removed.
     """
 
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
@@ -5243,7 +5532,7 @@ type SupportedMediaType = Annotated[
 
 class GenerationJobRequest(WireModel, frozen=True):
     """
-    What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
+    What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what everybody is told of the job.
     """
 
     yields: Annotated[
@@ -5560,6 +5849,9 @@ class ConformanceHeldJob(WireModel, frozen=True, extra="forbid"):
     job_type: Annotated[JobType, Field(alias="jobType")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     params: JobParams
+    attempt: Annotated[
+        JobAttempt, Field(description="The attempt in which the worker holds it. Everything it says or writes for the job names it.")
+    ]
     completed_units: Annotated[
         list[str],
         Field(alias="completedUnits", description="The units a worker has finished, merged across checkpoints and failures as a set."),
@@ -5576,7 +5868,7 @@ class ConformanceHeldJob(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="maxRetries",
-            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.",
+            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.",
         ),
     ]
     description: Annotated[
@@ -6461,22 +6753,11 @@ class DispatcherConfigQueue(WireModel, frozen=True, extra="forbid"):
 
 class DispatcherConfigTiming(WireModel, frozen=True, extra="forbid"):
     """
-    The queue's clocks, in milliseconds. The launcher writes the values a deployment runs with; a test harness shrinks them.
+    The queue's clocks, in milliseconds. None of them is on how long a job is held. The launcher writes the values a deployment runs with; a test harness shrinks them.
     """
 
-    tick_ms: Annotated[
-        int,
-        Field(
-            alias="tickMs",
-            description="How often the queue wakes workers again for its pending jobs and sweeps for dead workers, and how soon the Steward asks again for what it could not read or ask for. Waking workers again is insurance against a lost wake-up, not dispatch.",
-        ),
-    ]
-    stale_running_ms: Annotated[
-        int,
-        Field(
-            alias="staleRunningMs",
-            description="How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead.",
-        ),
+    ask_again_ms: Annotated[
+        int, Field(alias="askAgainMs", description="How soon the Steward asks again for what it could not read or ask for.")
     ]
     ack_wait_ms: Annotated[
         int,
@@ -6548,16 +6829,16 @@ class DispatcherHealth(WireModel, frozen=True, extra="forbid"):
 
 class DispatcherMessagesRefusalsItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[str, Field(description="The situation's name.")]
-    operation: Annotated[
-        str,
+    operations: Annotated[
+        list[str],
         Field(
-            description="The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the dispatcher answers."
+            description="The operations it refuses: requests of definitions/tables/bus/registry.ml's operations that the dispatcher answers."
         ),
     ]
     code: Annotated[
         CommandErrorCode | None,
         Field(
-            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only."
         ),
     ] = None
     situation: Annotated[str, Field(description="When it is written, and what fills each `{name}` of its text.")]
@@ -6592,8 +6873,7 @@ class DispatcherMessages(WireModel, frozen=True, extra="forbid"):
         Field(description="Each refusal the dispatcher makes itself, on the operation's failure channel."),
     ]
     errors: Annotated[
-        list[DispatcherMessagesErrorsItem],
-        Field(description="Each error the dispatcher writes into a job on its own, as a `job:fail` would."),
+        list[DispatcherMessagesErrorsItem], Field(description="Each error the dispatcher ends a job with in words of its own.")
     ]
 
 
@@ -6722,12 +7002,6 @@ class EngineWithLimits(WireModel, frozen=True, extra="forbid"):
     """
 
     engine: Engine
-    jobs: Annotated[
-        list[JobFilter] | None,
-        Field(
-            description="The jobs the knowledge base's Inference document has this engine used for, as a claim names them. Absent for an engine only Librarian actors ask."
-        ),
-    ] = None
     limits: InferenceLimits | None = None
 
 
@@ -6803,7 +7077,7 @@ class ErrorsCodesBusRequestCodesItem(WireModel, frozen=True, extra="forbid"):
     wire: Annotated[
         CommandErrorCode | None,
         Field(
-            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'."
+            description="Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only."
         ),
     ] = None
 
@@ -6979,35 +7253,94 @@ type ExtractionOutcome = Annotated[
 ]
 
 
-class FailedJobConclusion(WireModel, frozen=True):
+class JobFailedPayload(WireModel, frozen=True):
     """
-    The dispatcher's word that the dead-worker sweep concluded a running job whose worker had gone silent, as a `job:fail` would have: it is retried when its budget allows, and failed otherwise.
+    Payload for job:failed: an attempt ended without the work done, by its holder's word. The judgments are kept beside the words, since nobody can work them out of the words again.
     """
 
-    user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this."),
-    ] = None
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
-    outcome: Literal["failed"]
-    requester: Annotated[
-        UserId,
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+    annotation_id: Annotated[
+        AnnotationId | None,
         Field(
-            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
+            alias="annotationId",
+            description="The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.",
         ),
-    ]
-    attempt: Annotated[int, Field(description="Which attempt the sweep concluded, 1-based: the job's `retryCount` before it, and one.")]
-    error: Annotated[str, Field(description="The sweep's error, the `presumed-dead` of definitions/tables/dispatcher/messages.ml.")]
-    failure_class: Annotated[FailureClass, Field(alias="failureClass")]
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing."
+        ),
+    ] = None
+    attempt: Annotated[JobAttempt, Field(description="The attempt that is over.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever held the job.")]
+    error: Annotated[str, Field(description="What went wrong, in words.")]
+    failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
     will_retry: Annotated[
         bool,
         Field(
             alias="willRetry",
-            description="Whether the job was put back to `pending` to be tried again, by the predicate a `job:fail` is judged by.",
+            description="Whether the job waits again, as the dispatcher decided. Without it a reader of the log cannot tell one job that is tried several times from several that failed.",
         ),
     ]
+    made: Annotated[
+        JobMade | None,
+        Field(
+            description="What was made for the job by then. The Archivist fills it in from the record, whatever the command said. Absent when a job that makes a resource or a text made none."
+        ),
+    ] = None
+
+
+class FailedJobAppend(WireModel, frozen=True, extra="forbid"):
+    """
+    A `job:failed` to append.
+    """
+
+    type: Literal["job:failed"]
+    payload: JobFailedPayload
+
+
+JobError = NewType("JobError", str)
+"""
+What went wrong with a job, in words, for whoever asked for it. A client that has more to say cuts it to this.
+"""
+
+
+class FailedJobSettleCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    Its holder says that they could not do a job. The dispatcher decides whether it is tried again.
+    """
+
+    user_id: Annotated[
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    attempt: Annotated[JobAttempt, Field(description="The sender's attempt, which this ends.")]
+    outcome: Literal["failed"]
+    error: JobError
+    failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
+    completed_units: Annotated[
+        list[str] | None,
+        Field(
+            alias="completedUnits",
+            description="The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.",
+        ),
+    ] = None
+    unit_cursors: Annotated[
+        dict[str, UnitCursor] | None,
+        Field(
+            alias="unitCursors",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.",
+        ),
+    ] = None
 
 
 type FrameRefusalReason = Annotated[
@@ -7819,13 +8152,16 @@ class HealthResponse(WireModel, frozen=True):
 
 class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
     """
-    The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
+    The job a worker holds, as its claim hands it: read from the job that `job:claimed` carries, its attempt, its metadata's id, type, units, cursors and retries, and its params, with the resource they name and with the `context` that stands beside a job that yields a resource. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[JobType, Field(alias="jobType")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     params: JobParams
+    attempt: Annotated[
+        JobAttempt, Field(description="The attempt in which the worker holds it. Everything it says or writes for the job names it.")
+    ]
     completed_units: Annotated[
         list[str],
         Field(alias="completedUnits", description="The units a worker has finished, merged across checkpoints and failures as a set."),
@@ -7842,7 +8178,7 @@ class HeldJobRecord(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="maxRetries",
-            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.",
+            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.",
         ),
     ]
 
@@ -8054,7 +8390,7 @@ class Inference(WireModel, frozen=True, extra="forbid"):
 
 class InferenceLimitsRequest(WireModel, frozen=True):
     """
-    Request for the inference limits of the engines one service holds a client for. Answered on job:limits-requested by the worker, and on gather:limits-requested and match:limits-requested by the librarian: each service that holds an inference credential reports for its own engines, so no other service needs one.
+    Request for the inference limits of the engines the librarian holds a client for, on gather:limits-requested and match:limits-requested. Whoever runs a worker says the limits of its engine as it registers it (JobWorker).
     """
 
 
@@ -8209,7 +8545,7 @@ class JobMetadata(WireModel, frozen=True, extra="forbid"):
     id: Annotated[
         JobId,
         Field(
-            description="The job's id: `job-` followed by 32 lowercase hex digits. They are a version 4 UUID's, without dashes, where somebody asked for the job. Where a `rule` did, they are derived from what is asked for (definitions/tables/steward/id_cases.ml)."
+            description="The job's id: `job-` followed by 32 lowercase hex digits, which are derived from what is asked for: by definitions/tables/jobs/id_cases.ml where somebody asked for the job, and by definitions/tables/steward/id_cases.ml where a `rule` did."
         ),
     ]
     type: JobType
@@ -8221,6 +8557,13 @@ class JobMetadata(WireModel, frozen=True, extra="forbid"):
         ),
     ]
     rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
+    asked_of: Annotated[
+        UserId | None,
+        Field(
+            alias="askedOf",
+            description="The DID of the one principal who may take the job: it was asked of them by name. Absent: anybody may.",
+        ),
+    ] = None
     created: Annotated[str, Field(description="When the job was created, as an ISO 8601 timestamp.")]
     revision: Annotated[
         int,
@@ -8233,7 +8576,7 @@ class JobMetadata(WireModel, frozen=True, extra="forbid"):
         int,
         Field(
             alias="maxRetries",
-            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job: 0 for one that yields a resource, whose re-run makes another; 1 for every other.",
+            description="How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.",
         ),
     ]
     completed_units: Annotated[
@@ -8249,14 +8592,29 @@ class JobMetadata(WireModel, frozen=True, extra="forbid"):
     ] = None
 
 
+class JobLastAttempt(WireModel, frozen=True, extra="forbid"):
+    """
+    The last time a job was taken that is over: why the job waits again, or is being done again. It was given back, or it failed and is to be tried once more, and then `error` says why.
+    """
+
+    attempt: Annotated[JobAttempt, Field(description="Which it was.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever held the job in it.")]
+    ended_at: Annotated[str, Field(alias="endedAt", description="When it ended, as an ISO 8601 timestamp.")]
+    error: Annotated[JobError | None, Field(description="What went wrong. Absent when the job was given back.")] = None
+    failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
+
+
 class JobPending(WireModel, frozen=True, extra="forbid"):
     """
-    A job waiting for a worker to claim it.
+    A job that waits for somebody to take it.
     """
 
     status: Literal["pending"]
     metadata: JobMetadata
     params: JobParams
+    last_attempt: Annotated[
+        JobLastAttempt | None, Field(alias="lastAttempt", description="Absent while nobody has taken the job before.")
+    ] = None
 
 
 class JobProgressLoading(WireModel, frozen=True):
@@ -8301,7 +8659,7 @@ class JobProgressCreatingResource(WireModel, frozen=True):
 
 class JobProgressCompleteGenerated(WireModel, frozen=True):
     """
-    Generation's terminal success. Deliberately generic — the client already holds the title it typed, and the outcome (name + resource link) travels on job:complete, not on progress. `truncated` qualifies the completion: the same bit `YieldJobDone.truncated` carries, so the two surfaces cannot drift.
+    That a generation is written. Which resource it is, the job says once it is complete. `truncated` is the same bit `YieldJobDone.truncated` carries.
     """
 
     code: Literal["complete-generated"]
@@ -8372,7 +8730,7 @@ type JobProgressCurrentKind = Annotated[
 
 class JobProgressCurrent(WireModel, frozen=True):
     """
-    What the run is working on right now. `kind` is a CODE the client renders a localized name for; `value` is KB data (an entity type, a tag category) shown verbatim — the same split as `requestParams`. Absent on flows that iterate nothing, such as generation.
+    What the run is working on right now. `kind` is a CODE the client renders a localized name for; `value` is KB data (an entity type, a tag category) shown verbatim. Absent on flows that iterate nothing, such as generation.
     """
 
     kind: JobProgressCurrentKind
@@ -8402,20 +8760,9 @@ class JobProgressCompletedItemsItem(WireModel, frozen=True):
     under_reported: Annotated[JobProgressCompletedItemsItemUnderReported | None, Field(alias="underReported")] = None
 
 
-type JobProgressRequestParamsItemLabel = Annotated[
-    Literal["entity-types", "instructions", "tone", "density"],
-    Field(description="Which parameter this is. The client renders a localized name for it."),
-]
-
-
-class JobProgressRequestParamsItem(WireModel, frozen=True):
-    label: JobProgressRequestParamsItemLabel
-    value: Annotated[str, Field(description="The user's own input, shown verbatim.")]
-
-
 class JobProgress(WireModel, frozen=True):
     """
-    Progress report from a running job. The required field is `percentage`; `message` carries the coded phase and the rest are optional job-shape fields. This is the single progress shape for every job type — annotation workers and generation alike. Terminality is signalled on `job:complete` / `job:fail`, not here. A flow that iterates a user-chosen list (entity types for references, categories for tags) reports its position as one `current`/`processed`/`total` triple, the same shape for both, so a client never needs to know which flow it is drawing.
+    Progress report from a running job. The required field is `percentage`; `message` carries the coded phase and the rest are optional job-shape fields. This is the single progress shape for every job type — annotation workers and generation alike. That the work is over is no progress: `job:settle` says that. A flow that iterates a user-chosen list (entity types for references, categories for tags) reports its position as one `current`/`processed`/`total` triple, the same shape for both, so a client never needs to know which flow it is drawing.
     """
 
     percentage: Annotated[float, Field(description="Completion percentage (0-100)")]
@@ -8423,13 +8770,6 @@ class JobProgress(WireModel, frozen=True):
         JobProgressMessage | None,
         Field(
             description="What the job is doing right now, as a code plus typed params; the client renders the sentence. Optional: pure percentage heartbeats carry none, and consumers render nothing message-shaped when it is absent."
-        ),
-    ] = None
-    annotation_id: Annotated[
-        AnnotationId | None,
-        Field(
-            alias="annotationId",
-            description="Annotation this job is attached to, when applicable. Echoed inside JobProgress (in addition to the outer command envelope) so consumers that only see the inner progress object (e.g. what `yield.delegate` returns) can still route visual feedback to a specific annotation.",
         ),
     ] = None
     current: JobProgressCurrent | None = None
@@ -8454,13 +8794,6 @@ class JobProgress(WireModel, frozen=True):
             description="Per-item results for the items already finished, for the UI's completed log. Generic across flows for the same reason `current` is.",
         ),
     ] = None
-    request_params: Annotated[
-        list[JobProgressRequestParamsItem] | None,
-        Field(
-            alias="requestParams",
-            description="Echoed job parameters for display in the progress UI. `label` is a CODE, not a sentence — the client owns the wording, same rule as the progress message. `value` is the user's own input (an entity-type list, their instructions) and is deliberately NOT translated: it is their words, not ours.",
-        ),
-    ] = None
 
 
 class JobStoredProgressEmpty(WireModel, frozen=True, extra="forbid"):
@@ -8470,200 +8803,120 @@ class JobStoredProgressEmpty(WireModel, frozen=True, extra="forbid"):
 type JobStoredProgress = Annotated[
     JobProgress | JobStoredProgressEmpty,
     Field(
-        description="A running job's progress as the dispatcher stores it: the last JobProgress its worker reported with `job:report-progress`, or an empty object before the first report."
+        description="How far an attempt at a job got: the last JobProgress its holder reported, or an empty object where they reported none."
     ),
 ]
+
+JobWorkerId = NewType("JobWorkerId", str)
+"""
+The id of one worker of an account, which its program makes when it starts, anew each time. A worker is its account and its id together.
+"""
+
+
+class JobStopRequested(WireModel, frozen=True, extra="forbid"):
+    """
+    That somebody asked for a job to be stopped. Of a job that is held it is a request: its holder ends it. The first that asked is kept.
+    """
+
+    by: Annotated[UserId, Field(description="The DID of whoever asked.")]
+    at: Annotated[str, Field(description="When, as an ISO 8601 timestamp.")]
 
 
 class JobRunning(WireModel, frozen=True, extra="forbid"):
     """
-    A job a worker has claimed and not yet concluded.
+    A job that somebody holds. It is theirs until they say how it ended or give it back, however long that is.
     """
 
     status: Literal["running"]
     metadata: JobMetadata
     params: JobParams
-    started_at: Annotated[str, Field(alias="startedAt", description="When the claim that holds it was made, as an ISO 8601 timestamp.")]
+    attempt: Annotated[JobAttempt, Field(description="Which it is.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever took the job.")]
+    started_at: Annotated[str, Field(alias="startedAt", description="When they took it, as an ISO 8601 timestamp.")]
     progress: JobStoredProgress
-    cancel_requested_by: Annotated[
-        UserId | None,
+    heard_at: Annotated[
+        str,
         Field(
-            alias="cancelRequestedBy",
-            description="The DID of the principal whose `job:cancel-requested` the dispatcher accepted for this job, the first such: its worker is asked to stop. Absent while no cancellation has been asked for.",
+            alias="heardAt",
+            description="When the dispatcher last heard of the work from the holder: a report, a checkpoint, or their taking it. As an ISO 8601 timestamp. Nothing goes by it: it is for whoever looks at the job.",
         ),
+    ]
+    worker: Annotated[
+        JobWorkerId | None, Field(description="Which of the holder's workers claimed it. Absent when the holder took it by its id.")
     ] = None
-
-
-class MarkJobDone(WireModel, frozen=True, extra="forbid"):
-    """
-    What a `mark` job reports when it has done its work, whatever its motivation.
-    """
-
-    found: Annotated[int, Field(description="How many annotations were proposed, before any was checked against the text.")]
-    persisted: Annotated[
-        int,
-        Field(
-            description="What the log holds: the annotations committed, after the ones that could not be anchored were dropped and repeats were collapsed."
-        ),
-    ]
-    errors: Annotated[int | None, Field(description="How many of the proposed could not be anchored in the text. Absent means none.")] = (
-        None
-    )
-    by_category: Annotated[
-        dict[str, int] | None,
-        Field(alias="byCategory", description="The annotations persisted per category. A tagging job's; absent from every other."),
+    cancel_requested: Annotated[JobStopRequested | None, Field(alias="cancelRequested")] = None
+    last_attempt: Annotated[
+        JobLastAttempt | None, Field(alias="lastAttempt", description="Absent while nobody has taken the job before.")
     ] = None
-    under_reported_pieces: Annotated[
-        int | None,
-        Field(
-            alias="underReportedPieces",
-            description="Total floor-accepted under-reported pieces across the job's units. Absent means none — the per-unit evidence rides the terminal progress frame's completedItems; this keeps the result self-describing without the progress stream.",
-        ),
-    ] = None
-    unchecked_pieces: Annotated[
-        int | None,
-        Field(
-            alias="uncheckedPieces",
-            description="Pieces whose yield was to be checked against a count and was not: the count failed, was cut off, or answered no count. What they found was kept unchecked. Absent means none: every piece that was to be checked was. A job whose provider checks no yield has none.",
-        ),
-    ] = None
-
-
-class YieldJobDone(WireModel, frozen=True, extra="forbid"):
-    """
-    What a `yield` job that yields a resource reports when it has made it. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire.
-    """
-
-    resource_id: Annotated[
-        ResourceId,
-        Field(
-            alias="resourceId",
-            description="ID of the generated resource, obtained by the worker from the create round-trip before job:complete is emitted",
-        ),
-    ]
-    resource_name: Annotated[str, Field(alias="resourceName", description="Name of the generated resource")]
-    truncated: Annotated[
-        bool,
-        Field(
-            description="True when the work stopped at its length limit: the resource is cut off, not complete. Required, because whoever made it always knows: software that a model wrote it for, by the provider's stopReason ('max_tokens' → true)."
-        ),
-    ]
-    citations: Annotated[
-        int,
-        Field(
-            description="The citations made: the annotations committed on the generated resource, each linking a claim to what it cites. 0 when the job did not ask for `cite`."
-        ),
-    ]
-    citations_dropped: Annotated[
-        int,
-        Field(
-            alias="citationsDropped",
-            description="The citations written in the document uploaded that were not made, whatever the reason: a source the context did not show, a claim that could not be placed in the document, or a source the claim had named already. 0 when the job did not ask for `cite`.",
-        ),
-    ]
-
-
-type JobDeclinedReason = Annotated[
-    Literal["no-text-layer", "encrypted", "corrupt", "too-large", "empty"],
-    Field(
-        description="Why the resource could not be read. A CODE, not a sentence: the client owns the wording, so a browser renders it in the user's language and the CLI renders English terminal copy from the same value. A prose `message` composed server-side would be English everywhere."
-    ),
-]
-
-
-class JobDeclined(WireModel, frozen=True, extra="forbid"):
-    """
-    Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. A job that was to add a resource's anchored text completes so when there is none to add, and the decline is added in its place. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job reports `job:fail`. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
-    """
-
-    declined: Annotated[
-        Literal[True],
-        Field(description="Always true. It is what tells a decline from the result of a job that did its work, which never carries it."),
-    ]
-    reason: JobDeclinedReason
-    content_checksum: Annotated[
-        str | None,
-        Field(
-            alias="contentChecksum",
-            description="The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.",
-        ),
-    ] = None
-
-
-type JobResult = Annotated[
-    MarkJobDone | YieldJobDone | AnchoredTextJobDone | JobDeclined,
-    Field(
-        description="What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made or what became of the anchored text it was to add, or a decline from any. A result has no discriminant of its own: the job description beside it says which job it answers, and the four share no member, so each is told from the others by what it alone carries."
-    ),
-]
-
-
-class JobStoredResultEmpty(WireModel, frozen=True, extra="forbid"):
-    pass
-
-
-type JobStoredResult = Annotated[
-    JobResult | JobStoredResultEmpty,
-    Field(
-        description="A completed job's result as the dispatcher stores it: the result its worker reported with `job:complete`, or an empty object when it reported none."
-    ),
-]
 
 
 class JobComplete(WireModel, frozen=True, extra="forbid"):
     """
-    A job its worker completed.
+    A job that is done, by its holder's word.
     """
 
     status: Literal["complete"]
     metadata: JobMetadata
     params: JobParams
-    started_at: Annotated[str, Field(alias="startedAt", description="When the claim that completed it was made.")]
-    completed_at: Annotated[str, Field(alias="completedAt", description="When it completed.")]
-    result: JobStoredResult
+    attempt: Annotated[JobAttempt, Field(description="Which it is.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever took the job.")]
+    started_at: Annotated[str, Field(alias="startedAt", description="When they took it, as an ISO 8601 timestamp.")]
+    progress: JobStoredProgress
+    completed_at: Annotated[str, Field(alias="completedAt", description="When it ended, as an ISO 8601 timestamp.")]
+    cancel_requested: Annotated[JobStopRequested | None, Field(alias="cancelRequested")] = None
+    made: Annotated[
+        JobMade | None,
+        Field(description="What was made for the job, by the record. Absent when a job that makes a resource or a text made none."),
+    ] = None
+    result: Annotated[JobResult | None, Field(description="The holder's own account of the work. Absent when they gave none.")] = None
 
 
 class JobFailed(WireModel, frozen=True, extra="forbid"):
     """
-    A job that failed and will not be retried.
+    A job that failed and is not tried again. One that nobody took is one whose resource the knowledge base does not have.
     """
 
     status: Literal["failed"]
     metadata: JobMetadata
     params: JobParams
-    started_at: Annotated[
-        str | None, Field(alias="startedAt", description="When the last claim was made; absent when it failed without one.")
+    attempt: Annotated[JobAttempt | None, Field(description="Which it is.")] = None
+    holder: Annotated[UserId | None, Field(description="The DID of whoever took the job.")] = None
+    started_at: Annotated[str | None, Field(alias="startedAt", description="When they took it, as an ISO 8601 timestamp.")] = None
+    progress: JobStoredProgress | None = None
+    completed_at: Annotated[str, Field(alias="completedAt", description="When it failed, as an ISO 8601 timestamp.")]
+    cancel_requested: Annotated[JobStopRequested | None, Field(alias="cancelRequested")] = None
+    made: Annotated[
+        JobMade | None,
+        Field(description="What was made for the job, by the record. Absent when a job that makes a resource or a text made none."),
     ] = None
-    completed_at: Annotated[str, Field(alias="completedAt", description="When it failed.")]
-    error: Annotated[str, Field(description="The failure's message.")]
+    error: JobError
     failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
 
 
 class JobCancelled(WireModel, frozen=True, extra="forbid"):
     """
-    A job cancelled before it concluded.
+    A job that stopped because somebody asked: before anybody took it, or once its holder let go of it. Who stopped is its `holder`, and who asked is in `cancelRequested`.
     """
 
     status: Literal["cancelled"]
     metadata: JobMetadata
     params: JobParams
-    started_at: Annotated[
-        str | None, Field(alias="startedAt", description="When its claim was made; absent when it was cancelled while pending.")
-    ] = None
-    completed_at: Annotated[str, Field(alias="completedAt", description="When it was cancelled.")]
-    cancelled_by: Annotated[
-        UserId | None,
-        Field(
-            alias="cancelledBy",
-            description="The DID of the principal who asked for the cancellation: whoever sent the `job:cancel-requested` that cancelled it pending, or whose request its running record held. Absent when the queue has no record of who asked: the worker that stopped it is not named in their place.",
-        ),
+    attempt: Annotated[JobAttempt | None, Field(description="Which it is.")] = None
+    holder: Annotated[UserId | None, Field(description="The DID of whoever took the job.")] = None
+    started_at: Annotated[str | None, Field(alias="startedAt", description="When they took it, as an ISO 8601 timestamp.")] = None
+    progress: JobStoredProgress | None = None
+    completed_at: Annotated[str, Field(alias="completedAt", description="When it stopped, as an ISO 8601 timestamp.")]
+    cancel_requested: Annotated[JobStopRequested, Field(alias="cancelRequested")]
+    made: Annotated[
+        JobMade | None,
+        Field(description="What was made for the job, by the record. Absent when a job that makes a resource or a text made none."),
     ] = None
 
 
 type Job = Annotated[
     JobPending | JobRunning | JobComplete | JobFailed | JobCancelled,
     Field(
-        description="A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer and an announcement tells (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's params there without their `context`.",
+        description="A job as the dispatcher holds it, and as everybody is given it: stored, answered, listed and announced alike, so that one `metadata.revision` is one job. Its `status` decides what else it says. What a job that yields a resource is to make it from, its `context`, is never in it: it stands beside the job where the queue stores it, in a JobRecord, and where whoever holds it is given it (`job:take-ok`, `job:claimed`).",
         discriminator="status",
     ),
 ]
@@ -8671,7 +8924,7 @@ type Job = Annotated[
 
 class JobAnnouncement(WireModel, frozen=True):
     """
-    How a job stands, which the dispatcher tells every client each time it has written a change of one: created, claimed, its progress recorded, asked to stop, put back to `pending`, or ended; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it.
+    How a job stands, which the dispatcher tells every client each time it has written a change of one: asked for, taken, its progress recorded, asked to stop, waiting again, or ended; when a job that waits may be claimed that was passed over; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it.
     """
 
     user_id: Annotated[
@@ -8680,42 +8933,119 @@ class JobAnnouncement(WireModel, frozen=True):
     ] = None
     job_id: Annotated[JobId, Field(alias="jobId", description="The job's id, its `metadata.id`.")]
     job: Annotated[
-        Job | None,
-        Field(
-            description="The job as `job:status-result` gives it: a `yield` job's params are without their `context`. Absent: the queue has let go of the job, and has it no longer."
-        ),
+        Job | None, Field(description="The job. Absent: the queue has let go of it, or never had one of this id, and has it no longer.")
     ] = None
 
 
-class MarkJobCreateCommand(WireModel, frozen=True, extra="forbid"):
+class JobReleasedPayload(WireModel, frozen=True):
     """
-    Create a `mark` job: annotate one resource for one motivation.
+    Payload for job:released: its holder gave the job back. It waits again, and no retry is spent.
+    """
+
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    job_type: Annotated[JobType, Field(alias="jobType")]
+    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
+    annotation_id: Annotated[
+        AnnotationId | None,
+        Field(
+            alias="annotationId",
+            description="The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.",
+        ),
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing."
+        ),
+    ] = None
+    attempt: Annotated[JobAttempt, Field(description="The attempt that is over.")]
+    holder: Annotated[UserId, Field(description="The DID of whoever gave the job back.")]
+
+
+class ReleasedJobAppend(WireModel, frozen=True, extra="forbid"):
+    """
+    A `job:released` to append.
+    """
+
+    type: Literal["job:released"]
+    payload: JobReleasedPayload
+
+
+type JobAppendEvent = Annotated[
+    AssignedJobAppend | CancelAcceptedJobAppend | ReleasedJobAppend | CompletedJobAppend | FailedJobAppend | CancelledJobAppend,
+    Field(description="One event of a job, as the dispatcher has the Archivist append it.", discriminator="type"),
+]
+
+
+class JobAppendCommand(WireModel, frozen=True):
+    """
+    The dispatcher has the Archivist append one event of a job to the log of the job's resource, and is told how the job stands by that log. The event is appended only if the log has as many of the job's events as the dispatcher knew when it decided. Without an event it asks alone.
     """
 
     user_id: Annotated[
-        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+        UserId | None,
+        Field(alias="_userId", description="The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
+    resource_id: Annotated[
+        ResourceId,
+        Field(
+            alias="resourceId",
+            description="The job's resource, whose log has the job's events: for a job that makes a resource, the one it is made from.",
+        ),
+    ]
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    after: Annotated[
+        int,
+        Field(
+            description="How many of the job's events the dispatcher knows of: those that this command appends, and the making of the job's resource, which counts as one."
+        ),
+    ]
+    event: JobAppendEvent | None = None
+
+
+class JobAppendOkResponse(WireModel, frozen=True):
+    """
+    How a job stands by the log of its resource, with the command's event appended if it was. Whoever asked works out from this whether it was, and what they did not know.
+    """
+
+    count: Annotated[
+        int, Field(description="How many of the job's events the log has now, the making of the job's resource counted as one.")
+    ]
+    events: Annotated[
+        list[StoredEventResponse],
+        Field(
+            description="The events of the job's last attempt, in the order of the log: its `job:assigned`, and what came after it. Of a job that nobody has taken, the one that says it was cancelled, if it was."
+        ),
+    ]
+    made: Annotated[
+        JobMade | None,
+        Field(description="What was made for the job so far. Absent when nothing was made of a job that makes a resource or a text."),
     ] = None
+
+
+class JobAppendOk(WireModel, frozen=True):
+    """
+    The Archivist's answer to `job:append`, matched to it by correlationId.
+    """
+
+    response: JobAppendOkResponse
+
+
+class MarkJobDescription(WireModel, frozen=True, extra="forbid"):
+    """
+    A `mark` job: annotate one resource for one motivation.
+    """
+
     job_type: Annotated[Literal["mark"], Field(alias="jobType")]
     resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource to annotate.")]
     params: MarkJobParams
 
 
-class YieldJobCreateCommand(WireModel, frozen=True, extra="forbid"):
+class YieldJobDescription(WireModel, frozen=True, extra="forbid"):
     """
-    Create a `yield` job, which makes what its `params` say it `yields`. One that yields an anchored text names the resource whose text it is, in `resourceId`. One that yields a resource names none: it is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
+    A `yield` job, which makes what its `params` say it `yields`. One that yields an anchored text names the resource whose text it is, in `resourceId`. One that yields a resource names none: it is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
     """
 
-    user_id: Annotated[
-        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
-    ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
-    ] = None
     job_type: Annotated[Literal["yield"], Field(alias="jobType")]
     resource_id: Annotated[
         ResourceId | None,
@@ -8724,10 +9054,10 @@ class YieldJobCreateCommand(WireModel, frozen=True, extra="forbid"):
     params: YieldJobParams
 
 
-type JobCreateCommand = Annotated[
-    MarkJobCreateCommand | YieldJobCreateCommand,
+type JobDescription = Annotated[
+    MarkJobDescription | YieldJobDescription,
     Field(
-        description="Create a job. A job description is its `jobType` and enough parameters to be well formed: a `mark` job names its resource and, in its parameters, its motivation; a `yield` job names its context.",
+        description="What a job is: its `jobType` and enough parameters to be well formed. A `mark` job names its resource and, in its parameters, its motivation. A `yield` job says what it yields, and names its context or its resource.",
         discriminator="job_type",
     ),
 ]
@@ -8740,10 +9070,6 @@ class JobAskCommand(WireModel, frozen=True, extra="forbid"):
 
     user_id: Annotated[
         UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
-    ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(alias="_roles", description="The emitter's roles, injected by the gateway when it has any. Clients do not set this."),
     ] = None
     job_id: Annotated[
         JobId,
@@ -8759,157 +9085,43 @@ class JobAskCommand(WireModel, frozen=True, extra="forbid"):
         ),
     ]
     rule: Annotated[JobRule, Field(description="The rule that asks for the job.")]
-    job: Annotated[
-        JobCreateCommand,
-        Field(description="What is asked for, as the `job:create` for it would say it. What it says of an emitter is not read."),
-    ]
+    job: Annotated[JobDescription, Field(description="What is asked for.")]
 
 
-class JobAssignCommand(WireModel, frozen=True):
+class JobCancelRequest(WireModel, frozen=True, extra="forbid"):
     """
-    Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and whom it is for. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
+    Ask for one job to be stopped, by its id. One that waits is cancelled. One that is held stays with its holder, who is told of this and says how it ended.
     """
 
     user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this."),
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
     ] = None
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
-    resource_id: Annotated[
-        ResourceId,
+    instrument: Annotated[
+        list[Instrument] | None,
         Field(
-            alias="resourceId",
-            description="The job's resource — for a generation, the source it generates from. The assignment is persisted on this resource's log.",
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
-    ]
-    holder: Annotated[
-        UserId,
-        Field(
-            description="DID of the claimant whose claim was accepted — the `_userId` the gateway stamped on the job:claim, restated by the dispatcher."
-        ),
-    ]
-    requester: Annotated[
-        UserId,
-        Field(
-            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
-        ),
-    ]
-    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
-
-
-class JobAssignedPayload(WireModel, frozen=True):
-    """
-    Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and whom it is for. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log.
-    """
-
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
-    resource_id: Annotated[
-        ResourceId,
-        Field(
-            alias="resourceId",
-            description="The job's resource — for a generation, the source it generates from. Job events are scoped here.",
-        ),
-    ]
-    holder: Annotated[
-        UserId,
-        Field(
-            description="DID of the emitter whose claim the dispatcher accepted. The bus stamped it on the job:claim as `_userId`; the dispatcher restates it here under its own identity."
-        ),
-    ]
-    requester: Annotated[
-        UserId,
-        Field(
-            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
-        ),
-    ]
-    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
-
-
-class JobCancelCommand(WireModel, frozen=True):
-    """
-    A worker's settling of a running job it holds whose work it has stopped for a cancellation — the queue moves the job to cancelled/. Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is the worker saying it did, so the running job is never yanked to cancelled/ out from under a live worker (the roach-motel race).
-    """
-
-    user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
-    ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    annotation_id: Annotated[
-        AnnotationId | None,
-        Field(
-            alias="annotationId",
-            description="Annotation this job is attached to, when applicable. Lets the UI route cancellation feedback to a specific annotation.",
-        ),
-    ] = None
-    completed_units: Annotated[
-        list[str] | None,
-        Field(
-            alias="completedUnits",
-            description="The units the worker had finished when it stopped. Recorded on the cancelled job's metadata so the work already done stays visible.",
-        ),
-    ] = None
-    unit_cursors: Annotated[
-        dict[str, UnitCursor] | None,
-        Field(
-            alias="unitCursors",
-            description="The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.",
-        ),
-    ] = None
-
-
-class JobCancelRequest(WireModel, frozen=True):
-    """
-    Request to cancel one job, named by its id. A pending job is cancelled immediately by the dispatcher. A running job is cancelled only by the worker that holds it: the worker stops its work and settles the job with `job:cancel` (JobCancelCommand). The queue is never made to yank a running job out from under a live worker.
-    """
-
-    user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
     job_id: Annotated[JobId, Field(alias="jobId")]
 
 
-class JobCancelResult(WireModel, frozen=True):
+class JobReply(WireModel, frozen=True, extra="forbid"):
     """
-    What a cancel did, in the `response` of `job:cancel-ok`: whether the queue acted on the job it named. A pending job is cancelled outright; a running one is left to its worker, so for it true means accepted, not stopped.
+    The answer to whoever ended their attempt at a job, or asked for a job to be stopped. Of an end, `accepted` says that the attempt is over as its holder said: done, failed or let go. Of a stop, that it is asked for, or that the job is cancelled.
     """
 
-    cancelled: Annotated[
-        bool,
-        Field(
-            description="True when the queue acted on the job; false when the job is unknown, is over, or left the state it was found in before the queue could act."
-        ),
+    accepted: Annotated[
+        bool, Field(description="Whether what was asked is so now, by this request or already. If it is not, the job beside it says why.")
     ]
+    job: Annotated[Job, Field(description="The job as it stands.")]
 
 
-class JobCancelledPayload(WireModel, frozen=True):
+class JobCancelResult(WireModel, frozen=True, extra="forbid"):
     """
-    Payload for the job:cancelled domain event: the dispatcher's `job:conclude` of a cancellation, recorded in the job's resource's stream.
+    The reply to a `job:cancel-requested`.
     """
 
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    requester: Annotated[
-        UserId,
-        Field(
-            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for."
-        ),
-    ]
-    rule: Annotated[JobRule | None, Field(description="The rule that asked for the job. Absent where somebody asked for it.")] = None
-    cancelled_by: Annotated[
-        UserId | None,
-        Field(
-            alias="cancelledBy",
-            description="The DID of the principal who asked for the cancellation. Absent when the `job:conclude` names nobody.",
-        ),
-    ] = None
+    response: JobReply
 
 
 class JobCheckpoint(WireModel, frozen=True, extra="forbid"):
@@ -8921,380 +9133,185 @@ class JobCheckpoint(WireModel, frozen=True, extra="forbid"):
         list[str],
         Field(
             alias="completedUnits",
-            description="Entity-type units whose annotations have been fully emitted so far. Unioned into the running job's metadata checkpoint; a retry after recovery skips them.",
+            description="The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.",
         ),
     ]
     unit_cursors: Annotated[
         dict[str, UnitCursor] | None,
         Field(
             alias="unitCursors",
-            description="The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.",
         ),
     ] = None
 
 
-class JobCheckpointCommand(WireModel, frozen=True):
+class JobCheckpointCommand(WireModel, frozen=True, extra="forbid"):
     """
-    Command to persist a running job's completed-unit checkpoint AT unit completion. Distinct from JobFailCommand's checkpoint, which lands only on a clean failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this durable, unthrottled write is what lets the janitor's stale-running recovery resume a dead worker's job rather than redo its finished units.
+    The holder of a job says what of it is done for good, so that a later attempt goes on from there. It is taken from the holder alone, for the attempt that is open, and is not answered.
     """
 
     user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
     ] = None
     job_id: Annotated[JobId, Field(alias="jobId")]
+    attempt: Annotated[JobAttempt, Field(description="The sender's attempt.")]
     completed_units: Annotated[
         list[str],
         Field(
             alias="completedUnits",
-            description="Entity-type units whose annotations have been fully emitted so far. Unioned into the running job's metadata checkpoint; a retry after recovery skips them.",
+            description="The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.",
         ),
     ]
     unit_cursors: Annotated[
         dict[str, UnitCursor] | None,
         Field(
             alias="unitCursors",
-            description="The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.",
         ),
     ] = None
 
 
-class JobClaimCommand(WireModel, frozen=True):
+class JobClaimCommand(WireModel, frozen=True, extra="forbid"):
     """
-    Claim the NEXT pending job that matches one of `accepts` (atomic: pending → running). A job:queued is a WAKE-UP, not a reservation: the claimed job may differ from the one it names, and two claims after one wake-up both succeed on different jobs instead of racing for one. job:claimed carries the claimed job; job:claim-failed reports that nothing matching is pending.
+    One of the sender's workers asks for the next job it takes. What it takes is in the account's registration, and a worker that is not in it is given none. A worker that holds a job is given that one again.
     """
 
-    accepts: Annotated[
-        list[JobFilter], Field(description="The jobs this claim takes. A job is handed over when it matches any one of them.")
-    ]
     user_id: Annotated[
-        UserId | None,
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
         Field(
-            alias="_userId",
-            description="Authenticated claimant's DID, injected by the /bus/emit gateway. Clients do not set this. The dispatcher records it as the holder on job:assigned.",
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(
-            alias="_roles",
-            description="The claimant's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. The dispatcher authorizes the claim by capability — it admits the claim only when this carries the worker role — so a claimant that is not a worker for this knowledge base is refused before the queue is consulted.",
-        ),
+    worker: Annotated[JobWorkerId, Field(description="The worker's id, as the account registered it.")]
+
+
+class JobClaimReply(WireModel, frozen=True, extra="forbid"):
+    """
+    The answer to a claim: a job, which the worker holds from now on.
+    """
+
+    job: JobRunning
+    context: Annotated[
+        GatheredContext | None, Field(description="What a job that yields a resource is to make it from. On such a job, and on no other.")
     ] = None
 
 
 class JobClaimedResult(WireModel, frozen=True, extra="forbid"):
     """
-    The reply to a successful `job:claim`: the claimed job, now running under the claimant.
+    The reply to a `job:claim` that was given a job.
     """
 
-    response: JobRunning
+    response: JobClaimReply
 
 
-type MarkJobResult = Annotated[
-    MarkJobDone | JobDeclined,
-    Field(
-        description="What a `mark` job reports when it concludes without failing: its counts, or a decline. Neither names its kind: a decline is the one with `declined`."
-    ),
-]
-
-
-class MarkJobCompleteCommand(WireModel, frozen=True):
+class JobCreateCommand(WireModel, frozen=True, extra="forbid"):
     """
-    A `mark` job's worker says the job is complete, with what a `mark` job reports.
+    Ask for a job. It is for whoever sends this. Its id comes from them, the job's resource and `key`, so an ask that is sent twice is one job.
     """
 
     user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
     ] = None
-    instrument: Annotated[
-        list[Instrument] | None,
+    key: Annotated[
+        str,
         Field(
-            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+            description="What tells this ask from every other of the same person for the same resource. Their client makes one for each ask, and sends the same one again when it has no answer."
+        ),
+    ]
+    asked_of: Annotated[
+        UserId | None,
+        Field(
+            alias="askedOf",
+            description="The DID of the one principal who may take the job: it was asked of them by name. Absent: anybody may.",
         ),
     ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    job_id: Annotated[JobId, Field(alias="jobId")]
+    job: Annotated[JobDescription, Field(description="What is asked for.")]
+
+
+class JobCreatedResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The reply to a `job:create`, or to a `job:ask`: the job, which the queue has.
+    """
+
+    response: Job
+
+
+class JobFailure(WireModel, frozen=True, extra="forbid"):
+    """
+    What an attempt that failed states beside its error: what it had reached, and the failure's class when its holder knows it.
+    """
+
+    completed_units: Annotated[
+        list[str] | None,
+        Field(
+            alias="completedUnits",
+            description="The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.",
+        ),
+    ] = None
+    unit_cursors: Annotated[
+        dict[str, UnitCursor] | None,
+        Field(
+            alias="unitCursors",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.",
+        ),
+    ] = None
+    failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
+
+
+class MarkJobFilterParams(WireModel, frozen=True, extra="forbid"):
+    motivation: Motivation
+
+
+class MarkJobFilter(WireModel, frozen=True, extra="forbid"):
+    """
+    `mark` jobs of one motivation.
+    """
+
     job_type: Annotated[Literal["mark"], Field(alias="jobType")]
-    attempt: Annotated[
-        int | None,
+    params: MarkJobFilterParams
+
+
+class YieldJobFilterParams(WireModel, frozen=True, extra="forbid"):
+    yields: JobYield
+    media_type: Annotated[
+        DerivedTextMediaType | None,
         Field(
-            description="Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows."
+            alias="mediaType", description="The type of file whose text is yielded. Stated where that is what is yielded, and nowhere else."
         ),
     ] = None
-    result: MarkJobResult | None = None
 
 
-type YieldJobResult = Annotated[
-    YieldJobDone | AnchoredTextJobDone | JobDeclined,
-    Field(
-        description="What a `yield` job reports when it concludes without failing: the resource it made, what became of the anchored text it was to add, or a decline. None names its kind: each is told by what it alone carries, a decline by `declined`."
-    ),
-]
-
-
-class YieldJobCompleteCommand(WireModel, frozen=True):
+class YieldJobFilter(WireModel, frozen=True, extra="forbid"):
     """
-    A `yield` job's worker says the job is complete, with what a `yield` job reports.
+    `yield` jobs that yield one thing: a resource, or the anchored text of a file of one media type.
     """
 
-    user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
-    ] = None
-    instrument: Annotated[
-        list[Instrument] | None,
-        Field(
-            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
-        ),
-    ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    job_id: Annotated[JobId, Field(alias="jobId")]
     job_type: Annotated[Literal["yield"], Field(alias="jobType")]
-    attempt: Annotated[
-        int | None,
-        Field(
-            description="Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows."
-        ),
-    ] = None
-    annotation_id: Annotated[
-        AnnotationId | None,
-        Field(
-            alias="annotationId",
-            description="The annotation the job's context was focused on, when it was focused on one. Lets a client route the completion to that annotation.",
-        ),
-    ] = None
-    result: YieldJobResult | None = None
+    params: YieldJobFilterParams
 
 
-type JobCompleteCommand = Annotated[
-    MarkJobCompleteCommand | YieldJobCompleteCommand,
+type JobFilter = Annotated[
+    MarkJobFilter | YieldJobFilter,
     Field(
-        description="A job's worker says the job is complete. The result it carries is its verb's: a `mark` job's counts or the resource a `yield` job made, or a decline from either. A completion whose result is the other verb's is refused where the command is admitted.",
+        description="Some jobs, named by fields of the job description: a partial description, at the description's own paths. A job matches when every field stated here equals the job's. A `mark` filter always states its motivation.",
         discriminator="job_type",
     ),
 ]
 
 
-class JobCompletedPayload(WireModel, frozen=True):
+class JobHeld(WireModel, frozen=True, extra="forbid"):
     """
-    Payload for job:completed domain event
-    """
-
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    attempt: Annotated[
-        int | None,
-        Field(
-            description="Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows."
-        ),
-    ] = None
-    annotation_id: Annotated[
-        AnnotationId | None, Field(alias="annotationId", description="Annotation this job was attached to, when applicable")
-    ] = None
-    total_steps: Annotated[int | None, Field(alias="totalSteps")] = None
-    found_count: Annotated[int | None, Field(alias="foundCount", description="For detection: total entities found")] = None
-    result_resource_id: Annotated[
-        ResourceId | None, Field(alias="resultResourceId", description="For generation: ID of generated resource")
-    ] = None
-    annotation_uri: Annotated[
-        str | None, Field(alias="annotationUri", description="For generation: URI of annotation that triggered generation")
-    ] = None
-    result: Annotated[dict[str, JsonValue] | None, Field(description="Full result object for extensibility")] = None
-
-
-type JobConclusion = Annotated[
-    CancelledJobConclusion | FailedJobConclusion,
-    Field(
-        description="What the dispatcher says when it concludes a job itself, where no worker's `job:complete` or `job:fail` says so: a cancellation, or the dead-worker sweep's conclusion. It is emitted once the transition is written, reaches every client, and is recorded in the job's resource's stream, as `job:cancelled` or `job:failed`.",
-        discriminator="outcome",
-    ),
-]
-
-
-class JobCreatedResultResponse(WireModel, frozen=True):
-    job_id: Annotated[JobId, Field(alias="jobId")]
-
-
-class JobCreatedResult(WireModel, frozen=True):
-    """
-    Result of a job:create, or of a job:ask: the queue has a job of this id.
-    """
-
-    response: JobCreatedResultResponse
-
-
-class JobEventCreated(WireModel, frozen=True, extra="forbid"):
-    """
-    The queue took the job.
-    """
-
-    kind: Literal["created"]
-    data: JobCreatedResultResponse
-
-
-class JobEventProgress(WireModel, frozen=True, extra="forbid"):
-    """
-    The job's progress.
-    """
-
-    kind: Literal["progress"]
-    data: JobProgress
-
-
-class JobFailCommand(WireModel, frozen=True):
-    """
-    Command to mark a job as failed
-    """
-
-    user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
-    ] = None
-    instrument: Annotated[
-        list[Instrument] | None,
-        Field(
-            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
-        ),
-    ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    attempt: Annotated[
-        int | None,
-        Field(
-            description="Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows."
-        ),
-    ] = None
-    annotation_id: Annotated[
-        AnnotationId | None,
-        Field(
-            alias="annotationId",
-            description="Annotation this job is attached to, when applicable. Lets the UI route failure feedback (error toast, revert state) to a specific annotation.",
-        ),
-    ] = None
-    error: str
-    completed_units: Annotated[
-        list[str] | None,
-        Field(
-            alias="completedUnits",
-            description="Entity-type units whose annotations were fully emitted before this failure (checkpointed resume). The queue records them on the retried job's metadata; a retried claim skips them so completed work is neither redone nor duplicated.",
-        ),
-    ] = None
-    unit_cursors: Annotated[
-        dict[str, UnitCursor] | None,
-        Field(
-            alias="unitCursors",
-            description="The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.",
-        ),
-    ] = None
-    failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
-    will_retry: Annotated[
-        bool | None,
-        Field(
-            alias="willRetry",
-            description="Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.",
-        ),
-    ] = None
-
-
-class JobEventFailed(WireModel, frozen=True, extra="forbid"):
-    """
-    The job failed, and the queue will try it again: its job:fail, or the dispatcher's job:conclude of the sweep, which is one, says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md).
-    """
-
-    kind: Literal["failed"]
-    data: JobFailCommand
-
-
-class JobEventRefusedData(WireModel, frozen=True, extra="forbid"):
-    channel: Annotated[str, Field(description="The channel the frame came on.")]
-    member: Annotated[str, Field(description="The member at fault, named by its way from the frame.")]
-    reason: Annotated[FrameRefusalReason, Field(description="Why it is at fault.")]
-
-
-class JobEventRefused(WireModel, frozen=True, extra="forbid"):
-    """
-    A frame of the job's was refused: its channel, the member at fault, and why.
-    """
-
-    kind: Literal["refused"]
-    data: JobEventRefusedData
-
-
-class JobEventComplete[C: JobCompleteCommand](WireModel, frozen=True, extra="forbid"):
-    """
-    The job completed.
-    """
-
-    kind: Literal["complete"]
-    data: Annotated[C, Field(description="The completion, a C: the delegating verb's own branch of JobCompleteCommand.")]
-
-
-type JobEvent[C: JobCompleteCommand] = Annotated[
-    JobEventCreated | JobEventProgress | JobEventFailed | JobEventRefused | JobEventComplete[C],
-    Field(
-        description="What a delegation reports as its job goes, told apart by `kind`, JobEventKind's: the queue's naming of the job first, then its progress, each failure the queue will try again, and each frame of the job's that was refused, and last its completion. A failure the queue will not try again is no event: the delegation ends with it, as an error (contract/JOBS.md). Each operation that delegates completes with its own verb's completion, a C, a branch of JobCompleteCommand.",
-        discriminator="kind",
-    ),
-]
-
-type JobEventKind = Annotated[
-    Literal["created", "progress", "failed", "refused", "complete"],
-    Field(
-        description="What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion."
-    ),
-]
-
-
-class JobFailedPayload(WireModel, frozen=True):
-    """
-    Payload for the job:failed domain event — a permanent fact of the resource, not operational state. It is recorded of a worker's `job:fail`, and of the dispatcher's `job:conclude` when the dead-worker sweep concluded the job. It carries the judgments the emitter COMPUTED, not just its message: at the log they are otherwise unrecoverable, the only remaining witness being a flattened English string.
+    That a worker of an account holds a job, which it claimed.
     """
 
     job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    attempt: Annotated[
-        int | None,
-        Field(
-            description="Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows."
-        ),
-    ] = None
-    annotation_id: Annotated[
-        AnnotationId | None, Field(alias="annotationId", description="Annotation this job was attached to, when applicable")
-    ] = None
-    error: str
-    failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
-    will_retry: Annotated[
-        bool | None,
-        Field(
-            alias="willRetry",
-            description="Whether the worker computed that the queue would re-queue this job (same predicate the queue applies, `willRetryAfter`), or, of the sweep, whether the dispatcher re-queued it. Absent means the worker stated nothing. Without it a reader of the log cannot tell a run recovering across several job:failed events from that many dead jobs.",
-        ),
-    ] = None
-
-
-class JobFailure(WireModel, frozen=True, extra="forbid"):
-    """
-    What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it.
-    """
-
-    completed_units: Annotated[
-        list[str] | None,
-        Field(
-            alias="completedUnits",
-            description="Entity-type units whose annotations were fully emitted before this failure (checkpointed resume). The queue records them on the retried job's metadata; a retried claim skips them so completed work is neither redone nor duplicated.",
-        ),
-    ] = None
-    unit_cursors: Annotated[
-        dict[str, UnitCursor] | None,
-        Field(
-            alias="unitCursors",
-            description="The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.",
-        ),
-    ] = None
-    failure_class: Annotated[FailureClass | None, Field(alias="failureClass")] = None
+    worker: Annotated[
+        JobWorkerId, Field(description="The worker that claimed it. One that its program does not know is of an earlier run of it.")
+    ]
+    attempt: Annotated[JobAttempt, Field(description="The attempt in which it holds the job.")]
 
 
 class JobPosition(WireModel, frozen=True, extra="forbid"):
@@ -9356,133 +9373,118 @@ class JobListResult(WireModel, frozen=True):
     response: JobListResponse
 
 
-class MarkJobQueuedEvent(WireModel, frozen=True):
-    """
-    What wakes workers for a pending `mark` job: its parameters as it was created.
-    """
-
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[Literal["mark"], Field(alias="jobType")]
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
-    user_id: Annotated[
-        UserId,
-        Field(
-            alias="userId",
-            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.",
-        ),
-    ]
-    params: MarkJobParams
-
-
-type YieldJobRequest = Annotated[
-    GenerationJobRequest | AnchoredTextJobParams,
-    Field(
-        description="What `job:queued` carries of a `yield` job's parameters, told apart by what it `yields`: all of them but the `context` a resource is made from.",
-        discriminator="yields",
-    ),
-]
-
-
-class YieldJobQueuedEvent(WireModel, frozen=True):
-    """
-    What wakes workers for a pending `yield` job: what it is asked to make, without the `context` it is made from.
-    """
-
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[Literal["yield"], Field(alias="jobType")]
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job is about.")]
-    user_id: Annotated[
-        UserId,
-        Field(
-            alias="userId",
-            description="The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.",
-        ),
-    ]
-    params: YieldJobRequest
-
-
-type JobQueuedEvent = Annotated[
-    MarkJobQueuedEvent | YieldJobQueuedEvent,
-    Field(
-        description="What wakes workers for a pending job: sent when the job is created and again at each tick while it waits. It carries the job description less the job's input, so that a party deciding whether to claim reads here what its claim would be matched against. It is no offer of this job: a claim is answered with the next pending job it matches.",
-        discriminator="job_type",
-    ),
-]
-
-
 class JobReached(WireModel, frozen=True, extra="forbid"):
     """
-    What a held job that stops on a cancellation states it had reached (`job:cancel`): the units finished, and the furthest each unit begun got.
+    What whoever gives a job back states they had reached: the units finished, and the furthest each unit begun got.
     """
 
     completed_units: Annotated[
         list[str] | None,
         Field(
             alias="completedUnits",
-            description="The units the worker had finished when it stopped. Recorded on the cancelled job's metadata so the work already done stays visible.",
+            description="The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.",
         ),
     ] = None
     unit_cursors: Annotated[
         dict[str, UnitCursor] | None,
         Field(
             alias="unitCursors",
-            description="The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.",
         ),
     ] = None
 
 
 class JobRecord(WireModel, frozen=True, extra="forbid"):
     """
-    One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
+    One job as the queue stores it: the job, and beside it what its holder alone is told and what the dispatcher knows of the record. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
     """
 
     job: Job
-    last_progress_at: Annotated[
-        str,
+    context: Annotated[
+        GatheredContext | None,
         Field(
-            alias="lastProgressAt",
-            description="When the job was created, claimed, checkpointed or last reported progress, as an ISO 8601 timestamp.",
+            description="What a job that yields a resource makes it from: the `context` of its `job:create`. On such a job, and on no other."
+        ),
+    ] = None
+    events: Annotated[
+        int,
+        Field(
+            description="How many of the job's events the log of its resource had when the dispatcher was last told, the making of the job's resource counted as one."
         ),
     ]
+    made: Annotated[JobMade | None, Field(description="What was made for the job, as the dispatcher was last told.")] = None
 
 
-class JobReportProgressCommand(WireModel, frozen=True):
+class JobWorker(WireModel, frozen=True, extra="forbid"):
     """
-    Command to report progress on a job
+    One of the things an account runs that take jobs: what it takes, and what it does them with.
+    """
+
+    id: Annotated[
+        JobWorkerId | None,
+        Field(
+            description="By which it claims. Absent: it takes no job now, as when its program has stopped, and what stands here is what it takes when it does."
+        ),
+    ] = None
+    accepts: Annotated[list[JobFilter], Field(description="The jobs it takes: each that matches any one of these.")]
+    engine: Annotated[
+        Engine | None, Field(description="The provider and the model it does them with. Absent for one that uses no model.")
+    ] = None
+    limits: Annotated[
+        InferenceLimits | None, Field(description="What that model takes and writes at most. Absent while its provider has not said.")
+    ] = None
+
+
+class JobRegisterWorkersCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    An account says which workers it runs, all of them, in place of what it said last. It is answered with the jobs they hold.
     """
 
     user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
     ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
+    client: Annotated[str, Field(description="The client that says it, by an id it makes when it begins. Its numbers count from there.")]
+    number: Annotated[
+        int,
+        Field(
+            description="Which of its client's registrations this is, counted from 1. One with a lower number than the last of that client changes nothing."
+        ),
+    ]
+    workers: Annotated[list[JobWorker], Field(description="Every worker of the account. None: it runs none any more.")]
+
+
+class JobRegisterWorkersResultResponse(WireModel, frozen=True, extra="forbid"):
+    held: list[JobHeld]
+
+
+class JobRegisterWorkersResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The reply to `job:register-workers`: what the account's workers hold, whichever registration they claimed under. A job that the account took by its id is not among them.
+    """
+
+    response: JobRegisterWorkersResultResponse
+
+
+class JobReportProgressCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    The holder of a job says how far they are. It is taken from the holder alone, for the attempt that is open, and is not answered.
+    """
+
+    user_id: Annotated[
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
     job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    attempt: Annotated[
-        int | None,
-        Field(
-            description="Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows."
-        ),
-    ] = None
-    annotation_id: Annotated[
-        AnnotationId | None,
-        Field(
-            alias="annotationId",
-            description="Annotation this job is attached to, when applicable. Lets the UI attach progress visuals to a specific annotation (e.g. a reference whose generation is running).",
-        ),
-    ] = None
-    percentage: float
-    progress: JobProgress | None = None
+    attempt: Annotated[JobAttempt, Field(description="The sender's attempt.")]
+    progress: JobProgress
 
 
-class JobStartCommand(WireModel, frozen=True):
+class ReleasedJobSettleCommand(WireModel, frozen=True, extra="forbid"):
     """
-    Command to start a job
+    Its holder lets go of a job. It waits for somebody again, and has spent no retry. If a stop was asked for, it is cancelled.
     """
 
     user_id: Annotated[
-        UserId | None,
-        Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
     ] = None
     instrument: Annotated[
         list[Instrument] | None,
@@ -9490,37 +9492,40 @@ class JobStartCommand(WireModel, frozen=True):
             description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
-    resource_id: Annotated[ResourceId, Field(alias="resourceId")]
     job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
-    annotation_id: Annotated[
-        AnnotationId | None,
+    attempt: Annotated[JobAttempt, Field(description="The sender's attempt, which this ends.")]
+    outcome: Literal["released"]
+    completed_units: Annotated[
+        list[str] | None,
         Field(
-            alias="annotationId",
-            description="Annotation this job is attached to, when applicable. Set for annotation-scoped jobs like generation (from a specific reference). Unset for resource-scoped jobs like bulk reference/tag/highlight detection.",
+            alias="completedUnits",
+            description="The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.",
         ),
     ] = None
-    attempt: Annotated[
-        int | None,
+    unit_cursors: Annotated[
+        dict[str, UnitCursor] | None,
         Field(
-            description="Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows."
+            alias="unitCursors",
+            description="The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.",
         ),
     ] = None
 
 
-class JobStartedPayload(WireModel, frozen=True):
+type JobSettleCommand = Annotated[
+    CompletedJobSettleCommand | FailedJobSettleCommand | ReleasedJobSettleCommand,
+    Field(
+        description="The holder of a job ends their attempt at it: it is done, it failed, or they give it back. It is taken from the holder alone, and for the attempt that is open.",
+        discriminator="outcome",
+    ),
+]
+
+
+class JobSettleResult(WireModel, frozen=True, extra="forbid"):
     """
-    Payload for job:started domain event
+    The reply to a `job:settle`.
     """
 
-    job_id: Annotated[JobId, Field(alias="jobId")]
-    job_type: Annotated[JobType, Field(alias="jobType")]
-    yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
-    annotation_id: Annotated[
-        AnnotationId | None, Field(alias="annotationId", description="Annotation this job is attached to, when applicable")
-    ] = None
-    total_steps: Annotated[int | None, Field(alias="totalSteps")] = None
+    response: JobReply
 
 
 class JobStatusRequest(WireModel, frozen=True):
@@ -9531,12 +9536,104 @@ class JobStatusRequest(WireModel, frozen=True):
     job_id: Annotated[JobId, Field(alias="jobId")]
 
 
-class JobStatusResult(WireModel, frozen=True):
+class JobStatusResult(WireModel, frozen=True, extra="forbid"):
     """
-    The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`.
+    The reply to `job:status-requested`: the job as it stands.
     """
 
     response: Job
+
+
+class JobTakeCommand(WireModel, frozen=True, extra="forbid"):
+    """
+    Take one job, by its id. It is the sender's from then on, for as long as they like. Taking a job that one holds gives it again.
+    """
+
+    user_id: Annotated[
+        UserId | None, Field(alias="_userId", description="The emitter's verified DID, injected by the gateway. Clients do not set this.")
+    ] = None
+    instrument: Annotated[
+        list[Instrument] | None,
+        Field(
+            description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
+        ),
+    ] = None
+    job_id: Annotated[JobId, Field(alias="jobId")]
+    last_attempt: Annotated[
+        int,
+        Field(
+            alias="lastAttempt",
+            description="The last attempt at the job that is over, as the sender knows the job: its `lastAttempt.attempt`, and 0 where it has none. A job that waits is given only while that is so, so that a copy of this that comes late takes nothing.",
+        ),
+    ]
+
+
+class JobTakeReply(WireModel, frozen=True, extra="forbid"):
+    """
+    The answer to whoever takes a job by its id. `accepted` says that they hold it. If they do not, the job says who does, whom it was asked of, or how it ended, and nothing stands beside it.
+    """
+
+    accepted: Annotated[
+        bool, Field(description="Whether what was asked is so now, by this request or already. If it is not, the job beside it says why.")
+    ]
+    job: Annotated[Job, Field(description="The job as it stands.")]
+    context: Annotated[
+        GatheredContext | None, Field(description="What a job that yields a resource is to make it from. On such a job, and on no other.")
+    ] = None
+    made: Annotated[
+        JobMade | None, Field(description="What was made for the job so far, for a holder who takes it again. Absent when that is nothing.")
+    ] = None
+
+
+class JobTakeResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The reply to a `job:take`.
+    """
+
+    response: JobTakeReply
+
+
+class JobWorkersOfAccount(WireModel, frozen=True, extra="forbid"):
+    """
+    The workers one account runs, as it said last. It says what the account takes, and not that it is there now.
+    """
+
+    account: Annotated[UserId, Field(description="The account's DID, which holds what its workers claim.")]
+    registered_at: Annotated[str, Field(alias="registeredAt", description="When it said so, as an ISO 8601 timestamp.")]
+    workers: list[JobWorker]
+
+
+class JobWorkersRecord(WireModel, frozen=True, extra="forbid"):
+    """
+    What an account said last of its workers, as the queue stores it: with the client that said it and its number, by which a copy that comes late is told. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
+    """
+
+    said: JobWorkersOfAccount
+    client: Annotated[str, Field(description="The client that says it, by an id it makes when it begins. Its numbers count from there.")]
+    number: Annotated[
+        int,
+        Field(
+            description="Which of its client's registrations this is, counted from 1. One with a lower number than the last of that client changes nothing."
+        ),
+    ]
+
+
+class JobWorkersRequest(WireModel, frozen=True, extra="forbid"):
+    """
+    Asks who takes jobs here, and which.
+    """
+
+
+class JobWorkersResultResponse(WireModel, frozen=True, extra="forbid"):
+    accounts: list[JobWorkersOfAccount]
+
+
+class JobWorkersResult(WireModel, frozen=True, extra="forbid"):
+    """
+    The reply to `job:workers-requested`: each account that has said what it takes.
+    """
+
+    response: JobWorkersResultResponse
 
 
 class JobsBudgetsBudgetsItem(WireModel, frozen=True, extra="forbid"):
@@ -9614,6 +9711,15 @@ class JobsStorageBucket(WireModel, frozen=True, extra="forbid"):
     record: Annotated[str, Field(description="The component schema each of the bucket's values is.")]
 
 
+class JobsStorageWorkers(WireModel, frozen=True, extra="forbid"):
+    """
+    The KV bucket that keeps what each account said last of its workers, keyed by the SHA-256 of the account's DID.
+    """
+
+    name: str
+    record: Annotated[str, Field(description="The component schema each of the bucket's values is.")]
+
+
 class JobsStorage(WireModel, frozen=True, extra="forbid"):
     """
     definitions/tables/jobs/storage.ml: where the job queue keeps its state on the broker.
@@ -9623,6 +9729,7 @@ class JobsStorage(WireModel, frozen=True, extra="forbid"):
     stream: JobsStorageStream
     consumer: JobsStorageConsumer
     bucket: JobsStorageBucket
+    workers: JobsStorageWorkers
 
 
 class LocalEndpoint(WireModel, frozen=True):
@@ -10537,6 +10644,29 @@ class LogsFollowResult(WireModel, frozen=True, extra="forbid"):
     services: Annotated[list[ServiceRole], Field(description="The roles whose containers were followed.")]
 
 
+class MarkAnnotationRequest(WireModel, frozen=True, extra="forbid"):
+    """
+    What writing an annotation is handed: the annotation, and the job it is for, where it is for one. MarkCreateRequest is the message that is sent of it, with the job beside the annotation and not in it.
+    """
+
+    motivation: Motivation
+    target: AnnotationTarget
+    body: Annotated[
+        AnnotationBodies | None,
+        Field(
+            description="Optional body. Omit for annotations whose motivation alone is meaningful (highlighting) or whose user-supplied content is empty. Shape matches Annotation.body."
+        ),
+    ] = None
+    job_id: Annotated[
+        JobId | None,
+        Field(alias="jobId", description="The job this annotation is written for. Absent when it is written on its writer's own account."),
+    ] = None
+    attempt: Annotated[
+        JobAttempt | None,
+        Field(description="The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without."),
+    ] = None
+
+
 class MarkArchiveCommand(WireModel, frozen=True):
     """
     Bus command to archive a resource.
@@ -10564,13 +10694,6 @@ class MarkCommitCommand(WireModel, frozen=True):
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(
-            alias="_roles",
-            description="The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this batch fulfils in `jobId`; the Stower refuses the batch otherwise.",
-        ),
-    ] = None
     instrument: Annotated[
         list[Instrument] | None,
         Field(
@@ -10581,8 +10704,12 @@ class MarkCommitCommand(WireModel, frozen=True):
         JobId | None,
         Field(
             alias="jobId",
-            description="The job this batch fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested these annotations from the cited job's own events — the emitter never says who the work was for.",
+            description="The job this batch is written for. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for these annotations. Absent when the sender writes on their own account.",
         ),
+    ] = None
+    attempt: Annotated[
+        JobAttempt | None,
+        Field(description="The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without."),
     ] = None
     resource_id: Annotated[ResourceId, Field(alias="resourceId", description="Resource every annotation in this batch targets.")]
     annotations: Annotated[
@@ -10650,15 +10777,17 @@ class MarkCreateRequest(WireModel, frozen=True):
             description="What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."
         ),
     ] = None
-
-
-class MarkDelegateTimeoutEvent(WireModel, frozen=True):
-    """
-    The payload of `mark:delegate-timeout`, a client-local signal: a delegated job went silent past its deadline, with no progress, no completion and no `job:fail`. A real job failure arrives as `job:fail` and never produces this.
-    """
-
-    resource_id: Annotated[ResourceId, Field(alias="resourceId", description="The resource the job was delegated for.")]
-    motivation: Motivation
+    job_id: Annotated[
+        JobId | None,
+        Field(
+            alias="jobId",
+            description="The job this annotation is written for. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the sender writes on their own account.",
+        ),
+    ] = None
+    attempt: Annotated[
+        JobAttempt | None,
+        Field(description="The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without."),
+    ] = None
 
 
 class MarkDeleteCommand(WireModel, frozen=True):
@@ -10694,6 +10823,14 @@ class MarkDeleteOk(WireModel, frozen=True):
     """
 
     response: MarkDeleteOkResponse
+
+
+type MarkJobResult = Annotated[
+    MarkJobDone | JobDeclined,
+    Field(
+        description="What the holder of a `mark` job says of it once it is done: its counts, or a decline. Neither names its kind: a decline is the one with `declined`."
+    ),
+]
 
 
 class MarkNameConversationCommand(WireModel, frozen=True):
@@ -11245,9 +11382,13 @@ type OperationName = Annotated[
         "job:ask",
         "job:status-requested",
         "job:list-requested",
-        "job:limits-requested",
-        "job:cancel-requested",
+        "job:take",
         "job:claim",
+        "job:settle",
+        "job:cancel-requested",
+        "job:register-workers",
+        "job:workers-requested",
+        "job:append",
         "conversation:start-run",
         "conversation:call-tools",
         "conversation:return-tool",
@@ -11462,6 +11603,15 @@ class PrincipalsRoles(WireModel, frozen=True, extra="forbid"):
     ]
 
 
+class Profile(WireModel, frozen=True, extra="forbid"):
+    """
+    What a principal is called, and since when: the profile its latest `principal:profiled` event gives.
+    """
+
+    name: Annotated[str, Field(description="The name its issuer last gave it.")]
+    since: Annotated[str, Field(description="The timestamp of the event that gave it.")]
+
+
 class ProfilesProjection(WireModel, frozen=True, extra="forbid"):
     """
     What the principals of a knowledge base are called: the file `projections/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it, and reads it to name the principals a reply mentions. Written as JSON indented by two spaces.
@@ -11570,7 +11720,9 @@ class PutAnchoredTextRequest:
     instrument: list[Instrument] | None = None
     """What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it."""
     job_id: JobId | None = None
-    """The job a worker adds it for. Absent for a person's own."""
+    """The job this text is made for: one that yields it, or the one that made the resource. Absent when it is added on its uploader's own account."""
+    attempt: JobAttempt | None = None
+    """The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without."""
     content_checksum: str
     """The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them."""
     replaces: str | None = None
@@ -11627,6 +11779,9 @@ class PutBinaryRequest:
     instrument: list[Instrument] | None = None
     """What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it."""
     job_id: JobId | None = None
+    """The job this resource is made for. Absent when it is made on its uploader's own account."""
+    attempt: JobAttempt | None = None
+    """The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without."""
     is_draft: bool | None = None
     clone_token: str | None = None
     """A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with."""
@@ -12104,7 +12259,13 @@ class ResourceUpload(WireModel, frozen=True):
         JobId | None,
         Field(
             alias="jobId",
-            description="The job this resource fulfils, when a worker is creating it. Forwarded onto yield:create; the knowledge base derives who requested the resource from the cited job's own events, and refuses a worker-role create that cites none. Absent for a person's own upload.",
+            description="The job this resource is made for, of which it is the one resource. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the uploader makes it on their own account.",
+        ),
+    ] = None
+    attempt: Annotated[
+        str | None,
+        Field(
+            description="The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. In decimal digits."
         ),
     ] = None
     is_draft: Annotated[str | None, Field(alias="isDraft", description="'true' or 'false' — whether the resource is a draft")] = None
@@ -12450,8 +12611,9 @@ type ScopedChannelName = Annotated[
         "mark:entity-tag-removed",
         "mark:archived",
         "mark:unarchived",
-        "job:started",
         "job:assigned",
+        "job:cancel-accepted",
+        "job:released",
         "job:completed",
         "job:failed",
         "job:cancelled",
@@ -14181,7 +14343,6 @@ type UnscopedChannelName = Annotated[
         "mark:body-update-failed",
         "mark:requested",
         "mark:submit",
-        "mark:delegate-timeout",
         "mark:create-error",
         "mark:delete-error",
         "bind:body-error",
@@ -14275,25 +14436,22 @@ type UnscopedChannelName = Annotated[
         "beckon:hover",
         "beckon:focus",
         "beckon:sparkle",
-        "job:start",
-        "job:assign",
+        "job:append",
+        "job:append-ok",
+        "job:append-failed",
         "job:report-progress",
-        "job:complete",
-        "job:fail",
         "job:checkpoint",
-        "job:queued",
-        "job:cancel-requested",
-        "job:cancel",
-        "job:conclude",
         "job:announce",
-        "job:limits-requested",
-        "job:limits-result",
-        "job:limits-failed",
         "job:status-requested",
         "job:list-requested",
         "job:create",
         "job:ask",
+        "job:take",
         "job:claim",
+        "job:settle",
+        "job:cancel-requested",
+        "job:register-workers",
+        "job:workers-requested",
         "job:status-result",
         "job:status-failed",
         "job:list-result",
@@ -14302,10 +14460,18 @@ type UnscopedChannelName = Annotated[
         "job:create-failed",
         "job:ask-ok",
         "job:ask-failed",
+        "job:take-ok",
+        "job:take-failed",
         "job:claimed",
         "job:claim-failed",
+        "job:settle-ok",
+        "job:settle-failed",
         "job:cancel-ok",
         "job:cancel-failed",
+        "job:register-workers-ok",
+        "job:register-workers-failed",
+        "job:workers-result",
+        "job:workers-failed",
         "conversation:run-started",
         "conversation:tools-called",
         "conversation:tool-returned",
@@ -14743,13 +14909,13 @@ class WorkerEngineHealth(WireModel, frozen=True, extra="forbid"):
     engine: Annotated[
         Engine | None, Field(description="The provider and model. Absent for one that reads files for their text, which has none.")
     ] = None
-    jobs: Annotated[list[JobFilter], Field(description="The jobs it claims, as its claims state them.")]
+    jobs: Annotated[list[JobFilter], Field(description="The jobs it takes, as it is listed with them where it claims.")]
     last_queued_event_at: Annotated[
-        str | None, Field(alias="lastQueuedEventAt", description="When a `job:queued` last reached it, or null.")
+        str | None, Field(alias="lastQueuedEventAt", description="When it last heard of a job that waits, one it takes or not, or null.")
     ]
     last_claim_at: Annotated[
         str | None,
-        Field(alias="lastClaimAt", description="When it was last handed a job, or null. A claim answered with none pending is not one."),
+        Field(alias="lastClaimAt", description="When it was last given a job, or null. A claim answered with none pending is not one."),
     ]
     last_finished_at: Annotated[str | None, Field(alias="lastFinishedAt", description="When a job it held last settled, or null.")]
     last_activity_at: Annotated[str | None, Field(alias="lastActivityAt", description="When it was last active, or null.")]
@@ -14897,7 +15063,7 @@ class WorkerMessages(WireModel, frozen=True, extra="forbid"):
     job: WorkerMessagesJob
     errors: Annotated[
         list[WorkerMessagesErrorsItem],
-        Field(description="Each error a job is failed with that is the worker's own: the `error` of its `job:fail`."),
+        Field(description="Each error a job is failed with that is the worker's own: the `error` of its `job:settle`."),
     ]
     factory: Annotated[
         list[WorkerMessagesFactoryItem],
@@ -14951,7 +15117,7 @@ class WorkerPoolSpec(WireModel, frozen=True, extra="forbid"):
 
 class WorkerPool(WireModel, frozen=True, extra="forbid"):
     """
-    The shared worker that does knowledge bases' jobs: its image, its memory and its log level. They are shared, not any knowledge base's, so its document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's jobs are done when its Inference document gives a job an engine. A worker needs only the Gateway, and an issuer's token with the worker's role.
+    The shared worker that does knowledge bases' jobs: its image, its memory and its log level. They are shared, not any knowledge base's, so its document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's jobs are done when its Inference document gives a job an engine. A worker needs only the Gateway, and an account of its own at each knowledge base's issuer.
     """
 
     api_version: Annotated[StackApiVersion, Field(alias="apiVersion")]
@@ -14966,11 +15132,11 @@ class WorkerVitals(WireModel, frozen=True, extra="forbid"):
     """
 
     last_queued_event_at: Annotated[
-        str | None, Field(alias="lastQueuedEventAt", description="When a `job:queued` last reached it, or null.")
+        str | None, Field(alias="lastQueuedEventAt", description="When it last heard of a job that waits, one it takes or not, or null.")
     ]
     last_claim_at: Annotated[
         str | None,
-        Field(alias="lastClaimAt", description="When it was last handed a job, or null. A claim answered with none pending is not one."),
+        Field(alias="lastClaimAt", description="When it was last given a job, or null. A claim answered with none pending is not one."),
     ]
     last_finished_at: Annotated[str | None, Field(alias="lastFinishedAt", description="When a job it held last settled, or null.")]
     last_activity_at: Annotated[str | None, Field(alias="lastActivityAt", description="When it was last active, or null.")]
@@ -15142,13 +15308,6 @@ class YieldCreateCommand(WireModel, frozen=True):
         UserId | None,
         Field(alias="_userId", description="Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this."),
     ] = None
-    roles: Annotated[
-        list[str] | None,
-        Field(
-            alias="_roles",
-            description="The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this resource fulfils in `jobId`; the Stower refuses the create otherwise.",
-        ),
-    ] = None
     instrument: Annotated[
         list[Instrument] | None,
         Field(
@@ -15159,8 +15318,12 @@ class YieldCreateCommand(WireModel, frozen=True):
         JobId | None,
         Field(
             alias="jobId",
-            description="The job this resource fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested this resource from the cited job's own events — the emitter never says who the work was for.",
+            description="The job this resource is made for, of which it is the one resource. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the sender makes it on their own account.",
         ),
+    ] = None
+    attempt: Annotated[
+        JobAttempt | None,
+        Field(description="The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without."),
     ] = None
     name: str
     storage_uri: Annotated[
@@ -15193,6 +15356,22 @@ class YieldCreateOk(WireModel, frozen=True):
     """
 
     response: Annotated[YieldedResource, Field(description="The created resource's identity.")]
+
+
+type YieldJobRequest = Annotated[
+    GenerationJobRequest | AnchoredTextJobParams,
+    Field(
+        description="What a `yield` job is asked to make, as everybody is told it, told apart by what it `yields`: all of its parameters but the `context` a resource is made from.",
+        discriminator="yields",
+    ),
+]
+
+type YieldJobResult = Annotated[
+    YieldJobDone | AnchoredTextJobDone | JobDeclined,
+    Field(
+        description="What the holder of a `yield` job says of it once it is done: how its resource was written, what became of the anchored text it was to add, or a decline. None names its kind: each is told by what it alone carries, a decline by `declined`."
+    ),
+]
 
 
 class YieldUpdateCommand(WireModel, frozen=True):

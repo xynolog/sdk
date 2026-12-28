@@ -1,13 +1,3 @@
-module Xynolog.Claims (jobClaimChannels, jobCommitChannels, willRetryAfter) where
+module Xynolog.Claims (jobClaimChannels, jobCommitChannels) where
 
 import Xynolog.Internal.Generated.WorkerChannels (jobClaimChannels, jobCommitChannels)
-import Xynolog.Types (FailureClass (..), JobMetadata (..))
-
--- The budget is the record's before applying this failure.
-willRetryAfter :: JobMetadata -> Maybe FailureClass -> Bool
-willRetryAfter budget failure = retryable failure && jobMetadataRetryCount budget < jobMetadataMaxRetries budget
-  where
-    retryable Nothing = True
-    retryable (Just FailureClassTransient) = True
-    retryable (Just FailureClassDeterministic) = False
-    retryable (Just FailureClassWithheld) = False

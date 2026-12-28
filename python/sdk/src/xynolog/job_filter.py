@@ -6,9 +6,9 @@ the filter states equals the job's; what the filter leaves out is not
 compared. So the comparison knows no field by name, and does not change when
 a filter may state another.
 
-It is asked in two places: by the dispatcher, choosing the next job a claim
-takes, and by a party checking an announcement (`job:queued`) against its own
-claim before it asks. protocol/specs/src/jobs/filter-cases.json holds every
+It is asked in two places: by the dispatcher, choosing the job a claim is
+answered with, and by a worker, told that a job waits (`job:announce`), before
+it asks for one. protocol/specs/src/jobs/filter-cases.json holds every
 implementation to one answer, and this package's tests run it.
 """
 
@@ -32,8 +32,8 @@ def _states(stated: JsonValue, actual: JsonValue) -> bool:
 def job_matches_filter(job_filter: Mapping[str, JsonValue], job: Mapping[str, JsonValue]) -> bool:
     """Whether `job` matches `job_filter`.
 
-    Both are as the wire carries them: a filter as a claim states it, and a
-    job description as it is announced or held, with its `jobType` and its
+    Both are as the wire carries them: a filter as a worker is listed with it,
+    and a job as it is announced or held, with its `jobType` and its
     `params`.
     """
     return _states(dict(job_filter), dict(job))

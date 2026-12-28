@@ -9,18 +9,38 @@ use serde_json::{Map, Value, json};
 use std::time::Duration;
 use xynolog::channels::BRIDGED_CHANNELS;
 use xynolog::client::ClientTiming;
-use xynolog::errors::DelegationFailure;
 use xynolog::prelude::*;
 use xynolog::testing::{FaultyTransport, TestClient, TestClientOptions, as_id, create_test_client};
 use xynolog::trace::continued;
-use xynolog::types::{Envelope, GenerationJobParams};
+use xynolog::types::{ConnectionState, MarkJobParams};
 
 /// The traces two callers work in.
 const ONE: &str = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 const ANOTHER: &str = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 
-/// A client of a knowledge base that has every resource asked for, and makes
-/// `job-1` of any job.
+/// `job-1` in the state `status`, with what that state adds to it.
+fn job(status: &str, more: Value) -> Value {
+    let mut job = json!({
+        "status": status,
+        "metadata": {
+            "id": "job-1",
+            "type": "mark",
+            "userId": "did:web:example.org:users:alice",
+            "created": "2026-10-01T00:00:00.000Z",
+            "revision": if status == "pending" { 1 } else { 3 },
+            "retryCount": 0,
+            "maxRetries": 1,
+        },
+        "params": { "resourceId": "res-1", "motivation": "highlighting" },
+    });
+    job.as_object_mut()
+        .expect("an object")
+        .extend(more.as_object().expect("an object").clone());
+    job
+}
+
+/// A client of a knowledge base that has every resource asked for, makes
+/// `job-1` of any job, and has it complete when it is asked how it stands.
 fn client() -> TestClient {
     let answer = |operation: &str, asked: &Map<String, Value>| match operation {
         "browse:resource-requested" => Ok(Some(json!({
@@ -32,7 +52,17 @@ fn client() -> TestClient {
             },
             "lastSequence": 1,
         }))),
-        "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
+        "job:create" => Ok(Some(job("pending", json!({})))),
+        "job:status-requested" => Ok(Some(job(
+            "complete",
+            json!({
+                "attempt": 1,
+                "holder": "did:web:example.org:users:bob",
+                "startedAt": "2026-10-01T00:00:01.000Z",
+                "progress": {},
+                "completedAt": "2026-10-01T00:00:02.000Z",
+            }),
+        ))),
         _ => Err(format!("nothing is scripted to answer {operation}")),
     };
     create_test_client(TestClientOptions {
@@ -95,61 +125,24 @@ async fn a_report_nobody_awaits_is_sent_in_its_caller_s_trace() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_stalled_job_is_cancelled_in_the_trace_of_who_followed_it() {
+async fn what_is_asked_of_a_followed_job_is_asked_in_the_trace_of_who_follows_it() {
     let rig = client();
-    let params: GenerationJobParams = serde_json::from_value(json!({
-        "yields": "resource",
-        "title": "A title",
-        "storageUri": "file:///new.md",
-        "context": {
-            "focus": { "kind": "resource", "resource": {
-                "@context": "https://schema.org", "@id": "res-1", "name": "A resource",
-                "representations": [],
-            } },
-            "graph": { "nodes": [], "edges": [] },
-            "metadata": {},
-        },
-    }))
-    .expect("generation params");
-    let running: Map<String, Value> = serde_json::from_value(json!({
-        "jobId": "job-1",
-        "job": {
-            "status": "running",
-            "metadata": {
-                "id": "job-1",
-                "type": "yield",
-                "userId": "did:web:example.org:users:alice",
-                "created": "2026-10-01T00:00:00.000Z",
-                "revision": 2,
-                "retryCount": 0,
-                "maxRetries": 1,
-            },
-            "params": { "resourceId": "res-1" },
-            "startedAt": "2026-10-01T00:00:01.000Z",
-            "progress": {},
-        },
-    }))
-    .expect("an announcement");
-    let (followed, ()) = tokio::join!(
-        rig.client
-            .yield_
-            .delegate(params, Some(5000))
-            .into_future()
-            .with_context(continued(Some(ONE), None)),
-        async {
-            settle().await;
-            rig.client
-                .bus()
-                .emit("job:announce", running, Envelope::default());
-        }
-    );
-    assert!(
-        matches!(&followed, Err(DelegationFailure::Job(stalled)) if stalled.job_id == "job-1"),
-        "the job stalls: {followed:?}"
-    );
-    settle().await;
-    assert_eq!(
-        left_in(&rig, "job:cancel-requested"),
-        [Some(ONE.to_owned())]
-    );
+    let params: MarkJobParams =
+        serde_json::from_value(json!({ "motivation": "highlighting" })).expect("mark params");
+    let followed = rig
+        .client
+        .mark
+        .delegate(&as_id("res-1"), params, None)
+        .into_future()
+        .with_context(continued(Some(ONE), None));
+    let (followed, ()) = tokio::join!(followed, async {
+        settle().await;
+        // What was announced while the stream was down is asked for.
+        rig.transport.set_state(ConnectionState::Reconnecting);
+        rig.transport.set_state(ConnectionState::Open);
+    });
+    followed.expect("the job is complete");
+    for channel in ["job:create", "job:status-requested"] {
+        assert_eq!(left_in(&rig, channel), [Some(ONE.to_owned())], "{channel}");
+    }
 }

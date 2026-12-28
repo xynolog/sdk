@@ -158,7 +158,7 @@ final class ModulesTest {
 
     @Test
     void theBussVocabularyIsReadFromJava() {
-        BusRequestError refused = TransportKt.unsubscribed("job:queued");
+        BusRequestError refused = TransportKt.unsubscribed("job:announce");
         assertEquals("bus.unsubscribed", refused.getCode());
         assertTrue(BusKt.getPERSISTED_EVENT_TYPES().contains("mark:added"));
     }
@@ -230,7 +230,7 @@ final class ModulesTest {
         AtomicInteger attempts = new AtomicInteger();
         // What is retried is a failure the SDK names: here, a stream that cannot deliver a channel.
         String done = RetryKt.retryWithBackoffFuture(new RetryBudget(3, 1, 2), failed -> failed instanceof BusRequestError, () -> attempts.incrementAndGet() == 1
-                ? CompletableFuture.<String>failedFuture(TransportKt.unsubscribed("job:queued"))
+                ? CompletableFuture.<String>failedFuture(TransportKt.unsubscribed("job:announce"))
                 : CompletableFuture.completedFuture("done")).get(10, SECONDS);
         assertEquals("done", done);
         assertEquals(2, attempts.get());

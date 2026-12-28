@@ -68,6 +68,9 @@ function texts(args: Arguments, name: string): string[] {
   return value;
 }
 
+const isGenerationJobParams = (value: unknown): value is GenerationJobParams =>
+  faultOf('GenerationJobParams', value) === undefined;
+
 function count(args: Arguments, name: string): number {
   const value = args[name];
   if (typeof value !== 'number') throw new Misuse(`${name} must be a number`);
@@ -133,8 +136,8 @@ function opened(): XynologClient {
 }
 
 /**
- * A job followed to its end, observed as a live query is: each event it
- * reports is a `ready` state, its failure a `failed` one, its end a completion.
+ * A job followed to its end, observed as a live query is: each copy of it is
+ * a `ready` state, its failure a `failed` one, its end a completion.
  */
 function follow(observer: string, job: () => Observable<unknown>): void {
   if (observers.has(observer))
@@ -142,9 +145,9 @@ function follow(observer: string, job: () => Observable<unknown>): void {
   observers.set(
     observer,
     job().subscribe({
-      next: (event) =>
+      next: (value) =>
         say({
-          emission: { observer, state: { status: 'ready', value: event } },
+          emission: { observer, state: { status: 'ready', value } },
         }),
       error: (error: unknown) =>
         say({
@@ -303,16 +306,12 @@ const operations: Record<
     );
   },
 
-  // A generation, whose follower gives up on it after `stallDeadlineMs` of
-  // silence. `params` is what the job is created with, its context among them.
+  // A generation. `params` is what the job is created with, its context among them.
   yieldDelegate(args) {
-    const stallDeadlineMs = count(args, 'stallDeadlineMs');
-    follow(text(args, 'observer'), () =>
-      opened().yield.delegate(
-        object(args, 'params') as unknown as GenerationJobParams,
-        stallDeadlineMs,
-      ),
-    );
+    const params: unknown = object(args, 'params');
+    if (!isGenerationJobParams(params))
+      throw new Misuse('params are no GenerationJobParams');
+    follow(text(args, 'observer'), () => opened().yield.delegate(params));
   },
 
   async delete(args) {

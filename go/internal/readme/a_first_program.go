@@ -28,7 +28,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	if err := linking.From(api.LinkingJobParams{Motivation: api.LinkingJobParamsMotivationLinking, EntityTypes: []string{"Concept"}}); err != nil {
 		return api.ResourceId{}, false, err
 	}
-	if _, err := client.Mark.Delegate(paperID, linking).Wait(ctx); err != nil {
+	if _, err := client.Mark.Delegate(paperID, linking, nil).Wait(ctx); err != nil {
 		return api.ResourceId{}, false, err
 	}
 
@@ -50,15 +50,11 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
-	// A job that generates reports the resource it made. One that could not read what it was given declines, and makes nothing.
-	if done.Result == nil {
+	// The job says what was made for it, by the record: here, a resource. One that could not read what it was given declines, and makes nothing.
+	if done.Made == nil {
 		return api.ResourceId{}, false, nil
 	}
-	var declined api.JobDeclined
-	if done.Result.As(&declined) == nil && declined.Declined == api.JobDeclinedDeclinedTrue {
-		return api.ResourceId{}, false, nil
-	}
-	var made api.YieldJobDone
-	err = done.Result.As(&made)
+	var made api.ResourceMade
+	err = done.Made.As(&made)
 	return made.ResourceId, err == nil, err
 }

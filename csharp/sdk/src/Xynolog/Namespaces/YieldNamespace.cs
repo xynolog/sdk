@@ -1,5 +1,4 @@
 using System.Text;
-using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
@@ -99,33 +98,22 @@ internal sealed class YieldNamespace : IYieldNamespace
     /// <summary>Emits the clone signal, which carries no payload, on this client's own bus.</summary>
     public void Clone() => bus.Emit(BusChannels.YieldClone, new EmptyBusPayload());
 
-    /// <summary>Follows generation grounded in the supplied context. The stall deadline applies locally, and only while
-    /// the job runs: the time it waits for a worker is not counted.</summary>
-    public Delegation<YieldJobCompleteCommand> Delegate(GenerationJobParams params_, long? stallDeadlineMs = null)
-    {
-        var stall = stallDeadlineMs ?? GenerationStallMs(params_.MaxTokens);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stall, nameof(stallDeadlineMs));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(stall, int.MaxValue, nameof(stallDeadlineMs));
-        return follower.Follow(new JobCreateCommand.YieldJobCreateCommand(new YieldJobCreateCommand
+    /// <summary>Asks for a resource to be generated from the context as a job, of <paramref name="askedOf"/> alone where
+    /// somebody is named, and follows it: the job at each change, and as it ended. What one that is complete made is its
+    /// <see cref="JobComplete.Made"/>. The context's focus says what the job is about, so the job names no resource.</summary>
+    public Delegation Delegate(GenerationJobParams params_, UserId? askedOf = null) =>
+        follower.Follow(new JobDescription.YieldJobDescription(new YieldJobDescription
         {
             Params = new YieldJobParams.GenerationJobParams(params_),
-        }), JobCompletion.Yield, (int)stall);
-    }
+        }), askedOf);
 
-    /// <summary>Has a worker read what a resource shows for its text, and follows the job, whose result says what became of
-    /// the text. It waits for as long as the job runs: a long scan takes as long as it takes.</summary>
-    public Delegation<YieldJobCompleteCommand> DelegateAnchoredText(ResourceId resourceId, AnchoredTextJobParams params_) =>
-        follower.Follow(new JobCreateCommand.YieldJobCreateCommand(new YieldJobCreateCommand
+    /// <summary>Asks for what a resource shows to be read for its text, as a job too, and follows it. The result of one that
+    /// is complete says what became of the text. Whoever does it reads the bytes the display has by then. Where those have a
+    /// text already, they leave it, unless <paramref name="params_"/> names that text as the one it replaces.</summary>
+    public Delegation DelegateAnchoredText(ResourceId resourceId, AnchoredTextJobParams params_, UserId? askedOf = null) =>
+        follower.Follow(new JobDescription.YieldJobDescription(new YieldJobDescription
         {
             ResourceId = resourceId,
             Params = new YieldJobParams.AnchoredTextJobParams(params_),
-        }), JobCompletion.Yield);
-
-    private static int GenerationStallMs(long? maxTokens)
-    {
-        var tokens = Math.Max(0, maxTokens ?? Timings.GenerationStallAssumedTokensCount);
-        if (tokens > int.MaxValue / Timings.GenerationStallPerTokenMs)
-            throw new TransportError(TransportErrorCode.Error, "The generation's stall deadline cannot be represented.");
-        return Math.Max(Timings.GenerationStallFloorMs, (int)tokens * Timings.GenerationStallPerTokenMs);
-    }
+        }), askedOf);
 }

@@ -42,6 +42,8 @@ public sealed record StewardLookCasesQueueItem
 {
     [global::Xynolog.Serialization.Wire("job")] public required string Job { get; init; }
     [global::Xynolog.Serialization.Wire("status")] public required global::Xynolog.Tests.StewardLookCasesStatus Status { get; init; }
+    [global::Xynolog.Serialization.Wire("byName")] public bool? ByName { get; init; }
+    [global::Xynolog.Serialization.Wire("byHand")] public bool? ByHand { get; init; }
     [global::Xynolog.Serialization.Wire("stopAsked")] public bool? StopAsked { get; init; }
     [global::Xynolog.Serialization.Wire("completedAt")] public string? CompletedAt { get; init; }
     [global::Xynolog.Serialization.Wire("failureClass")] public global::Xynolog.Tests.StewardLookCasesFailureClass? FailureClass { get; init; }
@@ -52,6 +54,7 @@ public sealed record StewardLookCasesQueueItem
 public enum StewardLookCasesEvent
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:assigned")] JobAssigned,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:released")] JobReleased,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:completed")] JobCompleted,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:failed")] JobFailed,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("job:cancelled")] JobCancelled,

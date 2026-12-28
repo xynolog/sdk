@@ -1416,9 +1416,13 @@ extension ProtocolData {
     case jobAsk = "job:ask"
     case jobStatusRequested = "job:status-requested"
     case jobListRequested = "job:list-requested"
-    case jobLimitsRequested = "job:limits-requested"
-    case jobCancelRequested = "job:cancel-requested"
+    case jobTake = "job:take"
     case jobClaim = "job:claim"
+    case jobSettle = "job:settle"
+    case jobCancelRequested = "job:cancel-requested"
+    case jobRegisterWorkers = "job:register-workers"
+    case jobWorkersRequested = "job:workers-requested"
+    case jobAppend = "job:append"
     case conversationStartRun = "conversation:start-run"
     case conversationCallTools = "conversation:call-tools"
     case conversationReturnTool = "conversation:return-tool"
@@ -2615,19 +2619,16 @@ extension ProtocolData {
   public struct BusRegistryStamps: Codable, Sendable, Hashable {
     public let meaning: String
     public let emitter: String
-    public let roles: String
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(["meaning", "emitter", "roles"], in: "ProtocolData.BusRegistryStamps")
+      try c.refuseUnknown(["meaning", "emitter"], in: "ProtocolData.BusRegistryStamps")
       self.meaning = try c.value("meaning")
       self.emitter = try c.value("emitter")
-      self.roles = try c.value("roles")
     }
     public func encode(to encoder: any Encoder) throws {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.meaning, as: "meaning")
       try c.encode(self.emitter, as: "emitter")
-      try c.encode(self.roles, as: "roles")
     }
   }
   /// The table, as its schema's model `bus_registry` states it.
@@ -3029,7 +3030,6 @@ extension ProtocolData {
   public enum ClientStateUnitsAnswers: String, Codable, Sendable, CaseIterable {
     case refuses = "refuses"
     case never = "never"
-    case jobs = "jobs"
   }
   /// `transport` of the model `client_state_units`.
   public struct ClientStateUnitsTransport: Codable, Sendable, Hashable {
@@ -4148,6 +4148,26 @@ extension ProtocolData {
       try c.encodeIfPresent(self.refused, as: "refused")
     }
   }
+  /// `handed` of the model `client_surface`.
+  public struct ClientSurfaceHanded: Codable, Sendable, Hashable {
+    public let parameter: String
+    public let handed: String
+    public let schema: ClientSurfaceSchema
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["parameter", "handed", "schema"], in: "ProtocolData.ClientSurfaceHanded")
+      self.parameter = try c.value("parameter")
+      self.handed = try c.value("handed")
+      self.schema = try c.value("schema")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.parameter, as: "parameter")
+      try c.encode(self.handed, as: "handed")
+      try c.encode(self.schema, as: "schema")
+    }
+  }
   /// `callback` of the model `client_surface`.
   public struct ClientSurfaceCallback: Codable, Sendable, Hashable {
     public let parameter: String
@@ -4174,12 +4194,18 @@ extension ProtocolData {
   /// `parameters_item` of the model `client_surface`: one of its members, read as the one UnionSignature finds.
   public indirect enum ClientSurfaceParametersItem: Codable, Sendable, Hashable {
     case value(ClientSurfaceValue)
+    case handed(ClientSurfaceHanded)
     case callback(ClientSurfaceCallback)
     static let members: [[UnionSignature]] = [
       [
         UnionSignature(
           kind: .object, required: ["parameter", "required"],
           allowed: ["parameter", "schema", "required", "absent", "refused"], fixed: [], values: nil)
+      ],
+      [
+        UnionSignature(
+          kind: .object, required: ["parameter", "handed", "schema"],
+          allowed: ["parameter", "handed", "schema"], fixed: [], values: nil)
       ],
       [
         UnionSignature(
@@ -4192,12 +4218,14 @@ extension ProtocolData {
         from: decoder, union: "ProtocolData.ClientSurfaceParametersItem", members: Self.members,
         variants: [
           ("value", { decoder in try Self.value(ClientSurfaceValue(from: decoder)) }),
+          ("handed", { decoder in try Self.handed(ClientSurfaceHanded(from: decoder)) }),
           ("callback", { decoder in try Self.callback(ClientSurfaceCallback(from: decoder)) }),
         ])
     }
     public func encode(to encoder: any Encoder) throws {
       switch self {
       case .value(let value): try value.encode(to: encoder)
+      case .handed(let value): try value.encode(to: encoder)
       case .callback(let value): try value.encode(to: encoder)
       }
     }
@@ -4436,12 +4464,12 @@ extension ProtocolData {
       try c.encode("cancels", as: "form")
     }
   }
-  /// `handed` of the model `client_surface`.
-  public struct ClientSurfaceHanded: Codable, Sendable, Hashable {
+  /// `returns_handed` of the model `client_surface`.
+  public struct ClientSurfaceReturnsHanded: Codable, Sendable, Hashable {
     public let handed: String
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
-      try c.refuseUnknown(["handed"], in: "ProtocolData.ClientSurfaceHanded")
+      try c.refuseUnknown(["handed"], in: "ProtocolData.ClientSurfaceReturnsHanded")
       self.handed = try c.value("handed")
     }
     public func encode(to encoder: any Encoder) throws {
@@ -4497,7 +4525,7 @@ extension ProtocolData {
     case scalar(ClientSurfaceScalar)
     case typeParameter(ClientSurfaceValueSchema)
     case decided(ClientSurfaceItemValueSchema)
-    case handed(ClientSurfaceHanded)
+    case handed(ClientSurfaceReturnsHanded)
     case function(ClientSurfaceReturnsFunction)
     case stream(ClientSurfaceReturnsStream)
     case items(ClientSurfaceItems)
@@ -4550,7 +4578,7 @@ extension ProtocolData {
             { decoder in try Self.typeParameter(ClientSurfaceValueSchema(from: decoder)) }
           ),
           ("decided", { decoder in try Self.decided(ClientSurfaceItemValueSchema(from: decoder)) }),
-          ("handed", { decoder in try Self.handed(ClientSurfaceHanded(from: decoder)) }),
+          ("handed", { decoder in try Self.handed(ClientSurfaceReturnsHanded(from: decoder)) }),
           (
             "function",
             { decoder in try Self.function(ClientSurfaceReturnsFunction(from: decoder)) }
@@ -8062,6 +8090,48 @@ extension ProtocolData {
       try c.encode(self.cases, as: "cases")
     }
   }
+  /// `cases_item` of the model `jobs_id_cases`.
+  public struct JobsIdCasesCasesItem: Codable, Sendable, Hashable {
+    public let why: String
+    public let requester: String
+    public let resourceId: String
+    public let key: String
+    public let id: String
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(
+        ["why", "requester", "resourceId", "key", "id"], in: "ProtocolData.JobsIdCasesCasesItem")
+      self.why = try c.value("why")
+      self.requester = try c.value("requester")
+      self.resourceId = try c.value("resourceId")
+      self.key = try c.value("key")
+      self.id = try c.value("id")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.why, as: "why")
+      try c.encode(self.requester, as: "requester")
+      try c.encode(self.resourceId, as: "resourceId")
+      try c.encode(self.key, as: "key")
+      try c.encode(self.id, as: "id")
+    }
+  }
+  /// The table, as its schema's model `jobs_id_cases` states it.
+  public struct JobsIdCasesTable: Codable, Sendable, Hashable {
+    public let comment: String
+    public let cases: [JobsIdCasesCasesItem]
+    public init(from decoder: any Decoder) throws {
+      let c = try decoder.container(keyedBy: WireKey.self)
+      try c.refuseUnknown(["$comment", "cases"], in: "ProtocolData.JobsIdCasesTable")
+      self.comment = try c.value("$comment")
+      self.cases = try c.value("cases")
+    }
+    public func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: WireKey.self)
+      try c.encode(self.comment, as: "$comment")
+      try c.encode(self.cases, as: "cases")
+    }
+  }
   /// `failure_class` of the model `jobs_retry_cases`.
   public enum JobsRetryCasesFailureClass: String, Codable, Sendable, CaseIterable {
     case transient = "transient"
@@ -8074,16 +8144,21 @@ extension ProtocolData {
     public let retryCount: Int
     public let maxRetries: Int
     public let failureClass: JobsRetryCasesFailureClass?
+    public let stopAsked: Bool
+    public let resourceMade: Bool
     public let retries: Bool
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["why", "retryCount", "maxRetries", "failureClass", "retries"],
-        in: "ProtocolData.JobsRetryCasesCasesItem")
+        [
+          "why", "retryCount", "maxRetries", "failureClass", "stopAsked", "resourceMade", "retries",
+        ], in: "ProtocolData.JobsRetryCasesCasesItem")
       self.why = try c.value("why")
       self.retryCount = try c.value("retryCount")
       self.maxRetries = try c.value("maxRetries")
       self.failureClass = try c.ifPresent("failureClass")
+      self.stopAsked = try c.statesFixed("stopAsked", true)
+      self.resourceMade = try c.statesFixed("resourceMade", true)
       self.retries = try c.value("retries")
     }
     public func encode(to encoder: any Encoder) throws {
@@ -8092,6 +8167,8 @@ extension ProtocolData {
       try c.encode(self.retryCount, as: "retryCount")
       try c.encode(self.maxRetries, as: "maxRetries")
       try c.encodeIfPresent(self.failureClass, as: "failureClass")
+      if self.stopAsked { try c.encode(true, as: "stopAsked") }
+      if self.resourceMade { try c.encode(true, as: "resourceMade") }
       try c.encode(self.retries, as: "retries")
     }
   }
@@ -8129,6 +8206,11 @@ extension ProtocolData {
     case failed = "failed"
     case cancelled = "cancelled"
   }
+  /// `asked_of` of the model `jobs_turn_cases`.
+  public enum JobsTurnCasesAskedOf: String, Codable, Sendable, CaseIterable {
+    case claimant = "claimant"
+    case another = "another"
+  }
   /// `queue_item` of the model `jobs_turn_cases`.
   public struct JobsTurnCasesQueueItem: Codable, Sendable, Hashable {
     public let id: String
@@ -8138,14 +8220,17 @@ extension ProtocolData {
     public let status: JobsTurnCasesStatus
     public let created: String
     public let rule: Bool
+    public let askedOf: JobsTurnCasesAskedOf?
+    public let byHand: Bool
+    public let makes: String?
     public let replaces: Bool
     public let stopAsked: Bool
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
         [
-          "id", "jobType", "yields", "resourceId", "status", "created", "rule", "replaces",
-          "stopAsked",
+          "id", "jobType", "yields", "resourceId", "status", "created", "rule", "askedOf", "byHand",
+          "makes", "replaces", "stopAsked",
         ], in: "ProtocolData.JobsTurnCasesQueueItem")
       self.id = try c.value("id")
       self.jobType = try c.value("jobType")
@@ -8154,6 +8239,9 @@ extension ProtocolData {
       self.status = try c.value("status")
       self.created = try c.value("created")
       self.rule = try c.statesFixed("rule", true)
+      self.askedOf = try c.ifPresent("askedOf")
+      self.byHand = try c.statesFixed("byHand", true)
+      self.makes = try c.ifPresent("makes")
       self.replaces = try c.statesFixed("replaces", true)
       self.stopAsked = try c.statesFixed("stopAsked", true)
     }
@@ -8166,6 +8254,9 @@ extension ProtocolData {
       try c.encode(self.status, as: "status")
       try c.encode(self.created, as: "created")
       if self.rule { try c.encode(true, as: "rule") }
+      try c.encodeIfPresent(self.askedOf, as: "askedOf")
+      if self.byHand { try c.encode(true, as: "byHand") }
+      try c.encodeIfPresent(self.makes, as: "makes")
       if self.replaces { try c.encode(true, as: "replaces") }
       if self.stopAsked { try c.encode(true, as: "stopAsked") }
     }
@@ -14777,6 +14868,8 @@ extension ProtocolData {
   public struct StewardLookCasesQueueItem: Codable, Sendable, Hashable {
     public let job: String
     public let status: StewardLookCasesStatus
+    public let byName: Bool
+    public let byHand: Bool
     public let stopAsked: Bool
     public let completedAt: String?
     public let failureClass: StewardLookCasesFailureClass?
@@ -14784,10 +14877,12 @@ extension ProtocolData {
     public init(from decoder: any Decoder) throws {
       let c = try decoder.container(keyedBy: WireKey.self)
       try c.refuseUnknown(
-        ["job", "status", "stopAsked", "completedAt", "failureClass", "about"],
+        ["job", "status", "byName", "byHand", "stopAsked", "completedAt", "failureClass", "about"],
         in: "ProtocolData.StewardLookCasesQueueItem")
       self.job = try c.value("job")
       self.status = try c.value("status")
+      self.byName = try c.statesFixed("byName", true)
+      self.byHand = try c.statesFixed("byHand", true)
       self.stopAsked = try c.statesFixed("stopAsked", true)
       self.completedAt = try c.ifPresent("completedAt")
       self.failureClass = try c.ifPresent("failureClass")
@@ -14797,6 +14892,8 @@ extension ProtocolData {
       var c = encoder.container(keyedBy: WireKey.self)
       try c.encode(self.job, as: "job")
       try c.encode(self.status, as: "status")
+      if self.byName { try c.encode(true, as: "byName") }
+      if self.byHand { try c.encode(true, as: "byHand") }
       if self.stopAsked { try c.encode(true, as: "stopAsked") }
       try c.encodeIfPresent(self.completedAt, as: "completedAt")
       try c.encodeIfPresent(self.failureClass, as: "failureClass")
@@ -14806,6 +14903,7 @@ extension ProtocolData {
   /// `event` of the model `steward_look_cases`.
   public enum StewardLookCasesEvent: String, Codable, Sendable, CaseIterable {
     case jobAssigned = "job:assigned"
+    case jobReleased = "job:released"
     case jobCompleted = "job:completed"
     case jobFailed = "job:failed"
     case jobCancelled = "job:cancelled"

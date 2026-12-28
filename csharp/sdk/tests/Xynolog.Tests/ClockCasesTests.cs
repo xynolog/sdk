@@ -34,9 +34,6 @@ public sealed class ClockCasesTests
     private static readonly DateTimeOffset Began = DateTimeOffset.FromUnixTimeSeconds(2000000000);
     private static readonly ResourceId Resource = ResourceId.Parse("res-1");
 
-    /// <summary>A running job as the queue holds it: what a claim is answered with.</summary>
-    private const string RunningJob = """{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""";
-
     private static readonly IReadOnlyDictionary<ClientClockCasesSubject, Build> Subjects = new Dictionary<ClientClockCasesSubject, Build>
     {
         [ClientClockCasesSubject.RefusedStream] = RefusedStreamAsync,
@@ -372,14 +369,13 @@ public sealed class ClockCasesTests
 
     private static async Task<Subject> HeldJobStallAsync(ClientClockCasesGiven? given, Case play)
     {
-        var claim = BusOperations.JobClaim.Request.Name;
-        var dispatcher = play.Keep(new FaultyTransport(respond: (operation, _) => operation == claim
-            ? Parsed(RunningJob)
-            : throw Unscripted(operation), timeProvider: play.Clock));
+        var queue = new JobQueue();
+        queue.Offered.Enqueue(Js.Of(new { job = Assert.Single(Jobs.Highlighting("job-1")) }));
+        var dispatcher = play.Keep(new FaultyTransport(respond: queue.Answer, timeProvider: play.Clock) { Refusal = queue.Refusal });
         var http = play.Keep(new HttpClient(dispatcher, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
         var client = play.Keep(new XynologClient(new HttpTransport(GatewayUrl, "a-token", WorkerRules.JobClaimChannels,
             new TransportTiming(), httpClient: http, timeProvider: play.Clock, random: play.Random), new ClientTiming()));
-        var claims = client.Job.Claim(new ClaimOptions { Accepts = Read<JobFilter[]>("""[{"jobType":"mark","params":{"motivation":"highlighting"}}]""") });
+        var claims = client.Job.Claim(new Worker([Js.Read<JobFilter>(Js.Of(new { jobType = "mark", @params = new { motivation = "highlighting" } }))]));
         play.Then(claims.StopAsync);
         var job = await claims.NextAsync() ?? throw new CaseFailed("the claims handed no job");
         var stalls = 0;

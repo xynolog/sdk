@@ -51,26 +51,26 @@ export {
   UploadObservable,
 } from './awaitable';
 
-// A worker's side of the job queue: what `job.claim` returns, the jobs it
-// hands out, and what a transport made for a worker names.
+// A worker's side of the job queue: the worker, what `job.claim` returns, the
+// jobs it hands out, and what a transport made for a worker names.
 export {
   ClaimsObservable,
-  willRetryAfter,
+  Worker,
   type HeldJob,
   type HeldMarkJob,
   type HeldYieldJob,
 } from './claims';
 export type {
   ClaimRefusal,
-  JobEvent,
   HeldJobRecord,
   HeldJobStall,
   JobCheckpoint,
   JobFailure,
-  JobReached,
   WorkerVitals,
 } from '@xynolog/core';
 export { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from './worker-channels';
+// What a job was asked to do, by its type.
+export { jobDescription, type JobRequest } from './job-description';
 // What a public option of the client is when its caller leaves it out
 // (protocol/specs/src/client/option-defaults.json).
 export * from './option-defaults';
@@ -93,10 +93,6 @@ export type { CachePersistence } from './cache-persister';
 // The namespaces: each the interface the generator writes from Protocol's
 // client/surface.json, which the client's namespaces are.
 export type * from './namespaces/surface';
-export {
-  GenerationStallError,
-  deriveStallDeadlineMs,
-} from './namespaces/generation-stall';
 export { JobCancelledError, JobFailedError } from './namespaces/job-status';
 export type { DelegationFailure } from './namespaces/delegation';
 
@@ -127,10 +123,28 @@ export type {
   ResourceDescriptor,
   TagCategory,
   TagSchema,
-  // What a delegated job completes with, and who signed in
-  JobCompleteCommand,
-  MarkJobCompleteCommand,
-  YieldJobCompleteCommand,
+  // A job: what is asked for, how it stands in each status it has, its result,
+  // what its holder says of it, and what the queue answers whoever holds,
+  // releases or stops one
+  Job,
+  JobAnnouncement,
+  JobCancelled,
+  JobComplete,
+  JobDescription,
+  JobFailed,
+  JobListRequest,
+  JobListResponse,
+  JobPending,
+  JobProgress,
+  JobReached,
+  JobReply,
+  JobResult,
+  JobRunning,
+  JobTakeReply,
+  JobType,
+  JobWorkersOfAccount,
+  // Who somebody is, and who signed in
+  Agent,
   UserResponse,
   // The options the client's methods take
   ClaimOptions,
@@ -267,6 +281,7 @@ export type {
   BeginAuthorizationOptions,
   ByteSource,
   DeviceCode,
+  MarkAnnotationRequest,
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,

@@ -240,6 +240,9 @@ private func resolved(_ shape: Shape) -> Shape {
   return resolved(component(ref))
 }
 
+/// The most code points a text of `type` has: nil where its schema states no most.
+func longest<Text: Held>(_ type: Text.Type) -> Int? { resolved(type.heldShape).maxLength }
+
 private func within(_ way: String, _ name: String) -> String {
   way.isEmpty ? name : "\(way).\(name)"
 }

@@ -142,6 +142,7 @@ def form_of(request: PutBinaryRequest) -> dict[str, str]:
         "originated_from": None if request.originated_from is None else json_text(written(request.originated_from)),
         "instrument": _made_with(request.instrument),
         "job_id": request.job_id,
+        "attempt": None if request.attempt is None else str(request.attempt),
         "is_draft": _flag(request.is_draft),
         "clone_token": request.clone_token or None,
         "archive_original": _flag(request.archive_original),
@@ -226,6 +227,7 @@ def _of_an_anchored_text(resource_id: ResourceId, request: PutAnchoredTextReques
         "content_checksum": request.content_checksum,
         "replaces": request.replaces,
         "job_id": request.job_id,
+        "attempt": None if request.attempt is None else str(request.attempt),
         "language": request.language or None,
         "instrument": _made_with(request.instrument),
     }

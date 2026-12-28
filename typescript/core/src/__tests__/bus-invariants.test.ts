@@ -51,9 +51,9 @@ import * as protocolData from '@xynolog/protocol-data';
  * silently drop. Edit this snapshot ONLY for a deliberate, reviewed change to
  * the bridged set.
  *
- * `job:queued` is deliberately absent: its audience is `declared`, so it
- * reaches only a client whose manifest names it — a worker
- * (`JOB_CLAIM_CHANNELS` in @xynolog/sdk).
+ * A channel whose audience is `declared` is deliberately absent: it reaches
+ * only a client whose manifest names it, such as `job:report-progress`, which
+ * the dispatcher alone hears.
  */
 const FROZEN_BRIDGED = [
   'browse:resources-result',
@@ -122,26 +122,30 @@ const FROZEN_BRIDGED = [
   'gather:limits-failed',
   'bind:body-updated',
   'bind:body-update-failed',
-  'job:report-progress',
-  'job:complete',
-  'job:fail',
-  'job:conclude',
   'job:announce',
   'smelt:settled',
   'job:status-result',
   'job:status-failed',
-  'job:limits-result',
-  'job:limits-failed',
   'job:list-result',
   'job:list-failed',
+  'job:append-ok',
+  'job:append-failed',
   'job:ask-ok',
   'job:ask-failed',
   'job:created',
   'job:create-failed',
+  'job:take-ok',
+  'job:take-failed',
   'job:claimed',
   'job:claim-failed',
+  'job:settle-ok',
+  'job:settle-failed',
   'job:cancel-ok',
   'job:cancel-failed',
+  'job:register-workers-ok',
+  'job:register-workers-failed',
+  'job:workers-result',
+  'job:workers-failed',
   'yield:create-ok',
   'yield:create-failed',
   'yield:clone-persist-ok',

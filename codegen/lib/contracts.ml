@@ -372,13 +372,15 @@ let error_codes t (spec : Spec.t) =
             constructors
             (Error_codes.Haskell.code_constructor v.member c.code)
       | Ocaml ->
-          declares
+          (* Its arm of the function that gives a code's text, which is on one
+             line where the vocabulary is short. *)
+          any
             (block
                ~opening:
                  ("module " ^ Error_codes.Ocaml.module_name v ^ " = struct")
                ~closing:"\nend"
                (t.generated "ocaml/sdk/lib/error_codes.ml"))
-            ("\n    | ", " -> ")
+            [ ("function ", " -> "); ("| ", " -> ") ]
             (Error_codes.Ocaml.constructor c.code))
 
 let identifier_kinds t (spec : Spec.t) =

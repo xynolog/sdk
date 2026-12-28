@@ -1,6 +1,5 @@
 package xynolog.jobs
 
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -8,15 +7,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import xynolog.PROTOCOL
 import xynolog.protocoldata.JobsFilterCasesJob
-import xynolog.protocoldata.JobsRetryCasesFailureClass
 import xynolog.protocoldata.ProtocolData
-import xynolog.types.FailureClass
 import xynolog.types.wireJson
 
-/** The SDK's failure class the table's `rendered` is, read as the wire spells it. */
-private fun failureClassOf(rendered: JobsRetryCasesFailureClass): FailureClass = wireJson.decodeFromJsonElement(FailureClass.serializer(), JsonPrimitive(rendered.value))
-
-/** The two tables a worker answers alike with the dispatcher: protocol/specs/src/jobs/filter-cases.json and retry-cases.json. */
+/** The table a worker answers alike with the dispatcher: protocol/specs/src/jobs/filter-cases.json. */
 class JobTablesTest {
     @Test
     fun whetherAJobMatchesAFilterIsTheTablesAnswer() {
@@ -49,15 +43,5 @@ class JobTablesTest {
         assertFalse(matches("1", "1.0000000000000002"), "a double apart is another number")
         assertFalse(matches("abc", "abc"), "a bare word is no value, not even itself")
         assertFalse(matches("NaN", "NaN"), "nor is NaN, which no JSON number is")
-    }
-
-    @Test
-    fun whetherAFailedJobIsRetriedIsTheTablesAnswer() {
-        val cases = ProtocolData.jobsRetryCases(PROTOCOL).cases
-        assertTrue(cases.isNotEmpty())
-        for (case in cases) {
-            val retries = willRetryAfter(case.retryCount, case.maxRetries, case.failureClass?.let(::failureClassOf))
-            assertEquals(case.retries, retries, case.why)
-        }
     }
 }

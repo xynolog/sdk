@@ -50,6 +50,7 @@ sed -E 's/[[:space:]]*#.*//' > .build/json-readers <<'READERS'
 ./Tests/XynologTests/ServiceTextsTests.swift 1 # what JSONEncoder wrote
 ./Tests/XynologTests/UnionSignatureTests.swift 3 # the test's own text
 ./Tests/XynologTests/WireTests.swift 3 # the test's own text, and what JSONEncoder wrote of it
+./Tests/XynologTests/WorkerWorld.swift 1 # the test's own text
 READERS
 while IFS= read -r file; do
   reads=$(tr '\n' ' ' < "$file" | sed -E 's/[[:space:]]+/ /g; s/JSONDecoder\(\)\.decode\( ?[^(),]*, from: JSONEncoder\(\)\.encode\(//g' |

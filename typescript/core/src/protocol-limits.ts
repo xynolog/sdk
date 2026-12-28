@@ -16,7 +16,6 @@ export const operationLimits = {
       baseline: 64,
       roles: {
         'xynolog-service': 'unlimited',
-        'xynolog-worker': 'unlimited',
       },
     },
     streamLeaseSeconds: 30,
@@ -32,7 +31,6 @@ export const operationLimits = {
       },
       roles: {
         'xynolog-service': 'unlimited',
-        'xynolog-worker': 'unlimited',
       },
     },
   },
@@ -43,6 +41,10 @@ export const itemLimits = {
   'BrowseProfilesRequest.dids': 500,
   'BusSubscribeRequest.pendingReplies': 256,
   'BusSubscribeRequest.scoped': 512,
+  'JobRegisterWorkersCommand.workers': 256,
+  'JobWorker.accepts': 64,
+  'JobWorkersOfAccount.workers': 256,
+  'JobAppendOkResponse.events': 3,
   'KnowledgeGraph.nodes': 500,
   'KnowledgeGraph.edges': 1000,
   'BrowseConversationsRequest.conversationIds': 200,

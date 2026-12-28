@@ -120,6 +120,7 @@ extension PutBinaryRequest {
     case .originatedFrom: .text(try originatedFrom.map { try jsonText($0) })
     case .instrument: .text(try instrument.map { try jsonText($0) })
     case .jobId: .text(jobId?.value)
+    case .attempt: .text(attempt.map { String($0.value) })
     case .isDraft: .text(isDraft.map(String.init))
     case .cloneToken: .text(cloneToken)
     case .archiveOriginal: .text(archiveOriginal.map(String.init))
@@ -160,6 +161,7 @@ extension PutAnchoredTextRequest {
     get throws {
       AnchoredTextFields(
         contentChecksum: contentChecksum, replaces: replaces, jobId: jobId,
+        attempt: attempt.map { String($0.value) },
         language: language.flatMap { $0.isEmpty ? nil : $0 },
         instrument: try instrument.map { try jsonText($0) })
     }
@@ -173,6 +175,7 @@ extension PutAnchoredTextRequest {
     case .contentChecksum: .text(fields.contentChecksum)
     case .replaces: .text(fields.replaces)
     case .jobId: .text(fields.jobId?.value)
+    case .attempt: .text(fields.attempt)
     case .language: .text(fields.language)
     case .instrument: .text(fields.instrument)
     case .file:

@@ -7,7 +7,7 @@ module Xynolog.ErrorCodes (BusRequestCode (..), busRequestCode, parseBusRequestC
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withText)
 import Data.Text (Text)
 
-data BusRequestCode = BusRequestTimeout | BusRequestRejected | BusRequestClosed | BusRequestNotFound | BusRequestUnsubscribed | BusRequestPeerUnavailable | BusRequestUnauthorized | BusRequestNonePending deriving (Eq, Ord, Show, Enum, Bounded)
+data BusRequestCode = BusRequestTimeout | BusRequestRejected | BusRequestClosed | BusRequestNotFound | BusRequestUnsubscribed | BusRequestPeerUnavailable | BusRequestNotRegistered | BusRequestNonePending deriving (Eq, Ord, Show, Enum, Bounded)
 
 busRequestCode :: BusRequestCode -> Text
 busRequestCode BusRequestTimeout = "bus.timeout"
@@ -16,7 +16,7 @@ busRequestCode BusRequestClosed = "bus.closed"
 busRequestCode BusRequestNotFound = "bus.not-found"
 busRequestCode BusRequestUnsubscribed = "bus.unsubscribed"
 busRequestCode BusRequestPeerUnavailable = "bus.peer-unavailable"
-busRequestCode BusRequestUnauthorized = "bus.unauthorized"
+busRequestCode BusRequestNotRegistered = "bus.not-registered"
 busRequestCode BusRequestNonePending = "bus.none-pending"
 
 parseBusRequestCode :: Text -> Maybe BusRequestCode
@@ -27,7 +27,7 @@ parseBusRequestCode value = case value of
   "bus.not-found" -> Just BusRequestNotFound
   "bus.unsubscribed" -> Just BusRequestUnsubscribed
   "bus.peer-unavailable" -> Just BusRequestPeerUnavailable
-  "bus.unauthorized" -> Just BusRequestUnauthorized
+  "bus.not-registered" -> Just BusRequestNotRegistered
   "bus.none-pending" -> Just BusRequestNonePending
   _ -> Nothing
 
@@ -103,18 +103,16 @@ instance ToJSON ControlCode where toJSON = String . controlCode
 
 instance FromJSON ControlCode where parseJSON = withText "ControlCode" (\value -> maybe (fail "unknown error code") pure (parseControlCode value))
 
-data JobCode = JobFailed | JobCancelled | JobStalled deriving (Eq, Ord, Show, Enum, Bounded)
+data JobCode = JobFailed | JobCancelled deriving (Eq, Ord, Show, Enum, Bounded)
 
 jobCode :: JobCode -> Text
 jobCode JobFailed = "job.failed"
 jobCode JobCancelled = "job.cancelled"
-jobCode JobStalled = "job.stalled"
 
 parseJobCode :: Text -> Maybe JobCode
 parseJobCode value = case value of
   "job.failed" -> Just JobFailed
   "job.cancelled" -> Just JobCancelled
-  "job.stalled" -> Just JobStalled
   _ -> Nothing
 
 instance ToJSON JobCode where toJSON = String . jobCode
@@ -340,4 +338,4 @@ controlRetryable ControlFailed = True
 
 -- | Each vocabulary of protocol\/specs\/src\/errors\/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes.
 codeVocabularies :: [(Text, [Text])]
-codeVocabularies = [("busRequest", ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"]), ("transport", ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"]), ("job", ["job.failed", "job.cancelled", "job.stalled"]), ("session", ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"]), ("signIn", ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"]), ("kbIdentity", ["unreachable", "not-reported"]), ("spanRefusal", ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"]), ("control", ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"])]
+codeVocabularies = [("busRequest", ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.not-registered", "bus.none-pending"]), ("transport", ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"]), ("job", ["job.failed", "job.cancelled"]), ("session", ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"]), ("signIn", ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"]), ("kbIdentity", ["unreachable", "not-reported"]), ("spanRefusal", ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"]), ("control", ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"])]

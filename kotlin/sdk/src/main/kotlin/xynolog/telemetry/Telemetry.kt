@@ -162,6 +162,9 @@ private object MapGetter : TextMapGetter<Map<String, String>> {
 /** The trace the caller is in, as a coroutine's context: work launched on the caller's behalf runs in it. */
 internal fun callersTrace(): CoroutineContext = Context.current().inCoroutines()
 
+/** No trace, as a coroutine's context: what a client does on its own account runs in it, whoever had it begin. */
+internal fun inNoTrace(): CoroutineContext = Context.root().inCoroutines()
+
 /** `onto` with the span `carried` states in place of its own, read as the wire writes one (W3C's): `onto` unchanged when it states none, or one W3C's does not read. */
 private fun extracted(onto: Context, carried: TraceCarrier?): Context {
     val sent = carried ?: return onto
