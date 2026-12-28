@@ -165,11 +165,23 @@ let route spec file path method_ (operation : Openapi.operation) =
       match r.content with
       | None | Some [] -> Ok [ answered (operation.operation_id, None) ]
       | Some content ->
-          Ok
-            (List.map
-               (fun (a : Operation_success.answer) ->
-                 answered (a.name, Some a.media))
-               (Operation_success.answers operation content)))
+          let answers = Operation_success.answers operation content in
+          let names =
+            List.map (fun (a : Operation_success.answer) -> a.name) answers
+          in
+          if List.compare_lengths (List.sort_uniq compare names) names <> 0 then
+            Error
+              [
+                refusal file pointer
+                  ("answers in media types whose routes go by one name: "
+                 ^ String.concat ", " names);
+              ]
+          else
+            Ok
+              (List.map
+                 (fun (a : Operation_success.answer) ->
+                   answered (a.name, Some a.media))
+                 answers))
 
 let operations (spec : Spec.t) =
   each
