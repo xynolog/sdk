@@ -103,8 +103,7 @@ describe('trackList', () => {
       dispose();
     });
 
-    it('the real shape: a switchMap to a new key re-enters loading', async () => {
-      // Mirrors discover-state-unit's `recent` thunk.
+    it('a switchMap to a new key revalidates behind the old rows', async () => {
       const filter$ = new BehaviorSubject<string>('');
       const keys = new Map<string, BehaviorSubject<CacheState<string[]>>>();
       const forKey = (k: string) => {

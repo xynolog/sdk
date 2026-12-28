@@ -12,10 +12,6 @@
   padding: 5rem 0;
 }
 
-.xynolog-loading-state-wrapper {
-  padding: 1rem 2rem;
-}
-
 .xynolog-loading-message {
   color: var(--xynolog-color-gray-600);
   font-size: var(--xynolog-text-base);
@@ -25,7 +21,6 @@
   color: var(--xynolog-color-gray-300);
 }
 
-.xynolog-loading-state-compose,
 .xynolog-loading-state-resource {
   display: flex;
   flex-direction: column;
