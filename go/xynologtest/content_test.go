@@ -18,7 +18,6 @@ import (
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
-	"github.com/xynolog/sdk/go/bus"
 	"github.com/xynolog/sdk/go/servicetexts"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
@@ -370,6 +369,32 @@ func TestAFileInMemoryAtAPlaceAnotherHasIsRefusedWithItsWholeUpload(t *testing.T
 	}
 }
 
+// A read of a resource's anchored text gives what a test seeded, in one call,
+// and not what was put; one nobody seeded is not found.
+func TestAnAnchoredTextReadInMemoryIsTheOneSeeded(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	resource, err := api.ParseResourceId("res-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refused *xynolog.TransportError
+	if _, err := content.GetAnchoredText(ctx, resource); !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeNotFound {
+		t.Errorf("a text nobody seeded is read with %v, want the code %q", err, api.TransportErrorCodeNotFound)
+	}
+	var seeded api.AnchoredTextAnswer
+	if err := seeded.From(api.AnchoredTextAbsent{Kind: api.AnchoredTextAbsentKindNotYet}); err != nil {
+		t.Fatal(err)
+	}
+	content.SeedAnchoredText(resource, seeded)
+	if answer, err := content.GetAnchoredText(ctx, resource); err != nil || !reflect.DeepEqual(answer, seeded) {
+		t.Errorf("the text seeded is read as %v (%v), want %v", answer, err, seeded)
+	}
+	if calls := content.Calls(); len(calls) != 2 || calls[1].Operation != "getAnchoredText" || calls[1].Resource != resource {
+		t.Errorf("the double recorded %+v, want the two reads", calls)
+	}
+}
+
 // A file added to a resource nobody stored is refused as not-found, as a
 // gateway refuses it, and is recorded, as a read of one is; none of it is
 // stored.
@@ -441,8 +466,8 @@ func aText(packed, contentChecksum string) api.PutAnchoredTextRequest {
 }
 
 // A text of a PDF is one of the PDF's files, and the PDF's description names
-// it: a client that adds one reads it back.
-func TestAnAnchoredTextPutInMemoryIsDescribedAndRead(t *testing.T) {
+// it.
+func TestAnAnchoredTextPutInMemoryIsDescribed(t *testing.T) {
 	ctx := context.Background()
 	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()})
 	defer made.Client.Close()
@@ -471,22 +496,6 @@ func TestAnAnchoredTextPutInMemoryIsDescribedAndRead(t *testing.T) {
 	held := made.Content.Representations(resource)
 	if len(held) != 2 || *held[0].Rel != api.RepresentationRelDisplay || !reflect.DeepEqual(held[1], answered.Representation) {
 		t.Fatalf("the resource says it holds %+v", held)
-	}
-	described, err := json.Marshal(map[string]any{
-		"resource":     map[string]any{"@context": "https://schema.org/", "@id": "res-1", "name": "A paper", "representations": held},
-		"lastSequence": 2,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	made.Transport.QueueReply(bus.BrowseResourceRequested.Request().Channel(), described)
-	read, err := made.Client.Browse.ResourceAnchoredText(ctx, resource)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var declined api.ExtractionDeclined
-	if err := read.As(&declined); err != nil || declined.Kind != api.ExtractionDeclinedKindDeclined || declined.Declined != api.ExtractionDeclinedReasonNoTextLayer {
-		t.Errorf("the text is read as %+v (%v)", declined, err)
 	}
 }
 

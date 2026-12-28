@@ -12,9 +12,10 @@ package xynologtest
 // recorded, and makes neither.
 //
 // An anchored text is one of its resource's files, and is refused as a
-// knowledge base refuses it. A client reads one by its resource's description,
-// which goes over the bus and is a test's to answer: Representations gives what
-// it says of the resource's files.
+// knowledge base refuses it. What a read of a resource's anchored text gives is
+// what a test seeded, and not what was put. A resource's description goes over
+// the bus and is a test's to answer: Representations gives what it says of the
+// resource's files.
 //
 // No file replaces one, as in a knowledge base: bytes a resource does not hold
 // yet, sent to a StorageUri where a file is already, of any resource or of the
@@ -43,8 +44,9 @@ import (
 
 // ContentCall is one call made of the content transport: its operation, as
 // the surface table names it (putBinary, putRepresentation, putAnchoredText,
-// putMessage, putGivenText, getBinary, getBinaryStream, getResourceGraph,
-// getAnnotations, getConversation, getConversationRun), and what it was given.
+// putMessage, putGivenText, getBinary, getBinaryStream, getAnchoredText,
+// getResourceGraph, getAnnotations, getConversation, getConversationRun), and
+// what it was given.
 type ContentCall struct {
 	Operation string
 	// Resource is the resource a read or an upload of one more file names; the
@@ -116,6 +118,7 @@ type InMemoryContent struct {
 	stored        map[api.ResourceId][]storedFile
 	messages      map[turnOf]api.ResourceId
 	givenTexts    map[string]api.ResourceId
+	anchored      map[api.ResourceId]api.AnchoredTextAnswer
 	graphs        map[api.ResourceId]api.GetResourceResponse
 	annotations   map[api.ResourceId]api.GetAnnotationsResponse
 	conversations map[api.ConversationId]api.Conversation
@@ -145,6 +148,7 @@ func NewInMemoryContent() *InMemoryContent {
 		stored:        map[api.ResourceId][]storedFile{},
 		messages:      map[turnOf]api.ResourceId{},
 		givenTexts:    map[string]api.ResourceId{},
+		anchored:      map[api.ResourceId]api.AnchoredTextAnswer{},
 		graphs:        map[api.ResourceId]api.GetResourceResponse{},
 		annotations:   map[api.ResourceId]api.GetAnnotationsResponse{},
 		conversations: map[api.ConversationId]api.Conversation{},
@@ -158,6 +162,14 @@ func (c *InMemoryContent) Seed(resource api.ResourceId, content api.ResourceRepr
 	defer c.mu.Unlock()
 	display := fileOf(api.Representation{MediaType: content.ContentType, Rel: new(api.RepresentationRelDisplay)}, content.Data)
 	c.stored[resource] = append(slices.DeleteFunc(c.stored[resource], storedFile.isDisplay), display)
+}
+
+// SeedAnchoredText stores answer as what a read of resource's anchored text
+// gives.
+func (c *InMemoryContent) SeedAnchoredText(resource api.ResourceId, answer api.AnchoredTextAnswer) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.anchored[resource] = answer
 }
 
 // SeedGraph stores graph as the description of resource.
@@ -523,6 +535,11 @@ func (c *InMemoryContent) GetBinaryStream(_ context.Context, resource api.Resour
 		return api.ResourceRepresentationStream{}, err
 	}
 	return api.ResourceRepresentationStream{Stream: io.NopCloser(bytes.NewReader(content.Data)), ContentType: content.ContentType}, nil
+}
+
+func (c *InMemoryContent) GetAnchoredText(_ context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
+	c.record(ContentCall{Operation: "getAnchoredText", Resource: resource})
+	return read(c, c.anchored, "anchored text", resource)
 }
 
 func (c *InMemoryContent) GetResourceGraph(_ context.Context, resource api.ResourceId) (api.GetResourceResponse, error) {

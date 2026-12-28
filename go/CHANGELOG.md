@@ -191,8 +191,6 @@ the coming release's, and gathers its changes as they land.
 - `Yield.DelegateAnchoredText`: asks a worker to read a file for its text, and
   follows the job (protocol#308). Its result, an `api.AnchoredTextJobDone`, says
   what became of the text.
-- `AnchoredTextChecksum`: which of a resource's files is the text of what it now
-  shows, or why there is none.
 - `UnpackAnchoredText`: the text and the place of each word that such a file
   holds, or the decline that says why there is none.
 - `annotations.TextUnder`: the text under a rectangle on a page, for the quote of
@@ -205,7 +203,8 @@ the coming release's, and gathers its changes as they land.
 - `xynologtest.InMemoryContent` takes an anchored text, records what it was
   given as a call's `AnchoredText`, and refuses one as a knowledge base does. Its
   `Representations` gives what a resource holds, for a test to answer the
-  resource's description with.
+  resource's description with. Its `SeedAnchoredText` says what a read of the
+  resource's anchored text gives.
 - `bus.JobAsk`, by which a service has the queue hold a job that a rule asks for,
   and `api.JobRule`, the rule: a job's `Metadata` and the events of its attempts
   name it where nobody asked for the job (protocol#311). `servicetables` gains
@@ -528,11 +527,12 @@ the coming release's, and gathers its changes as they land.
   bus registry's event map. The order of `bus.BridgedChannels` was another in
   each process.
 - **Breaking:** `Browse.ResourceAnchoredText` reads the text from the resource's
-  files, and never waits (protocol#307). It asks for the resource's description,
-  reads the anchored text that says it was read from the display's present
-  bytes, and unpacks it. Where the file is gone or holds other bytes, it begins
-  again, once. An answer is never `unknown`: a resource nobody has is a request
-  that fails.
+  files, and never waits (protocol#307). It is one request, for the resource with
+  `Accept: application/vnd.xynolog.anchored-text+json`, and the knowledge base
+  chooses the text that was read from the display's present bytes (protocol#339).
+  An answer is never `unknown`: a resource nobody has is a request that fails.
+- `Browse.ResourceGraph` asks for the resource with `Accept: application/ld+json`
+  (protocol#339). What it gives is the same.
 - **Breaking:** a `yield` job yields a resource or an anchored text
   (protocol#308). A `HeldYieldJob`'s `Description` and the `Params` of an
   `api.YieldJobDescription` are each an `api.YieldJobParams`, which is an
@@ -603,14 +603,16 @@ the coming release's, and gathers its changes as they land.
   stack document's types, `api.Browser` and `api.BrowserSpec`. A launcher
   released before this still names the role in its status, so a program that
   reads one moves with its launcher.
-- **Breaking:** the separate store of anchored texts (protocol#307): the content
-  transport's `GetAnchoredText`, the gateway's route it read, and the
-  Archivist's five; `api.AnchoredTextEntry` and the other types of an entry, its
+- **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
+  named it (protocol#339): `RouteGetResourceJsonLd`. A resource's own address
+  gives its description to who asks for `application/ld+json`, by
+  `RouteGetResourceRepresentationAsLdJson`.
+- **Breaking:** the separate store of anchored texts (protocol#307): the
+  gateway's route that read it, and the Archivist's five; `api.AnchoredTextEntry` and the other types of an entry, its
   stamp and its write; the reason `unknown` for a text's absence; the channels
   `smelt:rebuild-anchors`, `-ok` and `-failed`; `PdfsAtOnce` and
   `AnchoredTextDir` of the services' settings; the functions of `servicetexts`
-  for what is gone; `xynologtest.InMemoryContent`'s `SeedAnchoredText`; and the
-  span `content.get_anchored_text`.
+  for what is gone; and the span `content.get_anchored_text`.
 
 ### Fixed
 

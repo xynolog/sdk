@@ -3,18 +3,13 @@ package xynolog
 // A resource's anchored text: the text of a PDF, or of another file whose text
 // is not its bytes, with where each word is.
 //
-// It is one of the resource's files. AnchoredTextChecksum says which, and
-// UnpackAnchoredText reads that file's bytes. Browse.ResourceAnchoredText finds
-// the file, reads it and unpacks it.
+// It is one of the resource's files, which Browse.ResourceAnchoredText asks for
+// and unpacks. UnpackAnchoredText unpacks one that a program holds already.
 //
-// Every SDK has these. The case tables hold each to one answer:
-// protocol/specs/src/text/anchored-text-cases.json which text is taken, and
-// protocol/specs/src/text/unpack-cases.json what its bytes unpack to. This
-// package's tests run them.
+// Every SDK has this, and protocol/specs/src/text/unpack-cases.json holds each
+// to one answer. This package's tests run it.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -23,37 +18,7 @@ import (
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/required"
-	"github.com/xynolog/sdk/go/mediatypes"
 )
-
-// AnchoredTextChecksum is the checksum of the anchored text a reader of
-// resource takes, or, where there is none to take, why, and then absent is not
-// nil. It is the one that says it was read from the display's bytes, wherever
-// it is among the representations. One read from other bytes would put its
-// words where they are not, and is passed over. There is none to take of a
-// display whose media type has no anchored text (no-map), nor where none was
-// read from its bytes (not-yet). A resource that is no ResourceDescriptor is
-// refused, as PrimaryRepresentation refuses it.
-func AnchoredTextChecksum(resource api.ResourceDescriptor) (checksum string, absent *api.AnchoredTextAbsent, err error) {
-	display, ok, err := PrimaryRepresentation(resource)
-	if err != nil {
-		return "", nil, err
-	}
-	if !ok || !mediatypes.DerivesTextOf(display.MediaType) {
-		return "", &api.AnchoredTextAbsent{Kind: api.AnchoredTextAbsentKindNoMap}, nil
-	}
-	held, err := representationsOf(resource)
-	if err != nil {
-		return "", nil, err
-	}
-	for _, one := range held {
-		if isRel(one, api.RepresentationRelAnchoredText) && one.Checksum != nil && display.Checksum != nil &&
-			one.ContentChecksum != nil && *one.ContentChecksum == *display.Checksum {
-			return *one.Checksum, nil, nil
-		}
-	}
-	return "", &api.AnchoredTextAbsent{Kind: api.AnchoredTextAbsentKindNotYet}, nil
-}
 
 // UnpackAnchoredText is the bytes of an anchored text unpacked: the text with
 // an item for each word, in the file's order, and what the file says of how it
@@ -119,11 +84,4 @@ func itemOf(line api.PageAnchoredTextExtractedLinesItem, word []float64, length 
 // noAnchoredText refuses a file as no anchored text, for why.
 func noAnchoredText(why string) error {
 	return transportErrorWithoutResponse("The file is not an anchored text: "+why, api.TransportErrorCodeError)
-}
-
-// checksumOf is the checksum of a file's bytes, as its representation states
-// it: their SHA-256, in hexadecimal.
-func checksumOf(data []byte) string {
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:])
 }
