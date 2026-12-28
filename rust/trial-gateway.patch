@@ -1,0 +1,331 @@
+diff -ruN a/gateway/src/emit_keys.rs b/gateway/src/emit_keys.rs
+--- a/gateway/src/emit_keys.rs	2026-12-27 16:00:15
++++ b/gateway/src/emit_keys.rs	2026-12-27 20:20:00
+@@ -110,6 +110,8 @@
+     where
+         F: Future<Output = Result<BusEmitAccepted, ApiError>> + Send + 'static,
+     {
++        let _in_hand = crate::trial::in_hand(key.to_owned());
++        crate::trial::step(format!("emit {key}: taking its key"));
+         let id = table_key(principal, key);
+         let digest = digest(&request);
+         let held = match self.take(&id, &digest).await {
+@@ -117,6 +119,7 @@
+             Ok(Taken::Answered(answer)) => return answer,
+             Err(refusal) => return refusal.into_response(),
+         };
++        crate::trial::step(format!("emit {key}: its key is taken"));
+         let emit = carry_out(request);
+         let settled = tokio::spawn(async move {
+             let outcome = emit.await.and_then(|accepted| {
+@@ -127,7 +130,9 @@
+                 Ok(accepted) => (StatusCode::ACCEPTED, accepted.clone()),
+                 Err(refusal) => (refusal.status(), refusal.body().clone()),
+             };
++            crate::trial::step("settling");
+             held.settle(&digest, status, body).await;
++            crate::trial::step("settled");
+             outcome
+         });
+         match settled.await {
+diff -ruN a/gateway/src/lib.rs b/gateway/src/lib.rs
+--- a/gateway/src/lib.rs	2026-12-27 16:00:15
++++ b/gateway/src/lib.rs	2026-12-27 20:20:00
+@@ -33,3 +33,4 @@
+ #[cfg(test)]
+ mod testing;
+ pub mod tokens;
++pub mod trial;
+diff -ruN a/gateway/src/routes/bus.rs b/gateway/src/routes/bus.rs
+--- a/gateway/src/routes/bus.rs	2026-12-27 16:00:15
++++ b/gateway/src/routes/bus.rs	2026-12-27 20:20:00
+@@ -302,6 +302,7 @@
+         _ => Map::new(),
+     };
+     failure.remove("_userId");
++    crate::trial::step(format!("unanswerable {channel}: making its failure"));
+     #[allow(
+         clippy::expect_used,
+         reason = "a CommandError is a code and a message, which serde_json always writes as an object"
+diff -ruN a/gateway/src/routes/stream.rs b/gateway/src/routes/stream.rs
+--- a/gateway/src/routes/stream.rs	2026-12-27 16:00:15
++++ b/gateway/src/routes/stream.rs	2026-12-27 20:20:00
+@@ -218,6 +218,7 @@
+         let mut outbox = locked(&connection.outbox);
+         match outbox.queue.pop_front() {
+             Some(chunk) => {
++                crate::trial::step(format!("stream {}: a chunk is taken by its connection", connection.id));
+                 let taken = chunk.len().min(outbox.pending);
+                 outbox.pending = outbox.pending.saturating_sub(taken);
+                 connection
+@@ -349,6 +350,7 @@
+             if outbox.pending > self.limits.pending_write_bytes {
+                 Some(outbox.pending)
+             } else {
++                crate::trial::step(format!("stream {}: {event} queued, waker {}", self.id, outbox.waker.is_some()));
+                 outbox.queue.push_back(message);
+                 if let Some(waker) = outbox.waker.take() {
+                     waker.wake();
+diff -ruN a/gateway/src/signal/nats.rs b/gateway/src/signal/nats.rs
+--- a/gateway/src/signal/nats.rs	2026-12-27 16:00:15
++++ b/gateway/src/signal/nats.rs	2026-12-27 20:20:00
+@@ -95,6 +95,7 @@
+         )
+         .await
+         .map_err(|e| e.to_string())?;
++        crate::trial::watch(client.clone());
+         Ok(NatsPlane { client })
+     }
+ }
+@@ -157,10 +158,12 @@
+             }
+             let (subject, bytes) =
+                 message(&channel, payload, scope.as_deref(), meta).map_err(uncarried)?;
++            crate::trial::step(format!("ingest {channel}: publishing"));
+             self.client
+                 .publish(subject, bytes)
+                 .await
+                 .map_err(|_| Unavailable)?;
++            crate::trial::step(format!("ingest {channel}: published"));
+             // A broker cannot count who heard it.
+             Ok(IngestReceipt { observers: None })
+         }
+@@ -187,6 +190,7 @@
+             // it was sent at all. Nothing that receives a frame reads its reply
+             // subject. Every subscription on a request subject is some
+             // replica's client stream, so a zero here is a zero across replicas.
++            crate::trial::step(format!("ingest_request {channel}: subscribing"));
+             let inbox = self.client.new_inbox();
+             let mut replies = self
+                 .client
+@@ -198,7 +202,9 @@
+                 .await
+                 .map_err(|_| Unavailable)?;
+             // Published either way; a flush that fails leaves the zero unlearned.
++            crate::trial::step(format!("ingest_request {channel}: flushing"));
+             let learned = self.flush().await.is_ok();
++            crate::trial::step(format!("ingest_request {channel}: flushed"));
+             let nobody = learned
+                 && replies
+                     .next()
+@@ -251,6 +257,8 @@
+                 let mut merged = futures::stream::select_all(streams);
+                 while let Some((scope, channel, message)) = merged.next().await {
+                     if let Some(wire) = decode(&message.payload) {
++                        crate::trial::step(format!("frame in: {channel}"));
++                        let said = channel.clone();
+                         on_frame(Frame {
+                             publish_id: wire.id,
+                             channel,
+@@ -258,6 +266,7 @@
+                             scope,
+                             meta: wire.meta,
+                         });
++                        crate::trial::step(format!("frame done: {said}"));
+                     }
+                 }
+             });
+@@ -312,7 +321,10 @@
+ impl SharedTable for NatsTable {
+     fn create(&self, key: String, value: String) -> BoxFuture<'_, Result<bool, String>> {
+         async move {
+-            match self.store.create(b64url(&key), Bytes::from(value)).await {
++            crate::trial::step("table: creating");
++            let created = self.store.create(b64url(&key), Bytes::from(value)).await;
++            crate::trial::step("table: created");
++            match created {
+                 Ok(_) => Ok(true),
+                 Err(error) if error.kind() == kv::CreateErrorKind::AlreadyExists => Ok(false),
+                 Err(error) => Err(xynolog_logging::chain(&error)),
+@@ -340,6 +352,7 @@
+     ) -> BoxFuture<'_, Result<bool, String>> {
+         async move {
+             let key = b64url(&key);
++            crate::trial::step("table: replace reads");
+             let Some(entry) = self
+                 .store
+                 .entry(key.clone())
+@@ -348,14 +361,16 @@
+             else {
+                 return Ok(false);
+             };
++            crate::trial::step("table: replace has read");
+             if entry.operation != kv::Operation::Put || entry.value != expected.as_bytes() {
+                 return Ok(false);
+             }
+-            match self
++            let updated = self
+                 .store
+                 .update(key, Bytes::from(value), entry.revision)
+-                .await
+-            {
++                .await;
++            crate::trial::step("table: replace has updated");
++            match updated {
+                 Ok(_) => Ok(true),
+                 Err(error) if error.kind() == kv::UpdateErrorKind::WrongLastRevision => Ok(false),
+                 Err(error) => Err(xynolog_logging::chain(&error)),
+diff -ruN a/gateway/src/trial.rs b/gateway/src/trial.rs
+--- a/gateway/src/trial.rs	1969-12-31 19:00:00
++++ b/gateway/src/trial.rs	2026-12-27 20:20:00
+@@ -0,0 +1,160 @@
++//! A trial, never to be merged. The gateway's last steps, kept so that an emit
++//! that stalls tells where it stopped. A thread outside the runtime watches.
++
++use std::sync::{Mutex, OnceLock};
++use std::time::{Duration, Instant};
++
++static BEGAN: OnceLock<Instant> = OnceLock::new();
++static STEPS: Mutex<Vec<(Duration, String, String)>> = Mutex::new(Vec::new());
++static WATCHED: Mutex<Vec<(String, Instant)>> = Mutex::new(Vec::new());
++static BROKER: OnceLock<async_nats::Client> = OnceLock::new();
++static RUNTIME: OnceLock<tokio::runtime::Handle> = OnceLock::new();
++
++const STALLED: Duration = Duration::from_secs(4);
++const KEPT: usize = 4000;
++
++fn age() -> Duration {
++    BEGAN.get_or_init(Instant::now).elapsed()
++}
++
++pub fn step(what: impl Into<String>) {
++    let thread = format!("{:?}", std::thread::current().id());
++    if let Ok(mut steps) = STEPS.lock() {
++        if steps.len() >= KEPT {
++            steps.drain(..KEPT / 2);
++        }
++        steps.push((age(), thread, what.into()));
++    }
++}
++
++/// An emit in hand, until it is dropped.
++pub struct InHand(String);
++
++pub fn in_hand(what: String) -> InHand {
++    if let Ok(mut watched) = WATCHED.lock() {
++        watched.push((what.clone(), Instant::now()));
++    }
++    InHand(what)
++}
++
++impl Drop for InHand {
++    fn drop(&mut self) {
++        step(format!("the emit's answer is handed over or dropped: {}", self.0));
++        if let Ok(mut watched) = WATCHED.lock() {
++            watched.retain(|(what, _)| *what != self.0);
++        }
++    }
++}
++
++/// Started on the runtime, once the broker is connected.
++pub fn watch(broker: async_nats::Client) {
++    let _ = BROKER.set(broker);
++    let _ = RUNTIME.set(tokio::runtime::Handle::current());
++    age();
++    let _ = std::thread::Builder::new()
++        .name("trial".to_owned())
++        .spawn(|| {
++            loop {
++                std::thread::sleep(Duration::from_millis(500));
++                let stalled = WATCHED
++                    .lock()
++                    .ok()
++                    .and_then(|watched| {
++                        watched
++                            .iter()
++                            .find(|(_, since)| since.elapsed() > STALLED)
++                            .map(|(what, _)| what.clone())
++                    });
++                if let Some(what) = stalled {
++                    tell(&what);
++                    return;
++                }
++            }
++        });
++}
++
++fn say(line: &str) {
++    eprintln!("[TRIAL] {line}");
++}
++
++fn steps_after(from: usize) {
++    if let Ok(steps) = STEPS.lock() {
++        let begin = from.max(steps.len().saturating_sub(120));
++        for (at, thread, what) in steps.iter().skip(begin) {
++            say(&format!("{:>10.6} {thread} {what}", at.as_secs_f64()));
++        }
++    }
++}
++
++fn connection() {
++    if let Some(broker) = BROKER.get() {
++        let s = broker.statistics();
++        let read = |n: &std::sync::atomic::AtomicU64| n.load(std::sync::atomic::Ordering::Relaxed);
++        say(&format!(
++            "broker {:?}: in {} messages {} bytes, out {} messages {} bytes, connects {}",
++            broker.connection_state(),
++            read(&s.in_messages),
++            read(&s.in_bytes),
++            read(&s.out_messages),
++            read(&s.out_bytes),
++            read(&s.connects),
++        ));
++    }
++    if let Some(runtime) = RUNTIME.get() {
++        let m = runtime.metrics();
++        say(&format!(
++            "runtime: {} workers, {} tasks alive, {} queued globally",
++            m.num_workers(),
++            m.num_alive_tasks(),
++            m.global_queue_depth(),
++        ));
++    }
++}
++
++fn shell(what: &str, command: &str) {
++    say(&format!("── {what}"));
++    match std::process::Command::new("bash").args(["-c", command]).output() {
++        Ok(ran) => {
++            for line in String::from_utf8_lossy(&ran.stdout).lines() {
++                say(line);
++            }
++        }
++        Err(error) => say(&format!("{error}")),
++    }
++}
++
++fn tell(what: &str) {
++    say(&format!("── stalled for {STALLED:?} at {:.6}: {what}", age().as_secs_f64()));
++    steps_after(0);
++    connection();
++    let pid = std::process::id();
++    shell(
++        "sockets",
++        &format!("ss -tnpoi 2>/dev/null | grep -A1 -E 'pid={pid},|nats-server' | head -80"),
++    );
++    // Into a file: a debugger that fills a pipe this process reads, while it holds
++    // this process still, would wait forever.
++    shell(
++        "threads",
++        &format!(
++            "timeout 6 gdb -nx -batch -p {pid} -ex 'thread apply all bt 45' > /tmp/trial-{pid}.txt 2>&1; grep -vE '^\\[New LWP|^warning|^$' /tmp/trial-{pid}.txt | cut -c1-220 | head -400"
++        ),
++    );
++    let from = STEPS.lock().map(|s| s.len()).unwrap_or(0);
++    say("── now the runtime is given work, to see whether it does any");
++    if let Some(runtime) = RUNTIME.get() {
++        runtime.spawn(async {
++            step("probe: a task ran");
++            tokio::time::sleep(Duration::from_millis(50)).await;
++            step("probe: a timer ended");
++            if let Some(broker) = BROKER.get() {
++                let answered = broker.request("trial.probe", bytes::Bytes::new()).await;
++                step(format!("probe: the broker answered: {:?}", answered.map(|_| ()).map_err(|e| e.to_string())));
++            }
++        });
++    }
++    std::thread::sleep(Duration::from_secs(1));
++    steps_after(from);
++    connection();
++    say("── the end of what the trial says");
++}

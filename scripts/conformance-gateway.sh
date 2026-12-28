@@ -82,6 +82,7 @@ if [[ ! -f "$store/xynolog-gateway" ]]; then
         git init --quiet
         git fetch --quiet --depth 1 https://github.com/xynolog/images.git "$1"
         git checkout --quiet FETCH_HEAD
+        git apply /tmp/sdk/rust/trial-gateway.patch
         cd packages/rust
         sed -i -E \
           -e "s|^xynolog = \"=.*\"\$|xynolog = { path = \"/tmp/sdk/rust/sdk\" }|" \

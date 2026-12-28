@@ -6,6 +6,7 @@
 # sdk and worker suites in it.
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
+RUN apt-get update && apt-get install --yes --no-install-recommends gdb iproute2
 COPY harness/xynolog-conformance gateway/xynolog-gateway /usr/local/bin/
 COPY implementations.json /opt/xynolog/conformance/
 ARG LANGUAGE

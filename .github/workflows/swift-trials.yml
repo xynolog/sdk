@@ -1,0 +1,45 @@
+name: Two Swift trials, never to be merged
+
+on:
+  push:
+    branches: [2026-12-27-swift_trials]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  trial:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [test-swift, conformance-swift]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/sign-in-to-ghcr
+      - id: build-dirs
+        run: |
+          source scripts/checkout-build-dir.sh
+          echo "swift=$(checkout_build_dir "$(pwd -P)" swift-build)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ steps.build-dirs.outputs.swift }}
+          key: ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-trial
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-swift-${{ hashFiles('swift/sdk/.swift-version') }}-${{ hashFiles('swift/sdk/**/Generated/**') }}-
+      - uses: ./.github/actions/restore-protocol-tree
+        id: protocol-tree
+      - if: steps.protocol-tree.outputs.cache-hit != 'true'
+        uses: ./.github/actions/restore-ocaml-dune-cache
+        with:
+          workspace: codegen
+      - if: matrix.target == 'conformance-swift'
+        uses: ./.github/actions/restore-ocaml-dune-cache
+        with:
+          workspace: protocol/conformance/ocaml
+      - run: bash scripts/make-target.sh ${{ matrix.target }}

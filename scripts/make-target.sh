@@ -331,15 +331,9 @@ case "${1:-}" in
       cd /tmp/sdk/swift/sdk
       rm -rf .build
       ln -s /swift-build .build
-      Scripts/test.sh
-      Scripts/coverage.sh
-      mv .build/coverage.lcov /coverage/swift.lcov
-      swift format lint --strict --recursive .
-      Scripts/census.sh
-      Scripts/refusals.sh
+      sh Scripts/trial-limit.sh
       find /swift-build -mindepth 1 -exec chmod a+rX {} +' --memory "$(sh "$ROOT/swift/scripts/container-memory.sh")" \
       --volume "$BUILD:/swift-build" --volume "$COVERAGE:/coverage"
-    coverage_reports swift lcov swift
     ;;
   test-haskell|haskell-dependencies)
     image="$(ci_image built haskell-toolchain)"
@@ -536,6 +530,7 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
     mkdir "$CONTEXT/harness" "$CONTEXT/gateway"
     cp "$ROOT/conformance/implementations.json" "$CONTEXT/"
     in_container xynolog-ocaml-toolchain '
+      patch -d /tmp/sdk/protocol -p1 < /tmp/sdk/trial-harness.patch
       cd /tmp/sdk/protocol/conformance/ocaml
       dune build --root . ./bin/main.exe
       cp _build/default/bin/main.exe /out/xynolog-conformance' --memory 4g "${OCAML_DUNE_OPTIONS[@]}" \
@@ -656,15 +651,30 @@ python3 $COPY/scripts/generated-census.py check /work/written" --volume "$WORK:/
     # The harness reads Protocol from its working directory, the pinned
     # checkout's root.
     checkout_archive "$ROOT" protocol |
-      "$RUNTIME" run --rm --interactive --memory 8g "$IMAGE" bash -euc '
+      "$RUNTIME" run --rm --interactive --memory 8g --cap-add SYS_PTRACE "$IMAGE" bash -euc '
         mkdir /tmp/checkout
         tar -C /tmp/checkout -xf -
         cd /tmp/checkout/protocol
         manifest=/opt/xynolog/conformance/run.implementations.json
-        status=0
-        xynolog-conformance sdk --implementations "$manifest" || status=1
-        xynolog-conformance worker --implementations "$manifest" || status=1
-        exit "$status"'
+        cases=0 stalls=0 others=0
+        for arm in only among; do
+          for round in $(seq 1 60); do
+            xynolog-conformance sdk --implementations "$manifest" -s "$arm-" > /tmp/raw.txt 2>&1 || true
+            sed "s/\x1b\[[0-9;]*[A-Za-z]//g" /tmp/raw.txt > /tmp/round.txt
+            passed=$(grep -E "^\[PASS\]" /tmp/round.txt | sort -u | wc -l)
+            failed=$(grep -E "^\[FAIL\]" /tmp/round.txt | sort -u | wc -l)
+            stalled=$(grep -oE "\[TRIAL\] ── stalled.*" /tmp/round.txt | sort -u | wc -l)
+            cases=$((cases + passed + failed)) stalls=$((stalls + stalled))
+            echo "$(date +%T) $arm, round $round: $passed passed, $failed failed, $stalled stalls told"
+            if ((passed + failed == 0)); then head -60 /tmp/round.txt; exit 1; fi
+            if ((failed > 0)); then
+              others=$((others + 1))
+              awk "/^\[FAIL\]/{p=1} /^\[(RUN|PASS)\]/{p=0} p" /tmp/round.txt | cut -c1-1500 | head -900
+            fi
+            if ((stalls >= 3 || others >= 6)); then break 2; fi
+          done
+        done
+        echo "=== $cases cases run, $stalls stalls told"'
     ;;
   *)
     usage
