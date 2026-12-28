@@ -1,6 +1,7 @@
 import Foundation
 import OpenTelemetryApi
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 

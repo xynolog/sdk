@@ -31,6 +31,8 @@ WHEEL = f"python/xynolog-{VERSION}-py3-none-any.whl"
 NUPKG = f"csharp/Xynolog.{VERSION}.nupkg"
 GO_MODULE = "github.com/xynolog/sdk/go"
 GO_LOADER_MODULE = f"{GO_MODULE}/protocoldata"
+SWIFT_PACKAGE = "sdk-swift"
+SWIFT_LOADER_PACKAGE = "protocol-data"
 ASSEMBLY = "lib/net11.0/Xynolog.dll"
 FILES = {
     "specs/src/a.json": b'{\n  "a": 1\n}\n',
@@ -130,6 +132,12 @@ class Bundle:
         path = f"go/go-proxy/{module}/@v/v{VERSION}.zip"
         members = {f"{module}@v{VERSION}/{file}": b"" for file in files}
         self.add_zip(path, "go-module-proxy", module, members, published=published)
+        return path
+
+    def add_swift_package(self, package: str, files: list[str], *, published: bool) -> str:
+        """The zip of a Swift package of the given files, each empty, in the package's directory; its path in the bundle."""
+        path = f"swift/{package}-{VERSION}.zip"
+        self.add_zip(path, "swiftpm-package", package, {f"{package}/{file}": b"" for file in files}, published=published)
         return path
 
     def write_tree(self, data: bytes) -> None:
@@ -268,6 +276,20 @@ class VerifyArtifactBundle(unittest.TestCase):
         self.bundle.add_go_module(GO_MODULE, ["client.go"], published=True)
         self.bundle.add_go_module(GO_LOADER_MODULE, ["loaders_gen.go"], published=False)
         self.taken_for("go")
+
+    def test_refuses_a_loader_in_the_published_swift_package(self) -> None:
+        loader = "Sources/XynologProtocolData/Generated/ProtocolData.swift"
+        path = self.bundle.add_swift_package(SWIFT_PACKAGE, ["Sources/Xynolog/Client.swift", loader], published=True)
+        self.refused_for("swift", f"{path} carries a loader ({SWIFT_PACKAGE}/{loader}); no published artifact carries one")
+
+    def test_takes_the_swift_package_of_loaders_beside_the_published_one(self) -> None:
+        self.bundle.add_swift_package(SWIFT_PACKAGE, ["Sources/Xynolog/Client.swift"], published=True)
+        self.bundle.add_swift_package(SWIFT_LOADER_PACKAGE, ["Sources/XynologProtocolData/PrintedTree.swift"], published=False)
+        self.taken_for("swift")
+
+    def test_refuses_the_swift_package_of_loaders_as_one_release_publishes(self) -> None:
+        path = self.bundle.add_swift_package(SWIFT_LOADER_PACKAGE, ["Sources/XynologProtocolData/PrintedTree.swift"], published=True)
+        self.refused_for("swift", f"{path} carries a loader (")
 
     def test_names_a_loader_in_each_language_s_spelling(self) -> None:
         module = verifier()

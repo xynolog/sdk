@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import XynologProtocolData
 import XynologTesting
 
 @testable import Xynolog
