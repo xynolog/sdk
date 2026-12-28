@@ -1,8 +1,7 @@
 /**
  * The language a tag names, held to
  * protocol/specs/src/locales/tag-cases.json: each case's tag is looked up as
- * the language the case states, or as none, and is shown after what that
- * language calls itself.
+ * the language the case states, or as none.
  */
 
 import { describe, it, expect, inject } from 'vitest';
@@ -22,6 +21,14 @@ describe('a tag names the language its case states', () => {
       const named = LOCALES.find(({ code }) => code === language);
       expect(named?.code ?? null).toBe(language);
       expect(getLocaleInfo(tag)).toBe(named);
+    });
+  }
+});
+
+describe('a tag is shown as it was stated, after what its language calls itself', () => {
+  for (const { tag } of cases.filter((stated) => stated.tag !== '')) {
+    it(tag, () => {
+      const named = getLocaleInfo(tag);
       expect(formatLocaleDisplay(tag)).toBe(
         named ? `${named.nativeName} (${tag})` : tag,
       );
