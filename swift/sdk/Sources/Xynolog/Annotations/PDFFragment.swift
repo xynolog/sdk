@@ -32,7 +32,7 @@ public func pdfFragment(_ rectangle: PdfCoordinate) throws -> FragmentSelector {
 }
 
 /// Whether `text` is digits, `0` to `9` alone, and has one.
-private func isDigits(_ text: Substring.UTF8View) -> Bool {
+func isDigits(_ text: Substring.UTF8View) -> Bool {
   let digits = UInt8(ascii: "0")...UInt8(ascii: "9")
   return !text.isEmpty && text.allSatisfy(digits.contains)
 }

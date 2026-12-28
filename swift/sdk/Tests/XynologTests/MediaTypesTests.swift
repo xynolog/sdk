@@ -17,6 +17,7 @@ import Testing
     #expect(derivesTextOf(row.format) == row.derivesText, "\(row.why)")
   }
   #expect(Set(mediaTypes.map(\.textSource)) == Set(TextSource.allCases))
+  #expect(Set(mediaTypes.map(\.render)) == Set(RenderMode.allCases))
   #expect(Set(mediaTypes.map(\.mediaType)) == Set(SupportedMediaType.allCases.map(\.rawValue)))
   for row in mediaTypes {
     #expect(isSupportedMediaType(row.mediaType))

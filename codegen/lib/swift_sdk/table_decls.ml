@@ -1609,12 +1609,16 @@ let declarations models ~(spec : Spec.t) ~view ~shapes ~timing ~codes
   let anchoring =
     vocabulary models "AnchoringModel" tables.media_types_registry.anchoring
   in
+  let render =
+    vocabulary models "RenderMode" tables.media_types_registry.render
+  in
   let typed =
     [
       ( "mediaTypes",
         fun rows ->
-          typing_rows ~key:"anchoring" anchoring
-            (typing_rows ~key:"textSource" text_source rows) );
+          typing_rows ~key:"render" render
+            (typing_rows ~key:"anchoring" anchoring
+               (typing_rows ~key:"textSource" text_source rows)) );
     ]
   in
   let values =
