@@ -37,6 +37,7 @@ import xynolog.testing.GetBinary;
 import xynolog.testing.GetBinaryStream;
 import xynolog.testing.GetConversation;
 import xynolog.testing.GetConversationRun;
+import xynolog.testing.GetAnchoredText;
 import xynolog.testing.GetResourceGraph;
 import xynolog.testing.InMemoryContent;
 import xynolog.testing.PutAnchoredText;
@@ -53,6 +54,7 @@ import xynolog.transport.Heard;
 import xynolog.transport.Upload;
 import xynolog.types.AddRepresentationResponse;
 import xynolog.types.AddedRepresentationRole;
+import xynolog.types.AnchoredTextAnswer;
 import xynolog.types.AnnotationTarget;
 import xynolog.types.BeckonSparkleEvent;
 import xynolog.types.Binary;
@@ -62,6 +64,7 @@ import xynolog.types.ByteSources;
 import xynolog.types.CreateResourceResponse;
 import xynolog.types.Delivered;
 import xynolog.types.ExtractionDeclined;
+import xynolog.types.ExtractionDeclinedKind;
 import xynolog.types.ExtractionDeclinedReason;
 import xynolog.types.GatherResourceOptions;
 import xynolog.types.GatheredContext;
@@ -360,7 +363,7 @@ final class NamespacesTest {
     }
 
     @Test
-    void yieldAddsAnAnchoredTextThatBrowseReads() throws Exception {
+    void yieldAddsAnAnchoredText() throws Exception {
         content.seed(RESOURCE, new ResourceRepresentation(new Binary("a PDF".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "application/pdf"));
         String display = content.representations(RESOURCE).get(0).getChecksum();
         PutAnchoredTextRequest text = PutAnchoredTextRequest.builder(
@@ -371,13 +374,15 @@ final class NamespacesTest {
             assertEquals(text, put.getRequest());
             assertEquals(RepresentationRel.AnchoredText, upload.awaitFuture().get(10, SECONDS).getRepresentation().getRel());
         }
-        String added = content.representations(RESOURCE).get(1).getChecksum();
-        transport.queueReply("browse:resource-requested", List.of(json("{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"res-1\",\"name\":\"A paper\","
-                + "\"representations\":[{\"mediaType\":\"application/pdf\",\"rel\":\"display\",\"checksum\":\"" + display + "\"},"
-                + "{\"mediaType\":\"application/vnd.xynolog.anchored-text+json\",\"rel\":\"anchored-text\",\"checksum\":\"" + added + "\",\"contentChecksum\":\"" + display + "\"}]},"
-                + "\"lastSequence\":2}")));
-        ExtractionDeclined declined = assertInstanceOf(ExtractionDeclined.class, client.getBrowse().resourceAnchoredTextFuture(RESOURCE).get(10, SECONDS));
-        assertEquals(ExtractionDeclinedReason.Encrypted, declined.getDeclined());
+    }
+
+    @Test
+    void browseReadsAResourcesAnchoredText() throws Exception {
+        ExtractionDeclined declined = new ExtractionDeclined(ExtractionDeclinedKind.Declined, ExtractionDeclinedReason.Encrypted);
+        content.seedAnchoredText(RESOURCE, declined);
+        CompletableFuture<AnchoredTextAnswer> reading = client.getBrowse().resourceAnchoredTextFuture(RESOURCE);
+        assertEquals(declined, reading.get(10, SECONDS));
+        assertEquals(RESOURCE, assertInstanceOf(GetAnchoredText.class, read(reading)).getResourceId());
     }
 
     @Test

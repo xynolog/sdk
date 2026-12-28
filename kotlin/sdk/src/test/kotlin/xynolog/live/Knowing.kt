@@ -49,6 +49,7 @@ import xynolog.transport.Upload
 import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.AnchoredTextAnswer
 import xynolog.types.CacheState
 import xynolog.types.ConnectionState
 import xynolog.types.Conversation
@@ -301,6 +302,10 @@ internal class KbContent(private val answered: Boolean = true) : ContentTranspor
     override suspend fun getBinaryStream(resourceId: ResourceId, checksum: String?): ResourceRepresentationStream = unasked()
 
     override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> = unasked()
+
+    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = unasked()
+
+    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = unasked()
 

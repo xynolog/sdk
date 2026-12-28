@@ -8,9 +8,6 @@ import xynolog.bus.readOf
 import xynolog.bus.said
 import xynolog.errors.TransportError
 import xynolog.errors.TransportErrorCode
-import xynolog.mediatypes.derivesTextOf
-import xynolog.types.AnchoredTextAbsent
-import xynolog.types.AnchoredTextAbsentKind
 import xynolog.types.ExtractedText
 import xynolog.types.ExtractionDeclined
 import xynolog.types.ExtractionOutcome
@@ -19,8 +16,6 @@ import xynolog.types.PageAnchoredTextDeclined
 import xynolog.types.PageAnchoredTextExtracted
 import xynolog.types.PageAnchoredTextExtractedLinesItem
 import xynolog.types.PdfTextItem
-import xynolog.types.RepresentationRel
-import xynolog.types.ResourceDescriptor
 import xynolog.types.jsonOf
 import xynolog.types.wireJson
 import java.security.MessageDigest
@@ -28,28 +23,9 @@ import java.security.MessageDigest
 /*
  * A resource's anchored text: the text of a PDF, or of another file whose text
  * is not its bytes, with where each word is. It is one of the resource's
- * files. These say which (protocol/specs/src/text/anchored-text-cases.json), and read
- * that file's bytes (protocol/specs/src/text/unpack-cases.json), as every SDK does.
- * `browse.resourceAnchoredText` finds the file, reads it and unpacks it.
+ * files, which `browse.resourceAnchoredText` asks for and unpacks. This unpacks
+ * the bytes of one, as every SDK does (protocol/specs/src/text/unpack-cases.json).
  */
-
-/**
- * Which anchored text a reader of `resource` takes: what `taken` makes of its
- * checksum, or, where there is none to take, what `absent` makes of why. It is
- * the one that says it was read from the display's bytes, wherever it is
- * among the representations. One read from other bytes would put its words
- * where they are not, and is passed over. There is none to take of a display
- * whose media type has no anchored text (`no-map`), nor where none was read
- * from its bytes (`not-yet`).
- */
-public fun <T> anchoredTextChecksum(resource: ResourceDescriptor, taken: (String) -> T, absent: (AnchoredTextAbsent) -> T): T {
-    val display = primaryRepresentation(resource)
-    if (display == null || !derivesTextOf(display.mediaType)) return absent(AnchoredTextAbsent(AnchoredTextAbsentKind.NoMap))
-    val checksum = display.checksum?.let { read ->
-        representationsOf(resource).firstNotNullOfOrNull { held -> held.checksum.takeIf { held.rel == RepresentationRel.AnchoredText && held.contentChecksum == read } }
-    }
-    return if (checksum == null) absent(AnchoredTextAbsent(AnchoredTextAbsentKind.NotYet)) else taken(checksum)
-}
 
 /**
  * The bytes of an anchored text unpacked: the text with an item for each word,

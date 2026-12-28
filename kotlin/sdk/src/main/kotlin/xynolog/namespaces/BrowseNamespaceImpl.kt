@@ -19,18 +19,13 @@ import xynolog.cache.Keyed
 import xynolog.cache.Source
 import xynolog.cache.shown
 import xynolog.channels.Channels
-import xynolog.errors.TransportError
-import xynolog.errors.TransportErrorCode
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.UserId
 import xynolog.registry.WHOLE_KEY
-import xynolog.resources.anchoredTextChecksum
-import xynolog.resources.checksumOf
 import xynolog.resources.decodeRepresentation
-import xynolog.resources.unpackAnchoredText
 import xynolog.transport.ContentTransport
 import xynolog.transport.ResourceHold
 import xynolog.types.Agent
@@ -48,7 +43,6 @@ import xynolog.types.BrowseEventsRequest
 import xynolog.types.BrowseKbRequest
 import xynolog.types.BrowseProfilesRequest
 import xynolog.types.BrowseResourceOpenEvent
-import xynolog.types.BrowseResourceRequest
 import xynolog.types.BrowseResourceViewedEvent
 import xynolog.types.BrowseResourcesRequest
 import xynolog.types.CacheState
@@ -58,8 +52,6 @@ import xynolog.types.EngineEntry
 import xynolog.types.EngineLimits
 import xynolog.types.EngineWithLimits
 import xynolog.types.EnginesWithLimits
-import xynolog.types.ExtractedText
-import xynolog.types.ExtractionDeclined
 import xynolog.types.GetAnnotationHistoryResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.KbDescription
@@ -183,46 +175,10 @@ public class BrowseNamespaceImpl internal constructor(private val links: Links, 
      * decline that says why there is none; or that there is no such text here
      * (`no-map`) or none yet (`not-yet`). It never waits for one.
      *
-     * The text is one of the resource's files. The resource is described, and
-     * the file it names is read and unpacked. Where the file is gone or holds
-     * other bytes, as when another was put in its place, that is done once
-     * more, from the description on.
+     * The text is one of the resource's files, and this is one request for it,
+     * by its media type: which file that is, the knowledge base says.
      */
-    override suspend fun resourceAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = try {
-        describedText(resourceId)
-    } catch (_: Replaced) {
-        try {
-            describedText(resourceId)
-        } catch (again: Replaced) {
-            throw again.failure
-        }
-    }
-
-    /** The file read is not the one described: it is gone, or holds other bytes. */
-    private class Replaced(val failure: TransportError) : Exception(failure)
-
-    /** The anchored text that a resource's description names, read as the description says it is. */
-    private suspend fun describedText(resourceId: ResourceId): AnchoredTextAnswer {
-        val described = links.request(Operations.BROWSE_RESOURCE_REQUESTED, BrowseResourceRequest(resourceId = resourceId)).response.resource
-        val answered: suspend () -> AnchoredTextAnswer = anchoredTextChecksum(described, { checksum -> { textOf(resourceId, checksum) } }, { absent -> { absent } })
-        return answered()
-    }
-
-    /** The anchored text of `resourceId` that has `checksum`, read and unpacked. */
-    private suspend fun textOf(resourceId: ResourceId, checksum: String): AnchoredTextAnswer {
-        val file = try {
-            content.getBinary(resourceId, checksum).data.value
-        } catch (failed: TransportError) {
-            throw if (failed.reason == TransportErrorCode.NotFound) Replaced(failed) else failed
-        }
-        if (checksumOf(file) != checksum) {
-            throw Replaced(TransportError(TransportErrorCode.Error, "The file read as ${resourceId.value}'s anchored text is not the one of checksum $checksum"))
-        }
-        return when (val unpacked = unpackAnchoredText(file)) {
-            is ExtractedText -> unpacked
-            is ExtractionDeclined -> unpacked
-        }
-    }
+    override suspend fun resourceAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = content.getAnchoredText(resourceId)
 
     /** `resourceAnchoredText`, for Java. */
     @JvmExposeBoxed

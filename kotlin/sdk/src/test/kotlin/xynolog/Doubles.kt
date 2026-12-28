@@ -40,6 +40,7 @@ import xynolog.transport.Upload
 import xynolog.transport.Variable
 import xynolog.transport.Watched
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.AnchoredTextAnswer
 import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.Conversation
@@ -258,6 +259,10 @@ internal class Recording :
         asked("content", "getBinaryStream", bytes(resourceId, checksum))
 
     override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> = unasked()
+
+    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = asked("content", "getAnchoredText", resource(resourceId))
+
+    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = asked("content", "getResourceGraph", resource(resourceId))
 

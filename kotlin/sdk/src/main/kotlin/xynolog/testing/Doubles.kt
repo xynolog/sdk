@@ -26,6 +26,7 @@ import xynolog.transport.Events
 import xynolog.transport.GatewayOperations
 import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.AnchoredTextAnswer
 import xynolog.types.AnchoredTextFieldsFormat
 import xynolog.types.Binary
 import xynolog.types.ByteSource
@@ -86,6 +87,9 @@ public data class GetBinary(@get:JvmExposeBoxed public val resourceId: ResourceI
 /** A call of `getBinaryStream`, with the checksum it was given, null for the display's bytes. */
 public data class GetBinaryStream(@get:JvmExposeBoxed public val resourceId: ResourceId, public val checksum: String?) : ContentCall
 
+/** A call of `getAnchoredText`. */
+public data class GetAnchoredText(@get:JvmExposeBoxed public val resourceId: ResourceId) : ContentCall
+
 /** A call of `getResourceGraph`. */
 public data class GetResourceGraph(@get:JvmExposeBoxed public val resourceId: ResourceId) : ContentCall
 
@@ -133,7 +137,8 @@ private fun addedFile(request: PutRepresentationRequest, bytes: ByteArray): Held
  * stored. A message put to a turn twice is one resource, and so
  * is a text a model is given, whoever gives it. What an upload says of a
  * conversation is kept nowhere but in `calls`: a conversation and a run are
- * read as a test seeded them.
+ * read as a test seeded them. So is a resource's anchored text: the double
+ * unpacks nothing that was put in it.
  * A read of a resource nobody stored, or a file added to one, fails as
  * `not-found`, as a gateway's would, so a test that forgot to seed its
  * content fails where it forgot, not on bytes the double made up; a read of
@@ -143,6 +148,7 @@ private fun addedFile(request: PutRepresentationRequest, bytes: ByteArray): Held
 public class InMemoryContent : ContentTransport {
     /** The files each resource holds, its display among them. */
     private val resources = mutableMapOf<ResourceId, List<HeldFile>>()
+    private val anchoredTexts = mutableMapOf<ResourceId, AnchoredTextAnswer>()
     private val graphs = mutableMapOf<ResourceId, GetResourceResponse>()
     private val annotations = mutableMapOf<ResourceId, GetAnnotationsResponse>()
 
@@ -163,6 +169,10 @@ public class InMemoryContent : ContentTransport {
         val beside = resources[resourceId].orEmpty().filter { it.representation.rel != RepresentationRel.Display && it.representation.checksum != display.representation.checksum }
         resources[resourceId] = listOf(display) + beside
     }
+
+    /** Store `answer` as what a read of `resourceId`'s anchored text gives. */
+    @JvmExposeBoxed
+    public fun seedAnchoredText(resourceId: ResourceId, answer: AnchoredTextAnswer): Unit = synchronized(this) { anchoredTexts[resourceId] = answer }
 
     /** Store `graph` as the description of `resourceId`. */
     @JvmExposeBoxed
@@ -356,6 +366,12 @@ public class InMemoryContent : ContentTransport {
     @JvmExposeBoxed
     override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> =
         scope.futureOf { getBinaryStream(resourceId, checksum) }
+
+    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer =
+        called(GetAnchoredText(resourceId)) { anchoredTexts[resourceId] ?: throw notFound("anchored text", resourceId.value) }
+
+    @JvmExposeBoxed
+    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = scope.futureOf { getAnchoredText(resourceId) }
 
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse =
         called(GetResourceGraph(resourceId)) { graphs[resourceId] ?: throw notFound("description", resourceId.value) }
