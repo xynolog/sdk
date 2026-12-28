@@ -21,14 +21,12 @@ describe('NavigationMenu - Accessibility', () => {
 
   const mockRoutes = {
     knowledge: vi.fn(() => '/knowledge'),
-    moderate: vi.fn(() => '/moderate'),
   };
 
   const mockTranslate = vi.fn((key: string) => {
     const translations: Record<string, string> = {
       home: 'Home',
       know: 'Knowledge',
-      moderate: 'Moderate',
     };
     return translations[key] || key;
   });
@@ -92,7 +90,7 @@ describe('NavigationMenu - Accessibility', () => {
   });
 
   describe('WCAG 2.1.1 - Keyboard Accessibility', () => {
-    it('should have keyboard-accessible links', () => {
+    it('should have a keyboard-accessible link', () => {
       render(
         <NavigationMenu
           Link={mockLink}
@@ -102,10 +100,8 @@ describe('NavigationMenu - Accessibility', () => {
       );
 
       const knowLink = screen.getByText('Knowledge');
-      const moderateLink = screen.getByText('Moderate');
 
       expect(knowLink).toBeInTheDocument();
-      expect(moderateLink).toBeInTheDocument();
     });
 
     it('should support keyboard navigation with Tab', () => {
@@ -160,7 +156,6 @@ describe('NavigationMenu - Accessibility', () => {
 
       // Link text should be descriptive (not "click here" or "link")
       expect(screen.getByText('Knowledge')).toBeInTheDocument();
-      expect(screen.getByText('Moderate')).toBeInTheDocument();
     });
   });
 
@@ -218,8 +213,16 @@ describe('NavigationMenu - Accessibility', () => {
         expect(link.className).toBeTruthy();
       });
     });
+  });
 
-    it('should maintain logical tab order', () => {
+  // Note: NavigationMenu renders as a generic container, not a navigation landmark
+  // Navigation landmark is provided by parent components like LeftSidebar
+
+  // Note: Active state is managed by the Link component and routing system,
+  // not by NavigationMenu itself
+
+  describe('Menu Item Roles', () => {
+    it('should hold its one link as a plain link', () => {
       const { container } = render(
         <NavigationMenu
           Link={mockLink}
@@ -230,37 +233,13 @@ describe('NavigationMenu - Accessibility', () => {
 
       const links = container.querySelectorAll('a');
 
-      // Links should be in DOM order (logical tab order)
-      expect(links[0]).toHaveTextContent('Knowledge');
-      expect(links[1]).toHaveTextContent('Moderate');
-    });
-  });
-
-  // Note: NavigationMenu renders as a generic container, not a navigation landmark
-  // Navigation landmark is provided by parent components like LeftSidebar
-
-  // Note: Active state is managed by the Link component and routing system,
-  // not by NavigationMenu itself
-
-  describe('Menu Item Roles', () => {
-    it('should use menuitem role correctly', () => {
-      const { container } = render(
-        <NavigationMenu
-          Link={mockLink}
-          routes={mockRoutes}
-          t={mockTranslate}
-        />,
-      );
-
-      const menuItems = container.querySelectorAll('a');
-
-      // All navigation items should have menuitem role
-      expect(menuItems.length).toBeGreaterThanOrEqual(2);
+      expect(links).toHaveLength(1);
+      expect(links[0]).not.toHaveAttribute('role');
     });
   });
 
   describe('Translation Support', () => {
-    it('should call translation function for all labels', () => {
+    it('should call translation function for its label', () => {
       mockTranslate.mockClear();
 
       render(
@@ -271,10 +250,7 @@ describe('NavigationMenu - Accessibility', () => {
         />,
       );
 
-      // Translation function should be called for navigation items
-      expect(mockTranslate).toHaveBeenCalled();
-      expect(mockTranslate).toHaveBeenCalledWith('know');
-      expect(mockTranslate).toHaveBeenCalledWith('moderate');
+      expect(mockTranslate.mock.calls).toEqual([['know']]);
     });
   });
 

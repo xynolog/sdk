@@ -37,12 +37,9 @@
 
 /* Features */
 @import './features/compose.css';
-@import './features/entity-tags.css';
-@import './features/recent-docs.css';
 @import './features/resource.css';
 @import './features/resource-discovery.css';
 @import './features/resource-viewer.css';
-@import './features/schemas.css';
 
 /* Patterns - Reusable Design System Patterns */
 @import './patterns/panels-base.css';
@@ -62,7 +59,6 @@
 @import '../components/settings/SettingsPanel.css';
 @import '../components/navigation/CollapsibleResourceNavigation.css';
 @import '../components/navigation/NavigationMenu.css';
-@import '../components/navigation/SimpleNavigation.css';
 @import '../components/navigation/NavigationTabs.css';
 @import '../components/modals/modals.css';
 @import '../components/modals/SearchModal.css';

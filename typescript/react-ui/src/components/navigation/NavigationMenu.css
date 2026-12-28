@@ -51,9 +51,3 @@
   background: var(--xynolog-color-gray-800);
   color: var(--xynolog-color-gray-100);
 }
-
-.xynolog-navigation-menu__divider {
-  height: 1px;
-  margin: 0.25rem 0.5rem;
-  background: var(--xynolog-border-primary);
-}

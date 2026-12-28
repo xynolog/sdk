@@ -53,7 +53,7 @@ internal val FaultyTransport.closed: Boolean get() = state.value == ConnectionSt
 
 internal fun alice(): UserResponse = wireJson.decodeFromString(
     UserResponse.serializer(),
-    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org","isAdmin":false,"isModerator":false,"termsAcceptedAt":null}""",
+    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org"}""",
 )
 
 private fun resourceOf(payload: JsonObject): String = payload.getValue("resourceId").jsonPrimitive.content

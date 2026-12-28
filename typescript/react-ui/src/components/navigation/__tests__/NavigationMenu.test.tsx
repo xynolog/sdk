@@ -26,13 +26,11 @@ describe('NavigationMenu Component', () => {
 
   const mockRoutes = {
     knowledge: vi.fn(() => '/knowledge'),
-    moderate: vi.fn(() => '/moderate'),
   };
 
   const mockTranslate = vi.fn((key: string) => {
     const translations: Record<string, string> = {
       know: 'Knowledge',
-      moderate: 'Moderate',
     };
     return translations[key] || key;
   });
@@ -42,7 +40,6 @@ describe('NavigationMenu Component', () => {
   beforeEach(() => {
     mockLink.mockClear();
     mockRoutes.knowledge.mockClear();
-    mockRoutes.moderate.mockClear();
     mockTranslate.mockClear();
     mockOnItemClick.mockClear();
   });
@@ -61,7 +58,7 @@ describe('NavigationMenu Component', () => {
       expect(mockTranslate).toHaveBeenCalledWith('know');
     });
 
-    it('should render both links, with a divider between them', () => {
+    it('should hold the knowledge link and nothing else', () => {
       const { container } = render(
         <NavigationMenu
           Link={mockLink}
@@ -70,10 +67,11 @@ describe('NavigationMenu Component', () => {
         />,
       );
 
-      // Knowledge and Moderate. The menu takes no permission input, so there
-      // is no "no permissions" case to render differently.
-      expect(container.querySelectorAll('a').length).toBe(2);
-      expect(container.querySelectorAll('hr').length).toBe(1);
+      // The menu takes no permission input, so there is no "no permissions"
+      // case to render differently.
+      const nav = container.querySelector('nav');
+      expect(nav?.children).toHaveLength(1);
+      expect(nav?.children[0]).toBe(screen.getByText('Knowledge'));
     });
   });
 
@@ -106,54 +104,6 @@ describe('NavigationMenu Component', () => {
       const knowledgeLink = screen.getByText('Knowledge').closest('a');
       expect(knowledgeLink).toHaveAttribute('href', '/know');
     });
-
-    it('should use routes.moderate for moderate link', () => {
-      render(
-        <NavigationMenu
-          Link={mockLink}
-          routes={mockRoutes}
-          t={mockTranslate}
-        />,
-      );
-
-      expect(mockRoutes.moderate).toHaveBeenCalled();
-      const moderateLink = screen.getByText('Moderate').closest('a');
-      expect(moderateLink).toHaveAttribute('href', '/moderate');
-    });
-
-    it('should fallback to /moderate if routes.moderate is undefined', () => {
-      const routesWithoutModerate = { ...mockRoutes, moderate: undefined };
-
-      render(
-        <NavigationMenu
-          Link={mockLink}
-          routes={routesWithoutModerate}
-          t={mockTranslate}
-        />,
-      );
-
-      const moderateLink = screen.getByText('Moderate').closest('a');
-      expect(moderateLink).toHaveAttribute('href', '/moderate');
-    });
-  });
-
-  describe('Moderation Link', () => {
-    /**
-     * The moderation surface is shown to every authenticated user. The
-     * gateway grants no access on a moderator basis, so hiding the link would
-     * only obscure a page anyone can reach by typing its path.
-     */
-    it('should always render the moderate link', () => {
-      render(
-        <NavigationMenu
-          Link={mockLink}
-          routes={mockRoutes}
-          t={mockTranslate}
-        />,
-      );
-
-      expect(screen.getByText('Moderate')).toBeInTheDocument();
-    });
   });
 
   describe('Click Handling', () => {
@@ -169,22 +119,6 @@ describe('NavigationMenu Component', () => {
 
       const knowledgeLink = screen.getByText('Knowledge');
       fireEvent.click(knowledgeLink);
-
-      expect(mockOnItemClick).toHaveBeenCalledTimes(1);
-    });
-
-    it('should call onItemClick when moderate link is clicked', () => {
-      render(
-        <NavigationMenu
-          Link={mockLink}
-          routes={mockRoutes}
-          t={mockTranslate}
-          onItemClick={mockOnItemClick}
-        />,
-      );
-
-      const moderateLink = screen.getByText('Moderate');
-      fireEvent.click(moderateLink);
 
       expect(mockOnItemClick).toHaveBeenCalledTimes(1);
     });
@@ -230,8 +164,8 @@ describe('NavigationMenu Component', () => {
       expect(container.firstChild).toHaveClass('custom-nav');
     });
 
-    it('should apply semantic link styles to all links', () => {
-      const { container } = render(
+    it('should apply semantic link styles to its link', () => {
+      render(
         <NavigationMenu
           Link={mockLink}
           routes={mockRoutes}
@@ -239,25 +173,9 @@ describe('NavigationMenu Component', () => {
         />,
       );
 
-      const links = container.querySelectorAll('a');
-      links.forEach((link) => {
-        expect(link).toHaveClass('xynolog-navigation-menu__link');
-      });
-    });
-
-    it('should apply semantic divider styles', () => {
-      const { container } = render(
-        <NavigationMenu
-          Link={mockLink}
-          routes={mockRoutes}
-          t={mockTranslate}
-        />,
+      expect(screen.getByText('Knowledge')).toHaveClass(
+        'xynolog-navigation-menu__link',
       );
-
-      const dividers = container.querySelectorAll('hr');
-      dividers.forEach((divider) => {
-        expect(divider).toHaveClass('xynolog-navigation-menu__divider');
-      });
     });
   });
 
@@ -289,18 +207,18 @@ describe('NavigationMenu Component', () => {
       expect(knowledgeLink).toHaveAttribute('aria-current', 'page');
     });
 
-    it('should not have aria-current on non-current pages', () => {
+    it('should not have aria-current on another page', () => {
       render(
         <NavigationMenu
           Link={mockLink}
           routes={mockRoutes}
           t={mockTranslate}
-          currentPath="/knowledge"
+          currentPath="/elsewhere"
         />,
       );
 
-      const moderateLink = screen.getByText('Moderate').closest('a');
-      expect(moderateLink).not.toHaveAttribute('aria-current');
+      const knowledgeLink = screen.getByText('Knowledge').closest('a');
+      expect(knowledgeLink).not.toHaveAttribute('aria-current');
     });
 
     it('should have accessible link text', () => {
@@ -327,12 +245,12 @@ describe('NavigationMenu Component', () => {
       const nav = container.querySelector('nav');
       expect(nav).toBeInTheDocument();
       const links = nav?.querySelectorAll('a');
-      expect(links).toHaveLength(2); // Knowledge, Moderate
+      expect(links).toHaveLength(1);
     });
   });
 
   describe('Translation Integration', () => {
-    it('should translate all menu items', () => {
+    it('should ask for the text of its link alone', () => {
       render(
         <NavigationMenu
           Link={mockLink}
@@ -341,15 +259,13 @@ describe('NavigationMenu Component', () => {
         />,
       );
 
-      expect(mockTranslate).toHaveBeenCalledWith('know');
-      expect(mockTranslate).toHaveBeenCalledWith('moderate');
+      expect(mockTranslate.mock.calls).toEqual([['know']]);
     });
 
     it('should use custom translations', () => {
       const customTranslate = vi.fn((key: string) => {
         const translations: Record<string, string> = {
           know: 'Conocimiento',
-          moderate: 'Moderar',
         };
         return translations[key] || key;
       });
@@ -363,7 +279,6 @@ describe('NavigationMenu Component', () => {
       );
 
       expect(screen.getByText('Conocimiento')).toBeInTheDocument();
-      expect(screen.getByText('Moderar')).toBeInTheDocument();
     });
   });
 
@@ -379,8 +294,6 @@ describe('NavigationMenu Component', () => {
       const nullRoutes: Partial<RouteBuilder> = {
         // @ts-expect-error — no route
         knowledge: () => null,
-        // @ts-expect-error — no route
-        moderate: () => null,
       };
 
       render(

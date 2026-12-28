@@ -300,7 +300,6 @@ typescript/react-ui/
 │   │   │   └── __tests__/
 │   │   ├── resource-viewer/
 │   │   ├── resource-discovery/
-│   │   ├── moderate-entity-tags/
 │   │   └── ...
 │   ├── components/         # Shared components
 │   │   ├── navigation/    # Navigation

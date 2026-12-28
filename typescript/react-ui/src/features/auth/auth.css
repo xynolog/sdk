@@ -18,10 +18,6 @@
   height: 1.25rem;
 }
 
-.xynolog-icon--inline {
-  margin-right: 0.5rem;
-}
-
 /* Accessibility - screen reader only text */
 .sr-only {
   position: absolute;

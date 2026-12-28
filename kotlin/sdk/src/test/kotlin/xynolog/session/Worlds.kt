@@ -57,7 +57,7 @@ internal fun expired(): String = token(-3600, 99)
 
 internal val alice: UserResponse = wireJson.decodeFromString(
     UserResponse.serializer(),
-    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org","isAdmin":false,"isModerator":false,"termsAcceptedAt":null}""",
+    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org"}""",
 )
 
 internal fun unauthorized() = TransportError.ofStatus("HTTP 401", 401, null)

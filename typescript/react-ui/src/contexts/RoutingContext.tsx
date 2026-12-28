@@ -31,7 +31,6 @@ export interface LinkComponentProps {
  * export const routes: RouteBuilder = {
  *   resourceDetail: (id) => `/know/resource/${id}`,
  *   knowledge: () => '/know',
- *   moderate: () => '/moderate',
  * };
  *
  * // Pass to components as props
@@ -44,7 +43,4 @@ export interface RouteBuilder {
 
   /** Knowledge base page */
   knowledge?: () => string;
-
-  /** Moderation dashboard */
-  moderate?: () => string;
 }
