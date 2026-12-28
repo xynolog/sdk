@@ -599,7 +599,8 @@ the coming release's, and gathers its changes as they land.
   resource with `Accept: application/vnd.xynolog.anchored-text+json`, and the
   knowledge base chooses the text that was read from the display's present bytes
   (protocol#339). An answer is never `unknown`: a resource nobody has is a
-  request that fails.
+  request that fails. `Http_wire.anchored_text` gives a
+  `Records.Anchored_text_answer.t`, where it gave the JSON text of one.
 - `Client.Browse.resource_graph` asks for the resource with
   `Accept: application/ld+json` (protocol#339). What it gives is the same.
 - **Breaking:** a `yield` job yields a resource or an anchored text
@@ -699,9 +700,11 @@ the coming release's, and gathers its changes as they land.
   launcher released before this still names the role in its status, so a
   program that reads one moves with its launcher.
 - **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
-  named it (protocol#339): `Gateway_http.get_resource_json_ld`. A resource's own
-  address gives its description to who asks for `application/ld+json`, by
-  `Gateway_http.get_resource_representation_as_ld_json`.
+  named it (protocol#339). A resource's own address gives its description to who
+  asks for `application/ld+json`. `Archivist_http.get_resource_json_ld` goes:
+  the Archivist gives the description by `Archivist_http.get_resource_content`,
+  asked the same way. And `Service_texts.archivist_messages_http_jsonld_not_found`
+  goes, whose place `archivist_messages_http_content_no_resource` takes.
 - **Breaking:** the separate store of anchored texts (protocol#307): the
   gateway's route that read it, and the Archivist's five; `Records.Anchored_text_entry` and the other types of an entry, its stamp
   and its write; the reason `unknown` for a text's absence;
