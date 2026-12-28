@@ -1881,6 +1881,21 @@ def test_a_read_by_checksum_asks_for_it_encoded_and_a_read_without_one_asks_for_
     assert paths == [path for path in asked_for for _ in range(2)]
 
 
+def test_a_read_of_bytes_does_not_ask_for_the_media_type_its_caller_s_client_asks_for() -> None:
+    async def scenario() -> list[str]:
+        async with GatewayServer() as gateway, httpx.AsyncClient(headers={"Accept": "application/json"}, trust_env=False) as http:
+            gateway.stored[RESOURCE] = ("image/png", EVERY_BYTE)
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                await soon(transport.content.get_binary(RESOURCE))
+                async with aclosing((await soon(transport.content.get_binary_stream(RESOURCE))).stream) as pieces:
+                    _ = [piece async for piece in pieces]
+            return [asked.headers["accept"] for asked in gateway.asked if asked.path == f"/resources/{RESOURCE}"]
+
+    # Which of a resource's files a read of its bytes gives is never the client's to choose.
+    assert run(scenario()) == ["*/*", "*/*"]
+
+
 def test_a_read_whose_bytes_stop_coming_fails_as_unavailable_and_one_left_early_ends() -> None:
     async def scenario() -> tuple[list[str], int]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:

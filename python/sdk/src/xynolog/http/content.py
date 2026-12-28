@@ -40,6 +40,7 @@ from xynolog.http.gateway_http import (
     GET_CONVERSATION_RUN,
     GET_RESOURCE_ANNOTATIONS,
     GET_RESOURCE_REPRESENTATION,
+    GET_RESOURCE_REPRESENTATION_ANSWERS,
     GET_RESOURCE_REPRESENTATION_AS_LD_JSON,
     GET_RESOURCE_REPRESENTATION_AS_LD_JSON_ANSWERS,
     GIVEN_TEXT_FORMATS,
@@ -575,8 +576,14 @@ class HttpContentTransport(ContentTransport):
         with telemetry.getting(resource_id, stream=False):
             bus_log("GET", "content", _asked(resource_id, checksum), scope=None, correlation_id=None, trace=telemetry.active())
             # The deadline is on the bytes beginning to arrive: how long they take after that is how many there are.
-            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, path, resend="by-the-rule")
+            response = await self._bytes(path)
             return ResourceRepresentation(data=await self._whole(path, response), content_type=_content_type(response))
+
+    async def _bytes(self, path: str) -> httpx.Response:
+        # Any media type will do, said so that one the application's client asks for brings no other file.
+        return await self._exchange.begin(
+            GET_RESOURCE_REPRESENTATION.method, path, headers={"Accept": GET_RESOURCE_REPRESENTATION_ANSWERS}, resend="by-the-rule"
+        )
 
     async def _whole(self, path: str, response: httpx.Response) -> bytes:
         try:
@@ -598,7 +605,7 @@ class HttpContentTransport(ContentTransport):
                 correlation_id=None,
                 trace=telemetry.active(),
             )
-            response = await self._exchange.begin(GET_RESOURCE_REPRESENTATION.method, path, resend="by-the-rule")
+            response = await self._bytes(path)
         return ResourceRepresentationStream(stream=self._arriving(path, response), content_type=_content_type(response))
 
     async def _arriving(self, path: str, response: httpx.Response) -> AsyncGenerator[bytes]:

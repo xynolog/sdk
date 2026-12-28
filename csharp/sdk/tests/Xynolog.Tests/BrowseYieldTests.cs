@@ -15,11 +15,11 @@ public sealed partial class TransportTests
 {
     [Theory]
     [InlineData("resourceAnchoredText", "application/vnd.xynolog.anchored-text+json")]
-    [InlineData("resourceContent", null)]
+    [InlineData("resourceContent", "*/*")]
     [InlineData("resourceGraph", "application/ld+json")]
-    [InlineData("resourceRepresentation", null)]
-    [InlineData("resourceRepresentationStream", null)]
-    public async Task BrowseContentFollowsItsSurfaceCases(string method, string? accept)
+    [InlineData("resourceRepresentation", "*/*")]
+    [InlineData("resourceRepresentationStream", "*/*")]
+    public async Task BrowseContentFollowsItsSurfaceCases(string method, string accept)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var row = SurfaceStated("browse", method);
@@ -28,6 +28,8 @@ public sealed partial class TransportTests
         {
             using var server = new Handler();
             using var http = new HttpClient(server);
+            // Which of a resource's files a read gives is never the application's client's to choose.
+            http.DefaultRequestHeaders.Add("Accept", "application/json");
             using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
             var args = example.Args;
             var resource = args.GetProperty("resourceId").Deserialize<ResourceId>();
@@ -39,7 +41,7 @@ public sealed partial class TransportTests
             {
                 Assert.Equal(HttpMethod.Get, request.Method);
                 Assert.Equal(expected, request.RequestUri?.PathAndQuery);
-                Assert.Equal(accept, request.Headers.TryGetValues("Accept", out var asked) ? Assert.Single(asked) : null);
+                Assert.Equal(accept, Assert.Single(request.Headers.GetValues("Accept")));
                 calls++;
                 HttpContent body = method switch
                 {

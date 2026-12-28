@@ -328,7 +328,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         cancellation = linked.Token;
         using var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value } });
         BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, null, checksum), Activity.Current?.Context ?? default);
-        using var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, BytesPath(resource, checksum), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+        using var response = await BytesAsync(resource, checksum, cancellation).ConfigureAwait(Spawning.Captures);
         return new ResourceRepresentation { Data = new Binary(await response.Content.ReadAsByteArrayAsync(cancellation).ConfigureAwait(Spawning.Captures)), ContentType = ContentType(response.Content) };
     }
 
@@ -340,7 +340,7 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         cancellation = linked.Token;
         var activity = SdkTelemetry.Start(TelemetrySpans.ContentGet, new ActivityTagsCollection { { TelemetryKeys.ResourceId, resource.Value }, { TelemetryKeys.ContentStream, true } });
         BusLog.Line(ServiceTelemetryLogLinesBusOpsItem.GET, Channel, null, null, Asked(resource, "stream", checksum), Activity.Current?.Context ?? default);
-        var response = await transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, BytesPath(resource, checksum), cancellation: cancellation).ConfigureAwait(Spawning.Captures);
+        var response = await BytesAsync(resource, checksum, cancellation).ConfigureAwait(Spawning.Captures);
         try
         {
             var mediaType = ContentType(response.Content);
@@ -354,6 +354,12 @@ public sealed class HttpContentTransport(HttpTransport transport) : IDisposable
         }
         catch { activity?.Dispose(); response.Dispose(); throw; }
     }
+
+    /// <summary>The answer to a read of a resource's bytes. Any media type will do, which the request says, so that one a
+    /// caller-owned <see cref="HttpClient"/> asks for by default brings no other of the resource's files.</summary>
+    private Task<HttpResponseMessage> BytesAsync(ResourceId resource, string? checksum, CancellationToken cancellation) =>
+        transport.ExchangeAsync(GatewayRoute.GetResourceRepresentation.Method, BytesPath(resource, checksum),
+            accept: GatewayMedia.GetResourceRepresentationAnswers, cancellation: cancellation);
 
     /// <summary>
     /// Reads a resource's anchored text, of what it shows now, asked for by its media type: which of the resource's files

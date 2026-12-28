@@ -132,7 +132,7 @@ public sealed class BusLogTests
             Content = new StringContent(request.RequestUri?.AbsolutePath switch
             {
                 "/resources/r1" when request.Headers.Accept.ToString() == "application/vnd.xynolog.anchored-text+json" => """{"declined":"encrypted"}""",
-                "/resources/r1" when request.Headers.Accept.Count == 0 => "the bytes",
+                "/resources/r1" when request.Headers.Accept.ToString() == "*/*" => "the bytes",
                 "/resources/r1" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
                 "/conversations/c-1" => TransportTests.ConversationAnswer,

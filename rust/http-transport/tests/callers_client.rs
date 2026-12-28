@@ -9,6 +9,7 @@ use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
+use axum::routing::get;
 use bytes::Bytes;
 use serde_json::json;
 use std::convert::Infallible;
@@ -54,6 +55,30 @@ async fn gateway(State(arrived): State<Arrived>, uri: Uri, headers: HeaderMap) -
     }
 }
 
+/// A transport to `origin`, made with a client of the application's that puts
+/// `name: value` on each request that says nothing of `name` itself.
+fn with_a_client_that_says(
+    name: &'static str,
+    value: &'static str,
+    origin: String,
+) -> HttpTransport {
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(name, reqwest::header::HeaderValue::from_static(value));
+    HttpTransport::new(HttpTransportConfig {
+        base_url: origin,
+        token: watch::channel(Some("a-token".to_owned())).1,
+        refresher: None,
+        channels: vec!["beckon:focus".to_owned()],
+        http: reqwest::Client::builder()
+            .default_headers(headers)
+            .build()
+            .unwrap(),
+        timing: TransportTiming::default(),
+        random: None,
+    })
+}
+
 #[tokio::test]
 async fn a_transport_makes_its_stream_its_emits_its_requests_and_its_content_with_its_callers_client()
  {
@@ -63,22 +88,7 @@ async fn a_transport_makes_its_stream_its_emits_its_requests_and_its_content_wit
     let router = Router::new().fallback(gateway).with_state(arrived.clone());
     let serving = tokio::spawn(async move { axum::serve(listener, router).await });
 
-    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
-    let mut marked = reqwest::header::HeaderMap::new();
-    marked.insert(MARK, reqwest::header::HeaderValue::from_static("yes"));
-    let callers = reqwest::Client::builder()
-        .default_headers(marked)
-        .build()
-        .unwrap();
-    let transport = HttpTransport::new(HttpTransportConfig {
-        base_url: origin,
-        token: watch::channel(Some("a-token".to_owned())).1,
-        refresher: None,
-        channels: vec!["beckon:focus".to_owned()],
-        http: callers,
-        timing: TransportTiming::default(),
-        random: None,
-    });
+    let transport = with_a_client_that_says(MARK, "yes", origin);
 
     let mut states = transport.state();
     tokio::time::timeout(
@@ -117,5 +127,40 @@ async fn a_transport_makes_its_stream_its_emits_its_requests_and_its_content_wit
         arrived.iter().all(|(_, marked)| *marked),
         "a request was not made with the caller's client: {arrived:?}"
     );
+    serving.abort();
+}
+
+/// Which of a resource's files a read of its bytes gives is never the
+/// client's to choose: the media type it asks for by default is on neither
+/// read.
+#[tokio::test]
+async fn a_read_of_bytes_does_not_ask_for_the_media_type_its_callers_client_asks_for() {
+    let resource = as_id("res-1");
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let reads = get({
+        let asked = asked.clone();
+        move |headers: HeaderMap| async move {
+            let accept: Vec<_> = headers.get_all(header::ACCEPT).iter().cloned().collect();
+            asked.lock().unwrap().push(accept);
+            "hello"
+        }
+    });
+    let router = Router::new().route(&GET_RESOURCE_REPRESENTATION.path_for(&resource), reads);
+    let serving = tokio::spawn(async move { axum::serve(listener, router).await });
+    let transport = with_a_client_that_says("accept", "application/json", origin);
+    let content = HttpContentTransport::new(&transport);
+    for checksum in [None, Some("0a")] {
+        content
+            .get_binary(&resource, checksum)
+            .await
+            .expect("the bytes are read");
+        content
+            .get_binary_stream(&resource, checksum)
+            .await
+            .expect("the bytes arrive");
+    }
+    assert_eq!(*asked.lock().unwrap(), vec![vec!["*/*"]; 4]);
     serving.abort();
 }

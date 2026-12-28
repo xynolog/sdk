@@ -970,16 +970,17 @@ impl HttpContentTransport {
         Upload::new(reports, Box::pin(sending))
     }
 
-    /// The stored bytes, as they are, with their own media type: this asks for
-    /// no other. The deadline is on their beginning to
-    /// arrive: how long they take after that is how many there are.
+    /// The stored bytes, as they are, with their own media type: the request
+    /// says that any will do, so a media type the application's client asks for
+    /// brings no other. The deadline is on their beginning to arrive: how long
+    /// they take after that is how many there are.
     async fn read(&self, target: &str) -> Result<reqwest::Response, TransportError> {
         self.shared
             .send(
                 method_of(&GET_RESOURCE_REPRESENTATION),
                 target,
                 true,
-                |builder| builder,
+                |builder| accepting(builder, &GET_RESOURCE_REPRESENTATION),
             )
             .await
     }
