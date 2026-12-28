@@ -238,7 +238,7 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
     | `Lost when left > 1 && Retry.repeatable ~meth ~keyed -> retry 0.
     | `Lost -> fail t ~message:unreachable Error_codes.Transport.Unavailable
     | `Source_failed (how, cause) -> fail_with t (source_failure how cause)
-    | `Answered (Error (status, headers, detail)) ->
+    | `Answered (Error (status, headers, detail)) -> (
         let message = refusal status detail in
         if credential_refused status detail then
           match token with
@@ -258,7 +258,7 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
         else
           match refused status detail with
           | Some answer -> answer
-          | None -> fail t ~status ~message (Http_facts.status_code status)
+          | None -> fail t ~status ~message (Http_facts.status_code status))
   in
   attempt initial false attempts initial_delay
 
@@ -488,7 +488,8 @@ let resource_json t ?(headers = []) row asked path resource =
 let graph t =
   resource_json t
     ~headers:
-      (accepting Gateway_http.Media.get_resource_representation_as_ld_json_answers)
+      (accepting
+         Gateway_http.Media.get_resource_representation_as_ld_json_answers)
     Telemetry_facts.content_get_graph "graph"
     Gateway_http.get_resource_representation_as_ld_json
 
@@ -626,14 +627,12 @@ let anchored_text t resource =
                  stream))
       in
       match read with
-      | `Absent absent ->
-          Records.Anchored_text_answer.AnchoredTextAbsent absent
+      | `Absent absent -> Records.Anchored_text_answer.AnchoredTextAbsent absent
       | `Packed packed -> (
           match Resources.unpack_anchored_text packed with
           | Ok (ExtractedText text) -> ExtractedText text
           | Ok (ExtractionDeclined declined) -> ExtractionDeclined declined
-          | Error { message; _ } ->
-              fail t ~message Error_codes.Transport.Error))
+          | Error { message; _ } -> fail t ~message Error_codes.Transport.Error))
 
 (* A part of an upload's form, or a stretch of the body that carries it: text,
    or a file's bytes. *)
