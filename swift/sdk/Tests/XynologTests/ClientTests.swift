@@ -54,7 +54,6 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     var failure: BusRequestError?
     var disposals = 0
     var annotations: [Annotation] = []
-    var reads: [Result<Data, TransportError>] = []
     var strays = 0
   }
   private let storage = Mutex(State())
@@ -184,14 +183,8 @@ extension ProbeTransport: ContentTransport {
   }
   func getBinary(_ resource: ResourceId, checksum: String?) async throws -> ResourceRepresentation {
     recordContent("getBinary", resource: resource, checksum: checksum)
-    let scripted = storage.withLock { $0.reads.isEmpty ? nil : $0.reads.removeFirst() }
     return ResourceRepresentation(
-      data: Binary(try scripted?.get() ?? Data([0, 255])),
-      contentType: "text/plain; charset=windows-1252")
-  }
-  /// The next reads of a file's bytes answer `reads`, in turn.
-  func answerReads(_ reads: [Result<Data, TransportError>]) {
-    storage.withLock { $0.reads = reads }
+      data: Binary(Data([0, 255])), contentType: "text/plain; charset=windows-1252")
   }
   func getBinaryStream(_ resource: ResourceId, checksum: String?) async throws
     -> ResourceRepresentationStream
@@ -210,6 +203,10 @@ extension ProbeTransport: ContentTransport {
     recordContent("getAnnotations", resource: resource)
     let annotations = storage.withLock { $0.annotations }
     return GetAnnotationsResponse(annotations: annotations, total: annotations.count)
+  }
+  func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer {
+    recordContent("getAnchoredText", resource: resource)
+    return .anchoredTextAbsent(AnchoredTextAbsent(kind: .notYet))
   }
   func getResourceGraph(_ resource: ResourceId) async throws -> GetResourceResponse {
     recordContent("getResourceGraph", resource: resource)
@@ -439,15 +436,9 @@ private let callsByName:
         client.browse.resourceGraph(decoded(ResourceId.self, required(args, "resourceId"))))
     },
     "browse.resourceAnchoredText": { client, args in
-      do {
-        return try await encoded(
-          client.browse.resourceAnchoredText(
-            decoded(ResourceId.self, required(args, "resourceId"))))
-      } catch let refusal as TransportError where refusal.reason == .forbidden {
-        // The case states which file is read, and not what it holds: the probe's refusal ends the
-        // read there.
-        return nil
-      }
+      try await encoded(
+        client.browse.resourceAnchoredText(
+          decoded(ResourceId.self, required(args, "resourceId"))))
     },
     "browse.resourceRepresentation": { client, args in
       let reply = try await client.browse.resourceRepresentation(
@@ -901,11 +892,7 @@ private struct FreshValues {
         let item = try decoded(
           ProtocolData.ClientSurfaceCasesItem.self, expanded(encoded(value), fixtures: fixtures))
         let probe = ProbeTransport(channels: bridgedChannels + jobClaimChannels)
-        let answered = ["yield.createFromToken", "browse.resourceAnchoredText"].contains(key)
-        surfaceReplies(probe, answers: answered ? item.answers : nil)
-        if key == "browse.resourceAnchoredText" {
-          probe.answerReads([.failure(TransportError(.forbidden, "Not this file"))])
-        }
+        surfaceReplies(probe, answers: key == "yield.createFromToken" ? item.answers : nil)
         let client = try await XynologClient(
           transport: probe, gateway: probe, timing: ClientTiming())
         defer { client.dispose() }

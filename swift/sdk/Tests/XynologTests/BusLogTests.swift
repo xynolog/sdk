@@ -200,9 +200,9 @@ private let askedIn = TraceCarrier(
   traceparent: "00-8f3ca4ed0b1c2d3e4f5a6b7c8d9e0f1a-b7ad6b7169203331-00")
 
 /// Reads a resource's content whole and as a stream, its display's and then that of a `checksum`, and
-/// as its graph and annotations, then a conversation and a run of it, from a gateway in this process,
-/// in `askedIn`, and writes to standard error, beside the bus log's lines, the `traceparent` each read
-/// was asked under, in turn.
+/// as its anchored text, its graph and its annotations, then a conversation and a run of it, from a
+/// gateway in this process, in `askedIn`, and writes to standard error, beside the bus log's lines,
+/// the `traceparent` each read was asked under, in turn.
 private func readContentEachWay() async throws {
   let asked = Mutex<[String]>([])
   let resource = try ResourceId("res-1")
@@ -223,6 +223,7 @@ private func readContentEachWay() async throws {
         }
         // A read's line is written before it is asked, so what the gateway answers it does not
         // matter here.
+        _ = try? await transport.getAnchoredText(resource)
         _ = try? await transport.getResourceGraph(resource)
         _ = try? await transport.getAnnotations(resource)
         let conversation = try ConversationId("c-1")
@@ -253,6 +254,7 @@ private func readContentEachWay() async throws {
     #"{"resourceId":"res-1"}"#, #"{"resourceId":"res-1","stream":true}"#,
     #"{"checksum":"9f86d081","resourceId":"res-1"}"#,
     #"{"checksum":"9f86d081","resourceId":"res-1","stream":true}"#,
+    #"{"accept":"application/vnd.xynolog.anchored-text+json","resourceId":"res-1"}"#,
     #"{"graph":true,"resourceId":"res-1"}"#, #"{"annotations":true,"resourceId":"res-1"}"#,
     #"{"conversationId":"c-1"}"#, #"{"conversationId":"c-1","runId":"run-1"}"#,
   ]

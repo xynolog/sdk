@@ -47,6 +47,9 @@ public protocol ContentTransport: Sendable {
   /// As `getBinary`, the bytes as they arrive.
   func getBinaryStream(_ resource: ResourceId, checksum: String?) async throws
     -> ResourceRepresentationStream
+  /// The resource's anchored text, unpacked: the one read from its display's present bytes, or why
+  /// there is none.
+  func getAnchoredText(_ resource: ResourceId) async throws -> AnchoredTextAnswer
   func getAnnotations(_ resource: ResourceId) async throws -> GetAnnotationsResponse
   func getResourceGraph(_ resource: ResourceId) async throws -> GetResourceResponse
   /// A conversation: its turns, and the runs over it with how each stands.
