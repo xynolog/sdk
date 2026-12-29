@@ -15,85 +15,59 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { JobProgress, JobProgressMessage } from '@xynolog/core';
-import {
-  DelegateProgress,
-  type DelegateProgressTranslations,
-} from '../DelegateProgress';
+import type { JobProgress } from '@xynolog/core';
+import { DelegateProgress } from '../DelegateProgress';
+import { delegateProgressTranslations } from '../../lib/delegate-progress-copy';
+import { queuedJob } from '../../__tests__/queued-job';
 
 const TALLY = 'xynolog-delegate-tally';
 
-const T = (
-  over: Partial<DelegateProgressTranslations> = {},
-): DelegateProgressTranslations =>
-  ({
-    cancel: 'tr.cancel',
-    cancelling: 'tr.cancelling',
-    cancelled: 'tr.cancelled',
-    close: 'tr.close',
-    inProgress: 'tr.inProgress',
-    message: (m: JobProgressMessage) => `tr.code(${m.code})`,
-    subject: (c: { kind: string; value: string }) =>
-      `tr.subject(${c.kind}:${c.value})`,
-    paramLabel: (code: string) => `tr.param(${code})`,
-    tally: (found: number, expected: number) =>
-      `tr.tally(${found}/${expected})`,
-    ...over,
-  }) as DelegateProgressTranslations;
+const echo = (key: string): string => `tr.${key}`;
 
-const detecting = (over: Partial<JobProgress> = {}): JobProgress =>
-  ({
-    percentage: 40,
-    message: { code: 'detecting-entities', entityType: 'Person' },
-    ...over,
-  }) as JobProgress;
+/** The display of a linking job whose last report counts so. */
+const display = (
+  counts: Pick<JobProgress, 'entitiesFound' | 'entitiesExpected'>,
+  tally: ((found: number, expected: number) => string) | undefined,
+) => (
+  <DelegateProgress
+    job={queuedJob('job-1', {
+      jobType: 'mark',
+      params: { motivation: 'linking', entityTypes: ['Person'] },
+    }).running({
+      progress: {
+        percentage: 40,
+        message: { code: 'detecting-entities', entityType: 'Person' },
+        ...counts,
+      },
+    })}
+    failure={null}
+    dataType="reference"
+    nameOf={(who) => who}
+    translations={delegateProgressTranslations(echo, { tally })}
+  />
+);
+
+const tally = (found: number, expected: number): string =>
+  `tr.tally(${found}/${expected})`;
 
 describe('DelegateProgress — the denominator tally', () => {
   it('renders found of ~expected when the wire prices both', () => {
-    render(
-      <DelegateProgress
-        ended={false}
-        dataType="reference"
-        translations={T()}
-        progress={detecting({ entitiesFound: 7, entitiesExpected: 37 })}
-      />,
-    );
+    render(display({ entitiesFound: 7, entitiesExpected: 37 }, tally));
     expect(screen.getByTestId(TALLY)).toHaveTextContent('tr.tally(7/37)');
   });
 
   it('renders NO tally when entitiesExpected is absent — a denominator is never manufactured', () => {
-    render(
-      <DelegateProgress
-        ended={false}
-        dataType="reference"
-        translations={T()}
-        progress={detecting({ entitiesFound: 7 })}
-      />,
-    );
+    render(display({ entitiesFound: 7 }, tally));
     expect(screen.queryByTestId(TALLY)).not.toBeInTheDocument();
   });
 
   it('zero found is a real count, not absence: renders 0 of ~expected', () => {
-    render(
-      <DelegateProgress
-        ended={false}
-        dataType="reference"
-        translations={T()}
-        progress={detecting({ entitiesFound: 0, entitiesExpected: 37 })}
-      />,
-    );
+    render(display({ entitiesFound: 0, entitiesExpected: 37 }, tally));
     expect(screen.getByTestId(TALLY)).toHaveTextContent('tr.tally(0/37)');
   });
 
   it('no tally translator, no line — flows without the copy render nothing', () => {
-    render(
-      <DelegateProgress
-        ended={false}
-        dataType="highlight"
-        translations={T({ tally: undefined })}
-        progress={detecting({ entitiesFound: 7, entitiesExpected: 37 })}
-      />,
-    );
+    render(display({ entitiesFound: 7, entitiesExpected: 37 }, undefined));
     expect(screen.queryByTestId(TALLY)).not.toBeInTheDocument();
   });
 });

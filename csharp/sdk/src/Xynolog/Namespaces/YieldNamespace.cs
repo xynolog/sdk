@@ -1,5 +1,4 @@
 using System.Text;
-using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Protocol;
@@ -8,8 +7,8 @@ using static Xynolog.Resources.ResourceReaders;
 
 namespace Xynolog.Namespaces;
 
-/// <summary>Creating resources, by upload, by a generation delegated as a job, by cloning, and adding files to them; and
-/// adding to a conversation, whose messages are resources.</summary>
+/// <summary>Creating resources, by upload, by a generation delegated as a job, by cloning, and adding files to them, the
+/// text of a file among those; and adding to a conversation, whose messages are resources.</summary>
 internal sealed class YieldNamespace : IYieldNamespace
 {
     private readonly JobFollower follower;
@@ -35,6 +34,12 @@ internal sealed class YieldNamespace : IYieldNamespace
     /// id. Awaited, it gives the representation as the resource holds it.</summary>
     public Upload<AddRepresentationResponse> Representation(ResourceId resourceId, PutRepresentationRequest data, CancellationToken cancellation = default) =>
         new((progress, stopping) => content.PutRepresentationAsync(resourceId, data, progress, stopping), cancellation);
+
+    /// <summary>Uploads the anchored text of what a resource shows, one more of its files, reporting its progress and then
+    /// the resource's id. Awaited, it gives the representation as the resource holds it. <paramref name="data"/> says which
+    /// bytes it was read from, and, where those have a text already, which one it replaces.</summary>
+    public Upload<AddRepresentationResponse> AnchoredText(ResourceId resourceId, PutAnchoredTextRequest data, CancellationToken cancellation = default) =>
+        new((progress, stopping) => content.PutAnchoredTextAsync(resourceId, data, progress, stopping), cancellation);
 
     /// <summary>Uploads a message and adds it to a conversation as the turn <paramref name="turnId"/>, reporting its progress
     /// and then the id of the resource the message is. The caller makes the turn's id, and the conversation's before its
@@ -93,24 +98,22 @@ internal sealed class YieldNamespace : IYieldNamespace
     /// <summary>Emits the clone signal, which carries no payload, on this client's own bus.</summary>
     public void Clone() => bus.Emit(BusChannels.YieldClone, new EmptyBusPayload());
 
-    /// <summary>Follows generation grounded in the supplied context. The stall deadline applies locally, and only while
-    /// the job runs: the time it waits for a worker is not counted.</summary>
-    public Delegation<YieldJobCompleteCommand> Delegate(GenerationJobParams params_, long? stallDeadlineMs = null)
-    {
-        var stall = stallDeadlineMs ?? GenerationStallMs(params_.MaxTokens);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(stall, nameof(stallDeadlineMs));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(stall, int.MaxValue, nameof(stallDeadlineMs));
-        return follower.Follow(new JobCreateCommand.YieldJobCreateCommand(new YieldJobCreateCommand
+    /// <summary>Asks for a resource to be generated from the context as a job, of <paramref name="askedOf"/> alone where
+    /// somebody is named, and follows it: the job at each change, and as it ended. What one that is complete made is its
+    /// <see cref="JobComplete.Made"/>. The context's focus says what the job is about, so the job names no resource.</summary>
+    public Delegation Delegate(GenerationJobParams params_, UserId? askedOf = null) =>
+        follower.Follow(new JobDescription.YieldJobDescription(new YieldJobDescription
         {
-            Params = params_,
-        }), JobCompletion.Yield, (int)stall);
-    }
+            Params = new YieldJobParams.GenerationJobParams(params_),
+        }), askedOf);
 
-    private static int GenerationStallMs(long? maxTokens)
-    {
-        var tokens = Math.Max(0, maxTokens ?? Timings.GenerationStallAssumedTokensCount);
-        if (tokens > int.MaxValue / Timings.GenerationStallPerTokenMs)
-            throw new TransportError(TransportErrorCode.Error, "The generation's stall deadline cannot be represented.");
-        return Math.Max(Timings.GenerationStallFloorMs, (int)tokens * Timings.GenerationStallPerTokenMs);
-    }
+    /// <summary>Asks for what a resource shows to be read for its text, as a job too, and follows it. The result of one that
+    /// is complete says what became of the text. Whoever does it reads the bytes the display has by then. Where those have a
+    /// text already, they leave it, unless <paramref name="params_"/> names that text as the one it replaces.</summary>
+    public Delegation DelegateAnchoredText(ResourceId resourceId, AnchoredTextJobParams params_, UserId? askedOf = null) =>
+        follower.Follow(new JobDescription.YieldJobDescription(new YieldJobDescription
+        {
+            ResourceId = resourceId,
+            Params = new YieldJobParams.AnchoredTextJobParams(params_),
+        }), askedOf);
 }

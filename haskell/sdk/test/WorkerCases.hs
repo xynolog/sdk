@@ -4,11 +4,12 @@ module WorkerCases (workerCases) where
 
 import Control.Monad (forM_, unless, when)
 import Data.Aeson (FromJSON, Result (..), ToJSON, fromJSON, toJSON)
+import Data.Text (Text)
 import Data.Text qualified as T
-import Xynolog.Claims (willRetryAfter)
+import JobStage (decoded, equal, generation, highlighting, namedCases, running, tagging)
+import Xynolog.JobDescription (JobRequest (..), jobDescription)
 import Xynolog.JobFilter (jobMatchesFilter)
 import Xynolog.ProtocolData qualified as ProtocolData
-import Xynolog.Types (JobMetadata (..))
 
 -- | A value of the table's as the SDK's type of it.
 asSdk :: (ToJSON stated, FromJSON sdk) => String -> stated -> IO sdk
@@ -16,8 +17,8 @@ asSdk why value = case fromJSON (toJSON value) of
   Success parsed -> pure parsed
   Error problem -> ioError (userError (why ++ ": " ++ problem))
 
-workerCases :: FilePath -> JobMetadata -> IO ()
-workerCases protocol metadata = do
+workerCases :: FilePath -> IO ()
+workerCases protocol = do
   filters <- ProtocolData.jobsFilterCasesTableCases <$> ProtocolData.jobsFilterCases protocol
   when (null filters) (ioError (userError "the job-filter table has no cases"))
   forM_ filters $ \row -> do
@@ -26,15 +27,21 @@ workerCases protocol metadata = do
     unless
       (jobMatchesFilter filterValue (ProtocolData.jobsFilterCasesCasesItemJob row) == ProtocolData.jobsFilterCasesCasesItemMatches row)
       (ioError (userError why))
-  retries <- ProtocolData.jobsRetryCasesTableCases <$> ProtocolData.jobsRetryCases protocol
-  when (null retries) (ioError (userError "the job-retry table has no cases"))
-  forM_ retries $ \row -> do
-    let why = "job retry: " ++ T.unpack (ProtocolData.jobsRetryCasesCasesItemWhy row)
-        budget =
-          metadata
-            { jobMetadataRetryCount = ProtocolData.jobsRetryCasesCasesItemRetryCount row,
-              jobMetadataMaxRetries = ProtocolData.jobsRetryCasesCasesItemMaxRetries row
-            }
-    failure <- traverse (asSdk why) (ProtocolData.jobsRetryCasesCasesItemFailureClass row)
-    unless (willRetryAfter budget failure == ProtocolData.jobsRetryCasesCasesItemRetries row) (ioError (userError why))
-  putStrLn ("PASS all " ++ show (length filters) ++ " job-filter and " ++ show (length retries) ++ " job-retry cases")
+  putStrLn ("PASS all " ++ show (length filters) ++ " job-filter cases")
+  namedCases "what a job asks for" described
+
+-- | What a job asks for, read from the job by whoever does it.
+described :: [(String, IO ())]
+described =
+  [ ( "a mark job's is its params",
+      asks "mark" tagging >>= \asked -> decoded tagging >>= equal "asked" asked . Right . JobRequestMark
+    ),
+    ( "a yield job's is its params, which have no context",
+      asks "yield" generation >>= \asked -> decoded generation >>= equal "asked" asked . Right . JobRequestYield
+    ),
+    ( "a job whose params are another type's is refused by its first fault",
+      asks "yield" highlighting >>= either (const (pure ())) (\asked -> ioError (userError ("it was read as " ++ show asked)))
+    )
+  ]
+  where
+    asks kind params = jobDescription <$> decoded (running "job-1" (kind :: Text) [] params)

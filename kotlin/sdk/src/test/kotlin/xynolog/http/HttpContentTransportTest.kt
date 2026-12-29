@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -35,14 +36,21 @@ import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
 import xynolog.types.AddRepresentationResponse
 import xynolog.types.AddedRepresentationRole
+import xynolog.types.AnchoredTextAbsent
+import xynolog.types.AnchoredTextAbsentKind
+import xynolog.types.AnchoredTextAnswer
 import xynolog.types.ByteSource
 import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
+import xynolog.types.ExtractionDeclined
+import xynolog.types.ExtractionDeclinedReason
 import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
 import xynolog.types.InstrumentSettingsValue
+import xynolog.types.JobAttempt
 import xynolog.types.OriginLearned
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -104,8 +112,8 @@ private class ChangedUnanswered(val change: () -> Unit) : UploadReply
 /** One part of a form: its head as it was sent, its name, the file name and media type it states, which a file's part does, and its bytes. */
 private class Part(val head: String, val name: String, val filename: String?, val format: String?, val bytes: ByteArray)
 
-/** One attempt at a request as the gateway read it: what it asked, the key it carried, the length it stated, and its bytes. */
-private class UploadAttempt(val asked: String, val key: String?, val length: String?, val body: ByteArray) {
+/** One attempt at a request as the gateway read it: what it asked, the key it carried, the length it stated, what it accepts, and its bytes. */
+private class UploadAttempt(val asked: String, val key: String?, val length: String?, val accept: String?, val body: ByteArray) {
     /** Whether `bytes` came in it whole. */
     fun carries(bytes: ByteArray): Boolean = String(body, Charsets.ISO_8859_1).contains(String(bytes, Charsets.ISO_8859_1))
 
@@ -164,6 +172,7 @@ private class UploadGateway(vararg replies: UploadReply) : AutoCloseable {
             "${exchange.requestMethod} ${exchange.requestURI}",
             exchange.requestHeaders.getFirst("Idempotency-Key"),
             exchange.requestHeaders.getFirst("Content-Length"),
+            exchange.requestHeaders.getFirst("Accept"),
             body,
         )
         when (reply) {
@@ -271,6 +280,9 @@ private const val CREATED = """{"resourceId":"res-2"}"""
 
 private val words = "the words".toByteArray()
 
+/** The media type an anchored text is asked for by. */
+private const val READING = "application/vnd.xynolog.anchored-text+json"
+
 /** As many bytes as an upload sends in one piece. */
 private const val PIECE = 64 * 1024
 
@@ -301,6 +313,11 @@ private val drawn = listOf(Instrument(name = "Apple Pencil"))
 private const val DRAWN = """[{"name":"Apple Pencil"}]"""
 
 private const val CHECKSUM = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+
+/** The anchored text of a PDF, the smallest there is, with all an upload of one can state and with only what it must. */
+private val packed = """{"declined":"encrypted"}""".toByteArray()
+private val leastText = PutAnchoredTextRequest(file = byteSourceOf(packed), contentChecksum = "cccc")
+private val wholeText = leastText.copy(replaces = "aaaa", jobId = JobId("job-1"), attempt = JobAttempt(2), language = "es", instrument = written)
 
 /** What a gateway answers a further file with, here a drawing it held already: neither its `rel` nor where it is are the upload's. */
 private const val ADDED = """{"representation":{"mediaType":"application/vnd.apple.drawing","storageUri":"file://held/first.drawing","byteSize":262,"checksum":"$CHECKSUM","rel":"other"}}"""
@@ -448,6 +465,10 @@ class HttpContentTransportTest {
     private suspend fun added(gateway: UploadGateway, sent: PutRepresentationRequest = drawing, refresher: TokenRefresher? = null): AddRepresentationResponse =
         through(gateway, refresher) { content -> content.putRepresentation(RESOURCE, sent).use { it.await() } }
 
+    /** What an anchored text of [RESOURCE], uploaded through `gateway`, was answered with. */
+    private suspend fun textAdded(gateway: UploadGateway, sent: PutAnchoredTextRequest): AddRepresentationResponse =
+        through(gateway) { content -> content.putAnchoredText(RESOURCE, sent).use { it.await() } }
+
     /** The resource a message put to the turn [ANSWER] through `gateway` is. */
     private suspend fun put(gateway: UploadGateway, sent: PutMessageRequest = question, refresher: TokenRefresher? = null): CreateResourceResponse =
         through(gateway, refresher) { content -> content.putMessage(CONVERSATION, ANSWER, sent).use { it.await() } }
@@ -491,6 +512,7 @@ class HttpContentTransportTest {
             originatedFrom = ResourceOrigin("https://example.org/a.txt?page=1", OriginLearned.Read),
             instrument = written,
             jobId = JobId("job-1"),
+            attempt = JobAttempt(2),
             isDraft = true,
             cloneToken = "a-token",
             archiveOriginal = false,
@@ -500,17 +522,20 @@ class HttpContentTransportTest {
         statesAll(further)
         statesAll(answer)
         statesAll(instructions)
-        UploadGateway(Answered(202, CREATED), Answered(202, ADDED), Answered(202, CREATED), Answered(202, CREATED)).use { gateway ->
+        statesAll(wholeText)
+        UploadGateway(Answered(202, CREATED), Answered(202, ADDED), Answered(202, CREATED), Answered(202, CREATED), Answered(202, ADDED)).use { gateway ->
             uploaded(gateway, whole)
             added(gateway, further)
             put(gateway, answer)
             given(gateway)
-            val (resource, representation, message, text) = gateway.attempts
+            textAdded(gateway, wholeText)
+            val (resource, representation, message, text, anchored) = gateway.attempts
             // The generated forms' members, so one a form gains fails here until its upload sends it.
             assertEquals(ResourceUploadField.entries.map { it.wire }.toSet(), resource.parts().map { it.name }.toSet())
             assertEquals(RepresentationUploadField.entries.map { it.wire }.toSet(), representation.parts().map { it.name }.toSet())
             assertEquals(MessageUploadField.entries.map { it.wire }.toSet(), message.parts().map { it.name }.toSet())
             assertEquals(GivenTextUploadField.entries.map { it.wire }.toSet(), text.parts().map { it.name }.toSet())
+            assertEquals(AnchoredTextUploadField.entries.map { it.wire }.toSet(), anchored.parts().map { it.name }.toSet())
             val stated = jsonOf(resource.fields().getValue(ResourceUploadField.RepresentationFields.wire)).jsonArray.single().jsonObject
             assertEquals(RepresentationFields.serializer().descriptor.elementNames.toSet(), stated.keys)
         }
@@ -518,17 +543,19 @@ class HttpContentTransportTest {
 
     @Test
     fun aFormCarriesOnlyWhatItMustOfARequestThatStatesNothingMore() = runBlocking {
-        UploadGateway(Answered(202, CREATED), Answered(202, CREATED), Answered(202, ADDED), Answered(202, CREATED)).use { gateway ->
+        UploadGateway(Answered(202, CREATED), Answered(202, CREATED), Answered(202, ADDED), Answered(202, CREATED), Answered(202, ADDED)).use { gateway ->
             uploaded(gateway)
             uploaded(gateway, request.copy(representations = emptyList()))
             added(gateway)
             put(gateway)
-            val (none, empty, representation, message) = gateway.attempts.map { attempt -> attempt.parts().map { it.name } }
+            textAdded(gateway, leastText)
+            val (none, empty, representation, message, anchored) = gateway.attempts.map { attempt -> attempt.parts().map { it.name } }
             val required = ResourceUploadField.entries.filter { it.required }.map { it.wire }.sorted()
             assertEquals(required, none.sorted())
             assertEquals(required, empty.sorted())
             assertEquals(RepresentationUploadField.entries.filter { it.required }.map { it.wire }.sorted(), representation.sorted())
             assertEquals(MessageUploadField.entries.filter { it.required }.map { it.wire }.sorted(), message.sorted())
+            assertEquals(AnchoredTextUploadField.entries.filter { it.required }.map { it.wire }.sorted(), anchored.sorted())
         }
     }
 
@@ -680,6 +707,30 @@ class HttpContentTransportTest {
         UploadGateway(Answered(401, """{"error":"expired"}"""), Answered(202, ADDED)).use { gateway ->
             assertEquals(RepresentationRel.Other, added(gateway, refresher = renewed).representation.rel)
             gateway.sentTwiceAsOne()
+        }
+    }
+
+    /**
+     * An anchored text goes where any file added to a resource does. Its caller
+     * names no place and no type for it: its file is named by what it is of its
+     * resource.
+     */
+    @Test
+    fun anAnchoredTextIsSentToItsResourcesRepresentations() = runBlocking {
+        val what = listOf("format" to "application/vnd.xynolog.anchored-text+json", "rel" to "anchored-text", "contentChecksum" to "cccc")
+        val more = listOf("replaces" to "aaaa", "jobId" to "job-1", "attempt" to "2", "language" to "es", "instrument" to WRITTEN)
+        for ((sent, stated) in listOf(wholeText to what + more, leastText to what, leastText.copy(language = "") to what)) {
+            UploadGateway(Answered(202, ADDED)).use { gateway ->
+                val answer = textAdded(gateway, sent)
+                assertEquals(CHECKSUM, answer.representation.checksum)
+                val attempt = gateway.attempts.single()
+                assertEquals("POST /resources/res-1/representations", attempt.asked)
+                assertNotNull(attempt.key)
+                assertEquals(stated, attempt.fields().toList())
+                val file = attempt.parts().last()
+                assertEquals(listOf("file", "anchored-text", "application/vnd.xynolog.anchored-text+json"), listOf(file.name, file.filename, file.format))
+                assertArrayEquals(packed, file.bytes)
+            }
         }
     }
 
@@ -841,6 +892,62 @@ class HttpContentTransportTest {
             val display = "GET /resources/res-1"
             val byChecksum = "GET /resources/res-1?checksum=sha256%3A9f86%20d081"
             assertEquals(listOf(display, byChecksum, display, byChecksum), gateway.attempts.map { it.asked })
+        }
+    }
+
+    /** What a read of [RESOURCE]'s anchored text gives where the gateway answers `answer`, and each failure reported meanwhile. */
+    private fun textRead(answer: Answered): Pair<Result<AnchoredTextAnswer>, List<TransportError>> = runBlocking {
+        UploadGateway(answer).use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
+                val failures = transport.failures()
+                val read = HttpContentTransport(transport).use { content -> runCatching { withTimeout(10_000) { content.getAnchoredText(RESOURCE) } } }
+                transport.close()
+                assertEquals(listOf("GET /resources/res-1" to READING), gateway.attempts.map { it.asked to it.accept })
+                read to withTimeout(5_000) { failures.toList() }
+            }
+        }
+    }
+
+    @Test
+    fun anAnchoredTextIsOneRequestForItsMediaTypeAndWhyThereIsNoneIsAnAnswerAndNoFailure() {
+        val answers = mapOf(
+            Answered(200, """{"declined":"no-text-layer"}""") to ExtractionDeclined(declined = ExtractionDeclinedReason.NoTextLayer),
+            Answered(406, """{"error":"None was made of what it holds now","code":"not-yet"}""") to AnchoredTextAbsent(AnchoredTextAbsentKind.NotYet),
+            Answered(406, """{"error":"It is an image","code":"no-such-type"}""") to AnchoredTextAbsent(AnchoredTextAbsentKind.NoMap),
+            Answered(404, """{"error":"It shows nothing","code":"representation"}""") to AnchoredTextAbsent(AnchoredTextAbsentKind.NoMap),
+        )
+        for ((answer, text) in answers) {
+            val (read, reported) = textRead(answer)
+            assertEquals(text, read.getOrThrow())
+            assertEquals(emptyList<TransportError>(), reported, answer.body)
+        }
+    }
+
+    @Test
+    fun anAnswerThatDoesNotSayThereIsNoAnchoredTextIsAFailureAndIsReported() {
+        val answers = mapOf(
+            Answered(404, """{"error":"Nobody has it","code":"resource"}""") to TransportErrorCode.NotFound,
+            Answered(404, "no such page") to TransportErrorCode.NotFound,
+            Answered(404, """{"error":"No such page"}""") to TransportErrorCode.NotFound,
+            Answered(404, """{"error":"No such page","code":"not-yet"}""") to TransportErrorCode.NotFound,
+            Answered(406, """{"error":"Not acceptable"}""") to TransportErrorCode.Error,
+            Answered(403, """{"error":"Not yours","code":"representation"}""") to TransportErrorCode.Forbidden,
+            Answered(200, "no text at all") to TransportErrorCode.Error,
+        )
+        for ((answer, code) in answers) {
+            val (read, reported) = textRead(answer)
+            val failure = assertInstanceOf(TransportError::class.java, read.exceptionOrNull(), answer.body)
+            assertEquals(code, failure.reason, answer.body)
+            assertEquals(listOf(failure), reported, answer.body)
+        }
+    }
+
+    @Test
+    fun aDescriptionIsAskedForByItsMediaTypeAtTheResourcesOwnAddress() = runBlocking {
+        val described = """{"resource":{"@context":"https://schema.org/","@id":"res-1","name":"A page","representations":[]},"annotations":[]}"""
+        UploadGateway(Answered(200, described)).use { gateway ->
+            assertEquals("A page", through(gateway) { content -> content.getResourceGraph(RESOURCE) }.resource.name)
+            assertEquals(listOf("GET /resources/res-1" to "application/ld+json"), gateway.attempts.map { it.asked to it.accept })
         }
     }
 

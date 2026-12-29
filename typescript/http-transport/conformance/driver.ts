@@ -17,6 +17,7 @@ import { BehaviorSubject } from 'rxjs';
 import {
   Bus,
   DEFAULT_TRANSPORT_TIMING,
+  JobAttempt,
   Refused,
   errorCodeOf,
   AccessToken,
@@ -325,6 +326,9 @@ function uploadOf(args: Arguments, file: ByteSource): PutBinaryRequest {
     ...(args['jobId'] === undefined
       ? {}
       : { jobId: identifier(args, 'jobId', isJobId) }),
+    ...(args['attempt'] === undefined
+      ? {}
+      : { attempt: JobAttempt(count(args, 'attempt')) }),
     ...(args['isDraft'] === undefined
       ? {}
       : { isDraft: args['isDraft'] === true }),
@@ -516,6 +520,31 @@ const operations: Record<
     );
   },
 
+  'put-anchored-text'(args) {
+    return contentTransport().putAnchoredText(
+      identifier(args, 'resource', isResourceId),
+      {
+        file: byteSourceOf(bytesOf(args)),
+        contentChecksum: text(args, 'contentChecksum'),
+        ...(args['replaces'] === undefined
+          ? {}
+          : { replaces: text(args, 'replaces') }),
+        ...(args['jobId'] === undefined
+          ? {}
+          : { jobId: identifier(args, 'jobId', isJobId) }),
+        ...(args['attempt'] === undefined
+          ? {}
+          : { attempt: JobAttempt(count(args, 'attempt')) }),
+        ...(args['language'] === undefined
+          ? {}
+          : { language: text(args, 'language') }),
+        ...(args['instrument'] === undefined
+          ? {}
+          : { instrument: instruments(args, 'instrument') }),
+      },
+    );
+  },
+
   'put-message'(args) {
     return contentTransport().putMessage(
       identifier(args, 'conversation', isConversationId),
@@ -581,12 +610,6 @@ const operations: Record<
 
   annotations(args) {
     return contentTransport().getAnnotations(
-      identifier(args, 'resource', isResourceId),
-    );
-  },
-
-  'anchored-text'(args) {
-    return contentTransport().getAnchoredText(
       identifier(args, 'resource', isResourceId),
     );
   },

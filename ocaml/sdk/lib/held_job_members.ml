@@ -1,6 +1,8 @@
 (* Generated from protocol/specs/src/client/surface.json and client/types; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/held_job_members.ml) *)
 
+open Records
+
 module Held_job_record = struct
   module type S = sig
     type held
@@ -10,6 +12,7 @@ module Held_job_record = struct
     val job_type : held -> Enums.Job_type.t
     val resource_id : held -> Identifiers.Resource_id.t
     val params : held -> [ `JobParams ] Models.t
+    val attempt : held -> Job_attempt.t
     val completed_units : held -> string list
     val unit_cursors : held -> (string * [ `UnitCursor ] Models.t) list
     val retry_count : held -> int
@@ -29,6 +32,7 @@ module Held_job_record = struct
       (Held.record held).Records.Held_job_record.resource_id
 
     let params held = (Held.record held).Records.Held_job_record.params
+    let attempt held = (Held.record held).Records.Held_job_record.attempt
 
     let completed_units held =
       (Held.record held).Records.Held_job_record.completed_units

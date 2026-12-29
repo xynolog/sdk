@@ -3,18 +3,18 @@
 [![crates.io](https://img.shields.io/crates/v/xynolog-http-transport.svg)](https://crates.io/crates/xynolog-http-transport)
 [![docs.rs](https://img.shields.io/docsrs/xynolog-http-transport)](https://docs.rs/xynolog-http-transport)
 [![CI](https://github.com/xynolog/sdk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xynolog/sdk/actions/workflows/ci.yml?query=branch%3Amain)
-[![License](https://img.shields.io/crates/l/xynolog-http-transport.svg)](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE)
+[![License](https://img.shields.io/crates/l/xynolog-http-transport.svg)](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE)
 [![codecov](https://codecov.io/gh/xynolog/sdk/graph/badge.svg?component=rust-http-transport)](https://app.codecov.io/gh/xynolog/sdk/components)
 
-The HTTP transport of the [Xynolog Rust SDK](https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md). It
+The HTTP transport of the [Xynolog Rust SDK](https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md). It
 connects a [`xynolog`](https://crates.io/crates/xynolog) client to a
 knowledge base's gateway, and signs in the person or the service that uses
 it.
 
-[Xynolog](https://github.com/xynolog/sdk/blob/v0.8.5/README.md) is an open platform for building trusted AI
+[Xynolog](https://github.com/xynolog/sdk/blob/v0.8.6/README.md) is an open platform for building trusted AI
 knowledge bases. The SDK's client does no networking of its own: this crate
 is how it reaches a knowledge base. Start with the
-[SDK's README](https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md) for what the client does, and come
+[SDK's README](https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md) for what the client does, and come
 here for how to connect it.
 
 ## Install
@@ -40,14 +40,13 @@ function is documented on
 
 The crate sends with a `reqwest::Client` the application gives it, the `http`
 of every example below: the transport's stream, its emits, the gateway's own
-operations and content, the issuer's requests, a person's sign-in, an
-agent's, and the discovery reader all take it. The certificates trusted and
-the proxy are that client's, as its builder set them (`add_root_certificate`,
-`proxy`). It turns on none of `reqwest`'s TLS features itself: which TLS
-library carries the connection is the application's choice. An
-application that reaches a gateway over `https` adds `reqwest` at the version
-this crate is built with, 0.13, with a TLS feature. Xynolog's own services
-use rustls with the `ring` provider:
+operations and content, the issuer's requests, a person's sign-in and an
+agent's all take it. The certificates trusted and the proxy are that client's,
+as its builder set them (`add_root_certificate`, `proxy`). It turns on none of
+`reqwest`'s TLS features itself: which TLS library carries the connection is
+the application's choice. An application that reaches a gateway over `https`
+adds `reqwest` at the version this crate is built with, 0.13, with a TLS
+feature. Xynolog's own services use rustls with the `ring` provider:
 
 ```toml
 [dependencies]
@@ -64,7 +63,7 @@ A person signs in at the identity provider the knowledge base trusts, never
 at the gateway, and their password never passes through the process. A
 service signs in with an account of its own. Which way fits depends on the
 program, a script, a daemon or an application, as in the SDK's
-[three ways to use the client](https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md#three-ways-to-use-it).
+[three ways to use the client](https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md#three-ways-to-use-it).
 
 | Who | Signs in with | Gives |
 |---|---|---|
@@ -81,13 +80,13 @@ session's errors end. An application's `XynologBrowser` does the same for
 the sessions it holds.
 
 Everything that makes a request takes its caller's timing, and none has a
-default of its own: a `TransportTiming` for each request to the gateway, to
-the issuer (its discovery, a grant, a renewal, a revocation) and to a
-launcher's discovery document, and a `ClientTiming` for what a client asks
-over its bus. `SessionFromKept`, `HttpSessionFactory::new`,
-`describe_connection` and `complete_sign_in` take both, and pass them to
-everything they build. The default of each, `ClientTiming::default()` and
-`TransportTiming::default()`, is the timing every Xynolog SDK keeps.
+default of its own: a `TransportTiming` for each request to the gateway and
+to the issuer (its discovery, a grant, a renewal, a revocation), and a
+`ClientTiming` for what a client asks over its bus. `SessionFromKept`,
+`HttpSessionFactory::new`, `describe_connection` and `complete_sign_in` take
+both, and pass them to everything they build. The default of each,
+`ClientTiming::default()` and `TransportTiming::default()`, is the timing
+every Xynolog SDK keeps.
 
 In the examples:
 
@@ -234,10 +233,13 @@ let client = client(
 );
 
 // Every job that completes, from now on.
-let mut completed = client.job.complete();
-while let Some(event) = completed.next().await {
-    if let Ok(job) = event {
-        done(job.payload);
+let mut announced = client.job.announce();
+while let Some(event) = announced.next().await {
+    // An announcement has the job as it stands.
+    if let Ok(said) = event
+        && let Some(Job::JobComplete(job)) = said.payload.job
+    {
+        done(job);
     }
 }
 ```
@@ -310,20 +312,24 @@ let client = client(
     },
 );
 
-// What it accepts: the `mark` jobs of one motivation.
+// The worker: what it takes, the `mark` jobs of one motivation, and the
+// engine it does them with. A program makes each of its workers once,
+// when it starts, and gives it to whatever client it has.
 let highlighting = MarkJobFilter::new(MarkJobFilterParams {
     motivation: Motivation::Highlighting,
 });
-let claims = client
-    .job
-    .claim(ClaimOptions::new(vec![highlighting.into()]));
+let engine = Engine {
+    provider: InferenceProvider::Ollama,
+    model: "gemma3:4b".to_owned(),
+};
+let highlighter = Worker::new(vec![highlighting.into()], Some(engine), None);
+let claims = client.job.claim(&highlighter, None);
 
 // Each job the worker comes to hold, one at a time. The next is claimed
-// when this one settles.
+// once the queue has this one's end.
 while let Some(handed) = claims.next().await {
     match handed {
         Ok(HeldJob::Mark(job)) => {
-            job.start(Some(used.clone())).await?;
             // Your work: read the resource, have its passages quoted,
             // and commit a highlight of each one the text has.
             let resource_id = job.resource_id().clone();
@@ -350,11 +356,11 @@ while let Some(handed) = claims.next().await {
                     highlights.push(built);
                 }
             }
-            let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
             job.commit(&resource_id, highlights, Some(used.clone()))
                 .await?;
-            // A settle takes the job, so it cannot be settled twice. A
-            // job dropped unsettled is failed, and the queue retries it.
+            // An end takes the job, so it cannot be ended twice. A job
+            // dropped with no end said is failed.
+            let result = MarkJobDone::new(quoted.len() as u64);
             job.complete(result.into(), Some(used.clone())).await?;
         }
         Ok(HeldJob::Yield(job)) => {
@@ -366,17 +372,12 @@ while let Some(handed) = claims.next().await {
             job.fail("this worker runs no yield job", never, None)
                 .await?;
         }
-        Err(refusal) => {
-            eprintln!("claim refused: {}", refusal.message);
-            // This credential can never claim. Stop, so that whoever
-            // runs the worker sees it.
-            if refusal.code == Some(BusRequestErrorCode::Unauthorized) {
-                break;
-            }
-        }
+        // The queue refused, or did not answer. The worker goes on.
+        Err(refusal) => eprintln!("refused: {}", refusal.message),
     }
 }
-// Stopping fails a job the worker still holds.
+// Stopping lets go of a job the worker still holds: it waits for
+// somebody again.
 claims.stop().await;
 ```
 
@@ -389,11 +390,12 @@ the worker's model: given the text, the passages it would highlight, each as
 the words it quoted (a `Vec<QuotedText>`).
 
 Its account at the issuer is an agent's: the realm stamps `"kind": "agent"`
-on its tokens, and the gateway names a token without it a person. It carries
-the role `xynolog-worker`, without which every claim is refused.
+on its tokens, and the gateway names a token without it a person. Any account
+the knowledge base lets in may claim: the queue asks who a worker is, and for
+no role.
 What claiming does, what a held job is, and what `reconcile` and
 `annotation_of_span` do with a model's words are in the SDK's
-[A worker](https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md#a-worker).
+[A worker](https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md#a-worker).
 
 ### An application
 
@@ -456,7 +458,7 @@ The SDK states three contracts a client needs of the wire
 | Contract | Type here | Carries |
 |---|---|---|
 | `Transport` | `HttpTransport` | The bus: what the client sends, and the one stream of what it receives |
-| `ContentTransport` | `HttpContentTransport` | A resource's bytes, up and down, its description as linked data and its anchored text |
+| `ContentTransport` | `HttpContentTransport` | A resource's bytes and its anchored text, up and down, and its description as linked data |
 | `GatewayOperations` | `HttpTransport` | The gateway's plain operations: who a token is, the address that opens one file of a resource, which issuer the knowledge base trusts, its health and status |
 
 `client(config, options)` is the SDK's `XynologClient` over all three, so
@@ -492,10 +494,8 @@ its `auth` and `system` namespaces are there.
   no deadline, since how long it takes is how large the resource is. The
   files of one upload are counted as one: its total is the bytes of them all,
   and none is stated when the source of one states no length. A file added to
-  a resource is an upload as any other. A download's deadline is on the
-  bytes beginning to arrive. A read of a resource's anchored text may wait
-  at the knowledge base, while the text is still being extracted, before it
-  is answered: a deadline shortened below that wait fails the read.
+  a resource is an upload as any other, and so is its anchored text. A
+  download's deadline is on the bytes beginning to arrive.
 - **A person's renewal tells a refusal from an outage.** Only no answer, or
   one that says "not now", is tried again, inside a bounded budget. A
   refusal ends the session.
@@ -504,7 +504,7 @@ its `auth` and `system` namespaces are there.
 
 Each emit and each content request runs in a span, and each frame received
 is delivered with the trace it was sent under. The spans are made by
-[`xynolog-telemetry`](https://github.com/xynolog/sdk/blob/v0.8.5/rust/telemetry/README.md) and reported to whatever
+[`xynolog-telemetry`](https://github.com/xynolog/sdk/blob/v0.8.6/rust/telemetry/README.md) and reported to whatever
 OpenTelemetry the application installed. Its README says how to turn that
 on. With none installed, nothing is recorded and no `traceparent` is sent.
 
@@ -526,17 +526,16 @@ credential goes by (`token`, `password`, `apiKey` and the rest of the list in
 | `session` (`sign-in`) | Sessions over a gateway: `session_from_kept`, `sign_in_device`, `sign_out`, `begin_sign_in`, `complete_sign_in`, `HttpSessionFactory` |
 | `oauth` (`sign-in`) | The issuer's grants: authorization code with PKCE, device, refresh, and revocation |
 | `loopback` (`sign-in`) | `LoopbackRedirect`: the address on this machine a person is sent back to |
-| `discovery` (`sign-in`) | A launcher's list of knowledge bases, read over HTTP |
 
 ## The other crates
 
 | Crate | |
 |---|---|
-| [`xynolog`](https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md) | The client this crate carries, and the contracts it implements. |
-| [`xynolog-telemetry`](https://github.com/xynolog/sdk/blob/v0.8.5/rust/telemetry/README.md) | The spans and counts this crate reports, and how an application turns tracing on. |
+| [`xynolog`](https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md) | The client this crate carries, and the contracts it implements. |
+| [`xynolog-telemetry`](https://github.com/xynolog/sdk/blob/v0.8.6/rust/telemetry/README.md) | The spans and counts this crate reports, and how an application turns tracing on. |
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE).
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

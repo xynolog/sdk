@@ -4,22 +4,17 @@ module Valid where
 
 import Data.Aeson (parseJSON)
 import Data.Text (Text)
-import qualified Data.Text.IO as Text
 import qualified Xynolog.Bus as Bus
 import qualified Xynolog.Cache as Cache
 import qualified Xynolog.Channels as Channels
-import Xynolog.Discovery (readDiscovery, textDiscovery)
 import qualified Xynolog.StoragePersister as Stored
-import Xynolog.Types (DiscoveryRead, FrameAddEntityTypeCommand, FrameAddOk, ResourceDescriptor, ResourceId, mkResourceId)
+import Xynolog.Types (FrameAddEntityTypeCommand, FrameAddOk, ResourceDescriptor, ResourceId, mkResourceId)
 
 identifier :: Either String ResourceId
 identifier = mkResourceId "probe"
 
 channel :: Text
 channel = Channels.channelName Channels.BrowseResourceRequested
-
-discover :: FilePath -> IO DiscoveryRead
-discover path = readDiscovery (textDiscovery (Text.readFile path))
 
 ask :: Bus.Bus -> FrameAddEntityTypeCommand -> IO FrameAddOk
 ask bus payload = Bus.request bus Channels.FrameAddEntityTypeOperation payload Nothing

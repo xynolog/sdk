@@ -94,7 +94,7 @@ func failure(_ error: any Error) -> ConformanceFailure {
   case let error as TransportError:
     ConformanceFailure(code: error.code, status: error.status.map(HttpStatus.init), detail: detail)
   case let error as BusRequestError: ConformanceFailure(code: error.code, detail: detail)
-  case let error as JobError:
+  case let error as DelegatedJobError:
     ConformanceFailure(code: error.code, failureClass: error.failureClass, detail: detail)
   default: ConformanceFailure(detail: detail)
   }
@@ -140,7 +140,7 @@ private actor Driver {
       "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit",
       "request", "abandon", "put", "upload", "upload-unsized", "upload-held", "resize-held",
       "put-representation", "get", "get-stream", "graph", "annotations", "put-message",
-      "put-given-text", "conversation", "conversation-run", "anchored-text", "health",
+      "put-given-text", "conversation", "conversation-run", "put-anchored-text", "health",
       "status", "current-user", "media-url", "protected-resource-metadata", "sync",
     ]
     let operations =
@@ -149,10 +149,12 @@ private actor Driver {
       await output.say(.unsupported(ConformanceDriverLineUnsupported(id: id)))
       return
     }
-    let immediate: Set<String> = [
-      "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "abandon",
+    var immediate: Set<String> = [
+      "open", "set-token", "listen", "subscribe-resource", "release-resource", "abandon",
       "resize-held", "sync",
     ]
+    // A worker's `close` waits for a list that some cases answer only once a later `sync` is.
+    if worker == nil { immediate.insert("close") }
     if immediate.contains(op) || (live != nil && LiveDriver.immediate.contains(op))
       || (worker != nil && WorkerDriver.immediate.contains(op))
     {
@@ -346,9 +348,6 @@ private actor Driver {
     case "annotations":
       return try await encoded(
         current().getAnnotations(args.decoded("resource", as: ResourceId.self)))
-    case "anchored-text":
-      return try await encoded(
-        current().getAnchoredText(args.decoded("resource", as: ResourceId.self)))
     case "conversation":
       return try await encoded(
         current().getConversation(args.decoded("conversation", as: ConversationId.self)))
@@ -409,6 +408,18 @@ private actor Driver {
         await current().putRepresentation(
           resource: args.decoded("resource", as: ResourceId.self), request: furtherFile(args)
         ).completed())
+    case "put-anchored-text":
+      return try encoded(
+        await current().putAnchoredText(
+          resource: args.decoded("resource", as: ResourceId.self),
+          request: PutAnchoredTextRequest(
+            file: byteSourceOf(base64Bytes(args)),
+            instrument: args.optional("instrument", as: [Instrument].self),
+            jobId: args.optional("jobId", as: JobId.self),
+            attempt: args.optional("attempt", as: JobAttempt.self),
+            contentChecksum: args.text("contentChecksum"),
+            replaces: args.optionalText("replaces"), language: args.optionalText("language"))
+        ).completed())
     case "put", "upload", "upload-unsized", "upload-held":
       let data = try base64Bytes(args)
       let file: ByteSource
@@ -439,6 +450,7 @@ private actor Driver {
         originatedFrom: try args.optional("originatedFrom", as: ResourceOrigin.self),
         instrument: try args.optional("instrument", as: [Instrument].self),
         jobId: try args.optional("jobId", as: JobId.self),
+        attempt: try args.optional("attempt", as: JobAttempt.self),
         isDraft: try args.optionalBool("isDraft"), cloneToken: try args.optionalText("cloneToken"),
         archiveOriginal: try args.optionalBool("archiveOriginal"))
       let upload = try current().putBinary(request)

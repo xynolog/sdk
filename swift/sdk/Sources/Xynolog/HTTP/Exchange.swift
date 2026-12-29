@@ -53,9 +53,14 @@ extension HttpTransport {
     /// What is left of the request's deadline, which the read of its body keeps.
     let remaining: @Sendable () -> Duration
   }
+  /// A refusal of the gateway's: the failure it is, and its body, nil when it could not be read.
+  struct Refused: Error {
+    let failure: TransportError
+    let body: Data?
+  }
   static func refusal(
     _ response: HTTPClientResponse, path: String, deadlineMs: Int, clock: any Clock<Duration>
-  ) async -> TransportError {
+  ) async -> Refused {
     let data = try? await within(.milliseconds(deadlineMs), on: clock) {
       try await waitingOnNetwork(.body) {
         var data = Data()
@@ -67,14 +72,33 @@ extension HttpTransport {
     let status = Int(response.status.code)
     let code = transportErrorCode(for: status, limit: body?.code)
     let message = path + " \(status)" + (body.map { ": " + $0.error } ?? "")
-    return TransportError(
+    let failure = TransportError(
       code, message, status: status,
       retryAfterMs: retryAfterMs(response.headers.first(name: GatewayResponseHeader.retryAfter)))
+    return Refused(failure: failure, body: data)
   }
+  /// As ``begun(method:path:body:contentType:accept:authenticated:trace:)``, a refusal reported and
+  /// thrown.
   func begin(
     method: String, path: String, body: Data? = nil, contentType: String? = nil,
-    authenticated: Bool = true, trace: [String: String]? = nil
+    accept: String? = nil, authenticated: Bool = true, trace: [String: String]? = nil
   ) async throws -> Exchange {
+    switch try await begun(
+      method: method, path: path, body: body, contentType: contentType, accept: accept,
+      authenticated: authenticated, trace: trace)
+    {
+    case .success(let exchange): return exchange
+    case .failure(let refused):
+      failureEvents.yield(refused.failure)
+      throw refused.failure
+    }
+  }
+  /// Sends a request, and gives its answer once it has begun, or the gateway's refusal of it. A
+  /// refusal is not reported: some are answers, and the caller reports one that is none.
+  func begun(
+    method: String, path: String, body: Data? = nil, contentType: String? = nil,
+    accept: String? = nil, authenticated: Bool = true, trace: [String: String]? = nil
+  ) async throws -> Result<Exchange, Refused> {
     var credential = authenticated ? token : nil
     var renewed = false
     var resend = OneResend(method: method, keyed: false, clock: clock)
@@ -92,6 +116,7 @@ extension HttpTransport {
         request.headers.add(name: "Authorization", value: "Bearer " + credential)
       }
       if let contentType { request.headers.add(name: "Content-Type", value: contentType) }
+      if let accept { request.headers.add(name: "Accept", value: accept) }
       if let body { request.body = .bytes(body) }
       do {
         let http = self.http
@@ -101,11 +126,11 @@ extension HttpTransport {
           }
         }
         if (200..<300).contains(Int(response.status.code)) {
-          return Exchange(response: response, remaining: { deadline - elapsed() })
+          return .success(Exchange(response: response, remaining: { deadline - elapsed() }))
         }
-        let error = await Self.refusal(
+        let refused = await Self.refusal(
           response, path: path, deadlineMs: timing.httpRequestTimeoutMs, clock: clock)
-        if error.reason == .unauthorized {
+        if refused.failure.reason == .unauthorized {
           if authenticated, !renewed {
             renewed = true
             if let replacement = try await renew(refused: credential) {
@@ -113,10 +138,10 @@ extension HttpTransport {
               continue
             }
           }
-        } else if try await resend.after(error) {
+        } else if try await resend.after(refused.failure) {
           continue
         }
-        throw error
+        return .failure(refused)
       } catch is CancellationError { throw CancellationError() } catch let error as TransportError {
         failureEvents.yield(error)
         throw error
@@ -134,21 +159,22 @@ extension HttpTransport {
   }
   func answer<Value: Decodable & Sendable>(
     _ type: Value.Type, method: String, path: String,
-    body: Data? = nil, contentType: String? = nil, authenticated: Bool = true,
-    trace: [String: String]? = nil
+    body: Data? = nil, contentType: String? = nil, accept: String? = nil,
+    authenticated: Bool = true, trace: [String: String]? = nil
   ) async throws -> Value {
     try await owned { owner in
       try await owner.decodeAnswer(
-        type, method: method, path: path, body: body, contentType: contentType,
+        type, method: method, path: path, body: body, contentType: contentType, accept: accept,
         authenticated: authenticated, trace: trace)
     }
   }
   private func decodeAnswer<Value: Decodable & Sendable>(
     _ type: Value.Type, method: String, path: String,
-    body: Data?, contentType: String?, authenticated: Bool, trace: [String: String]?
+    body: Data?, contentType: String?, accept: String?, authenticated: Bool,
+    trace: [String: String]?
   ) async throws -> Value {
     let exchange = try await begin(
-      method: method, path: path, body: body, contentType: contentType,
+      method: method, path: path, body: body, contentType: contentType, accept: accept,
       authenticated: authenticated, trace: trace)
     let response = exchange.response
     do {
@@ -290,7 +316,8 @@ extension HttpTransport {
             throw await Self.refusal(
               response, path: GatewayRoute.emitOnBus.path,
               deadlineMs: self.timing.httpRequestTimeoutMs,
-              clock: clock)
+              clock: clock
+            ).failure
           }
           let data = try await waitingOnNetwork(.body) {
             var data = Data()

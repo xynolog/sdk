@@ -2,7 +2,7 @@
  * Layer 2 Integration Test: HighlightPanel + DelegateSection
  *
  * Tests the integration between HighlightPanel and DelegateSection components.
- * Verifies that progress prop is correctly passed down the component tree.
+ * Verifies that the job is correctly passed down the component tree.
  *
  * This is a Layer 2 test because it:
  * - Tests multiple real React components together (HighlightPanel + DelegateSection)
@@ -18,6 +18,7 @@ import {
   renderWithProviders,
   createTestXynologWrapper,
 } from '../../../../test-utils';
+import { queuedJob } from '../../../../__tests__/queued-job';
 import { testTiming } from '../../../../__tests__/test-timing';
 import { HighlightPanel } from '../HighlightPanel';
 import {
@@ -82,6 +83,17 @@ vi.mock('../../../../contexts/useEventSubscription', () => ({
   useEventSubscriptions: vi.fn(),
 }));
 
+/** A highlighting job, and one that was asked to go by something. */
+const job = queuedJob('job-1');
+const asked = queuedJob('job-1', {
+  jobType: 'mark',
+  params: {
+    motivation: 'highlighting',
+    instructions: 'Find important points',
+    density: 5,
+  },
+});
+
 describe('HighlightPanel + DelegateSection Integration', () => {
   let mockAnnotations: Annotation[];
   // Created per-test: test-utils disposes every created client in a
@@ -118,48 +130,42 @@ describe('HighlightPanel + DelegateSection Integration', () => {
     mark.dispose();
   });
 
-  describe('Detection Progress Prop Passing', () => {
-    it('should pass progress to DelegateSection when provided', () => {
+  describe('The job', () => {
+    it('should pass the job to DelegateSection', () => {
       renderWithProviders(
         <HighlightPanel
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={true}
-          progress={{
-            percentage: 30,
-          }}
+          job={job.running({ progress: { percentage: 30 } })}
           annotateMode={true}
         />,
         testTiming,
       );
 
-      // Verify DelegateSection received and rendered the progress
+      // Verify DelegateSection received and rendered the job
       expect(screen.getByText('Annotating...')).toBeInTheDocument();
     });
 
-    it('should pass null progress to DelegateSection', () => {
+    it('should show the form when there is no job', () => {
       renderWithProviders(
         <HighlightPanel
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={false}
-          progress={null}
+          job={null}
           annotateMode={true}
         />,
         testTiming,
       );
 
-      // Form should be visible (meaning progress was null)
+      // Form should be visible
       expect(
         screen.getByPlaceholderText('Enter custom instructions...'),
       ).toBeInTheDocument();
@@ -168,57 +174,22 @@ describe('HighlightPanel + DelegateSection Integration', () => {
       ).toBeInTheDocument();
     });
 
-    it('should pass undefined progress to DelegateSection', () => {
+    it('should keep the job visible after it is done', () => {
       renderWithProviders(
         <HighlightPanel
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={false}
-          progress={undefined}
+          job={job.complete({ made: { annotations: 3 } })}
           annotateMode={true}
         />,
         testTiming,
       );
 
-      // Form should be visible (meaning progress was undefined)
-      expect(
-        screen.getByPlaceholderText('Enter custom instructions...'),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: /✨\s*Annotate/ }),
-      ).toBeInTheDocument();
-    });
-
-    it('should keep progress visible after detection completes (isDelegating=false)', () => {
-      renderWithProviders(
-        <HighlightPanel
-          session={session}
-          mark={mark}
-          resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
-          annotations={mockAnnotations}
-          pendingAnnotation={null}
-          isDelegating={false}
-          progress={{
-            message: {
-              code: 'complete-created',
-              count: 3,
-              motivation: 'highlighting',
-            },
-            percentage: 100,
-          }}
-          annotateMode={true}
-        />,
-        testTiming,
-      );
-
-      // Progress should still be visible
+      // The job should still be visible
       expect(screen.getByText('Created 3 highlights')).toBeInTheDocument();
       // Form should NOT be visible
       expect(
@@ -226,24 +197,16 @@ describe('HighlightPanel + DelegateSection Integration', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('should pass progress with request parameters to DelegateSection', () => {
+    it('should show what the job was asked to go by', () => {
       renderWithProviders(
         <HighlightPanel
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-            requestParams: [
-              { label: 'instructions', value: 'Find important points' },
-              { label: 'density', value: '5' },
-            ],
-          }}
+          job={asked.running()}
           annotateMode={true}
         />,
         testTiming,
@@ -262,12 +225,10 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={false}
-          progress={null}
+          job={null}
           annotateMode={true}
         />,
         testTiming,
@@ -282,12 +243,10 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={false}
-          progress={null}
+          job={null}
           annotateMode={false}
         />,
         testTiming,
@@ -296,20 +255,16 @@ describe('HighlightPanel + DelegateSection Integration', () => {
       expect(screen.queryByText('Annotate Highlights')).not.toBeInTheDocument();
     });
 
-    it('should hide progress when switching to browse mode (annotateMode=false)', () => {
+    it('should hide the job when switching to browse mode (annotateMode=false)', () => {
       const { rerender } = renderWithProviders(
         <HighlightPanel
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-          }}
+          job={job.running({ progress: { percentage: 0 } })}
           annotateMode={true}
         />,
         testTiming,
@@ -323,93 +278,30 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-          }}
+          job={job.running({ progress: { percentage: 0 } })}
           annotateMode={false}
         />,
       );
 
-      // Progress should be hidden
+      // The job should be hidden
       expect(screen.queryByText('Annotating...')).not.toBeInTheDocument();
     });
   });
 
-  describe('State Combinations', () => {
-    it('should handle isDelegating=true with no progress (starting state)', () => {
-      renderWithProviders(
-        <HighlightPanel
-          session={session}
-          mark={mark}
-          resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
-          annotations={mockAnnotations}
-          pendingAnnotation={null}
-          isDelegating={true}
-          progress={null}
-          annotateMode={true}
-        />,
-        testTiming,
-      );
-
-      // Form should still be visible (waiting for first progress chunk)
-      expect(
-        screen.getByPlaceholderText('Enter custom instructions...'),
-      ).toBeInTheDocument();
-    });
-
-    it('should handle isDelegating=false with progress (final state)', () => {
-      renderWithProviders(
-        <HighlightPanel
-          session={session}
-          mark={mark}
-          resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
-          annotations={mockAnnotations}
-          pendingAnnotation={null}
-          isDelegating={false}
-          progress={{
-            message: {
-              code: 'complete-created',
-              count: 3,
-              motivation: 'highlighting',
-            },
-            percentage: 100,
-          }}
-          annotateMode={true}
-        />,
-        testTiming,
-      );
-
-      // Progress should be visible
-      expect(screen.getByText('Created 3 highlights')).toBeInTheDocument();
-      // Form should be hidden
-      expect(
-        screen.queryByPlaceholderText('Enter custom instructions...'),
-      ).not.toBeInTheDocument();
-    });
-
-    it('should handle multiple progress updates', () => {
+  describe('Reports', () => {
+    it('should follow the job from report to report to its end', () => {
       const { rerender } = renderWithProviders(
         <HighlightPanel
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-          }}
+          job={job.running({ progress: { percentage: 0 } })}
           annotateMode={true}
         />,
         testTiming,
@@ -419,7 +311,7 @@ describe('HighlightPanel + DelegateSection Integration', () => {
       // is a single translated string (the wire carries codes).
       expect(
         document.querySelector('.xynolog-delegate-progress'),
-      ).toHaveAttribute('data-ended', 'false');
+      ).toHaveAttribute('data-standing', 'running');
 
       // Update to analyzing
       rerender(
@@ -427,21 +319,17 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={true}
-          progress={{
-            percentage: 50,
-          }}
+          job={job.running({ progress: { percentage: 50 } })}
           annotateMode={true}
         />,
       );
 
       expect(
         document.querySelector('.xynolog-delegate-progress'),
-      ).toHaveAttribute('data-ended', 'false');
+      ).toHaveAttribute('data-standing', 'running');
       expect(screen.getByText('Annotating...')).toBeInTheDocument();
 
       // Update to complete
@@ -450,19 +338,10 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={false}
-          progress={{
-            message: {
-              code: 'complete-created',
-              count: 3,
-              motivation: 'highlighting',
-            },
-            percentage: 100,
-          }}
+          job={job.complete({ made: { annotations: 3 } })}
           annotateMode={true}
         />,
       );
@@ -473,26 +352,22 @@ describe('HighlightPanel + DelegateSection Integration', () => {
   });
 
   describe('Highlights List Rendering', () => {
-    it('should render highlights list alongside detection progress', () => {
+    it('should render highlights list alongside the job', () => {
       renderWithProviders(
         <HighlightPanel
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={mockAnnotations}
           pendingAnnotation={null}
-          isDelegating={true}
-          progress={{
-            percentage: 0,
-          }}
+          job={job.running({ progress: { percentage: 0 } })}
           annotateMode={true}
         />,
         testTiming,
       );
 
-      // Both progress and highlights should be visible
+      // Both the job and the highlights should be visible
       expect(screen.getByText('Annotating...')).toBeInTheDocument();
       expect(screen.getByText('Highlights')).toBeInTheDocument();
     });
@@ -503,12 +378,10 @@ describe('HighlightPanel + DelegateSection Integration', () => {
           session={session}
           mark={mark}
           resourceId={resourceId('res-1')}
-          jobId={null}
-          cancelled={false}
+          failure={null}
           annotations={[]}
           pendingAnnotation={null}
-          isDelegating={false}
-          progress={null}
+          job={null}
           annotateMode={true}
         />,
         testTiming,

@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record BrowseProfilesResultResponse
 {
-    [global::Xynolog.Serialization.Wire("profiles")] public required global::System.Collections.Generic.IReadOnlyDictionary<string, global::Xynolog.Types.Profile> Profiles { get; init; }
+    [global::Xynolog.Serialization.Wire("profiles")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Agent> Profiles { get; init; }
 }

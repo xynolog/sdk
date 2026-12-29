@@ -9,7 +9,8 @@
    name but for one Go reserves ([go_name]). One a caller need not give, or
    whose schema admits null, is a pointer, nil where it is not given; a
    callback is a func of its value, nil where it is not given. An object a
-   caller may leave out whole is its record.
+   caller may leave out whole is its record, and a thing the caller made a
+   pointer to the SDK's type of it.
 
    What a shape gives is the SDK's own: a promise is its value and an error
    (an error alone, where the row returns null), a count how many the
@@ -66,6 +67,12 @@ let reserved =
 let go_name name = if List.mem name reserved then name ^ "_" else name
 let context = ("ctx", G.Named "context.Context")
 
+(* The SDK's type of a thing its caller hands a method. *)
+let handed =
+  Methods.handed_type ~sdk:"Go" (function
+    | "worker" -> Some "Worker"
+    | _ -> None)
+
 let file (spec : Spec.t) (methods : M.method_ list) =
   let typing = Go_types.typing spec in
   let declared = List.map fst (Go_types.declared spec) in
@@ -118,7 +125,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Signal, _ -> Unnamed [ Named "error" ]
     | Cache, _ -> Unnamed [ pointer "Cached" [ returned m ] ]
     | Stream, _ -> Unnamed [ pointer "Running" [ returned m ] ]
-    | Delegation, _ -> Unnamed [ pointer "Delegation" [ returned m ] ]
+    | Delegation, _ -> Unnamed [ Pointer (Named "Delegation") ]
     | Upload, _ -> Unnamed [ pointer "Upload" [ returned m ] ]
     | Claims, _ -> Unnamed [ Pointer (Named "Claims") ]
     | Events, _ ->
@@ -137,6 +144,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
       | Spread { owner; _ } ->
           let record = qualified what (Named owner) in
           if p.required then record else absent record
+      | Handed { handed = thing; _ } -> Pointer (Named (handed thing))
       | Callback { calls; returns } ->
           Func_type
             ( [ value ~what ~required:true calls ],

@@ -10,4 +10,6 @@ public sealed record MarkCreateRequest
     [global::Xynolog.Serialization.Wire("resourceId")] public required global::Xynolog.Identifiers.ResourceId ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("request")] public required global::Xynolog.Types.CreateAnnotationRequest Request { get; init; }
     [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
+    [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public global::Xynolog.Types.JobAttempt? Attempt { get; init; }
 }

@@ -2,8 +2,7 @@ package xynolog.types
 
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.long
+import kotlinx.serialization.json.boolean
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -12,6 +11,11 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.nameWithoutExtension
+
+/** A constant number, as the generator writes one. No model has one today. */
+private data object Seven {
+    object Serializer : ConstantSerializer<Seven>(Seven, JsonPrimitive(7))
+}
 
 /** A member of one integer or boolean is a type of its own: an object, read and written as that value. */
 class ConstantsTest {
@@ -28,7 +32,7 @@ class ConstantsTest {
         assertTrue(constants.size > 5, "the constants found: ${constants.size}")
         constants.forEach { (constant, serializer) ->
             assertSame(constant, wireJson.decodeFromString(serializer, serializer.wire.toString()), serializer.descriptor.serialName)
-            val other = serializer.wire.booleanOrNull?.let { JsonPrimitive(!it) } ?: JsonPrimitive(serializer.wire.long + 1)
+            val other = JsonPrimitive(!serializer.wire.boolean)
             val refused = assertThrows(SerializationException::class.java) { wireJson.decodeFromString(serializer, other.toString()) }
             assertEquals("a ${constant::class.simpleName} is ${serializer.wire}", refused.message)
         }
@@ -36,14 +40,11 @@ class ConstantsTest {
 
     @Test
     fun aConstantNumberIsReadFromItsValueHoweverItIsWritten() {
-        val numbers = constants.filter { (_, serializer) -> serializer.wire.booleanOrNull == null }
-        assertTrue(numbers.isNotEmpty(), "no constant is a number")
-        numbers.forEach { (constant, serializer) ->
-            for (spelled in listOf("${serializer.wire}.0", "${serializer.wire}e0")) {
-                assertSame(constant, wireJson.decodeFromString(serializer, spelled), "${serializer.descriptor.serialName} as $spelled")
-            }
-            assertThrows(SerializationException::class.java) { wireJson.decodeFromString(serializer, "abc") }
+        for (spelled in listOf("7", "7.0", "7e0")) assertSame(Seven, wireJson.decodeFromString(Seven.Serializer, spelled), spelled)
+        for (other in listOf(JsonPrimitive(8), JsonPrimitive(7.5), JsonPrimitive(true), JsonPrimitive("7"))) {
+            assertThrows(SerializationException::class.java, { wireJson.decodeFromJsonElement(Seven.Serializer, other) }, other.toString())
         }
+        assertThrows(SerializationException::class.java) { wireJson.decodeFromString(Seven.Serializer, "abc") }
     }
 
     @Test

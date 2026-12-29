@@ -9,9 +9,14 @@ import type {
 } from '../../contexts/RoutingContext';
 import type { Annotation } from '@xynolog/core';
 import { getAnnotationIdFromEvent, type AttributedEvent } from '@xynolog/core';
+import type { XynologSession } from '@xynolog/sdk';
+import { useNames } from '../../hooks/useNames';
+import { jobPrincipal } from './event-formatting';
 import { HistoryEvent } from './HistoryEvent';
 
 interface Props {
+  /** Session whose knowledge base says what the people a job's events name go by; null leaves them their DIDs. */
+  session: XynologSession | null;
   /**
    * The resource's stored events, and how their load is going. Supplied by the
    * owner (which already holds them on its state unit) rather than fetched
@@ -33,6 +38,7 @@ interface Props {
 }
 
 export function AnnotationHistory({
+  session,
   events: eventsData,
   eventsLoading = false,
   eventsError = null,
@@ -53,18 +59,15 @@ export function AnnotationHistory({
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Sort events by oldest first (most recent at bottom)
-  // Filter out job events - they're represented by mark:body-updated events instead
-  // `job:progress` is not a persisted event type, but older logs hold such
-  // events; naming it here keeps those out of the history.
+  // What a job made has its own lines, so the line of its completion is left out
   const events: AttributedEvent[] = eventsData
-    .filter((e) => {
-      return (
-        e.type !== 'job:started' &&
-        e.type !== 'job:progress' &&
-        e.type !== 'job:completed'
-      );
-    })
+    .filter((e) => e.type !== 'job:completed')
     .sort((a, b) => a.metadata.sequenceNumber - b.metadata.sequenceNumber);
+
+  const nameOf = useNames(
+    session?.client ?? null,
+    events.map(jobPrincipal).filter((who) => who !== null),
+  );
 
   // Scroll to bottom when History is first shown or when events change
   useEffect(() => {
@@ -148,6 +151,7 @@ export function AnnotationHistory({
               annotations={annotations}
               allEvents={events}
               isRelated={isRelated}
+              nameOf={nameOf}
               t={t}
               Link={Link}
               routes={routes}

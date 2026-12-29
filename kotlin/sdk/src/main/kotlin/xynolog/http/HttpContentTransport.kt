@@ -27,6 +27,7 @@ import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
 import xynolog.identity.encodeUriComponent
+import xynolog.resources.unpackAnchoredText
 import xynolog.telemetry.Telemetry
 import xynolog.telemetry.callersTrace
 import xynolog.telemetry.futureOf
@@ -34,23 +35,35 @@ import xynolog.transport.ContentTransport
 import xynolog.transport.Events
 import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.AnchoredTextAbsent
+import xynolog.types.AnchoredTextAbsentKind
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.AnchoredTextFieldsFormat
+import xynolog.types.AnchoredTextFieldsRel
+import xynolog.types.AnchoredTextUpload
 import xynolog.types.Binary
 import xynolog.types.ByteSource
 import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
+import xynolog.types.ExtractedText
+import xynolog.types.ExtractionDeclined
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
 import xynolog.types.GivenTextUpload
 import xynolog.types.Instrument
 import xynolog.types.MessageUpload
 import xynolog.types.Opening
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
 import xynolog.types.PutRepresentationRequest
 import xynolog.types.RepresentationFields
+import xynolog.types.RepresentationNotAcceptable
+import xynolog.types.RepresentationNotAcceptableCode
+import xynolog.types.RepresentationNotFound
+import xynolog.types.RepresentationNotFoundCode
 import xynolog.types.ResourceOrigin
 import xynolog.types.ResourceRepresentation
 import xynolog.types.ResourceRepresentationStream
@@ -66,6 +79,7 @@ import xynolog.types.totalOf
 import xynolog.types.wireJson
 import xynolog.types.wireText
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicReference
@@ -132,6 +146,7 @@ private fun formOf(request: PutBinaryRequest, unreleased: (Throwable) -> Unit): 
         originatedFrom = request.originatedFrom?.let { wireText(ResourceOrigin.serializer(), it) },
         instrument = request.instrument?.let(::textOf),
         jobId = request.jobId,
+        attempt = request.attempt?.value?.toString(),
         isDraft = request.isDraft?.toString(),
         cloneToken = request.cloneToken?.takeIf { it.isNotEmpty() },
         archiveOriginal = request.archiveOriginal?.toString(),
@@ -150,6 +165,24 @@ private fun formOf(request: PutRepresentationRequest, unreleased: (Throwable) ->
         listOf(partOf(RepresentationUploadField.File.wire, request)),
         unreleased,
     )
+
+/** The form of [UPLOAD_REPRESENTATION] an anchored text is sent as: what is stated of it, and the text as the part [AnchoredTextUploadField.File]. Its caller names no file, so its filename is what it is of its resource. */
+private fun formOf(request: PutAnchoredTextRequest, unreleased: (Throwable) -> Unit): Form {
+    val form = AnchoredTextUpload(
+        contentChecksum = request.contentChecksum,
+        replaces = request.replaces,
+        jobId = request.jobId,
+        attempt = request.attempt?.value?.toString(),
+        language = request.language?.takeIf { it.isNotEmpty() },
+        instrument = request.instrument?.let(::textOf),
+        file = Binary(ByteArray(0)),
+    )
+    return Form(
+        fieldsBeside(AnchoredTextUploadField.File.wire, AnchoredTextUpload.serializer(), form),
+        listOf(FilePart(AnchoredTextUploadField.File.wire, form.rel.value, form.format.value, request.file)),
+        unreleased,
+    )
+}
 
 /** The form of [UPLOAD_MESSAGE]: what is stated of the turn, and the message as the part [MessageUploadField.File], under its name. */
 private fun formOf(request: PutMessageRequest, unreleased: (Throwable) -> Unit): Form {
@@ -335,6 +368,23 @@ private fun asked(resourceId: ResourceId, checksum: String?, part: String?): Jso
     },
 )
 
+/** The media type of a packed anchored text: what one is uploaded as, and asked for by. */
+private val ANCHORED_TEXT = AnchoredTextFieldsFormat.ApplicationVndXynologAnchoredTextPlusJson.value
+
+/** Why a resource has no anchored text to give, where a refusal says so; null where it says something else. */
+private fun whyAbsent(refused: Begun.Refused): AnchoredTextAbsent? = when (refused.failure.status) {
+    HttpURLConnection.HTTP_NOT_ACCEPTABLE -> when (refusalOf(RepresentationNotAcceptable.serializer(), refused.body)?.code) {
+        RepresentationNotAcceptableCode.NotYet -> AnchoredTextAbsent(AnchoredTextAbsentKind.NotYet)
+        RepresentationNotAcceptableCode.NoSuchType -> AnchoredTextAbsent(AnchoredTextAbsentKind.NoMap)
+        null -> null
+    }
+    HttpURLConnection.HTTP_NOT_FOUND -> when (refusalOf(RepresentationNotFound.serializer(), refused.body)?.code) {
+        RepresentationNotFoundCode.Representation -> AnchoredTextAbsent(AnchoredTextAbsentKind.NoMap)
+        RepresentationNotFoundCode.Resource, null -> null
+    }
+    else -> null
+}
+
 /** What a read of a conversation asks, as its bus log line shows it: the conversation, and which run over it when it is a run that is read. */
 private fun asked(conversationId: ConversationId, runId: RunId?): JsonObject = JsonObject(
     buildMap {
@@ -372,6 +422,17 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
         formOf(request, ::unreleased),
         request.format,
         mapOf("resourceId" to resourceId.value, "format" to request.format, "rel" to request.rel.value, "storageUri" to request.storageUri),
+    ) { resourceId }
+
+    @JvmExposeBoxed
+    override fun putAnchoredText(resourceId: ResourceId, request: PutAnchoredTextRequest): Upload<AddRepresentationResponse> = upload(
+        UPLOAD_REPRESENTATION,
+        UPLOAD_REPRESENTATION.pathOf(resourceId),
+        UPLOAD_REPRESENTATION_SENDS,
+        AddRepresentationResponse.serializer(),
+        formOf(request, ::unreleased),
+        ANCHORED_TEXT,
+        mapOf("resourceId" to resourceId.value, "format" to ANCHORED_TEXT, "rel" to AnchoredTextFieldsRel.AnchoredText.value, "contentChecksum" to request.contentChecksum),
     ) { resourceId }
 
     @JvmExposeBoxed
@@ -478,12 +539,13 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
 
     private suspend fun whole(path: String): ResourceRepresentation {
         val arrived = arriving(path, streamed = false)
-        val bytes = try {
-            arrived.bytes()
-        } catch (error: IOException) {
-            throw cutShort(path, error)
-        }
-        return ResourceRepresentation(data = Binary(bytes), contentType = arrived.contentType())
+        return ResourceRepresentation(data = Binary(allOf(path, arrived)), contentType = arrived.contentType())
+    }
+
+    private suspend fun allOf(path: String, arrived: Arriving): ByteArray = try {
+        arrived.bytes()
+    } catch (error: IOException) {
+        throw cutShort(path, error)
     }
 
     @JvmExposeBoxed
@@ -517,9 +579,40 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
     override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> =
         scope.futureOf { getBinaryStream(resourceId, checksum) }
 
+    // Which of the resource's files the text is, the knowledge base says.
+    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = Telemetry.getting(resourceId, stream = false) {
+        val asked = JsonObject(mapOf("resourceId" to JsonPrimitive(resourceId.value), "accept" to JsonPrimitive(ANCHORED_TEXT)))
+        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked, null, null, Telemetry.active())
+        val path = GET_RESOURCE_REPRESENTATION.pathOf(resourceId)
+        when (val begun = exchange.begun(GET_RESOURCE_REPRESENTATION.method, path, headers = mapOf("Accept" to ANCHORED_TEXT))) {
+            is Begun.Refused -> whyAbsent(begun) ?: throw exchange.failed(begun.failure)
+            is Begun.Answered -> unpacked(allOf(path, begun.arriving))
+        }
+    }
+
+    private fun unpacked(packed: ByteArray): AnchoredTextAnswer {
+        val unpacked = try {
+            unpackAnchoredText(packed)
+        } catch (broken: TransportError) {
+            throw exchange.failed(broken)
+        }
+        return when (unpacked) {
+            is ExtractedText -> unpacked
+            is ExtractionDeclined -> unpacked
+        }
+    }
+
+    @JvmExposeBoxed
+    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = scope.futureOf { getAnchoredText(resourceId) }
+
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = Telemetry.gettingGraph(resourceId) {
         BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked(resourceId, null, "graph"), null, null, Telemetry.active())
-        exchange.answer(GetResourceResponse.serializer(), GET_RESOURCE_JSON_LD.method, GET_RESOURCE_JSON_LD.pathOf(resourceId))
+        exchange.answer(
+            GetResourceResponse.serializer(),
+            GET_RESOURCE_REPRESENTATION_AS_LD_JSON.method,
+            GET_RESOURCE_REPRESENTATION_AS_LD_JSON.pathOf(resourceId),
+            headers = mapOf("Accept" to GET_RESOURCE_REPRESENTATION_AS_LD_JSON_ANSWERS),
+        )
     }
 
     @JvmExposeBoxed
@@ -532,14 +625,6 @@ public class HttpContentTransport(private val transport: HttpTransport) : Conten
 
     @JvmExposeBoxed
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = scope.futureOf { getAnnotations(resourceId) }
-
-    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = Telemetry.gettingAnchoredText(resourceId) {
-        BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked(resourceId, null, "anchoredText"), null, null, Telemetry.active())
-        exchange.answer(AnchoredTextAnswer.serializer(), GET_RESOURCE_ANCHORED_TEXT.method, GET_RESOURCE_ANCHORED_TEXT.pathOf(resourceId))
-    }
-
-    @JvmExposeBoxed
-    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = scope.futureOf { getAnchoredText(resourceId) }
 
     override suspend fun getConversation(conversationId: ConversationId): Conversation {
         BusLog.line(ServiceTelemetryLogLinesBusOpsItem.GET, "content", asked(conversationId, null), null, null, Telemetry.active())

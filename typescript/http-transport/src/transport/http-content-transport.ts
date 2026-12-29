@@ -7,9 +7,10 @@
  * logged and reported as any other request of the transport.
  *
  * An upload makes a resource, with its further files if it brings any
- * (`putBinary`), adds one file to a resource (`putRepresentation`), puts a
- * message to its turn in a conversation (`putMessage`), or keeps a text a
- * model is given (`putGivenText`). All are sent by the same code, and what
+ * (`putBinary`), adds one file to a resource (`putRepresentation`), adds a
+ * file's anchored text to its resource (`putAnchoredText`), puts a message to
+ * its turn in a conversation (`putMessage`), or keeps a text a model is given
+ * (`putGivenText`). All are sent by the same code, and what
  * follows is of each.
  *
  * It takes each file's bytes as a `ByteSource`, and opens it afresh for each
@@ -64,6 +65,7 @@
 import type {
   AccessToken,
   AddRepresentationResponse,
+  AnchoredTextAbsent,
   AnchoredTextAnswer,
   ByteSource,
   Conversation,
@@ -93,10 +95,12 @@ import {
   heldOf,
   lengthOf,
   openSource,
+  readOfShape,
   releaseFailure,
   repeatable,
   sourceFailure,
   sourcesOf,
+  unpackAnchoredText,
   uuidV4,
 } from '@xynolog/core';
 import {
@@ -105,7 +109,6 @@ import {
   ATTR_CONTENT_STREAM,
   ATTR_RESOURCE_ID,
   SPAN_CONTENT_GET,
-  SPAN_CONTENT_GET_ANCHORED_TEXT,
   SPAN_CONTENT_GET_ANNOTATIONS,
   SPAN_CONTENT_GET_GRAPH,
   SPAN_CONTENT_PUT,
@@ -118,6 +121,8 @@ import { APIError, refusalBody } from './api-error';
 import { declaredBody, type Schemas } from './declared-body';
 import { pathOf } from './path-of';
 import {
+  ANCHORED_TEXT,
+  anchoredTextFormOf,
   givenTextFormOf,
   messageFormOf,
   representationFormOf,
@@ -126,6 +131,7 @@ import {
 } from './upload-form';
 import type {
   IContentTransport,
+  PutAnchoredTextRequest,
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,
@@ -150,6 +156,27 @@ interface Upload<Answer extends keyof Schemas> {
   readonly length: number | undefined;
   readonly form: () => UploadForm;
 }
+
+/**
+ * Why a resource has no anchored text to give, by the status and the body of
+ * the refusal that says so; none of a refusal that says something else.
+ */
+const WHY_ABSENT: Readonly<
+  Record<number, (body: unknown) => AnchoredTextAbsent['kind'] | undefined>
+> = {
+  406: (body) => {
+    const said = readOfShape({ ref: 'RepresentationNotAcceptable' }, body);
+    if ('fault' in said) return undefined;
+    const { code } = said.read as Schemas['RepresentationNotAcceptable'];
+    return code === 'not-yet' ? 'not-yet' : 'no-map';
+  },
+  404: (body) => {
+    const said = readOfShape({ ref: 'RepresentationNotFound' }, body);
+    if ('fault' in said) return undefined;
+    const { code } = said.read as Schemas['RepresentationNotFound'];
+    return code === 'representation' ? 'no-map' : undefined;
+  },
+};
 
 export class HttpContentTransport implements IContentTransport {
   constructor(private readonly transport: HttpTransport) {}
@@ -192,6 +219,29 @@ export class HttpContentTransport implements IContentTransport {
         logged: { resourceId, format, rel, storageUri },
         length: lengthOf(request.file),
         form: () => representationFormOf(request),
+      },
+      options,
+    );
+  }
+
+  async putAnchoredText(
+    resourceId: ResourceId,
+    request: PutAnchoredTextRequest,
+    options?: PutBinaryOptions,
+  ): Promise<AddRepresentationResponse> {
+    const route = gatewayRoutes.uploadRepresentation;
+    const { format, rel } = ANCHORED_TEXT;
+    const { contentChecksum } = request;
+    return this.upload(
+      {
+        method: route.method,
+        path: pathOf(route.path, { id: resourceId }),
+        keyed: route.keyed,
+        answer: 'AddRepresentationResponse',
+        format,
+        logged: { resourceId, format, rel, contentChecksum },
+        length: lengthOf(request.file),
+        form: () => anchoredTextFormOf(request),
       },
       options,
     );
@@ -369,13 +419,14 @@ export class HttpContentTransport implements IContentTransport {
     return withSpan(
       SPAN_CONTENT_GET,
       async () => {
-        const { response, contentType } = await this.bytesOf(
+        const { bytes, contentType } = await this.bytesOf(
           resourceId,
           options,
           {},
+          async (response) =>
+            Binary(new Uint8Array(await response.arrayBuffer())),
         );
-        const data = Binary(new Uint8Array(await response.arrayBuffer()));
-        return { data, contentType };
+        return { data: bytes, contentType };
       },
       {
         kind: SpanKind.CLIENT,
@@ -391,15 +442,18 @@ export class HttpContentTransport implements IContentTransport {
     return withSpan(
       SPAN_CONTENT_GET,
       async () => {
-        const { response, contentType } = await this.bytesOf(
+        const { bytes, contentType } = await this.bytesOf(
           resourceId,
           options,
           { stream: true },
+          async (response) => {
+            if (!response.body) {
+              throw new Error('Response body is null - cannot create stream');
+            }
+            return response.body;
+          },
         );
-        if (!response.body) {
-          throw new Error('Response body is null - cannot create stream');
-        }
-        return { stream: response.body, contentType };
+        return { stream: bytes, contentType };
       },
       {
         kind: SpanKind.CLIENT,
@@ -414,13 +468,15 @@ export class HttpContentTransport implements IContentTransport {
   /**
    * The answer to a read of a resource's bytes: its display's, or those of
    * the representation whose checksum `options` gives. `taken` is what the
-   * bus log says of how they are read.
+   * bus log says of how they are read, and `read` reads them: what ends the
+   * connection before it is done is a failure of the request.
    */
-  private async bytesOf(
+  private async bytesOf<Bytes>(
     resourceId: ResourceId,
     options: GetBinaryOptions | undefined,
     taken: { stream?: true },
-  ): Promise<{ response: Response; contentType: string }> {
+    read: (response: Response) => Promise<Bytes>,
+  ): Promise<{ bytes: Bytes; contentType: string }> {
     const checksum = options?.checksum;
     busLog(
       'GET',
@@ -436,18 +492,84 @@ export class HttpContentTransport implements IContentTransport {
       checksum === undefined
         ? ''
         : `?${gatewayQueryParameters.checksum}=${encodeURIComponent(checksum)}`;
-    // Pure pipe: no Accept header — the route serves the stored bytes
-    // verbatim with their real Content-Type.
-    const response = await this.transport.ask(route.method, path, (http) =>
-      http.get(`${this.transport.baseUrl}${path}${query}`, {
-        headers: this.requestHeaders(options?.auth),
-      }),
+    // Pure pipe: this asks for no media type, so the route serves the stored
+    // bytes verbatim with their real Content-Type.
+    return this.transport.ask(route.method, path, async (http) => {
+      const response = await http.get(
+        `${this.transport.baseUrl}${path}${query}`,
+        { headers: this.requestHeaders(options?.auth) },
+      );
+      return {
+        bytes: await read(response),
+        contentType:
+          response.headers.get('content-type') || 'application/octet-stream',
+      };
+    });
+  }
+
+  /**
+   * A resource's anchored text, asked for by its media type: which of the
+   * resource's files that is, the knowledge base says. A refusal that says why
+   * there is none is an answer, and is not on `transport.errors$`; bytes that
+   * are no anchored text are a failure, and are.
+   */
+  async getAnchoredText(
+    resourceId: ResourceId,
+    options?: { auth?: AccessToken },
+  ): Promise<AnchoredTextAnswer> {
+    return withSpan(
+      SPAN_CONTENT_GET,
+      async () => {
+        busLog(
+          'GET',
+          'content',
+          { resourceId, accept: ANCHORED_TEXT.format },
+          undefined,
+          undefined,
+          getActiveTraceparent(),
+        );
+        const route = gatewayRoutes.getResourceRepresentation;
+        const path = pathOf(route.path, { id: resourceId });
+        const url = `${this.transport.baseUrl}${path}`;
+        const read = await this.transport.ask(
+          route.method,
+          path,
+          async (http) => {
+            const response = await http.get(url, {
+              headers: {
+                ...this.requestHeaders(options?.auth),
+                Accept: ANCHORED_TEXT.format,
+              },
+              throwHttpErrors: (status) => !(status in WHY_ABSENT),
+            });
+            if (response.ok)
+              return new Uint8Array(await response.arrayBuffer());
+            const body = await this.transport.refusalBodyOf(response);
+            const kind = WHY_ABSENT[response.status]?.(body);
+            if (kind !== undefined) return { kind };
+            const refusal = APIError.refusal(
+              response.status,
+              response.statusText,
+              body,
+              response.headers.get(gatewayResponseHeaders.retryAfter),
+            );
+            this.transport.refused({ url, method: route.method }, refusal);
+            throw refusal;
+          },
+        );
+        if (!(read instanceof Uint8Array)) return read;
+        try {
+          return unpackAnchoredText(read);
+        } catch (error) {
+          if (error instanceof TransportError) this.transport.pushError(error);
+          throw error;
+        }
+      },
+      {
+        kind: SpanKind.CLIENT,
+        attrs: { [ATTR_RESOURCE_ID]: resourceId as unknown as string },
+      },
     );
-    return {
-      response,
-      contentType:
-        response.headers.get('content-type') || 'application/octet-stream',
-    };
   }
 
   /**
@@ -470,7 +592,7 @@ export class HttpContentTransport implements IContentTransport {
           undefined,
           getActiveTraceparent(),
         );
-        const route = gatewayRoutes.getResourceJsonLd;
+        const route = gatewayRoutes.getResourceRepresentationAsLdJson;
         const path = pathOf(route.path, { id: resourceId });
         return this.transport.ask(route.method, path, async (http) =>
           declaredBody(
@@ -478,7 +600,10 @@ export class HttpContentTransport implements IContentTransport {
             route.method,
             path,
             await http.get(`${this.transport.baseUrl}${path}`, {
-              headers: this.requestHeaders(options?.auth),
+              headers: {
+                ...this.requestHeaders(options?.auth),
+                Accept: route.answers,
+              },
             }),
             (failure) => this.transport.pushError(failure),
           ),
@@ -515,50 +640,6 @@ export class HttpContentTransport implements IContentTransport {
         return this.transport.ask(route.method, path, async (http) =>
           declaredBody(
             'GetAnnotationsResponse',
-            route.method,
-            path,
-            await http.get(`${this.transport.baseUrl}${path}`, {
-              headers: this.requestHeaders(options?.auth),
-            }),
-            (failure) => this.transport.pushError(failure),
-          ),
-        );
-      },
-      {
-        kind: SpanKind.CLIENT,
-        attrs: { [ATTR_RESOURCE_ID]: resourceId as unknown as string },
-      },
-    );
-  }
-
-  /**
-   * A resource's anchored text, from the gateway's
-   * `GET /resources/:id/anchored-text`: the body is the answer. With no text
-   * stored yet, the Archivist holds the request while it waits on the
-   * Smelter (protocol/contract/ARCHIVIST.md says how long) before it answers
-   * `not-yet`, and the deadline on a request (`httpRequestTimeoutMs`)
-   * outlasts that wait.
-   */
-  async getAnchoredText(
-    resourceId: ResourceId,
-    options?: { auth?: AccessToken },
-  ): Promise<AnchoredTextAnswer> {
-    return withSpan(
-      SPAN_CONTENT_GET_ANCHORED_TEXT,
-      () => {
-        busLog(
-          'GET',
-          'content',
-          { resourceId, anchoredText: true },
-          undefined,
-          undefined,
-          getActiveTraceparent(),
-        );
-        const route = gatewayRoutes.getResourceAnchoredText;
-        const path = pathOf(route.path, { id: resourceId });
-        return this.transport.ask(route.method, path, async (http) =>
-          declaredBody(
-            'AnchoredTextAnswer',
             route.method,
             path,
             await http.get(`${this.transport.baseUrl}${path}`, {

@@ -39,9 +39,8 @@ public sealed class XynologClient : IDisposable
         Beckon = new BeckonNamespace(Wire, Bus);
         Gather = new GatherNamespace(Wire, live);
         Match = new MatchNamespace(Wire, Bus, live);
-        var jobs = new JobNamespace(Wire, Bus, transport);
-        Job = jobs;
-        var follower = new JobFollower(transport, Wire, Bus, jobs, timing);
+        Job = new JobNamespace(transport, Wire, Bus, new Roster(transport, Wire, timing));
+        var follower = new JobFollower(transport, Wire, Bus, timing);
         Conversation = new ConversationNamespace(Wire);
         Mark = new MarkNamespace(Wire, Bus, follower);
         Yield = new YieldNamespace(follower, Wire, Bus, content);
@@ -72,7 +71,8 @@ public sealed class XynologClient : IDisposable
     public IBrowseNamespace Browse { get; }
     /// <summary>Creates resources: uploads, clones and generation jobs. Adds to conversations.</summary>
     public IYieldNamespace Yield { get; }
-    /// <summary>Claims, follows, lists and cancels jobs.</summary>
+    /// <summary>Jobs: asking for one, how each stands, the list of those the queue has, taking one and ending it, asking for a
+    /// stop, who works here, and a worker's claiming.</summary>
     public IJobNamespace Job { get; }
     /// <summary>Records the runs of models over conversations.</summary>
     public IConversationNamespace Conversation { get; }

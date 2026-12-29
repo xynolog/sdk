@@ -35,9 +35,6 @@ public enum class ClientStateUnitsAnswers(
 
     @SerialName("never")
     Never("never"),
-
-    @SerialName("jobs")
-    Jobs("jobs"),
 }
 
 /** `transport` of the model of ClientStateUnits. */

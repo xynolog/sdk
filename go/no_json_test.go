@@ -18,21 +18,21 @@ import (
 const greatestDouble = "1.7976931348623157e308"
 
 func TestABodyHoldingANumberNoDoubleHoldsIsMalformed(t *testing.T) {
-	anchored := func(x string) error {
+	annotated := func(temperature string) error {
 		gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprintf(w, `{"kind":"extracted","text":"Ada","method":"text-passthrough","items":[{"start":0,"end":3,"page":1,"x":%s,"y":0,"width":1,"height":1}]}`, x)
+			fmt.Fprintf(w, `{"annotations":[{"@context":"http://www.w3.org/ns/anno.jsonld","type":"Annotation","id":"ann-1","motivation":"highlighting","target":{"source":"res-1"},"created":"2026-01-01T00:00:00.000Z","instrument":[{"name":"gemma3:27b","settings":{"temperature":%s}}]}],"total":1}`, temperature)
 		}))
 		defer gateway.Close()
 		transport := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL, Token: NewVariable(""), HTTP: &http.Client{}, Timing: quickTiming()})
 		defer transport.Close()
-		_, err := NewHTTPContentTransport(transport).GetAnchoredText(context.Background(), mustResource(t, "res-1"))
+		_, err := NewHTTPContentTransport(transport).GetAnnotations(context.Background(), mustResource(t, "res-1"))
 		return err
 	}
-	if err := anchored("1e400"); err == nil || !strings.HasSuffix(err.Error(), "answered what is not its declared body: it is malformed") {
+	if err := annotated("1e400"); err == nil || !strings.HasSuffix(err.Error(), "answered what is not its declared body: it is malformed") {
 		t.Errorf("a body holding 1e400 in a union's member gives %v", err)
 	}
-	if err := anchored(greatestDouble); err != nil {
+	if err := annotated(greatestDouble); err != nil {
 		t.Errorf("a body holding the greatest double gives %v", err)
 	}
 }

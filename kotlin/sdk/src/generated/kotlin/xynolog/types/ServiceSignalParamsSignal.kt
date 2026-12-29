@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled. */
+/** term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled. */
 @Generated
 @Serializable
 public enum class ServiceSignalParamsSignal(

@@ -95,10 +95,16 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // A test that waits this long fails, and so is named.
+    systemProperty("junit.jupiter.execution.timeout.default", "5m")
     // The sign-in store calls flock through the foreign-function API, as an application that uses it enables.
     jvmArgs("--enable-native-access=ALL-UNNAMED")
-    // A failure says what failed, where CI shows only the log.
+    // A failure says what failed, where CI shows only the log. An exception a
+    // coroutine let escape between tests fails the next runTest, whose failure
+    // names it only as suppressed, which Gradle leaves out: its own trace is
+    // on standard error.
     testLogging {
+        events(org.gradle.api.tasks.testing.logging.TestLogEvent.STANDARD_ERROR)
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
@@ -228,7 +234,6 @@ abstract class Census : DefaultTask() {
             "test/kotlin/xynolog/jobs/JobTablesTest.kt" to (4 to own),
             "test/kotlin/xynolog/live/Knowing.kt" to (1 to own),
             "test/kotlin/xynolog/live/LiveQueriesTest.kt" to (1 to stored),
-            "test/kotlin/xynolog/namespaces/FollowTest.kt" to (1 to own),
             "test/kotlin/xynolog/readme/ReadmeTest.kt" to (1 to own),
             "test/kotlin/xynolog/registry/PersistedCasesTest.kt" to (1 to stored),
             "test/kotlin/xynolog/registry/Sessions.kt" to (1 to stored),
@@ -237,7 +242,6 @@ abstract class Census : DefaultTask() {
             "test/kotlin/xynolog/storage/CacheCasesTest.kt" to (2 to stored),
             "test/kotlin/xynolog/storage/StorageTest.kt" to (2 to stored),
             "test/kotlin/xynolog/types/BinaryCasesTest.kt" to (1 to "a payload the SDK wrote"),
-            "test/kotlin/xynolog/types/ClientTypesRoundTripTest.kt" to (1 to own),
             "test/kotlin/xynolog/types/ConstantsTest.kt" to (3 to "a constant's wire value the SDK wrote, and one it is not"),
             "test/kotlin/xynolog/types/OptionalMemberTest.kt" to (2 to own),
             "test/kotlin/xynolog/types/TypesTest.kt" to (1 to own),

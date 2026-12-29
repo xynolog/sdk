@@ -9,15 +9,15 @@
 
    A parameter is taken as the models declare its schema, or the member of
    one it is, and one a caller need not give as a [Maybe] of that, an object
-   a caller may leave out whole as its record. A callback is a function to
-   [IO] of what it returns.
+   a caller may leave out whole as its record, and a thing the caller made as
+   the SDK's type of it. A callback is a function to [IO] of what it returns.
 
    What a shape gives is the SDK's own: a promise an [IO] of its value (of
    [()], where the row returns null), or, where the value holds a read-once
    stream, which lives only as long as the reply it is read from, the value
    handed to a continuation; a count an [IO] of an optional count; a signal
    an [STM] of nothing; a live query a [Query]; a stream a [Running] whose
-   reports are its value; a delegation a [Running] of the job's events; an
+   reports are its value; a delegation a [Running] of the job, each time it changes; an
    upload a [Running] of its progress; a worker's claims [Claims]; and an
    events row a continuation of the stream of each event heard, or refused. *)
 
@@ -58,6 +58,7 @@ let imported =
     ("Running", Some "Xynolog.Internal.Running");
     ("Heard", Some "Xynolog.Internal.Bus");
     ("Claims", Some "Xynolog.Worker");
+    ("Worker", Some "Xynolog.Worker");
     ("IO", None);
     ("Maybe", None);
     ("Bool", None);
@@ -66,6 +67,16 @@ let imported =
   ]
 
 let refusal what = Error (Printf.sprintf "%s: %s" M.file what)
+
+(* The SDK's type of a thing its caller hands a method. *)
+let handed thing =
+  match
+    M.handed_type ~sdk:"Haskell"
+      (function "worker" -> Some (H.T_name "Worker") | _ -> None)
+      thing
+  with
+  | type_ -> Ok type_
+  | exception T.D.Refused message -> Error message
 
 (* The fields the models declare of the record [record]. *)
 let fields (models : Models.t) record =
@@ -101,17 +112,7 @@ let held (models : Models.t) ~what (v : M.value) =
   | Some (record, member) -> (
       let at = record ^ "." ^ member in
       let* fields = fields models record in
-      let* required =
-        match (models.typing.find record).form with
-        | T.Record { members; _ } -> (
-            match
-              List.find_opt (fun (m : T.member) -> m.wire = member) members
-            with
-            | Some m -> Ok m.required
-            | None -> refusal (what ^ ": " ^ at ^ " is no member"))
-        | _ -> refusal (what ^ ": " ^ record ^ " is no record")
-      in
-      match (List.assoc_opt (H.field record member) fields, required) with
+      match (List.assoc_opt (H.field record member) fields, v.always) with
       | Some t, true -> Ok t
       | Some (H.T_apply ("Maybe", [ t ])), false -> Ok t
       | Some _, false -> refusal (what ^ ": " ^ at ^ " is optional, no Maybe")
@@ -178,7 +179,7 @@ let method_type (models : Models.t) (m : M.method_) =
         Ok (io (H.T_apply ("Running", [ t; t ])))
     | Delegation, _ ->
         let* t = returned () in
-        Ok (io (H.T_apply ("Running", [ H.T_apply ("JobEvent", [ t ]); t ])))
+        Ok (io (H.T_apply ("Running", [ H.T_name "Job"; t ])))
     | Upload, _ ->
         let* t = returned () in
         Ok (io (H.T_apply ("Running", [ H.T_name "UploadProgress"; t ])))
@@ -201,6 +202,7 @@ let method_type (models : Models.t) (m : M.method_) =
       match p.taken with
       | Value v -> held models ~what v
       | Spread { owner; _ } -> Ok (H.T_name owner)
+      | Handed { handed = thing; _ } -> handed thing
       | Callback { calls; returns } ->
           let* called = held models ~what calls in
           let* back =

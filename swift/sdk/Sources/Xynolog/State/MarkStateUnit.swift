@@ -1,29 +1,29 @@
-import Foundation
-import Synchronization
-
-/// Holds a composition and its delegated job for one resource.
+/// Composing an annotation of one resource, and the delegated job that annotates it.
+///
+/// The delegated job is held as the queue has it, from its creation, and stays once it has ended,
+/// until it is dismissed or the next is asked for. One asked for while another is under way takes its
+/// place here, and the other goes on.
 public final class MarkStateUnit: StateUnit {
   public let pendingAnnotation = Watched<PendingAnnotation?>(nil)
-  public let delegatingMotivation = Watched<Motivation?>(nil)
-  public let progress = Watched<JobProgress?>(nil)
-  public let progressMotivation = Watched<Motivation?>(nil)
-  public let failure = Watched<(any Error)?>(nil)
-  public let jobId = Watched<JobId?>(nil)
+  /// The motivation of the delegated job that is under way, or nil.
+  public var delegatingMotivation: Watched<Motivation?> { delegated.underWay }
+  /// The job asked for last, as the queue has it and then as it ended. Nil before the queue has it,
+  /// and once dismissed.
+  public var job: Watched<Job?> { delegated.job }
+  /// Why the last job ended without completing: it failed or was cancelled, or it could be followed
+  /// no further. Nil while one is under way, after one that completed, and once dismissed.
+  public var failure: Watched<(any Error)?> { delegated.failure }
 
   private let mark: any MarkNamespaceProtocol
   private let bus: EventBus
   private let resourceId: ResourceId
-  private let silence: Duration
-  private let clock: any Clock<Duration>
   private let life = Lifetime()
-  private let turns = DelegationTurns()
+  private let delegated = Delegated<Motivation?>(idle: nil)
 
   public init(client: XynologClient, resourceId: ResourceId) {
     mark = client.mark
     bus = client.bus
     self.resourceId = resourceId
-    self.silence = .milliseconds(Timings.delegateSilenceMs)
-    self.clock = client.clock
     let frames = bus.listen([Channels.markRequested.name, Channels.markSubmit.name])
     life.onEnd { frames.dispose() }
     life.start { [weak self] in
@@ -35,13 +35,8 @@ public final class MarkStateUnit: StateUnit {
 
   public func cancelPending() { life.whileOpen { pendingAnnotation.set(nil) } }
 
-  public func dismissProgress() {
-    life.whileOpen {
-      progress.set(nil)
-      progressMotivation.set(nil)
-      failure.set(nil)
-    }
-  }
+  /// Shows the last job no more, nor why it ended.
+  public func dismissJob() { delegated.dismiss() }
 
   /// Act on what was heard. A frame refused, or one whose payload is not its channel's, is nobody's
   /// to act on.
@@ -51,7 +46,7 @@ public final class MarkStateUnit: StateUnit {
       let channel = Channels.markRequested
       guard
         case .delivered(let requested) = heard(
-          MarkRequestedEvent.self, on: channel.name, stamps: channel.stamps, carried),
+          MarkRequestedEvent.self, on: channel.name, carried),
         requested.payload.source == resourceId
       else { return }
       let request = requested.payload
@@ -63,11 +58,11 @@ public final class MarkStateUnit: StateUnit {
       let channel = Channels.markSubmit
       guard
         case .delivered(let submitted) = heard(
-          MarkSubmitEvent.self, on: channel.name, stamps: channel.stamps, carried),
+          MarkSubmitEvent.self, on: channel.name, carried),
         submitted.payload.source == resourceId
       else { return }
       let submission = submitted.payload
-      let request = CreateAnnotationRequest(
+      let request = MarkAnnotationRequest(
         motivation: submission.motivation,
         target: AnnotationTarget(source: resourceId, selector: submission.selector),
         body: submission.body)
@@ -91,85 +86,17 @@ public final class MarkStateUnit: StateUnit {
     }
   }
 
-  public func requestDelegate(_ params: MarkJobParams) {
-    let motivation = params.motivation
-    var turn: DelegationTurns.Turn?
-    life.whileOpen {
-      delegatingMotivation.set(motivation)
-      progress.set(nil)
-      progressMotivation.set(motivation)
-      failure.set(nil)
-      jobId.set(nil)
-      turn = turns.next()
-    }
-    guard let turn else { return }
-    life.start { [weak self, mark, resourceId, clock, silence] in
-      let timer = DelegationSilence(clock: clock, delay: silence) { [weak self] in
-        self?.goneQuiet(motivation)
-      }
-      defer { turn.releaseNext() }
-      var created: JobId?
-      do {
-        try await turn.wait()
-        timer.reset()
-        for try await event in try mark.delegate(resourceId: resourceId, params: params) {
-          // A refused frame is no word of the job: its quiet goes on being counted.
-          if case .refused = event { continue }
-          timer.reset()
-          turn.releaseNext()
-          if case .created(let answer) = event { created = answer.jobId }
-          self?.receive(event)
-        }
-        timer.stop()
-        self?.finish(created, failure: nil)
-      } catch {
-        timer.stop()
-        self?.finish(created, failure: error)
-      }
-    }
-  }
-
-  private func receive(_ event: JobEvent<MarkJobCompleteCommand>) {
-    life.whileOpen {
-      switch event {
-      case .created(let answer): jobId.set(answer.jobId)
-      case .progress(let value): progress.set(value)
-      case .complete, .failed, .refused: break
-      }
-    }
-  }
-
-  private func goneQuiet(_ motivation: Motivation) {
-    life.whileOpen {
-      if progress.value == nil { progress.set(JobProgress(percentage: 0)) }
-      try? bus.emit(
-        Channels.markDelegateTimeout,
-        MarkDelegateTimeoutEvent(resourceId: resourceId, motivation: motivation))
-    }
-  }
-
-  private func finish(_ created: JobId?, failure error: (any Error)?) {
-    life.whileOpen {
-      if let error {
-        failure.set(error)
-        if (error as? JobError)?.reason != .jobCancelled {
-          progress.set(nil)
-          progressMotivation.set(nil)
-        }
-      }
-      delegatingMotivation.set(nil)
-      if let created, jobId.value == created { jobId.set(nil) }
+  /// Delegates the annotating of this unit's resource, as `client.mark.delegate` does.
+  public func requestDelegate(_ params: MarkJobParams, askedOf: UserId? = nil) {
+    delegated.show(params.motivation) { [mark, resourceId] in
+      try mark.delegate(resourceId: resourceId, params: params, askedOf: askedOf)
     }
   }
 
   public func dispose() {
     life.end()
     pendingAnnotation.finish()
-    delegatingMotivation.finish()
-    progress.finish()
-    progressMotivation.finish()
-    failure.finish()
-    jobId.finish()
+    delegated.end()
   }
 
   deinit { dispose() }
@@ -185,52 +112,4 @@ extension MarkJobParams {
     case .taggingJobParams: .tagging
     }
   }
-}
-
-private final class DelegationSilence: Sendable {
-  private struct Timer: Sendable {
-    var generation = 0
-    var task: Task<Void, Never>?
-  }
-
-  private let timer = Mutex(Timer())
-  private let clock: any Clock<Duration>
-  private let delay: Duration
-  private let elapsed: @Sendable () -> Void
-
-  init(clock: any Clock<Duration>, delay: Duration, elapsed: @escaping @Sendable () -> Void) {
-    self.clock = clock
-    self.delay = delay
-    self.elapsed = elapsed
-  }
-
-  func reset() {
-    timer.withLock { timer in
-      timer.task?.cancel()
-      timer.generation += 1
-      let generation = timer.generation
-      timer.task = spawn { [weak self, clock, delay] in
-        do {
-          try await clock.sleep(for: delay)
-          self?.due(generation)
-        } catch {}
-      }
-    }
-  }
-
-  private func due(_ generation: Int) {
-    timer.withLock { timer in
-      if timer.generation == generation { elapsed() }
-    }
-  }
-
-  func stop() {
-    timer.withLock { timer in
-      timer.generation += 1
-      timer.task?.cancel()
-      timer.task = nil
-    }
-  }
-
-  deinit { stop() }
 }

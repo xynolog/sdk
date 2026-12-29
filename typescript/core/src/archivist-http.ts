@@ -21,18 +21,9 @@ export const archivistRoutes = {
     method: 'POST',
     path: '/resources/{id}/representations',
   },
-  getResourceJsonLd: { method: 'GET', path: '/resources/{id}/jsonld' },
   getResourceAnnotations: {
     method: 'GET',
     path: '/resources/{id}/annotations',
-  },
-  getResourceAnchoredText: {
-    method: 'GET',
-    path: '/resources/{id}/anchored-text',
-  },
-  putResourceAnchoredText: {
-    method: 'PUT',
-    path: '/resources/{id}/anchored-text',
   },
   getConversation: { method: 'GET', path: '/conversations/{conversationId}' },
   storeMessage: {
@@ -44,12 +35,6 @@ export const archivistRoutes = {
     path: '/conversations/{conversationId}/runs/{runId}',
   },
   storeGivenText: { method: 'POST', path: '/given-texts' },
-  listAnchoredTextEntries: { method: 'GET', path: '/anchored-text/entries' },
-  getStoredResourceAnchoredText: {
-    method: 'GET',
-    path: '/resources/{id}/anchored-text/stored',
-  },
-  putAnchoredTextStamp: { method: 'PUT', path: '/anchored-text/stamp' },
 } as const;
 
 /** `connectSeconds`: How long the Archivist is given to take a connection. */

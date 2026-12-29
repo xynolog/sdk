@@ -196,10 +196,10 @@ struct LiveQueries: Sendable {
   /// of an unreadable event, which names nothing.
   func receive(_ carried: Carried) async {
     guard let trigger = CacheRefreshTrigger(rawValue: carried.channel),
-      let stamps = cacheRefreshChannels[trigger]
+      cacheRefreshChannels.contains(trigger)
     else { return }
     do throws(Unreadable) {
-      let (row, subject) = try reading(carried, on: trigger, stamps: stamps)
+      let (row, subject) = try reading(carried, on: trigger)
       await apply(row, to: subject, coalescing: true)
     } catch {
       await apply(refreshRow(.unreadable, nil), to: Subject(), coalescing: true)
@@ -209,12 +209,13 @@ struct LiveQueries: Sendable {
   /// The row `carried` applies, and what it names by the row's ways. A frame refused, by the
   /// transport or by its channel's reading, is unreadable. A split channel's event is enriched
   /// when the member its enriched row carries is present, read there as an Annotation.
-  private func reading(_ carried: Carried, on trigger: CacheRefreshTrigger, stamps: Set<String>)
-    throws(Unreadable) -> (CacheRefreshRow, Subject)
+  private func reading(_ carried: Carried, on trigger: CacheRefreshTrigger) throws(Unreadable)
+    -> (CacheRefreshRow, Subject)
   {
     guard case .frame(let frame) = carried else { throw Unreadable() }
-    guard let read = try? payloadAsRead(declared(frame.payload, stamps: stamps), on: frame.channel)
-    else { throw Unreadable() }
+    guard let read = try? payloadAsRead(frame.payload, on: frame.channel) else {
+      throw Unreadable()
+    }
     let payload = JSONValue.object(read)
     let row: CacheRefreshRow
     if let enriched = cacheRefresh.first(where: { $0.trigger == trigger && $0.when == .enriched }) {

@@ -1,14 +1,13 @@
 //! Bytes over the gateway's HTTP transport, as
 //! `xynolog::transport::ContentTransport`: an upload of a resource with its
-//! further files (`POST /resources`), of one more file of a resource
-//! (`POST /resources/{id}/representations`), of a message
+//! further files (`POST /resources`), of one more file of a resource or of its
+//! anchored text (`POST /resources/{id}/representations`), of a message
 //! (`PUT /conversations/{conversationId}/turns/{turnId}`) or of a text a model
 //! is given (`POST /given-texts`), a resource's bytes whole or as a
-//! stream, its display's or those of the representation a `checksum` names
-//! (`GET /resources/{id}`), its description as linked data
-//! (`GET /resources/{id}/jsonld`), its annotations
-//! (`GET /resources/{id}/annotations`), and its anchored text
-//! (`GET /resources/{id}/anchored-text`), and a conversation
+//! stream, its display's or those of the representation a `checksum` names,
+//! its anchored text and its description as linked data, each by its media type
+//! (`GET /resources/{id}`), its annotations
+//! (`GET /resources/{id}/annotations`), and a conversation
 //! (`GET /conversations/{conversationId}`) and a run over it
 //! (`GET /conversations/{conversationId}/runs/{runId}`). Bytes never ride the
 //! bus.
@@ -32,28 +31,31 @@
 //! when each states its own, and its progress is how many of all their bytes
 //! have gone. Each request is logged (`[bus PUT]`, `[bus GET]`) and made in a
 //! client span (`content.put`, `content.get`, `content.get_graph`,
-//! `content.get_annotations`, `content.get_anchored_text`).
+//! `content.get_annotations`).
 
-use crate::transport::{HttpTransport, Shared, idempotency_key, locked, method_of};
+use crate::transport::{
+    HttpTransport, Refused, Shared, accepting, idempotency_key, locked, method_of,
+};
 use bytes::Bytes;
 use futures::{StreamExt, TryStreamExt};
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
+use xynolog::anchored_text::unpack_anchored_text;
 use xynolog::bus_log::bus_log;
 use xynolog::errors::{TransportError, TransportErrorCode};
 use xynolog::gateway_http::{
-    GET_CONVERSATION, GET_CONVERSATION_RUN, GET_RESOURCE_ANCHORED_TEXT, GET_RESOURCE_ANNOTATIONS,
-    GET_RESOURCE_JSON_LD, GET_RESOURCE_REPRESENTATION, GivenTextUploadField, MessageUploadField,
-    REQUEST_HEADER_IDEMPOTENCY_KEY, RepresentationUploadField, ResourceUploadField, Route,
-    UPLOAD_GIVEN_TEXT, UPLOAD_MESSAGE, UPLOAD_REPRESENTATION, UPLOAD_RESOURCE, given_text_format,
-    representation_target,
+    AnchoredTextUploadField, GET_CONVERSATION, GET_CONVERSATION_RUN, GET_RESOURCE_ANNOTATIONS,
+    GET_RESOURCE_REPRESENTATION, GET_RESOURCE_REPRESENTATION_AS_LD_JSON, GivenTextUploadField,
+    MessageUploadField, REQUEST_HEADER_IDEMPOTENCY_KEY, RepresentationUploadField,
+    ResourceUploadField, Route, UPLOAD_GIVEN_TEXT, UPLOAD_MESSAGE, UPLOAD_REPRESENTATION,
+    UPLOAD_RESOURCE, given_text_format, representation_target,
 };
 use xynolog::json_number;
 use xynolog::trace::active_trace;
 use xynolog::transport::{BoxFuture, ContentTransport, Upload};
-use xynolog::types::AnchoredTextAnswer;
 use xynolog::types::Binary;
 use xynolog::types::GetAnnotationsResponse;
 use xynolog::types::GetResourceResponse;
@@ -63,10 +65,15 @@ use xynolog::types::ResourceRepresentationStream;
 use xynolog::types::Schema;
 use xynolog::types::ServiceTelemetryLogLinesBusOpsItem;
 use xynolog::types::{AddRepresentationResponse, CreateResourceResponse, RepresentationFields};
+use xynolog::types::{
+    AnchoredTextAbsent, AnchoredTextAbsentKind, AnchoredTextAnswer, AnchoredTextFieldsFormat,
+    AnchoredTextFieldsRel, ExtractionOutcome, RepresentationNotAcceptable,
+    RepresentationNotAcceptableCode, RepresentationNotFound, RepresentationNotFoundCode,
+};
 use xynolog::types::{AnnotationId, ConversationId, JobId, RunId, TurnId};
 use xynolog::types::{
-    ByteSource, ByteStream, Opened, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
-    PutRepresentationRequest,
+    ByteSource, ByteStream, Opened, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest,
+    PutMessageRequest, PutRepresentationRequest,
 };
 use xynolog::types::{Conversation, ConversationRunDetail};
 use xynolog::types::{UploadProgress, UploadProgressProgress, UploadProgressStarted};
@@ -168,6 +175,7 @@ fn resource_parts(
         }
         ResourceUploadField::Instrument => request.instrument.as_ref().map(written).transpose()?,
         ResourceUploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
+        ResourceUploadField::Attempt => request.attempt.map(|attempt| attempt.0.to_string()),
         ResourceUploadField::IsDraft => request.is_draft.map(|value| value.to_string()),
         ResourceUploadField::CloneToken => stated(request.clone_token.as_deref()),
         ResourceUploadField::ArchiveOriginal => {
@@ -191,6 +199,41 @@ fn representation_parts(
         RepresentationUploadField::StorageUri => Some(request.storage_uri.clone()),
         RepresentationUploadField::Language => stated(request.language.as_deref()),
         RepresentationUploadField::Instrument => {
+            request.instrument.as_ref().map(written).transpose()?
+        }
+    };
+    Ok(text.map(Part::Text).into_iter().collect())
+}
+
+/// The one media type of an anchored text's file.
+const ANCHORED_TEXT_FORMAT: &str =
+    AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson.as_str();
+/// What an anchored text is of its resource.
+const ANCHORED_TEXT_REL: &str = AnchoredTextFieldsRel::AnchoredText.as_str();
+
+/// What an upload of an anchored text sends as `member`. Every member of
+/// `AnchoredTextUpload` is named, so one it gains or loses does not compile.
+/// The upload names no file, so its part is named by what the file is.
+fn anchored_text_parts(
+    request: &PutAnchoredTextRequest,
+    member: AnchoredTextUploadField,
+) -> Result<Vec<Part>, TransportError> {
+    let text = match member {
+        AnchoredTextUploadField::File => {
+            return Ok(vec![Part::File {
+                filename: ANCHORED_TEXT_REL.to_owned(),
+                format: ANCHORED_TEXT_FORMAT.to_owned(),
+                source: request.file.clone(),
+            }]);
+        }
+        AnchoredTextUploadField::Format => Some(ANCHORED_TEXT_FORMAT.to_owned()),
+        AnchoredTextUploadField::Rel => Some(ANCHORED_TEXT_REL.to_owned()),
+        AnchoredTextUploadField::ContentChecksum => Some(request.content_checksum.clone()),
+        AnchoredTextUploadField::Replaces => stated(request.replaces.as_deref()),
+        AnchoredTextUploadField::JobId => stated(request.job_id.as_ref().map(JobId::as_str)),
+        AnchoredTextUploadField::Attempt => request.attempt.map(|attempt| attempt.0.to_string()),
+        AnchoredTextUploadField::Language => stated(request.language.as_deref()),
+        AnchoredTextUploadField::Instrument => {
             request.instrument.as_ref().map(written).transpose()?
         }
     };
@@ -346,6 +389,16 @@ impl Form {
                 member.name(),
                 member.required(),
                 representation_parts(request, member)?,
+            ))
+        }))
+    }
+
+    fn of_anchored_text(request: &PutAnchoredTextRequest) -> Result<Form, TransportError> {
+        Form::of(AnchoredTextUploadField::ALL.map(|member| {
+            Ok((
+                member.name(),
+                member.required(),
+                anchored_text_parts(request, member)?,
             ))
         }))
     }
@@ -548,6 +601,27 @@ impl ContentTransport for HttpContentTransport {
         )
     }
 
+    fn put_anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        request: PutAnchoredTextRequest,
+    ) -> Upload<AddRepresentationResponse> {
+        let added_to = resource_id.clone();
+        self.upload(
+            UPLOAD_REPRESENTATION,
+            UPLOAD_REPRESENTATION.path_for(resource_id),
+            Form::of_anchored_text(&request),
+            json!({
+                "resourceId": resource_id,
+                "format": ANCHORED_TEXT_FORMAT,
+                "rel": ANCHORED_TEXT_REL,
+                "contentChecksum": request.content_checksum,
+            }),
+            ANCHORED_TEXT_FORMAT.to_owned(),
+            move |_: &AddRepresentationResponse| added_to,
+        )
+    }
+
     fn put_message(
         &self,
         conversation_id: &ConversationId,
@@ -643,6 +717,55 @@ impl ContentTransport for HttpContentTransport {
         })
     }
 
+    fn get_anchored_text<'a>(
+        &'a self,
+        resource_id: &'a ResourceId,
+    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>> {
+        Box::pin(async move {
+            xynolog_telemetry::content_get(resource_id, false, async {
+                bus_log(
+                    ServiceTelemetryLogLinesBusOpsItem::GET,
+                    "content",
+                    &json!({ "resourceId": resource_id, "accept": ANCHORED_TEXT_FORMAT }),
+                    None,
+                    None,
+                    active_trace().as_ref(),
+                );
+                let target = representation_target(resource_id, None);
+                let response = match self.shared.read_as(&target, ANCHORED_TEXT_FORMAT).await {
+                    Ok(response) => response,
+                    Err(refused) => {
+                        return match absent(&refused) {
+                            Some(kind) => {
+                                Ok(AnchoredTextAnswer::AnchoredTextAbsent(AnchoredTextAbsent {
+                                    kind,
+                                }))
+                            }
+                            None => Err(self.shared.failed(refused.failure)),
+                        };
+                    }
+                };
+                let bytes = response
+                    .bytes()
+                    .await
+                    .map_err(|error| self.shared.failed(interrupted(&target, &error)))?;
+                Ok(
+                    match unpack_anchored_text(&bytes)
+                        .map_err(|failed| self.shared.failed(failed))?
+                    {
+                        ExtractionOutcome::ExtractedText(text) => {
+                            AnchoredTextAnswer::ExtractedText(text)
+                        }
+                        ExtractionOutcome::ExtractionDeclined(declined) => {
+                            AnchoredTextAnswer::ExtractionDeclined(declined)
+                        }
+                    },
+                )
+            })
+            .await
+        })
+    }
+
     fn get_resource_graph<'a>(
         &'a self,
         resource_id: &'a ResourceId,
@@ -659,10 +782,10 @@ impl ContentTransport for HttpContentTransport {
                 );
                 self.shared
                     .answer(
-                        method_of(&GET_RESOURCE_JSON_LD),
-                        &GET_RESOURCE_JSON_LD.path_for(resource_id),
+                        method_of(&GET_RESOURCE_REPRESENTATION_AS_LD_JSON),
+                        &GET_RESOURCE_REPRESENTATION_AS_LD_JSON.path_for(resource_id),
                         true,
-                        |builder| builder,
+                        |builder| accepting(builder, &GET_RESOURCE_REPRESENTATION_AS_LD_JSON),
                     )
                     .await
             })
@@ -688,36 +811,6 @@ impl ContentTransport for HttpContentTransport {
                     .answer(
                         method_of(&GET_RESOURCE_ANNOTATIONS),
                         &GET_RESOURCE_ANNOTATIONS.path_for(resource_id),
-                        true,
-                        |builder| builder,
-                    )
-                    .await
-            })
-            .await
-        })
-    }
-
-    fn get_anchored_text<'a>(
-        &'a self,
-        resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>> {
-        Box::pin(async move {
-            // The Archivist may hold this read while the Smelter settles the
-            // content, and the gateway passes that wait through: the deadline
-            // (`TransportTiming::http_request_timeout`) must outlast it.
-            xynolog_telemetry::content_get_anchored_text(resource_id, async {
-                bus_log(
-                    ServiceTelemetryLogLinesBusOpsItem::GET,
-                    "content",
-                    &json!({ "resourceId": resource_id, "anchoredText": true }),
-                    None,
-                    None,
-                    active_trace().as_ref(),
-                );
-                self.shared
-                    .answer(
-                        method_of(&GET_RESOURCE_ANCHORED_TEXT),
-                        &GET_RESOURCE_ANCHORED_TEXT.path_for(resource_id),
                         true,
                         |builder| builder,
                     )
@@ -877,18 +970,37 @@ impl HttpContentTransport {
         Upload::new(reports, Box::pin(sending))
     }
 
-    /// The stored bytes, as they are: no `Accept`, so the gateway serves them
-    /// with their own media type. The deadline is on their beginning to
-    /// arrive: how long they take after that is how many there are.
+    /// The stored bytes, as they are, with their own media type: the request
+    /// says that any will do, so a media type the application's client asks for
+    /// brings no other. The deadline is on their beginning to arrive: how long
+    /// they take after that is how many there are.
     async fn read(&self, target: &str) -> Result<reqwest::Response, TransportError> {
         self.shared
             .send(
                 method_of(&GET_RESOURCE_REPRESENTATION),
                 target,
                 true,
-                |builder| builder,
+                |builder| accepting(builder, &GET_RESOURCE_REPRESENTATION),
             )
             .await
+    }
+}
+
+/// Why a resource has no anchored text to give, where that is what `refused`
+/// says: nobody has added one yet, or it can have none, as its display is of
+/// another kind or it has no display.
+fn absent(refused: &Refused) -> Option<AnchoredTextAbsentKind> {
+    let said = refused.said.as_ref()?;
+    match refused.failure.status? {
+        406 => match RepresentationNotAcceptable::deserialize(said).ok()?.code {
+            RepresentationNotAcceptableCode::NotYet => Some(AnchoredTextAbsentKind::NotYet),
+            RepresentationNotAcceptableCode::NoSuchType => Some(AnchoredTextAbsentKind::NoMap),
+        },
+        404 => match RepresentationNotFound::deserialize(said).ok()?.code {
+            RepresentationNotFoundCode::Representation => Some(AnchoredTextAbsentKind::NoMap),
+            RepresentationNotFoundCode::Resource => None,
+        },
+        _ => None,
     }
 }
 
@@ -931,7 +1043,7 @@ mod tests {
     use xynolog::testing::as_id;
     use xynolog::types::{
         AddedRepresentationRole, ByteSource, GivenTextKind, Instrument, InstrumentSettingsValue,
-        OriginLearned, ResourceOrigin, byte_source_of,
+        JobAttempt, OriginLearned, ResourceOrigin, byte_source_of,
     };
 
     fn request() -> PutBinaryRequest {
@@ -952,6 +1064,7 @@ mod tests {
             }),
             instrument: None,
             job_id: Some(as_id("job-1")),
+            attempt: Some(JobAttempt(2)),
             is_draft: Some(true),
             clone_token: None,
             archive_original: None,
@@ -1012,6 +1125,7 @@ mod tests {
             "name=\"originatedFrom\"\r\n\r\n{\"address\":\"https://example.org/pictures?name=a\",\"learned\":\"given\"}\r\n"
         ));
         assert!(after.contains("name=\"jobId\"\r\n\r\njob-1\r\n"));
+        assert!(after.contains("name=\"attempt\"\r\n\r\n2\r\n"));
         assert!(after.contains("name=\"isDraft\"\r\n\r\ntrue\r\n"));
         assert!(
             !after.contains("sourceResourceId"),

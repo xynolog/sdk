@@ -45,7 +45,7 @@ def test_the_live_driver_answers_each_operation_once_and_disposes_of_its_client_
             {"id": 12, "op": "observe", "observer": "b", "query": {"query": "engines"}},
             {"id": 13, "op": "invalidate", "query": resource},
             {"id": 14, "op": "markDelegate", "observer": "c", "resource": "res-1", "params": {"motivation": "applauding"}},
-            {"id": 15, "op": "yieldDelegate", "observer": "c", "params": {}, "stallDeadlineMs": 5},
+            {"id": 15, "op": "yieldDelegate", "observer": "c", "params": {}},
             {"id": 16, "op": "unobserve", "observer": "b"},
             {"id": 17, "op": "sync"},
             {"id": 18, "op": "close"},
@@ -55,7 +55,7 @@ def test_the_live_driver_answers_each_operation_once_and_disposes_of_its_client_
             {"id": 22, "op": "observe", "observer": "a", "query": resource},
             {"id": 23, "op": "markDelegate", "observer": "e", "resource": "res-1", "params": tagging},
             {"id": 24, "op": "markDelegate", "observer": "f", "resource": "res-1", "params": {**tagging, "tone": "scholarly"}},
-            {"id": 25, "op": "yieldDelegate", "observer": "f", "params": tagging, "stallDeadlineMs": 5},
+            {"id": 25, "op": "yieldDelegate", "observer": "f", "params": tagging},
             {"id": 26, "op": "observe", "observer": "g", "query": {**conversations, "filters": {"conversationIds": ["c-1"], "limit": 5}}},
             {"id": 27, "op": "observe", "observer": "h", "query": {**conversations, "filters": {"madeForConversation": True}}},
             {"id": 28, "op": "observe", "observer": "h", "query": {"query": "resources", "filters": {"madeForConversation": True}}},
@@ -231,6 +231,7 @@ def test_the_worker_driver_answers_each_operation_once_and_fails_nothing_when_it
     highlighting: JsonObject = {"jobType": "mark", "params": {"motivation": "highlighting"}}
     waits: JsonObject = {
         "reconnectMs": 5,
+        "jobAskAgainMs": 20,
         "jobClaimTimeoutMs": 50,
         "heldJobStallMs": 100,
         "heldJobStallCheckMs": 10,
@@ -244,31 +245,40 @@ def test_the_worker_driver_answers_each_operation_once_and_fails_nothing_when_it
             {"id": 2, "op": "claim", "accepts": [highlighting]},
             {"id": 3, **opening, "timing": {"bogusMs": 1}},
             {"id": 4, **opening, "timing": waits},
-            {"id": 5, **opening},
+            {"id": 5, "op": "claim"},
             {"id": 6, "op": "vitals"},
-            {"id": 7, "op": "start"},
+            {"id": 7, "op": "progress", "percentage": 1},
             {"id": 8, "op": "subscribe-resource", "resource": "not an id"},
             {"id": 9, "op": "claim", "accepts": [{"jobType": "applaud"}]},
-            {"id": 10, "op": "claim", "accepts": [highlighting, {"jobType": "yield"}]},
+            {"id": 15, "op": "claim", "accepts": [highlighting], "engine": "a pen"},
+            {"id": 16, "op": "limits", "limits": {"contextTokens": 8192, "maxOutputTokens": 2048}},
+            {"id": 10, "op": "claim", "accepts": [highlighting, {"jobType": "yield", "params": {"yields": "resource"}}]},
             {"id": 11, "op": "claim", "accepts": []},
             {"id": 12, "op": "vitals"},
             {"id": 13, "op": "complete", "result": {}},
             {"id": 14, "op": "sync"},
+            {"id": 17, "op": "limits", "limits": {"contextTokens": 8192, "maxOutputTokens": 2048}},
+            {"id": 18, "op": "limits"},
+            {"id": 19, **opening, "timing": waits},
+            {"id": 20, "op": "claim"},
         ],
     )
     assert said[0] == {"ready": True}
     answers = {line["id"]: {name: value for name, value in line.items() if name != "id"} for line in said if "id" in line}
-    assert sorted(answers, key=str) == sorted(range(1, 15), key=str)
+    assert sorted(answers, key=str) == sorted(range(1, 21), key=str)
     assert answers[1] == {"unsupported": True}
     assert answers[2] == {"misuse": "no transport is open"}
     assert answers[3] == {"misuse": "this driver cannot override bogusMs"}
     assert answers[4] == {"ok": None}
-    assert answers[5] == {"misuse": "a transport is already open"}
+    assert answers[5] == {"misuse": "no worker was made"}
     assert answers[6] == {"misuse": "the worker is not claiming"}
-    assert answers[7] == {"misuse": "the worker has held no job"}
+    assert answers[7] == {"misuse": "the worker holds no job"}
     assert "misuse" in answers[8]
     # A filter is the SDK's type for one: what it refuses is the suite's mistake, never a claim.
     assert "misuse" in answers[9]
+    # So is its engine. Neither made a worker.
+    assert "misuse" in answers[15]
+    assert answers[16] == {"misuse": "no worker was made"}
     assert answers[10] == {"ok": None}
     assert answers[11] == {"misuse": "the worker is already claiming"}
     # Nothing answers at that address, so the worker holds nothing and has finished nothing.
@@ -277,8 +287,13 @@ def test_the_worker_driver_answers_each_operation_once_and_fails_nothing_when_it
     assert vitals["activeJob"] is None
     assert vitals["jobsCompleted"] == 0
     assert vitals["lastFinishedAt"] is None
-    assert answers[13] == {"misuse": "the worker has held no job"}
+    assert answers[13] == {"misuse": "the worker holds no job"}
     assert answers[14] == {"ok": None}
+    assert answers[17] == {"ok": None}
+    assert "misuse" in answers[18]
+    # A second client is given the worker the first one had.
+    assert answers[19] == {"ok": None}
+    assert answers[20] == {"ok": None}
     # It claimed nothing and was refused nothing it could say of: a claim nobody answers is not a refusal the worker made up.
     assert [line for line in said if "claimed" in line or "signalled" in line or "stalled" in line] == []
     states = [line["state"] for line in said if "state" in line]

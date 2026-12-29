@@ -7,6 +7,7 @@ module Xynolog.Internal.Codec
     base64Bytes,
     base64Value,
     checked,
+    decimalText,
     nearestDouble,
     numberText,
     optional,
@@ -66,22 +67,38 @@ pastDoubles :: Scientific -> Bool
 pastDoubles number = isInfinite (toRealFloat number :: Double)
 
 -- | A number laid out as ECMA-262's Number::toString lays out the double
--- nearest it: its digits d1..dk and exponent n, of 0.d1..dk × 10^n, those of
--- 'nearestDouble'. A number beyond the greatest double is laid out as held.
+-- nearest it. A number beyond the greatest double is laid out as held.
 numberText :: Scientific -> String
-numberText = laidOut . nearestDouble
+numberText = laidOut layout
   where
-    laidOut number
-      | number < 0 = '-' : laidOut (negate number)
+    layout digits power
+      | -6 < power && power <= 21 = withNoExponent digits power
+      | otherwise = take 1 digits ++ (if length digits > 1 then '.' : drop 1 digits else "") ++ "e" ++ (if power > 0 then "+" else "-") ++ show (abs (power - 1))
+
+-- | A number in the digits a payload writes it in, and never with an exponent:
+-- what a fragment's @viewrect@ holds, which has no form for one.
+decimalText :: Scientific -> String
+decimalText = laidOut withNoExponent
+
+-- | A number as @layout@ lays out the digits d1..dk and the exponent n, of
+-- 0.d1..dk × 10^n, of its 'nearestDouble'. Zero has none, and is @0@.
+laidOut :: (String -> Int -> String) -> Scientific -> String
+laidOut layout = signed . nearestDouble
+  where
+    signed number
+      | number < 0 = '-' : signed (negate number)
       | number == 0 = "0"
-      | count <= power && power <= 21 = digits ++ replicate (power - count) '0'
-      | 0 < power && power <= 21 = take power digits ++ "." ++ drop power digits
-      | -6 < power && power <= 0 = "0." ++ replicate (negate power) '0' ++ digits
-      | otherwise = take 1 digits ++ (if count > 1 then '.' : drop 1 digits else "") ++ "e" ++ (if power > 0 then "+" else "-") ++ show (abs (power - 1))
-      where
-        (places, power) = toDecimalDigits number
-        digits = map intToDigit places
-        count = length digits
+      | otherwise = let (places, power) = toDecimalDigits number in layout (map intToDigit places) power
+
+-- | 0.d1..dk × 10^n as its digits, with zeros before them or after them as far
+-- as the point.
+withNoExponent :: String -> Int -> String
+withNoExponent digits power
+  | count <= power = digits ++ replicate (power - count) '0'
+  | 0 < power = take power digits ++ "." ++ drop power digits
+  | otherwise = "0." ++ replicate (negate power) '0' ++ digits
+  where
+    count = length digits
 
 -- | The fewest digits that read back as a positive double, of those the
 -- nearest it, and of two as near the even one, as ECMA-262's

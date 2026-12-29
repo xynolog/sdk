@@ -36,13 +36,13 @@ instance ToJSON DispatcherMessagesErrorsItem where toJSON value = Object (KM.fro
 
 data DispatcherMessagesRefusalsItem = DispatcherMessagesRefusalsItem
   { dispatcherMessagesRefusalsItemName :: Text,
-    dispatcherMessagesRefusalsItemOperation :: Text,
+    dispatcherMessagesRefusalsItemOperations :: [Text],
     dispatcherMessagesRefusalsItemCode :: Maybe CommandErrorCode,
     dispatcherMessagesRefusalsItemSituation :: Text,
     dispatcherMessagesRefusalsItemMessage :: Text
   }
   deriving (Eq, Show)
 
-instance FromJSON DispatcherMessagesRefusalsItem where parseJSON = withObject "DispatcherMessagesRefusalsItem" (\fields -> DispatcherMessagesRefusalsItem <$> (fields .: "name") <*> (fields .: "operation") <*> optional fields "code" <*> (fields .: "situation") <*> (fields .: "message"))
+instance FromJSON DispatcherMessagesRefusalsItem where parseJSON = withObject "DispatcherMessagesRefusalsItem" (\fields -> DispatcherMessagesRefusalsItem <$> (fields .: "name") <*> (fields .: "operations") <*> optional fields "code" <*> (fields .: "situation") <*> (fields .: "message"))
 
-instance ToJSON DispatcherMessagesRefusalsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (dispatcherMessagesRefusalsItemName value))], [("operation", toJSON (dispatcherMessagesRefusalsItemOperation value))], optionalPair "code" (dispatcherMessagesRefusalsItemCode value), [("situation", toJSON (dispatcherMessagesRefusalsItemSituation value))], [("message", toJSON (dispatcherMessagesRefusalsItemMessage value))]]))
+instance ToJSON DispatcherMessagesRefusalsItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (dispatcherMessagesRefusalsItemName value))], [("operations", toJSON (dispatcherMessagesRefusalsItemOperations value))], optionalPair "code" (dispatcherMessagesRefusalsItemCode value), [("situation", toJSON (dispatcherMessagesRefusalsItemSituation value))], [("message", toJSON (dispatcherMessagesRefusalsItemMessage value))]]))

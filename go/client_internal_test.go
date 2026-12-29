@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,17 +18,17 @@ import (
 // A report whose payload does not write, one holding a NaN, is refused in the
 // caller's own call, as a *TransportError coded error, and nothing is sent.
 func TestAReportThatDoesNotWriteIsRefusedInItsCallAndNothingIsSent(t *testing.T) {
-	wire := newWorkerWire()
+	wire := newHandWire()
 	client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
 	var progress api.JobReportProgressCommand
-	if err := json.Unmarshal([]byte(`{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":50}`), &progress); err != nil {
+	if err := json.Unmarshal([]byte(`{"jobId":"job-1","attempt":1,"progress":{"percentage":50}}`), &progress); err != nil {
 		t.Fatal(err)
 	}
 	// The same report with a finite percentage is sent: the number is its only fault.
 	if err := report(client.links, bus.JobReportProgress, progress); err != nil {
 		t.Fatal(err)
 	}
-	progress.Percentage = math.NaN()
+	progress.Progress.Percentage = math.NaN()
 	err := report(client.links, bus.JobReportProgress, progress)
 	var refused *TransportError
 	if !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeError || !strings.Contains(refused.Message, "unsupported value") {
@@ -36,7 +37,7 @@ func TestAReportThatDoesNotWriteIsRefusedInItsCallAndNothingIsSent(t *testing.T)
 	// Closing waits for the sends the client started.
 	client.Close()
 	wire.Close()
-	if sent := wire.sent(bus.JobReportProgress.Channel()); len(sent) != 1 {
-		t.Errorf("%d reports were sent, want only the finite one: %v", len(sent), sent)
+	if sent := wire.sent(); !slices.Equal(sent, []bus.Channel{bus.JobReportProgress.Channel()}) {
+		t.Errorf("sent %v, want only the finite report", sent)
 	}
 }

@@ -108,7 +108,7 @@ class BusRequestError(XynologError):
 
 @final
 class JobError(XynologError):
-    """A job its follower saw end without completing: it failed for good, was cancelled, or ran and said nothing for too long."""
+    """A job its follower saw end without completing: it failed for good, or was cancelled."""
 
     def __init__(self, code: JobErrorCode, message: str, *, job_id: JobId, failure_class: FailureClass | None) -> None:
         super().__init__(message)
@@ -120,7 +120,7 @@ class JobError(XynologError):
 
         A caller tells "the provider would not answer" (`withheld`) from "the
         job broke" (`deterministic`) by it, without reading the message. A
-        cancellation and a stall have none.
+        cancellation has none.
         """
 
     @property

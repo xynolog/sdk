@@ -7,7 +7,7 @@
 //!   the failures it met, the resource scopes it holds and the replies it
 //!   awaits.
 //! - `ContentTransport`: bytes, which never ride the bus, a resource's
-//!   description and its anchored text, and a conversation and its runs.
+//!   description, and a conversation and its runs.
 //! - `GatewayOperations`: what a gateway answers for itself. A transport with
 //!   no gateway behind it does not implement it.
 //!
@@ -28,9 +28,9 @@ use crate::types::ResourceRepresentationStream;
 use crate::types::{
     AddRepresentationResponse, AnchoredTextAnswer, Conversation, ConversationRunDetail,
     CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse, HealthResponse, MediaUrl,
-    ProtectedResourceMetadata, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
-    PutRepresentationRequest, ResourceRepresentation, StatusResponse, UploadProgress,
-    UploadProgressFinished, UserResponse,
+    ProtectedResourceMetadata, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest,
+    PutMessageRequest, PutRepresentationRequest, ResourceRepresentation, StatusResponse,
+    UploadProgress, UploadProgressFinished, UserResponse,
 };
 use crate::types::{BusFrame, Envelope, Fault, FrameRefusal, Schema, TraceCarrier};
 use crate::types::{ConversationId, ResourceId, RunId, TurnId};
@@ -609,7 +609,7 @@ impl<T: Send + 'static> IntoFuture for Upload<T> {
 }
 
 /// Bytes, which never ride the bus, a resource's description as linked data,
-/// its annotations and its anchored text, and a conversation and its runs.
+/// its annotations, and a conversation and its runs.
 pub trait ContentTransport: Send + Sync + 'static {
     /// Upload `request`'s bytes as a new resource's display, and its further
     /// files with it.
@@ -620,6 +620,13 @@ pub trait ContentTransport: Send + Sync + 'static {
         &self,
         resource_id: &ResourceId,
         request: PutRepresentationRequest,
+    ) -> Upload<AddRepresentationResponse>;
+
+    /// Upload the anchored text of a content the resource's display has or had.
+    fn put_anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        request: PutAnchoredTextRequest,
     ) -> Upload<AddRepresentationResponse>;
 
     /// Upload a message as a turn of a conversation: the turn's ids name the
@@ -650,6 +657,13 @@ pub trait ContentTransport: Send + Sync + 'static {
         checksum: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ResourceRepresentationStream, TransportError>>;
 
+    /// A resource's anchored text, unpacked: the one read from its display's
+    /// present bytes, or why there is none.
+    fn get_anchored_text<'a>(
+        &'a self,
+        resource_id: &'a ResourceId,
+    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>>;
+
     /// A resource's description: itself and its annotations, as linked data.
     fn get_resource_graph<'a>(
         &'a self,
@@ -662,13 +676,6 @@ pub trait ContentTransport: Send + Sync + 'static {
         &'a self,
         resource_id: &'a ResourceId,
     ) -> BoxFuture<'a, Result<GetAnnotationsResponse, TransportError>>;
-
-    /// A resource's anchored text: the text read from its content with where
-    /// each run of it is on a page, a stored decline, or why there is none.
-    fn get_anchored_text<'a>(
-        &'a self,
-        resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>>;
 
     /// A conversation: its turns, and the runs of models over it.
     fn get_conversation<'a>(

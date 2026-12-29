@@ -211,15 +211,16 @@ extension UInt64: Held {
   public static var heldShape: Shape { Shape(kinds: [.integer]) }
 }
 
-/// `payload`, a payload on `channel`, as it is read by the rules every SDK reads the table by: a
-/// member it reads as absent left out. It is refused for its first fault.
+/// `payload`, a payload on `channel`, as it is read by the rules every SDK reads the table by: each
+/// stamp that is the bus's left out before it is read, and then each member the table reads as
+/// absent. It is refused for its first fault.
 func payloadAsRead(_ payload: [String: JSONValue], on channel: String) throws(Fault)
   -> [String: JSONValue]
 {
   guard let shape = requiredPayloadShapes[channel] else {
     preconditionFailure("\(channel) is no channel of the bus's registry")
   }
-  var read = JSONValue.object(payload)
+  var read = JSONValue.object(declared(payload, on: channel))
   if let fault = faultAt(shape, &read, way: "") { throw fault }
   guard case .object(let object) = read else {
     preconditionFailure("a payload read on \(channel) is no object")
@@ -238,6 +239,9 @@ private func resolved(_ shape: Shape) -> Shape {
   guard let ref = shape.ref else { return shape }
   return resolved(component(ref))
 }
+
+/// The most code points a text of `type` has: nil where its schema states no most.
+func longest<Text: Held>(_ type: Text.Type) -> Int? { resolved(type.heldShape).maxLength }
 
 private func within(_ way: String, _ name: String) -> String {
   way.isEmpty ? name : "\(way).\(name)"

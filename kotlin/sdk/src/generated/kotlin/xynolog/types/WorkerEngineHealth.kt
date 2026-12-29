@@ -10,12 +10,13 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class WorkerEngineHealth(
-    public val engine: Engine,
-    /** The jobs it claims, as its claims state them. */
+    /** The provider and model. Absent for one that reads files for their text, which has none. */
+    public val engine: Engine? = null,
+    /** The jobs it takes, as it is listed with them where it claims. */
     public val jobs: kotlin.collections.List<JobFilter>,
-    /** When a `job:queued` last reached it, or null. */
+    /** When it last heard of a job that waits, one it takes or not, or null. */
     public val lastQueuedEventAt: String?,
-    /** When it was last handed a job, or null. A claim answered with none pending is not one. */
+    /** When it was last given a job, or null. A claim answered with none pending is not one. */
     public val lastClaimAt: String?,
     /** When a job it held last settled, or null. */
     public val lastFinishedAt: String?,
@@ -27,7 +28,6 @@ public data class WorkerEngineHealth(
 ) {
     /** How Java makes a `WorkerEngineHealth`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val engine: Engine,
         private val jobs: kotlin.collections.List<JobFilter>,
         private val lastQueuedEventAt: String?,
         private val lastClaimAt: String?,
@@ -36,12 +36,16 @@ public data class WorkerEngineHealth(
         private val activeJob: WorkerActiveJob?,
         private val jobsCompleted: Long,
     ) {
+        private var engine: Engine? = null
+
+        public fun engine(engine: Engine?): Builder = apply { this.engine = engine }
+
         public fun build(): WorkerEngineHealth = WorkerEngineHealth(engine = engine, jobs = jobs, lastQueuedEventAt = lastQueuedEventAt, lastClaimAt = lastClaimAt, lastFinishedAt = lastFinishedAt, lastActivityAt = lastActivityAt, activeJob = activeJob, jobsCompleted = jobsCompleted)
     }
 
     public companion object {
         /** A builder of a `WorkerEngineHealth` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(engine: Engine, jobs: kotlin.collections.List<JobFilter>, lastQueuedEventAt: String?, lastClaimAt: String?, lastFinishedAt: String?, lastActivityAt: String?, activeJob: WorkerActiveJob?, jobsCompleted: Long): Builder = Builder(engine, jobs, lastQueuedEventAt, lastClaimAt, lastFinishedAt, lastActivityAt, activeJob, jobsCompleted)
+        public fun builder(jobs: kotlin.collections.List<JobFilter>, lastQueuedEventAt: String?, lastClaimAt: String?, lastFinishedAt: String?, lastActivityAt: String?, activeJob: WorkerActiveJob?, jobsCompleted: Long): Builder = Builder(jobs, lastQueuedEventAt, lastClaimAt, lastFinishedAt, lastActivityAt, activeJob, jobsCompleted)
     }
 }

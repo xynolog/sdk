@@ -161,10 +161,13 @@ let table : t =
         (TRANSPORT-HTTP.md \194\167 Every response): on every route, whatever \
         its status, a success, an error, bytes and a stream alike. `every` is \
         each header every response carries, with its value, exactly: the \
-        security headers, and CORS that is open to every origin. `requestId` \
-        is the header that names the request: a new UUID for each request, in \
-        lower case with hyphens, which each line the gateway logs while it \
-        answers the request carries as its `requestId` \
+        security headers, and CORS that is open to every origin and lets its \
+        pages read each header an answer is declared to carry \
+        (`Access-Control-Expose-Headers`: a browser hides from them all but \
+        the few it shows to any page). `requestId` is the header that names \
+        the request: a new UUID for each request, in lower case with hyphens, \
+        which each line the gateway logs while it answers the request carries \
+        as its `requestId` \
         (definitions/tables/service_telemetry/log_lines.ml). `absent` is each \
         header no response carries: the API is bearer-only, so no origin can \
         ride a browser's ambient credentials. `preflight` is how the gateway \
@@ -176,6 +179,13 @@ let table : t =
      every =
        [
          ({ name = "Access-Control-Allow-Origin"; value = "*" } : every_item);
+         ({
+            name = "Access-Control-Expose-Headers";
+            value =
+              "Accept-Ranges, Content-Location, Content-Range, Retry-After, \
+               Vary, WWW-Authenticate, X-Request-ID";
+          }
+           : every_item);
          ({ name = "X-Frame-Options"; value = "DENY" } : every_item);
          ({ name = "X-Content-Type-Options"; value = "nosniff" } : every_item);
          ({

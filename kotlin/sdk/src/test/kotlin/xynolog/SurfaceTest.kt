@@ -14,12 +14,13 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import xynolog.bus.Typed
@@ -33,6 +34,8 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
+import xynolog.identifiers.UserId
+import xynolog.jobs.Worker
 import xynolog.protocoldata.ClientSurfaceCasesItem
 import xynolog.protocoldata.ClientSurfaceFixtures
 import xynolog.protocoldata.ClientSurfaceItemVia
@@ -43,6 +46,7 @@ import xynolog.transport.Heard
 import xynolog.transport.Refused
 import xynolog.types.AddedRepresentationRole
 import xynolog.types.AnchorRect
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.AnnotationSelector
 import xynolog.types.BindBodyOperation
 import xynolog.types.BindInitiateCommand
@@ -50,20 +54,30 @@ import xynolog.types.BrowseConversationsRequest
 import xynolog.types.BrowseDirectoryRequestSort
 import xynolog.types.BrowseResourcesRequest
 import xynolog.types.ClaimOptions
-import xynolog.types.CreateAnnotationRequest
 import xynolog.types.CreateFromTokenOptions
+import xynolog.types.Engine
 import xynolog.types.GatherAnnotationOptions
 import xynolog.types.GatherResourceOptions
 import xynolog.types.GatheredContext
 import xynolog.types.GenerationJobParams
 import xynolog.types.GivenTextKind
+import xynolog.types.InferenceLimits
 import xynolog.types.Instrument
+import xynolog.types.Job
+import xynolog.types.JobAttempt
+import xynolog.types.JobDescription
+import xynolog.types.JobFilter
 import xynolog.types.JobListRequest
+import xynolog.types.JobReached
+import xynolog.types.JobResult
+import xynolog.types.JobRunning
+import xynolog.types.MarkAnnotationRequest
 import xynolog.types.MarkJobParams
 import xynolog.types.MarkSubmitEvent
 import xynolog.types.MatchSearchOptions
 import xynolog.types.MatchSearchRequest
 import xynolog.types.Motivation
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -115,6 +129,9 @@ private class Args(private val stated: JsonObject, private val fixtures: JsonObj
 
     fun run(): RunId = RunId(text("runId"))
 
+    /** Whom the case has the job asked of: null where it says nobody. */
+    fun askedOf(): UserId? = get("askedOf")?.let { UserId(it.jsonPrimitive.content) }
+
     /** What the case says the call is made with: null where it says nothing. */
     fun instrument(): List<Instrument>? = stated("instrument", INSTRUMENT)
 }
@@ -131,6 +148,31 @@ private fun withNothingNamed(value: JsonElement): JsonElement = when (value) {
     is JsonObject -> JsonObject(value.mapValues { (name, member) -> if (name == "instrument") JsonArray(emptyList()) else withNothingNamed(member) })
     is JsonArray -> JsonArray(value.map(::withNothingNamed))
     else -> value
+}
+
+/**
+ * The values the client makes for itself, which a case states as
+ * `{"$fresh": name}`: a name stands for one value in a case, wherever in what
+ * the case's steps send it stands, and no two cases, nor two names, are given
+ * the same. `ever` is every value any case was given.
+ */
+private class Made(private val ever: MutableSet<String>) {
+    private val named = mutableMapOf<String, String>()
+
+    /** `stated` with each made value of it the one `sent` has in its place, once that is held to be one. */
+    fun read(stated: JsonElement, sent: JsonElement?): JsonElement = when (stated) {
+        is JsonObject -> stated["\$fresh"]?.let { JsonPrimitive(made(it.jsonPrimitive.content, sent)) }
+            ?: JsonObject(stated.mapValues { (name, member) -> read(member, (sent as? JsonObject)?.get(name)) })
+        is JsonArray -> JsonArray(stated.mapIndexed { at, item -> read(item, (sent as? JsonArray)?.getOrNull(at)) })
+        else -> stated
+    }
+
+    private fun made(name: String, sent: JsonElement?): String = named.getOrPut(name) {
+        val value = (sent as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+        assertTrue(value.isNotEmpty(), "no $name was made: $sent")
+        assertTrue(ever.add(value), "the $name $value was made before")
+        value
+    }
 }
 
 /** A file a case adds to a resource beside its display. */
@@ -159,6 +201,7 @@ private val calls: Map<String, Call> = mapOf(
     "browse.entityTypes" to { c, _ -> c.browse.entityTypes().fresh() },
     "browse.tagSchemas" to { c, _ -> c.browse.tagSchemas().fresh() },
     "browse.engines" to { c, _ -> c.browse.engines().fresh() },
+    "browse.profiles" to { c, a -> c.browse.profiles(a.stated("dids", list(UserId.serializer()))) },
     "browse.events" to { c, a -> c.browse.events(a.resource()).fresh() },
     "browse.conversations" to { c, a -> c.browse.conversations(a.stated("filters", BrowseConversationsRequest.serializer())).fresh() },
     "browse.conversation" to { c, a -> c.browse.conversation(a.conversation()).fresh() },
@@ -175,13 +218,13 @@ private val calls: Map<String, Call> = mapOf(
     "browse.click" to { c, a -> c.browse.click(a.annotation(), a.stated("anchorRect", AnchorRect.serializer())) },
     "browse.openResource" to { c, a -> c.browse.openResource(a.resource()) },
     "browse.resourceViewed" to { c, a -> c.browse.resourceViewed(a.resource()) },
-    "mark.annotation" to { c, a -> c.mark.annotation(a.read("input", CreateAnnotationRequest.serializer()), a.instrument()) },
+    "mark.annotation" to { c, a -> c.mark.annotation(a.read("input", MarkAnnotationRequest.serializer()), a.instrument()) },
     "mark.delete" to { c, a -> c.mark.delete(a.resource(), a.annotation(), a.instrument()) },
     "mark.archive" to { c, a -> c.mark.archive(a.resource(), a.instrument()) },
     "mark.unarchive" to { c, a -> c.mark.unarchive(a.resource(), a.instrument()) },
     "mark.updateEntityTypes" to { c, a -> c.mark.updateEntityTypes(a.resource(), a.texts("current"), a.texts("updated"), a.instrument()) },
     "mark.nameConversation" to { c, a -> c.mark.nameConversation(a.conversation(), a.text("name"), a.instrument()) },
-    "mark.delegate" to { c, a -> c.mark.delegate(a.resource(), a.read("params", MarkJobParams.serializer())).await() },
+    "mark.delegate" to { c, a -> c.mark.delegate(a.resource(), a.read("params", MarkJobParams.serializer()), a.askedOf()).await() },
     "mark.request" to { c, a ->
         c.mark.request(a.resource("source"), a.read("selector", AnnotationSelector.serializer()), a.read("motivation", Motivation.serializer()))
     },
@@ -217,6 +260,21 @@ private val calls: Map<String, Call> = mapOf(
         )
     },
     "yield.representation" to { c, a -> c.yield.representation(a.resource(), added(a.getValue("data").jsonObject)) },
+    "yield.anchoredText" to { c, a ->
+        val data = a.getValue("data").jsonObject
+        c.yield.anchoredText(
+            a.resource(),
+            PutAnchoredTextRequest(
+                file = byteSourceOf(data.text("file").toByteArray()),
+                contentChecksum = data.text("contentChecksum"),
+                replaces = data["replaces"]?.jsonPrimitive?.content,
+                jobId = data["jobId"]?.let { JobId(it.jsonPrimitive.content) },
+                attempt = data["attempt"]?.let { wireJson.decodeFromJsonElement(JobAttempt.serializer(), it) },
+                language = data["language"]?.jsonPrimitive?.content,
+                instrument = data.instrument(),
+            ),
+        )
+    },
     "yield.message" to { c, a ->
         val data = a.getValue("data").jsonObject
         c.yield.message(
@@ -239,7 +297,8 @@ private val calls: Map<String, Call> = mapOf(
         val data = a.getValue("data").jsonObject
         c.yield.givenText(PutGivenTextRequest(wireJson.decodeFromJsonElement(GivenTextKind.serializer(), data.getValue("madeAs")), byteSourceOf(data.text("file").toByteArray())))
     },
-    "yield.delegate" to { c, a -> c.yield.delegate(a.read("params", GenerationJobParams.serializer()), a["stallDeadlineMs"]?.jsonPrimitive?.long).await() },
+    "yield.delegate" to { c, a -> c.yield.delegate(a.read("params", GenerationJobParams.serializer()), a.askedOf()).await() },
+    "yield.delegateAnchoredText" to { c, a -> c.yield.delegateAnchoredText(a.resource(), a.read("params", AnchoredTextJobParams.serializer()), a.askedOf()).await() },
     "yield.createFromToken" to { c, a -> c.yield.createFromToken(a.read("options", CreateFromTokenOptions.serializer())) },
     "yield.cloneToken" to { c, a -> c.yield.cloneToken(a.resource()) },
     "yield.fromToken" to { c, a -> c.yield.fromToken(a.text("token")) },
@@ -250,17 +309,25 @@ private val calls: Map<String, Call> = mapOf(
     "beckon.sparkleAll" to { c, a -> c.beckon.sparkleAll(a.annotation()) },
     "beckon.hover" to { c, a -> c.beckon.hover(a["annotationId"]?.takeUnless { it is JsonNull }?.let { AnnotationId(it.jsonPrimitive.content) }) },
     "beckon.sparkle" to { c, a -> c.beckon.sparkle(a.annotation()) },
-    "job.queued" to { c, _ -> c.job.queued() },
-    "job.progress" to { c, _ -> c.job.progress() },
-    "job.complete" to { c, _ -> c.job.complete() },
-    "job.fail" to { c, _ -> c.job.fail() },
-    "job.conclude" to { c, _ -> c.job.conclude() },
     "job.announce" to { c, _ -> c.job.announce() },
     "job.status" to { c, a -> c.job.status(a.job()) },
     "job.list" to { c, a -> c.job.list(a.read("page", JobListRequest.serializer())) },
-    "job.cancel" to { c, a -> c.job.cancel(a.job()) },
-    // Read, the claims claim: the first claim is what the row holds.
-    "job.claim" to { c, a -> c.job.claim(a.read("options", ClaimOptions.serializer())).next() },
+    "job.create" to { c, a -> c.job.create(a.read("job", JobDescription.serializer()), a.askedOf()) },
+    "job.take" to { c, a -> c.job.take(a.read("job", Job.serializer()), a.instrument()) },
+    "job.complete" to { c, a -> c.job.complete(a.read("job", JobRunning.serializer()), a.stated("result", JobResult.serializer()), a.instrument()) },
+    "job.release" to { c, a -> c.job.release(a.read("job", JobRunning.serializer()), a.stated("reached", JobReached.serializer()), a.instrument()) },
+    "job.cancel" to { c, a -> c.job.cancel(a.job(), a.instrument()) },
+    "job.workers" to { c, _ -> c.job.workers() },
+    // Read, the claims say what works here and then claim, which is what the row holds.
+    "job.claim" to { c, a ->
+        val stated = a.getValue("worker").jsonObject
+        val worker = Worker(
+            wireJson.decodeFromJsonElement(list(serializer<JobFilter>()), stated.getValue("accepts")),
+            stated["engine"]?.let { wireJson.decodeFromJsonElement(Engine.serializer(), it) },
+            stated["limits"]?.let { wireJson.decodeFromJsonElement(InferenceLimits.serializer(), it) },
+        )
+        c.job.claim(worker, a.stated("options", ClaimOptions.serializer())).next()
+    },
     "conversation.startRun" to { c, a ->
         c.conversation.startRun(
             a.conversation(),
@@ -320,6 +387,9 @@ class SurfaceTest {
     /** The table's fixtures, by name, as a case's `{"$fixture": name}` names one. */
     private val fixtures = wireJson.encodeToJsonElement(ClientSurfaceFixtures.serializer(), table.fixtures).jsonObject
 
+    /** Every value the client made for itself in any case. */
+    private val ever = mutableSetOf<String>()
+
     /** Each method the table has, with its row. */
     private val rows: Map<String, ClientSurfaceMethodsItem> =
         table.namespaces.flatMap { namespace -> namespace.methods.map { row -> "${namespace.namespace}.${row.method}" to row } }.toMap()
@@ -376,6 +446,7 @@ class SurfaceTest {
                 }
                 else -> {
                     case.answers?.let { recording.answer(name, resolved(it, fixtures)) }
+                    val made = Made(ever)
                     val running = launch(Dispatchers.Default) { call(client, args) }
                     for ((at, step) in (listOf(Step(route, name, sends)) + thenOf(case)).withIndex()) {
                         withTimeout(5_000) { while (recording.did.size <= at) delay(5) }
@@ -383,7 +454,7 @@ class SurfaceTest {
                         // A request is an emit on its operation's request channel, as a drive is on its own.
                         val expected = if (step.route == "request" || step.route == "emit") "emit" else step.route
                         assertEquals(expected to step.name, did.route to did.name)
-                        assertEquals(step.sends, did.sends, "sent ${did.sends}, not ${step.sends}")
+                        assertEquals(made.read(step.sends, did.sends), did.sends, "sent ${did.sends}, not ${step.sends}")
                     }
                     running.cancelAndJoin()
                 }

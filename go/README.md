@@ -89,7 +89,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	if err := linking.From(api.LinkingJobParams{Motivation: api.LinkingJobParamsMotivationLinking, EntityTypes: []string{"Concept"}}); err != nil {
 		return api.ResourceId{}, false, err
 	}
-	if _, err := client.Mark.Delegate(paperID, linking).Wait(ctx); err != nil {
+	if _, err := client.Mark.Delegate(paperID, linking, nil).Wait(ctx); err != nil {
 		return api.ResourceId{}, false, err
 	}
 
@@ -102,6 +102,7 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	// Generate: a new resource, grounded in that context and linked to its source.
 	task := "summary"
 	done, err := client.Yield.Delegate(api.GenerationJobParams{
+		Yields:     api.GenerationJobRequestYieldsResource,
 		Title:      "Attention Is All You Need: a summary",
 		StorageUri: "file://generated/attention-summary.md",
 		Context:    gathered,
@@ -110,16 +111,12 @@ func Summarize(ctx context.Context, client *xynolog.Client, paper []byte) (summa
 	if err != nil {
 		return api.ResourceId{}, false, err
 	}
-	// What a yield job reports is the resource it made. One that could not read what it was given declines, and makes nothing.
-	if done.Result == nil {
+	// The job says what was made for it, by the record: here, a resource. One that could not read what it was given declines, and makes nothing.
+	if done.Made == nil {
 		return api.ResourceId{}, false, nil
 	}
-	var declined api.JobDeclined
-	if done.Result.As(&declined) == nil && declined.Declined == api.JobDeclinedDeclinedTrue {
-		return api.ResourceId{}, false, nil
-	}
-	var made api.YieldJobDone
-	err = done.Result.As(&made)
+	var made api.ResourceMade
+	err = done.Made.As(&made)
 	return made.ResourceId, err == nil, err
 }
 ```
@@ -327,28 +324,27 @@ func AsMe(ctx context.Context, kb api.KbTarget, home string) error {
   operations and content; `Issuer.HTTP` for the issuer's discovery, grants,
   renewals and revocations; and the `HTTP` of `AgentConfig`,
   `SessionFromKeptConfig`, `ResumeConfig` and `registry.HttpSessionFactory`,
-  and the client `DescribeConnection` and `discovery.HttpDiscovery` take. The
-  certificates trusted and the proxy are that client's: one whose
-  `*http.Transport` has a `TLSClientConfig` with its own `RootCAs` trusts those.
-  The examples give `http.DefaultClient`, Go's own.
+  and the client `DescribeConnection` takes. The certificates trusted and the
+  proxy are that client's: one whose `*http.Transport` has a `TLSClientConfig`
+  with its own `RootCAs` trusts those. The examples give `http.DefaultClient`,
+  Go's own.
 - **A caller sets only the timing
   [the timing table](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml)
   lets one set**: a client's in a `ClientTiming` (`ClientConfig.Timing`, and
   `NewWire`'s), and a transport's in a `TransportTiming`
-  (`HTTPTransportConfig.Timing`, the `Timing` of `Issuer`, `AgentConfig`,
-  `SessionConfig` and `ResumeConfig`, and `discovery.HttpDiscovery`'s).
+  (`HTTPTransportConfig.Timing`, and the `Timing` of `Issuer`, `AgentConfig`,
+  `SessionConfig` and `ResumeConfig`).
   `SessionFromKeptConfig`, `registry.HttpSessionFactory` and
   `DescribeConnection` take both. The caller states each:
   `DefaultClientTiming()` and `DefaultTransportTiming()` are the table's
   values, and the SDK builds neither, so what a caller sets is what every
-  request the row bounds waits, the issuer's and a launcher's discovery
-  document's among them. A zero record states no wait at all, and is refused:
-  a maker that gives an error gives one, and `NewHTTPTransport`, `NewClient`,
-  `NewWire`, `NewServiceToken` and `discovery.HttpDiscovery` panic. A wait
-  `api.ClaimOptions` leaves nil is the table's. `state.NewHoverDwell` is given its delay, `state.NewSearchPipeline`
-  its debounce and `discovery.SubscribeDiscovery` its interval, whose values in
-  the table are `state.HoverDelay`, `state.SearchDebounce` and
-  `discovery.DiscoveryInterval`. Every other wait is the table's.
+  request the row bounds waits, the issuer's among them. A zero record states
+  no wait at all, and is refused: a maker that gives an error gives one, and
+  `NewHTTPTransport`, `NewClient`, `NewWire` and `NewServiceToken` panic. A
+  wait `api.ClaimOptions` leaves nil is the table's. `state.NewHoverDwell` is
+  given its delay and `state.NewSearchPipeline` its debounce, whose values in
+  the table are `state.HoverDelay` and `state.SearchDebounce`. Every other
+  wait is the table's.
 - **Every wait is package `time`'s, and every jitter is drawn from the
   `*rand.Rand` the application gives**. A test run in a `testing/synctest`
   bubble moves every wait, the SDK's deadlines among them: it keeps them
@@ -416,19 +412,21 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 	if err := highlighting.From(api.HighlightingJobParams{Motivation: api.HighlightingJobParamsMotivationHighlighting}); err != nil {
 		return err
 	}
-	for event, err := range client.Mark.Delegate(resource, highlighting).Events(ctx) { // a job, followed
+	for job, err := range client.Mark.Delegate(resource, highlighting, nil).Events(ctx) { // a job, followed
 		if err != nil {
 			return err
 		}
-		switch event := event.(type) {
-		case api.JobEventCreated[api.MarkJobCompleteCommand]:
-			fmt.Println("to cancel it:", event.Data.JobId) // what client.Job.Cancel names
-		case api.JobEventProgress[api.MarkJobCompleteCommand]:
-			fmt.Println(event.Data.Percentage)
-		case api.JobEventFailed[api.MarkJobCompleteCommand]:
-			fmt.Println("trying again after:", event.Data.Error)
-		case api.JobEventComplete[api.MarkJobCompleteCommand]:
-			fmt.Println(event.Data.Result)
+		state, err := job.Member()
+		if err != nil {
+			return err
+		}
+		switch at := state.(type) {
+		case api.JobPending:
+			fmt.Println("to have it stopped:", at.Metadata.Id) // what client.Job.Cancel names
+		case api.JobRunning:
+			fmt.Println("it is with", at.Holder)
+		case api.JobComplete:
+			fmt.Println("it was done at", at.CompletedAt)
 		}
 	}
 
@@ -452,10 +450,10 @@ Every method returns one of nine shapes, and the table says which:
 |---|---|---|
 | asked once, answered once | `(T, error)`, given a context | the failure is the error |
 | a long-running operation | `*Running[T]` | `Wait(ctx)` for its final value, or `Events(ctx)` for every report and then the final value; one or the other, once |
-| a job another party does | `*Delegation[C]` | `Wait(ctx)` for the job's completion, or `Events(ctx)` for every event of the job, its completion the last; one or the other, once. A job that does not complete is a `DelegationFailure` where its completion would be |
+| a job another party does | `*Delegation` | `Wait(ctx)` for the job once it is complete, an `api.JobComplete`: its `Made` says what was made for it, by the record. Or `Events(ctx)` for the job at each change, an `api.Job`: as it was asked for first (its id is what `Job.Cancel` takes), as it ended last; one or the other, once. A job that fails or is cancelled is given too, and then a `DelegationFailure` |
 | an upload | `*Upload[T]` | `Progress()` for what it reports (`api.UploadProgress`: its size, how much has been sent, the resource it is of), `Wait(ctx)` for the resource it created, or the representation it added to one |
 | a query | `*Cached[T]` | building it sends nothing; `Fresh(ctx)` reads it once, and `States(ctx)` watches it |
-| a worker's claims | `*Claims` | `All()`: each job the worker comes to hold, or a claim it was refused; a held job says its own lifecycle and commits its own annotations, and `Complete`, `Fail` and `Cancel` each settle it once |
+| a worker's claims | `*Claims` | `All()`: each job the worker comes to hold, or a refusal; a held job says how it goes and commits its own annotations, and `Complete`, `Fail` and `Release` each end it once |
 | a signal | `error` | published on the client's own bus, or sent and not awaited; the error is a payload that does not write (a NaN or an infinity in it), and nothing is published or sent |
 | a drive | `(*int64, error)` | how many participants the gateway reached; nil when it kept no count |
 | a channel's events | `iter.Seq2[api.Delivered[P], error]`, given a context | each event's payload decoded, until the context is done; a frame refused, or whose payload is not its channel's, is a `*api.FrameRefusal` in its place |
@@ -464,25 +462,31 @@ Every method returns one of nine shapes, and the table says which:
   its parameters, which are the protocol's own shapes: `api.MarkJobParams`,
   one of `HighlightingJobParams`, `CommentingJobParams`,
   `AssessingJobParams`, `LinkingJobParams` and `TaggingJobParams`; and
-  `api.GenerationJobParams` for a `yield` job. Waited for, the job gives its
-  verb's completion: an `api.MarkJobCompleteCommand`, whose `Result` is the
-  job's counts (`MarkJobDone`) or a decline (`JobDeclined`), or an
-  `api.YieldJobCompleteCommand`, whose `Result` is the resource the job made
-  (`YieldJobDone`) or a decline. Ranged over, its events are
-  `api.JobEvent[C]`: `api.JobEventCreated[C]`, `api.JobEventProgress[C]`,
-  `api.JobEventFailed[C]`, `api.JobEventRefused[C]` and
-  `api.JobEventComplete[C]`, read with a type switch. A `JobEventRefused` is
-  a frame of a job's progress, completion, failure or conclusion, or of the
-  queue's announcement of it, that was refused, naming its channel and the
-  member and reason of its fault: it names no job, and the job goes on being
-  followed. The queue announces each change of a job, so its end is heard
-  though the frame that said it was lost; and the job is asked for its status
-  when its follower may have missed something, its stream having opened again
-  after a drop or a frame having been refused. It ends as a `*JobError` when
-  the job failed for good, was cancelled, or (a generation) ran and said
-  nothing for longer than its stall deadline allows; and as a
-  `*TransportError` when what completed is not a job of the verb that was
-  delegated.
+  `api.GenerationJobParams` for a `yield` job, or `api.AnchoredTextJobParams`
+  for one that reads a file for its text (`Yield.DelegateAnchoredText`). The
+  last argument is whom alone the job is asked of, by DID, nil for anybody;
+  `Browse.Profiles` lists who a knowledge base knows by name.
+- **A followed job is the job itself**: an `api.Job` each time the queue has
+  changed it, whose `Member()` is one of `api.JobPending`, `api.JobRunning`,
+  `api.JobComplete`, `api.JobFailed` and `api.JobCancelled`. Each has what
+  there is to say of it then: who holds it, how far they are, that an attempt
+  is over and why, that a stop was asked for. A job that waits again after a
+  failed attempt is `JobPending`, with its `LastAttempt`, and goes on being
+  followed. One that failed or was cancelled is given, and then a `*JobError`.
+  A follower gives up on no job by itself: whoever has it may be a person. The
+  queue announces each change of a job, and the job is asked for its status
+  when its follower may have missed something: its stream opened again after a
+  drop, an announcement was refused, or the queue let go of the job.
+- **A job is for anyone.** `Job.Create` asks for one, which its caller need
+  not follow. A person, or a program that takes a job by hand, takes one that
+  waits with `Job.Take`, and ends the attempt with `Job.Complete` or
+  `Job.Release`. Somebody who comes too late is answered, not failed:
+  `Accepted` is false, and the `Job` beside it says who has it. What they make
+  for the job names it: an `api.MarkAnnotationRequest` and an upload each have a
+  `JobId` and an `Attempt`. `Job.Cancel`
+  asks for a stop: a job that waits is cancelled, and one somebody holds is
+  theirs to let go of. `JobDescription` reads what any job asks for, and
+  `Job.Workers` says whose programs take jobs, and which.
 - **What an act was done with** is its `instrument`, a list of
   `api.Instrument`s: a model, a text extractor, an application or a pen, each
   with a `Name`, and maybe a `Provider`, a `Version` and `Settings`. It is the
@@ -658,10 +662,10 @@ built from. `Close()` ends a unit: what it had running has stopped, and every
 
 | Unit | holds | hears, or is told |
 |---|---|---|
-| `state.MarkStateUnit` (one resource) | the annotation being composed; the motivation, id and progress of the delegated job running, the motivation that progress is of, and why the last job ended without completing | `client.Mark.Request`, `Submit`, which name its resource; `RequestDelegate`, `CancelPending`, `DismissProgress` |
+| `state.MarkStateUnit` (one resource) | the annotation being composed; the motivation being delegated, the job it asked for as it stands, and why that ended without completing | `client.Mark.Request`, `Submit`, which name its resource; `RequestDelegate`, `CancelPending`, `DismissJob` |
 | `state.GatherStateUnit` (one resource) | an annotation's context, and a resource's, each with its loading and its failure | `GatherAnnotation`, `GatherResource` |
 | `state.MatchStateUnit` | nothing: it answers on the bus, under the asker's correlation id | `client.Match.RequestSearch` |
-| `state.YieldStateUnit` | whether a generation runs, its job's id, its progress, what it produced, and why it ended without a result | `Generate`, `DismissProgress` |
+| `state.YieldStateUnit` | whether a generation runs, its job as it stands, and why it ended without completing | `Generate`, `DismissJob` |
 | `state.JobsStateUnit` (a knowledge base, or one of its resources) | the jobs, whoever asked for them, the open ones and each that ended, for as long as the queue keeps it; whether they have been listed yet; and why the last listing failed | the dispatcher's word of each job, once it has listed them |
 | `state.BeckonStateUnit` (one resource) | the annotation hovered | `client.Beckon.Hover`; an annotation opened, here or by another participant; `Focus` |
 | `state.HoverDwell` | nothing: it says an annotation is hovered once the pointer has rested on it for a delay, and none the moment the pointer leaves | `Enter`, `Leave` |
@@ -702,22 +706,42 @@ module's tests run. The ideas behind them are in [State Units][state-units].
 ## A worker
 
 A worker claims jobs from a knowledge base's queue, does each one, and says
-what became of it. `client.Job.Claim` is its side of the queue. It is given
-an `api.ClaimOptions`: what the worker accepts, each an `api.JobFilter` (the
-`mark` jobs of one motivation, or the `yield` jobs), and any wait it states
-in place of the timing table's. What it returns hands out the jobs the worker
-comes to hold, one at a time, and a held job says its own lifecycle.
+what became of it. A program makes a `Worker` for each of its loops when it
+starts. A `Worker` is what it accepts, each an `api.JobFilter`: the `mark` jobs
+of one motivation, or the `yield` jobs of one kind. It has the engine it does
+them with, where it has one, and that engine's limits once they are known.
+`client.Job.Claim(worker, nil)` is its side of the queue. The `Claims` it
+returns hand out the jobs the worker comes to hold, one at a time, and a held
+job says how it goes and how it ends.
+
+A `Worker` outlives the client it was given to. The job in hand is the
+worker's, so a program that makes a new client, as after a new sign-in, gives
+it the same `Worker`: an end that was not answered is said again before the
+worker claims.
 
 ```go
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 )
+
+// Counter is the worker that takes the highlighting jobs, and does them with
+// engine. A program makes it once, when it starts, and gives it to each client
+// it makes.
+func Counter(engine api.Engine) (*xynolog.Worker, error) {
+	var highlights api.MarkJobFilter
+	highlights.JobType = api.MarkJobFilterJobTypeMark
+	highlights.Params.Motivation = api.MotivationHighlighting
+	var accepts api.JobFilter
+	if err := accepts.From(highlights); err != nil {
+		return nil, err
+	}
+	return xynolog.NewWorker([]api.JobFilter{accepts}, &engine, nil), nil
+}
 
 // Count is your work: read the resource, and say how many lines it has. A
 // worker that annotates builds each api.Annotation it finds and commits them
@@ -731,59 +755,42 @@ func Count(ctx context.Context, client *xynolog.Client, job *xynolog.HeldMarkJob
 	if err := job.Progress(ctx, api.JobProgress{Percentage: 50}); err != nil {
 		return result, err
 	}
-	err = result.From(api.MarkJobDone{Found: strings.Count(text, "\n"), Persisted: 0})
+	err = result.From(api.MarkJobDone{Found: strings.Count(text, "\n")})
 	return result, err
 }
 
-// Run claims the highlighting jobs of the knowledge base client reaches, one
-// at a time, until ctx is done or the credential can never claim. Model is
-// what the work is done with, and provider who serves it: Run says so as it
-// starts a job, and as it settles one.
-func Run(ctx context.Context, client *xynolog.Client, model, provider string) error {
-	instrument := []api.Instrument{{Name: model, Provider: &provider}}
-	var highlights api.MarkJobFilter
-	highlights.JobType = api.MarkJobFilterJobTypeMark
-	highlights.Params.Motivation = api.MotivationHighlighting
-	var accepts api.JobFilter
-	if err := accepts.From(highlights); err != nil {
-		return err
-	}
-	// Closing the claims stops the worker: a job it still holds is failed first, and the queue retries it.
-	claims := client.Job.Claim(api.ClaimOptions{Accepts: []api.JobFilter{accepts}})
+// Run does the jobs worker takes, one at a time, until ctx is done or client
+// closes. Each end says what the work was done with.
+func Run(ctx context.Context, client *xynolog.Client, worker *xynolog.Worker) error {
+	provider := string(worker.Engine().Provider)
+	instrument := []api.Instrument{{Name: worker.Engine().Model, Provider: &provider}}
+	// Closing the claims stops the worker: a job it still holds is given back, and waits for somebody again.
+	claims := client.Job.Claim(worker, nil)
 	defer claims.Close()
 	stop := context.AfterFunc(ctx, claims.Close)
 	defer stop()
-	deterministic := api.FailureClassDeterministic
-	// Each job the worker comes to hold, one at a time. The next is claimed when this one settles.
+	// Each job the worker comes to hold, one at a time. The next is claimed when the end of this one is answered.
 	for held, err := range claims.All() {
-		var refused *api.ClaimRefusal
-		if errors.As(err, &refused) && refused.Code != nil && *refused.Code == api.BusRequestErrorCodeUnauthorized {
-			// This credential can never claim. Stop, so that whoever runs the worker sees it.
-			return refused
-		}
 		if err != nil {
-			fmt.Println("claim refused:", err)
+			fmt.Println("refused:", err)
 			continue
 		}
-		switch job := held.(type) {
-		case *xynolog.HeldYieldJob:
-			// No work was done, so there is nothing it was done with to state.
-			if err := job.Fail(ctx, "this worker runs no yield job", api.JobFailure{FailureClass: &deterministic}, nil); err != nil {
-				return err
-			}
-		case *xynolog.HeldMarkJob:
-			if err := job.Start(ctx, &instrument); err != nil {
-				return err
-			}
-			result, err := Count(ctx, client, job)
-			if err != nil {
-				err = job.Fail(ctx, err.Error(), api.JobFailure{}, &instrument)
-			} else {
-				err = job.Complete(ctx, result, &instrument)
-			}
-			if err != nil {
-				return err
-			}
+		// This worker takes mark jobs alone.
+		job, marks := held.(*xynolog.HeldMarkJob)
+		if !marks {
+			continue
+		}
+		result, err := Count(ctx, client, job)
+		var ended api.JobReply
+		if err != nil {
+			ended, err = job.Fail(ctx, err.Error(), api.JobFailure{}, &instrument)
+		} else {
+			ended, err = job.Complete(ctx, result, &instrument)
+		}
+		if err != nil {
+			fmt.Println("the end was not taken:", err)
+		} else if !ended.Accepted {
+			fmt.Println("the attempt was over before its end was said")
 		}
 	}
 	return ctx.Err()
@@ -792,72 +799,90 @@ func Run(ctx context.Context, client *xynolog.Client, model, provider string) er
 
 - **A worker is an agent.** Its process signs in with an account of its own
   ([Signing in](#signing-in)), and the gateway names it by that account: the
-  agent its work is attributed to. The account needs the role `xynolog-worker`
-  at the issuer, without which every claim is refused as `bus.unauthorized`.
+  agent its work is attributed to. The account needs no role.
 - **Its stream names `xynolog.JobClaimChannels`**, and the reply channels of
-  whatever else it awaits. The announcements that wake an idle worker reach
-  only a stream that names them, so claims over a transport whose stream does
-  not are refused at once, as `bus.unsubscribed`.
+  whatever else it awaits. The announcements that wake an idle worker, and tell
+  it of the job it holds, reach only a stream that names them, so claims over a
+  transport whose stream does not are refused at once, as `bus.unsubscribed`.
+- **It says who works here first.** Before any of its workers claims, a client
+  tells the queue which workers its program runs: each by the id it was made
+  with, what it accepts, and its engine and limits. It says so again when its
+  stream opens again, when a worker is given to it or stopped, and when
+  `worker.SetLimits` states a limit. The answer is what those workers hold. A
+  job a killed run of the program left is ended then, as a failure that may be
+  tried again.
+- **It claims when it is idle**: once the queue has that list, each time the end
+  of a job is answered, and when a job it accepts is announced as waiting (or an
+  announcement its transport refused, which it cannot tell it does not accept).
+  A claim answered with nothing pending is no refusal, and the worker waits. An
+  `*api.ClaimRefusal` is a claim, or the list, that was refused or not
+  answered. A range over the claims is handed each. While nobody reads them, the
+  latest hundred (the timing table's `errorsKeptForFirstReaderCount`) wait for
+  whoever does next, the oldest dropped beyond them.
+- **A held job is its verb's**: a `*HeldMarkJob` or a `*HeldYieldJob`, read with
+  a type switch, since a completion carries what its verb reports. `Progress`
+  and `Checkpoint` are said as often as there is something to say.
+- **A job's params are read once.** A `*HeldMarkJob`'s `Description()` is its
+  params as an `api.MarkJobParams`, and a `*HeldYieldJob`'s as an
+  `api.YieldJobParams`, whose `Member()` is an `api.GenerationJobParams` or an
+  `api.AnchoredTextJobParams`: read them there, not from `Record().Params`. A
+  job whose params are not its verb's is never held: it is failed at once, as
+  `api.FailureClassDeterministic`, with its fault as the error.
 - **A held job commits for itself**:
   `job.Commit(ctx, resourceID, annotations, &instrument)` sends the batch as
-  `mark:commit`, citing the job, and returns once the record has it. A worker
-  that commits names `xynolog.JobCommitChannels` in its stream as well. When
-  the record's answer is lost, the job sends the same batch again, for up to
-  two minutes, and the record appends each annotation once, by its id. The
-  record's refusal fails the commit at once.
-- **A settle ends a commit that waits.** `Complete`, `Fail`, `Cancel` and
-  `claims.Close()` do not wait for the record: the commit fails as
+  `mark:commit`, citing the job and the attempt, and returns once the record has
+  it. A worker that commits names `xynolog.JobCommitChannels` in its stream as
+  well. When no answer comes, the job sends the same batch again, for up to two
+  minutes: an annotation is recorded once, by its id. The record's refusal fails
+  the commit at once.
+- **The end of the attempt ends a commit that waits.** `Complete`, `Fail`,
+  `Release` and `claims.Close()` do not wait for the record: the commit fails as
   `bus.closed`. One whose context is done fails with the context's error.
   Nothing more is sent, and the record may still have the batch.
-- **Each act says what it was done with.** `Start`, `Commit`, `Complete` and
-  `Fail` take an `instrument`, nil for none. A worker states it on `Start`, on
-  each `Commit`, on the upload of what a `yield` job made, and on `Complete`,
-  or on `Fail` when its own work failed. The job keeps none from one call for
-  the next, and a failure the SDK says of itself carries none. A worker says
-  nothing else of itself: the knowledge base names it, from the account it
-  signed in with.
-- **It claims when it is idle**: when its stream opens, each time a job
-  settles, when a job it accepts is announced (or an announcement its
-  transport refused, which it cannot tell it does not accept), and when its
-  stream opens again. A claim answered with nothing pending is no refusal, and the worker
-  waits. An `*api.ClaimRefusal` is a claim the dispatcher refused or did not
-  answer. A range over the claims is handed every refusal, however slowly it
-  takes them. While nobody ranges over them, the latest hundred (the timing
-  table's `errorsKeptForFirstReaderCount`) of the refusals met wait for
-  whoever ranges over them next, the oldest dropped beyond them; a job claimed
-  is never dropped.
-- **A held job settles once**: `Complete`, with what its verb reports,
-  `Fail`, or `Cancel`. Each says the outcome and lets the job go, and a second
-  is refused. `Start` comes first, and `Progress` and `Checkpoint` as often as
-  there is something to say. A held job is a `*HeldMarkJob` or a
-  `*HeldYieldJob`, read with a type switch, since a completion is its verb's.
-- **A job is never left.** Closing the claims stops the worker, which fails
-  the job it still holds, and the queue runs it again at once. Closing the
-  client closes its claims.
-- **`Fail` says whether the queue will run the job again**, from the budget on
-  the record the worker claimed and the failure's class:
-  `api.FailureClassDeterministic` is a failure no second attempt can change,
-  and `api.FailureClassWithheld` an answer the model's provider withheld. The
-  queue retries neither.
-- **A cancellation is signalled.** `job.Cancelled()` becomes true when a
-  cancellation names the held job: the work stops where it can, and says
-  `job.Cancel`.
-- **A job's params are read once.** A `*xynolog.HeldMarkJob`'s
-  `Description()` is its params as an `api.MarkJobParams`, and a
-  `*xynolog.HeldYieldJob`'s as an `api.GenerationJobParams`, without what the
-  dispatcher adds: read them there, not from `Record().Params`.
-- **Each job has a trace of its own.** `job.Trace()` is the trace its reply
-  arrived in, or one begun for it where its reply was read, never none; with
+- **Each act says what it was done with.** `Commit`, `Complete`, `Fail` and
+  `Release` take an `instrument`, nil for none. A worker states it on each
+  `Commit`, on the upload of what a `yield` job made, and on the end. The job
+  keeps none from one call for the next, and an end the SDK says of itself
+  carries none. A worker says nothing else of itself: the knowledge base names
+  it, from the account it signed in with.
+- **A held job ends once**: `Complete`, `Fail` or `Release`, and a second is
+  refused. `Release` gives the job back: it waits for somebody again, with the
+  units it reached, and no try is spent.
+- **An end is said until it is answered.** The call returns an `api.JobReply`:
+  `Accepted`, whether the attempt ended as was said, and the `Job` as it stands.
+  `Accepted` is false when the job was no longer this worker's to end. An end the
+  queue refuses for what it says, such as a result that is not the job's, is said
+  once more as a failure, and the call fails with that refusal. A call whose
+  context is done waits no longer, and the end is said all the same.
+- **A job is never left.** One that the loop's body returns from without ending
+  it, to go on to the next, is failed; so is one whose body panics. So a body
+  that hands its job to another goroutine waits for it to end. A loop left with
+  `break` or `return` leaves its job to its code, and `claims.Close()` gives back
+  a job the worker still holds. An end that is being said is waited for.
+- **`Fail` says what went wrong, and the queue decides what follows.** It takes
+  the error, the failure's class where it is known, and the units finished.
+  `api.FailureClassDeterministic` is a failure no second attempt can change, and
+  `api.FailureClassWithheld` an answer the model's provider withheld. The queue
+  tries neither again. The `Job` of the answer shows which it was: it waits
+  again, or it has failed.
+- **A stop is signalled.** `job.Cancelled()` becomes true when somebody asks for
+  the held job to stop, and when the queue no longer has it held in this
+  attempt. The work stops where it can, and says `job.Release`: the job is
+  cancelled then, where that was asked. Work that is done already is completed.
+- **Each job has a trace of its own.** A claim is made in no trace, whatever span
+  the job before it was ended in. `job.Trace()` is the trace its reply arrived
+  in, or one begun for it where its reply was read, never none; with
   `trace := job.Trace()`, `xynolog.Continuing(ctx, &trace)` is a context whose
-  spans continue it. Every message the job sends goes in it: under a span of
-  its trace, in that span, and under a span of another trace, or none,
-  continuing it.
-- **`claims.Vitals()`** is what the worker can say of itself: when it last
-  heard an announcement, claimed, was active and settled, the job it holds,
-  and how many it has completed. **`claims.Stalled()`** is each held job
-  that has shown no activity for fifteen minutes: its first reader is given
-  the latest hundred reported before it came, in order, and it ends when the
-  claims do.
+  spans continue it. Every message the job sends goes in it: under a span of its
+  trace, in that span, and under a span of another trace, or none, continuing it.
+  So does what the claims send for the job themselves: an end they say, and the
+  question how it stands.
+- **`claims.Vitals()`** is what the worker can say of itself: when it last heard
+  of a job that waits, was last given one, was active and ended one, the job it
+  holds, and how many it has completed. **`claims.Stalled()`** is each held job
+  that has shown no activity for fifteen minutes: no progress, no checkpoint and
+  no commit. Its first reader is given the latest hundred reported before it
+  came, in order, and it ends when the claims do.
 
 What a worker promises the dispatcher is [the worker contract][worker-contract],
 and [its conformance suite][worker-conformance] holds this module to it.
@@ -894,6 +919,23 @@ every SDK reads and builds them, case for case
   or what with: the knowledge base refuses an annotation that does. It names
   the maker itself, and takes what it was made with from the `instrument` of
   the call that sends it.
+
+- **A PDF is annotated through its anchored text**, its text with the place of
+  each word, which is kept as one of the PDF's files.
+  `client.Browse.ResourceAnchoredText` asks the knowledge base for it and unpacks
+  it. The words are found in its `Text`, and `annotations.TextUnder` gives the ones
+  under a rectangle a person drew.
+- **A rectangle on a page of a PDF** is held in a `FragmentSelector`.
+  `annotations.PdfFragment` writes the selector of an `api.PdfCoordinate`, for an
+  annotation drawn on the page, and `annotations.PdfRectangle` reads the
+  rectangle back, or says that a selector finds none.
+- **An anchored text may not be there yet**, and reading it never waits for one:
+  the answer is the text, a decline that says why there is none to read, or that
+  nobody has added one. `client.Yield.DelegateAnchoredText` asks a worker to
+  read the file, and its follower says when the text is there. A program that
+  has read a file itself adds its text with `client.Yield.AnchoredText`. A
+  resource whose bytes are its text, such as a Markdown file, has no anchored
+  text and needs none.
 
 ## Several knowledge bases
 
@@ -938,11 +980,6 @@ made again over the same storage picks up where the last one was.
   of permission raises `PermissionDenied`. A refusal for want of a
   valid token is renewed by the transport that met it, and the registry does
   nothing with it.
-
-Package `discovery` reads the document a launcher publishes of the knowledge
-bases it manages: whole or not at all, a launcher that is not there told from
-one that manages nothing, and what changed since it was last read
-(`SubscribeDiscovery`). It is a registry's list of what can be signed in to.
 
 ## Testing what is built on it
 
@@ -1017,8 +1054,8 @@ func ATitleIsItsResourcesNameInCapitals(t *testing.T) {
   frame in as the bus would; `SetState` drops the stream and brings it back.
 - **`InMemoryContent`** keeps what is uploaded and what a test seeds, a turn's
   message and a text a model is given among it, each one resource however often
-  it is put. A conversation and a run are read as `SeedConversation` and
-  `SeedConversationRun` stored them. **`StubGateway`** answers the gateway's own
+  it is put. An anchored text, a conversation and a run are read as
+  `SeedAnchoredText`, `SeedConversation` and `SeedConversationRun` stored them. **`StubGateway`** answers the gateway's own
   operations as a test scripted them. Each records the calls made of it.
 - **A double refuses what nobody scripted, by name.** A request with no
   answer scripted fails naming its operation, and a read of content nobody
@@ -1243,6 +1280,11 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   `Representations` of an `api.PutBinaryRequest`, or later, by
   `PutRepresentation`, which `client.Yield.Representation` calls. An upload
   of several files reports them as one.
+- **A file's anchored text is an upload too**: `PutAnchoredText` adds the text of
+  a file whose bytes are not its text, such as a PDF, to the resource that shows
+  it. An `api.PutAnchoredTextRequest` says which bytes it was read from, its
+  `ContentChecksum`, and, where those have a text already, which one it
+  `Replaces`. `client.Yield.AnchoredText` is this one.
 - **What a file was made with** is the `Instrument` of its own request: an
   `api.PutBinaryRequest`'s is the display's, and an
   `api.PutRepresentationRequest`'s that file's alone. An
@@ -1265,10 +1307,8 @@ func Store(ctx context.Context, content xynolog.ContentTransport, gateway xynolo
   call asks the gateway for a new one, and a program that shows a file for
   longer asks again before then. Whoever holds the address can read the file
   until it ends.
-- **A resource's description and its anchored text are read here too**, by
-  `GetResourceGraph` and `GetAnchoredText`, which are what
-  `client.Browse.ResourceGraph` and `client.Browse.ResourceAnchoredText`
-  call.
+- **A resource's description is read here too**, by `GetResourceGraph`, which is
+  what `client.Browse.ResourceGraph` calls.
 - **The text of a resource** (`client.Browse.ResourceContent`) is its bytes
   read as a browser reads them, by [the rule every Xynolog reader
   keeps][resource-text]. `xynolog.DecodeRepresentation(data, mediaType)` is
@@ -1331,7 +1371,7 @@ eight characters of the correlation id and of the trace's id, and the payload
 as JSON:
 
 ```
-[bus EMIT] job:claim cid=a89a670a {"accepts":[{"jobType":"yield"}]}
+[bus EMIT] job:claim cid=a89a670a {"worker":"5d0c5f0e-6a0b-4d8e-9a55-0f6c7e6f1f0b"}
 [bus RECV] job:claim-failed cid=a89a670a {"code":"none-pending","message":"No pending job matches"}
 ```
 
@@ -1347,7 +1387,7 @@ log keeps) is written as `[withheld]`.
 
 | Package | Holds | Generated from |
 |---|---|---|
-| `xynolog` | The client (`Client`, `NewClient`) and its twelve namespaces; `Cached`, `Running`, `Delegation` and `Upload`; the cache, its refresher and what it keeps (`Cache`, `CachePersistence`, `SessionStorage`, `MemoryStorage`, `CoupledBookmarks`); `Claims` and the held jobs; `HTTPTransport`, `HTTPContentTransport`, `Wire` and the client's own `EventBus`; signing in (`SessionFromKept`, `ResumeSession`, `SignInWithDevice`, `SignOut`, `SignInAgent`, `NewServiceToken`, with a `SecretCredential` or a `KeyCredential`) and `Session`; a person's sign-in by a page redirect (`BeginAuthorization`, `CompleteAuthorization`, `DescribeConnection`); the sign-in store (`SignInStore`, `StateDir`); `SessionSignals`, `StateUnit`, `Variable` and `Watched`; the readers of a resource (`PrimaryRepresentation`, `PrimaryMediaType`, `ResourceEntityTypes`, `DecodeRepresentation`); how a knowledge base and its principals are named (`KbDid`, `PersonDid`, `AgentDid` and the rest); `GatewayURL`; and the generated tables: the retry rules (`retry_gen.go`), the gateway's routes, headers and media-token query (`gatewayhttp_gen.go`), the environment variables a service reads (`serviceenvironment_gen.go`), the Archivist's routes and waits (`archivisthttp_gen.go`), what a caller may set of the timing (`timing_gen.go`; every row's value is `internal/timing`'s), the refresh table (`refresh_gen.go`), the telemetry names (`telemetry_gen.go`), the sign-in store's entry (`signin_gen.go`), the modes and the directory's and a file's access lists that keep the store and the launcher's state home to their owner (`owneronly_gen.go`: `OwnerOnlyDirMode`, `OwnerOnlyFileMode`, `OwnerOnlyDirAccessList`, `OwnerOnlyFileAccessList`), the OAuth clients (`oauthclients_gen.go`) and the Encoding Standard's labels (`encodings_gen.go`) | hand-written; [`protocol/definitions/tables/retry/rules.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/retry/rules.ml); [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml)'s paths; [`protocol/definitions/tables/service_environment/variables.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/service_environment/variables.ml); [`protocol/definitions/archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml)'s paths; [`protocol/definitions/tables/errors/codes.ml`][codes]; [`protocol/definitions/tables/client/timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml); [`protocol/definitions/tables/client/refresh.ml`][refresh]; [`protocol/definitions/tables/sdk_telemetry/telemetry.ml`][telemetry]; [`protocol/definitions/schemas/sign_in_store/sign_in.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/sign_in.ml); [`protocol/definitions/tables/sign_in_store/owner_only.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/sign_in_store/owner_only.ml); [`protocol/definitions/tables/session/oauth.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/oauth.ml) |
+| `xynolog` | The client (`Client`, `NewClient`) and its twelve namespaces; `Cached`, `Running`, `Delegation` and `Upload`; the cache, its refresher and what it keeps (`Cache`, `CachePersistence`, `SessionStorage`, `MemoryStorage`, `CoupledBookmarks`); `Worker`, `Claims` and the held jobs; `JobDescription`; `HTTPTransport`, `HTTPContentTransport`, `Wire` and the client's own `EventBus`; signing in (`SessionFromKept`, `ResumeSession`, `SignInWithDevice`, `SignOut`, `SignInAgent`, `NewServiceToken`, with a `SecretCredential` or a `KeyCredential`) and `Session`; a person's sign-in by a page redirect (`BeginAuthorization`, `CompleteAuthorization`, `DescribeConnection`); the sign-in store (`SignInStore`, `StateDir`); `SessionSignals`, `StateUnit`, `Variable` and `Watched`; the readers of a resource (`PrimaryRepresentation`, `PrimaryMediaType`, `ResourceEntityTypes`, `DecodeRepresentation`); how a knowledge base and its principals are named (`KbDid`, `PersonDid`, `AgentDid` and the rest); `GatewayURL`; and the generated tables: the retry rules (`retry_gen.go`), the gateway's routes, headers and media-token query (`gatewayhttp_gen.go`), the environment variables a service reads (`serviceenvironment_gen.go`), the Archivist's routes and waits (`archivisthttp_gen.go`), what a caller may set of the timing (`timing_gen.go`; every row's value is `internal/timing`'s), the refresh table (`refresh_gen.go`), the telemetry names (`telemetry_gen.go`), the sign-in store's entry (`signin_gen.go`), the modes and the directory's and a file's access lists that keep the store and the launcher's state home to their owner (`owneronly_gen.go`: `OwnerOnlyDirMode`, `OwnerOnlyFileMode`, `OwnerOnlyDirAccessList`, `OwnerOnlyFileAccessList`), the OAuth clients (`oauthclients_gen.go`) and the Encoding Standard's labels (`encodings_gen.go`) | hand-written; [`protocol/definitions/tables/retry/rules.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/retry/rules.ml); [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml)'s paths; [`protocol/definitions/tables/service_environment/variables.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/service_environment/variables.ml); [`protocol/definitions/archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml)'s paths; [`protocol/definitions/tables/errors/codes.ml`][codes]; [`protocol/definitions/tables/client/timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml); [`protocol/definitions/tables/client/refresh.ml`][refresh]; [`protocol/definitions/tables/sdk_telemetry/telemetry.ml`][telemetry]; [`protocol/definitions/schemas/sign_in_store/sign_in.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/sign_in_store/sign_in.ml); [`protocol/definitions/tables/sign_in_store/owner_only.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/sign_in_store/owner_only.ml); [`protocol/definitions/tables/session/oauth.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/oauth.ml) |
 | `api` | `types_gen.go`: a Go type for every component schema of the spec, and for every record Protocol states in its tables: a registry's types (`SignedIn`, `SignInOutcome`, `KbReadVerdict`, `TabCheck`, `KbSessionStatus` and the rest), the state units' notices (`SessionEnded`, `PermissionDenied`, `KbIdentityConflict`), why a session ended (`SessionEndReason`) and the stored session (`StoredSession`); each type that holds a list its schema requires writes it as `[]` where Go holds it as nil, so a caller may leave an empty list nil. `errorcodes_gen.go`: the failure codes, from [`protocol/definitions/tables/errors/codes.ml`][codes]. `ids_gen.go`: the kinds of id, each a type made only through its kind's rule (`ParseResourceId` and the others). `union.go` and `written.go`: how a union and an object that keeps the members its schema does not name are read and written | [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml), bundled; [`protocol/definitions/tables/identifiers/kinds.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/identifiers/kinds.ml); each component schema's `required`; the records of [`protocol/definitions/tables/client/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/registry.ml), [`protocol/definitions/tables/client/state_units.ml`][state-units-cases], [`protocol/definitions/tables/session/cases.ml`][session-cases] and [`protocol/definitions/tables/session/stored.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/session/stored.ml) |
 | `control` | The launcher's control API: each method a `Method[P, R]` and each notification a `Notification[P]`, typed by `api`'s types of their schemas, with whether a method is exclusive, what it may send, who sends a notification and the `$id` of each schema a message is read against; every row (`Methods`, `Notifications`) and the error data's schema (`ErrorDataSchema`) | [`protocol/definitions/tables/control/methods.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/control/methods.ml), through `api` |
 | `schematexts` | The texts a service or the launcher validates against, each JSON as Protocol states it: the gateway's and the Archivist's OpenAPI documents (`GatewayOpenAPI`, `ArchivistOpenAPI`), the component schemas as JSON Schema draft 7 (`ServiceSchemas`), and the schemas of the control API's messages and of the stack's documents by their `$id` (`ControlSchemas`, `StackSchemas`, `StackKindSchemas`) | [`protocol/definitions/gateway/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/gateway/openapi.ml), [`archivist/openapi.ml`](https://github.com/xynolog/protocol/blob/main/definitions/archivist/openapi.ml), [`tables/control/methods.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/control/methods.ml) and [`schemas/stack`](https://github.com/xynolog/protocol/tree/main/definitions/schemas/stack), each with the schemas it reaches |
@@ -1355,9 +1395,8 @@ log keeps) is written as `[withheld]`.
 | `servicetables` | Every table the services keep to, each a value of `api`'s type of its own schema (`ArchivistLayout`, `JobsBudgets`, `BusReplyBounds`, `WorkerAnswerFormats`, …) | the services' tables in [`protocol/definitions/tables`](https://github.com/xynolog/protocol/tree/main/definitions/tables), through `api` |
 | `bus` | The bus's channels, each typed by its payload, its request and reply operations, and the channels a transport delivers | [`protocol/definitions/tables/bus/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/registry.ml) |
 | `state` | The state units a client's bus moves | hand-written |
-| `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.5/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.5/codegen/lib/unicode_case) |
+| `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.6/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.6/codegen/lib/unicode_case) |
 | `registry` | Several knowledge bases: `XynologBrowser`, its storage and its keys, `HttpSessionFactory`, and a person's sign-in landing on the knowledge base that answered | hand-written |
-| `discovery` | The document a launcher publishes of the knowledge bases it manages, read and followed | [`protocol/definitions/schemas/discovery/discovery_document.ml`](https://github.com/xynolog/protocol/blob/main/definitions/schemas/discovery/discovery_document.ml), through `api` |
 | `xynologtest` | What a consumer's tests are built on: `NewTestClient`, a real client over `FaultyTransport`, `InMemoryContent` and `StubGateway`; `NewTestSession`; `ScriptedSessions` and `SharedStorage`, for a registry; `AssertStateUnitAxioms`; and the liveness axioms | hand-written |
 | `mediatypes` | The media types a knowledge base admits, and `ForExtension` | [`protocol/definitions/tables/media_types/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/registry.ml) |
 | `internal/readme` | The programs this page shows, each run by its tests. It is internal, so no program outside the module can import it | hand-written |
@@ -1369,7 +1408,7 @@ differs from what the spec generates.
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE).
 
 Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).
 
@@ -1388,10 +1427,10 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [conformance]: https://github.com/xynolog/protocol/blob/main/conformance/sdk/README.md
 [worker-contract]: https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md
 [worker-conformance]: https://github.com/xynolog/protocol/blob/main/conformance/worker/README.md
-[sdk-typescript]: https://github.com/xynolog/sdk/blob/v0.8.5/typescript/sdk/README.md
-[sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md
-[sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.5/python/sdk/README.md
-[sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.5/kotlin/sdk/README.md
+[sdk-typescript]: https://github.com/xynolog/sdk/blob/v0.8.6/typescript/sdk/README.md
+[sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md
+[sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.6/python/sdk/README.md
+[sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.6/kotlin/sdk/README.md
 [launcher]: https://github.com/xynolog/cli/blob/main/README.md
 [surface]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml
 [refresh]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml

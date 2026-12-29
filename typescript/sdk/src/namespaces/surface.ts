@@ -3,6 +3,7 @@
 
 import type {
   BrowseDirectoryRequestSort,
+  PutAnchoredTextRequest,
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,
@@ -20,7 +21,7 @@ import type {
   UploadObservable,
 } from '../awaitable';
 
-import type { ClaimsObservable } from '../claims';
+import type { ClaimsObservable, Worker } from '../claims';
 
 import type { Observable } from 'rxjs';
 
@@ -68,6 +69,9 @@ export interface BrowseNamespace {
   entityTypes: () => CacheObservable<string[]>;
   tagSchemas: () => CacheObservable<components['schemas']['TagSchema'][]>;
   engines: () => CacheObservable<records['EnginesWithLimits']>;
+  profiles: (
+    dids?: components['schemas']['UserId'][],
+  ) => Promise<components['schemas']['Agent'][]>;
   events: (
     resourceId: components['schemas']['ResourceId'],
   ) => CacheObservable<components['schemas']['AttributedEvent'][]>;
@@ -114,7 +118,7 @@ export interface BrowseNamespace {
  */
 export interface MarkNamespace {
   annotation: (
-    input: components['schemas']['CreateAnnotationRequest'],
+    input: records['MarkAnnotationRequest'],
     instrument?: components['schemas']['Instrument'][],
   ) => Promise<components['schemas']['MarkCreateOkResponse']>;
   delete: (
@@ -144,7 +148,8 @@ export interface MarkNamespace {
   delegate: (
     resourceId: components['schemas']['ResourceId'],
     params: components['schemas']['MarkJobParams'],
-  ) => DelegationObservable<components['schemas']['MarkJobCompleteCommand']>;
+    askedOf?: components['schemas']['UserId'],
+  ) => DelegationObservable;
   request: (
     source: components['schemas']['ResourceId'],
     selector: components['schemas']['AnnotationSelector'],
@@ -217,6 +222,10 @@ export interface YieldNamespace {
     resourceId: components['schemas']['ResourceId'],
     data: PutRepresentationRequest,
   ) => UploadObservable<components['schemas']['AddRepresentationResponse']>;
+  anchoredText: (
+    resourceId: components['schemas']['ResourceId'],
+    data: PutAnchoredTextRequest,
+  ) => UploadObservable<components['schemas']['AddRepresentationResponse']>;
   message: (
     conversationId: components['schemas']['ConversationId'],
     turnId: components['schemas']['TurnId'],
@@ -235,8 +244,13 @@ export interface YieldNamespace {
   ) => UploadObservable<components['schemas']['CreateResourceResponse']>;
   delegate: (
     params: components['schemas']['GenerationJobParams'],
-    stallDeadlineMs?: number,
-  ) => DelegationObservable<components['schemas']['YieldJobCompleteCommand']>;
+    askedOf?: components['schemas']['UserId'],
+  ) => DelegationObservable;
+  delegateAnchoredText: (
+    resourceId: components['schemas']['ResourceId'],
+    params: components['schemas']['AnchoredTextJobParams'],
+    askedOf?: components['schemas']['UserId'],
+  ) => DelegationObservable;
   cloneToken: (
     resourceId: components['schemas']['ResourceId'],
   ) => Promise<components['schemas']['CloneResourceWithTokenResponse']>;
@@ -272,23 +286,11 @@ export interface BeckonNamespace {
 }
 
 /**
- * Jobs: their lifecycle as it is announced, their status, the list of those the
- * queue has, their cancellation, and, for a worker, the claiming of them.
+ * Jobs: asking for one, taking one and ending one's attempt at it, asking for
+ * one to be stopped, how each stands, by itself, in a list and as it is
+ * announced, who takes which, and, for a worker, the claiming of them.
  */
 export interface JobNamespace {
-  readonly queued$: Observable<
-    components['schemas']['JobQueuedEvent'] | Refused
-  >;
-  readonly progress$: Observable<
-    components['schemas']['JobReportProgressCommand'] | Refused
-  >;
-  readonly complete$: Observable<
-    components['schemas']['JobCompleteCommand'] | Refused
-  >;
-  readonly fail$: Observable<components['schemas']['JobFailCommand'] | Refused>;
-  readonly conclude$: Observable<
-    components['schemas']['JobConclusion'] | Refused
-  >;
   readonly announce$: Observable<
     components['schemas']['JobAnnouncement'] | Refused
   >;
@@ -298,8 +300,33 @@ export interface JobNamespace {
   list: (
     page: components['schemas']['JobListRequest'],
   ) => Promise<components['schemas']['JobListResponse']>;
-  cancel: (jobId: components['schemas']['JobId']) => Promise<boolean>;
-  claim: (options: records['ClaimOptions']) => ClaimsObservable;
+  create: (
+    job: components['schemas']['JobDescription'],
+    askedOf?: components['schemas']['UserId'],
+  ) => Promise<components['schemas']['Job']>;
+  take: (
+    job: components['schemas']['Job'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<components['schemas']['JobTakeReply']>;
+  complete: (
+    job: components['schemas']['JobRunning'],
+    result?: components['schemas']['JobResult'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<components['schemas']['JobReply']>;
+  release: (
+    job: components['schemas']['JobRunning'],
+    reached?: records['JobReached'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<components['schemas']['JobReply']>;
+  cancel: (
+    jobId: components['schemas']['JobId'],
+    instrument?: components['schemas']['Instrument'][],
+  ) => Promise<components['schemas']['JobReply']>;
+  workers: () => Promise<components['schemas']['JobWorkersOfAccount'][]>;
+  claim: (
+    worker: Worker,
+    options?: records['ClaimOptions'],
+  ) => ClaimsObservable;
 }
 
 /**

@@ -8,7 +8,6 @@ namespace Xynolog.Types;
 public sealed record MarkJobDone
 {
     [global::Xynolog.Serialization.Wire("found")] public required long Found { get; init; }
-    [global::Xynolog.Serialization.Wire("persisted")] public required long Persisted { get; init; }
     [global::Xynolog.Serialization.Wire("errors")] public long? Errors { get; init; }
     [global::Xynolog.Serialization.Wire("byCategory")] public global::System.Collections.Generic.IReadOnlyDictionary<string, long>? ByCategory { get; init; }
     [global::Xynolog.Serialization.Wire("underReportedPieces")] public long? UnderReportedPieces { get; init; }

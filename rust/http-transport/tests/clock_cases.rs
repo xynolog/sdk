@@ -51,9 +51,8 @@ use tokio::sync::watch;
 use xynolog::bus::{self, operation};
 use xynolog::cache::{Cache, CachePersister};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::claims::JOB_CLAIM_CHANNELS;
+use xynolog::claims::{JOB_CLAIM_CHANNELS, Worker};
 use xynolog::client::ClientTiming;
-use xynolog::discovery::{DiscoveryTransport, subscribe_discovery};
 use xynolog::errors::{BusRequestErrorCode, RequestFailure};
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_HEALTH, GET_PROTECTED_RESOURCE_METADATA, SUBSCRIBE_TO_BUS,
@@ -63,13 +62,11 @@ use xynolog::session::{XynologSession, XynologSessionConfig, kept_in, store_sess
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::{FaultyTransport, TestClientOptions, as_id, create_test_client};
 use xynolog::transport::{BoxFuture, GatewayOperations, ResourceHold, Transport};
-use xynolog::types::{AccessToken, ClaimOptions, StoredSession};
+use xynolog::types::{AccessToken, StoredSession};
 use xynolog::types::{ConnectionState, Envelope};
 use xynolog::types::{
-    DiscoveredKB, HttpEndpoint, HttpEndpointProtocol, JobFilter, JobProgress, KbTarget,
-    UserResponse,
+    HttpEndpoint, HttpEndpointProtocol, JobFilter, JobProgress, KbTarget, UserResponse,
 };
-use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::AgentToken;
 use xynolog_http_transport::oauth::sign_in_with_device_grant;
 use xynolog_http_transport::service_account::{Credential, SecretCredential, ServiceToken};
@@ -1163,7 +1160,8 @@ fn refused_account_token(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'st
 /// A dispatcher with one job: it answers `job:claim` with it.
 fn dispatcher(operation: &str, _: &Map<String, Value>) -> Result<Option<Value>, String> {
     match operation {
-        "job:claim" => Ok(Some(json!({
+        "job:register-workers" => Ok(Some(json!({ "held": [] }))),
+        "job:claim" => Ok(Some(json!({ "job": {
             "status": "running",
             "metadata": {
                 "id": "job-1",
@@ -1175,9 +1173,12 @@ fn dispatcher(operation: &str, _: &Map<String, Value>) -> Result<Option<Value>, 
                 "maxRetries": 1,
             },
             "params": { "resourceId": "res-1", "motivation": "highlighting" },
+            "attempt": 1,
+            "holder": "did:web:example.org:users:bob",
             "startedAt": "2026-10-01T00:00:01.000Z",
             "progress": {},
-        }))),
+            "heardAt": "2026-10-01T00:00:01.000Z",
+        } }))),
         other => Err(format!(
             "the dispatcher was asked {other}, which it does not answer"
         )),
@@ -1196,7 +1197,7 @@ fn held_job_stall(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, S
             json!([{ "jobType": "mark", "params": { "motivation": "highlighting" } }]),
         )
         .expect("a filter");
-        let claims = client.job.claim(ClaimOptions::new(accepts));
+        let claims = client.job.claim(&Worker::new(accepts, None, None), None);
         let stalls = Arc::new(AtomicUsize::new(0));
         let counting = stalls.clone();
         let mut stalled = claims.stalled();
@@ -1223,47 +1224,6 @@ fn held_job_stall(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, S
             })),
             network: None,
             _held: vec![Box::new(claims), Box::new(client)],
-        }
-    }
-    .boxed_local()
-}
-
-// ── Discovery ───────────────────────────────────────────────────────────
-
-/// A launcher's document: one managed knowledge base at the first read, and
-/// unchanged at every read after it.
-#[derive(Default)]
-struct LauncherDocument {
-    reads: AtomicUsize,
-}
-
-impl DiscoveryTransport for LauncherDocument {
-    fn read(&self) -> BoxFuture<'_, DiscoveryRead> {
-        let read = self.reads.fetch_add(1, Ordering::SeqCst) + 1;
-        Box::pin(async move {
-            if read > 1 {
-                return DiscoveryUnchanged::new().into();
-            }
-            let managed: DiscoveredKB = serde_json::from_value(json!({
-                "host": "localhost", "port": 4000, "placement": "local",
-                "managedBy": "xynolog-launcher", "did": "did:web:example.org:kb-a",
-            }))
-            .expect("a managed knowledge base");
-            DiscoveryManaged::new(vec![managed]).into()
-        })
-    }
-}
-
-fn discovery(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Subject> {
-    async move {
-        let document = Arc::new(LauncherDocument::default());
-        let mut diffs = subscribe_discovery(document.clone(), xynolog::timing::DISCOVERY_INTERVAL);
-        tokio::spawn(async move { while diffs.next().await.is_some() {} });
-        Subject {
-            counted: Box::new(move || document.reads.load(Ordering::SeqCst)),
-            act: None,
-            network: None,
-            _held: Vec::new(),
         }
     }
     .boxed_local()
@@ -1374,7 +1334,7 @@ fn save_debounce(_: Option<ClientClockCasesGiven>) -> LocalBoxFuture<'static, Su
 }
 
 /// How this SDK builds each subject the table names.
-const SUBJECTS: [(ClientClockCasesSubject, Build); 21] = [
+const SUBJECTS: [(ClientClockCasesSubject, Build); 20] = [
     (ClientClockCasesSubject::RefusedStream, refused_stream),
     (ClientClockCasesSubject::UnansweredStream, unanswered_stream),
     (ClientClockCasesSubject::DegradedStream, degraded_stream),
@@ -1384,7 +1344,6 @@ const SUBJECTS: [(ClientClockCasesSubject, Build); 21] = [
     (ClientClockCasesSubject::Renewal, renewal),
     (ClientClockCasesSubject::DeviceGrant, device_grant),
     (ClientClockCasesSubject::HeldJobStall, held_job_stall),
-    (ClientClockCasesSubject::Discovery, discovery),
     (
         ClientClockCasesSubject::InvalidationWindow,
         invalidation_window,

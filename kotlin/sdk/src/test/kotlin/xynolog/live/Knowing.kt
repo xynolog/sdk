@@ -57,6 +57,7 @@ import xynolog.types.ConversationRunDetail
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GetAnnotationsResponse
 import xynolog.types.GetResourceResponse
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -88,7 +89,7 @@ internal val RUN = RunId("run-1")
 internal val OTHER_CONVERSATION = ConversationId("c-2")
 internal val OTHER_RUN = RunId("run-2")
 
-internal val LIMITS = listOf("gather:limits-requested", "job:limits-requested", "match:limits-requested")
+internal val LIMITS = listOf("gather:limits-requested", "match:limits-requested")
 
 /** The operations each live query asks, or the read of the content transport it makes, as client/surface.json names that read. */
 internal val ASKS: Map<CacheQuery, List<String>> = mapOf(
@@ -302,15 +303,17 @@ internal class KbContent(private val answered: Boolean = true) : ContentTranspor
 
     override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> = unasked()
 
+    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = unasked()
+
+    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
+
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = unasked()
 
     override fun getResourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = unasked()
 
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = unasked()
 
-    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = unasked()
-
-    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
+    override fun putAnchoredText(resourceId: ResourceId, request: PutAnchoredTextRequest): Upload<AddRepresentationResponse> = unasked()
 
     override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> = unasked()
 

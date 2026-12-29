@@ -148,7 +148,7 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
 
 @Test func anEventAboutAResourceRefreshesEachPageHeldOfWhatRefersToIt() async throws {
   let transport = ProbeTransport(channels: bridgedChannels)
-  surfaceReplies(transport, cloneAnswer: nil)
+  surfaceReplies(transport, answers: nil)
   let client = try await XynologClient(transport: transport, timing: ClientTiming())
   defer { client.dispose() }
 
@@ -191,7 +191,7 @@ private func entityTypesReply(_ types: [String]) throws -> [String: JSONValue] {
 @Test func scopedEventsRefreshOnlyTheirResourceAndScopesEndWithObservation() async throws {
   try await onOneThread { executor in
     let transport = ProbeTransport(channels: bridgedChannels)
-    surfaceReplies(transport, cloneAnswer: nil)
+    surfaceReplies(transport, answers: nil)
     let client = try await XynologClient(transport: transport, timing: ClientTiming())
     defer { client.dispose() }
 

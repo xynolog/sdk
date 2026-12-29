@@ -8,261 +8,2938 @@ namespace Xynolog;
 public static class BusChannels
 {
     internal const string UserField = "_userId";
-    internal static global::System.Collections.Generic.IReadOnlyList<string> Scoped { get; } = ["mark:body-updated", "yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled"];
-    internal static global::System.Collections.Generic.IReadOnlyList<string> Everyone { get; } = ["job:report-progress", "job:complete", "job:fail", "job:conclude", "job:announce", "smelt:settled", "frame:entity-type-added", "frame:tag-schema-added", "yield:created", "yield:updated", "yield:cloned", "yield:moved", "beckon:focus", "beckon:sparkle", "bus:resume-gap", "browse:resource-open", "browse:resource-viewed", "session:joined", "session:left", "browse:click", "yield:turn-added", "mark:conversation-named", "conversation:run-started", "conversation:run-ended"];
-    internal static global::System.Collections.Generic.IReadOnlyList<string> Recorded { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:started", "job:assigned", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended"];
-    public static global::System.Collections.Generic.IReadOnlyDictionary<string, string> PersistedEventPayloads { get; } = new global::System.Collections.Generic.Dictionary<string, string>(global::System.StringComparer.Ordinal)
+    internal const string TraceField = "_trace";
+    internal static global::System.Collections.Generic.IReadOnlyList<string> Bridged { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:turn-added", "yield:create-ok", "yield:create-failed", "yield:clone-persist-ok", "yield:clone-persist-failed", "yield:update-ok", "yield:update-failed", "yield:clone-token-generated", "yield:clone-token-failed", "yield:clone-resource-result", "yield:clone-resource-failed", "yield:clone-created", "yield:clone-create-failed", "yield:add-turn-ok", "yield:add-turn-failed", "mark:conversation-named", "mark:create-ok", "mark:create-failed", "mark:commit-ok", "mark:commit-failed", "mark:delete-ok", "mark:delete-failed", "mark:archive-ok", "mark:archive-failed", "mark:unarchive-ok", "mark:unarchive-failed", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "mark:name-conversation-ok", "mark:name-conversation-failed", "frame:entity-type-added", "frame:tag-schema-added", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "bind:body-updated", "bind:body-update-failed", "match:search-results", "match:search-failed", "match:resources-result", "match:resources-failed", "match:limits-result", "match:limits-failed", "gather:complete", "gather:failed", "gather:resource-complete", "gather:resource-failed", "gather:summary-result", "gather:summary-failed", "gather:referenced-by-result", "gather:referenced-by-failed", "gather:limits-result", "gather:limits-failed", "browse:resource-result", "browse:resource-failed", "browse:resources-result", "browse:resources-failed", "browse:annotation-result", "browse:annotation-failed", "browse:events-result", "browse:events-failed", "browse:annotation-history-result", "browse:annotation-history-failed", "browse:entity-types-result", "browse:entity-types-failed", "browse:tag-schemas-result", "browse:tag-schemas-failed", "browse:engines-result", "browse:engines-failed", "browse:profiles-result", "browse:profiles-failed", "browse:kb-result", "browse:kb-failed", "browse:directory-result", "browse:directory-failed", "browse:conversations-result", "browse:conversations-failed", "browse:click", "browse:resource-open", "browse:resource-viewed", "beckon:focus", "beckon:sparkle", "job:append-ok", "job:append-failed", "job:announce", "job:status-result", "job:status-failed", "job:list-result", "job:list-failed", "job:created", "job:create-failed", "job:ask-ok", "job:ask-failed", "job:take-ok", "job:take-failed", "job:claimed", "job:claim-failed", "job:settle-ok", "job:settle-failed", "job:cancel-ok", "job:cancel-failed", "job:register-workers-ok", "job:register-workers-failed", "job:workers-result", "job:workers-failed", "conversation:run-started", "conversation:run-ended", "conversation:start-run-ok", "conversation:start-run-failed", "conversation:call-tools-ok", "conversation:call-tools-failed", "conversation:return-tool-ok", "conversation:return-tool-failed", "conversation:end-run-ok", "conversation:end-run-failed", "smelt:settled", "weave:rebuild-ok", "weave:rebuild-failed", "bus:resume-gap", "session:joined", "session:left"];
+    internal static global::System.Collections.Generic.IReadOnlyList<string> Scoped { get; } = ["yield:representation-added", "yield:representation-removed", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled"];
+    internal static global::System.Collections.Generic.IReadOnlyList<string> Recorded { get; } = ["yield:created", "yield:cloned", "yield:updated", "yield:moved", "yield:representation-added", "yield:representation-removed", "yield:turn-added", "mark:added", "mark:removed", "mark:body-updated", "mark:entity-tag-added", "mark:entity-tag-removed", "mark:archived", "mark:unarchived", "mark:conversation-named", "frame:entity-type-added", "frame:tag-schema-added", "principal:profiled", "job:assigned", "job:cancel-accepted", "job:released", "job:completed", "job:failed", "job:cancelled", "conversation:run-started", "conversation:tools-called", "conversation:tool-returned", "conversation:run-ended"];
+    /// <summary>Each channel's facts, by its name.</summary>
+    public static global::System.Collections.Generic.IReadOnlyDictionary<string, ChannelFacts> ChannelFacts { get; } = new global::System.Collections.Generic.Dictionary<string, ChannelFacts>(global::System.StringComparer.Ordinal)
     {
-        ["yield:created"] = "ResourceCreatedPayload",
-        ["yield:cloned"] = "ResourceClonedPayload",
-        ["yield:updated"] = "ResourceUpdatedPayload",
-        ["yield:moved"] = "ResourceMovedPayload",
-        ["yield:representation-added"] = "RepresentationAddedPayload",
-        ["yield:representation-removed"] = "RepresentationRemovedPayload",
-        ["yield:turn-added"] = "TurnAddedPayload",
-        ["mark:added"] = "AnnotationAddedPayload",
-        ["mark:removed"] = "AnnotationRemovedPayload",
-        ["mark:body-updated"] = "AnnotationBodyUpdatedPayload",
-        ["mark:entity-tag-added"] = "EntityTagChangedPayload",
-        ["mark:entity-tag-removed"] = "EntityTagChangedPayload",
-        ["mark:archived"] = "ResourceArchivedPayload",
-        ["mark:unarchived"] = "ResourceUnarchivedPayload",
-        ["mark:conversation-named"] = "ConversationNamedPayload",
-        ["frame:entity-type-added"] = "EntityTypeAddedPayload",
-        ["frame:tag-schema-added"] = "TagSchemaAddedPayload",
-        ["principal:profiled"] = "PrincipalProfiledPayload",
-        ["job:started"] = "JobStartedPayload",
-        ["job:assigned"] = "JobAssignedPayload",
-        ["job:completed"] = "JobCompletedPayload",
-        ["job:failed"] = "JobFailedPayload",
-        ["job:cancelled"] = "JobCancelledPayload",
-        ["conversation:run-started"] = "RunStartedPayload",
-        ["conversation:tools-called"] = "ToolsCalledPayload",
-        ["conversation:tool-returned"] = "ToolReturnedPayload",
-        ["conversation:run-ended"] = "RunEndedPayload",
-    };
-    public static global::System.Collections.Generic.IReadOnlyDictionary<string, string?> ChannelSchemas { get; } = new global::System.Collections.Generic.Dictionary<string, string?>(global::System.StringComparer.Ordinal)
-    {
-        ["yield:created"] = null,
-        ["yield:cloned"] = null,
-        ["yield:updated"] = null,
-        ["yield:moved"] = null,
-        ["yield:representation-added"] = null,
-        ["yield:representation-removed"] = null,
-        ["yield:turn-added"] = null,
-        ["yield:create"] = "YieldCreateCommand",
-        ["yield:clone-persist"] = "YieldClonePersistCommand",
-        ["yield:update"] = "YieldUpdateCommand",
-        ["yield:clone"] = null,
-        ["yield:clone-token-requested"] = "YieldCloneTokenRequest",
-        ["yield:clone-resource-requested"] = "YieldCloneResourceRequest",
-        ["yield:clone-create"] = "YieldCloneCreateCommand",
-        ["yield:create-ok"] = "YieldCreateOk",
-        ["yield:create-failed"] = "CommandError",
-        ["yield:clone-persist-ok"] = "YieldClonePersistOk",
-        ["yield:clone-persist-failed"] = null,
-        ["yield:update-ok"] = "YieldUpdateOk",
-        ["yield:update-failed"] = null,
-        ["yield:clone-token-generated"] = null,
-        ["yield:clone-token-failed"] = null,
-        ["yield:clone-resource-result"] = null,
-        ["yield:clone-resource-failed"] = null,
-        ["yield:clone-created"] = "YieldCloneCreated",
-        ["yield:clone-create-failed"] = null,
-        ["yield:add-turn"] = "YieldAddTurnCommand",
-        ["yield:add-turn-ok"] = null,
-        ["yield:add-turn-failed"] = "CommandError",
-        ["mark:added"] = null,
-        ["mark:removed"] = null,
-        ["mark:body-updated"] = null,
-        ["mark:entity-tag-added"] = null,
-        ["mark:entity-tag-removed"] = null,
-        ["frame:entity-type-added"] = null,
-        ["frame:tag-schema-added"] = null,
-        ["mark:archived"] = null,
-        ["mark:unarchived"] = null,
-        ["mark:conversation-named"] = null,
-        ["mark:create-request"] = "MarkCreateRequest",
-        ["mark:delete"] = "MarkDeleteCommand",
-        ["mark:update-body"] = "MarkUpdateBodyCommand",
-        ["mark:archive"] = "MarkArchiveCommand",
-        ["mark:unarchive"] = "MarkUnarchiveCommand",
-        ["mark:update-entity-types"] = "MarkUpdateEntityTypesCommand",
-        ["frame:add-entity-type"] = "FrameAddEntityTypeCommand",
-        ["frame:add-tag-schema"] = "FrameAddTagSchemaCommand",
-        ["mark:create-ok"] = "MarkCreateOk",
-        ["mark:create-failed"] = "CommandError",
-        ["mark:commit"] = "MarkCommitCommand",
-        ["mark:commit-ok"] = "MarkCommitOk",
-        ["mark:commit-failed"] = "CommandError",
-        ["mark:delete-ok"] = "MarkDeleteOk",
-        ["mark:delete-failed"] = "CommandError",
-        ["mark:archive-ok"] = null,
-        ["mark:archive-failed"] = "CommandError",
-        ["mark:unarchive-ok"] = null,
-        ["mark:unarchive-failed"] = "CommandError",
-        ["mark:update-entity-types-ok"] = null,
-        ["mark:update-entity-types-failed"] = "CommandError",
-        ["mark:name-conversation"] = "MarkNameConversationCommand",
-        ["mark:name-conversation-ok"] = null,
-        ["mark:name-conversation-failed"] = "CommandError",
-        ["mark:body-update-failed"] = "CommandError",
-        ["frame:entity-type-add-ok"] = "FrameAddOk",
-        ["frame:entity-type-add-failed"] = "CommandError",
-        ["frame:tag-schema-add-ok"] = "FrameAddOk",
-        ["frame:tag-schema-add-failed"] = "CommandError",
-        ["principal:profiled"] = null,
-        ["principal:profile"] = null,
-        ["mark:requested"] = "MarkRequestedEvent",
-        ["mark:submit"] = "MarkSubmitEvent",
-        ["mark:delegate-timeout"] = null,
-        ["mark:create-error"] = null,
-        ["mark:delete-error"] = null,
-        ["bind:body-error"] = null,
-        ["bind:initiate"] = "BindInitiateCommand",
-        ["bind:update-body"] = "BindUpdateBodyCommand",
-        ["bind:body-updated"] = "BindBodyUpdated",
-        ["bind:body-update-failed"] = "CommandError",
-        ["match:search-requested"] = "MatchSearchRequest",
-        ["match:search-results"] = "MatchSearchResult",
-        ["match:search-failed"] = "MatchSearchFailed",
-        ["match:resources-requested"] = "MatchResourcesRequest",
-        ["match:resources-result"] = "MatchResourcesResult",
-        ["match:resources-failed"] = null,
-        ["match:limits-requested"] = "InferenceLimitsRequest",
-        ["match:limits-result"] = "InferenceLimitsResult",
-        ["match:limits-failed"] = null,
-        ["gather:requested"] = "GatherAnnotationRequest",
-        ["gather:complete"] = "GatherAnnotationComplete",
-        ["gather:failed"] = null,
-        ["gather:resource-requested"] = "GatherResourceRequest",
-        ["gather:resource-complete"] = "GatherResourceComplete",
-        ["gather:resource-failed"] = null,
-        ["gather:summary-requested"] = "GatherSummaryRequest",
-        ["gather:summary-result"] = null,
-        ["gather:summary-failed"] = null,
-        ["gather:referenced-by-requested"] = "GatherReferencedByRequest",
-        ["gather:referenced-by-result"] = "GatherReferencedByResult",
-        ["gather:referenced-by-failed"] = null,
-        ["gather:limits-requested"] = "InferenceLimitsRequest",
-        ["gather:limits-result"] = "InferenceLimitsResult",
-        ["gather:limits-failed"] = null,
-        ["browse:resource-requested"] = "BrowseResourceRequest",
-        ["browse:resource-result"] = "BrowseResourceResult",
-        ["browse:resource-failed"] = null,
-        ["browse:resources-requested"] = "BrowseResourcesRequest",
-        ["browse:resources-result"] = "BrowseResourcesResult",
-        ["browse:resources-failed"] = null,
-        ["browse:annotation-requested"] = "BrowseAnnotationRequest",
-        ["browse:annotation-result"] = "BrowseAnnotationResult",
-        ["browse:annotation-failed"] = null,
-        ["browse:events-requested"] = "BrowseEventsRequest",
-        ["browse:events-result"] = "BrowseEventsResult",
-        ["browse:events-failed"] = null,
-        ["browse:annotation-history-requested"] = "BrowseAnnotationHistoryRequest",
-        ["browse:annotation-history-result"] = "BrowseAnnotationHistoryResult",
-        ["browse:annotation-history-failed"] = null,
-        ["browse:entity-types-requested"] = "BrowseEntityTypesRequest",
-        ["browse:entity-types-result"] = "BrowseEntityTypesResult",
-        ["browse:entity-types-failed"] = null,
-        ["browse:tag-schemas-requested"] = "BrowseTagSchemasRequest",
-        ["browse:tag-schemas-result"] = "BrowseTagSchemasResult",
-        ["browse:tag-schemas-failed"] = null,
-        ["browse:engines-requested"] = "BrowseEnginesRequest",
-        ["browse:engines-result"] = "BrowseEnginesResult",
-        ["browse:engines-failed"] = null,
-        ["browse:profiles-requested"] = "BrowseProfilesRequest",
-        ["browse:profiles-result"] = "BrowseProfilesResult",
-        ["browse:profiles-failed"] = null,
-        ["browse:kb-requested"] = "BrowseKbRequest",
-        ["browse:kb-result"] = "BrowseKbResult",
-        ["browse:kb-failed"] = null,
-        ["browse:directory-requested"] = "BrowseDirectoryRequest",
-        ["browse:directory-result"] = "BrowseDirectoryResult",
-        ["browse:directory-failed"] = null,
-        ["browse:conversations-requested"] = "BrowseConversationsRequest",
-        ["browse:conversations-result"] = "BrowseConversationsResult",
-        ["browse:conversations-failed"] = "CommandError",
-        ["browse:click"] = "BrowseClickEvent",
-        ["browse:resource-open"] = "BrowseResourceOpenEvent",
-        ["browse:resource-viewed"] = "BrowseResourceViewedEvent",
-        ["browse:entity-type-clicked"] = "BrowseEntityTypeClickedEvent",
-        ["panel:toggle"] = "BrowsePanelToggleEvent",
-        ["panel:open"] = null,
-        ["panel:close"] = null,
-        ["shell:sidebar-toggle"] = null,
-        ["tabs:close"] = "BrowseResourceCloseEvent",
-        ["tabs:reorder"] = "BrowseResourceReorderEvent",
-        ["nav:link-clicked"] = "BrowseLinkClickedEvent",
-        ["nav:push"] = "BrowseRouterPushEvent",
-        ["nav:external"] = null,
-        ["beckon:hover"] = "BeckonHoverEvent",
-        ["beckon:focus"] = "BeckonFocusEvent",
-        ["beckon:sparkle"] = "BeckonSparkleEvent",
-        ["job:started"] = null,
-        ["job:assigned"] = null,
-        ["job:completed"] = null,
-        ["job:failed"] = null,
-        ["job:cancelled"] = null,
-        ["job:start"] = "JobStartCommand",
-        ["job:assign"] = "JobAssignCommand",
-        ["job:report-progress"] = "JobReportProgressCommand",
-        ["job:complete"] = "JobCompleteCommand",
-        ["job:fail"] = "JobFailCommand",
-        ["job:checkpoint"] = "JobCheckpointCommand",
-        ["job:queued"] = "JobQueuedEvent",
-        ["job:cancel-requested"] = "JobCancelRequest",
-        ["job:cancel"] = "JobCancelCommand",
-        ["job:conclude"] = "JobConclusion",
-        ["job:announce"] = "JobAnnouncement",
-        ["job:limits-requested"] = "InferenceLimitsRequest",
-        ["job:limits-result"] = "InferenceLimitsResult",
-        ["job:limits-failed"] = null,
-        ["job:status-requested"] = "JobStatusRequest",
-        ["job:list-requested"] = "JobListRequest",
-        ["job:create"] = "JobCreateCommand",
-        ["job:claim"] = "JobClaimCommand",
-        ["job:status-result"] = "JobStatusResult",
-        ["job:status-failed"] = null,
-        ["job:list-result"] = "JobListResult",
-        ["job:list-failed"] = null,
-        ["job:created"] = "JobCreatedResult",
-        ["job:create-failed"] = null,
-        ["job:claimed"] = null,
-        ["job:claim-failed"] = null,
-        ["job:cancel-ok"] = null,
-        ["job:cancel-failed"] = "CommandError",
-        ["conversation:run-started"] = null,
-        ["conversation:tools-called"] = null,
-        ["conversation:tool-returned"] = null,
-        ["conversation:run-ended"] = null,
-        ["conversation:start-run"] = "ConversationStartRunCommand",
-        ["conversation:start-run-ok"] = null,
-        ["conversation:start-run-failed"] = "CommandError",
-        ["conversation:call-tools"] = "ConversationCallToolsCommand",
-        ["conversation:call-tools-ok"] = null,
-        ["conversation:call-tools-failed"] = "CommandError",
-        ["conversation:return-tool"] = "ConversationReturnToolCommand",
-        ["conversation:return-tool-ok"] = null,
-        ["conversation:return-tool-failed"] = "CommandError",
-        ["conversation:end-run"] = "ConversationEndRunCommand",
-        ["conversation:end-run-ok"] = null,
-        ["conversation:end-run-failed"] = "CommandError",
-        ["settings:theme-changed"] = "SettingsThemeChangedEvent",
-        ["settings:line-numbers-toggled"] = null,
-        ["settings:locale-changed"] = "SettingsLocaleChangedEvent",
-        ["settings:hover-delay-changed"] = "SettingsHoverDelayChangedEvent",
-        ["weave:applied"] = null,
-        ["smelt:settled"] = null,
-        ["weave:rebuild"] = "WeaveRebuildCommand",
-        ["weave:rebuild-ok"] = null,
-        ["weave:rebuild-failed"] = null,
-        ["smelt:rebuild-anchors"] = "SmeltRebuildAnchorsCommand",
-        ["smelt:rebuild-anchors-ok"] = null,
-        ["smelt:rebuild-anchors-failed"] = null,
-        ["bus:resume-gap"] = null,
-        ["session:joined"] = null,
-        ["session:left"] = null,
+        ["yield:created"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ResourceCreatedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["yield:cloned"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ResourceClonedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["yield:updated"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ResourceUpdatedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["yield:moved"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ResourceMovedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["yield:representation-added"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("RepresentationAddedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["yield:representation-removed"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("RepresentationRemovedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["yield:turn-added"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("TurnAddedPayload", false, new RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["yield:create"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldCreateCommand"),
+            Validate = "YieldCreateCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["yield:clone-persist"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldClonePersistCommand"),
+            Validate = "YieldClonePersistCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["yield:update"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldUpdateCommand"),
+            Validate = "YieldUpdateCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["yield:clone"] = new()
+        {
+            Shape = new ChannelShape.Void(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["yield:clone-token-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldCloneTokenRequest"),
+            Validate = "YieldCloneTokenRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["yield:clone-resource-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldCloneResourceRequest"),
+            Validate = "YieldCloneResourceRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["yield:clone-create"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldCloneCreateCommand"),
+            Validate = "YieldCloneCreateCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["yield:create-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldCreateOk"),
+            Validate = "YieldCreateOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:create-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-persist-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldClonePersistOk"),
+            Validate = "YieldClonePersistOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-persist-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:update-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldUpdateOk"),
+            Validate = "YieldUpdateOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:update-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-token-generated"] = new()
+        {
+            Shape = new ChannelShape.Envelope("CloneResourceWithTokenResponse"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-token-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-resource-result"] = new()
+        {
+            Shape = new ChannelShape.Envelope("GetResourceByTokenResponse"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-resource-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-created"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldCloneCreated"),
+            Validate = "YieldCloneCreated",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:clone-create-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:add-turn"] = new()
+        {
+            Shape = new ChannelShape.Schema("YieldAddTurnCommand"),
+            Validate = "YieldAddTurnCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["yield:add-turn-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["yield:add-turn-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:added"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("AnnotationAddedPayload", true, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["mark:removed"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("AnnotationRemovedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["mark:body-updated"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("AnnotationBodyUpdatedPayload", true, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["mark:entity-tag-added"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("EntityTagChangedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["mark:entity-tag-removed"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("EntityTagChangedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["mark:archived"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ResourceArchivedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["mark:unarchived"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ResourceUnarchivedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["mark:conversation-named"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ConversationNamedPayload", false, new RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["mark:create-request"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkCreateRequest"),
+            Validate = "MarkCreateRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["mark:delete"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkDeleteCommand"),
+            Validate = "MarkDeleteCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["mark:update-body"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkUpdateBodyCommand"),
+            Validate = "MarkUpdateBodyCommand",
+            Kind = ChannelKind.Command,
+            Audience = ChannelAudience.Declared,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["mark:archive"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkArchiveCommand"),
+            Validate = "MarkArchiveCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["mark:unarchive"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkUnarchiveCommand"),
+            Validate = "MarkUnarchiveCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["mark:update-entity-types"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkUpdateEntityTypesCommand"),
+            Validate = "MarkUpdateEntityTypesCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["mark:create-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkCreateOk"),
+            Validate = "MarkCreateOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:create-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:commit"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkCommitCommand"),
+            Validate = "MarkCommitCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["mark:commit-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkCommitOk"),
+            Validate = "MarkCommitOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:commit-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:delete-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkDeleteOk"),
+            Validate = "MarkDeleteOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:delete-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:archive-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:archive-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:unarchive-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:unarchive-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:update-entity-types-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:update-entity-types-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:name-conversation"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkNameConversationCommand"),
+            Validate = "MarkNameConversationCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["mark:name-conversation-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:name-conversation-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["mark:body-update-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Declared,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["mark:requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkRequestedEvent"),
+            Validate = "MarkRequestedEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["mark:submit"] = new()
+        {
+            Shape = new ChannelShape.Schema("MarkSubmitEvent"),
+            Validate = "MarkSubmitEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["mark:create-error"] = new()
+        {
+            Shape = new ChannelShape.Schema("ResourceErrorEvent"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["mark:delete-error"] = new()
+        {
+            Shape = new ChannelShape.Schema("ResourceErrorEvent"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["bind:body-error"] = new()
+        {
+            Shape = new ChannelShape.Schema("ResourceErrorEvent"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["frame:entity-type-added"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("EntityTypeAddedPayload", false, new RecordStream(RecordStreamKind.Vocabulary, null)),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["frame:tag-schema-added"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("TagSchemaAddedPayload", false, new RecordStream(RecordStreamKind.Vocabulary, null)),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["frame:add-entity-type"] = new()
+        {
+            Shape = new ChannelShape.Schema("FrameAddEntityTypeCommand"),
+            Validate = "FrameAddEntityTypeCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["frame:add-tag-schema"] = new()
+        {
+            Shape = new ChannelShape.Schema("FrameAddTagSchemaCommand"),
+            Validate = "FrameAddTagSchemaCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["frame:entity-type-add-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("FrameAddOk"),
+            Validate = "FrameAddOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["frame:entity-type-add-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["frame:tag-schema-add-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("FrameAddOk"),
+            Validate = "FrameAddOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["frame:tag-schema-add-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["principal:profiled"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("PrincipalProfiledPayload", false, new RecordStream(RecordStreamKind.Principal, "/userId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Declared,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["principal:profile"] = new()
+        {
+            Shape = new ChannelShape.Schema("PrincipalProfileCommand"),
+            Validate = null,
+            Kind = ChannelKind.Command,
+            Audience = ChannelAudience.Declared,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["bind:initiate"] = new()
+        {
+            Shape = new ChannelShape.Schema("BindInitiateCommand"),
+            Validate = "BindInitiateCommand",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["bind:update-body"] = new()
+        {
+            Shape = new ChannelShape.Schema("BindUpdateBodyCommand"),
+            Validate = "BindUpdateBodyCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["bind:body-updated"] = new()
+        {
+            Shape = new ChannelShape.Schema("BindBodyUpdated"),
+            Validate = "BindBodyUpdated",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["bind:body-update-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["match:search-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("MatchSearchRequest"),
+            Validate = "MatchSearchRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["match:search-results"] = new()
+        {
+            Shape = new ChannelShape.Schema("MatchSearchResult"),
+            Validate = "MatchSearchResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["match:search-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("MatchSearchFailed"),
+            Validate = "MatchSearchFailed",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["match:resources-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("MatchResourcesRequest"),
+            Validate = "MatchResourcesRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["match:resources-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("MatchResourcesResult"),
+            Validate = "MatchResourcesResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["match:resources-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["match:limits-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("InferenceLimitsRequest"),
+            Validate = "InferenceLimitsRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["match:limits-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("InferenceLimitsResult"),
+            Validate = "InferenceLimitsResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["match:limits-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherAnnotationRequest"),
+            Validate = "GatherAnnotationRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["gather:complete"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherAnnotationComplete"),
+            Validate = "GatherAnnotationComplete",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherFailed"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:resource-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherResourceRequest"),
+            Validate = "GatherResourceRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["gather:resource-complete"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherResourceComplete"),
+            Validate = "GatherResourceComplete",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:resource-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherResourceFailed"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:summary-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherSummaryRequest"),
+            Validate = "GatherSummaryRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["gather:summary-result"] = new()
+        {
+            Shape = new ChannelShape.Envelope("ContextualSummaryResponse"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:summary-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:referenced-by-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherReferencedByRequest"),
+            Validate = "GatherReferencedByRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["gather:referenced-by-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("GatherReferencedByResult"),
+            Validate = "GatherReferencedByResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:referenced-by-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:limits-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("InferenceLimitsRequest"),
+            Validate = "InferenceLimitsRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["gather:limits-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("InferenceLimitsResult"),
+            Validate = "InferenceLimitsResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["gather:limits-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:resource-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourceRequest"),
+            Validate = "BrowseResourceRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:resource-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourceResult"),
+            Validate = "BrowseResourceResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:resource-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:resources-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourcesRequest"),
+            Validate = "BrowseResourcesRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:resources-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourcesResult"),
+            Validate = "BrowseResourcesResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:resources-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:annotation-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseAnnotationRequest"),
+            Validate = "BrowseAnnotationRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:annotation-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseAnnotationResult"),
+            Validate = "BrowseAnnotationResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:annotation-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:events-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseEventsRequest"),
+            Validate = "BrowseEventsRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:events-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseEventsResult"),
+            Validate = "BrowseEventsResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:events-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:annotation-history-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseAnnotationHistoryRequest"),
+            Validate = "BrowseAnnotationHistoryRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:annotation-history-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseAnnotationHistoryResult"),
+            Validate = "BrowseAnnotationHistoryResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:annotation-history-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:entity-types-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseEntityTypesRequest"),
+            Validate = "BrowseEntityTypesRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:entity-types-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseEntityTypesResult"),
+            Validate = "BrowseEntityTypesResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:entity-types-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:tag-schemas-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseTagSchemasRequest"),
+            Validate = "BrowseTagSchemasRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:tag-schemas-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseTagSchemasResult"),
+            Validate = "BrowseTagSchemasResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:tag-schemas-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:engines-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseEnginesRequest"),
+            Validate = "BrowseEnginesRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:engines-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseEnginesResult"),
+            Validate = "BrowseEnginesResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:engines-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:profiles-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseProfilesRequest"),
+            Validate = "BrowseProfilesRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:profiles-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseProfilesResult"),
+            Validate = "BrowseProfilesResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:profiles-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:kb-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseKbRequest"),
+            Validate = "BrowseKbRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:kb-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseKbResult"),
+            Validate = "BrowseKbResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:kb-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:directory-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseDirectoryRequest"),
+            Validate = "BrowseDirectoryRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:directory-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseDirectoryResult"),
+            Validate = "BrowseDirectoryResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:directory-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseDirectoryFailed"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:conversations-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseConversationsRequest"),
+            Validate = "BrowseConversationsRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:conversations-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseConversationsResult"),
+            Validate = "BrowseConversationsResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:conversations-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["browse:click"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseClickEvent"),
+            Validate = "BrowseClickEvent",
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:resource-open"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourceOpenEvent"),
+            Validate = "BrowseResourceOpenEvent",
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:resource-viewed"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourceViewedEvent"),
+            Validate = "BrowseResourceViewedEvent",
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["browse:entity-type-clicked"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseEntityTypeClickedEvent"),
+            Validate = "BrowseEntityTypeClickedEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["panel:toggle"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowsePanelToggleEvent"),
+            Validate = "BrowsePanelToggleEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["panel:open"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowsePanelOpenEvent"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["panel:close"] = new()
+        {
+            Shape = new ChannelShape.Void(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["shell:sidebar-toggle"] = new()
+        {
+            Shape = new ChannelShape.Void(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["tabs:close"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourceCloseEvent"),
+            Validate = "BrowseResourceCloseEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["tabs:reorder"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseResourceReorderEvent"),
+            Validate = "BrowseResourceReorderEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["nav:link-clicked"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseLinkClickedEvent"),
+            Validate = "BrowseLinkClickedEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["nav:push"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseRouterPushEvent"),
+            Validate = "BrowseRouterPushEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["nav:external"] = new()
+        {
+            Shape = new ChannelShape.Schema("BrowseExternalNavigateEvent"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["beckon:hover"] = new()
+        {
+            Shape = new ChannelShape.Schema("BeckonHoverEvent"),
+            Validate = "BeckonHoverEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["beckon:focus"] = new()
+        {
+            Shape = new ChannelShape.Schema("BeckonFocusEvent"),
+            Validate = "BeckonFocusEvent",
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["beckon:sparkle"] = new()
+        {
+            Shape = new ChannelShape.Schema("BeckonSparkleEvent"),
+            Validate = "BeckonSparkleEvent",
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["job:assigned"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("JobAssignedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["job:cancel-accepted"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("JobCancelAcceptedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["job:released"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("JobReleasedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["job:completed"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("JobCompletedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["job:failed"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("JobFailedPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["job:cancelled"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("JobCancelledPayload", false, new RecordStream(RecordStreamKind.Resource, "/resourceId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Scoped,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Positioned,
+            Stamps = [],
+        },
+        ["job:append"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobAppendCommand"),
+            Validate = "JobAppendCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:append-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobAppendOk"),
+            Validate = "JobAppendOk",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:append-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:report-progress"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobReportProgressCommand"),
+            Validate = "JobReportProgressCommand",
+            Kind = ChannelKind.Command,
+            Audience = ChannelAudience.Declared,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:checkpoint"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobCheckpointCommand"),
+            Validate = "JobCheckpointCommand",
+            Kind = ChannelKind.Command,
+            Audience = ChannelAudience.Declared,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:announce"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobAnnouncement"),
+            Validate = "JobAnnouncement",
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:status-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobStatusRequest"),
+            Validate = "JobStatusRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["job:list-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobListRequest"),
+            Validate = "JobListRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["job:create"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobCreateCommand"),
+            Validate = "JobCreateCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:ask"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobAskCommand"),
+            Validate = "JobAskCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:take"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobTakeCommand"),
+            Validate = "JobTakeCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:claim"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobClaimCommand"),
+            Validate = "JobClaimCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:settle"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobSettleCommand"),
+            Validate = "JobSettleCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:cancel-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobCancelRequest"),
+            Validate = "JobCancelRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:register-workers"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobRegisterWorkersCommand"),
+            Validate = "JobRegisterWorkersCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["job:workers-requested"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobWorkersRequest"),
+            Validate = "JobWorkersRequest",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Reads,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["job:status-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobStatusResult"),
+            Validate = "JobStatusResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:status-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:list-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobListResult"),
+            Validate = "JobListResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:list-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:created"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobCreatedResult"),
+            Validate = "JobCreatedResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:create-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:ask-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobCreatedResult"),
+            Validate = "JobCreatedResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:ask-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:take-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobTakeResult"),
+            Validate = "JobTakeResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:take-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:claimed"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobClaimedResult"),
+            Validate = "JobClaimedResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:claim-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:settle-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobSettleResult"),
+            Validate = "JobSettleResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:settle-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:cancel-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobCancelResult"),
+            Validate = "JobCancelResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:cancel-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:register-workers-ok"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobRegisterWorkersResult"),
+            Validate = "JobRegisterWorkersResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:register-workers-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:workers-result"] = new()
+        {
+            Shape = new ChannelShape.Schema("JobWorkersResult"),
+            Validate = "JobWorkersResult",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["job:workers-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:run-started"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("RunStartedPayload", false, new RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["conversation:tools-called"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ToolsCalledPayload", false, new RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Declared,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["conversation:tool-returned"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("ToolReturnedPayload", false, new RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Declared,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["conversation:run-ended"] = new()
+        {
+            Shape = new ChannelShape.StoredEvent("RunEndedPayload", false, new RecordStream(RecordStreamKind.Conversation, "/payload/conversationId")),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["conversation:start-run"] = new()
+        {
+            Shape = new ChannelShape.Schema("ConversationStartRunCommand"),
+            Validate = "ConversationStartRunCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["conversation:start-run-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:start-run-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:call-tools"] = new()
+        {
+            Shape = new ChannelShape.Schema("ConversationCallToolsCommand"),
+            Validate = "ConversationCallToolsCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["conversation:call-tools-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:call-tools-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:return-tool"] = new()
+        {
+            Shape = new ChannelShape.Schema("ConversationReturnToolCommand"),
+            Validate = "ConversationReturnToolCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["conversation:return-tool-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:return-tool-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:end-run"] = new()
+        {
+            Shape = new ChannelShape.Schema("ConversationEndRunCommand"),
+            Validate = "ConversationEndRunCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = true,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["conversation:end-run-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["conversation:end-run-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = "CommandError",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["weave:applied"] = new()
+        {
+            Shape = new ChannelShape.Schema("WeaveApplied"),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Declared,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["smelt:settled"] = new()
+        {
+            Shape = new ChannelShape.Schema("SmeltSettled"),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["weave:rebuild"] = new()
+        {
+            Shape = new ChannelShape.Schema("WeaveRebuildCommand"),
+            Validate = "WeaveRebuildCommand",
+            Kind = null,
+            Audience = null,
+            Effect = ChannelEffect.Writes,
+            InProcess = false,
+            MayEmit = new MayEmit.Anyone(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = ["_userId"],
+        },
+        ["weave:rebuild-ok"] = new()
+        {
+            Shape = new ChannelShape.Empty(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["weave:rebuild-failed"] = new()
+        {
+            Shape = new ChannelShape.Schema("CommandError"),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Role("xynolog-service"),
+            Instrument = false,
+            Delivery = ChannelDelivery.Correlated,
+            Stamps = [],
+        },
+        ["settings:theme-changed"] = new()
+        {
+            Shape = new ChannelShape.Schema("SettingsThemeChangedEvent"),
+            Validate = "SettingsThemeChangedEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["settings:line-numbers-toggled"] = new()
+        {
+            Shape = new ChannelShape.Void(),
+            Validate = null,
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["settings:locale-changed"] = new()
+        {
+            Shape = new ChannelShape.Schema("SettingsLocaleChangedEvent"),
+            Validate = "SettingsLocaleChangedEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["settings:hover-delay-changed"] = new()
+        {
+            Shape = new ChannelShape.Schema("SettingsHoverDelayChangedEvent"),
+            Validate = "SettingsHoverDelayChangedEvent",
+            Kind = null,
+            Audience = null,
+            Effect = null,
+            InProcess = true,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = null,
+            Stamps = [],
+        },
+        ["bus:resume-gap"] = new()
+        {
+            Shape = new ChannelShape.Schema("BusResumeGap"),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["session:joined"] = new()
+        {
+            Shape = new ChannelShape.Schema("SessionJoinedEvent"),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
+        ["session:left"] = new()
+        {
+            Shape = new ChannelShape.Schema("SessionLeftEvent"),
+            Validate = null,
+            Kind = ChannelKind.Event,
+            Audience = ChannelAudience.Everyone,
+            Effect = null,
+            InProcess = false,
+            MayEmit = new MayEmit.Nobody(),
+            Instrument = false,
+            Delivery = ChannelDelivery.Passing,
+            Stamps = [],
+        },
     };
     public static BusChannel<StoredEventResponse> YieldCreated { get; } = new("yield:created", false);
     public static BusChannel<StoredEventResponse> YieldCloned { get; } = new("yield:cloned", false);
@@ -309,6 +2986,7 @@ public static class BusChannels
     public static BusChannel<MarkUpdateEntityTypesCommand> MarkUpdateEntityTypes { get; } = new("mark:update-entity-types", false);
     public static BusChannel<MarkCreateOk> MarkCreateOk { get; } = new("mark:create-ok", false);
     public static BusChannel<CommandError> MarkCreateFailed { get; } = new("mark:create-failed", false);
+    /// <summary>Persist a detection unit's annotations as ONE acknowledged batch. Answered only after every annotation is in the event log, so a worker can gate unit completion on durability instead of on emission — which is what makes an Archivist outage a delay rather than silent data loss.</summary>
     public static BusChannel<MarkCommitCommand> MarkCommit { get; } = new("mark:commit", false);
     public static BusChannel<MarkCommitOk> MarkCommitOk { get; } = new("mark:commit-ok", false);
     public static BusChannel<CommandError> MarkCommitFailed { get; } = new("mark:commit-failed", false);
@@ -326,7 +3004,6 @@ public static class BusChannels
     public static BusChannel<CommandError> MarkBodyUpdateFailed { get; } = new("mark:body-update-failed", false);
     public static BusChannel<MarkRequestedEvent> MarkRequested { get; } = new("mark:requested", false);
     public static BusChannel<MarkSubmitEvent> MarkSubmit { get; } = new("mark:submit", false);
-    public static BusChannel<MarkDelegateTimeoutEvent> MarkDelegateTimeout { get; } = new("mark:delegate-timeout", false);
     public static BusChannel<ResourceErrorEvent> MarkCreateError { get; } = new("mark:create-error", false);
     public static BusChannel<ResourceErrorEvent> MarkDeleteError { get; } = new("mark:delete-error", false);
     public static BusChannel<ResourceErrorEvent> BindBodyError { get; } = new("bind:body-error", false);
@@ -420,39 +3097,48 @@ public static class BusChannels
     public static BusChannel<BeckonHoverEvent> BeckonHover { get; } = new("beckon:hover", false);
     public static BusChannel<BeckonFocusEvent> BeckonFocus { get; } = new("beckon:focus", false);
     public static BusChannel<BeckonSparkleEvent> BeckonSparkle { get; } = new("beckon:sparkle", false);
-    public static BusChannel<StoredEventResponse> JobStarted { get; } = new("job:started", true);
     public static BusChannel<StoredEventResponse> JobAssigned { get; } = new("job:assigned", true);
+    public static BusChannel<StoredEventResponse> JobCancelAccepted { get; } = new("job:cancel-accepted", true);
+    public static BusChannel<StoredEventResponse> JobReleased { get; } = new("job:released", true);
     public static BusChannel<StoredEventResponse> JobCompleted { get; } = new("job:completed", true);
     public static BusChannel<StoredEventResponse> JobFailed { get; } = new("job:failed", true);
     public static BusChannel<StoredEventResponse> JobCancelled { get; } = new("job:cancelled", true);
-    public static BusChannel<JobStartCommand> JobStart { get; } = new("job:start", false);
-    public static BusChannel<JobAssignCommand> JobAssign { get; } = new("job:assign", false);
+    public static BusChannel<JobAppendCommand> JobAppend { get; } = new("job:append", false);
+    public static BusChannel<JobAppendOk> JobAppendOk { get; } = new("job:append-ok", false);
+    public static BusChannel<CommandError> JobAppendFailed { get; } = new("job:append-failed", false);
     public static BusChannel<JobReportProgressCommand> JobReportProgress { get; } = new("job:report-progress", false);
-    public static BusChannel<JobCompleteCommand> JobComplete { get; } = new("job:complete", false);
-    public static BusChannel<JobFailCommand> JobFail { get; } = new("job:fail", false);
     public static BusChannel<JobCheckpointCommand> JobCheckpoint { get; } = new("job:checkpoint", false);
-    public static BusChannel<JobQueuedEvent> JobQueued { get; } = new("job:queued", false);
-    public static BusChannel<JobCancelRequest> JobCancelRequested { get; } = new("job:cancel-requested", false);
-    public static BusChannel<JobCancelCommand> JobCancel { get; } = new("job:cancel", false);
-    public static BusChannel<JobConclusion> JobConclude { get; } = new("job:conclude", false);
     public static BusChannel<JobAnnouncement> JobAnnounce { get; } = new("job:announce", false);
-    public static BusChannel<InferenceLimitsRequest> JobLimitsRequested { get; } = new("job:limits-requested", false);
-    public static BusChannel<InferenceLimitsResult> JobLimitsResult { get; } = new("job:limits-result", false);
-    public static BusChannel<CommandError> JobLimitsFailed { get; } = new("job:limits-failed", false);
     public static BusChannel<JobStatusRequest> JobStatusRequested { get; } = new("job:status-requested", false);
     public static BusChannel<JobListRequest> JobListRequested { get; } = new("job:list-requested", false);
     public static BusChannel<JobCreateCommand> JobCreate { get; } = new("job:create", false);
+    public static BusChannel<JobAskCommand> JobAsk { get; } = new("job:ask", false);
+    public static BusChannel<JobTakeCommand> JobTake { get; } = new("job:take", false);
     public static BusChannel<JobClaimCommand> JobClaim { get; } = new("job:claim", false);
+    public static BusChannel<JobSettleCommand> JobSettle { get; } = new("job:settle", false);
+    public static BusChannel<JobCancelRequest> JobCancelRequested { get; } = new("job:cancel-requested", false);
+    public static BusChannel<JobRegisterWorkersCommand> JobRegisterWorkers { get; } = new("job:register-workers", false);
+    public static BusChannel<JobWorkersRequest> JobWorkersRequested { get; } = new("job:workers-requested", false);
     public static BusChannel<JobStatusResult> JobStatusResult { get; } = new("job:status-result", false);
     public static BusChannel<CommandError> JobStatusFailed { get; } = new("job:status-failed", false);
     public static BusChannel<JobListResult> JobListResult { get; } = new("job:list-result", false);
     public static BusChannel<CommandError> JobListFailed { get; } = new("job:list-failed", false);
     public static BusChannel<JobCreatedResult> JobCreated { get; } = new("job:created", false);
     public static BusChannel<CommandError> JobCreateFailed { get; } = new("job:create-failed", false);
+    public static BusChannel<JobCreatedResult> JobAskOk { get; } = new("job:ask-ok", false);
+    public static BusChannel<CommandError> JobAskFailed { get; } = new("job:ask-failed", false);
+    public static BusChannel<JobTakeResult> JobTakeOk { get; } = new("job:take-ok", false);
+    public static BusChannel<CommandError> JobTakeFailed { get; } = new("job:take-failed", false);
     public static BusChannel<JobClaimedResult> JobClaimed { get; } = new("job:claimed", false);
     public static BusChannel<CommandError> JobClaimFailed { get; } = new("job:claim-failed", false);
-    public static BusChannel<JobCancelResultBusEnvelope> JobCancelOk { get; } = new("job:cancel-ok", false);
+    public static BusChannel<JobSettleResult> JobSettleOk { get; } = new("job:settle-ok", false);
+    public static BusChannel<CommandError> JobSettleFailed { get; } = new("job:settle-failed", false);
+    public static BusChannel<JobCancelResult> JobCancelOk { get; } = new("job:cancel-ok", false);
     public static BusChannel<CommandError> JobCancelFailed { get; } = new("job:cancel-failed", false);
+    public static BusChannel<JobRegisterWorkersResult> JobRegisterWorkersOk { get; } = new("job:register-workers-ok", false);
+    public static BusChannel<CommandError> JobRegisterWorkersFailed { get; } = new("job:register-workers-failed", false);
+    public static BusChannel<JobWorkersResult> JobWorkersResult { get; } = new("job:workers-result", false);
+    public static BusChannel<CommandError> JobWorkersFailed { get; } = new("job:workers-failed", false);
     public static BusChannel<StoredEventResponse> ConversationRunStarted { get; } = new("conversation:run-started", false);
     public static BusChannel<StoredEventResponse> ConversationToolsCalled { get; } = new("conversation:tools-called", false);
     public static BusChannel<StoredEventResponse> ConversationToolReturned { get; } = new("conversation:tool-returned", false);
@@ -469,18 +3155,17 @@ public static class BusChannels
     public static BusChannel<ConversationEndRunCommand> ConversationEndRun { get; } = new("conversation:end-run", false);
     public static BusChannel<EmptyBusPayload> ConversationEndRunOk { get; } = new("conversation:end-run-ok", false);
     public static BusChannel<CommandError> ConversationEndRunFailed { get; } = new("conversation:end-run-failed", false);
+    /// <summary>Emitted by the Weaver after applying an event (or a batch's last event) for a resource to the graph. `sequenceNumber` is the resource-stream sequence of the last applied event. Folded by the Librarian's `WeaveProgress` into a process-local applied map that its `when_applied` barrier awaits. The Weaver runs as its own process, so the signal reaches the fold over the bus.</summary>
     public static BusChannel<WeaveApplied> WeaveApplied { get; } = new("weave:applied", false);
     public static BusChannel<SmeltSettled> SmeltSettled { get; } = new("smelt:settled", false);
     public static BusChannel<WeaveRebuildCommand> WeaveRebuild { get; } = new("weave:rebuild", false);
     public static BusChannel<EmptyBusPayload> WeaveRebuildOk { get; } = new("weave:rebuild-ok", false);
     public static BusChannel<CommandError> WeaveRebuildFailed { get; } = new("weave:rebuild-failed", false);
-    public static BusChannel<SmeltRebuildAnchorsCommand> SmeltRebuildAnchors { get; } = new("smelt:rebuild-anchors", false);
-    public static BusChannel<EmptyBusPayload> SmeltRebuildAnchorsOk { get; } = new("smelt:rebuild-anchors-ok", false);
-    public static BusChannel<CommandError> SmeltRebuildAnchorsFailed { get; } = new("smelt:rebuild-anchors-failed", false);
     public static BusChannel<SettingsThemeChangedEvent> SettingsThemeChanged { get; } = new("settings:theme-changed", false);
     public static BusChannel<EmptyBusPayload> SettingsLineNumbersToggled { get; } = new("settings:line-numbers-toggled", false);
     public static BusChannel<SettingsLocaleChangedEvent> SettingsLocaleChanged { get; } = new("settings:locale-changed", false);
     public static BusChannel<SettingsHoverDelayChangedEvent> SettingsHoverDelayChanged { get; } = new("settings:hover-delay-changed", false);
+    /// <summary>Written by the `/bus/subscribe` handler when a scoped entry carries no `lastEventId`, and when it cannot be honoured — the watermark is unparseable or names another scope, the record no longer holds the events after it, or the record could not be read. The client falls back to invalidating what it caches for that scope and re-reading it.</summary>
     public static BusChannel<BusResumeGap> BusResumeGap { get; } = new("bus:resume-gap", false);
     public static BusChannel<SessionJoinedEvent> SessionJoined { get; } = new("session:joined", false);
     public static BusChannel<SessionLeftEvent> SessionLeft { get; } = new("session:left", false);
@@ -548,7 +3233,6 @@ public static class BusChannels
         ["mark:body-update-failed"] = carried => Bus.Heard<CommandError>(MarkBodyUpdateFailed, carried) is Heard<CommandError>.Delivered,
         ["mark:requested"] = carried => Bus.Heard<MarkRequestedEvent>(MarkRequested, carried) is Heard<MarkRequestedEvent>.Delivered,
         ["mark:submit"] = carried => Bus.Heard<MarkSubmitEvent>(MarkSubmit, carried) is Heard<MarkSubmitEvent>.Delivered,
-        ["mark:delegate-timeout"] = carried => Bus.Heard<MarkDelegateTimeoutEvent>(MarkDelegateTimeout, carried) is Heard<MarkDelegateTimeoutEvent>.Delivered,
         ["mark:create-error"] = carried => Bus.Heard<ResourceErrorEvent>(MarkCreateError, carried) is Heard<ResourceErrorEvent>.Delivered,
         ["mark:delete-error"] = carried => Bus.Heard<ResourceErrorEvent>(MarkDeleteError, carried) is Heard<ResourceErrorEvent>.Delivered,
         ["bind:body-error"] = carried => Bus.Heard<ResourceErrorEvent>(BindBodyError, carried) is Heard<ResourceErrorEvent>.Delivered,
@@ -642,39 +3326,48 @@ public static class BusChannels
         ["beckon:hover"] = carried => Bus.Heard<BeckonHoverEvent>(BeckonHover, carried) is Heard<BeckonHoverEvent>.Delivered,
         ["beckon:focus"] = carried => Bus.Heard<BeckonFocusEvent>(BeckonFocus, carried) is Heard<BeckonFocusEvent>.Delivered,
         ["beckon:sparkle"] = carried => Bus.Heard<BeckonSparkleEvent>(BeckonSparkle, carried) is Heard<BeckonSparkleEvent>.Delivered,
-        ["job:started"] = carried => Bus.Heard<StoredEventResponse>(JobStarted, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:assigned"] = carried => Bus.Heard<StoredEventResponse>(JobAssigned, carried) is Heard<StoredEventResponse>.Delivered,
+        ["job:cancel-accepted"] = carried => Bus.Heard<StoredEventResponse>(JobCancelAccepted, carried) is Heard<StoredEventResponse>.Delivered,
+        ["job:released"] = carried => Bus.Heard<StoredEventResponse>(JobReleased, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:completed"] = carried => Bus.Heard<StoredEventResponse>(JobCompleted, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:failed"] = carried => Bus.Heard<StoredEventResponse>(JobFailed, carried) is Heard<StoredEventResponse>.Delivered,
         ["job:cancelled"] = carried => Bus.Heard<StoredEventResponse>(JobCancelled, carried) is Heard<StoredEventResponse>.Delivered,
-        ["job:start"] = carried => Bus.Heard<JobStartCommand>(JobStart, carried) is Heard<JobStartCommand>.Delivered,
-        ["job:assign"] = carried => Bus.Heard<JobAssignCommand>(JobAssign, carried) is Heard<JobAssignCommand>.Delivered,
+        ["job:append"] = carried => Bus.Heard<JobAppendCommand>(JobAppend, carried) is Heard<JobAppendCommand>.Delivered,
+        ["job:append-ok"] = carried => Bus.Heard<JobAppendOk>(JobAppendOk, carried) is Heard<JobAppendOk>.Delivered,
+        ["job:append-failed"] = carried => Bus.Heard<CommandError>(JobAppendFailed, carried) is Heard<CommandError>.Delivered,
         ["job:report-progress"] = carried => Bus.Heard<JobReportProgressCommand>(JobReportProgress, carried) is Heard<JobReportProgressCommand>.Delivered,
-        ["job:complete"] = carried => Bus.Heard<JobCompleteCommand>(JobComplete, carried) is Heard<JobCompleteCommand>.Delivered,
-        ["job:fail"] = carried => Bus.Heard<JobFailCommand>(JobFail, carried) is Heard<JobFailCommand>.Delivered,
         ["job:checkpoint"] = carried => Bus.Heard<JobCheckpointCommand>(JobCheckpoint, carried) is Heard<JobCheckpointCommand>.Delivered,
-        ["job:queued"] = carried => Bus.Heard<JobQueuedEvent>(JobQueued, carried) is Heard<JobQueuedEvent>.Delivered,
-        ["job:cancel-requested"] = carried => Bus.Heard<JobCancelRequest>(JobCancelRequested, carried) is Heard<JobCancelRequest>.Delivered,
-        ["job:cancel"] = carried => Bus.Heard<JobCancelCommand>(JobCancel, carried) is Heard<JobCancelCommand>.Delivered,
-        ["job:conclude"] = carried => Bus.Heard<JobConclusion>(JobConclude, carried) is Heard<JobConclusion>.Delivered,
         ["job:announce"] = carried => Bus.Heard<JobAnnouncement>(JobAnnounce, carried) is Heard<JobAnnouncement>.Delivered,
-        ["job:limits-requested"] = carried => Bus.Heard<InferenceLimitsRequest>(JobLimitsRequested, carried) is Heard<InferenceLimitsRequest>.Delivered,
-        ["job:limits-result"] = carried => Bus.Heard<InferenceLimitsResult>(JobLimitsResult, carried) is Heard<InferenceLimitsResult>.Delivered,
-        ["job:limits-failed"] = carried => Bus.Heard<CommandError>(JobLimitsFailed, carried) is Heard<CommandError>.Delivered,
         ["job:status-requested"] = carried => Bus.Heard<JobStatusRequest>(JobStatusRequested, carried) is Heard<JobStatusRequest>.Delivered,
         ["job:list-requested"] = carried => Bus.Heard<JobListRequest>(JobListRequested, carried) is Heard<JobListRequest>.Delivered,
         ["job:create"] = carried => Bus.Heard<JobCreateCommand>(JobCreate, carried) is Heard<JobCreateCommand>.Delivered,
+        ["job:ask"] = carried => Bus.Heard<JobAskCommand>(JobAsk, carried) is Heard<JobAskCommand>.Delivered,
+        ["job:take"] = carried => Bus.Heard<JobTakeCommand>(JobTake, carried) is Heard<JobTakeCommand>.Delivered,
         ["job:claim"] = carried => Bus.Heard<JobClaimCommand>(JobClaim, carried) is Heard<JobClaimCommand>.Delivered,
+        ["job:settle"] = carried => Bus.Heard<JobSettleCommand>(JobSettle, carried) is Heard<JobSettleCommand>.Delivered,
+        ["job:cancel-requested"] = carried => Bus.Heard<JobCancelRequest>(JobCancelRequested, carried) is Heard<JobCancelRequest>.Delivered,
+        ["job:register-workers"] = carried => Bus.Heard<JobRegisterWorkersCommand>(JobRegisterWorkers, carried) is Heard<JobRegisterWorkersCommand>.Delivered,
+        ["job:workers-requested"] = carried => Bus.Heard<JobWorkersRequest>(JobWorkersRequested, carried) is Heard<JobWorkersRequest>.Delivered,
         ["job:status-result"] = carried => Bus.Heard<JobStatusResult>(JobStatusResult, carried) is Heard<JobStatusResult>.Delivered,
         ["job:status-failed"] = carried => Bus.Heard<CommandError>(JobStatusFailed, carried) is Heard<CommandError>.Delivered,
         ["job:list-result"] = carried => Bus.Heard<JobListResult>(JobListResult, carried) is Heard<JobListResult>.Delivered,
         ["job:list-failed"] = carried => Bus.Heard<CommandError>(JobListFailed, carried) is Heard<CommandError>.Delivered,
         ["job:created"] = carried => Bus.Heard<JobCreatedResult>(JobCreated, carried) is Heard<JobCreatedResult>.Delivered,
         ["job:create-failed"] = carried => Bus.Heard<CommandError>(JobCreateFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:ask-ok"] = carried => Bus.Heard<JobCreatedResult>(JobAskOk, carried) is Heard<JobCreatedResult>.Delivered,
+        ["job:ask-failed"] = carried => Bus.Heard<CommandError>(JobAskFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:take-ok"] = carried => Bus.Heard<JobTakeResult>(JobTakeOk, carried) is Heard<JobTakeResult>.Delivered,
+        ["job:take-failed"] = carried => Bus.Heard<CommandError>(JobTakeFailed, carried) is Heard<CommandError>.Delivered,
         ["job:claimed"] = carried => Bus.Heard<JobClaimedResult>(JobClaimed, carried) is Heard<JobClaimedResult>.Delivered,
         ["job:claim-failed"] = carried => Bus.Heard<CommandError>(JobClaimFailed, carried) is Heard<CommandError>.Delivered,
-        ["job:cancel-ok"] = carried => Bus.Heard<JobCancelResultBusEnvelope>(JobCancelOk, carried) is Heard<JobCancelResultBusEnvelope>.Delivered,
+        ["job:settle-ok"] = carried => Bus.Heard<JobSettleResult>(JobSettleOk, carried) is Heard<JobSettleResult>.Delivered,
+        ["job:settle-failed"] = carried => Bus.Heard<CommandError>(JobSettleFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:cancel-ok"] = carried => Bus.Heard<JobCancelResult>(JobCancelOk, carried) is Heard<JobCancelResult>.Delivered,
         ["job:cancel-failed"] = carried => Bus.Heard<CommandError>(JobCancelFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:register-workers-ok"] = carried => Bus.Heard<JobRegisterWorkersResult>(JobRegisterWorkersOk, carried) is Heard<JobRegisterWorkersResult>.Delivered,
+        ["job:register-workers-failed"] = carried => Bus.Heard<CommandError>(JobRegisterWorkersFailed, carried) is Heard<CommandError>.Delivered,
+        ["job:workers-result"] = carried => Bus.Heard<JobWorkersResult>(JobWorkersResult, carried) is Heard<JobWorkersResult>.Delivered,
+        ["job:workers-failed"] = carried => Bus.Heard<CommandError>(JobWorkersFailed, carried) is Heard<CommandError>.Delivered,
         ["conversation:run-started"] = carried => Bus.Heard<StoredEventResponse>(ConversationRunStarted, carried) is Heard<StoredEventResponse>.Delivered,
         ["conversation:tools-called"] = carried => Bus.Heard<StoredEventResponse>(ConversationToolsCalled, carried) is Heard<StoredEventResponse>.Delivered,
         ["conversation:tool-returned"] = carried => Bus.Heard<StoredEventResponse>(ConversationToolReturned, carried) is Heard<StoredEventResponse>.Delivered,
@@ -696,9 +3389,6 @@ public static class BusChannels
         ["weave:rebuild"] = carried => Bus.Heard<WeaveRebuildCommand>(WeaveRebuild, carried) is Heard<WeaveRebuildCommand>.Delivered,
         ["weave:rebuild-ok"] = carried => Bus.Heard<EmptyBusPayload>(WeaveRebuildOk, carried) is Heard<EmptyBusPayload>.Delivered,
         ["weave:rebuild-failed"] = carried => Bus.Heard<CommandError>(WeaveRebuildFailed, carried) is Heard<CommandError>.Delivered,
-        ["smelt:rebuild-anchors"] = carried => Bus.Heard<SmeltRebuildAnchorsCommand>(SmeltRebuildAnchors, carried) is Heard<SmeltRebuildAnchorsCommand>.Delivered,
-        ["smelt:rebuild-anchors-ok"] = carried => Bus.Heard<EmptyBusPayload>(SmeltRebuildAnchorsOk, carried) is Heard<EmptyBusPayload>.Delivered,
-        ["smelt:rebuild-anchors-failed"] = carried => Bus.Heard<CommandError>(SmeltRebuildAnchorsFailed, carried) is Heard<CommandError>.Delivered,
         ["settings:theme-changed"] = carried => Bus.Heard<SettingsThemeChangedEvent>(SettingsThemeChanged, carried) is Heard<SettingsThemeChangedEvent>.Delivered,
         ["settings:line-numbers-toggled"] = carried => Bus.Heard<EmptyBusPayload>(SettingsLineNumbersToggled, carried) is Heard<EmptyBusPayload>.Delivered,
         ["settings:locale-changed"] = carried => Bus.Heard<SettingsLocaleChangedEvent>(SettingsLocaleChanged, carried) is Heard<SettingsLocaleChangedEvent>.Delivered,
@@ -732,11 +3422,16 @@ public static class BusOperations
     public static BusOperation<GatherReferencedByRequest, GatherReferencedByResult, CommandError> GatherReferencedByRequested { get; } = new(BusChannels.GatherReferencedByRequested, BusChannels.GatherReferencedByResult, BusChannels.GatherReferencedByFailed);
     public static BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> GatherLimitsRequested { get; } = new(BusChannels.GatherLimitsRequested, BusChannels.GatherLimitsResult, BusChannels.GatherLimitsFailed);
     public static BusOperation<JobCreateCommand, JobCreatedResult, CommandError> JobCreate { get; } = new(BusChannels.JobCreate, BusChannels.JobCreated, BusChannels.JobCreateFailed);
+    public static BusOperation<JobAskCommand, JobCreatedResult, CommandError> JobAsk { get; } = new(BusChannels.JobAsk, BusChannels.JobAskOk, BusChannels.JobAskFailed);
     public static BusOperation<JobStatusRequest, JobStatusResult, CommandError> JobStatusRequested { get; } = new(BusChannels.JobStatusRequested, BusChannels.JobStatusResult, BusChannels.JobStatusFailed);
     public static BusOperation<JobListRequest, JobListResult, CommandError> JobListRequested { get; } = new(BusChannels.JobListRequested, BusChannels.JobListResult, BusChannels.JobListFailed);
-    public static BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> JobLimitsRequested { get; } = new(BusChannels.JobLimitsRequested, BusChannels.JobLimitsResult, BusChannels.JobLimitsFailed);
-    public static BusOperation<JobCancelRequest, JobCancelResultBusEnvelope, CommandError> JobCancelRequested { get; } = new(BusChannels.JobCancelRequested, BusChannels.JobCancelOk, BusChannels.JobCancelFailed);
+    public static BusOperation<JobTakeCommand, JobTakeResult, CommandError> JobTake { get; } = new(BusChannels.JobTake, BusChannels.JobTakeOk, BusChannels.JobTakeFailed);
     public static BusOperation<JobClaimCommand, JobClaimedResult, CommandError> JobClaim { get; } = new(BusChannels.JobClaim, BusChannels.JobClaimed, BusChannels.JobClaimFailed);
+    public static BusOperation<JobSettleCommand, JobSettleResult, CommandError> JobSettle { get; } = new(BusChannels.JobSettle, BusChannels.JobSettleOk, BusChannels.JobSettleFailed);
+    public static BusOperation<JobCancelRequest, JobCancelResult, CommandError> JobCancelRequested { get; } = new(BusChannels.JobCancelRequested, BusChannels.JobCancelOk, BusChannels.JobCancelFailed);
+    public static BusOperation<JobRegisterWorkersCommand, JobRegisterWorkersResult, CommandError> JobRegisterWorkers { get; } = new(BusChannels.JobRegisterWorkers, BusChannels.JobRegisterWorkersOk, BusChannels.JobRegisterWorkersFailed);
+    public static BusOperation<JobWorkersRequest, JobWorkersResult, CommandError> JobWorkersRequested { get; } = new(BusChannels.JobWorkersRequested, BusChannels.JobWorkersResult, BusChannels.JobWorkersFailed);
+    public static BusOperation<JobAppendCommand, JobAppendOk, CommandError> JobAppend { get; } = new(BusChannels.JobAppend, BusChannels.JobAppendOk, BusChannels.JobAppendFailed);
     public static BusOperation<ConversationStartRunCommand, EmptyBusPayload, CommandError> ConversationStartRun { get; } = new(BusChannels.ConversationStartRun, BusChannels.ConversationStartRunOk, BusChannels.ConversationStartRunFailed);
     public static BusOperation<ConversationCallToolsCommand, EmptyBusPayload, CommandError> ConversationCallTools { get; } = new(BusChannels.ConversationCallTools, BusChannels.ConversationCallToolsOk, BusChannels.ConversationCallToolsFailed);
     public static BusOperation<ConversationReturnToolCommand, EmptyBusPayload, CommandError> ConversationReturnTool { get; } = new(BusChannels.ConversationReturnTool, BusChannels.ConversationReturnToolOk, BusChannels.ConversationReturnToolFailed);
@@ -752,7 +3447,6 @@ public static class BusOperations
     public static BusOperation<MatchResourcesRequest, MatchResourcesResult, CommandError> MatchResourcesRequested { get; } = new(BusChannels.MatchResourcesRequested, BusChannels.MatchResourcesResult, BusChannels.MatchResourcesFailed);
     public static BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError> MatchLimitsRequested { get; } = new(BusChannels.MatchLimitsRequested, BusChannels.MatchLimitsResult, BusChannels.MatchLimitsFailed);
     public static BusOperation<WeaveRebuildCommand, EmptyBusPayload, CommandError> WeaveRebuild { get; } = new(BusChannels.WeaveRebuild, BusChannels.WeaveRebuildOk, BusChannels.WeaveRebuildFailed);
-    public static BusOperation<SmeltRebuildAnchorsCommand, EmptyBusPayload, CommandError> SmeltRebuildAnchors { get; } = new(BusChannels.SmeltRebuildAnchors, BusChannels.SmeltRebuildAnchorsOk, BusChannels.SmeltRebuildAnchorsFailed);
     public static BusOperation<YieldCreateCommand, YieldCreateOk, CommandError> YieldCreate { get; } = new(BusChannels.YieldCreate, BusChannels.YieldCreateOk, BusChannels.YieldCreateFailed);
     public static BusOperation<YieldClonePersistCommand, YieldClonePersistOk, CommandError> YieldClonePersist { get; } = new(BusChannels.YieldClonePersist, BusChannels.YieldClonePersistOk, BusChannels.YieldClonePersistFailed);
     public static BusOperation<YieldUpdateCommand, YieldUpdateOk, CommandError> YieldUpdate { get; } = new(BusChannels.YieldUpdate, BusChannels.YieldUpdateOk, BusChannels.YieldUpdateFailed);
@@ -760,8 +3454,8 @@ public static class BusOperations
     public static BusOperation<YieldCloneResourceRequest, GetResourceByTokenResponseBusEnvelope, CommandError> YieldCloneResourceRequested { get; } = new(BusChannels.YieldCloneResourceRequested, BusChannels.YieldCloneResourceResult, BusChannels.YieldCloneResourceFailed);
     public static BusOperation<YieldCloneTokenRequest, CloneResourceWithTokenResponseBusEnvelope, CommandError> YieldCloneTokenRequested { get; } = new(BusChannels.YieldCloneTokenRequested, BusChannels.YieldCloneTokenGenerated, BusChannels.YieldCloneTokenFailed);
     public static BusOperation<YieldAddTurnCommand, EmptyBusPayload, CommandError> YieldAddTurn { get; } = new(BusChannels.YieldAddTurn, BusChannels.YieldAddTurnOk, BusChannels.YieldAddTurnFailed);
-    internal static global::System.Collections.Generic.IReadOnlyList<(string Request, string Result, string Failure, string FailureSchema)> Replies { get; } = [new("bind:update-body", "bind:body-updated", "bind:body-update-failed", "CommandError"), new("browse:resource-requested", "browse:resource-result", "browse:resource-failed", "CommandError"), new("browse:resources-requested", "browse:resources-result", "browse:resources-failed", "CommandError"), new("browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "CommandError"), new("browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "CommandError"), new("browse:events-requested", "browse:events-result", "browse:events-failed", "CommandError"), new("browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "CommandError"), new("browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "CommandError"), new("browse:engines-requested", "browse:engines-result", "browse:engines-failed", "CommandError"), new("browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "CommandError"), new("browse:kb-requested", "browse:kb-result", "browse:kb-failed", "CommandError"), new("browse:directory-requested", "browse:directory-result", "browse:directory-failed", "BrowseDirectoryFailed"), new("browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "CommandError"), new("frame:add-entity-type", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "CommandError"), new("frame:add-tag-schema", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "CommandError"), new("gather:requested", "gather:complete", "gather:failed", "GatherFailed"), new("gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "GatherResourceFailed"), new("gather:summary-requested", "gather:summary-result", "gather:summary-failed", "CommandError"), new("gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "CommandError"), new("gather:limits-requested", "gather:limits-result", "gather:limits-failed", "CommandError"), new("job:create", "job:created", "job:create-failed", "CommandError"), new("job:status-requested", "job:status-result", "job:status-failed", "CommandError"), new("job:list-requested", "job:list-result", "job:list-failed", "CommandError"), new("job:limits-requested", "job:limits-result", "job:limits-failed", "CommandError"), new("job:cancel-requested", "job:cancel-ok", "job:cancel-failed", "CommandError"), new("job:claim", "job:claimed", "job:claim-failed", "CommandError"), new("conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "CommandError"), new("conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "CommandError"), new("conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "CommandError"), new("conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "CommandError"), new("mark:create-request", "mark:create-ok", "mark:create-failed", "CommandError"), new("mark:commit", "mark:commit-ok", "mark:commit-failed", "CommandError"), new("mark:delete", "mark:delete-ok", "mark:delete-failed", "CommandError"), new("mark:archive", "mark:archive-ok", "mark:archive-failed", "CommandError"), new("mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed", "CommandError"), new("mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "CommandError"), new("mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "CommandError"), new("match:search-requested", "match:search-results", "match:search-failed", "MatchSearchFailed"), new("match:resources-requested", "match:resources-result", "match:resources-failed", "CommandError"), new("match:limits-requested", "match:limits-result", "match:limits-failed", "CommandError"), new("weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "CommandError"), new("smelt:rebuild-anchors", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed", "CommandError"), new("yield:create", "yield:create-ok", "yield:create-failed", "CommandError"), new("yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed", "CommandError"), new("yield:update", "yield:update-ok", "yield:update-failed", "CommandError"), new("yield:clone-create", "yield:clone-created", "yield:clone-create-failed", "CommandError"), new("yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed", "CommandError"), new("yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed", "CommandError"), new("yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "CommandError")];
-    internal static System.Collections.Generic.IReadOnlyList<BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>> Limits { get; } = [GatherLimitsRequested, JobLimitsRequested, MatchLimitsRequested];
+    internal static global::System.Collections.Generic.IReadOnlyList<(string Request, string Result, string Failure, string FailureSchema)> Replies { get; } = [new("bind:update-body", "bind:body-updated", "bind:body-update-failed", "CommandError"), new("browse:resource-requested", "browse:resource-result", "browse:resource-failed", "CommandError"), new("browse:resources-requested", "browse:resources-result", "browse:resources-failed", "CommandError"), new("browse:annotation-requested", "browse:annotation-result", "browse:annotation-failed", "CommandError"), new("browse:annotation-history-requested", "browse:annotation-history-result", "browse:annotation-history-failed", "CommandError"), new("browse:events-requested", "browse:events-result", "browse:events-failed", "CommandError"), new("browse:entity-types-requested", "browse:entity-types-result", "browse:entity-types-failed", "CommandError"), new("browse:tag-schemas-requested", "browse:tag-schemas-result", "browse:tag-schemas-failed", "CommandError"), new("browse:engines-requested", "browse:engines-result", "browse:engines-failed", "CommandError"), new("browse:profiles-requested", "browse:profiles-result", "browse:profiles-failed", "CommandError"), new("browse:kb-requested", "browse:kb-result", "browse:kb-failed", "CommandError"), new("browse:directory-requested", "browse:directory-result", "browse:directory-failed", "BrowseDirectoryFailed"), new("browse:conversations-requested", "browse:conversations-result", "browse:conversations-failed", "CommandError"), new("frame:add-entity-type", "frame:entity-type-add-ok", "frame:entity-type-add-failed", "CommandError"), new("frame:add-tag-schema", "frame:tag-schema-add-ok", "frame:tag-schema-add-failed", "CommandError"), new("gather:requested", "gather:complete", "gather:failed", "GatherFailed"), new("gather:resource-requested", "gather:resource-complete", "gather:resource-failed", "GatherResourceFailed"), new("gather:summary-requested", "gather:summary-result", "gather:summary-failed", "CommandError"), new("gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed", "CommandError"), new("gather:limits-requested", "gather:limits-result", "gather:limits-failed", "CommandError"), new("job:create", "job:created", "job:create-failed", "CommandError"), new("job:ask", "job:ask-ok", "job:ask-failed", "CommandError"), new("job:status-requested", "job:status-result", "job:status-failed", "CommandError"), new("job:list-requested", "job:list-result", "job:list-failed", "CommandError"), new("job:take", "job:take-ok", "job:take-failed", "CommandError"), new("job:claim", "job:claimed", "job:claim-failed", "CommandError"), new("job:settle", "job:settle-ok", "job:settle-failed", "CommandError"), new("job:cancel-requested", "job:cancel-ok", "job:cancel-failed", "CommandError"), new("job:register-workers", "job:register-workers-ok", "job:register-workers-failed", "CommandError"), new("job:workers-requested", "job:workers-result", "job:workers-failed", "CommandError"), new("job:append", "job:append-ok", "job:append-failed", "CommandError"), new("conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed", "CommandError"), new("conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed", "CommandError"), new("conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed", "CommandError"), new("conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed", "CommandError"), new("mark:create-request", "mark:create-ok", "mark:create-failed", "CommandError"), new("mark:commit", "mark:commit-ok", "mark:commit-failed", "CommandError"), new("mark:delete", "mark:delete-ok", "mark:delete-failed", "CommandError"), new("mark:archive", "mark:archive-ok", "mark:archive-failed", "CommandError"), new("mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed", "CommandError"), new("mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed", "CommandError"), new("mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed", "CommandError"), new("match:search-requested", "match:search-results", "match:search-failed", "MatchSearchFailed"), new("match:resources-requested", "match:resources-result", "match:resources-failed", "CommandError"), new("match:limits-requested", "match:limits-result", "match:limits-failed", "CommandError"), new("weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed", "CommandError"), new("yield:create", "yield:create-ok", "yield:create-failed", "CommandError"), new("yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed", "CommandError"), new("yield:update", "yield:update-ok", "yield:update-failed", "CommandError"), new("yield:clone-create", "yield:clone-created", "yield:clone-create-failed", "CommandError"), new("yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed", "CommandError"), new("yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed", "CommandError"), new("yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed", "CommandError")];
+    internal static System.Collections.Generic.IReadOnlyList<BusOperation<InferenceLimitsRequest, InferenceLimitsResult, CommandError>> Limits { get; } = [GatherLimitsRequested, MatchLimitsRequested];
     internal static string[] ReplyFields(string operation) => operation switch
     {
         "gather:requested" => ["annotationId"],
@@ -777,4 +3471,119 @@ public static class BusOperations
         "match:search-requested" => ["referenceId"],
         _ => [],
     };
+}
+
+/// <summary>The facts of a channel: what Protocol's bus registry states of it, how it is delivered, and the stamps its payload declares.</summary>
+public sealed record ChannelFacts
+{
+    /// <summary>What its payload is.</summary>
+    public required ChannelShape Shape { get; init; }
+    /// <summary>The component a payload emitted on it is validated against; absent where it is validated against none. Having one does not say that it may be emitted: the gateway asks who may emit it first.</summary>
+    public required string? Validate { get; init; }
+    /// <summary>Absent on an operation's channel, and on one that never crosses the wire.</summary>
+    public required ChannelKind? Kind { get; init; }
+    /// <summary>Absent on an operation's channel, and on one that never crosses the wire. Absent does not mean one receiver.</summary>
+    public required ChannelAudience? Audience { get; init; }
+    /// <summary>Absent on every channel but a request and a command, which ask the knowledge base to act: a reply and an event report what has already happened. Absent does not mean it only reads.</summary>
+    public required ChannelEffect? Effect { get; init; }
+    /// <summary>Whether it never crosses the wire.</summary>
+    public required bool InProcess { get; init; }
+    /// <summary>Who may emit it through the gateway, as the registry's `mayEmit` decides. The gateway refuses an emit from anyone else, before it reads the payload. Whether one request is granted is the answering service's, which may still refuse it.</summary>
+    public required MayEmit MayEmit { get; init; }
+    /// <summary>Whether its emitter may say what they did it with, in the payload's `instrument`. A stored event has an instrument of its own, which this is not about.</summary>
+    public required bool Instrument { get; init; }
+    /// <summary>Absent exactly when the channel never crosses the wire.</summary>
+    public required ChannelDelivery? Delivery { get; init; }
+    /// <summary>The stamp a gateway puts on a payload (`_userId`), where its payload's schema declares it. Elsewhere it is the bus's, not the payload's, and is left out of what a reader is given.</summary>
+    public required global::System.Collections.Generic.IReadOnlyList<string> Stamps { get; init; }
+}
+
+/// <summary>What a channel's payload is. A component is a schema of Protocol's. Namespace Xynolog.Types has its type under the same name.</summary>
+public closed record ChannelShape
+{
+    /// <summary>A component.</summary>
+    /// <param name="Component">The component's name.</param>
+    public sealed record Schema(string Component) : ChannelShape;
+    /// <summary>An object whose `response` is a component.</summary>
+    /// <param name="Component">The component's name.</param>
+    public sealed record Envelope(string Component) : ChannelShape;
+    /// <summary>A stored event: the channel carries an event of the record.</summary>
+    /// <param name="Payload">The component of the event's own payload.</param>
+    /// <param name="Enriched">Whether it is published with the annotation it changed, as the view then holds it, in the event's `annotation`. That may be absent: one the view does not hold is left out, and an event sent again never has it.</param>
+    /// <param name="Stream">The stream it is recorded in.</param>
+    public sealed record StoredEvent(string Payload, bool Enriched, RecordStream Stream) : ChannelShape;
+    /// <summary>Nothing.</summary>
+    public sealed record Void : ChannelShape;
+    /// <summary>An empty object.</summary>
+    public sealed record Empty : ChannelShape;
+}
+
+/// <summary>The stream of the record that an event is in.</summary>
+/// <param name="Kind">What it is of.</param>
+/// <param name="NamedBy">The member of the stored event that says which one, as a JSON Pointer; absent where the record has one stream of the kind.</param>
+public sealed record RecordStream(RecordStreamKind Kind, string? NamedBy);
+
+/// <summary>What a stream of the record is of.</summary>
+public enum RecordStreamKind
+{
+    /// <summary>One resource: its own stream.</summary>
+    Resource,
+    /// <summary>The knowledge base's vocabulary.</summary>
+    Vocabulary,
+    /// <summary>One principal: its own stream.</summary>
+    Principal,
+    /// <summary>One conversation: its own stream.</summary>
+    Conversation,
+}
+
+/// <summary>What a channel that crosses the wire outside any operation is for.</summary>
+public enum ChannelKind
+{
+    /// <summary>A directive to the one handler that owns it. No reply.</summary>
+    Command,
+    /// <summary>A fact, announced after it happened. No reply.</summary>
+    Event,
+}
+
+/// <summary>Who receives a channel that crosses the wire outside any operation.</summary>
+public enum ChannelAudience
+{
+    /// <summary>Every full client subscribes to it.</summary>
+    Everyone,
+    /// <summary>The clients that hold its resource's scope. A client that names the channel on no scope hears it too.</summary>
+    Scoped,
+    /// <summary>Only a client that names it: a worker, a service or the gateway.</summary>
+    Declared,
+}
+
+/// <summary>What emitting a channel does to the knowledge base.</summary>
+public enum ChannelEffect
+{
+    /// <summary>It changes it.</summary>
+    Writes,
+    /// <summary>It only asks it something.</summary>
+    Reads,
+}
+
+/// <summary>What a subscriber is promised about a frame on a channel when its stream drops (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).</summary>
+public enum ChannelDelivery
+{
+    /// <summary>An event of the record, to a subscriber that holds its resource's scope. What it missed is sent again while the record holds it, and where it cannot be, `bus:resume-gap` says so on that scope. The event is published with no scope too, and nothing replays that copy.</summary>
+    Positioned,
+    /// <summary>The reply to a request, routed to the client that asked, and sent again while it is retained.</summary>
+    Correlated,
+    /// <summary>Every other frame. Nothing replays it.</summary>
+    Passing,
+}
+
+/// <summary>Who may emit a channel through the gateway's `POST /bus/emit` (protocol/contract/RBAC.md § Who may emit a channel).</summary>
+public closed record MayEmit
+{
+    /// <summary>Any principal.</summary>
+    public sealed record Anyone : MayEmit;
+    /// <summary>A principal whose token carries this role.</summary>
+    /// <param name="Name">The role, as a token names it.</param>
+    public sealed record Role(string Name) : MayEmit;
+    /// <summary>No principal: the channel never leaves a process, or the gateway publishes it itself.</summary>
+    public sealed record Nobody : MayEmit;
 }

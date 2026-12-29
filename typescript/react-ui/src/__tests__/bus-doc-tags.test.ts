@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CHANNEL_SCHEMAS } from '@xynolog/core';
+import { CHANNEL_FACTS } from '@xynolog/core';
 
 const SOURCES = resolve(__dirname, '..');
 
@@ -24,7 +24,7 @@ const tags = readdirSync(SOURCES, { recursive: true, encoding: 'utf8' })
       ),
   );
 
-const channels = new Set(Object.keys(CHANNEL_SCHEMAS));
+const channels = new Set(Object.keys(CHANNEL_FACTS));
 
 describe("react-ui's bus documentation tags", () => {
   it('are found', () => {

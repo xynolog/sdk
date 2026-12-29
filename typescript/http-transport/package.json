@@ -1,6 +1,6 @@
 {
   "name": "@xynolog/http-transport",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "HTTP transport adapters for the Xynolog SDK",
   "type": "module",
   "main": "dist/index.js",
@@ -54,8 +54,8 @@
     "@opentelemetry/sdk-trace": "^3.0.0",
     "@vitest/coverage-v8": "^5.0.5",
     "@xynolog/protocol-data": "*",
-    "fast-check": "^4.10.0",
-    "rollup": "^4.67.5",
+    "fast-check": "^5.0.1",
+    "rollup": "^5.1.0",
     "rollup-plugin-dts": "^6.4.1",
     "tsup": "^9.0.0",
     "typescript": "^6.0.2",

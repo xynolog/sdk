@@ -11,15 +11,16 @@
  * Unicode code points from the start of the text.
  *
  * This is pure arithmetic over plain data, so it sits here beside
- * `PdfCoordinate` and the viewrect codec: the browser canvas needs
- * `textUnder` at drag time, over the document's text as it was served.
- * *Producing* an `AnchoredText`, from a text layer or from OCR, is the
- * Smelter's.
+ * `PdfCoordinate` and its selectors: the browser canvas needs
+ * `textUnder` at drag time, over the document's anchored text as it was read
+ * (`browse.resourceAnchoredText`). *Producing* one, from a text layer or from
+ * OCR, is a worker's.
  *
  * Coordinates are PDF points with the origin at the bottom-left of the page,
  * Y increasing upward. The Y-flip to canvas pixels lives in the browser.
  */
 
+import { SpanRefusedError, strayItem } from './span-refusal';
 import { textOffsets } from './text-offsets';
 import type { PdfTextItem, AnchoredText, PdfCoordinate } from './types';
 
@@ -119,14 +120,25 @@ export function locate(
  * over a scanned page with no text layer. Callers must then emit no
  * `TextQuoteSelector` at all: an empty quote would assert the box was drawn
  * around nothing.
+ *
+ * Throws `SpanRefusedError` (`item-out-of-range`) for an anchored text one of
+ * whose items is no stretch of its text, wherever the rectangle is.
  */
 export function textUnder(anchored: AnchoredText, rect: PdfCoordinate): string {
+  const offsets = textOffsets(anchored.text);
+  const stray = strayItem(anchored, offsets);
+  if (stray !== undefined) {
+    throw new SpanRefusedError(
+      `textUnder refused an anchored text (item-out-of-range): ${stray}`,
+      'item-out-of-range',
+    );
+  }
+
   const covered = anchored.items
     .filter((item) => item.page === rect.page && covers(item, rect))
     .sort((a, b) => a.start - b.start);
   if (covered.length === 0) return '';
 
-  const offsets = textOffsets(anchored.text);
   /** The text between two offsets. */
   const between = (start: number, end: number): string =>
     anchored.text.slice(offsets.indexAt(start), offsets.indexAt(end));

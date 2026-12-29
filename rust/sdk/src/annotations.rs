@@ -44,22 +44,29 @@
 //! each to one answer: reconcile-cases.json where a quote is, and
 //! builder-cases.json the annotation built, with id-cases.json for its id
 //! and pdf-locate-cases.json for where a span of a PDF is on its pages.
+//!
+//! A rectangle on a page of a PDF is held in a [`FragmentSelector`], which
+//! [`pdf_fragment`] writes and [`pdf_rectangle`] reads: pdf-fragment-cases.json
+//! holds the two of every SDK to one answer.
 
 mod id;
 mod locate;
 mod quote;
 
-use crate::errors::SpanRefusal;
+use crate::anchored_text::refuse_strays;
+use crate::errors::{InvalidRectangle, SpanRefusal};
+use crate::json_number::decimal;
 use crate::rfc3339;
 use crate::text_offsets::Offsets;
 use crate::types::{
     AnchoredText, Annotation, AnnotationBodies, AnnotationBody, AnnotationSelector,
     AnnotationTarget, AnnotationTargetType, AnnotationTargetValue, BodyPurpose, FragmentSelector,
-    Motivation, PdfTextItem, QuotedText, ReconciledSpan, ReconciledSpanContextRecovered,
+    Motivation, PdfCoordinate, QuotedText, ReconciledSpan, ReconciledSpanContextRecovered,
     ReconciledSpanFirstOfMany, ReconciledSpanFuzzyMatch, ReconciledSpanUniqueMatch, ResourceId,
     Selector, TextPositionSelector, TextQuoteSelector, TextSpan,
 };
 use quote::Place;
+use std::ops::RangeInclusive;
 use std::time::SystemTime;
 
 /// A body's items: none when there is no body, the one when it is a single
@@ -400,8 +407,82 @@ impl<'a> From<&'a AnchoredText> for Spanned<'a> {
     }
 }
 
-/// The fragment syntax a PDF's rectangles are written in.
-const RFC_3778: &str = "http://tools.ietf.org/rfc/rfc3778";
+/// What the selector of a rectangle on a page of a PDF conforms to. A value has
+/// the names of this RFC's parameters, and not its rectangle, which the RFC
+/// measures from the page's top left corner.
+const PDF_FRAGMENTS: &str = "http://tools.ietf.org/rfc/rfc3778";
+
+/// The pages a [`PdfCoordinate`] has.
+const PAGES: RangeInclusive<u64> = 1..=(1 << 53) - 1;
+
+/// The selector of a rectangle on a page of a PDF, for an annotation drawn
+/// there. [`pdf_rectangle`] reads it back as the same rectangle.
+///
+/// A rectangle that no reader would find is refused: one on a page that is not
+/// from 1 to 9007199254740991, or with a number that is not finite.
+pub fn pdf_fragment(rectangle: &PdfCoordinate) -> Result<FragmentSelector, InvalidRectangle> {
+    let page = rectangle.page;
+    let viewrect = [rectangle.x, rectangle.y, rectangle.width, rectangle.height];
+    if !PAGES.contains(&page) || !viewrect.iter().all(|number| number.is_finite()) {
+        return Err(InvalidRectangle {
+            rectangle: rectangle.clone(),
+        });
+    }
+    let viewrect = viewrect.map(decimal).join(",");
+    Ok(FragmentSelector {
+        conforms_to: Some(PDF_FRAGMENTS.to_owned()),
+        ..FragmentSelector::new(format!("page={page}&viewrect={viewrect}"))
+    })
+}
+
+/// Whether `text` is digits, `0` to `9` alone, and has one.
+fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// The number of a `viewrect` that `text` is: a minus sign or not, digits, and
+/// a point and digits or not. Rust reads more than that as a number (`+1`,
+/// `1e2`, `inf`), and one past the greatest double as an infinity: each is
+/// none.
+fn viewrect_number(text: &str) -> Option<f64> {
+    let magnitude = text.strip_prefix('-').unwrap_or(text);
+    let in_digits = match magnitude.split_once('.') {
+        Some((whole, fraction)) => is_digits(whole) && is_digits(fraction),
+        None => is_digits(magnitude),
+    };
+    text.parse()
+        .ok()
+        .filter(|number: &f64| in_digits && number.is_finite())
+}
+
+/// The rectangle on a page of a PDF that a selector finds. `None` where it
+/// finds none: a recording's selector, or one whose value lacks a `page` or a
+/// `viewrect` or has one that is none. What the selector conforms to is not
+/// read.
+pub fn pdf_rectangle(selector: &FragmentSelector) -> Option<PdfCoordinate> {
+    let parameter = |name: &str| {
+        let mut pieces = selector.value.split('&');
+        pieces.find_map(|piece| piece.strip_prefix(name)?.strip_prefix('='))
+    };
+    let page = parameter("page")
+        .filter(|page| is_digits(page))
+        .and_then(|page| page.parse::<u64>().ok())
+        .filter(|page| PAGES.contains(page))?;
+    let viewrect: Vec<f64> = parameter("viewrect")?
+        .split(',')
+        .map(viewrect_number)
+        .collect::<Option<_>>()?;
+    let [x, y, width, height] = viewrect[..] else {
+        return None;
+    };
+    Some(PdfCoordinate {
+        page,
+        x,
+        y,
+        width,
+        height,
+    })
+}
 
 /// A text with every run of white space made one space, and none at either
 /// end.
@@ -431,16 +512,13 @@ fn fragments(
     if !covered.is_some_and(|covered| spaced_once(covered).contains(&spaced_once(&span.exact))) {
         return Err(SpanRefusal::ExactNotCovered);
     }
-    Ok(located
+    // A rectangle that is on no page of a PDF is nowhere on one.
+    located
         .rects
         .iter()
-        .map(|rect| {
-            Selector::from(FragmentSelector {
-                conforms_to: Some(RFC_3778.to_owned()),
-                ..FragmentSelector::new(locate::fragment(rect))
-            })
-        })
-        .collect())
+        .map(|rect| pdf_fragment(rect).map(Selector::from))
+        .collect::<Result<_, _>>()
+        .map_err(|InvalidRectangle { .. }| SpanRefusal::NothingLocated)
 }
 
 /// An annotation of `motivation` on a resource, built now: its id derived
@@ -497,17 +575,8 @@ pub fn annotation_of_span<'a>(
     };
     let offsets = Offsets::of(text);
     // A PDF's anchored text is held to itself before the span is held to it.
-    // Its items are what say where the text is on a page, and a rectangle is
-    // made from an item's own offsets, so one that is no stretch of the text
-    // refuses every span of it, whether this span touches that item or not.
     if let Spanned::Pdf(anchored) = spanned {
-        let is_a_stretch = |item: &PdfTextItem| {
-            item.start <= item.end
-                && usize::try_from(item.end).is_ok_and(|end| end <= offsets.len())
-        };
-        if !anchored.items.iter().all(is_a_stretch) {
-            return Err(SpanRefusal::ItemOutOfRange);
-        }
+        refuse_strays(anchored, &offsets)?;
     }
     let (start, end) = match (usize::try_from(span.start), usize::try_from(span.end)) {
         (Ok(start), Ok(end)) if start <= end && end <= offsets.len() => (start, end),

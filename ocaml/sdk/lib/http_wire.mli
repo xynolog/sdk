@@ -50,8 +50,7 @@ val subscribe :
 
 (** The trace an emit is sent in. *)
 type trace =
-  | Continuing of Records.Trace_carrier.t
-      (** This one, as it is given: a claim's. *)
+  | Continuing of Records.Trace_carrier.t  (** This one, as it is given. *)
   | Held of Records.Trace_carrier.t
       (** A held job's (WORKER-CONTRACT T1). The emit keeps the ambient span as
           its span's parent when that span is of the job's trace and the
@@ -71,18 +70,6 @@ val emit :
 (** Given no trace, an emit is sent in its own span's, begun through the
     installed tracer under the ambient span. *)
 
-val reply :
-  t ->
-  client_id:string ->
-  ?correlation_id:string ->
-  ?trace:Records.Trace_carrier.t ->
-  'a Bus_registry.channel ->
-  string ->
-  string
-(** {!emit} of a reply of an operation, which an answer sends: on its channel
-    whether or not the gateway validates the channel's payload
-    (contract/TRANSPORT-HTTP.md § POST /bus/emit). *)
-
 val health : t -> string
 val status : t -> string
 val current_user : t -> string
@@ -99,7 +86,6 @@ val media_url :
 
 val graph : t -> Identifiers.Resource_id.t -> string
 val annotations : t -> Identifiers.Resource_id.t -> string
-val anchored_text : t -> Identifiers.Resource_id.t -> string
 
 val conversation : t -> Identifiers.Conversation_id.t -> string
 (** Reads a conversation: its turns, and the runs of models over it. *)
@@ -117,6 +103,11 @@ val with_content :
   'a
 (** Reads a resource's bytes: its display's, or those of its representation
     whose [checksum] this is. *)
+
+val anchored_text :
+  t -> Identifiers.Resource_id.t -> Records.Anchored_text_answer.t
+(** Asks for a resource's anchored text by its media type, and unpacks it: the
+    one read from its display's present bytes, or why there is none. *)
 
 val put :
   t ->
@@ -146,6 +137,15 @@ val put_representation :
   string
 (** Uploads one more file of a resource, beside its display, as {!put} uploads a
     resource. *)
+
+val put_anchored_text :
+  t ->
+  Identifiers.Resource_id.t ->
+  Records.Put_anchored_text_request.t ->
+  on_progress:(Records.Upload_progress.t -> unit) ->
+  string
+(** Uploads the anchored text of a resource's content, as {!put_representation}
+    uploads any other file of it. *)
 
 val put_message :
   t ->

@@ -2,6 +2,7 @@
 // Regenerate: make generate (codegen/lib/service_texts/typescript.ml)
 
 import {
+  archivistLayoutStackInference,
   archivistLayoutStreamsResourceName,
   archivistLayoutStreamsResourcePath,
   archivistLayoutStreamsPrincipalName,
@@ -10,10 +11,10 @@ import {
   archivistLayoutStreamsConversationPath,
   archivistLayoutChosenFilesMessagePath,
   archivistLayoutChosenFilesGivenTextPath,
+  archivistLayoutChosenFilesAnchoredTextPath,
   archivistLayoutEventFileName,
   archivistLayoutViewPath,
   archivistLayoutStorageUriIndexPath,
-  archivistLayoutAnchoredTextEntryPath,
   archivistMessagesBootNoProjectFile,
   archivistMessagesBootMisplacedEvents,
   archivistMessagesBootNotACheckout,
@@ -21,9 +22,13 @@ import {
   archivistMessagesBootGatewayElsewhere,
   archivistMessagesUnsentTooLarge,
   archivistMessagesUnsentNotSent,
-  archivistMessagesRefusalsUncitedWorker,
+  archivistMessagesRefusalsJobHalfCited,
   archivistMessagesRefusalsUnassignedJob,
   archivistMessagesRefusalsNotTheHolder,
+  archivistMessagesRefusalsAttemptNotOpen,
+  archivistMessagesRefusalsJobNotForThis,
+  archivistMessagesRefusalsJobMadeAnother,
+  archivistMessagesRefusalsAnnotationElsewhere,
   archivistMessagesRefusalsSourcelessCreate,
   archivistMessagesRefusalsAnnotationWithProvenance,
   archivistMessagesRefusalsNotAnnotatable,
@@ -68,22 +73,31 @@ import {
   archivistMessagesHttpContentNoResource,
   archivistMessagesHttpContentNoRepresentation,
   archivistMessagesHttpContentNoChecksum,
+  archivistMessagesHttpContentTextNotYet,
+  archivistMessagesHttpContentNoSuchType,
   archivistMessagesHttpContentRangeNotSatisfiable,
-  archivistMessagesHttpJsonldNotFound,
   archivistMessagesHttpAnnotationsNotFound,
-  archivistMessagesHttpAnchoredTextReadFailed,
-  archivistMessagesHttpAnchoredTextNotAWrite,
-  archivistMessagesHttpAnchoredTextWriteNotFound,
-  archivistMessagesHttpAnchoredTextStoredNotFound,
-  archivistMessagesHttpAnchoredTextNoEntry,
   archivistMessagesHttpUploadUnattributed,
   archivistMessagesHttpUploadNotMultipart,
   archivistMessagesHttpUploadUnsupportedMedia,
   archivistMessagesHttpUploadKeyReused,
+  archivistMessagesHttpUploadSourceNotFound,
+  archivistMessagesHttpUploadJobNotHeld,
+  archivistMessagesHttpUploadJobNotForThis,
+  archivistMessagesHttpUploadJobMadeAnother,
   archivistMessagesHttpUploadRefused,
   archivistMessagesHttpRepresentationUnattributed,
   archivistMessagesHttpRepresentationNotMultipart,
   archivistMessagesHttpRepresentationUnsupportedMedia,
+  archivistMessagesHttpRepresentationNotAnAnchoredText,
+  archivistMessagesHttpRepresentationTextHalfCited,
+  archivistMessagesHttpRepresentationTextUnassigned,
+  archivistMessagesHttpRepresentationTextNotTheHolder,
+  archivistMessagesHttpRepresentationTextAttemptNotOpen,
+  archivistMessagesHttpRepresentationTextOfAnotherJob,
+  archivistMessagesHttpRepresentationTextNotDerived,
+  archivistMessagesHttpRepresentationTextOfOtherContent,
+  archivistMessagesHttpRepresentationTextReplaced,
   archivistMessagesHttpRepresentationNoResource,
   archivistMessagesHttpRepresentationRefused,
   archivistMessagesHttpMessageUnattributed,
@@ -102,25 +116,28 @@ import {
   archivistMessagesHttpConversationReadNotFound,
   archivistMessagesHttpRunReadNoConversation,
   archivistMessagesHttpRunReadNotFound,
+  archivistMessagesHttpUploadAnchoredTextType,
   archivistMessagesHttpUploadPlaceInvalid,
   archivistMessagesHttpUploadPlaceTaken,
   archivistMessagesHttpUploadPlaceEmpty,
+  archivistMessagesHttpRepresentationAnchoredTextType,
+  archivistMessagesHttpMessageAnchoredTextType,
   archivistMessagesHttpRepresentationPlaceInvalid,
   archivistMessagesHttpRepresentationPlaceTaken,
   archivistMessagesHttpRepresentationPlaceEmpty,
   archivistMessagesLoggedNotAnEventFieldsWhat,
   archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory,
-  dispatcherMessagesRefusalsCreateWithoutUser,
+  dispatcherMessagesRefusalsWithoutUser,
   dispatcherMessagesRefusalsEntityTypeNotRegistered,
   dispatcherMessagesRefusalsTagSchemaNotRegistered,
   dispatcherMessagesRefusalsYieldParameter,
-  dispatcherMessagesRefusalsNotAWorker,
+  dispatcherMessagesRefusalsJobTooLarge,
   dispatcherMessagesRefusalsNonePending,
-  dispatcherMessagesRefusalsClaimWithoutUser,
-  dispatcherMessagesRefusalsCancelWithoutUser,
+  dispatcherMessagesRefusalsNotRegistered,
   dispatcherMessagesRefusalsJobNotFound,
+  dispatcherMessagesRefusalsResultOfAnother,
+  dispatcherMessagesRefusalsNoAnswerInTime,
   dispatcherMessagesRefusalsListNotSent,
-  dispatcherMessagesErrorsPresumedDead,
   gatewayMediaTokenClaimsIss,
   gatewayMediaTokenClaimsSub,
   gatewayMediaTokenClaimsChecksum,
@@ -206,7 +223,6 @@ import {
   serviceTelemetryMessagesLoggedConfirmedFieldsDomain,
   serviceTelemetryMessagesLoggedConfirmedFieldsDid,
   serviceTelemetryTelemetryResourceServiceName,
-  smelterMessagesRefusalsRebuildIncomplete,
   smelterMessagesLoggedNotIndexedFieldsResourceId,
   smelterMessagesLoggedNotIndexedFieldsReason,
   smelterMessagesLoggedNotIndexedFieldsContentType,
@@ -235,12 +251,21 @@ import {
   workerMessagesBootCatalogueRefused,
   workerMessagesBootProviderUnmade,
   workerMessagesBootDomainTwice,
+  workerMessagesBootTextByAModel,
+  workerMessagesBootReaderUnready,
   workerMessagesBootNoneAdmits,
   workerMessagesBootCannotListen,
   workerMessagesJobMark,
+  workerMessagesJobYield,
   workerMessagesErrorsUnextractable,
-  workerMessagesErrorsNotSettled,
-  workerMessagesErrorsAnchoredDeclined,
+  workerMessagesErrorsTextNotYet,
+  workerMessagesErrorsTextNotMade,
+  workerMessagesErrorsJobStalled,
+  workerMessagesErrorsBaseInTrouble,
+  workerMessagesErrorsDisplayChanged,
+  workerMessagesErrorsReaderUnstarted,
+  workerMessagesErrorsReaderEndedAgain,
+  workerMessagesErrorsDocumentOverdue,
   workerMessagesErrorsNotServed,
   workerMessagesErrorsNoProcessor,
   workerMessagesErrorsWindowTooSmall,
@@ -280,6 +305,7 @@ import {
   workerMessagesSaidLimitsFromGoogle,
   workerMessagesSaidLimitsFromTogether,
   workerMessagesSaidCompileTimedOut,
+  workerMessagesSaidCompileOutgrew,
   workerMessagesStopDetailsCategory,
   workerMessagesStopDetailsPromptBlocked,
   workerMessagesStopDetailsExplanation,
@@ -350,6 +376,9 @@ import {
   workerMessagesLoggedPdfTextAbsentFieldsJobId,
   workerMessagesLoggedPdfTextAbsentFieldsResourceId,
   workerMessagesLoggedPdfTextAbsentFieldsCitations,
+  workerMessagesLoggedReaderEndedFieldsProgram,
+  workerMessagesLoggedReaderEndedFieldsJobId,
+  workerMessagesLoggedReaderEndedFieldsResourceId,
   workerMessagesLoggedCitationUnfoundFieldsJobId,
   workerMessagesLoggedCitationUnfoundFieldsResourceId,
   workerMessagesLoggedCitationUnfoundFieldsCitedResourceId,
@@ -443,6 +472,12 @@ export interface Numbered {
 /** Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number. */
 export const ROWS: readonly Row[] = [
   {
+    function: 'archivistLayoutStackInference',
+    table: 'archivist/layout.json',
+    place: ['stack', 'inference'],
+    filled: archivistLayoutStackInference({ inferenceName: '{inferenceName}' }),
+  },
+  {
     function: 'archivistLayoutStreamsResourceName',
     table: 'archivist/layout.json',
     place: ['streams', 'resource', 'name'],
@@ -510,6 +545,16 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
+    function: 'archivistLayoutChosenFilesAnchoredTextPath',
+    table: 'archivist/layout.json',
+    place: ['chosenFiles', 'anchoredText', 'path'],
+    filled: archivistLayoutChosenFilesAnchoredTextPath({
+      shard: '{shard}',
+      resourceId: '{resourceId}',
+      contentChecksum: '{contentChecksum}',
+    }),
+  },
+  {
     function: 'archivistLayoutViewPath',
     table: 'archivist/layout.json',
     place: ['view', 'path'],
@@ -525,15 +570,6 @@ export const ROWS: readonly Row[] = [
     filled: archivistLayoutStorageUriIndexPath({
       shard: '{shard}',
       uriHash: '{uriHash}',
-    }),
-  },
-  {
-    function: 'archivistLayoutAnchoredTextEntryPath',
-    table: 'archivist/layout.json',
-    place: ['anchoredTextEntry', 'path'],
-    filled: archivistLayoutAnchoredTextEntryPath({
-      shard: '{shard}',
-      contentChecksum: '{contentChecksum}',
     }),
   },
   {
@@ -594,10 +630,10 @@ export const ROWS: readonly Row[] = [
     filled: archivistMessagesUnsentNotSent({ why: '{why}' }),
   },
   {
-    function: 'archivistMessagesRefusalsUncitedWorker',
+    function: 'archivistMessagesRefusalsJobHalfCited',
     table: 'archivist/messages.json',
     place: ['refusals', '0', 'message'],
-    filled: archivistMessagesRefusalsUncitedWorker({ channel: '{channel}' }),
+    filled: archivistMessagesRefusalsJobHalfCited({ channel: '{channel}' }),
   },
   {
     function: 'archivistMessagesRefusalsUnassignedJob',
@@ -621,15 +657,55 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'archivistMessagesRefusalsSourcelessCreate',
+    function: 'archivistMessagesRefusalsAttemptNotOpen',
     table: 'archivist/messages.json',
     place: ['refusals', '3', 'message'],
+    filled: archivistMessagesRefusalsAttemptNotOpen({
+      channel: '{channel}',
+      attempt: '{attempt}',
+      jobId: '{jobId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesRefusalsJobNotForThis',
+    table: 'archivist/messages.json',
+    place: ['refusals', '4', 'message'],
+    filled: archivistMessagesRefusalsJobNotForThis({
+      channel: '{channel}',
+      jobId: '{jobId}',
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesRefusalsJobMadeAnother',
+    table: 'archivist/messages.json',
+    place: ['refusals', '5', 'message'],
+    filled: archivistMessagesRefusalsJobMadeAnother({
+      channel: '{channel}',
+      jobId: '{jobId}',
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesRefusalsAnnotationElsewhere',
+    table: 'archivist/messages.json',
+    place: ['refusals', '6', 'message'],
+    filled: archivistMessagesRefusalsAnnotationElsewhere({
+      channel: '{channel}',
+      source: '{source}',
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesRefusalsSourcelessCreate',
+    table: 'archivist/messages.json',
+    place: ['refusals', '7', 'message'],
     filled: archivistMessagesRefusalsSourcelessCreate(),
   },
   {
     function: 'archivistMessagesRefusalsAnnotationWithProvenance',
     table: 'archivist/messages.json',
-    place: ['refusals', '4', 'message'],
+    place: ['refusals', '8', 'message'],
     filled: archivistMessagesRefusalsAnnotationWithProvenance({
       channel: '{channel}',
       member: '{member}',
@@ -639,7 +715,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsNotAnnotatable',
     table: 'archivist/messages.json',
-    place: ['refusals', '5', 'message'],
+    place: ['refusals', '9', 'message'],
     filled: archivistMessagesRefusalsNotAnnotatable({
       mediaType: '{mediaType}',
     }),
@@ -647,37 +723,37 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsUpdateNotTheDisplay',
     table: 'archivist/messages.json',
-    place: ['refusals', '6', 'message'],
+    place: ['refusals', '10', 'message'],
     filled: archivistMessagesRefusalsUpdateNotTheDisplay({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesRefusalsStorageUriScheme',
     table: 'archivist/messages.json',
-    place: ['refusals', '7', 'message'],
+    place: ['refusals', '11', 'message'],
     filled: archivistMessagesRefusalsStorageUriScheme({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesRefusalsStorageUriOutside',
     table: 'archivist/messages.json',
-    place: ['refusals', '8', 'message'],
+    place: ['refusals', '12', 'message'],
     filled: archivistMessagesRefusalsStorageUriOutside({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesRefusalsStorageUriHidden',
     table: 'archivist/messages.json',
-    place: ['refusals', '9', 'message'],
+    place: ['refusals', '13', 'message'],
     filled: archivistMessagesRefusalsStorageUriHidden({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesRefusalsStorageUriTaken',
     table: 'archivist/messages.json',
-    place: ['refusals', '10', 'message'],
+    place: ['refusals', '14', 'message'],
     filled: archivistMessagesRefusalsStorageUriTaken({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesRefusalsChecksumMismatch',
     table: 'archivist/messages.json',
-    place: ['refusals', '11', 'message'],
+    place: ['refusals', '15', 'message'],
     filled: archivistMessagesRefusalsChecksumMismatch({
       uri: '{uri}',
       expected: '{expected}',
@@ -687,7 +763,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsEntityTypeNotRegistered',
     table: 'archivist/messages.json',
-    place: ['refusals', '12', 'message'],
+    place: ['refusals', '16', 'message'],
     filled: archivistMessagesRefusalsEntityTypeNotRegistered({
       types: '{types}',
     }),
@@ -695,13 +771,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsResourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '13', 'message'],
+    place: ['refusals', '17', 'message'],
     filled: archivistMessagesRefusalsResourceNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsAnnotatedResourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '14', 'message'],
+    place: ['refusals', '18', 'message'],
     filled: archivistMessagesRefusalsAnnotatedResourceNotFound({
       resourceId: '{resourceId}',
     }),
@@ -709,91 +785,91 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsAnnotationNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '15', 'message'],
+    place: ['refusals', '19', 'message'],
     filled: archivistMessagesRefusalsAnnotationNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsPathEscapes',
     table: 'archivist/messages.json',
-    place: ['refusals', '16', 'message'],
+    place: ['refusals', '20', 'message'],
     filled: archivistMessagesRefusalsPathEscapes(),
   },
   {
     function: 'archivistMessagesRefusalsPathNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '17', 'message'],
+    place: ['refusals', '21', 'message'],
     filled: archivistMessagesRefusalsPathNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsCloneSourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '18', 'message'],
+    place: ['refusals', '22', 'message'],
     filled: archivistMessagesRefusalsCloneSourceNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsCloneContentNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '19', 'message'],
+    place: ['refusals', '23', 'message'],
     filled: archivistMessagesRefusalsCloneContentNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsInvalidToken',
     table: 'archivist/messages.json',
-    place: ['refusals', '20', 'message'],
+    place: ['refusals', '24', 'message'],
     filled: archivistMessagesRefusalsInvalidToken(),
   },
   {
     function: 'archivistMessagesRefusalsTokenExpired',
     table: 'archivist/messages.json',
-    place: ['refusals', '21', 'message'],
+    place: ['refusals', '25', 'message'],
     filled: archivistMessagesRefusalsTokenExpired(),
   },
   {
     function: 'archivistMessagesRefusalsTokenSourceNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '22', 'message'],
+    place: ['refusals', '26', 'message'],
     filled: archivistMessagesRefusalsTokenSourceNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsConversationNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '23', 'message'],
+    place: ['refusals', '27', 'message'],
     filled: archivistMessagesRefusalsConversationNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsRunNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '24', 'message'],
+    place: ['refusals', '28', 'message'],
     filled: archivistMessagesRefusalsRunNotFound({ runId: '{runId}' }),
   },
   {
     function: 'archivistMessagesRefusalsTurnNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '25', 'message'],
+    place: ['refusals', '29', 'message'],
     filled: archivistMessagesRefusalsTurnNotFound({ turnId: '{turnId}' }),
   },
   {
     function: 'archivistMessagesRefusalsMessageNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '26', 'message'],
+    place: ['refusals', '30', 'message'],
     filled: archivistMessagesRefusalsMessageNotFound(),
   },
   {
     function: 'archivistMessagesRefusalsIdTaken',
     table: 'archivist/messages.json',
-    place: ['refusals', '27', 'message'],
+    place: ['refusals', '31', 'message'],
     filled: archivistMessagesRefusalsIdTaken({ kind: '{kind}', id: '{id}' }),
   },
   {
     function: 'archivistMessagesRefusalsRunOver',
     table: 'archivist/messages.json',
-    place: ['refusals', '28', 'message'],
+    place: ['refusals', '32', 'message'],
     filled: archivistMessagesRefusalsRunOver({ runId: '{runId}' }),
   },
   {
     function: 'archivistMessagesRefusalsAnswerElsewhere',
     table: 'archivist/messages.json',
-    place: ['refusals', '29', 'message'],
+    place: ['refusals', '33', 'message'],
     filled: archivistMessagesRefusalsAnswerElsewhere({
       turnId: '{turnId}',
       runId: '{runId}',
@@ -802,7 +878,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsShownElsewhere',
     table: 'archivist/messages.json',
-    place: ['refusals', '30', 'message'],
+    place: ['refusals', '34', 'message'],
     filled: archivistMessagesRefusalsShownElsewhere({
       turnId: '{turnId}',
       answersTurnId: '{answersTurnId}',
@@ -811,7 +887,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsNotAGivenText',
     table: 'archivist/messages.json',
-    place: ['refusals', '31', 'message'],
+    place: ['refusals', '35', 'message'],
     filled: archivistMessagesRefusalsNotAGivenText({
       resourceId: '{resourceId}',
     }),
@@ -819,7 +895,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsCallNotFound',
     table: 'archivist/messages.json',
-    place: ['refusals', '32', 'message'],
+    place: ['refusals', '36', 'message'],
     filled: archivistMessagesRefusalsCallNotFound({
       runId: '{runId}',
       callId: '{callId}',
@@ -828,7 +904,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesRefusalsContentFixed',
     table: 'archivist/messages.json',
-    place: ['refusals', '33', 'message'],
+    place: ['refusals', '37', 'message'],
     filled: archivistMessagesRefusalsContentFixed({
       resourceId: '{resourceId}',
       madeAs: '{madeAs}',
@@ -916,78 +992,78 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'archivistMessagesHttpContentRangeNotSatisfiable',
+    function: 'archivistMessagesHttpContentTextNotYet',
     table: 'archivist/messages.json',
     place: ['http', '13', 'error'],
+    filled: archivistMessagesHttpContentTextNotYet({ id: '{id}' }),
+  },
+  {
+    function: 'archivistMessagesHttpContentNoSuchType',
+    table: 'archivist/messages.json',
+    place: ['http', '14', 'error'],
+    filled: archivistMessagesHttpContentNoSuchType({ id: '{id}' }),
+  },
+  {
+    function: 'archivistMessagesHttpContentRangeNotSatisfiable',
+    table: 'archivist/messages.json',
+    place: ['http', '15', 'error'],
     filled: archivistMessagesHttpContentRangeNotSatisfiable({
       length: '{length}',
     }),
   },
   {
-    function: 'archivistMessagesHttpJsonldNotFound',
-    table: 'archivist/messages.json',
-    place: ['http', '14', 'error'],
-    filled: archivistMessagesHttpJsonldNotFound(),
-  },
-  {
     function: 'archivistMessagesHttpAnnotationsNotFound',
     table: 'archivist/messages.json',
-    place: ['http', '15', 'error'],
-    filled: archivistMessagesHttpAnnotationsNotFound(),
-  },
-  {
-    function: 'archivistMessagesHttpAnchoredTextReadFailed',
-    table: 'archivist/messages.json',
     place: ['http', '16', 'error'],
-    filled: archivistMessagesHttpAnchoredTextReadFailed(),
-  },
-  {
-    function: 'archivistMessagesHttpAnchoredTextNotAWrite',
-    table: 'archivist/messages.json',
-    place: ['http', '17', 'error'],
-    filled: archivistMessagesHttpAnchoredTextNotAWrite({ why: '{why}' }),
-  },
-  {
-    function: 'archivistMessagesHttpAnchoredTextWriteNotFound',
-    table: 'archivist/messages.json',
-    place: ['http', '18', 'error'],
-    filled: archivistMessagesHttpAnchoredTextWriteNotFound(),
-  },
-  {
-    function: 'archivistMessagesHttpAnchoredTextStoredNotFound',
-    table: 'archivist/messages.json',
-    place: ['http', '19', 'error'],
-    filled: archivistMessagesHttpAnchoredTextStoredNotFound(),
-  },
-  {
-    function: 'archivistMessagesHttpAnchoredTextNoEntry',
-    table: 'archivist/messages.json',
-    place: ['http', '20', 'error'],
-    filled: archivistMessagesHttpAnchoredTextNoEntry(),
+    filled: archivistMessagesHttpAnnotationsNotFound(),
   },
   {
     function: 'archivistMessagesHttpUploadUnattributed',
     table: 'archivist/messages.json',
-    place: ['http', '21', 'error'],
+    place: ['http', '17', 'error'],
     filled: archivistMessagesHttpUploadUnattributed(),
   },
   {
     function: 'archivistMessagesHttpUploadNotMultipart',
     table: 'archivist/messages.json',
-    place: ['http', '22', 'error'],
+    place: ['http', '18', 'error'],
     filled: archivistMessagesHttpUploadNotMultipart(),
   },
   {
     function: 'archivistMessagesHttpUploadUnsupportedMedia',
     table: 'archivist/messages.json',
-    place: ['http', '23', 'error'],
+    place: ['http', '19', 'error'],
     filled: archivistMessagesHttpUploadUnsupportedMedia({ type: '{type}' }),
   },
   {
     function: 'archivistMessagesHttpUploadKeyReused',
     table: 'archivist/messages.json',
-    place: ['http', '24', 'error'],
+    place: ['http', '20', 'error'],
     filled: archivistMessagesHttpUploadKeyReused(),
+  },
+  {
+    function: 'archivistMessagesHttpUploadSourceNotFound',
+    table: 'archivist/messages.json',
+    place: ['http', '21', 'error'],
+    filled: archivistMessagesHttpUploadSourceNotFound(),
+  },
+  {
+    function: 'archivistMessagesHttpUploadJobNotHeld',
+    table: 'archivist/messages.json',
+    place: ['http', '22', 'error'],
+    filled: archivistMessagesHttpUploadJobNotHeld({ refusal: '{refusal}' }),
+  },
+  {
+    function: 'archivistMessagesHttpUploadJobNotForThis',
+    table: 'archivist/messages.json',
+    place: ['http', '23', 'error'],
+    filled: archivistMessagesHttpUploadJobNotForThis({ refusal: '{refusal}' }),
+  },
+  {
+    function: 'archivistMessagesHttpUploadJobMadeAnother',
+    table: 'archivist/messages.json',
+    place: ['http', '24', 'error'],
+    filled: archivistMessagesHttpUploadJobMadeAnother({ refusal: '{refusal}' }),
   },
   {
     function: 'archivistMessagesHttpUploadRefused',
@@ -1016,15 +1092,88 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'archivistMessagesHttpRepresentationNoResource',
+    function: 'archivistMessagesHttpRepresentationNotAnAnchoredText',
     table: 'archivist/messages.json',
     place: ['http', '29', 'error'],
+    filled: archivistMessagesHttpRepresentationNotAnAnchoredText({
+      why: '{why}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextHalfCited',
+    table: 'archivist/messages.json',
+    place: ['http', '30', 'error'],
+    filled: archivistMessagesHttpRepresentationTextHalfCited(),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextUnassigned',
+    table: 'archivist/messages.json',
+    place: ['http', '31', 'error'],
+    filled: archivistMessagesHttpRepresentationTextUnassigned({
+      resourceId: '{resourceId}',
+      jobId: '{jobId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextNotTheHolder',
+    table: 'archivist/messages.json',
+    place: ['http', '32', 'error'],
+    filled: archivistMessagesHttpRepresentationTextNotTheHolder({
+      jobId: '{jobId}',
+      holder: '{holder}',
+      writer: '{writer}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextAttemptNotOpen',
+    table: 'archivist/messages.json',
+    place: ['http', '33', 'error'],
+    filled: archivistMessagesHttpRepresentationTextAttemptNotOpen({
+      attempt: '{attempt}',
+      jobId: '{jobId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextOfAnotherJob',
+    table: 'archivist/messages.json',
+    place: ['http', '34', 'error'],
+    filled: archivistMessagesHttpRepresentationTextOfAnotherJob({
+      jobId: '{jobId}',
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextNotDerived',
+    table: 'archivist/messages.json',
+    place: ['http', '35', 'error'],
+    filled: archivistMessagesHttpRepresentationTextNotDerived({
+      type: '{type}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextOfOtherContent',
+    table: 'archivist/messages.json',
+    place: ['http', '36', 'error'],
+    filled: archivistMessagesHttpRepresentationTextOfOtherContent(),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationTextReplaced',
+    table: 'archivist/messages.json',
+    place: ['http', '37', 'error'],
+    filled: archivistMessagesHttpRepresentationTextReplaced({
+      checksum: '{checksum}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationNoResource',
+    table: 'archivist/messages.json',
+    place: ['http', '38', 'error'],
     filled: archivistMessagesHttpRepresentationNoResource(),
   },
   {
     function: 'archivistMessagesHttpRepresentationRefused',
     table: 'archivist/messages.json',
-    place: ['http', '30', 'error'],
+    place: ['http', '39', 'error'],
     filled: archivistMessagesHttpRepresentationRefused({
       refusal: '{refusal}',
     }),
@@ -1032,121 +1181,141 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpMessageUnattributed',
     table: 'archivist/messages.json',
-    place: ['http', '31', 'error'],
+    place: ['http', '40', 'error'],
     filled: archivistMessagesHttpMessageUnattributed(),
   },
   {
     function: 'archivistMessagesHttpMessageNotAnId',
     table: 'archivist/messages.json',
-    place: ['http', '32', 'error'],
+    place: ['http', '41', 'error'],
     filled: archivistMessagesHttpMessageNotAnId({ name: '{name}' }),
   },
   {
     function: 'archivistMessagesHttpMessageNotMultipart',
     table: 'archivist/messages.json',
-    place: ['http', '33', 'error'],
+    place: ['http', '42', 'error'],
     filled: archivistMessagesHttpMessageNotMultipart(),
   },
   {
     function: 'archivistMessagesHttpMessageUnsupportedMedia',
     table: 'archivist/messages.json',
-    place: ['http', '34', 'error'],
+    place: ['http', '43', 'error'],
     filled: archivistMessagesHttpMessageUnsupportedMedia({ type: '{type}' }),
   },
   {
     function: 'archivistMessagesHttpMessageMisplaced',
     table: 'archivist/messages.json',
-    place: ['http', '35', 'error'],
+    place: ['http', '44', 'error'],
     filled: archivistMessagesHttpMessageMisplaced({ refusal: '{refusal}' }),
   },
   {
     function: 'archivistMessagesHttpMessageAnother',
     table: 'archivist/messages.json',
-    place: ['http', '36', 'error'],
+    place: ['http', '45', 'error'],
     filled: archivistMessagesHttpMessageAnother({ turnId: '{turnId}' }),
   },
   {
     function: 'archivistMessagesHttpMessageRefused',
     table: 'archivist/messages.json',
-    place: ['http', '37', 'error'],
+    place: ['http', '46', 'error'],
     filled: archivistMessagesHttpMessageRefused({ refusal: '{refusal}' }),
   },
   {
     function: 'archivistMessagesHttpGivenUnattributed',
     table: 'archivist/messages.json',
-    place: ['http', '38', 'error'],
+    place: ['http', '47', 'error'],
     filled: archivistMessagesHttpGivenUnattributed(),
   },
   {
     function: 'archivistMessagesHttpGivenNotMultipart',
     table: 'archivist/messages.json',
-    place: ['http', '39', 'error'],
+    place: ['http', '48', 'error'],
     filled: archivistMessagesHttpGivenNotMultipart(),
   },
   {
     function: 'archivistMessagesHttpGivenNoText',
     table: 'archivist/messages.json',
-    place: ['http', '40', 'error'],
+    place: ['http', '49', 'error'],
     filled: archivistMessagesHttpGivenNoText(),
   },
   {
     function: 'archivistMessagesHttpGivenNotJson',
     table: 'archivist/messages.json',
-    place: ['http', '41', 'error'],
+    place: ['http', '50', 'error'],
     filled: archivistMessagesHttpGivenNotJson(),
   },
   {
     function: 'archivistMessagesHttpGivenMadeOtherwise',
     table: 'archivist/messages.json',
-    place: ['http', '42', 'error'],
+    place: ['http', '51', 'error'],
     filled: archivistMessagesHttpGivenMadeOtherwise({ madeAs: '{madeAs}' }),
   },
   {
     function: 'archivistMessagesHttpGivenRefused',
     table: 'archivist/messages.json',
-    place: ['http', '43', 'error'],
+    place: ['http', '52', 'error'],
     filled: archivistMessagesHttpGivenRefused({ refusal: '{refusal}' }),
   },
   {
     function: 'archivistMessagesHttpConversationReadNotFound',
     table: 'archivist/messages.json',
-    place: ['http', '44', 'error'],
+    place: ['http', '53', 'error'],
     filled: archivistMessagesHttpConversationReadNotFound(),
   },
   {
     function: 'archivistMessagesHttpRunReadNoConversation',
     table: 'archivist/messages.json',
-    place: ['http', '45', 'error'],
+    place: ['http', '54', 'error'],
     filled: archivistMessagesHttpRunReadNoConversation(),
   },
   {
     function: 'archivistMessagesHttpRunReadNotFound',
     table: 'archivist/messages.json',
-    place: ['http', '46', 'error'],
+    place: ['http', '55', 'error'],
     filled: archivistMessagesHttpRunReadNotFound(),
+  },
+  {
+    function: 'archivistMessagesHttpUploadAnchoredTextType',
+    table: 'archivist/messages.json',
+    place: ['http', '56', 'error'],
+    filled: archivistMessagesHttpUploadAnchoredTextType({ type: '{type}' }),
   },
   {
     function: 'archivistMessagesHttpUploadPlaceInvalid',
     table: 'archivist/messages.json',
-    place: ['http', '47', 'error'],
+    place: ['http', '57', 'error'],
     filled: archivistMessagesHttpUploadPlaceInvalid({ refusal: '{refusal}' }),
   },
   {
     function: 'archivistMessagesHttpUploadPlaceTaken',
     table: 'archivist/messages.json',
-    place: ['http', '48', 'error'],
+    place: ['http', '58', 'error'],
     filled: archivistMessagesHttpUploadPlaceTaken({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesHttpUploadPlaceEmpty',
     table: 'archivist/messages.json',
-    place: ['http', '49', 'error'],
+    place: ['http', '59', 'error'],
     filled: archivistMessagesHttpUploadPlaceEmpty({ uri: '{uri}' }),
+  },
+  {
+    function: 'archivistMessagesHttpRepresentationAnchoredTextType',
+    table: 'archivist/messages.json',
+    place: ['http', '60', 'error'],
+    filled: archivistMessagesHttpRepresentationAnchoredTextType({
+      type: '{type}',
+    }),
+  },
+  {
+    function: 'archivistMessagesHttpMessageAnchoredTextType',
+    table: 'archivist/messages.json',
+    place: ['http', '61', 'error'],
+    filled: archivistMessagesHttpMessageAnchoredTextType({ type: '{type}' }),
   },
   {
     function: 'archivistMessagesHttpRepresentationPlaceInvalid',
     table: 'archivist/messages.json',
-    place: ['http', '50', 'error'],
+    place: ['http', '62', 'error'],
     filled: archivistMessagesHttpRepresentationPlaceInvalid({
       refusal: '{refusal}',
     }),
@@ -1154,13 +1323,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesHttpRepresentationPlaceTaken',
     table: 'archivist/messages.json',
-    place: ['http', '51', 'error'],
+    place: ['http', '63', 'error'],
     filled: archivistMessagesHttpRepresentationPlaceTaken({ uri: '{uri}' }),
   },
   {
     function: 'archivistMessagesHttpRepresentationPlaceEmpty',
     table: 'archivist/messages.json',
-    place: ['http', '52', 'error'],
+    place: ['http', '64', 'error'],
     filled: archivistMessagesHttpRepresentationPlaceEmpty({ uri: '{uri}' }),
   },
   {
@@ -1175,16 +1344,16 @@ export const ROWS: readonly Row[] = [
   {
     function: 'archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory',
     table: 'archivist/messages.json',
-    place: ['logged', '2', 'fields', 'directory'],
+    place: ['logged', '1', 'fields', 'directory'],
     filled: archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory({
       directory: '{directory}',
     }),
   },
   {
-    function: 'dispatcherMessagesRefusalsCreateWithoutUser',
+    function: 'dispatcherMessagesRefusalsWithoutUser',
     table: 'dispatcher/messages.json',
     place: ['refusals', '0', 'message'],
-    filled: dispatcherMessagesRefusalsCreateWithoutUser(),
+    filled: dispatcherMessagesRefusalsWithoutUser({ operation: '{operation}' }),
   },
   {
     function: 'dispatcherMessagesRefusalsEntityTypeNotRegistered',
@@ -1209,10 +1378,10 @@ export const ROWS: readonly Row[] = [
     filled: dispatcherMessagesRefusalsYieldParameter({ params: '{params}' }),
   },
   {
-    function: 'dispatcherMessagesRefusalsNotAWorker',
+    function: 'dispatcherMessagesRefusalsJobTooLarge',
     table: 'dispatcher/messages.json',
     place: ['refusals', '4', 'message'],
-    filled: dispatcherMessagesRefusalsNotAWorker(),
+    filled: dispatcherMessagesRefusalsJobTooLarge(),
   },
   {
     function: 'dispatcherMessagesRefusalsNonePending',
@@ -1221,34 +1390,34 @@ export const ROWS: readonly Row[] = [
     filled: dispatcherMessagesRefusalsNonePending(),
   },
   {
-    function: 'dispatcherMessagesRefusalsClaimWithoutUser',
+    function: 'dispatcherMessagesRefusalsNotRegistered',
     table: 'dispatcher/messages.json',
     place: ['refusals', '6', 'message'],
-    filled: dispatcherMessagesRefusalsClaimWithoutUser(),
-  },
-  {
-    function: 'dispatcherMessagesRefusalsCancelWithoutUser',
-    table: 'dispatcher/messages.json',
-    place: ['refusals', '7', 'message'],
-    filled: dispatcherMessagesRefusalsCancelWithoutUser(),
+    filled: dispatcherMessagesRefusalsNotRegistered(),
   },
   {
     function: 'dispatcherMessagesRefusalsJobNotFound',
     table: 'dispatcher/messages.json',
-    place: ['refusals', '8', 'message'],
+    place: ['refusals', '7', 'message'],
     filled: dispatcherMessagesRefusalsJobNotFound(),
+  },
+  {
+    function: 'dispatcherMessagesRefusalsResultOfAnother',
+    table: 'dispatcher/messages.json',
+    place: ['refusals', '8', 'message'],
+    filled: dispatcherMessagesRefusalsResultOfAnother(),
+  },
+  {
+    function: 'dispatcherMessagesRefusalsNoAnswerInTime',
+    table: 'dispatcher/messages.json',
+    place: ['refusals', '9', 'message'],
+    filled: dispatcherMessagesRefusalsNoAnswerInTime({ who: '{who}' }),
   },
   {
     function: 'dispatcherMessagesRefusalsListNotSent',
     table: 'dispatcher/messages.json',
-    place: ['refusals', '9', 'message'],
+    place: ['refusals', '10', 'message'],
     filled: dispatcherMessagesRefusalsListNotSent({ why: '{why}' }),
-  },
-  {
-    function: 'dispatcherMessagesErrorsPresumedDead',
-    table: 'dispatcher/messages.json',
-    place: ['errors', '0', 'error'],
-    filled: dispatcherMessagesErrorsPresumedDead({ minutes: '{minutes}' }),
   },
   {
     function: 'gatewayMediaTokenClaimsIss',
@@ -1882,15 +2051,6 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'smelterMessagesRefusalsRebuildIncomplete',
-    table: 'smelter/messages.json',
-    place: ['refusals', '0', 'message'],
-    filled: smelterMessagesRefusalsRebuildIncomplete({
-      failed: '{failed}',
-      total: '{total}',
-    }),
-  },
-  {
     function: 'smelterMessagesLoggedNotIndexedFieldsResourceId',
     table: 'smelter/messages.json',
     place: ['logged', '0', 'fields', 'resourceId'],
@@ -2128,15 +2288,36 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesBootNoneAdmits',
+    function: 'workerMessagesBootTextByAModel',
     table: 'worker/messages.json',
     place: ['boot', '12', 'refusal'],
+    filled: workerMessagesBootTextByAModel({
+      knowledgeBase: '{knowledgeBase}',
+      engine: '{engine}',
+      filter: '{filter}',
+    }),
+  },
+  {
+    function: 'workerMessagesBootReaderUnready',
+    table: 'worker/messages.json',
+    place: ['boot', '13', 'refusal'],
+    filled: workerMessagesBootReaderUnready({
+      knowledgeBase: '{knowledgeBase}',
+      engine: '{engine}',
+      program: '{program}',
+      why: '{why}',
+    }),
+  },
+  {
+    function: 'workerMessagesBootNoneAdmits',
+    table: 'worker/messages.json',
+    place: ['boot', '14', 'refusal'],
     filled: workerMessagesBootNoneAdmits(),
   },
   {
     function: 'workerMessagesBootCannotListen',
     table: 'worker/messages.json',
-    place: ['boot', '13', 'refusal'],
+    place: ['boot', '15', 'refusal'],
     filled: workerMessagesBootCannotListen({ port: '{port}', why: '{why}' }),
   },
   {
@@ -2144,6 +2325,12 @@ export const ROWS: readonly Row[] = [
     table: 'worker/messages.json',
     place: ['job', 'mark'],
     filled: workerMessagesJobMark({ motivation: '{motivation}' }),
+  },
+  {
+    function: 'workerMessagesJobYield',
+    table: 'worker/messages.json',
+    place: ['job', 'yield'],
+    filled: workerMessagesJobYield({ yields: '{yields}' }),
   },
   {
     function: 'workerMessagesErrorsUnextractable',
@@ -2156,37 +2343,93 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesErrorsNotSettled',
+    function: 'workerMessagesErrorsTextNotYet',
     table: 'worker/messages.json',
     place: ['errors', '1', 'error'],
-    filled: workerMessagesErrorsNotSettled({ resourceId: '{resourceId}' }),
-  },
-  {
-    function: 'workerMessagesErrorsAnchoredDeclined',
-    table: 'worker/messages.json',
-    place: ['errors', '2', 'error'],
-    filled: workerMessagesErrorsAnchoredDeclined({
+    filled: workerMessagesErrorsTextNotYet({
       job: '{job}',
       resourceId: '{resourceId}',
-      declined: '{declined}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsTextNotMade',
+    table: 'worker/messages.json',
+    place: ['errors', '2', 'error'],
+    filled: workerMessagesErrorsTextNotMade({
+      job: '{job}',
+      resourceId: '{resourceId}',
+      why: '{why}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsJobStalled',
+    table: 'worker/messages.json',
+    place: ['errors', '3', 'error'],
+    filled: workerMessagesErrorsJobStalled({ minutes: '{minutes}' }),
+  },
+  {
+    function: 'workerMessagesErrorsBaseInTrouble',
+    table: 'worker/messages.json',
+    place: ['errors', '4', 'error'],
+    filled: workerMessagesErrorsBaseInTrouble({ why: '{why}' }),
+  },
+  {
+    function: 'workerMessagesErrorsDisplayChanged',
+    table: 'worker/messages.json',
+    place: ['errors', '5', 'error'],
+    filled: workerMessagesErrorsDisplayChanged({
+      job: '{job}',
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsReaderUnstarted',
+    table: 'worker/messages.json',
+    place: ['errors', '6', 'error'],
+    filled: workerMessagesErrorsReaderUnstarted({
+      job: '{job}',
+      resourceId: '{resourceId}',
+      program: '{program}',
+      why: '{why}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsReaderEndedAgain',
+    table: 'worker/messages.json',
+    place: ['errors', '7', 'error'],
+    filled: workerMessagesErrorsReaderEndedAgain({
+      job: '{job}',
+      resourceId: '{resourceId}',
+      program: '{program}',
+      why: '{why}',
+    }),
+  },
+  {
+    function: 'workerMessagesErrorsDocumentOverdue',
+    table: 'worker/messages.json',
+    place: ['errors', '8', 'error'],
+    filled: workerMessagesErrorsDocumentOverdue({
+      job: '{job}',
+      resourceId: '{resourceId}',
+      pages: '{pages}',
     }),
   },
   {
     function: 'workerMessagesErrorsNotServed',
     table: 'worker/messages.json',
-    place: ['errors', '3', 'error'],
+    place: ['errors', '9', 'error'],
     filled: workerMessagesErrorsNotServed({ job: '{job}' }),
   },
   {
     function: 'workerMessagesErrorsNoProcessor',
     table: 'worker/messages.json',
-    place: ['errors', '4', 'error'],
+    place: ['errors', '10', 'error'],
     filled: workerMessagesErrorsNoProcessor({ job: '{job}' }),
   },
   {
     function: 'workerMessagesErrorsWindowTooSmall',
     table: 'worker/messages.json',
-    place: ['errors', '5', 'error'],
+    place: ['errors', '11', 'error'],
     filled: workerMessagesErrorsWindowTooSmall({
       contextTokens: '{contextTokens}',
       scaffoldTokens: '{scaffoldTokens}',
@@ -2196,7 +2439,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsRefused',
     table: 'worker/messages.json',
-    place: ['errors', '6', 'error'],
+    place: ['errors', '12', 'error'],
     filled: workerMessagesErrorsRefused({
       called: '{called}',
       status: '{status}',
@@ -2206,7 +2449,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsGenerationUnanswered',
     table: 'worker/messages.json',
-    place: ['errors', '7', 'error'],
+    place: ['errors', '13', 'error'],
     filled: workerMessagesErrorsGenerationUnanswered({
       model: '{model}',
       called: '{called}',
@@ -2215,7 +2458,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsGenerationFailed',
     table: 'worker/messages.json',
-    place: ['errors', '8', 'error'],
+    place: ['errors', '14', 'error'],
     filled: workerMessagesErrorsGenerationFailed({
       called: '{called}',
       code: '{code}',
@@ -2225,7 +2468,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsUnreadable',
     table: 'worker/messages.json',
-    place: ['errors', '9', 'error'],
+    place: ['errors', '15', 'error'],
     filled: workerMessagesErrorsUnreadable({
       detail: '{detail}',
       stopReason: '{stopReason}',
@@ -2234,7 +2477,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsWaitStated',
     table: 'worker/messages.json',
-    place: ['errors', '10', 'error'],
+    place: ['errors', '16', 'error'],
     filled: workerMessagesErrorsWaitStated({
       failure: '{failure}',
       said: '{said}',
@@ -2243,19 +2486,19 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsWithheld',
     table: 'worker/messages.json',
-    place: ['errors', '11', 'error'],
+    place: ['errors', '17', 'error'],
     filled: workerMessagesErrorsWithheld({ reason: '{reason}', why: '{why}' }),
   },
   {
     function: 'workerMessagesErrorsNoStructuredOutputs',
     table: 'worker/messages.json',
-    place: ['errors', '12', 'error'],
+    place: ['errors', '18', 'error'],
     filled: workerMessagesErrorsNoStructuredOutputs({ model: '{model}' }),
   },
   {
     function: 'workerMessagesErrorsCatalogueNoStructuredOutputs',
     table: 'worker/messages.json',
-    place: ['errors', '13', 'error'],
+    place: ['errors', '19', 'error'],
     filled: workerMessagesErrorsCatalogueNoStructuredOutputs({
       model: '{model}',
     }),
@@ -2263,7 +2506,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsLimitsRefused',
     table: 'worker/messages.json',
-    place: ['errors', '14', 'error'],
+    place: ['errors', '20', 'error'],
     filled: workerMessagesErrorsLimitsRefused({
       model: '{model}',
       source: '{source}',
@@ -2274,7 +2517,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsLimitsUnanswered',
     table: 'worker/messages.json',
-    place: ['errors', '15', 'error'],
+    place: ['errors', '21', 'error'],
     filled: workerMessagesErrorsLimitsUnanswered({
       model: '{model}',
       source: '{source}',
@@ -2283,7 +2526,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsLimitsUnstated',
     table: 'worker/messages.json',
-    place: ['errors', '16', 'error'],
+    place: ['errors', '22', 'error'],
     filled: workerMessagesErrorsLimitsUnstated({
       model: '{model}',
       source: '{source}',
@@ -2292,7 +2535,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsUnsupportedOutput',
     table: 'worker/messages.json',
-    place: ['errors', '17', 'error'],
+    place: ['errors', '23', 'error'],
     filled: workerMessagesErrorsUnsupportedOutput({
       mediaType: '{mediaType}',
       generatable: '{generatable}',
@@ -2301,7 +2544,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsOverWindow',
     table: 'worker/messages.json',
-    place: ['errors', '18', 'error'],
+    place: ['errors', '24', 'error'],
     filled: workerMessagesErrorsOverWindow({
       promptTokens: '{promptTokens}',
       maxTokens: '{maxTokens}',
@@ -2312,7 +2555,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsPdfCutOff',
     table: 'worker/messages.json',
-    place: ['errors', '19', 'error'],
+    place: ['errors', '25', 'error'],
     filled: workerMessagesErrorsPdfCutOff({
       maxTokens: '{maxTokens}',
       said: '{said}',
@@ -2321,13 +2564,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesErrorsPdfUncompiled',
     table: 'worker/messages.json',
-    place: ['errors', '20', 'error'],
+    place: ['errors', '26', 'error'],
     filled: workerMessagesErrorsPdfUncompiled({ said: '{said}' }),
   },
   {
     function: 'workerMessagesErrorsOutputTooLarge',
     table: 'worker/messages.json',
-    place: ['errors', '21', 'error'],
+    place: ['errors', '27', 'error'],
     filled: workerMessagesErrorsOutputTooLarge({ bytes: '{bytes}' }),
   },
   {
@@ -2457,6 +2700,12 @@ export const ROWS: readonly Row[] = [
     table: 'worker/messages.json',
     place: ['said', '4', 'said'],
     filled: workerMessagesSaidCompileTimedOut({ seconds: '{seconds}' }),
+  },
+  {
+    function: 'workerMessagesSaidCompileOutgrew',
+    table: 'worker/messages.json',
+    place: ['said', '5', 'said'],
+    filled: workerMessagesSaidCompileOutgrew(),
   },
   {
     function: 'workerMessagesStopDetailsCategory',
@@ -2977,9 +3226,31 @@ export const ROWS: readonly Row[] = [
     }),
   },
   {
-    function: 'workerMessagesLoggedCitationUnfoundFieldsJobId',
+    function: 'workerMessagesLoggedReaderEndedFieldsProgram',
+    table: 'worker/messages.json',
+    place: ['logged', '31', 'fields', 'program'],
+    filled: workerMessagesLoggedReaderEndedFieldsProgram({
+      program: '{program}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedReaderEndedFieldsJobId',
     table: 'worker/messages.json',
     place: ['logged', '31', 'fields', 'jobId'],
+    filled: workerMessagesLoggedReaderEndedFieldsJobId({ jobId: '{jobId}' }),
+  },
+  {
+    function: 'workerMessagesLoggedReaderEndedFieldsResourceId',
+    table: 'worker/messages.json',
+    place: ['logged', '31', 'fields', 'resourceId'],
+    filled: workerMessagesLoggedReaderEndedFieldsResourceId({
+      resourceId: '{resourceId}',
+    }),
+  },
+  {
+    function: 'workerMessagesLoggedCitationUnfoundFieldsJobId',
+    table: 'worker/messages.json',
+    place: ['logged', '32', 'fields', 'jobId'],
     filled: workerMessagesLoggedCitationUnfoundFieldsJobId({
       jobId: '{jobId}',
     }),
@@ -2987,7 +3258,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnfoundFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '31', 'fields', 'resourceId'],
+    place: ['logged', '32', 'fields', 'resourceId'],
     filled: workerMessagesLoggedCitationUnfoundFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -2995,7 +3266,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnfoundFieldsCitedResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '31', 'fields', 'citedResourceId'],
+    place: ['logged', '32', 'fields', 'citedResourceId'],
     filled: workerMessagesLoggedCitationUnfoundFieldsCitedResourceId({
       citedResourceId: '{citedResourceId}',
     }),
@@ -3003,7 +3274,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnfoundFieldsLandedPage',
     table: 'worker/messages.json',
-    place: ['logged', '31', 'fields', 'landedPage'],
+    place: ['logged', '32', 'fields', 'landedPage'],
     filled: workerMessagesLoggedCitationUnfoundFieldsLandedPage({
       landedPage: '{landedPage}',
     }),
@@ -3011,7 +3282,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedClaimDeclinedFieldsDomain',
     table: 'worker/messages.json',
-    place: ['logged', '32', 'fields', 'domain'],
+    place: ['logged', '33', 'fields', 'domain'],
     filled: workerMessagesLoggedClaimDeclinedFieldsDomain({
       domain: '{domain}',
     }),
@@ -3019,7 +3290,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCancelRequestedFieldsJobId',
     table: 'worker/messages.json',
-    place: ['logged', '33', 'fields', 'jobId'],
+    place: ['logged', '34', 'fields', 'jobId'],
     filled: workerMessagesLoggedCancelRequestedFieldsJobId({
       jobId: '{jobId}',
     }),
@@ -3027,19 +3298,19 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedJobFailedFieldsJobId',
     table: 'worker/messages.json',
-    place: ['logged', '34', 'fields', 'jobId'],
+    place: ['logged', '35', 'fields', 'jobId'],
     filled: workerMessagesLoggedJobFailedFieldsJobId({ jobId: '{jobId}' }),
   },
   {
     function: 'workerMessagesLoggedFailureUnsentFieldsJobId',
     table: 'worker/messages.json',
-    place: ['logged', '35', 'fields', 'jobId'],
+    place: ['logged', '36', 'fields', 'jobId'],
     filled: workerMessagesLoggedFailureUnsentFieldsJobId({ jobId: '{jobId}' }),
   },
   {
     function: 'workerMessagesLoggedGenerationOutOfTimeFieldsProvider',
     table: 'worker/messages.json',
-    place: ['logged', '36', 'fields', 'provider'],
+    place: ['logged', '37', 'fields', 'provider'],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsProvider({
       provider: '{provider}',
     }),
@@ -3047,7 +3318,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedGenerationOutOfTimeFieldsModel',
     table: 'worker/messages.json',
-    place: ['logged', '36', 'fields', 'model'],
+    place: ['logged', '37', 'fields', 'model'],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsModel({
       model: '{model}',
     }),
@@ -3055,7 +3326,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedGenerationOutOfTimeFieldsLabel',
     table: 'worker/messages.json',
-    place: ['logged', '36', 'fields', 'label'],
+    place: ['logged', '37', 'fields', 'label'],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsLabel({
       provider: '{provider}',
       model: '{model}',
@@ -3064,7 +3335,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs',
     table: 'worker/messages.json',
-    place: ['logged', '36', 'fields', 'boundMs'],
+    place: ['logged', '37', 'fields', 'boundMs'],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs({
       boundMs: '{boundMs}',
     }),
@@ -3072,13 +3343,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPieceHalvedFieldsDepth',
     table: 'worker/messages.json',
-    place: ['logged', '37', 'fields', 'depth'],
+    place: ['logged', '38', 'fields', 'depth'],
     filled: workerMessagesLoggedPieceHalvedFieldsDepth({ depth: '{depth}' }),
   },
   {
     function: 'workerMessagesLoggedPieceHalvedFieldsPieceChars',
     table: 'worker/messages.json',
-    place: ['logged', '37', 'fields', 'pieceChars'],
+    place: ['logged', '38', 'fields', 'pieceChars'],
     filled: workerMessagesLoggedPieceHalvedFieldsPieceChars({
       pieceChars: '{pieceChars}',
     }),
@@ -3086,7 +3357,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens',
     table: 'worker/messages.json',
-    place: ['logged', '37', 'fields', 'nextChunkSizeTokens'],
+    place: ['logged', '38', 'fields', 'nextChunkSizeTokens'],
     filled: workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens({
       size: '{size}',
     }),
@@ -3094,7 +3365,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPieceAskedAgainFieldsPieceChars',
     table: 'worker/messages.json',
-    place: ['logged', '38', 'fields', 'pieceChars'],
+    place: ['logged', '39', 'fields', 'pieceChars'],
     filled: workerMessagesLoggedPieceAskedAgainFieldsPieceChars({
       pieceChars: '{pieceChars}',
     }),
@@ -3102,7 +3373,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPieceAskedAgainFieldsPieceTokens',
     table: 'worker/messages.json',
-    place: ['logged', '38', 'fields', 'pieceTokens'],
+    place: ['logged', '39', 'fields', 'pieceTokens'],
     filled: workerMessagesLoggedPieceAskedAgainFieldsPieceTokens({
       pieceTokens: '{pieceTokens}',
     }),
@@ -3110,7 +3381,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPieceKeptFieldsPieceChars',
     table: 'worker/messages.json',
-    place: ['logged', '39', 'fields', 'pieceChars'],
+    place: ['logged', '40', 'fields', 'pieceChars'],
     filled: workerMessagesLoggedPieceKeptFieldsPieceChars({
       pieceChars: '{pieceChars}',
     }),
@@ -3118,7 +3389,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPieceKeptFieldsPieceTokens',
     table: 'worker/messages.json',
-    place: ['logged', '39', 'fields', 'pieceTokens'],
+    place: ['logged', '40', 'fields', 'pieceTokens'],
     filled: workerMessagesLoggedPieceKeptFieldsPieceTokens({
       pieceTokens: '{pieceTokens}',
     }),
@@ -3126,7 +3397,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedPieceKeptFieldsSalvaged',
     table: 'worker/messages.json',
-    place: ['logged', '39', 'fields', 'salvaged'],
+    place: ['logged', '40', 'fields', 'salvaged'],
     filled: workerMessagesLoggedPieceKeptFieldsSalvaged({
       mentions: '{mentions}',
     }),
@@ -3134,7 +3405,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAskedFieldsEntityTypes',
     table: 'worker/messages.json',
-    place: ['logged', '40', 'fields', 'entityTypes'],
+    place: ['logged', '41', 'fields', 'entityTypes'],
     filled: workerMessagesLoggedExtractionAskedFieldsEntityTypes({
       entityType: '{entityType}',
     }),
@@ -3142,7 +3413,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAskedFieldsChars',
     table: 'worker/messages.json',
-    place: ['logged', '40', 'fields', 'chars'],
+    place: ['logged', '41', 'fields', 'chars'],
     filled: workerMessagesLoggedExtractionAskedFieldsChars({
       textLength: '{textLength}',
     }),
@@ -3150,7 +3421,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens',
     table: 'worker/messages.json',
-    place: ['logged', '40', 'fields', 'openingChunkSizeTokens'],
+    place: ['logged', '41', 'fields', 'openingChunkSizeTokens'],
     filled: workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens({
       size: '{size}',
     }),
@@ -3158,7 +3429,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens',
     table: 'worker/messages.json',
-    place: ['logged', '40', 'fields', 'ceilingChunkSizeTokens'],
+    place: ['logged', '41', 'fields', 'ceilingChunkSizeTokens'],
     filled: workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens({
       ceiling: '{ceiling}',
     }),
@@ -3166,7 +3437,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAskedFieldsOutputBudget',
     table: 'worker/messages.json',
-    place: ['logged', '40', 'fields', 'outputBudget'],
+    place: ['logged', '41', 'fields', 'outputBudget'],
     filled: workerMessagesLoggedExtractionAskedFieldsOutputBudget({
       output: '{output}',
     }),
@@ -3174,13 +3445,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAnsweredFieldsAt',
     table: 'worker/messages.json',
-    place: ['logged', '41', 'fields', 'at'],
+    place: ['logged', '42', 'fields', 'at'],
     filled: workerMessagesLoggedExtractionAnsweredFieldsAt({ at: '{at}' }),
   },
   {
     function: 'workerMessagesLoggedExtractionAnsweredFieldsTotalChars',
     table: 'worker/messages.json',
-    place: ['logged', '41', 'fields', 'totalChars'],
+    place: ['logged', '42', 'fields', 'totalChars'],
     filled: workerMessagesLoggedExtractionAnsweredFieldsTotalChars({
       textLength: '{textLength}',
     }),
@@ -3188,7 +3459,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens',
     table: 'worker/messages.json',
-    place: ['logged', '41', 'fields', 'chunkSizeTokens'],
+    place: ['logged', '42', 'fields', 'chunkSizeTokens'],
     filled: workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens({
       size: '{size}',
     }),
@@ -3196,7 +3467,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAnsweredFieldsPieceChars',
     table: 'worker/messages.json',
-    place: ['logged', '41', 'fields', 'pieceChars'],
+    place: ['logged', '42', 'fields', 'pieceChars'],
     filled: workerMessagesLoggedExtractionAnsweredFieldsPieceChars({
       pieceChars: '{pieceChars}',
     }),
@@ -3204,7 +3475,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtractionAnsweredFieldsItems',
     table: 'worker/messages.json',
-    place: ['logged', '41', 'fields', 'items'],
+    place: ['logged', '42', 'fields', 'items'],
     filled: workerMessagesLoggedExtractionAnsweredFieldsItems({
       items: '{items}',
     }),
@@ -3212,7 +3483,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCountFailedFieldsPieceChars',
     table: 'worker/messages.json',
-    place: ['logged', '42', 'fields', 'pieceChars'],
+    place: ['logged', '43', 'fields', 'pieceChars'],
     filled: workerMessagesLoggedCountFailedFieldsPieceChars({
       pieceChars: '{pieceChars}',
     }),
@@ -3220,7 +3491,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCountUnansweredFieldsPieceChars',
     table: 'worker/messages.json',
-    place: ['logged', '43', 'fields', 'pieceChars'],
+    place: ['logged', '44', 'fields', 'pieceChars'],
     filled: workerMessagesLoggedCountUnansweredFieldsPieceChars({
       pieceChars: '{pieceChars}',
     }),
@@ -3228,7 +3499,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCountUnansweredFieldsStopReason',
     table: 'worker/messages.json',
-    place: ['logged', '43', 'fields', 'stopReason'],
+    place: ['logged', '44', 'fields', 'stopReason'],
     filled: workerMessagesLoggedCountUnansweredFieldsStopReason({
       stopReason: '{stopReason}',
     }),
@@ -3236,7 +3507,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCountUnansweredFieldsElements',
     table: 'worker/messages.json',
-    place: ['logged', '43', 'fields', 'elements'],
+    place: ['logged', '44', 'fields', 'elements'],
     filled: workerMessagesLoggedCountUnansweredFieldsElements({
       elements: '{elements}',
     }),
@@ -3244,7 +3515,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedProposalsReadFieldsMotivation',
     table: 'worker/messages.json',
-    place: ['logged', '44', 'fields', 'motivation'],
+    place: ['logged', '45', 'fields', 'motivation'],
     filled: workerMessagesLoggedProposalsReadFieldsMotivation({
       motivation: '{motivation}',
     }),
@@ -3252,7 +3523,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedProposalsReadFieldsProposals',
     table: 'worker/messages.json',
-    place: ['logged', '44', 'fields', 'proposals'],
+    place: ['logged', '45', 'fields', 'proposals'],
     filled: workerMessagesLoggedProposalsReadFieldsProposals({
       proposals: '{proposals}',
     }),
@@ -3260,7 +3531,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedProposalsReadFieldsElements',
     table: 'worker/messages.json',
-    place: ['logged', '44', 'fields', 'elements'],
+    place: ['logged', '45', 'fields', 'elements'],
     filled: workerMessagesLoggedProposalsReadFieldsElements({
       elements: '{elements}',
     }),
@@ -3268,7 +3539,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedMentionOfAnotherTypeFieldsText',
     table: 'worker/messages.json',
-    place: ['logged', '46', 'fields', 'text'],
+    place: ['logged', '47', 'fields', 'text'],
     filled: workerMessagesLoggedMentionOfAnotherTypeFieldsText({
       exact: '{exact}',
     }),
@@ -3276,7 +3547,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType',
     table: 'worker/messages.json',
-    place: ['logged', '46', 'fields', 'entityType'],
+    place: ['logged', '47', 'fields', 'entityType'],
     filled: workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType({
       entityType: '{entityType}',
     }),
@@ -3284,13 +3555,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedMentionUnfoundFieldsText',
     table: 'worker/messages.json',
-    place: ['logged', '47', 'fields', 'text'],
+    place: ['logged', '48', 'fields', 'text'],
     filled: workerMessagesLoggedMentionUnfoundFieldsText({ exact: '{exact}' }),
   },
   {
     function: 'workerMessagesLoggedMentionUnfoundFieldsEntityType',
     table: 'worker/messages.json',
-    place: ['logged', '47', 'fields', 'entityType'],
+    place: ['logged', '48', 'fields', 'entityType'],
     filled: workerMessagesLoggedMentionUnfoundFieldsEntityType({
       entityType: '{entityType}',
     }),
@@ -3298,7 +3569,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedProposalUnfoundFieldsMotivation',
     table: 'worker/messages.json',
-    place: ['logged', '48', 'fields', 'motivation'],
+    place: ['logged', '49', 'fields', 'motivation'],
     filled: workerMessagesLoggedProposalUnfoundFieldsMotivation({
       motivation: '{motivation}',
     }),
@@ -3306,19 +3577,19 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedProposalUnfoundFieldsText',
     table: 'worker/messages.json',
-    place: ['logged', '48', 'fields', 'text'],
+    place: ['logged', '49', 'fields', 'text'],
     filled: workerMessagesLoggedProposalUnfoundFieldsText({ exact: '{exact}' }),
   },
   {
     function: 'workerMessagesLoggedTagUnfoundFieldsMotivation',
     table: 'worker/messages.json',
-    place: ['logged', '49', 'fields', 'motivation'],
+    place: ['logged', '50', 'fields', 'motivation'],
     filled: workerMessagesLoggedTagUnfoundFieldsMotivation(),
   },
   {
     function: 'workerMessagesLoggedTagUnfoundFieldsCategory',
     table: 'worker/messages.json',
-    place: ['logged', '49', 'fields', 'category'],
+    place: ['logged', '50', 'fields', 'category'],
     filled: workerMessagesLoggedTagUnfoundFieldsCategory({
       category: '{category}',
     }),
@@ -3326,13 +3597,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedTagUnfoundFieldsText',
     table: 'worker/messages.json',
-    place: ['logged', '49', 'fields', 'text'],
+    place: ['logged', '50', 'fields', 'text'],
     filled: workerMessagesLoggedTagUnfoundFieldsText({ exact: '{exact}' }),
   },
   {
     function: 'workerMessagesLoggedAnchoredInDoubtFieldsLabel',
     table: 'worker/messages.json',
-    place: ['logged', '50', 'fields', 'label'],
+    place: ['logged', '51', 'fields', 'label'],
     filled: workerMessagesLoggedAnchoredInDoubtFieldsLabel({
       label: '{label}',
     }),
@@ -3340,13 +3611,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedAnchoredInDoubtFieldsText',
     table: 'worker/messages.json',
-    place: ['logged', '50', 'fields', 'text'],
+    place: ['logged', '51', 'fields', 'text'],
     filled: workerMessagesLoggedAnchoredInDoubtFieldsText({ exact: '{exact}' }),
   },
   {
     function: 'workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod',
     table: 'worker/messages.json',
-    place: ['logged', '50', 'fields', 'anchorMethod'],
+    place: ['logged', '51', 'fields', 'anchorMethod'],
     filled: workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod({
       anchorMethod: '{anchorMethod}',
     }),
@@ -3354,13 +3625,13 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedTaskUnknownFieldsTask',
     table: 'worker/messages.json',
-    place: ['logged', '51', 'fields', 'task'],
+    place: ['logged', '52', 'fields', 'task'],
     filled: workerMessagesLoggedTaskUnknownFieldsTask({ task: '{task}' }),
   },
   {
     function: 'workerMessagesLoggedStructureUnknownFieldsStructure',
     table: 'worker/messages.json',
-    place: ['logged', '52', 'fields', 'structure'],
+    place: ['logged', '53', 'fields', 'structure'],
     filled: workerMessagesLoggedStructureUnknownFieldsStructure({
       structure: '{structure}',
     }),
@@ -3368,7 +3639,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnshownFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '53', 'fields', 'resourceId'],
+    place: ['logged', '54', 'fields', 'resourceId'],
     filled: workerMessagesLoggedCitationUnshownFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -3376,7 +3647,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '54', 'fields', 'resourceId'],
+    place: ['logged', '55', 'fields', 'resourceId'],
     filled: workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -3384,7 +3655,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId',
     table: 'worker/messages.json',
-    place: ['logged', '54', 'fields', 'annotationId'],
+    place: ['logged', '55', 'fields', 'annotationId'],
     filled: workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId({
       annotationId: '{annotationId}',
     }),
@@ -3392,7 +3663,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationUnnamedFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '55', 'fields', 'resourceId'],
+    place: ['logged', '56', 'fields', 'resourceId'],
     filled: workerMessagesLoggedCitationUnnamedFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -3400,7 +3671,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationRepeatedFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '56', 'fields', 'resourceId'],
+    place: ['logged', '57', 'fields', 'resourceId'],
     filled: workerMessagesLoggedCitationRepeatedFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -3408,7 +3679,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationPassageUnreadFieldsResourceId',
     table: 'worker/messages.json',
-    place: ['logged', '57', 'fields', 'resourceId'],
+    place: ['logged', '58', 'fields', 'resourceId'],
     filled: workerMessagesLoggedCitationPassageUnreadFieldsResourceId({
       resourceId: '{resourceId}',
     }),
@@ -3416,7 +3687,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId',
     table: 'worker/messages.json',
-    place: ['logged', '57', 'fields', 'annotationId'],
+    place: ['logged', '58', 'fields', 'annotationId'],
     filled: workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId({
       annotationId: '{annotationId}',
     }),
@@ -3424,7 +3695,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId',
     table: 'worker/messages.json',
-    place: ['logged', '58', 'fields', 'jobId'],
+    place: ['logged', '59', 'fields', 'jobId'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId({
       jobId: '{jobId}',
     }),
@@ -3432,7 +3703,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri',
     table: 'worker/messages.json',
-    place: ['logged', '58', 'fields', 'storageUri'],
+    place: ['logged', '59', 'fields', 'storageUri'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri({
       storageUri: '{storageUri}',
     }),
@@ -3440,7 +3711,7 @@ export const ROWS: readonly Row[] = [
   {
     function: 'workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat',
     table: 'worker/messages.json',
-    place: ['logged', '58', 'fields', 'format'],
+    place: ['logged', '59', 'fields', 'format'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat({
       mediaType: '{mediaType}',
     }),
@@ -3449,7 +3720,7 @@ export const ROWS: readonly Row[] = [
     function:
       'workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension',
     table: 'worker/messages.json',
-    place: ['logged', '58', 'fields', 'expectedExtension'],
+    place: ['logged', '59', 'fields', 'expectedExtension'],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(
       { extension: '{extension}' },
     ),

@@ -115,7 +115,6 @@ internal sealed class WireDriver : IDisposable
                 case "media-url": answer = await Current.GetMediaUrlAsync(ResourceId.Parse(Text(args, "resource")), Text(args, "checksum"), cancellation.Token); break;
                 case "graph": answer = await new HttpContentTransport(Current).GetResourceGraphAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token); break;
                 case "annotations": answer = await new HttpContentTransport(Current).GetAnnotationsAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token); break;
-                case "anchored-text": answer = JsonSerializer.SerializeToNode(await new HttpContentTransport(Current).GetAnchoredTextAsync(ResourceId.Parse(Text(args, "resource")), cancellation.Token)); break;
                 case "conversation": answer = await new HttpContentTransport(Current).GetConversationAsync(ConversationId.Parse(Text(args, "conversation")), cancellation.Token); break;
                 case "conversation-run":
                     answer = await new HttpContentTransport(Current).GetConversationRunAsync(ConversationId.Parse(Text(args, "conversation")), RunId.Parse(Text(args, "run")), cancellation.Token);
@@ -155,6 +154,19 @@ internal sealed class WireDriver : IDisposable
                 case "put-representation":
                     HoldTo(AddedRepresentationArguments, args);
                     answer = await new HttpContentTransport(Current).PutRepresentationAsync(ResourceId.Parse(Text(args, "resource")), Representation(args), cancellation: cancellation.Token);
+                    break;
+                case "put-anchored-text":
+                    HoldTo(AnchoredTextArguments, args);
+                    answer = await new HttpContentTransport(Current).PutAnchoredTextAsync(ResourceId.Parse(Text(args, "resource")), new PutAnchoredTextRequest
+                    {
+                        File = ByteSources.ByteSourceOf(args.GetProperty("bytes").GetBytesFromBase64()),
+                        ContentChecksum = Text(args, "contentChecksum"),
+                        Replaces = TextIfStated(args, "replaces"),
+                        JobId = TextIfStated(args, "jobId") is { } job ? JobId.Parse(job) : null,
+                        Attempt = ReadIfStated<JobAttempt>(args, "attempt"),
+                        Language = TextIfStated(args, "language"),
+                        Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
+                    }, cancellation: cancellation.Token);
                     break;
                 case "get-stream":
                     var read = await new HttpContentTransport(Current).GetBinaryStreamAsync(ResourceId.Parse(Text(args, "resource")), TextIfStated(args, "checksum"), cancellation.Token);
@@ -230,12 +242,13 @@ internal sealed class WireDriver : IDisposable
     }
 
     private static readonly string[] UploadArguments =
-        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "instrument", "jobId", "isDraft", "representations"];
+        ["id", "op", "bytes", "name", "format", "storageUri", "language", "entityTypes", "sourceResourceId", "sourceAnnotationId", "generationPrompt", "originatedFrom", "instrument", "jobId", "attempt", "isDraft", "representations"];
     private static readonly string[] HeldUploadArguments = [.. UploadArguments, "file"];
     private static readonly string[] MessageArguments = ["id", "op", "conversation", "turn", "bytes", "name", "format", "priorTurnId", "runId", "instrument"];
     private static readonly string[] GivenTextArguments = ["id", "op", "madeAs", "bytes"];
     private static readonly string[] RepresentationArguments = ["bytes", "format", "rel", "storageUri", "language", "instrument"];
     private static readonly string[] AddedRepresentationArguments = ["id", "op", "resource", .. RepresentationArguments];
+    private static readonly string[] AnchoredTextArguments = ["id", "op", "resource", "contentChecksum", "replaces", "jobId", "attempt", "language", "instrument", "bytes"];
 
     // The file the suite names, in the driver's own directory: a name that is not a bare file name is the suite's bug.
     private FileInfo HeldFile(JsonElement args)
@@ -295,6 +308,7 @@ internal sealed class WireDriver : IDisposable
             OriginatedFrom = ReadIfStated<ResourceOrigin>(args, "originatedFrom"),
             Instrument = ReadIfStated<Instrument[]>(args, "instrument"),
             JobId = TextIfStated(args, "jobId") is { } job ? JobId.Parse(job) : null,
+            Attempt = ReadIfStated<JobAttempt>(args, "attempt"),
             IsDraft = args.TryGetProperty("isDraft", out var isDraft) ? isDraft.GetBoolean() : null,
         };
     }

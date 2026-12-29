@@ -10,9 +10,9 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class WorkerVitals(
-    /** When a `job:queued` last reached it, or null. */
+    /** When it last heard of a job that waits, one it takes or not, or null. */
     public val lastQueuedEventAt: String?,
-    /** When it was last handed a job, or null. A claim answered with none pending is not one. */
+    /** When it was last given a job, or null. A claim answered with none pending is not one. */
     public val lastClaimAt: String?,
     /** When a job it held last settled, or null. */
     public val lastFinishedAt: String?,

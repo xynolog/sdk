@@ -2,18 +2,25 @@
 // Regenerate: make generate (codegen/lib/service_texts/swift.ml)
 import Foundation
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
+/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`.
+///
+/// protocol/specs/src/archivist/layout.json, /stack/inference.
+public func archivistLayoutStackInference(inferenceName: String) -> String {
+  return [".xyno/stack/inference/", inferenceName, ".yaml"].joined()
+}
+
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/name.
 public func archivistLayoutStreamsResourceName(resourceId: String) -> String {
   return ["resources/", resourceId].joined()
 }
 
-/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated.
+/// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/resource/path.
 public func archivistLayoutStreamsResourcePath(shard: String, resourceId: String) -> String {
-  return [".xynolog/events/", shard, "/", resourceId].joined()
+  return [".xyno/resources/", shard, "/", resourceId].joined()
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is.
@@ -27,7 +34,7 @@ public func archivistLayoutStreamsPrincipalName(principalDid: String) -> String 
 ///
 /// protocol/specs/src/archivist/layout.json, /streams/principal/path.
 public func archivistLayoutStreamsPrincipalPath(shard: String, didHash: String) -> String {
-  return [".xynolog/principals/", shard, "/", didHash].joined()
+  return [".xyno/principals/", shard, "/", didHash].joined()
 }
 
 /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is.
@@ -42,23 +49,32 @@ public func archivistLayoutStreamsConversationName(conversationId: String) -> St
 /// protocol/specs/src/archivist/layout.json, /streams/conversation/path.
 public func archivistLayoutStreamsConversationPath(shard: String, conversationId: String) -> String
 {
-  return [".xynolog/conversations/", shard, "/", conversationId].joined()
+  return [".xyno/conversations/", shard, "/", conversationId].joined()
 }
 
-/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated.
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
 public func archivistLayoutChosenFilesMessagePath(
   shard: String, conversationId: String, resourceId: String
 ) -> String {
-  return [".xynolog/conversations/", shard, "/", conversationId, "/", resourceId].joined()
+  return [".xyno/conversations/", shard, "/", conversationId, "/", resourceId].joined()
 }
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated.
 ///
 /// protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
 public func archivistLayoutChosenFilesGivenTextPath(contentChecksum: String) -> String {
-  return [".xynolog/conversations/given/", contentChecksum].joined()
+  return [".xyno/conversations/given/", contentChecksum].joined()
+}
+
+/// Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated.
+///
+/// protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
+public func archivistLayoutChosenFilesAnchoredTextPath(
+  shard: String, resourceId: String, contentChecksum: String
+) -> String {
+  return [".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json"].joined()
 }
 
 /// The files of a stream. A file's name, `{number}` its number in `digits` decimal digits.
@@ -82,22 +98,15 @@ public func archivistLayoutStorageUriIndexPath(shard: String, uriHash: String) -
   return ["projections/storage-uri/", shard, "/", uriHash, ".json"].joined()
 }
 
-/// An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. Its path in its tree, `/`-separated.
-///
-/// protocol/specs/src/archivist/layout.json, /anchoredTextEntry/path.
-public func archivistLayoutAnchoredTextEntryPath(shard: String, contentChecksum: String) -> String {
-  return [shard, "/", contentChecksum, ".json"].joined()
-}
-
-/// The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3).
+/// The working tree commits no project file, so it declares no `site.domain` (step 3).
 ///
 /// protocol/specs/src/archivist/messages.json, /boot/0/refusal.
 public func archivistMessagesBootNoProjectFile() -> String {
   return
-    "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
+    "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
 }
 
-/// The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.
+/// The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named.
 ///
 /// protocol/specs/src/archivist/messages.json, /boot/1/refusal.
 public func archivistMessagesBootMisplacedEvents(root: String, file: String) -> String {
@@ -156,12 +165,11 @@ public func archivistMessagesUnsentNotSent(why: String) -> String {
   return ["The answer could not be sent: ", why].joined()
 }
 
-/// A sender holding the worker role whose command cites no `jobId`.
+/// A command that has one of `jobId` and `attempt` and not the other.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/0/message.
-public func archivistMessagesRefusalsUncitedWorker(channel: String) -> String {
-  return [channel, " refused: a worker-role emitter must cite the job it fulfils in `jobId`"]
-    .joined()
+public func archivistMessagesRefusalsJobHalfCited(channel: String) -> String {
+  return [channel, " refused: a write for a job names both `jobId` and `attempt`"].joined()
 }
 
 /// A command citing a job that the log of the resource it is checked against holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` that resource.
@@ -176,7 +184,7 @@ public func archivistMessagesRefusalsUnassignedJob(
   ].joined()
 }
 
-/// A command citing a job whose recorded holder is not its sender: `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job made, and `{writer}` the command's sender.
+/// A command citing a job that its sender was not the last to take: `{jobId}` is the cited job, `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the command's sender.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/2/message.
 public func archivistMessagesRefusalsNotTheHolder(
@@ -187,9 +195,51 @@ public func archivistMessagesRefusalsNotTheHolder(
   ].joined()
 }
 
-/// A `yield:create` that cites a job and names no `generatedFrom.resourceId`.
+/// A command citing an attempt of its sender's that is not the job's last, or is over: `{attempt}` is the attempt, and `{jobId}` the cited job.
 ///
 /// protocol/specs/src/archivist/messages.json, /refusals/3/message.
+public func archivistMessagesRefusalsAttemptNotOpen(channel: String, attempt: String, jobId: String)
+  -> String
+{
+  return [channel, " refused: attempt ", attempt, " of job ", jobId, " is not open"].joined()
+}
+
+/// A command that writes what the cited job is not for (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, and `{resourceId}` the resource the command writes on, or, for `yield:create`, names in `generatedFrom`.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/4/message.
+public func archivistMessagesRefusalsJobNotForThis(
+  channel: String, jobId: String, resourceId: String
+) -> String {
+  return [channel, " refused: job ", jobId, " does not ask for this of ", resourceId].joined()
+}
+
+/// A command citing a job that has made its resource, and that would record another than the one there: `{jobId}` is the cited job, and `{resourceId}` the resource it made.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/5/message.
+public func archivistMessagesRefusalsJobMadeAnother(
+  channel: String, jobId: String, resourceId: String
+) -> String {
+  return [
+    channel, " refused: job ", jobId, " has made ", resourceId,
+    ", from other fields or other content",
+  ].joined()
+}
+
+/// An annotation whose target is not the resource the command names: `{source}` is the target's, and `{resourceId}` the command's.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/6/message.
+public func archivistMessagesRefusalsAnnotationElsewhere(
+  channel: String, source: String, resourceId: String
+) -> String {
+  return [
+    channel, " refused: an annotation is recorded on the resource it targets, ", source,
+    ", and not on ", resourceId,
+  ].joined()
+}
+
+/// A `yield:create` that cites a job and names no `generatedFrom.resourceId`.
+///
+/// protocol/specs/src/archivist/messages.json, /refusals/7/message.
 public func archivistMessagesRefusalsSourcelessCreate() -> String {
   return
     "yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)"
@@ -197,7 +247,7 @@ public func archivistMessagesRefusalsSourcelessCreate() -> String {
 
 /// An annotation that arrives with a member the knowledge base sets: `{member}` is the first it has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own `instrument`.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/4/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/8/message.
 public func archivistMessagesRefusalsAnnotationWithProvenance(
   channel: String, member: String, annotationId: String
 ) -> String {
@@ -209,49 +259,49 @@ public func archivistMessagesRefusalsAnnotationWithProvenance(
 
 /// A target whose resource's content cannot be annotated: `{mediaType}` is its media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/5/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/9/message.
 public func archivistMessagesRefusalsNotAnnotatable(mediaType: String) -> String {
   return ["\"", mediaType, "\" cannot be annotated"].joined()
 }
 
 /// New content at a place the resource's display is not at, or for a resource the record holds no display of: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/6/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/10/message.
 public func archivistMessagesRefusalsUpdateNotTheDisplay(uri: String) -> String {
   return ["The resource's display is not at this storage URI: ", uri].joined()
 }
 
 /// A storage URI that does not begin `file://`: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/7/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/11/message.
 public func archivistMessagesRefusalsStorageUriScheme(uri: String) -> String {
   return ["Invalid storage URI (must start with file://): ", uri].joined()
 }
 
 /// A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/8/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/12/message.
 public func archivistMessagesRefusalsStorageUriOutside(uri: String) -> String {
   return ["Invalid storage URI (must name a file inside the working tree): ", uri].joined()
 }
 
 /// A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/9/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/13/message.
 public func archivistMessagesRefusalsStorageUriHidden(uri: String) -> String {
   return ["Invalid storage URI (must not name a hidden file or directory): ", uri].joined()
 }
 
 /// A new resource at a place a resource holds, by whatever name of the place, though that resource be archived or its file be gone: `{uri}` is the URI the command names.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/10/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/14/message.
 public func archivistMessagesRefusalsStorageUriTaken(uri: String) -> String {
   return ["Another resource is at this storage URI: ", uri].joined()
 }
 
 /// Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/11/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/15/message.
 public func archivistMessagesRefusalsChecksumMismatch(uri: String, expected: String, actual: String)
   -> String
 {
@@ -263,133 +313,133 @@ public func archivistMessagesRefusalsChecksumMismatch(uri: String, expected: Str
 
 /// Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/12/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/16/message.
 public func archivistMessagesRefusalsEntityTypeNotRegistered(types: String) -> String {
   return ["Entity type not registered: ", types].joined()
 }
 
-/// A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate.
+/// A resource with no events; for `mark:create-request`, also one whose view holds no display, so names no media type to annotate; and for `yield:create`, one whose annotation `generatedFrom` names, which the new resource would be linked from.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/13/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
 public func archivistMessagesRefusalsResourceNotFound() -> String {
   return "Resource not found"
 }
 
 /// An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/14/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
 public func archivistMessagesRefusalsAnnotatedResourceNotFound(resourceId: String) -> String {
   return ["Resource ", resourceId, " not found in view storage"].joined()
 }
 
 /// An annotation the resource's view does not hold.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/15/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
 public func archivistMessagesRefusalsAnnotationNotFound() -> String {
   return "Annotation not found"
 }
 
 /// A path outside the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/16/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
 public func archivistMessagesRefusalsPathEscapes() -> String {
   return "path escapes project root"
 }
 
 /// A path of the working tree that is not there.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/17/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
 public func archivistMessagesRefusalsPathNotFound() -> String {
   return "path not found"
 }
 
 /// A token asked for a resource with no view.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/18/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/22/message.
 public func archivistMessagesRefusalsCloneSourceNotFound() -> String {
   return "Resource not found"
 }
 
 /// A token asked for a resource whose content is not in the working tree.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/19/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
 public func archivistMessagesRefusalsCloneContentNotFound() -> String {
   return "Resource content not found"
 }
 
 /// A token the Archivist did not issue, or has forgotten or spent.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/20/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/24/message.
 public func archivistMessagesRefusalsInvalidToken() -> String {
   return "Invalid or expired token"
 }
 
 /// A token issued more than fifteen minutes before.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/21/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/25/message.
 public func archivistMessagesRefusalsTokenExpired() -> String {
   return "Token expired"
 }
 
 /// A token whose resource is no longer held.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/22/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/26/message.
 public func archivistMessagesRefusalsTokenSourceNotFound() -> String {
   return "Source resource not found"
 }
 
 /// A conversation that has no turn: only a turn begins one.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/23/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/27/message.
 public func archivistMessagesRefusalsConversationNotFound() -> String {
   return "Conversation not found"
 }
 
 /// A run the conversation does not have: `{runId}` is the run.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/24/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/28/message.
 public func archivistMessagesRefusalsRunNotFound(runId: String) -> String {
   return ["Run ", runId, " is not in the conversation"].joined()
 }
 
 /// A turn to come after, to answer or to show from that the conversation does not have: `{turnId}` is the turn. A conversation that has no turn yet has none to come after.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/25/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/29/message.
 public func archivistMessagesRefusalsTurnNotFound(turnId: String) -> String {
   return ["Turn ", turnId, " is not in the conversation"].joined()
 }
 
 /// A turn whose message is a resource with no view.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/26/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/30/message.
 public func archivistMessagesRefusalsMessageNotFound() -> String {
   return "Resource not found"
 }
 
 /// An id the conversation has for something else, or for what another principal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversation:return-tool` it is a call that has another result. For `conversation:call-tools` it is the first call, in the command's order, whose id its run has, where the command is not the very one recorded; or whose id the command has twice.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/27/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/31/message.
 public func archivistMessagesRefusalsIdTaken(kind: String, id: String) -> String {
   return ["Another ", kind, " is recorded under this id: ", id].joined()
 }
 
 /// A run that is over, by its turn or by its end, and whose ending is not this command: `{runId}` is the run.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/28/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/32/message.
 public func archivistMessagesRefusalsRunOver(runId: String) -> String {
   return ["Run ", runId, " is over"].joined()
 }
 
 /// A turn made by a run that does not come after the turn the run answers, next or further on: `{turnId}` is the turn the run answers, and `{runId}` the run.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/29/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/33/message.
 public func archivistMessagesRefusalsAnswerElsewhere(turnId: String, runId: String) -> String {
   return ["The turn does not come after turn ", turnId, ", which run ", runId, " answers"].joined()
 }
 
 /// A turn to show from that is not the turn the run answers, nor on the way back from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the run answers.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/30/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/34/message.
 public func archivistMessagesRefusalsShownElsewhere(turnId: String, answersTurnId: String) -> String
 {
   return ["Turn ", turnId, " is not on the way back from turn ", answersTurnId].joined()
@@ -397,21 +447,21 @@ public func archivistMessagesRefusalsShownElsewhere(turnId: String, answersTurnI
 
 /// A text the model is given by a resource that is not there, or was made as neither instructions nor tool definitions: `{resourceId}` is the resource.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/31/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/35/message.
 public func archivistMessagesRefusalsNotAGivenText(resourceId: String) -> String {
   return ["Resource ", resourceId, " holds no text given to a model"].joined()
 }
 
 /// A result of a call the run did not make: `{callId}` is the call, and `{runId}` the run.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/32/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/36/message.
 public func archivistMessagesRefusalsCallNotFound(runId: String, callId: String) -> String {
   return ["Run ", runId, " made no call ", callId].joined()
 }
 
 /// New content for a resource made for a conversation: `{resourceId}` is the resource, and `{madeAs}` what it was made as.
 ///
-/// protocol/specs/src/archivist/messages.json, /refusals/33/message.
+/// protocol/specs/src/archivist/messages.json, /refusals/37/message.
 public func archivistMessagesRefusalsContentFixed(resourceId: String, madeAs: String) -> String {
   return ["The content of resource ", resourceId, " does not change: it was made as ", madeAs]
     .joined()
@@ -494,7 +544,7 @@ public func archivistMessagesHttpContentNoResource(id: String) -> String {
   return ["Resource not found: ", id].joined()
 }
 
-/// A view with no display, or one with no storage URI: `{id}` is the path's id.
+/// A view with no display, or one with no storage URI, and a read whose `Accept` does not name `application/ld+json`: `{id}` is the path's id.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/11/error.
 public func archivistMessagesHttpContentNoRepresentation(id: String) -> String {
@@ -509,91 +559,93 @@ public func archivistMessagesHttpContentNoChecksum(id: String, checksum: String)
     .joined()
 }
 
-/// A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds.
+/// A read with no `checksum` whose `Accept` allows an anchored text and nothing the resource has, where the text of its display's type is derived and none has been read from its present bytes: `{id}` is the path's id.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/13/error.
+public func archivistMessagesHttpContentTextNotYet(id: String) -> String {
+  return ["Not acceptable: no anchored text of ", id, " has been read from its present content"]
+    .joined()
+}
+
+/// Any other read with no `checksum` whose `Accept` allows nothing the resource has: `{id}` is the path's id.
+///
+/// protocol/specs/src/archivist/messages.json, /http/14/error.
+public func archivistMessagesHttpContentNoSuchType(id: String) -> String {
+  return ["Not acceptable: ", id, " holds no representation of a media type that Accept allows"]
+    .joined()
+}
+
+/// A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds.
+///
+/// protocol/specs/src/archivist/messages.json, /http/15/error.
 public func archivistMessagesHttpContentRangeNotSatisfiable(length: String) -> String {
   return ["Range not satisfiable: the representation holds ", length, " bytes"].joined()
 }
 
-/// A resource with no events.
-///
-/// protocol/specs/src/archivist/messages.json, /http/14/error.
-public func archivistMessagesHttpJsonldNotFound() -> String {
-  return "Resource not found"
-}
-
 /// No view of the resource, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/15/error.
+/// protocol/specs/src/archivist/messages.json, /http/16/error.
 public func archivistMessagesHttpAnnotationsNotFound() -> String {
   return "Resource not found"
 }
 
-/// A read of the store that failed.
-///
-/// protocol/specs/src/archivist/messages.json, /http/16/error.
-public func archivistMessagesHttpAnchoredTextReadFailed() -> String {
-  return "anchored-text read failed"
-}
-
-/// A body that is not an AnchoredTextWrite: `{why}` is why, which varies.
-///
-/// protocol/specs/src/archivist/messages.json, /http/17/error.
-public func archivistMessagesHttpAnchoredTextNotAWrite(why: String) -> String {
-  return ["The body is no AnchoredTextWrite: ", why].joined()
-}
-
-/// No view of the resource, or an id that is not one.
-///
-/// protocol/specs/src/archivist/messages.json, /http/18/error.
-public func archivistMessagesHttpAnchoredTextWriteNotFound() -> String {
-  return "Resource not found"
-}
-
-/// No view of the resource, or an id that is not one.
-///
-/// protocol/specs/src/archivist/messages.json, /http/19/error.
-public func archivistMessagesHttpAnchoredTextStoredNotFound() -> String {
-  return "Resource not found"
-}
-
-/// No entry stored for the resource's content under the stamp stated.
-///
-/// protocol/specs/src/archivist/messages.json, /http/20/error.
-public func archivistMessagesHttpAnchoredTextNoEntry() -> String {
-  return "No entry is stored for this content"
-}
-
 /// An upload without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/21/error.
+/// protocol/specs/src/archivist/messages.json, /http/17/error.
 public func archivistMessagesHttpUploadUnattributed() -> String {
   return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/22/error.
+/// protocol/specs/src/archivist/messages.json, /http/18/error.
 public func archivistMessagesHttpUploadNotMultipart() -> String {
   return "The body is not multipart/form-data"
 }
 
 /// A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/23/error.
+/// protocol/specs/src/archivist/messages.json, /http/19/error.
 public func archivistMessagesHttpUploadUnsupportedMedia(type: String) -> String {
   return ["Unsupported media type: ", type].joined()
 }
 
 /// An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/24/error.
+/// protocol/specs/src/archivist/messages.json, /http/20/error.
 public func archivistMessagesHttpUploadKeyReused() -> String {
   return "This Idempotency-Key names a resource recorded from other fields or other bytes"
 }
 
-/// Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token.
+/// An upload that names an annotation it was made for, on a resource with no events.
+///
+/// protocol/specs/src/archivist/messages.json, /http/21/error.
+public func archivistMessagesHttpUploadSourceNotFound() -> String {
+  return "Resource not found"
+}
+
+/// An upload for a job in an attempt that its sender does not hold or that is over: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `unassigned-job`, `not-the-holder` or `attempt-not-open`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/22/error.
+public func archivistMessagesHttpUploadJobNotHeld(refusal: String) -> String {
+  return [refusal].joined()
+}
+
+/// An upload that cites a job by one of `jobId` and `attempt`, cites one and names no resource it was made from, or is not what the job is for: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `job-half-cited`, `sourceless-create` or `job-not-for-this`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/23/error.
+public func archivistMessagesHttpUploadJobNotForThis(refusal: String) -> String {
+  return [refusal].joined()
+}
+
+/// An upload for a job that has made its resource, from other fields or other bytes of the display: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `job-made-another`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/24/error.
+public func archivistMessagesHttpUploadJobMadeAnother(refusal: String) -> String {
+  return [refusal].joined()
+}
+
+/// Bytes that could not be stored, the display's or a further file's, or a record that could not be written or is refused, a further file's or a link's among them: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused copy it is as `refusals` states it for `yield:clone-create`.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/25/error.
 public func archivistMessagesHttpUploadRefused(refusal: String) -> String {
@@ -621,170 +673,265 @@ public func archivistMessagesHttpRepresentationUnsupportedMedia(type: String) ->
   return ["Unsupported media type: ", type].joined()
 }
 
-/// No view of the resource, or an id that is not one.
+/// An anchored text whose bytes do not unpack, as definitions/tables/text/unpack_cases.ml says: `{why}` is why, which varies.
 ///
 /// protocol/specs/src/archivist/messages.json, /http/29/error.
+public func archivistMessagesHttpRepresentationNotAnAnchoredText(why: String) -> String {
+  return ["The file is not an anchored text: ", why].joined()
+}
+
+/// An anchored text whose upload has one of `jobId` and `attempt` and not the other.
+///
+/// protocol/specs/src/archivist/messages.json, /http/30/error.
+public func archivistMessagesHttpRepresentationTextHalfCited() -> String {
+  return "A text for a job names both `jobId` and `attempt`"
+}
+
+/// An anchored text citing a job that the resource's log holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` the resource.
+///
+/// protocol/specs/src/archivist/messages.json, /http/31/error.
+public func archivistMessagesHttpRepresentationTextUnassigned(resourceId: String, jobId: String)
+  -> String
+{
+  return [
+    "The log of ", resourceId, " holds no assignment of job ", jobId,
+    ", and the job did not make it",
+  ].joined()
+}
+
+/// An anchored text citing a job that its sender was not the last to take: `{jobId}` is the cited job, `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the upload's sender.
+///
+/// protocol/specs/src/archivist/messages.json, /http/32/error.
+public func archivistMessagesHttpRepresentationTextNotTheHolder(
+  jobId: String, holder: String, writer: String
+) -> String {
+  return ["Job ", jobId, "'s recorded holder is ", holder, ", not ", writer].joined()
+}
+
+/// An anchored text citing an attempt of its sender's that is not the job's last, or is over: `{attempt}` is the attempt, and `{jobId}` the cited job.
+///
+/// protocol/specs/src/archivist/messages.json, /http/33/error.
+public func archivistMessagesHttpRepresentationTextAttemptNotOpen(attempt: String, jobId: String)
+  -> String
+{
+  return ["Attempt ", attempt, " of job ", jobId, " is not open"].joined()
+}
+
+/// An anchored text citing a job that is not for the text of this resource (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, and `{resourceId}` the resource.
+///
+/// protocol/specs/src/archivist/messages.json, /http/34/error.
+public func archivistMessagesHttpRepresentationTextOfAnotherJob(jobId: String, resourceId: String)
+  -> String
+{
+  return ["Job ", jobId, " does not ask for the text of ", resourceId].joined()
+}
+
+/// An anchored text for a resource whose display has none: `{type}` is the display's media type, or `no display`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/35/error.
+public func archivistMessagesHttpRepresentationTextNotDerived(type: String) -> String {
+  return ["This resource's text is not derived: ", type].joined()
+}
+
+/// An anchored text whose `contentChecksum` is that of no content the resource's log has given its display.
+///
+/// protocol/specs/src/archivist/messages.json, /http/36/error.
+public func archivistMessagesHttpRepresentationTextOfOtherContent() -> String {
+  return "This text was read from content the resource never had"
+}
+
+/// An anchored text whose `replaces` is not the checksum of the one its content has, or that has none where its content has one: `{checksum}` is the checksum of the one that content has, or `none`.
+///
+/// protocol/specs/src/archivist/messages.json, /http/37/error.
+public func archivistMessagesHttpRepresentationTextReplaced(checksum: String) -> String {
+  return ["This content has another anchored text: ", checksum].joined()
+}
+
+/// No view of the resource, or an id that is not one.
+///
+/// protocol/specs/src/archivist/messages.json, /http/38/error.
 public func archivistMessagesHttpRepresentationNoResource() -> String {
   return "Resource not found"
 }
 
 /// Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/30/error.
+/// protocol/specs/src/archivist/messages.json, /http/39/error.
 public func archivistMessagesHttpRepresentationRefused(refusal: String) -> String {
   return [refusal].joined()
 }
 
 /// A message without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/31/error.
+/// protocol/specs/src/archivist/messages.json, /http/40/error.
 public func archivistMessagesHttpMessageUnattributed() -> String {
   return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 /// An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or `turnId`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/32/error.
+/// protocol/specs/src/archivist/messages.json, /http/41/error.
 public func archivistMessagesHttpMessageNotAnId(name: String) -> String {
   return [name, " is not an id"].joined()
 }
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/33/error.
+/// protocol/specs/src/archivist/messages.json, /http/42/error.
 public func archivistMessagesHttpMessageNotMultipart() -> String {
   return "The body is not multipart/form-data"
 }
 
 /// A `format` whose media type is not one Xynolog knows: `{type}` is the media type.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/34/error.
+/// protocol/specs/src/archivist/messages.json, /http/43/error.
 public func archivistMessagesHttpMessageUnsupportedMedia(type: String) -> String {
   return ["Unsupported media type: ", type].joined()
 }
 
 /// A turn the conversation cannot take: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/35/error.
+/// protocol/specs/src/archivist/messages.json, /http/44/error.
 public func archivistMessagesHttpMessageMisplaced(refusal: String) -> String {
   return [refusal].joined()
 }
 
 /// A turn the conversation has, sent by another principal, with other fields or with other bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its turn is held to the same.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/36/error.
+/// protocol/specs/src/archivist/messages.json, /http/45/error.
 public func archivistMessagesHttpMessageAnother(turnId: String) -> String {
   return ["Another turn is recorded under this id: ", turnId].joined()
 }
 
 /// Bytes that could not be stored, or a record that is refused: `{refusal}` says why.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/37/error.
+/// protocol/specs/src/archivist/messages.json, /http/46/error.
 public func archivistMessagesHttpMessageRefused(refusal: String) -> String {
   return [refusal].joined()
 }
 
 /// A text without `Xynolog-Principal`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/38/error.
+/// protocol/specs/src/archivist/messages.json, /http/47/error.
 public func archivistMessagesHttpGivenUnattributed() -> String {
   return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 /// A body that is not `multipart/form-data`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/39/error.
+/// protocol/specs/src/archivist/messages.json, /http/48/error.
 public func archivistMessagesHttpGivenNotMultipart() -> String {
   return "The body is not multipart/form-data"
 }
 
 /// A text that is empty or not UTF-8.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/40/error.
+/// protocol/specs/src/archivist/messages.json, /http/49/error.
 public func archivistMessagesHttpGivenNoText() -> String {
   return "The text is empty, or is not UTF-8"
 }
 
 /// Tool definitions that are not JSON.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/41/error.
+/// protocol/specs/src/archivist/messages.json, /http/50/error.
 public func archivistMessagesHttpGivenNotJson() -> String {
   return "The tool definitions are not JSON"
 }
 
 /// A text the record holds as the other kind: `{madeAs}` is what it was made as.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/42/error.
+/// protocol/specs/src/archivist/messages.json, /http/51/error.
 public func archivistMessagesHttpGivenMadeOtherwise(madeAs: String) -> String {
   return ["This text is recorded as another kind: ", madeAs].joined()
 }
 
 /// A text that could not be stored, or a record that is refused: `{refusal}` says why.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/43/error.
+/// protocol/specs/src/archivist/messages.json, /http/52/error.
 public func archivistMessagesHttpGivenRefused(refusal: String) -> String {
   return [refusal].joined()
 }
 
 /// A conversation that has no turn, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/44/error.
+/// protocol/specs/src/archivist/messages.json, /http/53/error.
 public func archivistMessagesHttpConversationReadNotFound() -> String {
   return "Conversation not found"
 }
 
 /// A conversation that has no turn, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/45/error.
+/// protocol/specs/src/archivist/messages.json, /http/54/error.
 public func archivistMessagesHttpRunReadNoConversation() -> String {
   return "Conversation not found"
 }
 
 /// A run the conversation does not have, or an id that is not one.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/46/error.
+/// protocol/specs/src/archivist/messages.json, /http/55/error.
 public func archivistMessagesHttpRunReadNotFound() -> String {
   return "Run not found"
 }
 
+/// The display, or a further, file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/56/error.
+public func archivistMessagesHttpUploadAnchoredTextType(type: String) -> String {
+  return ["This media type is an anchored text's: ", type].joined()
+}
+
 /// The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/47/error.
+/// protocol/specs/src/archivist/messages.json, /http/57/error.
 public func archivistMessagesHttpUploadPlaceInvalid(refusal: String) -> String {
   return [refusal].joined()
 }
 
 /// The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/48/error.
+/// protocol/specs/src/archivist/messages.json, /http/58/error.
 public func archivistMessagesHttpUploadPlaceTaken(uri: String) -> String {
   return ["Another file is at this storage URI: ", uri].joined()
 }
 
 /// The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/49/error.
+/// protocol/specs/src/archivist/messages.json, /http/59/error.
 public func archivistMessagesHttpUploadPlaceEmpty(uri: String) -> String {
   return ["An empty file is at this storage URI: ", uri].joined()
 }
 
+/// A file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/60/error.
+public func archivistMessagesHttpRepresentationAnchoredTextType(type: String) -> String {
+  return ["This media type is an anchored text's: ", type].joined()
+}
+
+/// A message's file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type.
+///
+/// protocol/specs/src/archivist/messages.json, /http/61/error.
+public func archivistMessagesHttpMessageAnchoredTextType(type: String) -> String {
+  return ["This media type is an anchored text's: ", type].joined()
+}
+
 /// A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/50/error.
+/// protocol/specs/src/archivist/messages.json, /http/62/error.
 public func archivistMessagesHttpRepresentationPlaceInvalid(refusal: String) -> String {
   return [refusal].joined()
 }
 
 /// A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/51/error.
+/// protocol/specs/src/archivist/messages.json, /http/63/error.
 public func archivistMessagesHttpRepresentationPlaceTaken(uri: String) -> String {
   return ["Another file is at this storage URI: ", uri].joined()
 }
 
 /// A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 ///
-/// protocol/specs/src/archivist/messages.json, /http/52/error.
+/// protocol/specs/src/archivist/messages.json, /http/64/error.
 public func archivistMessagesHttpRepresentationPlaceEmpty(uri: String) -> String {
   return ["An empty file is at this storage URI: ", uri].joined()
 }
@@ -798,16 +945,16 @@ public func archivistMessagesLoggedNotAnEventFieldsWhat(path: String, line: Stri
 
 /// The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this.
 ///
-/// protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.
+/// protocol/specs/src/archivist/messages.json, /logged/1/fields/directory.
 public func archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory: String) -> String {
   return [directory].joined()
 }
 
-/// A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.
+/// A request with no `_userId`, refused before anything else is looked at: each of these says who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. `{operation}` is the request's channel.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/0/message.
-public func dispatcherMessagesRefusalsCreateWithoutUser() -> String {
-  return "_userId is required (injected by bus gateway)"
+public func dispatcherMessagesRefusalsWithoutUser(operation: String) -> String {
+  return [operation, " missing _userId (gateway injection)"].joined()
 }
 
 /// A `mark` linking job, or a `yield` job, naming entity types that are not registered (checks 2 and 5): `{types}` is each that is not, in the order the job names them, joined by `, `.
@@ -824,60 +971,60 @@ public func dispatcherMessagesRefusalsTagSchemaNotRegistered(schemaId: String) -
   return ["Tag schema not registered: ", schemaId].joined()
 }
 
-/// A `yield` job given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `.
+/// A `yield` job that yields a resource, given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/3/message.
 public func dispatcherMessagesRefusalsYieldParameter(params: String) -> String {
   return ["a yield job takes no parameter ", params].joined()
 }
 
-/// A `job:claim` whose `_roles` does not hold the worker role, checked before the queue is consulted.
+/// A job that no message could carry to its holder, with its `context` and with all it can gain by its end (check 6). And a `job:settle` that says a job is completed, with a result that the job has no room for.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/4/message.
-public func dispatcherMessagesRefusalsNotAWorker() -> String {
-  return "job:claim refused: the caller is not a worker for this knowledge base"
+public func dispatcherMessagesRefusalsJobTooLarge() -> String {
+  return "The job is too large to be told of"
 }
 
-/// A `job:claim` from a worker that no pending job matches: a decline, not an error.
+/// A `job:claim` for a worker that takes none of the jobs that wait: a decline, not an error.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/5/message.
 public func dispatcherMessagesRefusalsNonePending() -> String {
   return "No pending job matches the claim"
 }
 
-/// A `job:claim` from a worker with no `_userId`, checked after the transition, which leaves the job `running`. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.
+/// A `job:claim` for a worker that its account has not registered, or no longer.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/6/message.
-public func dispatcherMessagesRefusalsClaimWithoutUser() -> String {
-  return "job:claim missing _userId (gateway injection)"
+public func dispatcherMessagesRefusalsNotRegistered() -> String {
+  return "The worker is not registered"
 }
 
-/// A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so.
+/// A request naming a job the queue holds no record of, never created or let go of, or one it keeps no longer and has yet to delete.
 ///
 /// protocol/specs/src/dispatcher/messages.json, /refusals/7/message.
-public func dispatcherMessagesRefusalsCancelWithoutUser() -> String {
-  return "job:cancel-requested missing _userId (gateway injection)"
-}
-
-/// A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete.
-///
-/// protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
 public func dispatcherMessagesRefusalsJobNotFound() -> String {
   return "Job not found"
 }
 
-/// A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why.
+/// A `job:settle` that says a job is completed, with the result of another kind of job than it is.
 ///
-/// protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
-public func dispatcherMessagesRefusalsListNotSent(why: String) -> String {
-  return ["The page could not be sent: ", why].joined()
+/// protocol/specs/src/dispatcher/messages.json, /refusals/8/message.
+public func dispatcherMessagesRefusalsResultOfAnother() -> String {
+  return "The result is another kind of job's"
 }
 
-/// The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole.
+/// The Archivist did not answer in time, or the queue's own store did not: `{who}` is `Archivist` or `queue's store`. Where the Archivist answers that it cannot write, the refusal has this code and the Archivist's words.
 ///
-/// protocol/specs/src/dispatcher/messages.json, /errors/0/error.
-public func dispatcherMessagesErrorsPresumedDead(minutes: String) -> String {
-  return ["worker presumed dead — no progress within ", minutes, " minutes"].joined()
+/// protocol/specs/src/dispatcher/messages.json, /refusals/9/message.
+public func dispatcherMessagesRefusalsNoAnswerInTime(who: String) -> String {
+  return ["The ", who, " did not answer in time"].joined()
+}
+
+/// A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why.
+///
+/// protocol/specs/src/dispatcher/messages.json, /refusals/10/message.
+public func dispatcherMessagesRefusalsListNotSent(why: String) -> String {
+  return ["The page could not be sent: ", why].joined()
 }
 
 /// Its claims beside `iat` and `exp`, each filled as the table says.
@@ -1373,7 +1520,7 @@ public func librarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence: S
   return [lastSequence].joined()
 }
 
-/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource.
+/// A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The waits): `{resourceId}` is the resource.
 ///
 /// protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.
 public func librarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId: String) -> String {
@@ -1528,13 +1675,6 @@ public func serviceTelemetryMessagesLoggedConfirmedFieldsDid(did: String) -> Str
 /// protocol/specs/src/service-telemetry/telemetry.json, /resource/0/default.
 public func serviceTelemetryTelemetryResourceServiceName(service: String) -> String {
   return ["xynolog-", service].joined()
-}
-
-/// A rebuild of anchored text that could not do every resource it set out to (SMELTER.md § Rebuild): `{failed}` is how many it could not do, and `{total}` how many it set out to do, each in decimal digits.
-///
-/// protocol/specs/src/smelter/messages.json, /refusals/0/message.
-public func smelterMessagesRefusalsRebuildIncomplete(failed: String, total: String) -> String {
-  return [failed, " of ", total, " resources failed to re-anchor: see the Smelter's log"].joined()
 }
 
 /// A resource the Smelter decided not to index (SMELTER.md § What it decides): `{resourceId}` is the resource, `{reason}` the `reason` its `smelt:settled` carries, `{mediaType}` the media type its bytes were read as, and `{checksum}` the checksum of those bytes.
@@ -1773,25 +1913,56 @@ public func workerMessagesBootDomainTwice(later: String, earlier: String) -> Str
   ].joined()
 }
 
-/// Every knowledge base refused the service before any was confirmed.
+/// An engine with a model whose `jobs` name one that yields an anchored text: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, `{engine}` its index in that one's `engines`, and `{filter}` that of the first such filter in its `jobs`, each in decimal digits.
 ///
 /// protocol/specs/src/worker/messages.json, /boot/12/refusal.
+public func workerMessagesBootTextByAModel(knowledgeBase: String, engine: String, filter: String)
+  -> String
+{
+  return [
+    "knowledgeBases[", knowledgeBase, "].engines[", engine, "].jobs[", filter,
+    "] is for an anchored text, which is read from a file and not asked of a model: an engine that `reads` that type of file gives it",
+  ].joined()
+}
+
+/// An engine that reads files, where a process the service opens them in cannot be started, or its program does not say its version: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{program}` the program's name, and `{why}` the system's reason, which varies.
+///
+/// protocol/specs/src/worker/messages.json, /boot/13/refusal.
+public func workerMessagesBootReaderUnready(
+  knowledgeBase: String, engine: String, program: String, why: String
+) -> String {
+  return [
+    "knowledgeBases[", knowledgeBase, "].engines[", engine, "] reads files with ", program,
+    ", which cannot be run: ", why,
+  ].joined()
+}
+
+/// Every knowledge base refused the service before any was confirmed.
+///
+/// protocol/specs/src/worker/messages.json, /boot/14/refusal.
 public func workerMessagesBootNoneAdmits() -> String {
   return "No knowledge base admits this worker: each of its knowledgeBases refused it"
 }
 
 /// The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies.
 ///
-/// protocol/specs/src/worker/messages.json, /boot/13/refusal.
+/// protocol/specs/src/worker/messages.json, /boot/15/refusal.
 public func workerMessagesBootCannotListen(port: String, why: String) -> String {
   return ["Cannot listen on port ", port, ": ", why].joined()
 }
 
-/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
+/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
 ///
 /// protocol/specs/src/worker/messages.json, /job/mark.
 public func workerMessagesJobMark(motivation: String) -> String {
   return ["mark (", motivation, ")"].joined()
+}
+
+/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
+///
+/// protocol/specs/src/worker/messages.json, /job/yield.
+public func workerMessagesJobYield(yields: String) -> String {
+  return ["yield (", yields, ")"].joined()
 }
 
 /// A job on a resource whose media type has no text the worker can read: `{resourceId}` is the resource, and `{mediaType}` its media type.
@@ -1806,45 +1977,98 @@ public func workerMessagesErrorsUnextractable(job: String, resourceId: String, m
   ].joined()
 }
 
-/// A job on a resource whose anchored text the Smelter has not yet settled: `{resourceId}` is the resource.
+/// A mark job on a resource whose text is derived, and that has no text read from its display's bytes: `{resourceId}` is the resource.
 ///
 /// protocol/specs/src/worker/messages.json, /errors/1/error.
-public func workerMessagesErrorsNotSettled(resourceId: String) -> String {
+public func workerMessagesErrorsTextNotYet(job: String, resourceId: String) -> String {
+  return ["Cannot run ", job, " on resource ", resourceId, ": it has no anchored text yet"].joined()
+}
+
+/// Such a job, where the job for that text that ended last has failed (WORKER-SERVICE.md N4): `{resourceId}` is the resource, and `{why}` that job's `error`.
+///
+/// protocol/specs/src/worker/messages.json, /errors/2/error.
+public func workerMessagesErrorsTextNotMade(job: String, resourceId: String, why: String) -> String
+{
+  return ["Cannot run ", job, " on resource ", resourceId, ": its text could not be made: ", why]
+    .joined()
+}
+
+/// A job a worker held that showed no activity for `heldJobStallMs` of definitions/tables/client/timing.ml (WORKER-SERVICE.md R3): `{minutes}` is that, in minutes, in decimal digits.
+///
+/// protocol/specs/src/worker/messages.json, /errors/3/error.
+public func workerMessagesErrorsJobStalled(minutes: String) -> String {
+  return ["The job stalled: nothing was heard of it for ", minutes, " minutes"].joined()
+}
+
+/// A job a worker held when its work at the knowledge base ended for any other trouble (WORKER-SERVICE.md R3): `{why}` is what the trouble was.
+///
+/// protocol/specs/src/worker/messages.json, /errors/4/error.
+public func workerMessagesErrorsBaseInTrouble(why: String) -> String {
+  return ["The worker had to start again while it did the job: ", why].joined()
+}
+
+/// A mark job on a resource whose text is derived by the description the job read, and that has no derived text (`no-map`) by the time the job asks for it: `{resourceId}` is the resource.
+///
+/// protocol/specs/src/worker/messages.json, /errors/5/error.
+public func workerMessagesErrorsDisplayChanged(job: String, resourceId: String) -> String {
   return [
-    "Anchored text not yet derived for resource ", resourceId,
-    " — Smelter has not settled; retrying",
+    "Cannot run ", job, " on resource ", resourceId,
+    ": its content was replaced while the job was reading it",
   ].joined()
 }
 
-/// A job on a resource the anchored-text consult declines: `{resourceId}` is the resource, and `{declined}` what the consult answered, `no-map` or `unknown`.
+/// A job for a resource's anchored text, where a process that reads the file cannot be started (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` the system's reason, which varies.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/2/error.
-public func workerMessagesErrorsAnchoredDeclined(job: String, resourceId: String, declined: String)
+/// protocol/specs/src/worker/messages.json, /errors/6/error.
+public func workerMessagesErrorsReaderUnstarted(
+  job: String, resourceId: String, program: String, why: String
+) -> String {
+  return [
+    "Cannot run ", job, " on resource ", resourceId, ": ", program, " could not be started: ", why,
+  ].joined()
+}
+
+/// A job for a resource's anchored text, where a process that reads the file ended before its answer was whole, or was ended, and so did the one started after it (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` how the second ended, which varies.
+///
+/// protocol/specs/src/worker/messages.json, /errors/7/error.
+public func workerMessagesErrorsReaderEndedAgain(
+  job: String, resourceId: String, program: String, why: String
+) -> String {
+  return [
+    "Cannot run ", job, " on resource ", resourceId, ": ", program,
+    " ended twice before its answer was whole: ", why,
+  ].joined()
+}
+
+/// A job for a resource's anchored text, where the document was not read to its end in the time it has, which goes by its pages and by the size of its images (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and `{pages}` how many pages it has, in decimal digits.
+///
+/// protocol/specs/src/worker/messages.json, /errors/8/error.
+public func workerMessagesErrorsDocumentOverdue(job: String, resourceId: String, pages: String)
   -> String
 {
   return [
-    "Cannot run ", job, " on resource ", resourceId, ": anchored-text consult returned '", declined,
-    "'",
+    "Cannot run ", job, " on resource ", resourceId,
+    ": it was not read to its end in the time that its ", pages, " pages have",
   ].joined()
 }
 
-/// A job of a motivation the engine that took it does not serve.
+/// A job the filters of the engine that took it do not take.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/3/error.
+/// protocol/specs/src/worker/messages.json, /errors/9/error.
 public func workerMessagesErrorsNotServed(job: String) -> String {
   return ["Worker not configured for job: ", job].joined()
 }
 
 /// A tagging job handed over without the schema it names.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/4/error.
+/// protocol/specs/src/worker/messages.json, /errors/10/error.
 public func workerMessagesErrorsNoProcessor(job: String) -> String {
   return ["No processor for job: ", job].joined()
 }
 
 /// A model whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBudget}` what is left, each in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/5/error.
+/// protocol/specs/src/worker/messages.json, /errors/11/error.
 public func workerMessagesErrorsWindowTooSmall(
   contextTokens: String, scaffoldTokens: String, inputBudget: String
 ) -> String {
@@ -1857,21 +2081,21 @@ public func workerMessagesErrorsWindowTooSmall(
 
 /// A generation the provider refused: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/6/error.
+/// protocol/specs/src/worker/messages.json, /errors/12/error.
 public func workerMessagesErrorsRefused(called: String, status: String, message: String) -> String {
   return [called, " API error (", status, "): ", message].joined()
 }
 
 /// A generation that ended with no status and no whole answer, on every asking it was given (WORKER-SERVICE.md F10): its connection was not made, or ended first, as one that ends part of the way through a stream does, or with no message in it, or it held an event that is not JSON. `{model}` is the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/7/error.
+/// protocol/specs/src/worker/messages.json, /errors/13/error.
 public func workerMessagesErrorsGenerationUnanswered(model: String, called: String) -> String {
   return ["Failed to generate with '", model, "' from ", called, ": no whole answer came"].joined()
 }
 
 /// A generation the provider says failed, for a reason that withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an `error` event in the stream an Anthropic answer is. `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`' `explanation`, where its situation holds.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/8/error.
+/// protocol/specs/src/worker/messages.json, /errors/14/error.
 public func workerMessagesErrorsGenerationFailed(called: String, code: String, why: String)
   -> String
 {
@@ -1880,7 +2104,7 @@ public func workerMessagesErrorsGenerationFailed(called: String, code: String, w
 
 /// An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the provider's own word for any other reason, and `unknown` where the provider states none.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/9/error.
+/// protocol/specs/src/worker/messages.json, /errors/15/error.
 public func workerMessagesErrorsUnreadable(detail: String, stopReason: String) -> String {
   return ["Structured response could not be read: ", detail, " (stop_reason: ", stopReason, ")"]
     .joined()
@@ -1888,7 +2112,7 @@ public func workerMessagesErrorsUnreadable(detail: String, stopReason: String) -
 
 /// A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `refused` or `limits-refused`, and `{said}` one of `waits`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/10/error.
+/// protocol/specs/src/worker/messages.json, /errors/16/error.
 public func workerMessagesErrorsWaitStated(failure: String, said: String) -> String {
   return [
     failure, "; the provider said to wait (", said,
@@ -1898,14 +2122,14 @@ public func workerMessagesErrorsWaitStated(failure: String, said: String) -> Str
 
 /// An answer the provider withheld (WORKER-SERVICE.md F12): `{reason}` is the provider's word for why, and `{why}` is made of `stopDetails`' parts, each where its situation holds. The word is `refusal` of an Anthropic answer whose `stop_reason` is that, and of an OpenAI answer that holds a part of `type` `refusal`; `content_filter` of an OpenAI answer that is incomplete for that reason, and the `error.code` of one that failed for what was asked; and of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/11/error.
+/// protocol/specs/src/worker/messages.json, /errors/17/error.
 public func workerMessagesErrorsWithheld(reason: String, why: String) -> String {
   return ["The provider withheld its answer: ", reason, why].joined()
 }
 
 /// A mark job on an Anthropic model the Models API does not report strict structured outputs for: `{model}` is the model.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/12/error.
+/// protocol/specs/src/worker/messages.json, /errors/18/error.
 public func workerMessagesErrorsNoStructuredOutputs(model: String) -> String {
   return [
     "Model '", model,
@@ -1915,7 +2139,7 @@ public func workerMessagesErrorsNoStructuredOutputs(model: String) -> String {
 
 /// A generation of an array of objects on a Google, an OpenAI or a Together engine whose model the model catalogue does not say holds a reply to a schema, whether it says that it does not or says nothing of it: `{model}` is the model.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/13/error.
+/// protocol/specs/src/worker/messages.json, /errors/19/error.
 public func workerMessagesErrorsCatalogueNoStructuredOutputs(model: String) -> String {
   return [
     "Model '", model,
@@ -1925,7 +2149,7 @@ public func workerMessagesErrorsCatalogueNoStructuredOutputs(model: String) -> S
 
 /// A request that learns a model's limits refused: `{model}` is the model, `{source}` what was asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/14/error.
+/// protocol/specs/src/worker/messages.json, /errors/20/error.
 public func workerMessagesErrorsLimitsRefused(
   model: String, source: String, status: String, message: String
 ) -> String {
@@ -1937,7 +2161,7 @@ public func workerMessagesErrorsLimitsRefused(
 
 /// A request that learns a model's limits that ended with no status and no whole answer, on every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/15/error.
+/// protocol/specs/src/worker/messages.json, /errors/21/error.
 public func workerMessagesErrorsLimitsUnanswered(model: String, source: String) -> String {
   return [
     "Failed to discover model limits for '", model, "' from ", source, ": no whole answer came",
@@ -1946,7 +2170,7 @@ public func workerMessagesErrorsLimitsUnanswered(model: String, source: String) 
 
 /// A request that learns a model's limits answered without them: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. An Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens` or no `max_tokens`, or either as null (M5). Google's `models.get` states no `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has no entry for the model (M8).
 ///
-/// protocol/specs/src/worker/messages.json, /errors/16/error.
+/// protocol/specs/src/worker/messages.json, /errors/22/error.
 public func workerMessagesErrorsLimitsUnstated(model: String, source: String) -> String {
   return [
     "Failed to discover model limits for '", model, "' from ", source, ": its answer states none",
@@ -1955,7 +2179,7 @@ public func workerMessagesErrorsLimitsUnstated(model: String, source: String) ->
 
 /// A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/17/error.
+/// protocol/specs/src/worker/messages.json, /errors/23/error.
 public func workerMessagesErrorsUnsupportedOutput(mediaType: String, generatable: String) -> String
 {
   return [
@@ -1966,7 +2190,7 @@ public func workerMessagesErrorsUnsupportedOutput(mediaType: String, generatable
 
 /// A generation on an Ollama engine whose prompt and length are together over its model's window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a yield job's (Y2), and any other the engine's driver is asked for, a Librarian's among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/18/error.
+/// protocol/specs/src/worker/messages.json, /errors/24/error.
 public func workerMessagesErrorsOverWindow(
   promptTokens: String, maxTokens: String, model: String, contextTokens: String
 ) -> String {
@@ -1977,9 +2201,9 @@ public func workerMessagesErrorsOverWindow(
   ].joined()
 }
 
-/// A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out`.
+/// A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/19/error.
+/// protocol/specs/src/worker/messages.json, /errors/25/error.
 public func workerMessagesErrorsPdfCutOff(maxTokens: String, said: String) -> String {
   return [
     "Generation stopped at the maxTokens ceiling (", maxTokens,
@@ -1988,16 +2212,16 @@ public func workerMessagesErrorsPdfCutOff(maxTokens: String, said: String) -> St
   ].joined()
 }
 
-/// A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out`.
+/// A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/20/error.
+/// protocol/specs/src/worker/messages.json, /errors/26/error.
 public func workerMessagesErrorsPdfUncompiled(said: String) -> String {
   return ["Typst compilation failed after 2 repair attempts: ", said].joined()
 }
 
 /// A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /errors/21/error.
+/// protocol/specs/src/worker/messages.json, /errors/27/error.
 public func workerMessagesErrorsOutputTooLarge(bytes: String) -> String {
   return [
     "Generated artifact exceeds the output byte budget: ", bytes,
@@ -2148,7 +2372,7 @@ public func workerMessagesSaidLimitsFromTogether() -> String {
   return "Together's model list"
 }
 
-/// A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.
+/// A PDF's source whose compile was ended for its time (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits.
 ///
 /// protocol/specs/src/worker/messages.json, /said/4/said.
 public func workerMessagesSaidCompileTimedOut(seconds: String) -> String {
@@ -2156,6 +2380,14 @@ public func workerMessagesSaidCompileTimedOut(seconds: String) -> String {
     "error: the source was still compiling after ", seconds,
     " seconds and was stopped. Look for a loop that runs too long",
   ].joined()
+}
+
+/// A PDF's source whose compile was ended for the memory it took or for how much it wrote, or that ended by itself before it had said whether the source compiles (Y19), in the place of what the compiler says of one it refuses, wherever that is said.
+///
+/// protocol/specs/src/worker/messages.json, /said/5/said.
+public func workerMessagesSaidCompileOutgrew() -> String {
+  return
+    "error: compiling the source took more memory, or wrote more, than a compile may, and it was stopped. Look for a loop that builds too much"
 }
 
 /// The withheld answer's `stop_details.category` is a text that is not empty, as an Anthropic one's can be: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names.
@@ -2572,7 +2804,7 @@ public func workerMessagesLoggedUnreadableFieldsStopReason(stopReason: String) -
   return [stopReason].joined()
 }
 
-/// An engine left out of a limits answer because its limits could not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words.
+/// An engine whose limits could not be learned, and are not stated (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/23/fields/engine.
 public func workerMessagesLoggedLimitsUnlearnedFieldsEngine(provider: String, model: String)
@@ -2581,28 +2813,28 @@ public func workerMessagesLoggedLimitsUnlearnedFieldsEngine(provider: String, mo
   return [provider, " ", model].joined()
 }
 
-/// An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits.
+/// An engine left out of a limits answer because its limits were not learned in time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/24/fields/engine.
 public func workerMessagesLoggedLimitsLateFieldsEngine(provider: String, model: String) -> String {
   return [provider, " ", model].joined()
 }
 
-/// An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits.
+/// An engine left out of a limits answer because its limits were not learned in time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs.
 public func workerMessagesLoggedLimitsLateFieldsBudgetMs(budgetMs: String) -> String {
   return [budgetMs].joined()
 }
 
-/// Requests a service never read, because it fell behind the stream that carries them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request.
+/// Requests a service never read, because it fell behind the stream that carries them, where it answers limits (LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/25/fields/missed.
 public func workerMessagesLoggedLimitsMissedFieldsMissed(missed: String) -> String {
   return [missed].joined()
 }
 
-/// A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words.
+/// A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/26/fields/operation.
 public func workerMessagesLoggedLimitsUnsentFieldsOperation(operation: String) -> String {
@@ -2632,44 +2864,65 @@ public func workerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResou
   return [citedResourceId].joined()
 }
 
-/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/30/fields/jobId.
 public func workerMessagesLoggedPdfTextAbsentFieldsJobId(jobId: String) -> String {
   return [jobId].joined()
 }
 
-/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId.
 public func workerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
-/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed.
+/// A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/30/fields/citations.
 public func workerMessagesLoggedPdfTextAbsentFieldsCitations(citations: String) -> String {
   return [citations].joined()
 }
 
-/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+/// A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended.
+///
+/// protocol/specs/src/worker/messages.json, /logged/31/fields/program.
+public func workerMessagesLoggedReaderEndedFieldsProgram(program: String) -> String {
+  return [program].joined()
+}
+
+/// A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended.
 ///
 /// protocol/specs/src/worker/messages.json, /logged/31/fields/jobId.
+public func workerMessagesLoggedReaderEndedFieldsJobId(jobId: String) -> String {
+  return [jobId].joined()
+}
+
+/// A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended.
+///
+/// protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.
+public func workerMessagesLoggedReaderEndedFieldsResourceId(resourceId: String) -> String {
+  return [resourceId].joined()
+}
+
+/// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
+///
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/jobId.
 public func workerMessagesLoggedCitationUnfoundFieldsJobId(jobId: String) -> String {
   return [jobId].joined()
 }
 
 /// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/resourceId.
 public func workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/31/fields/citedResourceId.
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/citedResourceId.
 public func workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId: String)
   -> String
 {
@@ -2678,56 +2931,56 @@ public func workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResour
 
 /// A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/31/fields/landedPage.
+/// protocol/specs/src/worker/messages.json, /logged/32/fields/landedPage.
 public func workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage: String) -> String {
   return [landedPage].joined()
 }
 
-/// A claim refused for any reason but `unauthorized`, after which the engine claims again at its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said.
+/// A claim, or a list of the workers, refused for any reason but `none-pending` (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/32/fields/domain.
+/// protocol/specs/src/worker/messages.json, /logged/33/fields/domain.
 public func workerMessagesLoggedClaimDeclinedFieldsDomain(domain: String) -> String {
   return [domain].joined()
 }
 
-/// A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job.
+/// A stop asked for of the job an engine holds, as the engine hears of it (Q4): `{jobId}` is the job.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/33/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
 public func workerMessagesLoggedCancelRequestedFieldsJobId(jobId: String) -> String {
   return [jobId].joined()
 }
 
 /// What stopped a job's work, or the settling of it (F1): `{jobId}` is the job. `error` is the failure's words, and `failureClass` its class, or null where it has none.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.
 public func workerMessagesLoggedJobFailedFieldsJobId(jobId: String) -> String {
   return [jobId].joined()
 }
 
-/// A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words.
+/// An end of a job that the dispatcher did not take, or that nobody answered while the client was open (F1): `{jobId}` is the job. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/36/fields/jobId.
 public func workerMessagesLoggedFailureUnsentFieldsJobId(jobId: String) -> String {
   return [jobId].joined()
 }
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/provider.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/provider.
 public func workerMessagesLoggedGenerationOutOfTimeFieldsProvider(provider: String) -> String {
   return [provider].joined()
 }
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/model.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/model.
 public func workerMessagesLoggedGenerationOutOfTimeFieldsModel(model: String) -> String {
   return [model].joined()
 }
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/label.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/label.
 public func workerMessagesLoggedGenerationOutOfTimeFieldsLabel(provider: String, model: String)
   -> String
 {
@@ -2736,84 +2989,84 @@ public func workerMessagesLoggedGenerationOutOfTimeFieldsLabel(provider: String,
 
 /// A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs.
+/// protocol/specs/src/worker/messages.json, /logged/37/fields/boundMs.
 public func workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs(boundMs: String) -> String {
   return [boundMs].joined()
 }
 
 /// A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/37/fields/depth.
+/// protocol/specs/src/worker/messages.json, /logged/38/fields/depth.
 public func workerMessagesLoggedPieceHalvedFieldsDepth(depth: String) -> String {
   return [depth].joined()
 }
 
 /// A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/37/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars.
 public func workerMessagesLoggedPieceHalvedFieldsPieceChars(pieceChars: String) -> String {
   return [pieceChars].joined()
 }
 
 /// A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/37/fields/nextChunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/38/fields/nextChunkSizeTokens.
 public func workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens(size: String) -> String {
   return [size].joined()
 }
 
 /// A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars.
 public func workerMessagesLoggedPieceAskedAgainFieldsPieceChars(pieceChars: String) -> String {
   return [pieceChars].joined()
 }
 
 /// A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceTokens.
+/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens.
 public func workerMessagesLoggedPieceAskedAgainFieldsPieceTokens(pieceTokens: String) -> String {
   return [pieceTokens].joined()
 }
 
 /// A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/40/fields/pieceChars.
 public func workerMessagesLoggedPieceKeptFieldsPieceChars(pieceChars: String) -> String {
   return [pieceChars].joined()
 }
 
 /// A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens.
+/// protocol/specs/src/worker/messages.json, /logged/40/fields/pieceTokens.
 public func workerMessagesLoggedPieceKeptFieldsPieceTokens(pieceTokens: String) -> String {
   return [pieceTokens].joined()
 }
 
 /// A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/39/fields/salvaged.
+/// protocol/specs/src/worker/messages.json, /logged/40/fields/salvaged.
 public func workerMessagesLoggedPieceKeptFieldsSalvaged(mentions: String) -> String {
   return [mentions].joined()
 }
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/entityTypes.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/entityTypes.
 public func workerMessagesLoggedExtractionAskedFieldsEntityTypes(entityType: String) -> String {
   return [entityType].joined()
 }
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/chars.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/chars.
 public func workerMessagesLoggedExtractionAskedFieldsChars(textLength: String) -> String {
   return [textLength].joined()
 }
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/openingChunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/openingChunkSizeTokens.
 public func workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(size: String) -> String
 {
   return [size].joined()
@@ -2821,7 +3074,7 @@ public func workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(size
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/ceilingChunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/ceilingChunkSizeTokens.
 public func workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(ceiling: String)
   -> String
 {
@@ -2830,203 +3083,203 @@ public func workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(ceil
 
 /// An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/40/fields/outputBudget.
+/// protocol/specs/src/worker/messages.json, /logged/41/fields/outputBudget.
 public func workerMessagesLoggedExtractionAskedFieldsOutputBudget(output: String) -> String {
   return [output].joined()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/at.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/at.
 public func workerMessagesLoggedExtractionAnsweredFieldsAt(at: String) -> String {
   return [at].joined()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/totalChars.
 public func workerMessagesLoggedExtractionAnsweredFieldsTotalChars(textLength: String) -> String {
   return [textLength].joined()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/chunkSizeTokens.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/chunkSizeTokens.
 public func workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens(size: String) -> String {
   return [size].joined()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.
 public func workerMessagesLoggedExtractionAnsweredFieldsPieceChars(pieceChars: String) -> String {
   return [pieceChars].joined()
 }
 
 /// An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/41/fields/items.
+/// protocol/specs/src/worker/messages.json, /logged/42/fields/items.
 public func workerMessagesLoggedExtractionAnsweredFieldsItems(items: String) -> String {
   return [items].joined()
 }
 
 /// A count that failed, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, in decimal digits. `error` is why, in words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.
 public func workerMessagesLoggedCountFailedFieldsPieceChars(pieceChars: String) -> String {
   return [pieceChars].joined()
 }
 
 /// A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.
+/// protocol/specs/src/worker/messages.json, /logged/44/fields/pieceChars.
 public func workerMessagesLoggedCountUnansweredFieldsPieceChars(pieceChars: String) -> String {
   return [pieceChars].joined()
 }
 
 /// A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason.
+/// protocol/specs/src/worker/messages.json, /logged/44/fields/stopReason.
 public func workerMessagesLoggedCountUnansweredFieldsStopReason(stopReason: String) -> String {
   return [stopReason].joined()
 }
 
 /// A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/43/fields/elements.
+/// protocol/specs/src/worker/messages.json, /logged/44/fields/elements.
 public func workerMessagesLoggedCountUnansweredFieldsElements(elements: String) -> String {
   return [elements].joined()
 }
 
 /// A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/44/fields/motivation.
+/// protocol/specs/src/worker/messages.json, /logged/45/fields/motivation.
 public func workerMessagesLoggedProposalsReadFieldsMotivation(motivation: String) -> String {
   return [motivation].joined()
 }
 
 /// A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/44/fields/proposals.
+/// protocol/specs/src/worker/messages.json, /logged/45/fields/proposals.
 public func workerMessagesLoggedProposalsReadFieldsProposals(proposals: String) -> String {
   return [proposals].joined()
 }
 
 /// A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/44/fields/elements.
+/// protocol/specs/src/worker/messages.json, /logged/45/fields/elements.
 public func workerMessagesLoggedProposalsReadFieldsElements(elements: String) -> String {
   return [elements].joined()
 }
 
 /// A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/46/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/47/fields/text.
 public func workerMessagesLoggedMentionOfAnotherTypeFieldsText(exact: String) -> String {
   return [exact].joined()
 }
 
 /// A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/46/fields/entityType.
+/// protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.
 public func workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType(entityType: String) -> String {
   return [entityType].joined()
 }
 
 /// A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/47/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/48/fields/text.
 public func workerMessagesLoggedMentionUnfoundFieldsText(exact: String) -> String {
   return [exact].joined()
 }
 
 /// A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.
+/// protocol/specs/src/worker/messages.json, /logged/48/fields/entityType.
 public func workerMessagesLoggedMentionUnfoundFieldsEntityType(entityType: String) -> String {
   return [entityType].joined()
 }
 
 /// A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/48/fields/motivation.
+/// protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.
 public func workerMessagesLoggedProposalUnfoundFieldsMotivation(motivation: String) -> String {
   return [motivation].joined()
 }
 
 /// A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/48/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/49/fields/text.
 public func workerMessagesLoggedProposalUnfoundFieldsText(exact: String) -> String {
   return [exact].joined()
 }
 
 /// A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.
+/// protocol/specs/src/worker/messages.json, /logged/50/fields/motivation.
 public func workerMessagesLoggedTagUnfoundFieldsMotivation() -> String {
   return "tagging"
 }
 
 /// A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/49/fields/category.
+/// protocol/specs/src/worker/messages.json, /logged/50/fields/category.
 public func workerMessagesLoggedTagUnfoundFieldsCategory(category: String) -> String {
   return [category].joined()
 }
 
 /// A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/49/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/50/fields/text.
 public func workerMessagesLoggedTagUnfoundFieldsText(exact: String) -> String {
   return [exact].joined()
 }
 
 /// A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml).
 ///
-/// protocol/specs/src/worker/messages.json, /logged/50/fields/label.
+/// protocol/specs/src/worker/messages.json, /logged/51/fields/label.
 public func workerMessagesLoggedAnchoredInDoubtFieldsLabel(label: String) -> String {
   return [label].joined()
 }
 
 /// A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml).
 ///
-/// protocol/specs/src/worker/messages.json, /logged/50/fields/text.
+/// protocol/specs/src/worker/messages.json, /logged/51/fields/text.
 public func workerMessagesLoggedAnchoredInDoubtFieldsText(exact: String) -> String {
   return [exact].joined()
 }
 
 /// A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml).
 ///
-/// protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod.
+/// protocol/specs/src/worker/messages.json, /logged/51/fields/anchorMethod.
 public func workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(anchorMethod: String) -> String {
   return [anchorMethod].joined()
 }
 
 /// A yield job whose `task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/51/fields/task.
+/// protocol/specs/src/worker/messages.json, /logged/52/fields/task.
 public func workerMessagesLoggedTaskUnknownFieldsTask(task: String) -> String {
   return [task].joined()
 }
 
 /// A yield job whose `structure` is not empty and none of the `structures` of definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/52/fields/structure.
+/// protocol/specs/src/worker/messages.json, /logged/53/fields/structure.
 public func workerMessagesLoggedStructureUnknownFieldsStructure(structure: String) -> String {
   return [structure].joined()
 }
 
 /// A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model wrote.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.
 public func workerMessagesLoggedCitationUnshownFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.
 public func workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(resourceId: String)
   -> String
 {
@@ -3035,7 +3288,7 @@ public func workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(resour
 
 /// A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId.
+/// protocol/specs/src/worker/messages.json, /logged/55/fields/annotationId.
 public func workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(annotationId: String)
   -> String
 {
@@ -3044,21 +3297,21 @@ public func workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(anno
 
 /// A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is the source.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
 public func workerMessagesLoggedCitationUnnamedFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A citation that comes to the annotation another of the document's citations made, as where a claim names one source twice (Y7): `{resourceId}` is the resource it cites.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
 public func workerMessagesLoggedCitationRepeatedFieldsResourceId(resourceId: String) -> String {
   return [resourceId].joined()
 }
 
 /// A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/resourceId.
 public func workerMessagesLoggedCitationPassageUnreadFieldsResourceId(resourceId: String) -> String
 {
   return [resourceId].joined()
@@ -3066,7 +3319,7 @@ public func workerMessagesLoggedCitationPassageUnreadFieldsResourceId(resourceId
 
 /// A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.
+/// protocol/specs/src/worker/messages.json, /logged/58/fields/annotationId.
 public func workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId(annotationId: String)
   -> String
 {
@@ -3075,14 +3328,14 @@ public func workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId(annotati
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/jobId.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/jobId.
 public func workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(jobId: String) -> String {
   return [jobId].joined()
 }
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/storageUri.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/storageUri.
 public func workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(storageUri: String)
   -> String
 {
@@ -3091,14 +3344,14 @@ public func workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(storage
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/format.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/format.
 public func workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(mediaType: String) -> String {
   return [mediaType].joined()
 }
 
 /// A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension.
 ///
-/// protocol/specs/src/worker/messages.json, /logged/58/fields/expectedExtension.
+/// protocol/specs/src/worker/messages.json, /logged/59/fields/expectedExtension.
 public func workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(`extension`: String)
   -> String
 {

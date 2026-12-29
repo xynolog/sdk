@@ -1,19 +1,16 @@
 package xynolog_test
 
-// Following a job (protocol/contract/JOBS.md § Following a job), through the two
-// methods that create one: Mark.Delegate and Yield.Delegate.
+// Following a job (protocol/contract/JOBS.md § Following a job), through the
+// methods that delegate one: Mark.Delegate, Yield.Delegate and
+// Yield.DelegateAnchoredText. And a client's end.
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"iter"
 	"math"
-	"reflect"
 	"slices"
-	"sort"
-	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -24,47 +21,17 @@ import (
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
-// followContext is a gathered context whose focus is res-1.
-const followContext = `{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"res-1","name":"A resource","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`
-
-// generated is what a yield job reports it made.
-const generated = `{"resourceId":"res-summary","resourceName":"A summary","truncated":false,"citations":0,"citationsDropped":0}`
-
 var (
 	jobCreate   = bus.JobCreate.Request().Channel()
 	jobStatus   = bus.JobStatusRequested.Request().Channel()
-	jobCancel   = bus.JobCancelRequested.Request().Channel()
-	jobProgress = bus.JobReportProgress.Channel()
-	jobComplete = bus.JobComplete.Channel()
-	jobFail     = bus.JobFail.Channel()
-	jobConclude = bus.JobConclude.Channel()
 	jobAnnounce = bus.JobAnnounce.Channel()
 )
 
-// jobWorld is a client over a transport whose job:create is answered with
-// job-1, or by the test when it is not answered.
-func jobWorld(t *testing.T, answered bool, timing xynolog.ClientTiming) (*xynolog.Client, *xynologtest.FaultyTransport) {
-	t.Helper()
-	if answered {
-		return creatingWorld(t, json.RawMessage(`{"jobId":"job-1"}`), timing)
-	}
-	// Each reply is lost on its way, and the test answers what it means to.
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{
-		Channels:     bus.BridgedChannels,
-		Schedule:     []xynologtest.FaultAction{xynologtest.DropReply{}},
-		MakeResponse: func(bus.Channel, json.RawMessage) (json.RawMessage, error) { return nil, nil },
-	})
-	return worldOver(t, transport, timing)
-}
-
-// creatingWorld is a client over a transport whose job:create is answered
-// with created.
-func creatingWorld(t *testing.T, created json.RawMessage, timing xynolog.ClientTiming) (*xynolog.Client, *xynologtest.FaultyTransport) {
-	t.Helper()
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels})
-	transport.QueueReply(jobCreate, created)
-	return worldOver(t, transport, timing)
-}
+// askedBy asked for the jobs followed, and anothers is who has them.
+const (
+	askedBy  = "did:web:kb.example.org:users:alice"
+	anothers = "did:web:kb.example.org:users:bob"
+)
 
 func worldOver(t *testing.T, transport *xynologtest.FaultyTransport, timing xynolog.ClientTiming) (*xynolog.Client, *xynologtest.FaultyTransport) {
 	t.Helper()
@@ -76,25 +43,6 @@ func worldOver(t *testing.T, transport *xynologtest.FaultyTransport, timing xyno
 	return made.Client, transport
 }
 
-func highlighting(t *testing.T, c *xynolog.Client) *xynolog.Delegation[api.MarkJobCompleteCommand] {
-	t.Helper()
-	var params api.MarkJobParams
-	if err := params.From(api.HighlightingJobParams{Motivation: api.HighlightingJobParamsMotivationHighlighting}); err != nil {
-		t.Fatal(err)
-	}
-	return c.Mark.Delegate(resourceOf(t, "res-1"), params)
-}
-
-func generation(t *testing.T, c *xynolog.Client, stallMs *int, maxTokens *int) *xynolog.Delegation[api.YieldJobCompleteCommand] {
-	t.Helper()
-	var params api.GenerationJobParams
-	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
-		t.Fatal(err)
-	}
-	params.MaxTokens = maxTokens
-	return c.Yield.Delegate(params, stallMs)
-}
-
 func resourceOf(t *testing.T, text string) api.ResourceId {
 	t.Helper()
 	id, err := api.ParseResourceId(text)
@@ -102,69 +50,6 @@ func resourceOf(t *testing.T, text string) api.ResourceId {
 		t.Fatal(err)
 	}
 	return id
-}
-
-// say publishes a frame of the lifecycle of the job jobID, which is of that
-// type, on the client's own bus.
-func say(t *testing.T, c *xynolog.Client, channel bus.Channel, jobID, of string, more map[string]any) {
-	t.Helper()
-	payload := map[string]any{"resourceId": "res-1", "jobId": jobID, "jobType": of}
-	for name, value := range more {
-		payload[name] = value
-	}
-	encoded, err := json.Marshal(payload)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Bus.Deliver(xynolog.Frame{Channel: channel, Payload: encoded})
-}
-
-func progressOf(percentage float64) map[string]any {
-	return map[string]any{"percentage": percentage, "progress": map[string]any{"percentage": percentage}}
-}
-
-// jobAs is job-1, a job of type verb, as the queue has it in the state of at
-// revision, with more of its members.
-func jobAs(t *testing.T, verb, of string, revision int, more map[string]any) json.RawMessage {
-	t.Helper()
-	job := map[string]any{
-		"status":   of,
-		"metadata": map[string]any{"id": "job-1", "type": verb, "userId": "did:web:example.org:users:alice", "created": "2026-10-01T00:00:00.000Z", "revision": revision, "retryCount": 0, "maxRetries": 1},
-		"params":   map[string]any{"resourceId": "res-1"},
-	}
-	switch of {
-	case "running":
-		job["startedAt"], job["progress"] = "2026-10-01T00:00:01.000Z", map[string]any{}
-	case "complete":
-		// A job completed without a result is stored with an empty one.
-		job["startedAt"], job["completedAt"], job["result"] = "2026-10-01T00:00:01.000Z", "2026-10-01T00:00:05.000Z", map[string]any{}
-	default:
-		job["completedAt"] = "2026-10-01T00:00:05.000Z"
-	}
-	for name, value := range more {
-		job[name] = value
-	}
-	encoded, err := json.Marshal(job)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return encoded
-}
-
-// announce publishes job-1 as the queue has it, on the client's own bus.
-func announce(t *testing.T, c *xynolog.Client, job json.RawMessage) {
-	t.Helper()
-	encoded, err := json.Marshal(map[string]any{"jobId": "job-1", "job": job})
-	if err != nil {
-		t.Fatal(err)
-	}
-	c.Bus.Deliver(xynolog.Frame{Channel: jobAnnounce, Payload: encoded})
-}
-
-// refuseAFrame has the client refuse a frame of a job's completion, which may
-// have been of the job followed.
-func refuseAFrame(c *xynolog.Client) {
-	c.Bus.DeliverRefusal(&api.FrameRefusal{Channel: string(jobComplete), Member: "payload.jobId", Reason: api.FrameRefusalReasonLacks})
 }
 
 // reopen is a drop of the stream that is over at once.
@@ -193,29 +78,6 @@ func waitUntil(t *testing.T, what string, limit time.Duration, done func() bool)
 	}
 }
 
-// created waits for the n-th job:create to have been sent.
-func created(t *testing.T, fake *xynologtest.FaultyTransport, n int) xynologtest.RequestLogEntry {
-	t.Helper()
-	waitUntil(t, fmt.Sprintf("job:create number %d", n), time.Second, func() bool { return len(requestsOn(fake, jobCreate)) >= n })
-	return requestsOn(fake, jobCreate)[n-1]
-}
-
-func kindOf[C api.JobCompleteCommandMember](event api.JobEvent[C]) string {
-	switch event := event.(type) {
-	case api.JobEventCreated[C]:
-		return "created " + event.Data.JobId.String()
-	case api.JobEventProgress[C]:
-		return fmt.Sprintf("progress %g", event.Data.Percentage)
-	case api.JobEventFailed[C]:
-		return "failed"
-	case api.JobEventRefused[C]:
-		return fmt.Sprintf("refused %s %s %s", event.Data.Channel, event.Data.Member, event.Data.Reason)
-	case api.JobEventComplete[C]:
-		return "complete"
-	}
-	return fmt.Sprintf("an event of no kind: %T", event)
-}
-
 // codeOf is an error's code, or its words when it has none.
 func codeOf(err error) string {
 	var coded xynolog.CodedError
@@ -225,1002 +87,603 @@ func codeOf(err error) string {
 	return err.Error()
 }
 
-// followedJob is everything a follower gave: each event's kind, and the code
-// of the failure that ended it; and the events and the failure themselves.
-type followedJob[C api.JobCompleteCommandMember] struct {
-	kinds   []string
-	seen    []api.JobEvent[C]
+// jobAt is the job id as the queue has it in the state of at revision, with
+// more of its members.
+func jobAt(id, of string, revision int, more js) js {
+	job := js{
+		"status": of,
+		"metadata": js{
+			"id": id, "type": "mark", "userId": askedBy, "created": "2026-10-01T00:00:00.000Z",
+			"revision": revision, "retryCount": 0, "maxRetries": 1,
+		},
+		"params": js{"resourceId": "res-1", "motivation": "highlighting"},
+	}
+	begun := js{"attempt": 1, "holder": anothers, "startedAt": "2026-10-01T00:00:01.000Z", "progress": js{}}
+	ended := js{"completedAt": "2026-10-01T00:00:05.000Z"}
+	switch of {
+	case "running":
+		job = merged(merged(job, begun), js{"heardAt": "2026-10-01T00:00:02.000Z"})
+	case "complete":
+		job = merged(merged(job, begun), ended)
+	case "failed":
+		job = merged(merged(merged(job, begun), ended), js{"error": "the model refused"})
+	case "cancelled":
+		job = merged(merged(job, ended), js{"cancelRequested": js{"by": askedBy, "at": "2026-10-01T00:00:04.000Z"}})
+	}
+	return merged(job, more)
+}
+
+// jobOne is job-1 as the queue has it.
+func jobOne(of string, revision int) js { return jobAt("job-1", of, revision, nil) }
+
+// followWorld is a client whose job:create is answered with job-1, and whose
+// asks for its status with each of statuses.
+type followWorld struct {
+	t      *testing.T
+	client *xynolog.Client
+	fake   *xynologtest.FaultyTransport
+}
+
+func newFollowWorld(t *testing.T, schedule []xynologtest.FaultAction, statuses ...js) *followWorld {
+	t.Helper()
+	return followWorldOf(t, schedule, xynolog.DefaultClientTiming(), statuses...)
+}
+
+func followWorldOf(t *testing.T, schedule []xynologtest.FaultAction, timing xynolog.ClientTiming, statuses ...js) *followWorld {
+	t.Helper()
+	for range 100 {
+		schedule = append(schedule, xynologtest.Deliver{})
+	}
+	fake := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels, Schedule: schedule})
+	fake.QueueReply(jobCreate, readAs[json.RawMessage](t, jobOne("pending", 1)))
+	for _, status := range statuses {
+		fake.QueueReply(jobStatus, readAs[json.RawMessage](t, status))
+	}
+	client, _ := worldOver(t, fake, timing)
+	return &followWorld{t, client, fake}
+}
+
+// inFollowWorld runs test in a world of its own, on a clock of its own.
+func inFollowWorld(t *testing.T, test func(t *testing.T, w *followWorld), statuses ...js) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) { test(t, newFollowWorld(t, nil, statuses...)) })
+}
+
+func highlighting(t *testing.T, c *xynolog.Client) *xynolog.Delegation {
+	t.Helper()
+	return c.Mark.Delegate(resourceOf(t, "res-1"), readAs[api.MarkJobParams](t, toHighlight), nil)
+}
+
+// announce has the queue say how job stands, on the client's own bus.
+func (w *followWorld) announce(job js) { w.say(js{"jobId": idIn(job), "job": job}) }
+
+func (w *followWorld) say(announcement js) {
+	w.t.Helper()
+	w.client.Bus.Deliver(xynolog.Frame{Channel: jobAnnounce, Payload: readAs[json.RawMessage](w.t, announcement)})
+}
+
+// refuseAnnouncement gives the client's own bus a refusal in place of an
+// announcement that lacks its job's id.
+func (w *followWorld) refuseAnnouncement() {
+	w.client.Bus.DeliverRefusal(&api.FrameRefusal{Channel: string(jobAnnounce), Member: "payload.jobId", Reason: api.FrameRefusalReasonLacks})
+}
+
+// refuseFirstAsks has the gateway refuse the first ask for the job's status with
+// each of failures.
+func (w *followWorld) refuseFirstAsks(failures ...js) {
+	w.fake.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
+		if operation != jobStatus || len(failures) == 0 {
+			return nil
+		}
+		refused, _ := json.Marshal(failures[0])
+		failures = failures[1:]
+		return refused
+	})
+}
+
+// asked is how often a request was made on channel.
+func (w *followWorld) asked(channel bus.Channel) int { return len(requestsOn(w.fake, channel)) }
+
+// followedTo is everything a follower gave, once it has ended: the job at each
+// change, and the failure in the place of its completion.
+type followedTo struct {
+	jobs    []api.Job
 	failure xynolog.DelegationFailure
 }
 
-// following ranges over events on a goroutine of its own.
-func following[C api.JobCompleteCommandMember](events iter.Seq2[api.JobEvent[C], xynolog.DelegationFailure]) <-chan followedJob[C] {
-	out := make(chan followedJob[C], 1)
-	go func() {
-		var got followedJob[C]
-		for event, failure := range events {
-			if failure != nil {
-				got.failure = failure
-				got.kinds = append(got.kinds, "error "+failure.ErrorCode())
-				continue
-			}
-			got.seen = append(got.seen, event)
-			got.kinds = append(got.kinds, kindOf(event))
-		}
-		out <- got
-	}()
-	return out
-}
-
-func followedWithin[C api.JobCompleteCommandMember](t *testing.T, ch <-chan followedJob[C], limit time.Duration) followedJob[C] {
+// said is each copy given, by its state and its revision, and the failure's code.
+func (f followedTo) said(t *testing.T) []string {
 	t.Helper()
-	select {
-	case got := <-ch:
-		return got
-	case <-time.After(limit):
-		t.Fatalf("the follower did not end within %s", limit)
-		panic("unreachable")
+	said := []string{}
+	for _, job := range f.jobs {
+		copied := readAs[js](t, job)
+		said = append(said, fmt.Sprintf("%s %v", copied["status"], copied["metadata"].(js)["revision"]))
 	}
-}
-
-// waited is a delegation's Wait on a goroutine of its own.
-type waitedFor[C any] struct {
-	done C
-	err  error
-}
-
-func waiting[C api.JobCompleteCommandMember](d *xynolog.Delegation[C]) <-chan waitedFor[C] {
-	out := make(chan waitedFor[C], 1)
-	go func() {
-		done, err := d.Wait(context.Background())
-		out <- waitedFor[C]{done, err}
-	}()
-	return out
-}
-
-func waitedWithin[C any](t *testing.T, ch <-chan waitedFor[C], limit time.Duration) waitedFor[C] {
-	t.Helper()
-	select {
-	case got := <-ch:
-		return got
-	case <-time.After(limit):
-		t.Fatalf("the wait did not end within %s", limit)
-		panic("unreachable")
-	}
-}
-
-func TestAJobReportsItsProgressAndEndsWithItsCompletion(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	followed := following(highlighting(t, c).Events(context.Background()))
-	sent := created(t, fake, 1)
-	if want := map[string]any{"jobType": "mark", "resourceId": "res-1", "params": map[string]any{"motivation": "highlighting"}}; !reflect.DeepEqual(normal(t, sent.Payload), want) {
-		t.Fatalf("job:create sent %v, want %v", normal(t, sent.Payload), want)
-	}
-	say(t, c, jobProgress, "job-1", "mark", progressOf(10))
-	// Another job's frames are not this follower's.
-	say(t, c, jobProgress, "job-2", "mark", progressOf(99))
-	say(t, c, jobComplete, "job-2", "mark", nil)
-	say(t, c, jobProgress, "job-1", "mark", progressOf(60))
-	// Progress that states nothing of how far the job is, reports nothing.
-	say(t, c, jobProgress, "job-1", "mark", map[string]any{"percentage": 70})
-	say(t, c, jobComplete, "job-1", "mark", map[string]any{"result": map[string]any{"found": 3, "persisted": 2, "errors": 1}})
-	got := followedWithin(t, followed, time.Second)
-	if want := []string{"created job-1", "progress 10", "progress 60", "complete"}; !slices.Equal(got.kinds, want) {
-		t.Fatalf("the follower gave %v, want %v", got.kinds, want)
-	}
-	// Its completion is the last of its events.
-	last, ok := got.seen[len(got.seen)-1].(api.JobEventComplete[api.MarkJobCompleteCommand])
-	if !ok {
-		t.Fatalf("the last event is a %T", got.seen[len(got.seen)-1])
-	}
-	if last.Data.JobId.String() != "job-1" || last.Data.ResourceId.String() != "res-1" || last.Data.Result == nil {
-		t.Fatalf("the completion is %+v", last.Data)
-	}
-	var counts api.MarkJobDone
-	if err := last.Data.Result.As(&counts); err != nil || counts.Found != 3 || counts.Persisted != 2 || counts.Errors == nil || *counts.Errors != 1 {
-		t.Fatalf("the completion's result reads as %+v (%v)", counts, err)
-	}
-	if asked := requestsOn(fake, jobStatus); len(asked) != 0 {
-		t.Fatalf("a job heard from was asked for its status %d times", len(asked))
-	}
-}
-
-// The id is what Job.Cancel names: the queue's answer to the job's creation,
-// a follower's first event.
-func TestAJobIsNamedBeforeAnythingElseOfItIsGiven(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	followed := following(highlighting(t, c).Events(context.Background()))
-	created(t, fake, 1)
-	say(t, c, jobComplete, "job-1", "mark", nil)
-	got := followedWithin(t, followed, time.Second)
-	if len(got.kinds) == 0 || got.kinds[0] != "created job-1" {
-		t.Fatalf("the follower gave %v first", got.kinds)
-	}
-	first, err := json.Marshal(got.seen[0])
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(first) != `{"kind":"created","data":{"jobId":"job-1"}}` {
-		t.Fatalf("the first event is written %s", first)
-	}
-}
-
-func TestWaitedForAJobGivesItsCompletion(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	waited := waiting(highlighting(t, c))
-	created(t, fake, 1)
-	say(t, c, jobProgress, "job-1", "mark", progressOf(10))
-	say(t, c, jobComplete, "job-1", "mark", map[string]any{"result": map[string]any{"found": 2, "persisted": 2}})
-	got := waitedWithin(t, waited, time.Second)
-	if got.err != nil {
-		t.Fatal(got.err)
-	}
-	// The completion itself: a mark job's, whose result is what a mark job reports.
-	if got.done.JobId.String() != "job-1" || got.done.JobType != api.MarkJobCompleteCommandJobTypeMark || got.done.ResourceId.String() != "res-1" || got.done.Result == nil {
-		t.Fatalf("the completion is %+v", got.done)
-	}
-	var counts api.MarkJobDone
-	if err := got.done.Result.As(&counts); err != nil || counts.Found != 2 || counts.Persisted != 2 {
-		t.Fatalf("the result reads as %+v (%v)", counts, err)
-	}
-}
-
-func TestWhatAMarkJobReportsIsItsCountsOrADecline(t *testing.T) {
-	t.Parallel()
-	for name, result := range map[string]map[string]any{
-		"counts":    {"found": 4, "persisted": 3},
-		"a decline": {"declined": true, "reason": "encrypted"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-			waited := waiting(highlighting(t, c))
-			created(t, fake, 1)
-			say(t, c, jobComplete, "job-1", "mark", map[string]any{"result": result})
-			got := waitedWithin(t, waited, time.Second)
-			if got.err != nil || got.done.Result == nil {
-				t.Fatalf("the completion is %+v (%v)", got.done, got.err)
-			}
-			written, err := got.done.Result.MarshalJSON()
-			if err != nil || !reflect.DeepEqual(normal(t, json.RawMessage(written)), normal(t, result)) {
-				t.Fatalf("the result is %s, want %v", written, result)
-			}
-		})
-	}
-}
-
-func TestWaitedForAGenerationGivesTheResourceItMade(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	waited := waiting(generation(t, c, nil, nil))
-	created(t, fake, 1)
-	var made map[string]any
-	if err := json.Unmarshal([]byte(generated), &made); err != nil {
-		t.Fatal(err)
-	}
-	say(t, c, jobComplete, "job-1", "yield", map[string]any{"result": made})
-	got := waitedWithin(t, waited, time.Second)
-	if got.err != nil || got.done.JobType != api.YieldJobCompleteCommandJobTypeYield || got.done.Result == nil {
-		t.Fatalf("the completion is %+v (%v)", got.done, got.err)
-	}
-	var done api.YieldJobDone
-	if err := got.done.Result.As(&done); err != nil || done.ResourceId.String() != "res-summary" || done.ResourceName != "A summary" || done.Truncated {
-		t.Fatalf("the result reads as %+v (%v)", done, err)
-	}
-}
-
-func TestADelegationIsWaitedForOrRangedOverAndOnce(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	read := highlighting(t, c)
-	followed := following(read.Events(context.Background()))
-	created(t, fake, 1)
-	say(t, c, jobComplete, "job-1", "mark", nil)
-	if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "complete"}) {
-		t.Fatalf("the follower gave %v", got.kinds)
-	}
-	if _, err := read.Wait(context.Background()); err == nil {
-		t.Fatal("a delegation ranged over is waited for too")
-	}
-	if !rangingPanics(read) {
-		t.Fatal("a delegation ranged over is ranged over again")
-	}
-
-	fake.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
-	awaited := highlighting(t, c)
-	waited := waiting(awaited)
-	created(t, fake, 2)
-	if !rangingPanics(awaited) {
-		t.Fatal("a delegation waited for is ranged over too")
-	}
-	say(t, c, jobComplete, "job-1", "mark", nil)
-	if got := waitedWithin(t, waited, time.Second); got.err != nil {
-		t.Fatal(got.err)
-	}
-	// Each was one job, created once.
-	if n := len(requestsOn(fake, jobCreate)); n != 2 {
-		t.Fatalf("two delegations created %d jobs", n)
-	}
-}
-
-// rangingPanics reports whether ranging over d panics, as ranging over a
-// delegation already consumed does.
-func rangingPanics[C api.JobCompleteCommandMember](d *xynolog.Delegation[C]) (panicked bool) {
-	defer func() { panicked = recover() != nil }()
-	for range d.Events(context.Background()) {
-	}
-	return false
-}
-
-func TestNothingIsSentUntilADelegationIsWaitedForOrRangedOver(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		highlighting(t, c)
-		time.Sleep(50 * time.Millisecond)
-		if sent := fake.Emitted(); len(sent) != 0 {
-			t.Fatalf("a delegation nobody consumed sent %d frames", len(sent))
-		}
-	})
-}
-
-func TestFramesThatArriveBeforeTheJobsIdIsKnownAreKeptAndHandledInTheOrderTheyCame(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, false, xynolog.DefaultClientTiming())
-		followed := following(highlighting(t, c).Events(context.Background()))
-		request := created(t, fake, 1)
-		say(t, c, jobProgress, "job-1", "mark", progressOf(10))
-		say(t, c, jobProgress, "job-2", "mark", progressOf(99))
-		say(t, c, jobComplete, "job-1", "mark", nil)
-		time.Sleep(50 * time.Millisecond)
-		select {
-		case got := <-followed:
-			t.Fatalf("the follower ended before its job was named: %v", got.kinds)
-		default:
-		}
-		fake.Deliver(xynolog.Frame{Channel: bus.JobCreate.Result().Channel(), Envelope: api.Envelope{CorrelationId: request.CorrelationId}, Payload: json.RawMessage(`{"response":{"jobId":"job-1"}}`)})
-		if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "progress 10", "complete"}) {
-			t.Fatalf("the follower gave %v", got.kinds)
-		}
-	})
-}
-
-// A copy of the job says what the job was, and the follower knows what it was
-// about: the completion made of the two is the one its worker would have sent.
-func TestAJobAnnouncedAsCompleteCarriesTheResultItWasStoredWithAndAnEmptyOneIsNone(t *testing.T) {
-	t.Parallel()
-	for name, c := range map[string]struct {
-		result map[string]any
-		reads  bool
-	}{
-		"stored": {map[string]any{"found": 3, "persisted": 2}, true},
-		"empty":  {map[string]any{}, false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			client, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-			followed := following(highlighting(t, client).Events(context.Background()))
-			created(t, fake, 1)
-			announce(t, client, jobAs(t, "mark", "complete", 3, map[string]any{"result": c.result}))
-			got := followedWithin(t, followed, time.Second)
-			if !slices.Equal(got.kinds, []string{"created job-1", "complete"}) {
-				t.Fatalf("the follower gave %v", got.kinds)
-			}
-			done := got.seen[1].(api.JobEventComplete[api.MarkJobCompleteCommand])
-			if done.Data.JobId.String() != "job-1" || done.Data.ResourceId.String() != "res-1" || done.Data.JobType != api.MarkJobCompleteCommandJobTypeMark {
-				t.Fatalf("the completion is %+v", done.Data)
-			}
-			if (done.Data.Result != nil) != c.reads {
-				t.Fatalf("the completion's result is %v, want one: %v", done.Data.Result, c.reads)
-			}
-			if c.reads {
-				var counts api.MarkJobDone
-				if err := done.Data.Result.As(&counts); err != nil || counts.Found != 3 || counts.Persisted != 2 {
-					t.Fatalf("the result reads as %+v (%v)", counts, err)
-				}
-			}
-		})
-	}
-}
-
-func TestACompletionHeardThatIsAnotherVerbsEndsTheFollowerAndIsNoFailureOfTheJob(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	waited := waiting(highlighting(t, c))
-	created(t, fake, 1)
-	var made map[string]any
-	if err := json.Unmarshal([]byte(generated), &made); err != nil {
-		t.Fatal(err)
-	}
-	// The job that was delegated is a mark job, and this says a yield job completed.
-	say(t, c, jobComplete, "job-1", "yield", map[string]any{"result": made})
-	got := waitedWithin(t, waited, time.Second)
-	var ended *xynolog.TransportError
-	if !errors.As(got.err, &ended) || ended.Code != api.TransportErrorCodeError || !strings.Contains(ended.Message, "is a yield job's, and the job delegated is a mark job") {
-		t.Fatalf("the follower ended with %v", got.err)
-	}
-	var failed *xynolog.JobError
-	if errors.As(got.err, &failed) {
-		t.Fatal("an answer that is not the protocol's is said to be the job's failure")
-	}
-	if asked := requestsOn(fake, jobCancel); len(asked) != 0 {
-		t.Fatalf("its cancellation was asked for %d times", len(asked))
-	}
-}
-
-func TestAJobAnnouncedAsCompleteThatIsNotTheVerbsEndsTheFollowerAndIsNoFailureOfTheJob(t *testing.T) {
-	t.Parallel()
-	var made map[string]any
-	if err := json.Unmarshal([]byte(generated), &made); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct {
-		name      string
-		delegated api.JobType
-		announced string
-		said      map[string]any
-	}{
-		{"a mark job, and the job announced is a yield job", api.JobTypeMark, "yield", nil},
-		{"a mark job, and the job announced is a yield job with its result", api.JobTypeMark, "yield", map[string]any{"result": made}},
-		{"a mark job, and the result is a generation's", api.JobTypeMark, "mark", map[string]any{"result": made}},
-		{"a yield job, and the job announced is a mark job", api.JobTypeYield, "mark", nil},
-		{"a yield job, and the result is a mark job's counts", api.JobTypeYield, "yield", map[string]any{"result": map[string]any{"found": 3, "persisted": 2}}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			client, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-			ended := func() {
-				created(t, fake, 1)
-				announce(t, client, jobAs(t, c.announced, "complete", 3, c.said))
-			}
-			var kinds []string
-			if c.delegated == api.JobTypeMark {
-				followed := following(highlighting(t, client).Events(context.Background()))
-				ended()
-				kinds = followedWithin(t, followed, time.Second).kinds
-			} else {
-				followed := following(generation(t, client, nil, nil).Events(context.Background()))
-				ended()
-				kinds = followedWithin(t, followed, time.Second).kinds
-			}
-			// What the queue says is not the protocol's: no completion is made of it, and the job is not said to have failed.
-			if !slices.Equal(kinds, []string{"created job-1", "error error"}) {
-				t.Fatalf("the follower gave %v", kinds)
-			}
-		})
-	}
-}
-
-func TestAJobAnnouncedAsCompleteThatIsNotTheVerbsIsToldAsWhatItIs(t *testing.T) {
-	t.Parallel()
-	const carried = "words-of-what-the-job-made"
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	waited := waiting(highlighting(t, c))
-	created(t, fake, 1)
-	announce(t, c, jobAs(t, "mark", "complete", 3, map[string]any{"result": map[string]any{"resourceId": "res-summary", "resourceName": carried, "truncated": false, "citations": 0, "citationsDropped": 0}}))
-	got := waitedWithin(t, waited, time.Second)
-	var ended *xynolog.TransportError
-	if !errors.As(got.err, &ended) || ended.Code != api.TransportErrorCodeError {
-		t.Fatalf("the follower ended with %v", got.err)
-	}
-	// It is said by what it lacks, and in none of the words of what the job made.
-	if ended.Message != "Job job-1, as the queue has it, is not a completed mark job's: its `result` is malformed" {
-		t.Fatalf("it is told as %q", ended.Message)
-	}
-	if strings.Contains(ended.Message, carried) {
-		t.Fatal("it is told in the words of what the job made")
-	}
-}
-
-// peerUnavailable is a bus refusal that the service that answers is not
-// connected yet: one the follow rule asks again at.
-const peerUnavailable = `{"code":"peer-unavailable","message":"no queue is connected yet"}`
-
-// refuseStatusAsks has the gateway refuse every job:status-requested with
-// failure.
-func refuseStatusAsks(fake *xynologtest.FaultyTransport, failure string) {
-	fake.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
-		if operation == jobStatus {
-			return json.RawMessage(failure)
-		}
-		return nil
-	})
-}
-
-// A status ask that fails with a code the follow rule does not name ends the
-// follower with that failure, its code a DelegationFailureCode, and the job
-// is not cancelled: asking again cannot mend it.
-func TestAStatusAskThatCannotPassEndsTheFollowerAndNotTheJob(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	refuseStatusAsks(fake, `{"message":"no job job-1 is held"}`)
-	waited := waiting(highlighting(t, c))
-	created(t, fake, 1)
-	refuseAFrame(c)
-	got := waitedWithin(t, waited, time.Second)
-	var ended xynolog.DelegationFailure
-	if !errors.As(got.err, &ended) || ended.DelegationFailureCode() != api.DelegationFailureCodeOfBusRequest(api.BusRequestErrorCodeRejected) {
-		t.Fatalf("the follower ended with %v", got.err)
-	}
-	if asked := requestsOn(fake, jobStatus); len(asked) != 1 {
-		t.Fatalf("the status was asked for %d times, want 1", len(asked))
-	}
-	if cancelled := requestsOn(fake, jobCancel); len(cancelled) != 0 {
-		t.Fatalf("the job was asked to be cancelled %d times", len(cancelled))
-	}
-}
-
-func TestAJobAnnouncedAsEndedAndNotCompleteEndsTheFollowerWithIt(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct {
-		name, of string
-		more     map[string]any
-		code     api.JobErrorCode
-		message  string
-		class    *api.FailureClass
-	}{
-		{"failed", "failed", map[string]any{"error": "the worker gave up", "failureClass": "transient"}, api.JobErrorCodeFailed, "the worker gave up", new(api.FailureClassTransient)},
-		{"cancelled", "cancelled", nil, api.JobErrorCodeCancelled, "The job was cancelled", nil},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			client, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-			waited := waiting(highlighting(t, client))
-			created(t, fake, 1)
-			announce(t, client, jobAs(t, "mark", c.of, 3, c.more))
-			got := waitedWithin(t, waited, time.Second)
-			var ended *xynolog.JobError
-			if !errors.As(got.err, &ended) || ended.Code != c.code || ended.Message != c.message || ended.JobID.String() != "job-1" || !reflect.DeepEqual(ended.FailureClass, c.class) {
-				t.Fatalf("the follower ended with %v", got.err)
-			}
-		})
-	}
-}
-
-func TestAFailureTheQueueWillRetryIsReportedAndFollowedPast(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	followed := following(highlighting(t, c).Events(context.Background()))
-	created(t, fake, 1)
-	say(t, c, jobFail, "job-1", "mark", map[string]any{"error": "a blip", "willRetry": true})
-	say(t, c, jobProgress, "job-1", "mark", progressOf(60))
-	say(t, c, jobComplete, "job-1", "mark", nil)
-	got := followedWithin(t, followed, time.Second)
-	if !slices.Equal(got.kinds, []string{"created job-1", "failed", "progress 60", "complete"}) {
-		t.Fatalf("the follower gave %v", got.kinds)
-	}
-	if setback, ok := got.seen[1].(api.JobEventFailed[api.MarkJobCompleteCommand]); !ok || setback.Data.Error != "a blip" {
-		t.Fatalf("the setback is %+v", got.seen[1])
-	}
-}
-
-// concluded is what the dispatcher's job:conclude says of a job of outcome
-// beside what every frame of a job does, and more.
-func concluded(outcome string, more map[string]any) map[string]any {
-	said := map[string]any{"outcome": outcome, "requester": "did:web:example.org:users:alice"}
-	for name, value := range more {
-		said[name] = value
+	if f.failure != nil {
+		said = append(said, codeOf(f.failure))
 	}
 	return said
 }
 
-func TestACancellationTheDispatcherAnnouncesEndsTheFollowerOfItsJobAlone(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		followed := following(highlighting(t, c).Events(context.Background()))
-		created(t, fake, 1)
-		cancelled := concluded("cancelled", map[string]any{"cancelledBy": "did:web:example.org:users:alice"})
-		say(t, c, jobConclude, "job-2", "mark", cancelled)
-		say(t, c, jobProgress, "job-1", "mark", progressOf(10))
-		say(t, c, jobConclude, "job-1", "mark", cancelled)
-		got := followedWithin(t, followed, time.Second)
-		if !slices.Equal(got.kinds, []string{"created job-1", "progress 10", "error job.cancelled"}) {
-			t.Fatalf("the follower gave %v", got.kinds)
-		}
-		if asked := requestsOn(fake, jobStatus); len(asked) != 0 {
-			t.Fatalf("a job said to be cancelled was asked for its status %d times", len(asked))
-		}
-	})
-}
-
-// The conclusion of a job whose worker went silent is the job:fail it stands
-// for: a setback says what a job:fail names and nothing else, and one that is
-// final ends the follower with its class.
-func TestTheConclusionOfASilentWorkersJobIsReadAsTheFailureItStandsFor(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		waited := following(highlighting(t, c).Events(context.Background()))
-		created(t, fake, 1)
-		swept := func(attempt int, willRetry bool) map[string]any {
-			return concluded("failed", map[string]any{"_userId": "did:web:example.org:services:dispatcher", "attempt": attempt, "error": "worker presumed dead", "failureClass": "transient", "willRetry": willRetry})
-		}
-		say(t, c, jobConclude, "job-1", "mark", swept(1, true))
-		say(t, c, jobConclude, "job-1", "mark", swept(2, false))
-		got := followedWithin(t, waited, time.Second)
-		if !slices.Equal(got.kinds, []string{"created job-1", "failed", "error job.failed"}) {
-			t.Fatalf("the follower gave %v", got.kinds)
-		}
-		setback, err := json.Marshal(got.seen[1])
-		if err != nil {
-			t.Fatal(err)
-		}
-		if want := `{"kind":"failed","data":{"_userId":"did:web:example.org:services:dispatcher","resourceId":"res-1","jobId":"job-1","jobType":"mark","attempt":1,"error":"worker presumed dead","failureClass":"transient","willRetry":true}}`; string(setback) != want {
-			t.Fatalf("the setback is written %s, want %s", setback, want)
-		}
-		var ended *xynolog.JobError
-		if !errors.As(got.failure, &ended) || ended.Message != "worker presumed dead" || ended.FailureClass == nil || *ended.FailureClass != api.FailureClassTransient {
-			t.Fatalf("the follower ended with %v", got.failure)
-		}
-	})
-}
-
-func TestAFailureThatIsFinalEndsTheFollowerAndOneThatDoesNotSayIsFinal(t *testing.T) {
-	t.Parallel()
-	for name, said := range map[string]map[string]any{
-		"it says it will not be tried again": {"willRetry": false},
-		"it does not say":                    {},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-			waited := waiting(highlighting(t, c))
-			created(t, fake, 1)
-			failure := map[string]any{"error": "the budget is spent"}
-			for name, value := range said {
-				failure[name] = value
+// followed follows d on a goroutine of its own, and gives what it gave once it
+// has ended. A follower that never ends is a failure, not a wait: an hour of the
+// test's clock is longer than any of these takes.
+func followed(t *testing.T, d *xynolog.Delegation) (ended func() followedTo) {
+	t.Helper()
+	done := make(chan followedTo, 1)
+	go func() {
+		var followed followedTo
+		for job, failure := range d.Events(t.Context()) {
+			if failure != nil {
+				followed.failure = failure
+			} else {
+				followed.jobs = append(followed.jobs, job)
 			}
-			say(t, c, jobFail, "job-1", "mark", failure)
-			got := waitedWithin(t, waited, time.Second)
-			var ended *xynolog.JobError
-			if !errors.As(got.err, &ended) || ended.Code != api.JobErrorCodeFailed || ended.Message != "the budget is spent" || ended.JobID.String() != "job-1" {
-				t.Fatalf("the follower ended with %v", got.err)
-			}
-		})
+		}
+		done <- followed
+	}()
+	synctest.Wait()
+	return func() followedTo {
+		t.Helper()
+		return arrived(t, "the follower's end", done)
 	}
 }
 
-func TestAnOptionOfAJobGivenAsNothingIsNotSent(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	fake.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-2"}`))
-	var params api.MarkJobParams
-	density := 1.5
-	if err := params.From(api.CommentingJobParams{Motivation: api.CommentingJobParamsMotivationCommenting, Density: &density}); err != nil {
-		t.Fatal(err)
-	}
-	commenting := waiting(c.Mark.Delegate(resourceOf(t, "res-1"), params))
-	created(t, fake, 1)
-	// What the context holds deeper is sent as it came: a null that came is a null that goes.
-	came := `{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"res-1","name":"A resource","description":null,"representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`
-	var asked api.GenerationJobParams
-	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+came+`}`), &asked); err != nil {
-		t.Fatal(err)
-	}
-	generating := waiting(c.Yield.Delegate(asked, nil))
-	created(t, fake, 2)
-	var cameAs map[string]any
-	if err := json.Unmarshal([]byte(came), &cameAs); err != nil {
-		t.Fatal(err)
-	}
-	var sent []any
-	for _, request := range requestsOn(fake, jobCreate) {
-		sent = append(sent, normal(t, request.Payload))
-	}
-	want := []any{
-		map[string]any{"jobType": "mark", "resourceId": "res-1", "params": map[string]any{"motivation": "commenting", "density": 1.5}},
-		map[string]any{"jobType": "yield", "params": map[string]any{"title": "A summary", "storageUri": "file://a-summary.md", "context": cameAs}},
-	}
-	if !reflect.DeepEqual(sent, want) {
-		t.Fatalf("job:create sent\n %v\nwant\n %v", sent, want)
-	}
-	say(t, c, jobComplete, "job-1", "mark", nil)
-	say(t, c, jobComplete, "job-2", "yield", nil)
-	if got := waitedWithin(t, commenting, time.Second); got.err != nil {
-		t.Fatal(got.err)
-	}
-	if got := waitedWithin(t, generating, time.Second); got.err != nil {
-		t.Fatal(got.err)
+// awaited waits for d on a goroutine of its own.
+func awaited(t *testing.T, d *xynolog.Delegation) (ended func() waitedFor) {
+	t.Helper()
+	done := make(chan waitedFor, 1)
+	go func() {
+		job, err := d.Wait(t.Context())
+		done <- waitedFor{job, err}
+	}()
+	synctest.Wait()
+	return func() waitedFor {
+		t.Helper()
+		return arrived(t, "the job's end", done)
 	}
 }
 
-func TestAJobWhoseCreationIsRefusedIsItsFollowersFailure(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	fake.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
-		if operation == jobCreate {
-			return json.RawMessage(`{"message":"the queue refused it"}`)
-		}
-		return nil
-	})
-	got := waitedWithin(t, waiting(highlighting(t, c)), time.Second)
-	var refused *xynolog.BusRequestError
-	if !errors.As(got.err, &refused) || refused.Code != api.BusRequestErrorCodeRejected {
-		t.Fatalf("the follower ended with %v", got.err)
+type waitedFor struct {
+	job api.JobComplete
+	err error
+}
+
+func arrived[T any](t *testing.T, what string, done <-chan T) T {
+	t.Helper()
+	select {
+	case value := <-done:
+		return value
+	case <-time.After(time.Hour):
+		t.Fatalf("%s did not come within an hour", what)
+		panic("unreachable")
 	}
 }
 
-// A job whose parameters do not encode is never created: its follower ends
-// with a transport error coded error, as a payload that does not encode is
-// refused anywhere, and nothing is sent.
-func TestAJobWhoseParametersDoNotEncodeIsItsFollowersFailureAndNothingIsSent(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	var params api.GenerationJobParams
-	if err := json.Unmarshal([]byte(`{"title":"A summary","storageUri":"file://a-summary.md","context":`+followContext+`}`), &params); err != nil {
-		t.Fatal(err)
+func gave(t *testing.T, ended func() followedTo, want ...string) followedTo {
+	t.Helper()
+	followed := ended()
+	if said := followed.said(t); !slices.Equal(said, want) {
+		t.Errorf("the follower gave %q, want %q", said, want)
 	}
-	unencodable := math.NaN()
-	params.Temperature = &unencodable
-	for name, ended := range map[string]error{
-		"mark":  waitedWithin(t, waiting(c.Mark.Delegate(resourceOf(t, "res-1"), api.MarkJobParams{})), time.Second).err,
-		"yield": waitedWithin(t, waiting(c.Yield.Delegate(params, nil)), time.Second).err,
-	} {
-		var refused *xynolog.TransportError
-		if !errors.As(ended, &refused) || refused.Code != api.TransportErrorCodeError {
-			t.Errorf("%s: the follower ended with %v", name, ended)
-		}
-	}
-	if sent := fake.Emitted(); len(sent) != 0 {
-		t.Fatalf("a job whose parameters do not encode sent %d frames", len(sent))
-	}
+	return followed
 }
 
-// A job:created naming no job lacks a member its schema requires, and is
-// refused as it is decoded: its follower ends with the refusal, where it
-// would otherwise wait for a job it can never recognise.
-func TestACreationThatNamesNoJobIsItsFollowersFailure(t *testing.T) {
-	t.Parallel()
-	c, _ := creatingWorld(t, json.RawMessage(`{}`), xynolog.DefaultClientTiming())
-	got := waitedWithin(t, waiting(highlighting(t, c)), time.Second)
-	var ended *xynolog.TransportError
-	if !errors.As(got.err, &ended) || ended.Code != api.TransportErrorCodeError || !strings.Contains(ended.Message, "response.jobId") {
-		t.Fatalf("the follower ended with %v", got.err)
-	}
-}
+func TestAFollowerGivesTheJobAtEachChangeAndEndsWithIt(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		ended := followed(t, highlighting(t, w.client))
+		reached := jobAt("job-1", "running", 3, js{"progress": js{"percentage": 40}})
+		w.announce(jobOne("running", 2))
+		w.announce(reached)
+		w.announce(jobAt("job-1", "complete", 4, js{"result": js{"found": 3}, "made": js{"annotations": 2}}))
+		// Once it has ended, nothing more is given.
+		w.announce(jobOne("running", 5))
 
-// A frame that is not its channel's is no word of any job: one that lacks a
-// member its schema requires, and a completion whose result is not its
-// verb's, are each reported as refused, naming the first fault of its
-// payload, and the job is followed past them.
-func TestAFrameThatIsNotItsChannelsIsReportedAsRefusedAndFollowedPast(t *testing.T) {
-	t.Parallel()
-	c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-	// A follower asks after a frame it refused, at most once for each.
-	running := jobAs(t, "mark", "running", 2, nil)
-	fake.QueueReply(jobStatus, running, running)
-	followed := following(highlighting(t, c).Events(context.Background()))
-	created(t, fake, 1)
-	var made map[string]any
-	if err := json.Unmarshal([]byte(generated), &made); err != nil {
-		t.Fatal(err)
-	}
-	encoded, err := json.Marshal(map[string]any{"jobId": "job-1", "jobType": "mark"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	// A completion with no resource, and one whose result is a generation's.
-	c.Bus.Deliver(xynolog.Frame{Channel: jobComplete, Payload: encoded})
-	say(t, c, jobComplete, "job-1", "mark", map[string]any{"result": made})
-	say(t, c, jobComplete, "job-1", "mark", map[string]any{"result": map[string]any{"found": 1, "persisted": 1}})
-	got := followedWithin(t, followed, time.Second)
-	if want := []string{"created job-1", "refused job:complete payload.resourceId lacks", "refused job:complete payload.result.found lacks", "complete"}; !slices.Equal(got.kinds, want) {
-		t.Fatalf("the follower gave %v, want %v", got.kinds, want)
-	}
-	done := got.seen[3].(api.JobEventComplete[api.MarkJobCompleteCommand])
-	var counts api.MarkJobDone
-	if err := done.Data.Result.As(&counts); err != nil || counts.Found != 1 {
-		t.Fatalf("the completion followed is %+v (%v)", counts, err)
-	}
-}
-
-// A frame of the lifecycle its reading refused names no job: it is reported
-// once the job is named, in the order it came among the job's frames,
-// naming its channel, member and reason and nothing more; and one that
-// comes after the job's end is not reported.
-func TestARefusedFrameOfTheLifecycleIsReportedOnceTheJobIsNamedInTheOrderItCame(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, false, xynolog.DefaultClientTiming())
-		followed := following(highlighting(t, c).Events(context.Background()))
-		request := created(t, fake, 1)
-		// One its transport refused, and one whose payload is not its channel's.
-		c.Bus.DeliverRefusal(&api.FrameRefusal{Channel: string(jobFail), Member: "payload.error", Reason: api.FrameRefusalReasonLacks, Payload: json.RawMessage(`{"jobId":"job-1"}`)})
-		say(t, c, jobProgress, "job-1", "mark", progressOf(10))
-		c.Bus.Deliver(xynolog.Frame{Channel: jobProgress, Payload: json.RawMessage(`{"resourceId":"res-1","jobType":"mark","percentage":20}`)})
-		time.Sleep(50 * time.Millisecond)
-		select {
-		case got := <-followed:
-			t.Fatalf("the follower ended before its job was named: %v", got.kinds)
-		default:
-		}
-		fake.Deliver(xynolog.Frame{Channel: bus.JobCreate.Result().Channel(), Envelope: api.Envelope{CorrelationId: request.CorrelationId}, Payload: json.RawMessage(`{"response":{"jobId":"job-1"}}`)})
-		say(t, c, jobComplete, "job-1", "mark", nil)
-		c.Bus.DeliverRefusal(&api.FrameRefusal{Channel: string(jobComplete), Member: "payload.jobId", Reason: api.FrameRefusalReasonLacks})
-		got := followedWithin(t, followed, time.Second)
-		if want := []string{"created job-1", "refused job:fail payload.error lacks", "progress 10", "refused job:report-progress payload.jobId lacks", "complete"}; !slices.Equal(got.kinds, want) {
-			t.Fatalf("the follower gave %v, want %v", got.kinds, want)
-		}
-		written, err := json.Marshal(got.seen[1])
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(written) != `{"kind":"refused","data":{"channel":"job:fail","member":"payload.error","reason":"lacks"}}` {
-			t.Fatalf("a refused frame is written %s", written)
-		}
+		followed := gave(t, ended, "pending 1", "running 2", "running 3", "complete 4")
+		sameOnTheWire(t, "the job as the queue announced it", followed.jobs[2], reached)
 	})
 }
 
-// A refused frame is no word of the job: a generation's stall deadline goes on
-// as it was.
-func TestARefusedFrameDoesNotStartTheStallDeadlineAgain(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		running := jobAs(t, "yield", "running", 2, nil)
-		// What the refusal has it ask says nothing new either.
-		fake.QueueReply(jobStatus, running)
-		stall := 600 * time.Millisecond
-		followed := following(generation(t, c, new(int(stall.Milliseconds())), nil).Events(context.Background()))
+func TestWaitedForADelegationGivesTheJobOnceItIsComplete(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		ended := awaited(t, highlighting(t, w.client))
+		complete := jobAt("job-1", "complete", 3, js{"result": js{"found": 3}, "made": js{"annotations": 2}})
+		w.announce(jobOne("running", 2))
+		w.announce(complete)
+		done := ended()
+		if done.err != nil {
+			t.Fatal(done.err)
+		}
+		sameOnTheWire(t, "the job", done.job, complete)
+	})
+}
+
+func TestADelegationIsWaitedForOrRangedOverAndOnce(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		delegation := highlighting(t, w.client)
 		synctest.Wait()
-		announce(t, c, running)
-		synctest.Wait()
-		start := time.Now()
-		time.Sleep(400 * time.Millisecond)
-		refuseAFrame(c)
-		got := followedWithin(t, followed, 2*time.Second)
-		if want := []string{"created job-1", "refused job:complete payload.jobId lacks", "error job.stalled"}; !slices.Equal(got.kinds, want) {
-			t.Fatalf("the follower gave %v, want %v", got.kinds, want)
+		if sent := w.fake.Emitted(); len(sent) != 0 {
+			t.Fatalf("a delegation nobody consumed sent %d frames", len(sent))
 		}
-		if ended := time.Since(start); ended != stall {
-			t.Fatalf("the generation stalled %s after it began to run, and its deadline is %s", ended, stall)
+		ended := awaited(t, delegation)
+		w.announce(jobOne("complete", 2))
+		if done := ended(); done.err != nil {
+			t.Fatal(done.err)
 		}
-		if asked := requestsOn(fake, jobStatus); len(asked) != 1 {
-			t.Fatalf("a frame refused had the status asked for %d times", len(asked))
+		if _, err := delegation.Wait(t.Context()); err == nil {
+			t.Error("it was waited for twice")
 		}
-	})
-}
-
-// ── What it asks, and what it leaves ────────────────────────────────────
-
-// A drop is noticed though it was over before the follower could see it, when
-// its stream was not open as it began as when it was: what was published
-// meanwhile never comes. A stream's first opening follows no drop.
-func TestADropThatIsOverAtOnceHasTheStatusAskedForAndTheFirstOpeningDoesNot(t *testing.T) {
-	t.Parallel()
-	for name, began := range map[string]api.ConnectionState{
-		"begun with its stream open":     api.ConnectionStateOpen,
-		"begun with its stream not open": api.ConnectionStateConnecting,
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			synctest.Test(t, func(t *testing.T) {
-				c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-				fake.SetState(began)
-				fake.QueueReply(jobStatus, jobAs(t, "mark", "running", 2, nil), jobAs(t, "mark", "complete", 3, nil))
-				followed := following(highlighting(t, c).Events(context.Background()))
-				synctest.Wait()
-				fake.SetState(api.ConnectionStateOpen)
-				synctest.Wait()
-				if created, asked := len(requestsOn(fake, jobCreate)), len(requestsOn(fake, jobStatus)); created != 1 || asked != 0 {
-					t.Fatalf("a follower whose stream never dropped created %d jobs and asked for a status %d times", created, asked)
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Error("it was ranged over after it was waited for")
 				}
-				reopen(fake)
-				synctest.Wait()
-				asked := requestsOn(fake, jobStatus)
-				if len(asked) != 1 {
-					t.Fatalf("a drop had the status asked for %d times", len(asked))
-				}
-				if !reflect.DeepEqual(normal(t, asked[0].Payload), map[string]any{"jobId": "job-1"}) {
-					t.Fatalf("the status ask sent %v", normal(t, asked[0].Payload))
-				}
-				reopen(fake)
-				if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "complete"}) {
-					t.Fatalf("the follower gave %v", got.kinds)
-				}
-			})
-		})
-	}
-}
-
-// A follower let go asks nothing more, whatever comes, and awaits no reply.
-func TestAFollowerLetGoAsksNothingMoreAndLeavesNoReplyAwaited(t *testing.T) {
-	t.Parallel()
-	for name, c := range map[string]struct {
-		answered xynologtest.FaultAction
-		awaited  int
-	}{
-		"while an ask is unanswered":     {xynologtest.DropReply{}, 1},
-		"while it waits to ask it again": {xynologtest.Deliver{}, 0},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			synctest.Test(t, func(t *testing.T) {
-				// The job is named, and the ask for its status is refused for now: the refusal arrives, or is lost.
-				client, fake := worldOver(t, xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{
-					Channels: bus.BridgedChannels, Schedule: []xynologtest.FaultAction{xynologtest.Deliver{}, c.answered},
-				}), xynolog.DefaultClientTiming())
-				fake.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
-				refuseStatusAsks(fake, peerUnavailable)
-				ctx, letGo := context.WithCancel(context.Background())
-				defer letGo()
-				followed := following(highlighting(t, client).Events(ctx))
-				synctest.Wait()
-				refuseAFrame(client)
-				synctest.Wait()
-				if asked, awaited := len(requestsOn(fake, jobStatus)), len(fake.PendingReplies()); asked != 1 || awaited != c.awaited {
-					t.Fatalf("the status was asked for %d times, and %d replies are awaited", asked, awaited)
-				}
-
-				letGo()
-				if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "refused job:complete payload.jobId lacks"}) {
-					t.Fatalf("the follower gave %v", got.kinds)
-				}
-				synctest.Wait()
-				if awaited := fake.PendingReplies(); len(awaited) != 0 {
-					t.Fatalf("it left %d replies awaited", len(awaited))
-				}
-				reopen(fake)
-				refuseAFrame(client)
-				time.Sleep(time.Hour)
-				if asked := len(requestsOn(fake, jobStatus)); asked != 1 {
-					t.Fatalf("let go, it had asked for the status %d times", asked)
-				}
-				if cancelled := len(requestsOn(fake, jobCancel)); cancelled != 0 {
-					t.Fatalf("its job was asked to be cancelled %d times", cancelled)
-				}
-			})
-		})
-	}
-}
-
-// A caller that stops at the event that tells of a refused frame has let its
-// follower go before the ask the refusal is due.
-func TestACallerThatStopsAtARefusedFrameHasNoStatusAskedFor(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		stopped := make(chan struct{})
-		go func() {
-			defer close(stopped)
-			for event := range highlighting(t, c).Events(context.Background()) {
-				if _, refused := event.(api.JobEventRefused[api.MarkJobCompleteCommand]); refused {
-					return
-				}
+			}()
+			for range delegation.Events(t.Context()) {
+				t.Error("it gave its job twice")
 			}
 		}()
-		synctest.Wait()
-		refuseAFrame(c)
-		<-stopped
-		synctest.Wait()
-		if asked := requestsOn(fake, jobStatus); len(asked) != 0 {
-			t.Fatalf("the status was asked for %d times", len(asked))
+		if created := w.asked(jobCreate); created != 1 {
+			t.Errorf("%d jobs were asked for", created)
 		}
 	})
 }
 
-// ── A generation, which may stall ───────────────────────────────────────
+// generated is the parameters of a generation from what is gathered of res-1.
+// What its context holds deeper is sent as it came: a null that came is a null
+// that goes.
+var generated = js{
+	"yields": "resource", "title": "A summary", "storageUri": "file://a-summary.md",
+	"context": js{
+		"focus": js{"kind": "resource", "resource": js{
+			"@context": "https://schema.org", "@id": "res-1", "name": "A resource", "description": nil,
+			"representations": []js{{"mediaType": "text/plain", "rel": "display"}},
+		}},
+		"graph": js{"nodes": []any{}, "edges": []any{}}, "metadata": js{},
+	},
+}
 
-func TestAGenerationThatSaysNothingIsCancelledAndGivenUpOn(t *testing.T) {
-	t.Parallel()
+func TestEachDelegationAsksForAJobOfItsOwnAndOfWhomItIsTold(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		stall := 600 * time.Millisecond
-		waited := waiting(generation(t, c, new(int(stall.Milliseconds())), nil))
-		sent := created(t, fake, 1)
-		var payload map[string]json.RawMessage
-		if err := json.Unmarshal(sent.Payload, &payload); err != nil {
-			t.Fatal(err)
+		fake := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels, Schedule: []xynologtest.FaultAction{xynologtest.DropReply{}}})
+		client, _ := worldOver(t, fake, xynolog.DefaultClientTiming())
+		linking := js{"motivation": "linking", "entityTypes": []string{"Person"}, "includeDescriptiveReferences": true}
+		of := new(readAs[api.UserId](t, anothers))
+		for _, delegation := range []*xynolog.Delegation{
+			client.Mark.Delegate(resourceOf(t, "res-1"), readAs[api.MarkJobParams](t, linking), nil),
+			client.Mark.Delegate(resourceOf(t, "res-1"), readAs[api.MarkJobParams](t, linking), nil),
+			client.Mark.Delegate(resourceOf(t, "res-1"), readAs[api.MarkJobParams](t, linking), of),
+			client.Yield.DelegateAnchoredText(resourceOf(t, "res-2"), api.AnchoredTextJobParams{Yields: api.AnchoredTextJobParamsYieldsAnchoredText, MediaType: api.DerivedTextMediaTypeApplicationPdf}, of),
+			client.Yield.Delegate(readAs[api.GenerationJobParams](t, generated), nil),
+		} {
+			awaited(t, delegation)
 		}
-		var members []string
-		for name := range payload {
-			members = append(members, name)
+
+		var created []js
+		keys := map[any]bool{}
+		for _, request := range requestsOn(fake, jobCreate) {
+			payload := readAs[js](t, request.Payload)
+			keys[payload["key"]] = true
+			delete(payload, "key")
+			created = append(created, payload)
 		}
-		sort.Strings(members)
-		if !slices.Equal(members, []string{"jobType", "params"}) {
-			t.Fatalf("job:create sent %v", members)
+		if len(keys) != 5 || keys[nil] {
+			t.Errorf("the keys are %v: each names one of its own", keys)
 		}
-		announce(t, c, jobAs(t, "yield", "running", 2, nil))
-		time.Sleep(stall / 2)
-		select {
-		case got := <-waited:
-			t.Fatalf("the generation was given up on before its deadline: %v", got.err)
-		default:
-		}
-		if asked := requestsOn(fake, jobCancel); len(asked) != 0 {
-			t.Fatalf("its cancellation was asked for before its deadline")
-		}
-		got := waitedWithin(t, waited, 2*time.Second)
-		var ended *xynolog.JobError
-		if !errors.As(got.err, &ended) || ended.Code != api.JobErrorCodeStalled || ended.JobID.String() != "job-1" {
-			t.Fatalf("the follower ended with %v", got.err)
-		}
-		if ended.Message != "The job stalled: nothing was heard of it within 600ms" {
-			t.Fatalf("the stall is told as %q", ended.Message)
-		}
-		waitUntil(t, "the cancellation", time.Second, func() bool { return len(requestsOn(fake, jobCancel)) == 1 })
-		if asked := requestsOn(fake, jobCancel)[0]; !reflect.DeepEqual(normal(t, asked.Payload), map[string]any{"jobId": "job-1"}) {
-			t.Fatalf("the cancellation sent %v", normal(t, asked.Payload))
-		}
+		asked := js{"jobType": "mark", "resourceId": "res-1", "params": linking}
+		sameOnTheWire(t, "the jobs asked for", created, []js{
+			{"job": asked}, {"job": asked}, {"job": asked, "askedOf": anothers},
+			{"job": js{"jobType": "yield", "resourceId": "res-2", "params": js{"yields": "anchored-text", "mediaType": "application/pdf"}}, "askedOf": anothers},
+			{"job": js{"jobType": "yield", "params": generated}},
+		})
 	})
 }
 
-// On the test's own clock: the table's waits for a generation are minutes.
-func TestAGenerationWaitsAsLongAsItsLengthAllowsWhenNoDeadlineIsStated(t *testing.T) {
-	t.Parallel()
+func TestWhatIsAnnouncedBeforeTheReplyThatNamesTheJobIsGivenAfterIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		// Four thousand tokens allow five minutes, past the floor of two.
-		waited := waiting(generation(t, c, nil, new(4000)))
-		created(t, fake, 1)
-		announce(t, c, jobAs(t, "yield", "running", 2, nil))
-		time.Sleep(4 * time.Minute)
-		select {
-		case got := <-waited:
-			t.Fatalf("the generation was given up on before its length allowed: %v", got.err)
-		default:
-		}
-		got := waitedWithin(t, waited, 2*time.Minute)
-		var ended *xynolog.JobError
-		if !errors.As(got.err, &ended) || ended.Code != api.JobErrorCodeStalled || ended.Message != "The job stalled: nothing was heard of it within 300000ms" {
-			t.Fatalf("the follower ended with %v", got.err)
+		// The reply that names the job is a second behind what is said of it.
+		w := newFollowWorld(t, []xynologtest.FaultAction{xynologtest.Delay{For: time.Second}})
+		ended := followed(t, highlighting(t, w.client))
+		w.announce(jobAt("job-2", "complete", 9, nil))
+		w.announce(jobOne("running", 2))
+		w.announce(jobOne("complete", 3))
+		gave(t, ended, "pending 1", "running 2", "complete 3")
+	})
+}
+
+func TestACopyNoLaterThanTheLastAndOneOfAnotherJobAreNotGiven(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		ended := followed(t, highlighting(t, w.client))
+		w.announce(jobOne("running", 3))
+		w.announce(jobOne("running", 2))
+		w.announce(jobOne("cancelled", 3))
+		w.announce(jobAt("job-2", "failed", 9, nil))
+		w.announce(jobOne("complete", 4))
+		gave(t, ended, "pending 1", "running 3", "complete 4")
+	})
+}
+
+func TestAJobThatFailedIsGivenAndThenItsFollowerFailsWithItsError(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		ended := followed(t, highlighting(t, w.client))
+		w.announce(jobAt("job-1", "failed", 3, js{"error": "the worker gave up", "failureClass": "transient"}))
+		followed := gave(t, ended, "pending 1", "failed 3", "job.failed")
+		failure, isJobs := followed.failure.(*xynolog.JobError)
+		if !isJobs || failure.Message != "the worker gave up" || failure.JobID.String() != "job-1" || failure.FailureClass == nil || *failure.FailureClass != api.FailureClassTransient {
+			t.Errorf("the follower failed with %+v", followed.failure)
 		}
 	})
 }
 
-// ── A client's waits, and its end ───────────────────────────────────────
+func TestAJobThatWasCancelledIsGivenAndThenItsFollowerFails(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		ended := followed(t, highlighting(t, w.client))
+		w.announce(jobOne("cancelled", 2))
+		gave(t, ended, "pending 1", "cancelled 2", "job.cancelled")
+	})
+}
 
-func TestAClientToldAnotherWaitAsksAgainAfterIt(t *testing.T) {
-	t.Parallel()
+func TestAnAttemptThatFailedAndIsTriedAgainIsNoEnd(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		ended := followed(t, highlighting(t, w.client))
+		w.announce(jobOne("running", 2))
+		w.announce(jobAt("job-1", "pending", 3, js{"lastAttempt": js{
+			"attempt": 1, "holder": anothers, "endedAt": "2026-10-01T00:00:20.000Z", "error": "busy", "failureClass": "transient",
+		}}))
+		w.announce(jobOne("running", 4))
+		w.announce(jobOne("complete", 5))
+		gave(t, ended, "pending 1", "running 2", "pending 3", "running 4", "complete 5")
+	})
+}
+
+// Whoever has a job may need days for it, and one that waits may wait as long
+// for somebody to take it.
+func TestAFollowerWaitsForAsLongAsItsJobDoesAndAsksForNothing(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		month := 30 * 24 * time.Hour
+		ended := followed(t, highlighting(t, w.client))
+		time.Sleep(month)
+		w.announce(jobOne("running", 2))
+		time.Sleep(month)
+		if sent := w.fake.Emitted(); len(sent) != 1 || sent[0].Channel != jobCreate {
+			t.Errorf("sent %v", sent)
+		}
+		w.announce(jobOne("complete", 3))
+		gave(t, ended, "pending 1", "running 2", "complete 3")
+	})
+}
+
+func TestARefusedAnnouncementHasTheStatusAskedForOnceTheJobIsNamed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		// Each reply takes a second.
+		late := xynologtest.Delay{For: time.Second}
+		w := newFollowWorld(t, []xynologtest.FaultAction{late, late, late}, jobOne("running", 2), jobOne("complete", 3))
+		ended := followed(t, highlighting(t, w.client))
+
+		w.refuseAnnouncement()
+		w.refuseAnnouncement()
+		synctest.Wait()
+		if asked := w.asked(jobStatus); asked != 0 {
+			t.Errorf("a job without a name was asked for %d times", asked)
+		}
+		time.Sleep(5 * time.Second)
+		if asked := w.asked(jobStatus); asked != 1 {
+			t.Errorf("asked for %d times", asked)
+		}
+
+		w.refuseAnnouncement()
+		gave(t, ended, "pending 1", "running 2", "complete 3")
+		if asked := w.asked(jobStatus); asked != 2 {
+			t.Errorf("asked for %d times", asked)
+		}
+	})
+}
+
+func TestAnAskThatFailsWithACodeTheFollowRuleNamesIsMadeAgainAfterTheClientsWait(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		timing := xynolog.DefaultClientTiming()
 		timing.JobAskAgain = 17 * time.Second
-		c, fake := jobWorld(t, true, timing)
-		refuseStatusAsks(fake, peerUnavailable)
-		waited := waiting(highlighting(t, c))
-		synctest.Wait()
+		w := followWorldOf(t, nil, timing, jobOne("complete", 3))
+		w.refuseFirstAsks(nobodyAnswers(jobStatus))
+		ended := followed(t, highlighting(t, w.client))
 		failed := time.Now()
-		refuseAFrame(c)
-		time.Sleep(timing.JobAskAgain - time.Millisecond)
-		if asked := requestsOn(fake, jobStatus); len(asked) != 1 {
-			t.Fatalf("before the wait was over the status was asked for %d times", len(asked))
+		reopen(w.fake)
+
+		gave(t, ended, "pending 1", "complete 3")
+		if asked, waited := w.asked(jobStatus), time.Since(failed); asked != 2 || waited != timing.JobAskAgain {
+			t.Errorf("asked %d times, over %s", asked, waited)
 		}
-		fake.RefuseWhen(nil)
-		fake.QueueReply(jobStatus, jobAs(t, "mark", "complete", 3, nil))
-		got := waitedWithin(t, waited, time.Second)
-		if got.err != nil || got.done.JobId.String() != "job-1" || got.done.Result != nil {
-			t.Fatalf("the completion is %+v (%v)", got.done, got.err)
+	})
+}
+
+// noSuchJob is the queue's refusal of an ask for a job it does not have.
+var noSuchJob = js{"code": "not-found", "message": "no such job: its record was deleted"}
+
+func TestAnAskThatFailsWithAnyOtherCodeEndsTheFollowerWithItAndNotTheJob(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		w.refuseFirstAsks(noSuchJob)
+		ended := followed(t, highlighting(t, w.client))
+		reopen(w.fake)
+
+		gave(t, ended, "pending 1", "bus.not-found")
+		synctest.Wait()
+		if asked, sent := w.asked(jobStatus), len(w.fake.Emitted()); asked != 1 || sent != 2 {
+			t.Errorf("asked %d times, and %d frames were sent", asked, sent)
 		}
-		if after := time.Since(failed); after != timing.JobAskAgain {
-			t.Fatalf("the status was asked for again %s after the ask that failed", after)
+	})
+}
+
+func TestTheQueueLettingGoOfTheJobHasItsStatusAskedForWhichEndsTheFollower(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		w.refuseFirstAsks(noSuchJob)
+		ended := followed(t, highlighting(t, w.client))
+		w.say(js{"jobId": "job-2"})
+		synctest.Wait()
+		if asked := w.asked(jobStatus); asked != 0 {
+			t.Errorf("asked %d times for another job's sake", asked)
+		}
+		w.say(js{"jobId": "job-1"})
+		gave(t, ended, "pending 1", "bus.not-found")
+	})
+}
+
+// A drop is noticed though it was over before the follower could see it, when its
+// stream was not open as it began as when it was: what was published meanwhile
+// never comes. A stream's first opening follows no drop.
+func TestADropThatIsOverAtOnceHasTheStatusAskedForAndTheFirstOpeningDoesNot(t *testing.T) {
+	for _, began := range []api.ConnectionState{api.ConnectionStateOpen, api.ConnectionStateConnecting} {
+		t.Run("a stream "+string(began), func(t *testing.T) {
+			inFollowWorld(t, func(t *testing.T, w *followWorld) {
+				w.fake.SetState(began)
+				ended := followed(t, highlighting(t, w.client))
+				if began != api.ConnectionStateOpen {
+					if created := w.asked(jobCreate); created != 0 {
+						t.Errorf("%d jobs were asked for before the stream opened", created)
+					}
+					w.fake.SetState(api.ConnectionStateOpen)
+					synctest.Wait()
+				}
+				if created, asked := w.asked(jobCreate), w.asked(jobStatus); created != 1 || asked != 0 {
+					t.Errorf("%d jobs were asked for, and a status %d times", created, asked)
+				}
+
+				reopen(w.fake)
+				synctest.Wait()
+				if asked := requestsOn(w.fake, jobStatus); len(asked) != 1 || string(asked[0].Payload) != `{"jobId":"job-1"}` {
+					t.Errorf("the status was asked for %+v", asked)
+				}
+
+				reopen(w.fake)
+				gave(t, ended, "pending 1", "running 2", "complete 3")
+			}, jobOne("running", 2), jobOne("complete", 3))
+		})
+	}
+}
+
+// A follower its caller let go of asks nothing more, whatever comes, and awaits
+// no reply.
+func TestAFollowerLetGoAsksNothingMoreAndLeavesNoReplyAwaited(t *testing.T) {
+	letsGo := map[string]struct {
+		// atTheLast is whether the caller breaks at the copy that is given last, or else cancels its context.
+		atTheLast bool
+	}{"by its context": {false}, "by leaving its loop": {true}}
+	for name, one := range letsGo {
+		// The ask for the job's status is refused for now: the refusal is lost, or it arrives and the follower waits to ask again.
+		for arrives, answered := range map[string]xynologtest.FaultAction{"lost": xynologtest.DropReply{}, "refused": xynologtest.Deliver{}} {
+			t.Run(name+", its ask "+arrives, func(t *testing.T) {
+				synctest.Test(t, func(t *testing.T) {
+					w := newFollowWorld(t, []xynologtest.FaultAction{xynologtest.Deliver{}, answered})
+					w.refuseFirstAsks(nobodyAnswers(jobStatus))
+					ctx, letGo := context.WithCancel(t.Context())
+					defer letGo()
+					done := make(chan []error, 1)
+					go func() {
+						var failures []error
+						given := 0
+						for _, failure := range highlighting(t, w.client).Events(ctx) {
+							if failure != nil {
+								failures = append(failures, failure)
+							}
+							if given++; given == 2 && one.atTheLast {
+								break
+							}
+						}
+						done <- failures
+					}()
+					synctest.Wait()
+					reopen(w.fake)
+					synctest.Wait()
+					if asked := w.asked(jobStatus); asked != 1 {
+						t.Fatalf("asked %d times", asked)
+					}
+
+					if one.atTheLast {
+						w.announce(jobOne("running", 2))
+					} else {
+						letGo()
+					}
+					if failures := arrived(t, "the loop's end", done); len(failures) != 0 {
+						t.Errorf("let go of, it gave %v", failures)
+					}
+					synctest.Wait()
+					if awaited := w.fake.PendingReplies(); len(awaited) != 0 {
+						t.Errorf("it left %v awaited", awaited)
+					}
+					reopen(w.fake)
+					time.Sleep(time.Hour)
+					if asked, sent := w.asked(jobStatus), len(w.fake.Emitted()); asked != 1 || sent != 2 {
+						t.Errorf("asked %d times, and %d frames were sent", asked, sent)
+					}
+				})
+			})
+		}
+	}
+}
+
+func TestAWaitWhoseContextIsDoneFailsWithItsError(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		hurried, stop := context.WithTimeout(t.Context(), time.Minute)
+		defer stop()
+		if _, err := highlighting(t, w.client).Wait(hurried); !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("the wait ended with %v", err)
+		}
+	})
+}
+
+func TestAJobWhoseCreationIsRefusedIsItsFollowersFailure(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		w.fake.RefuseWhen(func(bus.Channel, json.RawMessage) json.RawMessage {
+			return json.RawMessage(`{"message":"the queue refused it"}`)
+		})
+		gave(t, followed(t, highlighting(t, w.client)), "bus.rejected")
+	})
+}
+
+// A job:created that lacks what its schema requires is refused as it is decoded:
+// its follower ends with the refusal, where it would otherwise wait for a job it
+// can never recognise.
+func TestACreationThatNamesNoJobIsItsFollowersFailure(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		fake := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.BridgedChannels})
+		unnamed := jobOne("pending", 1)
+		delete(unnamed["metadata"].(js), "id")
+		fake.QueueReply(jobCreate, readAs[json.RawMessage](t, unnamed))
+		client, _ := worldOver(t, fake, xynolog.DefaultClientTiming())
+		gave(t, followed(t, highlighting(t, client)), "error")
+	})
+}
+
+// A job whose parameters do not encode is never asked for: its follower ends with
+// a transport error coded error, as a payload that does not encode is refused
+// anywhere, and nothing is sent.
+func TestAJobWhoseParametersDoNotEncodeIsItsFollowersFailureAndNothingIsSent(t *testing.T) {
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		writing := readAs[api.GenerationJobParams](t, generated)
+		writing.Temperature = new(math.NaN())
+		for name, delegation := range map[string]*xynolog.Delegation{
+			"mark":  w.client.Mark.Delegate(resourceOf(t, "res-1"), api.MarkJobParams{}, nil),
+			"yield": w.client.Yield.Delegate(writing, nil),
+		} {
+			var refused *xynolog.TransportError
+			if done := awaited(t, delegation)(); !errors.As(done.err, &refused) || refused.Code != api.TransportErrorCodeError {
+				t.Errorf("%s: the follower ended with %v", name, done.err)
+			}
+		}
+		if sent := w.fake.Emitted(); len(sent) != 0 {
+			t.Errorf("%d frames were sent", len(sent))
 		}
 	})
 }
 
 func TestAClientThatClosesEndsTheJobsItWasFollowing(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		c, fake := jobWorld(t, true, xynolog.DefaultClientTiming())
-		fake.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-2"}`))
-		followed := following(highlighting(t, c).Events(context.Background()))
-		created(t, fake, 1)
-		waited := waiting(highlighting(t, c))
-		created(t, fake, 2)
-		// Its follower has named the first job by the time the client closes.
-		time.Sleep(100 * time.Millisecond)
-		c.Close()
-		if got := followedWithin(t, followed, time.Second); !slices.Equal(got.kinds, []string{"created job-1", "error bus.closed"}) {
-			t.Fatalf("the follower gave %v", got.kinds)
-		}
-		got := waitedWithin(t, waited, time.Second)
-		var closed *xynolog.BusRequestError
-		if !errors.As(got.err, &closed) || closed.Code != api.BusRequestErrorCodeClosed {
-			t.Fatalf("the wait ended with %v", got.err)
+	inFollowWorld(t, func(t *testing.T, w *followWorld) {
+		w.fake.QueueReply(jobCreate, readAs[json.RawMessage](t, jobAt("job-2", "pending", 1, nil)))
+		ranged := followed(t, highlighting(t, w.client))
+		waited := awaited(t, highlighting(t, w.client))
+		w.client.Close()
+		gave(t, ranged, "pending 1", "bus.closed")
+		if done := waited(); done.err == nil || codeOf(done.err) != "bus.closed" {
+			t.Errorf("the wait ended with %v", done.err)
 		}
 	})
 }

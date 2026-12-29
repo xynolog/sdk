@@ -3,24 +3,26 @@
 package xynolog.namespaces
 
 import xynolog.Delegation
-import xynolog.Timings
 import xynolog.bus.Operations
 import xynolog.channels.Channels
 import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
+import xynolog.identifiers.UserId
 import xynolog.mediatypes.cloneFormat
 import xynolog.resources.primaryMediaType
 import xynolog.transport.ContentTransport
 import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
 import xynolog.types.EmptyObject
 import xynolog.types.GenerationJobParams
 import xynolog.types.Instrument
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -29,19 +31,9 @@ import xynolog.types.ResourceDescriptor
 import xynolog.types.YieldAddTurnCommand
 import xynolog.types.YieldCloneResourceRequest
 import xynolog.types.YieldCloneTokenRequest
-import xynolog.types.YieldJobCompleteCommand
-import xynolog.types.YieldJobCreateCommand
+import xynolog.types.YieldJobDescription
 import xynolog.types.byteSourceOf
 import java.util.concurrent.CompletableFuture
-
-/**
- * How long a followed generation may run and say nothing before its follower
- * gives up on it: a floor, and a wait that grows with the length asked for. A
- * generation says nothing while its model writes, so the silence it is
- * allowed depends on how much it was asked to write.
- */
-internal fun generationStallDeadlineMs(maxTokens: Long?): Long =
-    maxOf(Timings.GENERATION_STALL_FLOOR_MS, Timings.GENERATION_STALL_PER_TOKEN_MS * (maxTokens ?: Timings.GENERATION_STALL_ASSUMED_TOKENS_COUNT))
 
 /** Creating resources, by upload, by a generation delegated as a job or by cloning, and adding files to them; and a conversation's turns, each with its message. */
 public class YieldNamespaceImpl internal constructor(private val links: Links, private val content: ContentTransport) : YieldNamespace {
@@ -51,6 +43,16 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
     /** Upload one more file of a resource, beside its display: it reports as `resource` does, and is answered with the representation as the resource holds it. */
     @JvmExposeBoxed
     override fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse> = content.putRepresentation(resourceId, data)
+
+    /**
+     * Upload the text of a file whose bytes are not its text, such as a PDF,
+     * with where each word is, as one of its resource's files: it reports as
+     * `resource` does, and is answered with the representation as the resource
+     * holds it. `data` says which bytes it was read from, and, where those have
+     * a text already, which one it replaces.
+     */
+    @JvmExposeBoxed
+    override fun anchoredText(resourceId: ResourceId, data: PutAnchoredTextRequest): Upload<AddRepresentationResponse> = content.putAnchoredText(resourceId, data)
 
     /**
      * Upload a message and add it to a conversation as the turn `turnId`: it
@@ -105,15 +107,24 @@ public class YieldNamespaceImpl internal constructor(private val links: Links, p
 
     /**
      * Delegate the making of a resource from a gathered context, as a `yield`
-     * job: its progress and its completion. The context's focus says what the
-     * job is about, so the job names no resource. A follower whose job runs
-     * and says nothing for `stallDeadlineMs`, or for a wait that grows with
-     * `params.maxTokens` when none is stated, asks for that job to be
-     * cancelled and ends as stalled. A job that waits for a worker, the first
-     * time or to be tried again, is not given up on, however long it waits.
+     * job, asked of `askedOf` alone where somebody is named: the job at each
+     * change, and as it ended. The job that is complete says which resource it
+     * made, or is a decline. The context's focus says what the job is about, so
+     * the job names no resource.
      */
-    override fun delegate(params: GenerationJobParams, stallDeadlineMs: Long?): Delegation<YieldJobCompleteCommand> =
-        follow(links, YieldJobCreateCommand(params = params), YieldJobCompleteCommand::class.java, stallDeadlineMs ?: generationStallDeadlineMs(params.maxTokens))
+    @JvmExposeBoxed
+    override fun delegate(params: GenerationJobParams, askedOf: UserId?): Delegation = follow(links, YieldJobDescription(params = params), askedOf)
+
+    /**
+     * Delegate the reading of a resource's file for its text, as a `yield` job
+     * too: the job at each change, and as it ended. The result of one that is
+     * complete says what became of the text, or is a decline. Whoever does it
+     * reads the bytes the display has by then. Where those have a text already,
+     * they leave it, unless `params.replaces` names that text by its checksum.
+     */
+    @JvmExposeBoxed
+    override fun delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams, askedOf: UserId?): Delegation =
+        follow(links, YieldJobDescription(resourceId = resourceId, params = params), askedOf)
 
     /** A token another knowledge base, or this one, clones a resource by. */
     override suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse =

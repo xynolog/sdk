@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Xynolog;
+using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Jobs;
 using Xynolog.SignIn;
@@ -13,12 +14,11 @@ using Xynolog.Types;
 public static class RunWorker
 {
     public static async Task RunAsync(HttpEndpoint endpoint, ServiceToken service,
-        IReadOnlyList<JobFilter> filters, string model, string provider,
+        Worker worker, IReadOnlyList<Instrument> instrument,
         Func<IHeldJob, IReadOnlyList<Instrument>, CancellationToken, Task> settle,
         bool commitsAnnotations = false, HttpClient? http = null,
         CancellationToken cancellation = default)
     {
-        IReadOnlyList<Instrument> instrument = [new Instrument { Name = model, Provider = provider }];
         var timing = new TransportTiming();
         using var agent = new AgentToken(endpoint, service, timing, http);
         await agent.SignInAsync(cancellation);
@@ -30,21 +30,37 @@ public static class RunWorker
             channels, timing, refresher: agent.RefreshAsync, httpClient: http), new ClientTiming());
         using var updates = new CancellationTokenSource();
         var following = FollowTokensAsync(agent, client.Transport, updates.Token);
-        var claims = client.Job.Claim(new ClaimOptions { Accepts = filters });
+        var claims = client.Job.Claim(worker);
         try
         {
             while (await claims.NextAsync(cancellation) is { } job)
             {
-                using var running = CancellationTokenSource.CreateLinkedTokenSource(cancellation, job.Cancelled);
-                try
+                // A job that has no end when it is disposed of is failed.
+                using (job)
                 {
-                    await job.StartAsync(instrument, running.Token);
-                    await settle(job, instrument, running.Token);
-                    if (!job.Settled) throw new InvalidOperationException("The worker must settle its job.");
-                }
-                catch (OperationCanceledException) when (job.Cancelled.IsCancellationRequested && !cancellation.IsCancellationRequested)
-                {
-                    if (!job.Settled) await job.CancelAsync(cancellation: cancellation);
+                    using var working = CancellationTokenSource.CreateLinkedTokenSource(cancellation, job.Cancelled);
+                    try
+                    {
+                        await settle(job, instrument, working.Token);
+                    }
+                    catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+                    {
+                        // The worker stops, which gives back the job it holds.
+                        await claims.StopAsync();
+                        throw;
+                    }
+                    catch (OperationCanceledException) when (job.Cancelled.IsCancellationRequested && !job.Settled)
+                    {
+                        await job.ReleaseAsync(instrument: instrument, cancellation: cancellation);
+                    }
+                    catch (Exception error) when (!job.Settled)
+                    {
+                        await job.FailAsync(error.Message, instrument: instrument, cancellation: cancellation);
+                    }
+                    catch (XynologError refused)
+                    {
+                        Console.Error.WriteLine($"The end of {job.Record.JobId} was not taken: {refused.Message}");
+                    }
                 }
             }
         }

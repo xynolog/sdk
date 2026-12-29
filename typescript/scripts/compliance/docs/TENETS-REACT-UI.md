@@ -2,7 +2,6 @@
 
 **Scope**: This document defines the architecture patterns enforced in:
 - `typescript/react-ui` - Shared React UI components and hooks
-- `images/browser` - Next.js Browser application
 
 These rules are enforced via automated compliance auditing (see [../README.md](../README.md)).
 
@@ -240,9 +239,6 @@ These patterns are enforced via automated AST analysis:
 ```bash
 # React-UI
 cd typescript/react-ui && ./scripts/generate-compliance-report.sh
-
-# Browser
-cd images/browser && ./scripts/generate-compliance-report.sh
 ```
 
 ---

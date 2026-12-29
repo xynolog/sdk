@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ResourceDescriptor, ResourceId } from '@xynolog/core';
-import { getPrimaryMediaType, decodeWithCharset } from '@xynolog/core';
+import { decodeWithCharset, getPrimaryRepresentation } from '@xynolog/core';
 import type { XynologClient } from '@xynolog/sdk';
 
 export interface UseResourceContentResult {
@@ -19,6 +19,7 @@ interface Outcome {
   client: XynologClient;
   rUri: ResourceId;
   mediaType: string;
+  checksum: string | undefined;
   result: { content: string } | { error: Error };
 }
 
@@ -26,9 +27,11 @@ interface Outcome {
  * Fetch + decode a resource's content, its display, from a bare client — the
  * content sibling of `useResourceLoader`/`useMediaUrl` (bring-your-own-client;
  * `null` → idle). Headless: errors are RETURNED, never toasted — the host
- * decides chrome (the Browser page toasts; an embedded host may render inline
- * or ignore). `enabled=false` fetches nothing (a view that loads by address),
- * and nor does a resource with no display, which has no content to read.
+ * decides chrome (`ResourceViewerPage` toasts; an embedded host may render
+ * inline or ignore). `enabled=false` fetches nothing (a view that loads by
+ * address), and nor does a resource with no display, which has no content to
+ * read. The display is read by the checksum the description gives it, so a
+ * browser may keep it, and new content is read when the description has it.
  */
 export function useResourceContent(
   client: XynologClient | null,
@@ -36,7 +39,9 @@ export function useResourceContent(
   resource: ResourceDescriptor,
   enabled = true,
 ): UseResourceContentResult {
-  const mediaType = enabled ? getPrimaryMediaType(resource) : undefined;
+  const display = enabled ? getPrimaryRepresentation(resource) : undefined;
+  const mediaType = display?.mediaType;
+  const checksum = display?.checksum;
 
   const [outcome, setOutcome] = useState<Outcome | null>(null);
 
@@ -44,13 +49,14 @@ export function useResourceContent(
     if (!client || mediaType === undefined) return;
     let cancelled = false;
     client.browse
-      .resourceRepresentation(rUri)
+      .resourceRepresentation(rUri, checksum)
       .then(({ data, contentType }) => {
         if (cancelled) return;
         setOutcome({
           client,
           rUri,
           mediaType,
+          checksum,
           result: { content: decodeWithCharset(data, contentType) },
         });
       })
@@ -60,6 +66,7 @@ export function useResourceContent(
           client,
           rUri,
           mediaType,
+          checksum,
           result: {
             error: err instanceof Error ? err : new Error(String(err)),
           },
@@ -69,7 +76,7 @@ export function useResourceContent(
     return () => {
       cancelled = true;
     };
-  }, [client, rUri, mediaType]);
+  }, [client, rUri, mediaType, checksum]);
 
   if (!client || mediaType === undefined)
     return { content: undefined, loading: false, error: null };
@@ -82,7 +89,8 @@ export function useResourceContent(
     outcome === null ||
     outcome.client !== client ||
     outcome.rUri !== rUri ||
-    outcome.mediaType !== mediaType
+    outcome.mediaType !== mediaType ||
+    outcome.checksum !== checksum
   ) {
     return { content: undefined, loading: true, error: null };
   }

@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   archivistLayoutEventFileName,
-  archivistLayoutStreamsResourcePath,
+  archivistLayoutViewPath,
   archivistMessagesRefusalsUnassignedJob,
   gatewayMessagesMessagesNotFound,
 } from '../service-texts';
@@ -52,11 +52,11 @@ describe('service texts', () => {
 
   it("fills a path, and writes an event file's number in its digits", () => {
     expect(
-      archivistLayoutStreamsResourcePath({
+      archivistLayoutViewPath({
         shard: '2b/bb',
         resourceId: 'res-1',
       }),
-    ).toBe('.xynolog/events/2b/bb/res-1');
+    ).toBe('resources/2b/bb/res-1.json');
     expect(archivistLayoutEventFileName({ number: 7 })).toBe(
       'events-000007.jsonl',
     );

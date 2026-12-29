@@ -1,6 +1,6 @@
-(** Follow delegated jobs over an existing bus subscription. *)
+(** Follow a job from the asking for it to its end (protocol/contract/JOBS.md §
+    Following a job). *)
 
-type t
 type release = unit -> unit
 
 type failure = {
@@ -8,47 +8,24 @@ type failure = {
   message : string option;
   failure_class : Enums.Failure_class.t option;
 }
+(** Why a job followed gave no completion: [job.failed], with the job's error
+    and its class, or [job.cancelled]; or the code of the request that asked for
+    it, or for its status, and [bus.closed] when the client closes, with which
+    the job goes on. *)
 
-val make :
-  timing:Client_timing.client ->
-  sw:Eio.Switch.t ->
-  clock:Clock.t ->
-  subscription:Subscription.t ->
-  http:Http_wire.t ->
-  client_id:string ->
-  correlation_id:(unit -> string) ->
-  unit ->
-  t
-
-val on_frame : t -> (Wire_stream.frame, Wire_stream.refusal) result -> unit
-(** Forward the subscription's event callback here. *)
-
-val start :
-  t ->
-  command:[ `JobCreateCommand ] Models.t ->
-  ?stall_ms:int ->
-  completion:'completion Models.descriptor ->
-  on_report:('completion Models.t Records.Job_event.t -> unit) ->
+val follow :
+  Client_core.t ->
+  ?asked_of:Identifiers.User_id.t ->
+  Records.Job_description.t ->
+  on_report:(Records.Job.t -> unit) ->
   on_failure:(failure -> unit) ->
   on_close:(unit -> unit) ->
   unit ->
-  unit ->
-  unit
-(** Start following the job [command] creates: each report as Protocol's
-    JobEvent, completing with the verb's [completion]. A report that does not
-    read as its schema states fails the delegation. The returned function
-    releases the observer. *)
-
-val reports :
-  ('completion -> 'read) ->
-  ('read Records.Job_event.t -> unit) ->
-  'completion Records.Job_event.t ->
-  unit
-(** Hands each report on, its completion read by [read]. *)
-
-val command : Records.Job_create_command.t -> [ `JobCreateCommand ] Models.t
-(** The command as its schema holds it. Raises [Invalid_argument] when the
-    schema refuses it: a command its caller built out of its range. *)
-
-val close : t -> unit
-(** Releases all followers and prevents new delegations. *)
+  release
+(** Asks for the job, of [asked_of] where somebody is asked by name, and gives
+    it at each change: as the queue answered, then each copy later than the one
+    before, and last as it ended. A job that ends complete is followed no more;
+    one that ends otherwise is given to [on_failure] as well. It waits for as
+    long as the job does, and asks for nothing: it asks for the job's status
+    only where a change may have gone unheard. [on_close] is called once nothing
+    more is said. The returned function stops hearing, and the job goes on. *)

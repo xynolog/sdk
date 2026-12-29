@@ -1,4 +1,4 @@
-// Generated from protocol/specs/src/components/schemas/JobCreateCommand.json and protocol/specs/src/components/schemas/JobType.json; do not edit.
+// Generated from protocol/specs/src/components/schemas/JobDescription.json and protocol/specs/src/components/schemas/JobType.json; do not edit.
 // Regenerate: make generate (codegen/lib/job_storage/job_storage.ml)
 
 import type { components, JobType } from '@xynolog/core';
@@ -6,5 +6,5 @@ import type { components, JobType } from '@xynolog/core';
 /** The schema a job's params are, by its job type (WORKER-CONTRACT R3). */
 export const JOB_PARAMS_SCHEMAS = {
   mark: 'MarkJobParams',
-  yield: 'GenerationJobParams',
+  yield: 'YieldJobParams',
 } as const satisfies Record<JobType, keyof components['schemas']>;

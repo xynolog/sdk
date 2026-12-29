@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { BUS_OPERATIONS, type BusOperationKey } from '../bus-operations';
-import { CHANNEL_ATTRS } from '../bus-classification';
+import { CHANNEL_FACTS } from '../bus-classification';
 import type { BusResult } from '../bus-request';
 
 describe('browse:kb — the knowledge base describes itself', () => {
@@ -18,7 +18,7 @@ describe('browse:kb — the knowledge base describes itself', () => {
       result: 'browse:kb-result',
       failure: 'browse:kb-failed',
     });
-    expect(CHANNEL_ATTRS[op]).toMatchObject({ writes: false });
+    expect(CHANNEL_FACTS[op].effect).toBe('reads');
   });
 
   it('replies with the name and domain, and the branch only when the tree is on one', () => {

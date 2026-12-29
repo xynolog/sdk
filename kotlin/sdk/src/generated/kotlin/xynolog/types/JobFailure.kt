@@ -6,13 +6,13 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it. */
+/** What an attempt that failed states beside its error: what it had reached, and the failure's class when its holder knows it. */
 @Generated
 @Serializable
 public data class JobFailure(
-    /** Entity-type units whose annotations were fully emitted before this failure (checkpointed resume). The queue records them on the retried job's metadata; a retried claim skips them so completed work is neither redone nor duplicated. */
+    /** The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has. */
     public val completedUnits: kotlin.collections.List<String>? = null,
-    /** The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward. */
+    /** The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward. */
     public val unitCursors: kotlin.collections.Map<String, UnitCursor>? = null,
     public val failureClass: FailureClass? = null,
 ) {

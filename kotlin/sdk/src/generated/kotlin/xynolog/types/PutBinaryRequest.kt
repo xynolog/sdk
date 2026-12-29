@@ -12,7 +12,7 @@ import xynolog.identifiers.ResourceId
 /** What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it. */
 @Generated
 public data class PutBinaryRequest(
-    /** Human-readable resource name */
+    /** What the resource is called, for people to read. Not empty, and at most 1024 code points. */
     public val name: String,
     /** The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time. */
     public val file: ByteSource,
@@ -20,7 +20,7 @@ public data class PutBinaryRequest(
     public val format: String,
     /** Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. */
     public val storageUri: String,
-    /** ISO 639-1 language code */
+    /** IETF BCP 47 language tag (e.g., en, es-ES). */
     public val language: String? = null,
     /** Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`. */
     public val representations: kotlin.collections.List<PutRepresentationRequest>? = null,
@@ -34,8 +34,12 @@ public data class PutBinaryRequest(
     public val originatedFrom: ResourceOrigin? = null,
     /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
     public val instrument: kotlin.collections.List<Instrument>? = null,
+    /** The job this resource is made for. Absent when it is made on its uploader's own account. */
     @get:JvmExposeBoxed
     public val jobId: JobId? = null,
+    /** The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. */
+    @get:JvmExposeBoxed
+    public val attempt: JobAttempt? = null,
     public val isDraft: Boolean? = null,
     /** A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with. */
     public val cloneToken: String? = null,
@@ -57,6 +61,7 @@ public data class PutBinaryRequest(
         private var originatedFrom: ResourceOrigin? = null
         private var instrument: kotlin.collections.List<Instrument>? = null
         private var jobId: JobId? = null
+        private var attempt: JobAttempt? = null
         private var isDraft: Boolean? = null
         private var cloneToken: String? = null
         private var archiveOriginal: Boolean? = null
@@ -78,11 +83,14 @@ public data class PutBinaryRequest(
         @JvmExposeBoxed
         public fun jobId(jobId: JobId?): Builder = apply { this.jobId = jobId }
 
+        @JvmExposeBoxed
+        public fun attempt(attempt: JobAttempt?): Builder = apply { this.attempt = attempt }
+
         public fun isDraft(isDraft: Boolean?): Builder = apply { this.isDraft = isDraft }
         public fun cloneToken(cloneToken: String?): Builder = apply { this.cloneToken = cloneToken }
         public fun archiveOriginal(archiveOriginal: Boolean?): Builder = apply { this.archiveOriginal = archiveOriginal }
 
-        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, representations = representations, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
+        public fun build(): PutBinaryRequest = PutBinaryRequest(name = name, file = file, format = format, storageUri = storageUri, language = language, representations = representations, entityTypes = entityTypes, sourceAnnotationId = sourceAnnotationId, sourceResourceId = sourceResourceId, generationPrompt = generationPrompt, originatedFrom = originatedFrom, instrument = instrument, jobId = jobId, attempt = attempt, isDraft = isDraft, cloneToken = cloneToken, archiveOriginal = archiveOriginal)
     }
 
     public companion object {

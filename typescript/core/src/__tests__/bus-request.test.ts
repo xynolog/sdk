@@ -26,9 +26,27 @@ import { Bus, type BusPrimitive } from '../bus';
 import { BUS_OPERATIONS, type BusOperationKey } from '../bus-operations';
 import * as protocolData from '@xynolog/protocol-data';
 import type { Json } from '@xynolog/protocol-data';
-import { jobId, resourceId } from '../identifiers';
+import { jobId, resourceId, userId } from '../identifiers';
 import { DEFAULT_CLIENT_TIMING } from '../client-timing';
-import type { ConnectionState } from '../types';
+import type { ConnectionState, Job, JobReply } from '../types';
+
+/** The job the requests below ask to be stopped, which nobody holds. */
+const JOB: Job = {
+  status: 'pending',
+  metadata: {
+    id: jobId('job-1'),
+    type: 'mark',
+    userId: userId('did:web:kb.example:users:ada'),
+    created: '2026-01-01T00:00:00.000Z',
+    revision: 1,
+    retryCount: 0,
+    maxRetries: 1,
+  },
+  params: { resourceId: resourceId('res-1') },
+};
+/** What the dispatcher answers a request for a job to be stopped with. */
+const ACCEPTED: JobReply = { accepted: true, job: JOB };
+const DECLINED: JobReply = { accepted: false, job: JOB };
 
 interface MockBus extends BusPrimitive {
   emitChannel: string | null;
@@ -131,9 +149,9 @@ describe('Bus.request', () => {
 
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
-    expect(await promise).toEqual({ response: { cancelled: true } });
+    expect(await promise).toEqual({ response: ACCEPTED });
   });
 
   it('ignores result events with a non-matching correlationId', async () => {
@@ -145,14 +163,14 @@ describe('Bus.request', () => {
     // Wrong correlationId: must be ignored.
     bus.resultSubject.next({
       correlationId: 'somebody-else',
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: false } },
+      payload: { response: DECLINED },
     });
 
-    expect(await promise).toEqual({ response: { cancelled: false } });
+    expect(await promise).toEqual({ response: DECLINED });
   });
 
   it('rejects with BusRequestError(bus.rejected) when a failure event arrives', async () => {
@@ -213,9 +231,9 @@ describe('Bus.request', () => {
 
   it.each([
     [
-      'unauthorized',
-      'bus.unauthorized',
-      'job:claim refused: the caller is not a worker for this knowledge base',
+      'not-registered',
+      'bus.not-registered',
+      'The caller has registered no worker of this id',
     ],
     [
       'none-pending',
@@ -225,8 +243,8 @@ describe('Bus.request', () => {
   ])(
     "promotes the dispatcher's claim verdict '%s' to %s",
     async (wire, client, message) => {
-      // A worker's claim loop must tell "park until a wake-up" apart from "stop,
-      // this credential can never claim" — and both ride job:claim-failed. As
+      // A worker's claim loop must tell "park until a wake-up" apart from "say
+      // the workers again, and then claim" — and both ride job:claim-failed. As
       // strings they are indistinguishable except by matching the prose; as
       // promoted codes the loop branches on `err.code` like every other consumer.
       const bus = makeBus(RESULT, FAILURE);
@@ -421,14 +439,14 @@ describe('Bus.request', () => {
 
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: false } },
+      payload: { response: DECLINED },
     });
 
-    expect(await promise).toEqual({ response: { cancelled: true } });
+    expect(await promise).toEqual({ response: ACCEPTED });
   });
 
   it("re-throws emit's rejection without leaving the result subscription as an unhandled rejection", async () => {
@@ -560,9 +578,9 @@ describe('Bus.request attach gate', () => {
     const cid = bus.emitEnvelope!.correlationId as string;
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
-    expect(await promise).toEqual({ response: { cancelled: true } });
+    expect(await promise).toEqual({ response: ACCEPTED });
   });
 
   it('degraded waits — recovery via connecting → open releases the gate', async () => {
@@ -584,9 +602,9 @@ describe('Bus.request attach gate', () => {
     const cid = bus.emitEnvelope!.correlationId as string;
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
-    expect(await promise).toEqual({ response: { cancelled: true } });
+    expect(await promise).toEqual({ response: ACCEPTED });
   });
 
   it('closed rejects bus.closed without emitting and without burning the timeout', async () => {
@@ -699,9 +717,9 @@ describe('Bus.request attach gate', () => {
     const cid = bus.emitEnvelope!.correlationId as string;
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
-    expect(await promise).toEqual({ response: { cancelled: true } });
+    expect(await promise).toEqual({ response: ACCEPTED });
   });
 });
 
@@ -769,7 +787,7 @@ describe('Bus.request reply tracking (correlated-reply retention, client side)',
 
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
     await promise;
     expect(released).toEqual([cid]);
@@ -888,9 +906,9 @@ describe('Bus.request subscription fail-fast gate', () => {
     const cid = bus.emitEnvelope!.correlationId as string;
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
-    expect(await promise).toEqual({ response: { cancelled: true } });
+    expect(await promise).toEqual({ response: ACCEPTED });
   });
 });
 
@@ -987,7 +1005,7 @@ describe('Bus.request abandoned by its caller', () => {
     expect(bus.failureSubject.observed).toBe(false);
     bus.resultSubject.next({
       correlationId: cid,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
   });
 
@@ -1038,9 +1056,9 @@ describe('Bus.request abandoned by its caller', () => {
     await Promise.resolve();
     answered.bus.resultSubject.next({
       correlationId: answered.bus.emitEnvelope!.correlationId,
-      payload: { response: { cancelled: true } },
+      payload: { response: ACCEPTED },
     });
-    expect(await first).toEqual({ response: { cancelled: true } });
+    expect(await first).toEqual({ response: ACCEPTED });
 
     const closed = tracking();
     const second = new Bus(closed.bus, DEFAULT_CLIENT_TIMING).request(

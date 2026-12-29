@@ -1,43 +1,88 @@
+import Crypto
 import Foundation
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 
+/// Who asked for a fixture's job, and who holds it.
+let asker = "did:web:kb.test:users:person"
+let holder = "did:web:kb.test:users:worker"
+
 /// What the queue states of `job`, a job of `type`, in every state.
 func jobMetadataFixture(
-  _ job: String = "job-1", type: JobType = .mark, retryCount: Int = 0, maxRetries: Int = 1
+  _ job: String = "job-1", type: JobType = .mark, revision: Int = 1, retryCount: Int = 0,
+  maxRetries: Int = 1
 ) throws -> JobMetadata {
   JobMetadata(
-    id: try JobId(job), type: type, userId: try UserId("did:web:kb.test:users:person"),
-    created: "2026-11-04T00:00:00Z", revision: 1, retryCount: retryCount, maxRetries: maxRetries)
+    id: try JobId(job), type: type, userId: try UserId(asker), created: "2026-11-04T00:00:00Z",
+    revision: revision, retryCount: retryCount, maxRetries: maxRetries)
 }
+/// The checksum a representation of `data` states: its SHA-256, in lowercase hexadecimal.
+func checksum(of data: Data) -> String {
+  SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+}
+/// What a job says that read a PDF's text and added it.
+let textAdded = AnchoredTextJobDone(
+  anchoredText: .added, contentChecksum: checksum(of: Data("a PDF".utf8)))
 /// The params of a job on res-1, those its caller sent `sent`.
 func jobParamsFixture(_ sent: [String: JSONValue] = highlightingParams) throws -> JobParams {
   JobParams(resourceId: try ResourceId("res-1"), rest: sent)
 }
-func jobRunningFixture() throws -> JobRunning {
-  JobRunning(
-    metadata: try jobMetadataFixture(), params: try jobParamsFixture(),
-    startedAt: "2026-11-04T00:00:01Z", progress: .empty(JobStoredProgressEmpty()))
+/// `job`, which waits for somebody.
+func jobPendingFixture(
+  _ job: String = "job-1", revision: Int = 1, params: [String: JSONValue] = highlightingParams
+) throws -> JobPending {
+  JobPending(
+    metadata: try jobMetadataFixture(job, revision: revision), params: try jobParamsFixture(params))
 }
-/// `job`, complete with `result`: an empty one when it completed without one.
+/// `job`, which somebody holds.
+func jobRunningFixture(
+  _ job: String = "job-1", type: JobType = .mark, revision: Int = 2, attempt: Int = 1,
+  params: [String: JSONValue] = highlightingParams
+) throws -> JobRunning {
+  JobRunning(
+    metadata: try jobMetadataFixture(job, type: type, revision: revision),
+    params: try jobParamsFixture(params), attempt: JobAttempt(attempt), holder: try UserId(holder),
+    startedAt: "2026-11-04T00:00:01Z", progress: .empty(JobStoredProgressEmpty()),
+    heardAt: "2026-11-04T00:00:01Z")
+}
+/// `job`, complete with `result`, or without one.
 func jobCompleteFixture(
-  _ job: String = "job-1", type: JobType = .mark,
-  result: JobStoredResult = .empty(JobStoredResultEmpty())
+  _ job: String = "job-1", type: JobType = .mark, revision: Int = 3, result: JobResult? = nil
 ) throws -> JobComplete {
   JobComplete(
-    metadata: try jobMetadataFixture(job, type: type), params: try jobParamsFixture(),
-    startedAt: "2026-11-04T00:00:01Z", completedAt: "2026-11-04T00:00:05Z", result: result)
+    metadata: try jobMetadataFixture(job, type: type, revision: revision),
+    params: try jobParamsFixture(), attempt: JobAttempt(1), holder: try UserId(holder),
+    startedAt: "2026-11-04T00:00:01Z", progress: .empty(JobStoredProgressEmpty()),
+    completedAt: "2026-11-04T00:00:05Z", result: result)
 }
-func jobFailedFixture(error: String) throws -> JobFailed {
+func jobFailedFixture(
+  _ job: String = "job-1", revision: Int = 3, error: String, failureClass: FailureClass? = nil
+) throws -> JobFailed {
   JobFailed(
-    metadata: try jobMetadataFixture(), params: try jobParamsFixture(),
-    completedAt: "2026-11-04T00:00:05Z", error: error)
+    metadata: try jobMetadataFixture(job, revision: revision), params: try jobParamsFixture(),
+    completedAt: "2026-11-04T00:00:05Z", error: JobError(error), failureClass: failureClass)
 }
-func jobCancelledFixture() throws -> JobCancelled {
+/// That somebody asked for a stop.
+func stopFixture() throws -> JobStopRequested {
+  JobStopRequested(by: try UserId(asker), at: "2026-11-04T00:00:04Z")
+}
+func jobCancelledFixture(_ job: String = "job-1", revision: Int = 3) throws -> JobCancelled {
   JobCancelled(
-    metadata: try jobMetadataFixture(), params: try jobParamsFixture(),
-    completedAt: "2026-11-04T00:00:05Z")
+    metadata: try jobMetadataFixture(job, revision: revision), params: try jobParamsFixture(),
+    completedAt: "2026-11-04T00:00:05Z", cancelRequested: try stopFixture())
+}
+/// The queue's answer to one who asks for a job: `job`, which waits for somebody.
+func jobCreatedFixture(_ job: String = "job-1") throws -> [String: JSONValue] {
+  try wirePayload(JobCreatedResult(response: .jobPending(jobPendingFixture(job))))
+}
+/// The queue's answer to a claim: `job`, a mark job.
+func jobClaimedFixture(
+  _ job: String = "job-1", params: [String: JSONValue] = highlightingParams
+) throws -> [String: JSONValue] {
+  try wirePayload(
+    JobClaimedResult(response: JobClaimReply(job: jobRunningFixture(job, params: params))))
 }
 /// A status request's reply of `job`.
 func jobStatusFixture(_ job: Job) throws -> [String: JSONValue] {
@@ -46,39 +91,21 @@ func jobStatusFixture(_ job: Job) throws -> [String: JSONValue] {
 func contextFixture() throws -> GatheredContext {
   try decoded(GatheredContext.self, ProtocolData.clientSurface(Checkout.tree).fixtures.context)
 }
-func jobCreatedFixture(_ job: String = "job-1") throws -> [String: JSONValue] {
-  try wirePayload(JobCreatedResult(response: JobCreatedResultResponse(jobId: JobId(job))))
-}
 /// A highlighting job's params, as the caller sent them.
 let highlightingParams: [String: JSONValue] = ["motivation": .string("highlighting")]
-/// A claim's reply of `job`, a job of `type` on res-1 with the params its caller sent `params`.
-func jobClaimedFixture(
-  _ job: String = "job-1", type: JobType = .mark, retryCount: Int = 0, maxRetries: Int = 1,
-  params: [String: JSONValue] = highlightingParams
-) throws -> [String: JSONValue] {
-  var claimed = try jobRunningFixture()
-  claimed.metadata = try jobMetadataFixture(
-    job, type: type, retryCount: retryCount, maxRetries: maxRetries)
-  claimed.params = try jobParamsFixture(params)
-  return try wirePayload(JobClaimedResult(response: claimed))
+/// An announcement of `job` as the queue has it.
+func announcementFixture(_ job: Job) throws -> Carried {
+  .frame(
+    ReceivedFrame(
+      channel: Channels.jobAnnounce.name,
+      payload: try wirePayload(JobAnnouncement(jobId: job.metadata.id, job: job))))
 }
-func completionFixture(_ create: JobCreateCommand, job: String = "job-1") throws
-  -> JobCompleteCommand
-{
-  let job = try JobId(job)
-  switch create {
-  case .markJobCreateCommand(let command):
-    return .markJobCompleteCommand(
-      MarkJobCompleteCommand(resourceId: command.resourceId, jobId: job))
-  case .yieldJobCreateCommand(let command):
-    let resource: ResourceId
-    switch command.params.context.focus {
-    case .resource(let focus): resource = focus.resource.id
-    case .annotation(let focus): resource = focus.sourceResource.id
-    }
-    return .yieldJobCompleteCommand(YieldJobCompleteCommand(resourceId: resource, jobId: job))
-  }
-}
+/// What a transport delivers in place of an announcement it could not read: one whose payload is no
+/// object.
+let refusedAnnouncement = Carried.refused(
+  FrameRefusal(
+    channel: Channels.jobAnnounce.name, member: "payload", reason: .malformed,
+    payload: .string("job-8")))
 func annotationReply(_ annotation: Annotation) throws -> [String: JSONValue] {
   try wirePayload(
     BrowseAnnotationResult(
@@ -86,7 +113,13 @@ func annotationReply(_ annotation: Annotation) throws -> [String: JSONValue] {
   )
 }
 
-func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
+/// Answers each request the surface's methods make, a resource's description and a clone's source as
+/// `answers` states them, where it does.
+func surfaceReplies(_ probe: ProbeTransport, answers: JSONValue?) {
+  // The queue's answer to an end, whichever end it is.
+  @Sendable func settled() throws -> JobReply {
+    JobReply(accepted: true, job: .jobComplete(try jobCompleteFixture()))
+  }
   probe.handle { [weak probe] name, payload in
     switch name {
     case Operations.browseEntityTypesRequested.request.name:
@@ -112,6 +145,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
       return try wirePayload(
         InferenceLimitsResult(response: InferenceLimitsResultResponse(limits: [])))
     case Operations.browseResourceRequested.request.name:
+      if let answers { return ["response": answers] }
       guard case .resource(let focus) = try contextFixture().focus else {
         throw ShapeFailure.shape("resource focus")
       }
@@ -155,13 +189,25 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
       return try wirePayload(
         BrowseKbResult(response: KbDescription(name: "Test", domain: "kb.test")))
     case Operations.jobCreate.request.name:
-      let completion = try completionFixture(decoded(JobCreateCommand.self, .object(payload)))
-      probe?.deliver(
-        .frame(
-          ReceivedFrame(channel: Channels.jobComplete.name, payload: try wirePayload(completion))))
+      probe?.deliver(try announcementFixture(.jobComplete(jobCompleteFixture())))
       return try jobCreatedFixture()
+    case Operations.jobRegisterWorkers.request.name:
+      return try wirePayload(
+        JobRegisterWorkersResult(response: JobRegisterWorkersResultResponse(held: [])))
     case Operations.jobClaim.request.name:
       return try jobClaimedFixture()
+    case Operations.jobSettle.request.name:
+      return try wirePayload(JobSettleResult(response: settled()))
+    case Operations.jobTake.request.name:
+      return try wirePayload(
+        JobTakeResult(
+          response: JobTakeReply(accepted: true, job: .jobRunning(jobRunningFixture()))))
+    case Operations.jobWorkersRequested.request.name:
+      return try wirePayload(
+        JobWorkersResult(response: JobWorkersResultResponse(accounts: [])))
+    case Operations.browseProfilesRequested.request.name:
+      return try wirePayload(
+        BrowseProfilesResult(response: BrowseProfilesResultResponse(profiles: [])))
     case Operations.jobStatusRequested.request.name:
       return try jobStatusFixture(.jobComplete(jobCompleteFixture()))
     case Operations.jobListRequested.request.name:
@@ -171,7 +217,7 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
           response: JobListResponse(
             jobs: [.jobRunning(jobRunningFixture())], total: 1, limit: page.limit)))
     case Operations.jobCancelRequested.request.name:
-      return try wirePayload(ResponseEnvelope(response: JobCancelResult(cancelled: true)))
+      return try wirePayload(JobCancelResult(response: settled()))
     case Operations.markDelete.request.name:
       let request = try decoded(MarkDeleteCommand.self, .object(payload))
       return try wirePayload(
@@ -201,9 +247,9 @@ func surfaceReplies(_ probe: ProbeTransport, cloneAnswer: JSONValue?) {
             response: CloneResourceWithTokenResponse(
               token: "token", expiresAt: "2030-01-01T00:00:00Z", resource: focus.resource)))
       }
-      if let cloneAnswer {
+      if let answers {
         return try wirePayload(
-          ResponseEnvelope(response: decoded(GetResourceByTokenResponse.self, cloneAnswer)))
+          ResponseEnvelope(response: decoded(GetResourceByTokenResponse.self, answers)))
       }
       return try wirePayload(
         ResponseEnvelope(

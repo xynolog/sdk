@@ -94,10 +94,10 @@ private func built(
     body: body,
     created: dateTime(Date()))
 }
-private func validSpan(_ start: Int, _ end: Int, _ length: Int) -> Bool {
+func validSpan(_ start: Int, _ end: Int, _ length: Int) -> Bool {
   start >= 0 && start <= end && end <= length
 }
-private func refused(_ reason: SpanRefusal) -> SpanRefusedError {
+func refused(_ reason: SpanRefusal) -> SpanRefusedError {
   SpanRefusedError(reason: reason, message: reason.rawValue)
 }
 public func annotationOfSpan(_ of: OfSpan) throws -> Annotation {
@@ -111,11 +111,7 @@ public func annotationOfSpan(_ of: OfSpan) throws -> Annotation {
     text = ScalarText(value.text)
     pdf = value
   }
-  if let anchored = pdf {
-    for item in anchored.items where !validSpan(item.start, item.end, text.count) {
-      throw refused(.itemOutOfRange)
-    }
-  }
+  if let anchored = pdf { try refuseStrays(anchored, text) }
   let span = of.span
   guard validSpan(span.start, span.end, text.count) else { throw refused(.spanOutOfRange) }
   var selectors: [Selector]
@@ -127,10 +123,7 @@ public func annotationOfSpan(_ of: OfSpan) throws -> Annotation {
     guard ScalarText(collapsed(text.text(first, last))).contains(collapsed(span.exact)) else {
       throw refused(.exactNotCovered)
     }
-    selectors = rectangles.map {
-      .fragmentSelector(
-        FragmentSelector(value: fragmentOf($0), conformsTo: "http://tools.ietf.org/rfc/rfc3778"))
-    }
+    selectors = try rectangles.map { .fragmentSelector(try pdfFragment($0)) }
   } else {
     guard text.text(span.start, span.end).unicodeScalars.elementsEqual(span.exact.unicodeScalars)
     else { throw refused(.exactMismatch) }

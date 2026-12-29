@@ -154,16 +154,6 @@ public sealed partial class TransportTests
                 return;
             }
             if (answers == ClientStateUnitsAnswers.Never) return;
-            if (answers == ClientStateUnitsAnswers.Jobs && name == BusOperations.JobCreate.Request.Name)
-            {
-                Reply(gateway, request, operation.Result, new { response = new { jobId = "job-1" } });
-                return;
-            }
-            if (answers == ClientStateUnitsAnswers.Jobs && name == BusOperations.JobStatusRequested.Request.Name)
-            {
-                Reply(gateway, request, operation.Result, new JobStatusResult { Response = new Job.JobRunning(RunningMarkJob()) });
-                return;
-            }
             Reply(gateway, request, operation.Failure, new { message = "Unscripted " + name });
         }
 
@@ -297,8 +287,12 @@ public sealed partial class TransportTests
             unit.GetType().GetProperty(char.ToUpperInvariant(member[0]) + member[1..])?.GetValue(unit)
             ?? throw new InvalidOperationException("Unknown observable " + member);
 
-        private static object? ValueOf(object watch) =>
-            (watch.GetType().GetProperty("Value") ?? throw new InvalidOperationException("No current value.")).GetValue(watch);
+        /// <summary>What <paramref name="watch"/> holds, written as the type it is a value of writes it, and an error as itself.</summary>
+        private static JsonElement ValueOf(object watch)
+        {
+            var value = (watch.GetType().GetProperty("Value") ?? throw new InvalidOperationException("No current value.")).GetValue(watch);
+            return JsonSerializer.SerializeToElement(value, value is Exception ? value.GetType() : watch.GetType().GetGenericArguments().Single(), StateJson);
+        }
 
         private static void Invoke(IStateUnit unit, string method, IReadOnlyDictionary<string, JsonElement> args)
         {
@@ -313,12 +307,11 @@ public sealed partial class TransportTests
                     args.ContainsKey("options") ? Read<GatherAnnotationOptions>(args, "options") : null); break;
                 case (GatherStateUnit one, "gatherResource"): one.GatherResource(Read<ResourceId>(args, "resourceId")); break;
                 case (YieldStateUnit one, "generate"):
-                    one.Generate(Read<GenerationJobParams>(args, "params"),
-                    args.ContainsKey("stallDeadlineMs") ? (int)Duration(Read<ClientStateUnitsPass>(args, "stallDeadlineMs")).TotalMilliseconds : null); break;
-                case (YieldStateUnit one, "dismissProgress"): one.DismissProgress(); break;
-                case (MarkStateUnit one, "requestDelegate"): one.RequestDelegate(Read<MarkJobParams>(args, "params")); break;
+                    one.Generate(Read<GenerationJobParams>(args, "params"), AskedOf(args)); break;
+                case (YieldStateUnit one, "dismissJob"): one.DismissJob(); break;
+                case (MarkStateUnit one, "requestDelegate"): one.RequestDelegate(Read<MarkJobParams>(args, "params"), AskedOf(args)); break;
                 case (MarkStateUnit one, "cancelPending"): one.CancelPending(); break;
-                case (MarkStateUnit one, "dismissProgress"): one.DismissProgress(); break;
+                case (MarkStateUnit one, "dismissJob"): one.DismissJob(); break;
                 case (SessionSignals one, "notifySessionEnded"): one.NotifySessionEnded(Read<SessionEndReason>(args, "reason")); break;
                 case (SessionSignals one, "notifyPermissionDenied"): one.NotifyPermissionDenied(args["detail"].GetString()); break;
                 case (SessionSignals one, "notifyKbIdentityConflict"): one.NotifyKbIdentityConflict(Read<KbIdentityConflict>(args, "conflict")); break;
@@ -328,6 +321,9 @@ public sealed partial class TransportTests
                 default: throw new InvalidOperationException("Unknown invocation " + method);
             }
         }
+
+        private static UserId? AskedOf(IReadOnlyDictionary<string, JsonElement> args) =>
+            args.TryGetValue("askedOf", out var stated) ? stated.Deserialize<UserId>() : null;
 
         private JsonElement Resolve(JsonElement value)
         {

@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -20,6 +21,9 @@ public data class StackStopParams(
     public val service: String? = null,
     /** Just this one group of services, as --group names it. */
     public val group: ServiceGroup? = null,
+    /** Just this one worker, as --worker names it. Refused beside service or group, whose worker is every worker. */
+    @get:JvmExposeBoxed
+    public val worker: WorkerName? = null,
     /** For a codespace target: destroy the codespace, state and all, and forget its record. The command line's --delete. Refused without deleteConfirmed. */
     public val delete: Boolean? = null,
     /** That the person confirmed the deletion: delete is refused with control.confirmation-required without it. */
@@ -35,6 +39,7 @@ public data class StackStopParams(
         private var runtime: Runtime? = null
         private var service: String? = null
         private var group: ServiceGroup? = null
+        private var worker: WorkerName? = null
         private var delete: Boolean? = null
         private var deleteConfirmed: Boolean? = null
         private var dryRun: Boolean? = null
@@ -43,11 +48,15 @@ public data class StackStopParams(
         public fun runtime(runtime: Runtime?): Builder = apply { this.runtime = runtime }
         public fun service(service: String?): Builder = apply { this.service = service }
         public fun group(group: ServiceGroup?): Builder = apply { this.group = group }
+
+        @JvmExposeBoxed
+        public fun worker(worker: WorkerName?): Builder = apply { this.worker = worker }
+
         public fun delete(delete: Boolean?): Builder = apply { this.delete = delete }
         public fun deleteConfirmed(deleteConfirmed: Boolean?): Builder = apply { this.deleteConfirmed = deleteConfirmed }
         public fun dryRun(dryRun: Boolean?): Builder = apply { this.dryRun = dryRun }
 
-        public fun build(): StackStopParams = StackStopParams(apiVersion = apiVersion, target = target, runtime = runtime, service = service, group = group, delete = delete, deleteConfirmed = deleteConfirmed, dryRun = dryRun)
+        public fun build(): StackStopParams = StackStopParams(apiVersion = apiVersion, target = target, runtime = runtime, service = service, group = group, worker = worker, delete = delete, deleteConfirmed = deleteConfirmed, dryRun = dryRun)
     }
 
     public companion object {

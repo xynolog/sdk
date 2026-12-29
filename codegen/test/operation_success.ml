@@ -26,6 +26,16 @@ let success name statuses expected =
         "its success" expected
         (Option.map fst (Operation_success.of_operation (answered statuses))))
 
+let answers name content expected =
+  Alcotest.test_case name `Quick (fun () ->
+      let schema = Author.schema () in
+      Alcotest.(check (list (pair string string)))
+        "its answers" expected
+        (List.map
+           (fun (a : Operation_success.answer) -> (a.name, a.media))
+           (Operation_success.answers (answered [ "200" ])
+              (List.map (fun media -> (media, { Openapi.schema })) content))))
+
 let () =
   Alcotest.run "operation_success"
     [
@@ -38,5 +48,16 @@ let () =
           success "is none where two answer" [ "200"; "202"; "400" ] None;
           success "is none where no 2xx answers" [ "400"; "404" ] None;
           success "is none where a 206 alone does" [ "206"; "416" ] None;
+        ] );
+      ( "its answers",
+        [
+          answers "are one, by the operation's id" [ "*/*" ] [ ("read", "*/*") ];
+          answers "are each, a further one by its media type as well"
+            [ "*/*"; "application/ld+json"; "image/png" ]
+            [
+              ("read", "*/*");
+              ("readAsLdJson", "application/ld+json");
+              ("readAsPng", "image/png");
+            ];
         ] );
     ]

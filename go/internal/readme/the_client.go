@@ -25,19 +25,21 @@ func Annotate(ctx context.Context, client *xynolog.Client, resource api.Resource
 	if err := highlighting.From(api.HighlightingJobParams{Motivation: api.HighlightingJobParamsMotivationHighlighting}); err != nil {
 		return err
 	}
-	for event, err := range client.Mark.Delegate(resource, highlighting).Events(ctx) { // a job, followed
+	for job, err := range client.Mark.Delegate(resource, highlighting, nil).Events(ctx) { // a job, followed
 		if err != nil {
 			return err
 		}
-		switch event := event.(type) {
-		case api.JobEventCreated[api.MarkJobCompleteCommand]:
-			fmt.Println("to cancel it:", event.Data.JobId) // what client.Job.Cancel names
-		case api.JobEventProgress[api.MarkJobCompleteCommand]:
-			fmt.Println(event.Data.Percentage)
-		case api.JobEventFailed[api.MarkJobCompleteCommand]:
-			fmt.Println("trying again after:", event.Data.Error)
-		case api.JobEventComplete[api.MarkJobCompleteCommand]:
-			fmt.Println(event.Data.Result)
+		state, err := job.Member()
+		if err != nil {
+			return err
+		}
+		switch at := state.(type) {
+		case api.JobPending:
+			fmt.Println("to have it stopped:", at.Metadata.Id) // what client.Job.Cancel names
+		case api.JobRunning:
+			fmt.Println("it is with", at.Holder)
+		case api.JobComplete:
+			fmt.Println("it was done at", at.CompletedAt)
 		}
 	}
 

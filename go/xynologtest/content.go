@@ -9,9 +9,13 @@ package xynologtest
 // nobody stored, as a gateway's would, so a test that forgot to seed its
 // content fails where it forgot rather than on what the double made up. So
 // does a read of a conversation or of a run nobody seeded: what a test puts is
-// recorded, and makes neither. A read of an anchored text nobody seeded fails
-// the same way, though a gateway would answer `unknown`: an answer is a test's
-// to give.
+// recorded, and makes neither.
+//
+// An anchored text is one of its resource's files, and is refused as a
+// knowledge base refuses it. What a read of a resource's anchored text gives is
+// what a test seeded, and not what was put. A resource's description goes over
+// the bus and is a test's to answer: Representations gives what it says of the
+// resource's files.
 //
 // No file replaces one, as in a knowledge base: bytes a resource does not hold
 // yet, sent to a StorageUri where a file is already, of any resource or of the
@@ -25,21 +29,24 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"slices"
 	"sync"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/internal/opening"
+	"github.com/xynolog/sdk/go/internal/optional"
 	"github.com/xynolog/sdk/go/internal/resourcepath"
+	"github.com/xynolog/sdk/go/mediatypes"
 	"github.com/xynolog/sdk/go/servicetexts"
 )
 
 // ContentCall is one call made of the content transport: its operation, as
-// the surface table names it (putBinary, putRepresentation, putMessage,
-// putGivenText, getBinary, getBinaryStream, getResourceGraph, getAnnotations,
-// getAnchoredText, getConversation, getConversationRun), and what it was
-// given.
+// the surface table names it (putBinary, putRepresentation, putAnchoredText,
+// putMessage, putGivenText, getBinary, getBinaryStream, getAnchoredText,
+// getResourceGraph, getAnnotations, getConversation, getConversationRun), and
+// what it was given.
 type ContentCall struct {
 	Operation string
 	// Resource is the resource a read or an upload of one more file names; the
@@ -53,6 +60,9 @@ type ContentCall struct {
 	// Added is what an upload of one more file was given; nil for any other
 	// call.
 	Added *api.PutRepresentationRequest
+	// AnchoredText is what an upload of an anchored text was given; nil for any
+	// other call.
+	AnchoredText *api.PutAnchoredTextRequest
 	// Message is what an upload of a turn's message was given; nil for any
 	// other call.
 	Message *api.PutMessageRequest
@@ -80,11 +90,16 @@ func (f storedFile) isDisplay() bool {
 	return *f.representation.Rel == api.RepresentationRelDisplay
 }
 
+func (f storedFile) isAnchoredText() bool {
+	return *f.representation.Rel == api.RepresentationRelAnchoredText
+}
+
 // fileOf is data as a file a resource holds, stated as stated says, with the
-// checksum and the size of its bytes.
+// checksum and the size of its bytes. An empty language is none, as an upload
+// sends none.
 func fileOf(stated api.Representation, data []byte) storedFile {
 	sum := sha256.Sum256(data)
-	stated.Checksum, stated.ByteSize = new(hex.EncodeToString(sum[:])), new(len(data))
+	stated.Checksum, stated.ByteSize, stated.Language = new(hex.EncodeToString(sum[:])), new(len(data)), optional.Text(optional.Said(stated.Language))
 	return storedFile{representation: stated, data: data}
 }
 
@@ -103,9 +118,9 @@ type InMemoryContent struct {
 	stored        map[api.ResourceId][]storedFile
 	messages      map[turnOf]api.ResourceId
 	givenTexts    map[string]api.ResourceId
+	anchored      map[api.ResourceId]api.AnchoredTextAnswer
 	graphs        map[api.ResourceId]api.GetResourceResponse
 	annotations   map[api.ResourceId]api.GetAnnotationsResponse
-	anchored      map[api.ResourceId]api.AnchoredTextAnswer
 	conversations map[api.ConversationId]api.Conversation
 	runs          map[runOf]api.ConversationRunDetail
 	calls         []ContentCall
@@ -133,9 +148,9 @@ func NewInMemoryContent() *InMemoryContent {
 		stored:        map[api.ResourceId][]storedFile{},
 		messages:      map[turnOf]api.ResourceId{},
 		givenTexts:    map[string]api.ResourceId{},
+		anchored:      map[api.ResourceId]api.AnchoredTextAnswer{},
 		graphs:        map[api.ResourceId]api.GetResourceResponse{},
 		annotations:   map[api.ResourceId]api.GetAnnotationsResponse{},
-		anchored:      map[api.ResourceId]api.AnchoredTextAnswer{},
 		conversations: map[api.ConversationId]api.Conversation{},
 		runs:          map[runOf]api.ConversationRunDetail{},
 	}
@@ -147,6 +162,14 @@ func (c *InMemoryContent) Seed(resource api.ResourceId, content api.ResourceRepr
 	defer c.mu.Unlock()
 	display := fileOf(api.Representation{MediaType: content.ContentType, Rel: new(api.RepresentationRelDisplay)}, content.Data)
 	c.stored[resource] = append(slices.DeleteFunc(c.stored[resource], storedFile.isDisplay), display)
+}
+
+// SeedAnchoredText stores answer as what a read of resource's anchored text
+// gives.
+func (c *InMemoryContent) SeedAnchoredText(resource api.ResourceId, answer api.AnchoredTextAnswer) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.anchored[resource] = answer
 }
 
 // SeedGraph stores graph as the description of resource.
@@ -163,14 +186,6 @@ func (c *InMemoryContent) SeedAnnotations(resource api.ResourceId, annotations a
 	c.annotations[resource] = annotations
 }
 
-// SeedAnchoredText stores answer as what a read of resource's anchored text
-// is answered.
-func (c *InMemoryContent) SeedAnchoredText(resource api.ResourceId, answer api.AnchoredTextAnswer) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.anchored[resource] = answer
-}
-
 // SeedConversation stores conversation, as a read of it is given it.
 func (c *InMemoryContent) SeedConversation(conversation api.Conversation) {
 	c.mu.Lock()
@@ -183,6 +198,19 @@ func (c *InMemoryContent) SeedConversationRun(run api.ConversationRunDetail) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.runs[runOf{conversation: run.ConversationId, run: run.Run.RunId}] = run
+}
+
+// Representations is what resource says of each file it holds, its display
+// first: what its description has as its representations. None for a resource
+// nobody stored.
+func (c *InMemoryContent) Representations(resource api.ResourceId) []api.Representation {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	said := []api.Representation{}
+	for _, held := range c.stored[resource] {
+		said = append(said, held.representation)
+	}
+	return said
 }
 
 // Calls is every call made, in order.
@@ -201,6 +229,11 @@ func (c *InMemoryContent) record(call ContentCall) {
 // notFound is the refusal of a call that names what nobody stored.
 func notFound(what string, of fmt.Stringer) error {
 	return xynolog.TransportErrorOfStatus(fmt.Sprintf("InMemoryContent: no %s stored for %s", what, of), http.StatusNotFound, 0, false)
+}
+
+// badRequest is the refusal of an upload that no knowledge base takes, for why.
+func badRequest(why string) error {
+	return xynolog.TransportErrorOfStatus(why, http.StatusBadRequest, 0, false)
 }
 
 // read is what is stored in held for of, or not found as what.
@@ -266,6 +299,42 @@ func (c *InMemoryContent) hold(files []storedFile, file storedFile, placeTaken f
 		return nil, api.Representation{}, xynolog.TransportErrorOfStatus(placeTaken(place), http.StatusConflict, 0, false)
 	}
 	return append(files, file), file.representation, nil
+}
+
+// holdText is files, a resource's, with data among them as the anchored text of
+// its display, in place of the one it has, and what the resource then says of
+// it. It is refused in the order and the words of the Archivist's refusals:
+// bytes that are none, a display whose text is not derived, a text of other
+// bytes, and one in place of another than they have.
+func holdText(files []storedFile, request api.PutAnchoredTextRequest, data []byte) ([]storedFile, api.Representation, error) {
+	var none api.Representation
+	if _, err := xynolog.UnpackAnchoredText(data); err != nil {
+		return nil, none, badRequest(err.Error())
+	}
+	display := files[slices.IndexFunc(files, storedFile.isDisplay)].representation
+	if !mediatypes.DerivesTextOf(display.MediaType) {
+		return nil, none, badRequest(servicetexts.ArchivistMessagesHttpRepresentationTextNotDerived(display.MediaType))
+	}
+	if *display.Checksum != request.ContentChecksum {
+		return nil, none, badRequest(servicetexts.ArchivistMessagesHttpRepresentationTextOfOtherContent())
+	}
+	text := fileOf(api.Representation{
+		MediaType: string(api.AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson), Rel: new(api.RepresentationRelAnchoredText),
+		ContentChecksum: &request.ContentChecksum, Language: request.Language, Instrument: request.Instrument,
+	}, data)
+	had := slices.IndexFunc(files, storedFile.isAnchoredText)
+	named := "none"
+	if had >= 0 {
+		// Sent again, it is the one they have, whatever it is in place of.
+		if reflect.DeepEqual(files[had].representation, text.representation) {
+			return files, text.representation, nil
+		}
+		named = *files[had].representation.Checksum
+	}
+	if (had >= 0) != (request.Replaces != nil) || request.Replaces != nil && *request.Replaces != named {
+		return nil, none, xynolog.TransportErrorOfStatus(servicetexts.ArchivistMessagesHttpRepresentationTextReplaced(named), http.StatusConflict, 0, false)
+	}
+	return append(slices.DeleteFunc(slices.Clone(files), storedFile.isAnchoredText), text), text.representation, nil
 }
 
 // receive opens each source of an upload by method to path once, reads it as
@@ -371,6 +440,30 @@ func (c *InMemoryContent) PutRepresentation(_ context.Context, resource api.Reso
 	})
 }
 
+// PutAnchoredText receives the upload's file (see receive), stores it as the
+// anchored text of resource's display (see holdText), and answers with what
+// resource then says of it. A resource with nothing stored is not found.
+func (c *InMemoryContent) PutAnchoredText(_ context.Context, resource api.ResourceId, request api.PutAnchoredTextRequest) *xynolog.Upload[api.AddRepresentationResponse] {
+	return xynolog.NewUpload(func(api.AddRepresentationResponse) api.ResourceId { return resource }, func(report func(api.UploadProgress)) (api.AddRepresentationResponse, error) {
+		contents, err := receive(xynolog.RouteUploadRepresentation.Method, resourcepath.Of(xynolog.RouteUploadRepresentation.Path, resource), report, request.File)
+		if err != nil {
+			return api.AddRepresentationResponse{}, err
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.calls = append(c.calls, ContentCall{Operation: "putAnchoredText", Resource: resource, AnchoredText: &request})
+		if len(c.stored[resource]) == 0 {
+			return api.AddRepresentationResponse{}, notFound("content", resource)
+		}
+		held, representation, err := holdText(c.stored[resource], request, contents[0])
+		if err != nil {
+			return api.AddRepresentationResponse{}, err
+		}
+		c.stored[resource] = held
+		return api.AddRepresentationResponse{Representation: representation}, nil
+	})
+}
+
 // PutMessage receives the upload's file (see receive), and stores it as the
 // message of turn: a resource of this double's making, the same one however
 // often the turn is put.
@@ -444,6 +537,11 @@ func (c *InMemoryContent) GetBinaryStream(_ context.Context, resource api.Resour
 	return api.ResourceRepresentationStream{Stream: io.NopCloser(bytes.NewReader(content.Data)), ContentType: content.ContentType}, nil
 }
 
+func (c *InMemoryContent) GetAnchoredText(_ context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
+	c.record(ContentCall{Operation: "getAnchoredText", Resource: resource})
+	return read(c, c.anchored, "anchored text", resource)
+}
+
 func (c *InMemoryContent) GetResourceGraph(_ context.Context, resource api.ResourceId) (api.GetResourceResponse, error) {
 	c.record(ContentCall{Operation: "getResourceGraph", Resource: resource})
 	return read(c, c.graphs, "description", resource)
@@ -452,11 +550,6 @@ func (c *InMemoryContent) GetResourceGraph(_ context.Context, resource api.Resou
 func (c *InMemoryContent) GetAnnotations(_ context.Context, resource api.ResourceId) (api.GetAnnotationsResponse, error) {
 	c.record(ContentCall{Operation: "getAnnotations", Resource: resource})
 	return read(c, c.annotations, "annotations", resource)
-}
-
-func (c *InMemoryContent) GetAnchoredText(_ context.Context, resource api.ResourceId) (api.AnchoredTextAnswer, error) {
-	c.record(ContentCall{Operation: "getAnchoredText", Resource: resource})
-	return read(c, c.anchored, "anchored text", resource)
 }
 
 func (c *InMemoryContent) GetConversation(_ context.Context, conversation api.ConversationId) (api.Conversation, error) {

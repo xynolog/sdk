@@ -31,16 +31,20 @@ from xynolog.errors import TransportError, XynologError
 from xynolog.http import HttpTransport, TransportTiming, gateway_http
 from xynolog.http.content import form_of
 from xynolog.identifiers import AnnotationId, ConversationId, JobId, ResourceId, RunId, TurnId
+from xynolog.model import written
 from xynolog.transport import ContentTransport, Upload, UploadProgress, byte_source_of
 from xynolog.types import (
     AddRepresentationResponse,
+    AnchoredTextUpload,
     ByteSource,
     CreateResourceResponse,
     GivenTextKind,
     GivenTextUpload,
     Instrument,
+    JobAttempt,
     MessageUpload,
     ProducedBytes,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -81,6 +85,8 @@ def test_an_upload_names_every_field_its_form_has_and_no_other() -> None:
     upload = {field.name for field in fields(PutBinaryRequest)}
     assert upload - {"representations"} == set(ResourceUpload.model_fields) - {"representation", "representation_fields"}
     assert {field.name for field in fields(PutRepresentationRequest)} == set(RepresentationUpload.model_fields)
+    # The transport states what is the same for every anchored text.
+    assert {field.name for field in fields(PutAnchoredTextRequest)} == set(AnchoredTextUpload.model_fields) - {"format", "rel"}
     assert {field.name for field in fields(PutMessageRequest)} == set(MessageUpload.model_fields)
     assert {field.name for field in fields(PutGivenTextRequest)} == set(GivenTextUpload.model_fields)
 
@@ -93,6 +99,18 @@ def a_representation_of_every_member() -> PutRepresentationRequest:
         storage_uri='file://uploads/a "quoted"\r\nplace.txt',
         language="es",
         instrument=[Instrument(name="Apple Pencil")],
+    )
+
+
+def an_anchored_text_of_every_member() -> PutAnchoredTextRequest:
+    return PutAnchoredTextRequest(
+        file=byte_source_of(b'{"declined":"no-text-layer"}'),
+        content_checksum="9f86",
+        replaces="ef0e",
+        job_id=JobId("job-1"),
+        attempt=JobAttempt(2),
+        language="es",
+        instrument=[Instrument(name="a reader", version="5.5")],
     )
 
 
@@ -129,6 +147,7 @@ def an_upload_of_every_member() -> PutBinaryRequest:
             Instrument(name="notes-app", version="3.1"),
         ],
         job_id=JobId("job-1"),
+        attempt=JobAttempt(2),
         is_draft=True,
         clone_token="a clone token",
         archive_original=False,
@@ -138,19 +157,27 @@ def an_upload_of_every_member() -> PutBinaryRequest:
 def test_each_form_carries_every_member_its_upload_can_state() -> None:
     # What fills each form is written by hand. A member a request gains is to be stated here, and one a form gains is
     # missing from what is sent until the upload fills it.
-    for request in (an_upload_of_every_member(), a_representation_of_every_member(), a_message_of_every_member(), a_given_text()):
+    for request in (
+        an_upload_of_every_member(),
+        a_representation_of_every_member(),
+        an_anchored_text_of_every_member(),
+        a_message_of_every_member(),
+        a_given_text(),
+    ):
         assert [field.name for field in fields(request) if getattr(request, field.name) is None] == []
 
     async def scenario() -> list[dict[str, tuple[bytes, dict[str, str]]]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             await transport.content.put_binary(an_upload_of_every_member())
             await transport.content.put_representation(RESOURCE, a_representation_of_every_member())
+            await transport.content.put_anchored_text(RESOURCE, an_anchored_text_of_every_member())
             await transport.content.put_message(CONVERSATION, TURN, a_message_of_every_member())
             await transport.content.put_given_text(a_given_text())
             sent = (("POST", "/resources"), ("POST", REPRESENTATIONS), ("PUT", TURNS), ("POST", GIVEN_TEXTS))
-            return [gateway.of(method, path)[0].form() for method, path in sent]
+            return [asked.form() for method, path in sent for asked in gateway.of(method, path)]
 
-    of_a_resource, of_a_representation, of_a_message, of_a_given_text = run(scenario())
+    of_a_resource, of_a_representation, of_an_anchored_text, of_a_message, of_a_given_text = run(scenario())
+    assert set(of_an_anchored_text) == {field.alias or name for name, field in AnchoredTextUpload.model_fields.items()}
     assert set(of_a_message) == {field.alias or name for name, field in MessageUpload.model_fields.items()}
     assert set(of_a_given_text) == {field.alias or name for name, field in GivenTextUpload.model_fields.items()}
     assert set(of_a_resource) == {field.alias or name for name, field in ResourceUpload.model_fields.items()}
@@ -200,6 +227,7 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
             '{"name":"notes-app","version":"3.1"}]'
         ),
         "jobId": "job-1",
+        "attempt": "2",
         "isDraft": "true",
         "cloneToken": "a clone token",
         "archiveOriginal": "false",
@@ -208,6 +236,40 @@ def test_an_upload_carries_its_bytes_unchanged_and_each_field_under_its_own_name
     total = len(EVERY_BYTE) + len(WORDS)
     assert int(stated_length) > total
     assert len(one_count(reports, total=total, sent=total, of=created)) > 2
+
+
+def test_an_anchored_text_is_sent_to_its_resource_with_what_was_stated_of_it() -> None:
+    packed = b'{"declined":"no-text-layer"}'
+    # An empty language is none.
+    least = PutAnchoredTextRequest(file=byte_source_of(packed), content_checksum="9f86", language="")
+
+    async def scenario() -> tuple[list[AddRepresentationResponse], list[dict[str, tuple[bytes, dict[str, str]]]], list[bool]]:
+        async with GatewayServer() as gateway, transport_to(gateway) as transport:
+            added = [await transport.content.put_anchored_text(RESOURCE, text) for text in (least, an_anchored_text_of_every_member())]
+            sent = gateway.of("POST", REPRESENTATIONS)
+            return added, [asked.form() for asked in sent], ["idempotency-key" in asked.headers for asked in sent]
+
+    added, forms, keyed = run(scenario())
+    assert keyed == [True, True]
+    for form in forms:
+        data, headers = form.pop("file")
+        assert (data, headers["content-type"]) == (packed, "application/vnd.xynolog.anchored-text+json")
+        assert 'filename="anchored-text"' in headers["content-disposition"]
+    told = [{name: value.decode() for name, (value, _) in form.items()} for form in forms]
+    # The format and the role every one has, what its caller stated, and nothing else.
+    every = {"format": "application/vnd.xynolog.anchored-text+json", "rel": "anchored-text", "contentChecksum": "9f86"}
+    assert told == [
+        every,
+        {
+            **every,
+            "replaces": "ef0e",
+            "jobId": "job-1",
+            "attempt": "2",
+            "language": "es",
+            "instrument": '[{"name":"a reader","version":"5.5"}]',
+        },
+    ]
+    assert [one.representation.content_checksum for one in added] == ["9f86", "9f86"]
 
 
 def one_count(reports: list[UploadProgress], *, total: int | None, sent: int, of: ResourceId) -> list[UploadProgressProgress]:
@@ -283,6 +345,9 @@ UNWRITABLE: dict[str, Callable[[ContentTransport], Sent]] = {
     ),
     "an added file's language": lambda content: content.put_representation(
         RESOURCE, replace(a_representation_of_every_member(), language=LONE_SURROGATE)
+    ),
+    "an anchored text's language": lambda content: content.put_anchored_text(
+        RESOURCE, replace(an_anchored_text_of_every_member(), language=LONE_SURROGATE)
     ),
     "a message's name": lambda content: content.put_message(CONVERSATION, TURN, replace(a_message_of_every_member(), name=LONE_SURROGATE)),
 }
@@ -1743,6 +1808,7 @@ def test_every_path_that_names_something_is_filled_with_the_ids_of_what_is_asked
     routes = [route for route in vars(gateway_http).values() if isinstance(route, gateway_http.GatewayRoute) and "{" in route.path]
     # A browser's own read of an image, which carries a media token in place of the transport's.
     routes.remove(gateway_http.GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN)
+    routes.remove(gateway_http.GET_RESOURCE_REPRESENTATION_WITH_MEDIA_TOKEN_AS_LD_JSON)
 
     async def scenario() -> set[tuple[str, str]]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
@@ -1753,7 +1819,6 @@ def test_every_path_that_names_something_is_filled_with_the_ids_of_what_is_asked
                 content.get_binary(RESOURCE),
                 content.get_resource_graph(RESOURCE),
                 content.get_annotations(RESOURCE),
-                content.get_anchored_text(RESOURCE),
                 content.get_conversation(CONVERSATION),
                 content.get_conversation_run(CONVERSATION, RUN),
             ]
@@ -1816,6 +1881,21 @@ def test_a_read_by_checksum_asks_for_it_encoded_and_a_read_without_one_asks_for_
     assert paths == [path for path in asked_for for _ in range(2)]
 
 
+def test_a_read_of_bytes_does_not_ask_for_the_media_type_its_caller_s_client_asks_for() -> None:
+    async def scenario() -> list[str]:
+        async with GatewayServer() as gateway, httpx.AsyncClient(headers={"Accept": "application/json"}, trust_env=False) as http:
+            gateway.stored[RESOURCE] = ("image/png", EVERY_BYTE)
+            transport = HttpTransport(gateway.origin, token=Variable[str | None]("t"), channels=("beckon:focus",), timing=QUICK, http=http)
+            async with transport:
+                await soon(transport.content.get_binary(RESOURCE))
+                async with aclosing((await soon(transport.content.get_binary_stream(RESOURCE))).stream) as pieces:
+                    _ = [piece async for piece in pieces]
+            return [asked.headers["accept"] for asked in gateway.asked if asked.path == f"/resources/{RESOURCE}"]
+
+    # Which of a resource's files a read of its bytes gives is never the client's to choose.
+    assert run(scenario()) == ["*/*", "*/*"]
+
+
 def test_a_read_whose_bytes_stop_coming_fails_as_unavailable_and_one_left_early_ends() -> None:
     async def scenario() -> tuple[list[str], int]:
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
@@ -1837,6 +1917,60 @@ def test_a_read_whose_bytes_stop_coming_fails_as_unavailable_and_one_left_early_
     assert first > 0
 
 
+READING = "application/vnd.xynolog.anchored-text+json"
+
+
+def test_an_anchored_text_is_one_request_for_its_media_type_and_why_there_is_none_is_an_answer_and_no_failure() -> None:
+    answers = [
+        Answer(headers={"Content-Type": READING}, body=b'{"declined":"no-text-layer"}'),
+        Answer(status=406, body=b'{"error":"None was made of what it holds now","code":"not-yet"}'),
+        Answer(status=406, body=b'{"error":"It is an image","code":"no-such-type"}'),
+        Answer(status=404, body=b'{"error":"It shows nothing","code":"representation"}'),
+    ]
+
+    async def scenario() -> tuple[list[JsonValue], list[tuple[str, str | None]], list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("GET", "/resources/res-1")] = list(answers)
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                read: list[JsonValue] = [written(await transport.content.get_anchored_text(RESOURCE)) for _ in answers]
+            asked = [(asked.path, asked.headers.get("accept")) for asked in gateway.asked if asked.method == "GET"]
+            return read, asked, [error async for error in failures]
+
+    read, asked, reported = run(scenario())
+    assert read == [{"kind": "declined", "declined": "no-text-layer"}, {"kind": "not-yet"}, {"kind": "no-map"}, {"kind": "no-map"}]
+    assert asked == [("/resources/res-1", READING)] * 4
+    assert reported == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "code"),
+    [
+        (Answer(status=404, body=b'{"error":"Nobody has it","code":"resource"}'), "not-found"),
+        (Answer(status=404, body=b"no such page"), "not-found"),
+        (Answer(status=404, body=b'{"error":"No such page"}'), "not-found"),
+        (Answer(status=404, body=b'{"error":"No such page","code":"not-yet"}'), "not-found"),
+        (Answer(status=406, body=b'{"error":"Not acceptable"}'), "error"),
+        (Answer(status=403, body=b'{"error":"Not yours","code":"representation"}'), "forbidden"),
+        (Answer(body=b"no text at all"), "error"),
+    ],
+    ids=["no resource", "no words", "no code", "another code", "a 406 with no code", "another status", "no anchored text"],
+)
+def test_an_answer_that_does_not_say_there_is_no_text_is_a_failure_and_is_reported(answer: Answer, code: str) -> None:
+    async def scenario() -> tuple[TransportError, list[XynologError]]:
+        async with GatewayServer() as gateway:
+            gateway.scripted[("GET", "/resources/res-1")] = [answer]
+            async with transport_to(gateway) as transport:
+                failures = transport.failures()
+                with pytest.raises(TransportError) as failed:
+                    await transport.content.get_anchored_text(RESOURCE)
+            return failed.value, [error async for error in failures]
+
+    failed, reported = run(scenario())
+    assert failed.code == code
+    assert reported == [failed]
+
+
 def test_a_description_is_what_the_gateway_answers_and_an_answer_that_is_not_the_one_declared_is_a_failure() -> None:
     described: dict[str, JsonValue] = {
         "resource": {"@context": "https://schema.org/", "@id": "res-1", "name": "Described", "representations": []},
@@ -1847,7 +1981,7 @@ def test_a_description_is_what_the_gateway_answers_and_an_answer_that_is_not_the
         async with GatewayServer() as gateway, transport_to(gateway) as transport:
             gateway.described[RESOURCE] = described
             graph = await transport.content.get_resource_graph(RESOURCE)
-            gateway.scripted[("GET", "/resources/res-1/jsonld")] = [Answer(body=b'{"resource": "not a description"}')]
+            gateway.scripted[("GET", "/resources/res-1")] = [Answer(body=b'{"resource": "not a description"}')]
             with pytest.raises(TransportError) as undeclared:
                 await transport.content.get_resource_graph(RESOURCE)
             return graph.model_dump(mode="json", exclude_unset=True), undeclared.value
@@ -1855,56 +1989,6 @@ def test_a_description_is_what_the_gateway_answers_and_an_answer_that_is_not_the
     graph, undeclared = run(scenario())
     assert graph == described
     assert (undeclared.code, undeclared.status) == ("error", 200)
-
-
-def test_an_anchored_text_is_the_gateway_s_answer_whichever_shape_it_is_and_an_answer_that_is_none_of_them_is_a_failure() -> None:
-    path = "/resources/res-1/anchored-text"
-    answers: list[dict[str, JsonValue]] = [
-        {
-            "kind": "extracted",
-            "method": "pdf-text-layer",
-            "text": "Ada Lovelace",
-            "items": [{"start": 0, "end": 12, "page": 1, "x": 72, "y": 700, "width": 80, "height": 12}],
-        },
-        {"kind": "declined", "declined": "too-large"},
-        {"kind": "not-yet"},
-        {"kind": "no-map"},
-        {"kind": "unknown"},
-    ]
-
-    async def scenario() -> tuple[list[JsonValue], list[str | None], list[TransportError], int]:
-        async with GatewayServer() as gateway, transport_to(gateway, token="the-token") as transport:
-            answered: list[JsonValue] = []
-            for answer in answers:
-                gateway.anchored_texts[RESOURCE] = answer
-                answered.append((await transport.content.get_anchored_text(RESOURCE)).model_dump(mode="json", exclude_unset=True))
-            carried = [asked.headers.get("authorization") for asked in gateway.of("GET", path)]
-            failed: list[TransportError] = []
-            for said in (
-                # A member of the shape it names is missing; and the answer inside a `response`, as a reply on the bus has one,
-                # which names no shape, so it lacks what the first of them requires.
-                b'{"kind": "extracted", "method": "pdf-text-layer", "items": []}',
-                b'{"response": {"kind": "unknown"}}',
-            ):
-                gateway.scripted[("GET", path)] = [Answer(body=said)]
-                with pytest.raises(TransportError) as undeclared:
-                    await transport.content.get_anchored_text(RESOURCE)
-                failed.append(undeclared.value)
-            # The gateway cannot reach the Archivist: asked a second time, as any read is, and refused again.
-            gateway.scripted[("GET", path)] = [Answer(status=503, body=b'{"error":"The Archivist cannot be reached"}')] * 2
-            with pytest.raises(TransportError) as refused:
-                await transport.content.get_anchored_text(RESOURCE)
-            return answered, carried, [*failed, refused.value], len(gateway.of("GET", path))
-
-    answered, carried, (lacking, wrapped, refused), asked = run(scenario())
-    # An absence is an answer as the text is: each is given to the caller as the gateway said it.
-    assert answered == answers
-    assert carried == ["Bearer the-token"] * len(answers)
-    assert (lacking.code, lacking.status) == (wrapped.code, wrapped.status) == ("error", 200)
-    assert lacking.message == f"GET {path} answered what is not its declared body: it has no `text`"
-    assert wrapped.message == f"GET {path} answered what is not its declared body: it has no `text`"
-    assert (refused.code, refused.status, refused.message) == ("unavailable", 503, "The Archivist cannot be reached")
-    assert asked == len(answers) + 2 + 2
 
 
 def test_each_read_of_the_gateway_itself_is_one_request_to_its_own_path_and_carries_the_token_where_it_needs_one() -> None:

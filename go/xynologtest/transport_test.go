@@ -115,7 +115,7 @@ func TestAFrameEmittedThroughTheDoubleComesBackInTheTraceItWasSentIn(t *testing.
 	}{
 		{traced, bus.BeckonFocus.Channel(), focus},
 		{context.Background(), bus.BeckonFocus.Channel(), focus},
-		{traced, bus.BeckonHover.Channel(), map[string]any{"annotationId": "ann-1"}},
+		{traced, bus.BeckonSparkle.Channel(), map[string]any{"annotationId": "ann-1"}},
 	} {
 		if _, _, err := transport.Emit(emit.ctx, emit.channel, emit.payload, api.Envelope{}); err != nil {
 			t.Fatalf("emitting on %s: %v", emit.channel, err)
@@ -188,17 +188,18 @@ func TestAJobHeldOverTheDoubleIsInItsRepliesArrivalsTraceAndWhatIsDoneForItIsRec
 
 	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels})
 	defer transport.Close()
-	transport.QueueReply(bus.JobClaim.Request().Channel(), json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark",`+
+	transport.QueueReply(bus.JobRegisterWorkers.Request().Channel(), json.RawMessage(`{"held":[]}`))
+	transport.QueueReply(bus.JobClaim.Request().Channel(), json.RawMessage(`{"job":{"status":"running","metadata":{"id":"job-1","type":"mark",`+
 		`"userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},`+
-		`"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`))
+		`"params":{"resourceId":"res-1","motivation":"highlighting"},"attempt":1,"holder":"did:web:example.org:agents:worker",`+
+		`"startedAt":"2026-10-01T00:00:01.000Z","progress":{},"heardAt":"2026-10-01T00:00:01.000Z"}}`))
 	client := xynologtest.NewTestClient(xynologtest.TestClientConfig{Transport: transport, Timing: xynolog.DefaultClientTiming()}).Client
 	defer client.Close()
 	var marks []api.JobFilter
 	if err := json.Unmarshal([]byte(`[{"jobType":"mark","params":{"motivation":"highlighting"}}]`), &marks); err != nil {
 		t.Fatal(err)
 	}
-	claims := client.Job.Claim(api.ClaimOptions{Accepts: marks})
-	defer claims.Close()
+	claims := client.Job.Claim(xynolog.NewWorker(marks, nil, nil), nil)
 	next, stop := iter.Pull2(claims.All())
 	defer stop()
 	job, err, more := next()

@@ -73,18 +73,11 @@ export type {
   PersistedEventType,
   EventInput,
 } from './persisted-events';
-export {
-  PERSISTED_EVENT_PAYLOADS,
-  PERSISTED_EVENT_TYPES,
-} from './persisted-events';
+export { PERSISTED_EVENT_TYPES } from './persisted-events';
 
 // Bus protocol (unified EventMap — all channels on the EventBus)
-export type { EventMap, EventName, EmittableChannel } from './bus-protocol';
-export {
-  ENRICHED_EVENT_TYPES,
-  CHANNEL_SCHEMAS,
-  TRACE_FIELD,
-} from './bus-protocol';
+export type { EventMap, EventName } from './bus-protocol';
+export { ENRICHED_EVENT_TYPES, TRACE_FIELD } from './bus-protocol';
 export type { EnrichedEventType } from './bus-protocol';
 
 // Event utilities
@@ -129,8 +122,10 @@ export {
   reconcile,
   annotationOfSpan,
   annotationOfResource,
-  SpanRefusedError,
 } from './annotation-builders';
+
+// What a span, or an anchored text whose items do not index it, is refused with
+export { SpanRefusedError } from './span-refusal';
 
 // W3C Web Annotation accessors (target/body/selector helpers + type guards)
 export {
@@ -163,14 +158,14 @@ export type {
   FragmentSelector,
 } from './web-annotation-utils';
 
-// PDF viewrect FragmentSelector codec (peer of the W3C FragmentSelector wrapper)
-export {
-  createFragmentSelector,
-  parseFragmentSelector,
-} from './pdf-coordinates';
+// A rectangle on a page of a PDF, as a FragmentSelector and back
+export { pdfFragment, pdfRectangle } from './pdf-coordinates';
 
 // PDF text <-> geometry anchoring (locate/textUnder are inverses)
 export { locate, textUnder } from './pdf-anchoring';
+
+// Which of a resource's files is its anchored text, and what that file holds
+export { getAnchoredTextChecksum, unpackAnchoredText } from './anchored-text';
 
 // ResourceDescriptor accessors
 export {
@@ -209,15 +204,13 @@ export {
 
 // Channel set every concrete transport bridges into the client's bus.
 export {
+  BRIDGED_CHANNELS,
   RESOURCE_SCOPED_CHANNELS,
+  type BridgedChannel,
   type ResourceScopedChannel,
   type UnscopedChannel,
 } from './bridged-channels';
-export {
-  BRIDGED_CHANNELS,
-  isResourceScopedChannel,
-  type BridgedChannel,
-} from './bridging';
+export { isResourceScopedChannel } from './bridging';
 
 // Request/reply over the bus — the transport-neutral primitive.
 export {
@@ -299,17 +292,23 @@ export * from './service-texts';
 export * from './sign-in';
 export {
   BUS_OPERATIONS,
+  LIMITS_OPERATIONS,
   type BusOperationKey,
   type BusOperationSpec,
+  type LimitsOperation,
 } from './bus-operations';
-export { LIMITS_OPERATIONS, type LimitsOperation } from './limits-operations';
 export {
-  CHANNEL_ATTRS,
-  type ChannelAttrs,
+  CHANNEL_FACTS,
+  type ChannelAudience,
   type ChannelDelivery,
-  type ChannelDirection,
+  type ChannelEffect,
+  type ChannelFacts,
+  type ChannelKind,
+  type ChannelShape,
+  type MayEmit,
+  type RecordStream,
+  type RecordStreamKind,
 } from './bus-classification';
-export { channelAttrsOf, channelWrites } from './channel-attrs';
 
 // Render-time anchoring (combines position + quote selectors with scoring)
 export { anchorAnnotation } from './anchor-annotation';
@@ -405,6 +404,7 @@ export {
   faultOf,
   isPlace,
   isSchemaName,
+  longestOf,
   membersOf,
   readOfShape,
 } from './required';
@@ -423,7 +423,3 @@ export {
   retryAfterMs,
 } from './retry';
 export type { HttpStatusError } from './retry';
-
-// Browser ↔ launcher KB discovery — the canonical served URL of the
-// launcher's discovery document.
-export { DISCOVERY_URL_PATH } from './discovery';

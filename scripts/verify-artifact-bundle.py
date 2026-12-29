@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Verify an SDK artifact bundle's manifest identities and file digests, and Protocol's printed tree it carries.
 
-Each artifact says whether release publishes it to a registry. No published artifact of a language in HELD carries a
-loader of Protocol's printed tree: its loaders are test code, in a test-only home or a package no registry takes.
+Each artifact says whether release publishes it to a registry. No published artifact carries a loader of Protocol's
+printed tree: the loaders are test code, in a test-only home or a package no registry takes.
 """
 
 import argparse
@@ -14,10 +14,6 @@ import tarfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
-
-# The languages whose loaders have left their SDK packages. Each SDK's move adds its language, and the last of them
-# deletes this, so that every language is held.
-HELD: frozenset[str] = frozenset({"csharp", "haskell", "kotlin", "ocaml", "python", "rust", "swift", "typescript"})
 
 # A loader's file or directory, as each language spells its name.
 LOADER = re.compile(r"protocol[-_]?data", re.IGNORECASE)
@@ -92,14 +88,13 @@ def verify_tree(bundle: Path, tree: Tree) -> None:
         sys.exit(f"Protocol's printed tree holds {files} files, and its manifest counts {tree['files']}")
 
 
-def verify(arguments: list[str], held: frozenset[str]) -> None:
-    """Verify the bundle the arguments name, holding the languages in `held` to carry no loader where published."""
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--sdk-commit", required=True)
     parser.add_argument("--protocol-commit", required=True)
     parser.add_argument("--language", action="append", default=[])
-    args = parser.parse_args(arguments)
+    args = parser.parse_args()
     bundle = args.bundle.resolve()
     manifest_path = bundle / "artifacts.json"
     if not manifest_path.is_file():
@@ -135,15 +130,11 @@ def verify(arguments: list[str], held: frozenset[str]) -> None:
         actual = sha256(path)
         if actual != artifact["sha256"]:
             sys.exit(f"SDK artifact checksum mismatch: {path}")
-        if artifact["published"] and relative.parts[0] in held:
+        if artifact["published"]:
             carried_loaders = loaders(path)
             if carried_loaders:
                 sys.exit(f"{artifact['path']} carries a loader ({carried_loaders[0]}); no published artifact carries one")
     print(f"Verified SDK artifact bundle {manifest['sdk']['commit']} / {manifest['protocol']['commit']}")
-
-
-def main() -> None:
-    verify(sys.argv[1:], HELD)
 
 
 if __name__ == "__main__":

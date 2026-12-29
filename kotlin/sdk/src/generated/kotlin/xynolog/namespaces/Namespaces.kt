@@ -14,11 +14,15 @@ import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
+import xynolog.identifiers.UserId
 import xynolog.jobs.Claims
+import xynolog.jobs.Worker
 import xynolog.transport.Upload
 import xynolog.types.AddRepresentationResponse
+import xynolog.types.Agent
 import xynolog.types.AnchorRect
 import xynolog.types.AnchoredTextAnswer
+import xynolog.types.AnchoredTextJobParams
 import xynolog.types.Annotation
 import xynolog.types.AnnotationSelector
 import xynolog.types.AttributedEvent
@@ -32,7 +36,6 @@ import xynolog.types.ClaimOptions
 import xynolog.types.CloneResourceWithTokenResponse
 import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
-import xynolog.types.CreateAnnotationRequest
 import xynolog.types.CreateFromTokenOptions
 import xynolog.types.CreateResourceResponse
 import xynolog.types.EnginesWithLimits
@@ -48,18 +51,20 @@ import xynolog.types.HealthResponse
 import xynolog.types.Instrument
 import xynolog.types.Job
 import xynolog.types.JobAnnouncement
-import xynolog.types.JobCompleteCommand
-import xynolog.types.JobConclusion
-import xynolog.types.JobFailCommand
+import xynolog.types.JobDescription
 import xynolog.types.JobListRequest
 import xynolog.types.JobListResponse
-import xynolog.types.JobQueuedEvent
-import xynolog.types.JobReportProgressCommand
+import xynolog.types.JobReached
+import xynolog.types.JobReply
+import xynolog.types.JobResult
+import xynolog.types.JobRunning
+import xynolog.types.JobTakeReply
+import xynolog.types.JobWorkersOfAccount
 import xynolog.types.KbDescription
 import xynolog.types.ListConversationsResponse
 import xynolog.types.ListResourcesResponse
+import xynolog.types.MarkAnnotationRequest
 import xynolog.types.MarkCreateOkResponse
-import xynolog.types.MarkJobCompleteCommand
 import xynolog.types.MarkJobParams
 import xynolog.types.MarkSubmitEvent
 import xynolog.types.MatchResourcesResponse
@@ -69,6 +74,7 @@ import xynolog.types.MatchSearchResult
 import xynolog.types.MediaUrl
 import xynolog.types.Motivation
 import xynolog.types.ProtectedResourceMetadata
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -85,7 +91,6 @@ import xynolog.types.TagSchema
 import xynolog.types.ToolCall
 import xynolog.types.ToolCallOutcome
 import xynolog.types.UserResponse
-import xynolog.types.YieldJobCompleteCommand
 import java.util.concurrent.CompletableFuture
 
 /** The knowledge base's vocabulary: what kinds of things exist. */
@@ -127,6 +132,11 @@ public interface BrowseNamespace {
     public fun tagSchemas(): Cached<kotlin.collections.List<TagSchema>>
 
     public fun engines(): Cached<EnginesWithLimits>
+
+    public suspend fun profiles(dids: kotlin.collections.List<UserId>? = null): kotlin.collections.List<Agent>
+
+    /** `profiles`, for Java. */
+    public fun profilesFuture(dids: kotlin.collections.List<UserId>? = null): CompletableFuture<kotlin.collections.List<Agent>>
 
     public fun events(resourceId: ResourceId): Cached<kotlin.collections.List<AttributedEvent>>
 
@@ -184,10 +194,10 @@ public interface BrowseNamespace {
 
 /** Annotations: their creation and removal, a resource's own metadata, and the annotating of a resource delegated as a job. */
 public interface MarkNamespace {
-    public suspend fun annotation(input: CreateAnnotationRequest, instrument: kotlin.collections.List<Instrument>? = null): MarkCreateOkResponse
+    public suspend fun annotation(input: MarkAnnotationRequest, instrument: kotlin.collections.List<Instrument>? = null): MarkCreateOkResponse
 
     /** `annotation`, for Java. */
-    public fun annotationFuture(input: CreateAnnotationRequest, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<MarkCreateOkResponse>
+    public fun annotationFuture(input: MarkAnnotationRequest, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<MarkCreateOkResponse>
 
     public suspend fun delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: kotlin.collections.List<Instrument>? = null)
 
@@ -214,7 +224,7 @@ public interface MarkNamespace {
     /** `nameConversation`, for Java. */
     public fun nameConversationFuture(conversationId: ConversationId, name: String, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<Unit>
 
-    public fun delegate(resourceId: ResourceId, params: MarkJobParams): Delegation<MarkJobCompleteCommand>
+    public fun delegate(resourceId: ResourceId, params: MarkJobParams, askedOf: UserId? = null): Delegation
 
     public fun request(source: ResourceId, selector: AnnotationSelector, motivation: Motivation): Unit
 
@@ -262,6 +272,8 @@ public interface YieldNamespace {
 
     public fun representation(resourceId: ResourceId, data: PutRepresentationRequest): Upload<AddRepresentationResponse>
 
+    public fun anchoredText(resourceId: ResourceId, data: PutAnchoredTextRequest): Upload<AddRepresentationResponse>
+
     public fun message(conversationId: ConversationId, turnId: TurnId, data: PutMessageRequest): Upload<CreateResourceResponse>
 
     public suspend fun turn(conversationId: ConversationId, turnId: TurnId, resourceId: ResourceId, priorTurnId: TurnId? = null, runId: RunId? = null, instrument: kotlin.collections.List<Instrument>? = null)
@@ -271,7 +283,9 @@ public interface YieldNamespace {
 
     public fun givenText(data: PutGivenTextRequest): Upload<CreateResourceResponse>
 
-    public fun delegate(params: GenerationJobParams, stallDeadlineMs: Long? = null): Delegation<YieldJobCompleteCommand>
+    public fun delegate(params: GenerationJobParams, askedOf: UserId? = null): Delegation
+
+    public fun delegateAnchoredText(resourceId: ResourceId, params: AnchoredTextJobParams, askedOf: UserId? = null): Delegation
 
     public suspend fun cloneToken(resourceId: ResourceId): CloneResourceWithTokenResponse
 
@@ -318,18 +332,8 @@ public interface BeckonNamespace {
     public fun sparkle(annotationId: AnnotationId): Unit
 }
 
-/** Jobs: their lifecycle as it is announced, their status, the list of those the queue has, their cancellation, and, for a worker, the claiming of them. */
+/** Jobs: asking for one, taking one and ending one's attempt at it, asking for one to be stopped, how each stands, by itself, in a list and as it is announced, who takes which, and, for a worker, the claiming of them. */
 public interface JobNamespace {
-    public fun queued(): Typed<JobQueuedEvent>
-
-    public fun progress(): Typed<JobReportProgressCommand>
-
-    public fun complete(): Typed<JobCompleteCommand>
-
-    public fun fail(): Typed<JobFailCommand>
-
-    public fun conclude(): Typed<JobConclusion>
-
     public fun announce(): Typed<JobAnnouncement>
 
     public suspend fun status(jobId: JobId): Job
@@ -342,12 +346,37 @@ public interface JobNamespace {
     /** `list`, for Java. */
     public fun listFuture(page: JobListRequest): CompletableFuture<JobListResponse>
 
-    public suspend fun cancel(jobId: JobId): Boolean
+    public suspend fun create(job: JobDescription, askedOf: UserId? = null): Job
+
+    /** `create`, for Java. */
+    public fun createFuture(job: JobDescription, askedOf: UserId? = null): CompletableFuture<Job>
+
+    public suspend fun take(job: Job, instrument: kotlin.collections.List<Instrument>? = null): JobTakeReply
+
+    /** `take`, for Java. */
+    public fun takeFuture(job: Job, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<JobTakeReply>
+
+    public suspend fun complete(job: JobRunning, result: JobResult? = null, instrument: kotlin.collections.List<Instrument>? = null): JobReply
+
+    /** `complete`, for Java. */
+    public fun completeFuture(job: JobRunning, result: JobResult? = null, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<JobReply>
+
+    public suspend fun release(job: JobRunning, reached: JobReached? = null, instrument: kotlin.collections.List<Instrument>? = null): JobReply
+
+    /** `release`, for Java. */
+    public fun releaseFuture(job: JobRunning, reached: JobReached? = null, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<JobReply>
+
+    public suspend fun cancel(jobId: JobId, instrument: kotlin.collections.List<Instrument>? = null): JobReply
 
     /** `cancel`, for Java. */
-    public fun cancelFuture(jobId: JobId): CompletableFuture<Boolean>
+    public fun cancelFuture(jobId: JobId, instrument: kotlin.collections.List<Instrument>? = null): CompletableFuture<JobReply>
 
-    public fun claim(options: ClaimOptions): Claims
+    public suspend fun workers(): kotlin.collections.List<JobWorkersOfAccount>
+
+    /** `workers`, for Java. */
+    public fun workersFuture(): CompletableFuture<kotlin.collections.List<JobWorkersOfAccount>>
+
+    public fun claim(worker: Worker, options: ClaimOptions? = null): Claims
 }
 
 /** Running a model over a conversation: what is recorded of a run before the model is asked, of each tool it calls before that is run, and of a run that ends with no answer. A run that answers is ended by its turn (`yield.message`). */

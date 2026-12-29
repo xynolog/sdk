@@ -248,6 +248,54 @@ let shape_cases () =
        })
     (Normalize.shape_only bounded)
 
+(* [Normalize.shape_only] drops a choice each of whose members only holds the
+   object to its own members, by what a member of one of them holds too, and
+   keeps a choice that says more. *)
+let choice_cases () =
+  let holding value =
+    layer { Schema.empty with enum = Some [ Schema.String_literal value ] }
+  in
+  let params value =
+    [ ("params", layer { Schema.empty with properties = Some value }) ]
+  in
+  let command one_of =
+    layer
+      {
+        Schema.empty with
+        type_ = Some [ Object ];
+        properties = Some [ ("params", named "Params"); ("id", text) ];
+        one_of;
+      }
+  in
+  let without_id =
+    {
+      Schema.empty with
+      properties = Some (params [ ("yields", holding "one") ]);
+      not_ = Some (layer { Schema.empty with required = Some [ "id" ] });
+    }
+  and with_id =
+    {
+      Schema.empty with
+      properties = Some (params [ ("yields", holding "another") ]);
+      required = Some [ "id" ];
+    }
+  in
+  let kept one_of =
+    match Normalize.shape_only (command (Some one_of)) with
+    | Schema { one_of; _ } -> Option.is_some one_of
+    | Boolean_schema _ -> false
+  in
+  Alcotest.(check bool)
+    "one that holds a member of a member" false
+    (kept [ layer without_id; layer with_id ]);
+  Alcotest.(check bool)
+    "one that gives a member of a member a type" true
+    (kept
+       [
+         layer without_id;
+         layer { with_id with properties = Some (params [ ("yields", text) ]) };
+       ])
+
 let () =
   Alcotest.run "merges"
     [
@@ -262,5 +310,8 @@ let () =
         [
           Alcotest.test_case "a map's keys are kept where they are a type"
             `Quick shape_cases;
+          Alcotest.test_case
+            "a choice that only holds an object to its members is dropped"
+            `Quick choice_cases;
         ] );
     ]

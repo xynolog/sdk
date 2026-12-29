@@ -252,7 +252,15 @@ newXynologBrowser config = mask $ \restore -> do
   restore initialize `onException` dispose owner
 
 spawn :: XynologBrowser -> IO () -> IO ()
-spawn owner action = void $ Lifetime.start (lifetime owner) $ action `catchSync` \problem -> atomically (modifyTVar' (backgroundFailures owner) (<> [problem]))
+spawn owner action = void (Lifetime.start (lifetime owner) (action `catchSync` (atomically . failedInBackground owner)))
+
+-- | Keeps what the registry's work in the background failed with, which
+-- 'dispose' throws. Work that the registry's own close ended has not failed.
+failedInBackground :: XynologBrowser -> SomeException -> STM ()
+failedInBackground owner problem = do
+  over <- Lifetime.isClosed (lifetime owner)
+  let endedByTheClose = over && (busRequestErrorCode <$> fromException problem) == Just Code.BusRequestClosed
+  unless endedByTheClose (modifyTVar' (backgroundFailures owner) (<> [problem]))
 
 catchSync :: IO result -> (SomeException -> IO result) -> IO result
 catchSync action recover = do

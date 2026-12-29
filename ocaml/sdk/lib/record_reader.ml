@@ -100,31 +100,40 @@ let rec trimmed (digits, scale) =
   if digits mod 10 = 0 then trimmed (digits / 10, scale + 1)
   else (string_of_int digits, scale)
 
+(* [value] as [layout] lays out its shortest digits and the point that makes it
+   0.digits * 10^point. Zero has none, and is 0. *)
+let laid_out layout value =
+  if not (Float.is_finite value) then
+    invalid_arg "Record_reader: a number that is written is finite"
+  else if value = 0. then "0"
+  else
+    let digits, scale = trimmed (shortest (Float.abs value)) in
+    let written = layout digits (scale + String.length digits) in
+    if value < 0. then "-" ^ written else written
+
+let after at digits = String.sub digits at (String.length digits - at)
+
+(* The digits with zeros before them or after them as far as the point. *)
+let with_no_exponent digits point =
+  let length = String.length digits in
+  if length <= point then digits ^ String.make (point - length) '0'
+  else if 0 < point then String.sub digits 0 point ^ "." ^ after point digits
+  else "0." ^ String.make (-point) '0' ^ digits
+
 (* A JSON number as ECMA-262's Number::toString writes it, as RFC 8785
    (3.2.2.3) does: the shortest digits that read back as it, written as a
    whole number below 10^21, as a decimal down to 10^-6, and otherwise with an
    exponent. *)
-let number_text value =
-  if not (Float.is_finite value) then
-    invalid_arg "Record_reader.number_text: a JSON number is finite"
-  else if value = 0. then "0"
-  else
-    let digits, scale = trimmed (shortest (Float.abs value)) in
-    let length = String.length digits in
-    let point = scale + length in
-    let after at = String.sub digits at (length - at) in
-    let written =
-      if length <= point && point <= 21 then
-        digits ^ String.make (point - length) '0'
-      else if 0 < point && point <= 21 then
-        String.sub digits 0 point ^ "." ^ after point
-      else if -6 < point && point <= 0 then
-        "0." ^ String.make (-point) '0' ^ digits
+let number_text =
+  laid_out (fun digits point ->
+      if -6 < point && point <= 21 then with_no_exponent digits point
       else
-        let fraction = if length = 1 then "" else "." ^ after 1 in
-        Printf.sprintf "%c%se%+d" digits.[0] fraction (point - 1)
-    in
-    if value < 0. then "-" ^ written else written
+        let fraction =
+          if String.length digits = 1 then "" else "." ^ after 1 digits
+        in
+        Printf.sprintf "%c%se%+d" digits.[0] fraction (point - 1))
+
+let decimal_text = laid_out with_no_exponent
 
 let json_float value =
   let text = number_text value in

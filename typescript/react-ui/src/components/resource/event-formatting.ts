@@ -9,6 +9,7 @@ import type {
   Annotation,
   PersistedEventType,
   TextQuoteSelector,
+  UserId,
   components,
 } from '@xynolog/core';
 import {
@@ -21,6 +22,7 @@ import {
   isArray,
   isObject,
   isString,
+  isUserId,
 } from '@xynolog/core';
 import { ANNOTATORS } from '../../lib/annotation-registry';
 
@@ -44,7 +46,11 @@ type TaggingBody = components['schemas']['TextualBody'] & {
 
 const PERSISTED: ReadonlySet<string> = new Set(PERSISTED_EVENT_TYPES);
 
-/** Whether a stored event's type is one the log persists: the wire states it as any string. */
+/**
+ * Whether a stored event's type is one this package knows: the wire states it
+ * as any string, and a log can hold events of other types. Such an event is
+ * shown by its type's own name.
+ */
 function isPersistedEventType(type: string): type is PersistedEventType {
   return PERSISTED.has(type);
 }
@@ -151,12 +157,20 @@ export function formatEventType(
     case 'mark:entity-tag-removed':
       return t('entitytagRemoved');
 
-    case 'job:started':
     case 'job:assigned':
+      return t('jobAssigned');
+    case 'job:released':
+      return t('jobReleased');
+    case 'job:cancel-accepted':
+      return t('jobCancelAccepted');
     case 'job:completed':
+      return t('jobCompleted');
     case 'job:failed':
+      return isObject(payload) && payload.willRetry === true
+        ? t('jobAttemptFailed')
+        : t('jobFailed');
     case 'job:cancelled':
-      return t('jobEvent');
+      return t('jobCancelled');
 
     case 'yield:representation-added':
     case 'yield:representation-removed':
@@ -223,9 +237,12 @@ export function getEventEmoji(type: string, payload?: unknown): string {
 
     case 'job:completed':
       return '🔗'; // Link emoji for linked document creation
-    case 'job:started':
     case 'job:assigned':
       return '⚙️'; // Gear for job processing
+    case 'job:released':
+      return '↩️'; // Given back, for somebody else to take
+    case 'job:cancel-accepted':
+      return '✋'; // A stop was asked for, and the job goes on until its holder stops
     case 'job:failed':
       return '❌'; // X mark for failed jobs
     case 'job:cancelled':
@@ -353,8 +370,9 @@ export function getEventDisplayContent(
     case 'frame:entity-type-added':
     case 'frame:tag-schema-added':
     case 'principal:profiled':
-    case 'job:started':
     case 'job:assigned':
+    case 'job:released':
+    case 'job:cancel-accepted':
     case 'job:completed':
     case 'job:failed':
     case 'job:cancelled':
@@ -371,6 +389,26 @@ export function getEventDisplayContent(
       return unreachable;
     }
   }
+}
+
+/**
+ * Whom an event of a job is about: who held the job as it was taken, given
+ * back, done or failed, and who asked for a stop. The event's own `userId` is
+ * the dispatcher's, at whose word it is recorded, so its payload is what says.
+ * Null for any other event, and where the payload names nobody.
+ */
+export function jobPrincipal(
+  event: components['schemas']['StoredEventResponse'],
+): UserId | null {
+  const { type, payload } = event;
+  if (!isPersistedEventType(type) || !type.startsWith('job:')) return null;
+  const did = stringField(
+    payload,
+    type === 'job:cancel-accepted' || type === 'job:cancelled'
+      ? 'cancelRequestedBy'
+      : 'holder',
+  );
+  return did !== undefined && isUserId(did) ? did : null;
 }
 
 /**

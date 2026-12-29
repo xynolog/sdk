@@ -36,8 +36,6 @@ import xynolog.cache.Cache
 import xynolog.cache.CachePersister
 import xynolog.cache.CacheRefreshTrigger
 import xynolog.channels.BRIDGED_CHANNELS
-import xynolog.discovery.DiscoveryTransport
-import xynolog.discovery.subscribeDiscovery
 import xynolog.errors.BusRequestError
 import xynolog.errors.BusRequestErrorCode
 import xynolog.errors.TransportError
@@ -49,6 +47,8 @@ import xynolog.http.SecretCredential
 import xynolog.http.ServiceToken
 import xynolog.http.signInDevice
 import xynolog.jobs.JOB_CLAIM_CHANNELS
+import xynolog.jobs.Worker
+import xynolog.jobs.obj
 import xynolog.jobs.running
 import xynolog.live.KbWorld
 import xynolog.live.RESOURCE
@@ -71,12 +71,7 @@ import xynolog.testing.FaultyTransport
 import xynolog.testing.REFUSE_UNSCRIPTED
 import xynolog.testing.Respond
 import xynolog.types.AccessToken
-import xynolog.types.ClaimOptions
 import xynolog.types.ConnectionState
-import xynolog.types.DiscoveredKB
-import xynolog.types.DiscoveryManaged
-import xynolog.types.DiscoveryRead
-import xynolog.types.DiscoveryUnchanged
 import xynolog.types.JobFilter
 import xynolog.types.JobProgress
 import xynolog.types.RetryBudget
@@ -537,39 +532,21 @@ private suspend fun refusedAccountToken(given: ClientClockCasesGiven?, bench: Be
 private val MARK_JOBS: List<JobFilter> = wireJson.decodeFromString(ListSerializer(serializer<JobFilter>()), """[{"jobType":"mark","params":{"motivation":"highlighting"}}]""")
 
 private suspend fun heldJobStall(given: ClientClockCasesGiven?, bench: Bench): Subject {
-    val dispatcher = Respond { operation, payload -> if (operation == "job:claim") running("job-1") else REFUSE_UNSCRIPTED.respond(operation, payload) }
+    val dispatcher = Respond { operation, payload ->
+        when (operation) {
+            "job:register-workers" -> obj("held" to emptyList<String>())
+            "job:claim" -> obj("job" to running("job-1"))
+            else -> REFUSE_UNSCRIPTED.respond(operation, payload)
+        }
+    }
     val transport = bench.held(FaultyTransport(JOB_CLAIM_CHANNELS, emptyList(), dispatcher, bench.context))
     val gateway = Recording()
     val client = bench.held(XynologClient(transport, gateway, gateway, ClientTiming(), null, bench.context, bench.clock))
-    val claims = client.job.claim(ClaimOptions(MARK_JOBS))
+    val claims = client.job.claim(Worker(MARK_JOBS))
     val claiming = bench.work.async { claims.next() }
     bench.test.runCurrent()
     val job = claiming.getCompleted() ?: throw AssertionError("the claims ended before they held a job")
     return Subject(tally(bench, claims.stalled()) { true }, { job.progress(JobProgress(percentage = 50.0)) })
-}
-
-// ── Discovery ───────────────────────────────────────────────────────────
-
-private val MANAGED = DiscoveryManaged(
-    kbs = listOf(wireJson.decodeFromString(DiscoveredKB.serializer(), """{"host":"localhost","port":4000,"placement":"local","managedBy":"xynolog-launcher","did":"did:web:example.org:kb-a"}""")),
-)
-
-/** A launcher's document: one managed knowledge base at the first read, and unchanged at every read after it. */
-private class LauncherDocument : DiscoveryTransport {
-    var reads = 0
-        private set
-
-    override suspend fun read(): DiscoveryRead {
-        reads += 1
-        return if (reads == 1) MANAGED else DiscoveryUnchanged()
-    }
-}
-
-private suspend fun discovery(given: ClientClockCasesGiven?, bench: Bench): Subject {
-    val document = LauncherDocument()
-    val changes = bench.held(subscribeDiscovery(document, Timings.DISCOVERY_INTERVAL_MS))
-    bench.work.launch { changes.collect {} }
-    return Subject({ document.reads }, null)
 }
 
 // ── A client's queries and caches ───────────────────────────────────────
@@ -618,7 +595,6 @@ private val SUBJECTS: Map<ClientClockCasesSubject, suspend (ClientClockCasesGive
     ClientClockCasesSubject.Renewal to ::renewal,
     ClientClockCasesSubject.DeviceGrant to ::deviceGrant,
     ClientClockCasesSubject.HeldJobStall to ::heldJobStall,
-    ClientClockCasesSubject.Discovery to ::discovery,
     ClientClockCasesSubject.InvalidationWindow to ::invalidationWindow,
     ClientClockCasesSubject.SaveDebounce to ::saveDebounce,
     ClientClockCasesSubject.UnansweredRequest to ::unansweredRequest,

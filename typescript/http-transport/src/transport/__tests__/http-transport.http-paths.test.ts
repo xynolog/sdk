@@ -8,8 +8,8 @@
  * Covers:
  *   - Auth / status / health endpoints
  *   - Binary content (`HttpContentTransport.getBinary` + stream)
- *   - A resource's description, its annotations and its anchored text
- *     (`HttpContentTransport.getResourceGraph`, `getAnnotations`, `getAnchoredText`)
+ *   - A resource's description and its annotations
+ *     (`HttpContentTransport.getResourceGraph`, `getAnnotations`)
  *   - A conversation and a run over it (`HttpContentTransport.getConversation`,
  *     `getConversationRun`)
  *   - Multipart upload (`HttpContentTransport.putBinary`)
@@ -391,7 +391,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       annotations: [],
     };
 
-    test('GETs /resources/:id/jsonld and returns the parsed graph', async () => {
+    test('GETs /resources/:id as linked data and returns the parsed graph', async () => {
       vi.mocked(mockKy.get).mockReturnValue({
         text: vi.fn().mockResolvedValue(JSON.stringify(graph)),
       } as never);
@@ -399,8 +399,8 @@ describe('HttpTransport — HTTP wire shape', () => {
       const result = await content.getResourceGraph(testResourceId);
       expect(result).toEqual(graph);
       expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/jsonld`,
-        { headers: {} },
+        `${testBaseUrl}/resources/${testResourceId}`,
+        { headers: { Accept: 'application/ld+json' } },
       );
     });
 
@@ -412,8 +412,8 @@ describe('HttpTransport — HTTP wire shape', () => {
       // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
       await content.getResourceGraph('what? 100% #1/x' as never);
       expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/what%3F%20100%25%20%231%2Fx/jsonld`,
-        { headers: {} },
+        `${testBaseUrl}/resources/what%3F%20100%25%20%231%2Fx`,
+        { headers: { Accept: 'application/ld+json' } },
       );
     });
 
@@ -426,8 +426,13 @@ describe('HttpTransport — HTTP wire shape', () => {
         auth: 'tok-123' as never,
       });
       expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/jsonld`,
-        { headers: { Authorization: 'Bearer tok-123' } },
+        `${testBaseUrl}/resources/${testResourceId}`,
+        {
+          headers: {
+            Authorization: 'Bearer tok-123',
+            Accept: 'application/ld+json',
+          },
+        },
       );
     });
   });
@@ -459,66 +464,6 @@ describe('HttpTransport — HTTP wire shape', () => {
       });
       expect(mockKy.get).toHaveBeenCalledWith(
         `${testBaseUrl}/resources/${testResourceId}/annotations`,
-        { headers: { Authorization: 'Bearer tok-123' } },
-      );
-    });
-  });
-
-  describe('Anchored text (HttpContentTransport.getAnchoredText)', () => {
-    test('GETs /resources/:id/anchored-text and returns the body as the answer', async () => {
-      const answer = {
-        kind: 'extracted',
-        text: 'hello',
-        items: [],
-        method: 'pdf-text-layer',
-      };
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify(answer)),
-      } as never);
-
-      const result = await content.getAnchoredText(testResourceId);
-      expect(result).toEqual(answer);
-      // No deadline of its own: the transport's is the one that outlasts the
-      // Archivist's wait for the Smelter.
-      expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/anchored-text`,
-        { headers: {} },
-      );
-    });
-
-    test('an absence is the answer, and no failure', async () => {
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'not-yet' })),
-      } as never);
-
-      await expect(content.getAnchoredText(testResourceId)).resolves.toEqual({
-        kind: 'not-yet',
-      });
-    });
-
-    test('an id is one segment of the path, whatever text a caller with no type checker hands over', async () => {
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'unknown' })),
-      } as never);
-
-      // Not a ResourceId: its constructor refuses this. JavaScript does not ask.
-      await content.getAnchoredText('what? 100% #1/x' as never);
-      expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/what%3F%20100%25%20%231%2Fx/anchored-text`,
-        { headers: {} },
-      );
-    });
-
-    test('sends the bearer auth header when a token is provided', async () => {
-      vi.mocked(mockKy.get).mockReturnValue({
-        text: vi.fn().mockResolvedValue(JSON.stringify({ kind: 'unknown' })),
-      } as never);
-
-      await content.getAnchoredText(testResourceId, {
-        auth: 'tok-123' as never,
-      });
-      expect(mockKy.get).toHaveBeenCalledWith(
-        `${testBaseUrl}/resources/${testResourceId}/anchored-text`,
         { headers: { Authorization: 'Bearer tok-123' } },
       );
     });
@@ -607,9 +552,9 @@ describe('HttpTransport — HTTP wire shape', () => {
   });
 
   describe('Multipart upload (HttpContentTransport.putBinary)', () => {
-    // Pin the multipart wire shape that POST /resources expects. The
-    // frontend compose page, the generation worker, and any future
-    // server-side caller all funnel through this serializer; drift
+    // Pin the multipart wire shape that POST /resources expects. An app's
+    // compose page, a worker, and any other caller all funnel through
+    // this serializer; drift
     // here = 400s or silent field drops at the route boundary.
 
     // Where there is no XMLHttpRequest, an upload is sent with the
@@ -1022,26 +967,23 @@ describe('HttpTransport — HTTP wire shape', () => {
 
       const wire: unknown[] = [];
       transport
-        .frames('job:fail')
+        .frames('job:announce')
         .subscribe((frame) => wire.push(frame.payload));
       const bridged: unknown[] = [];
-      bus.on('job:fail').subscribe((payload) => bridged.push(payload));
+      bus.on('job:announce').subscribe((payload) => bridged.push(payload));
 
-      // job:fail's payload declares `_userId` and not `_roles`.
-      const failed = {
-        resourceId: 'res-1',
+      // job:announce's payload declares `_userId` and not `_roles`.
+      const announced = {
         jobId: 'job-1',
-        jobType: 'mark',
-        error: 'the model did not answer',
-        _userId: 'did:web:example.org:agents:worker',
+        _userId: 'did:web:example.org:agents:dispatcher',
       };
-      actorHarness.pushEvent('job:fail', {
-        ...failed,
+      actorHarness.pushEvent('job:announce', {
+        ...announced,
         _roles: ['xynolog-service'],
       });
 
-      expect(wire).toEqual([{ ...failed, _roles: ['xynolog-service'] }]);
-      expect(bridged).toEqual([failed]);
+      expect(wire).toEqual([{ ...announced, _roles: ['xynolog-service'] }]);
+      expect(bridged).toEqual([announced]);
 
       bus.destroy();
     });
@@ -1055,32 +997,28 @@ describe('HttpTransport — HTTP wire shape', () => {
       // The wire's own frames are read first, which is what makes the actor the bridge relays from.
       const wire: unknown[] = [];
       transport
-        .frames('job:fail')
+        .frames('job:announce')
         .subscribe((frame) => wire.push(frame.payload));
       const bridged: unknown[] = [];
-      bus.on('job:fail').subscribe((payload) => bridged.push(payload));
+      bus.on('job:announce').subscribe((payload) => bridged.push(payload));
 
-      const lacking = {
-        resourceId: 'res-1',
-        jobType: 'mark',
-        error: 'the model did not answer',
-      };
-      const failed = { ...lacking, jobId: 'job-1' };
-      actorHarness.pushEvent('job:fail', lacking);
-      actorHarness.pushEvent('job:fail', failed);
+      const lacking = { _userId: 'did:web:example.org:agents:dispatcher' };
+      const announced = { ...lacking, jobId: 'job-1' };
+      actorHarness.pushEvent('job:announce', lacking);
+      actorHarness.pushEvent('job:announce', announced);
 
       expect(wire, "the transport's own frames are the wire's").toEqual([
         lacking,
-        failed,
+        announced,
       ]);
       expect(bridged).toStrictEqual([
         new Refused({
-          channel: 'job:fail',
+          channel: 'job:announce',
           member: 'payload.jobId',
           reason: 'lacks',
           payload: lacking,
         }),
-        failed,
+        announced,
       ]);
       expect(warned).not.toHaveBeenCalled();
 
@@ -1151,7 +1089,7 @@ describe('HttpTransport — HTTP wire shape', () => {
       } as never);
       await refusedAs(
         () => content.getResourceGraph(testResourceId),
-        `GET /resources/${testResourceId}/jsonld answered what is not its declared body: it has no \`resource.representations\``,
+        `GET /resources/${testResourceId} answered what is not its declared body: it has no \`resource.representations\``,
       );
     });
 

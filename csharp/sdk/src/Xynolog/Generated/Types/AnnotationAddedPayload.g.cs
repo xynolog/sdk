@@ -9,4 +9,5 @@ public sealed record AnnotationAddedPayload
 {
     [global::Xynolog.Serialization.Wire("annotation")] public required global::Xynolog.Types.Annotation Annotation { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public string? ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("jobId")] public global::Xynolog.Identifiers.JobId? JobId { get; init; }
 }

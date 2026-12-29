@@ -824,18 +824,16 @@ func TestTheEnginesAreShownAsTheirRequestIsAnsweredAndEachHoldersLimitsAsItRepor
 		once[channel] = 1
 	}
 	w.asksCome(t, askedMark{}, once)
-	requests := w.transport.RequestLog()
 	byChannel := map[bus.Channel]xynologtest.RequestLogEntry{}
-	for _, request := range requests {
+	for _, request := range w.transport.RequestLog() {
 		byChannel[request.Channel] = request
 	}
 	engines := byChannel[bus.BrowseEnginesRequested.Request().Channel()]
 	gather := byChannel[bus.GatherLimitsRequested.Request().Channel()]
-	job := byChannel[bus.JobLimitsRequested.Request().Channel()]
 	match := byChannel[bus.MatchLimitsRequested.Request().Channel()]
 
 	// A holder that answers before the engines have nothing to be shown on yet.
-	answerRequest(w.transport, job, `{"limits":[{"engine":`+gemma+`,"limits":{"contextTokens":8192,"maxOutputTokens":1}}]}`)
+	answerRequest(w.transport, gather, `{"limits":[{"engine":`+gemma+`,"limits":{"contextTokens":8192,"maxOutputTokens":1}}]}`)
 	live.nothingMore(t)
 
 	// The engines are shown when their request is answered, with what has been reported so far: they wait for no holder.
@@ -846,31 +844,31 @@ func TestTheEnginesAreShownAsTheirRequestIsAnsweredAndEachHoldersLimitsAsItRepor
 	}
 
 	// A holder that reports later delays only its own engines' limits.
-	answerRequest(w.transport, gather, `{"limits":[{"engine":`+claude+`,"limits":{"contextTokens":9,"maxOutputTokens":1}}]}`)
+	answerRequest(w.transport, match, `{"limits":[{"engine":`+claude+`,"limits":{"contextTokens":9,"maxOutputTokens":1}}]}`)
 	if limits := limitsOf(valueIn[api.EnginesWithLimits](t, live.now(t))); !slices.Equal(limits, []string{"8192", "9"}) {
 		t.Fatalf("shown limits %v", limits)
 	}
-
-	// And one that fails reports none: nothing changes, and nothing is failed.
-	refuseRequest(w.transport, match)
-	live.nothingMore(t)
-	w.asksCome(t, askedMark{}, once)
 
 	// Asking again asks for the engines and every holder again, and shows what there is meanwhile.
 	again := w.mark()
 	w.client.Browse.Engines().Invalidate()
 	w.asksCome(t, again, once)
 	live.nothingMore(t)
-	var reasked xynologtest.RequestLogEntry
-	requests = w.transport.RequestLog()
-	for _, request := range requests[again.requests:] {
-		if request.Channel == engines.Channel {
-			reasked = request
-		}
+	reasked := map[bus.Channel]xynologtest.RequestLogEntry{}
+	for _, request := range w.transport.RequestLog()[again.requests:] {
+		reasked[request.Channel] = request
 	}
-	answerRequest(w.transport, reasked, `{"engines":[{"engine":`+claude+`}]}`)
+
+	// A holder that fails reports none: its engines have no limits, and nothing is failed.
+	refuseRequest(w.transport, reasked[match.Channel])
+	if limits := limitsOf(valueIn[api.EnginesWithLimits](t, live.now(t))); !slices.Equal(limits, []string{"8192", "none"}) {
+		t.Fatalf("shown limits %v", limits)
+	}
+	w.asksCome(t, again, once)
+
+	answerRequest(w.transport, reasked[engines.Channel], `{"engines":[{"engine":`+claude+`}]}`)
 	shown = valueIn[api.EnginesWithLimits](t, live.now(t))
-	if names, limits := namesOf(t, shown), limitsOf(shown); !slices.Equal(names, []string{"anthropic claude-opus-5-5"}) || !slices.Equal(limits, []string{"9"}) {
+	if names, limits := namesOf(t, shown), limitsOf(shown); !slices.Equal(names, []string{"anthropic claude-opus-5-5"}) || !slices.Equal(limits, []string{"none"}) {
 		t.Fatalf("shown %v with limits %v", names, limits)
 	}
 }

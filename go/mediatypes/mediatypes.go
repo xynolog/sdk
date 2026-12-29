@@ -3,7 +3,8 @@
 // The table is generated (registry_gen.go); the rules read from it are here,
 // the ones protocol/specs/src/media-types/cases.json holds in every SDK among them: the
 // format a clone takes, the name content is stored under, and where a type's
-// text comes from, with what follows from that.
+// text comes from and how an annotation of it is anchored, with what follows
+// from those.
 package mediatypes
 
 import (
@@ -16,13 +17,19 @@ import (
 // derived by reading them, or nowhere.
 type TextSource string
 
+// Anchoring is how an annotation says where in a file of a type it is: by a
+// stretch of its text, by a place on a page or in a picture, by a time in it,
+// or by nothing.
+type Anchoring string
+
 // Row is one media type a knowledge base admits, with the extension a stored
-// name takes for it, where its text comes from, and whether it is offered
-// where a person writes a resource.
+// name takes for it, where its text comes from, how an annotation is anchored
+// in it, and whether it is offered where a person writes a resource.
 type Row struct {
 	MediaType  string
 	Extension  string
 	TextSource TextSource
+	Anchoring  Anchoring
 	Authorable bool
 }
 
@@ -124,9 +131,9 @@ func lowered(text string) string {
 
 // TextSourceOf is where the text of a resource of format comes from; the
 // format's parameters and its case are not read. TextSourceDecode: its bytes
-// are its text, in some charset. TextSourcePdfTextLayer: its text is read out
-// of it by the Smelter, which also says where each run of the text is on a
-// page. TextSourceNone: it has no text.
+// are its text, in some charset. TextSourceDerived: its text is read out of it,
+// and is another of the resource's files, its anchored text. TextSourceNone: it
+// has no text.
 //
 // A type the registry has answers as its row says. One it lacks is decoded
 // when it is a text/ type, which is text by what the type says of itself,
@@ -142,30 +149,21 @@ func TextSourceOf(format string) TextSource {
 }
 
 // YieldsGeometryOf is whether the text of a resource of format comes with
-// where each run of it is on a page. It follows from where the text comes
-// from: a text read out of a PDF does, and one decoded from its bytes does
-// not.
+// where each run of it is on a page. It does where the text is derived and an
+// annotation is anchored by a place: a text read out of a PDF does, one decoded
+// from its bytes does not, and nor would one transcribed from a recording.
 func YieldsGeometryOf(format string) bool {
-	switch source := TextSourceOf(format); source {
-	case TextSourcePdfTextLayer:
-		return true
-	case TextSourceDecode, TextSourceNone:
-		return false
-	default:
-		panic(unanswered(source))
-	}
+	row, ok := CapabilitiesOf(format)
+	return ok && DerivesTextOf(format) && row.Anchoring == AnchoringSpatial
 }
 
 // DerivesTextOf is whether the text of a resource of format is derived from
-// its bytes, by the Smelter, and not decoded from them. A reader of a
-// resource's text asks this to know where to read it: a derived text is the
-// anchored text's, and a decoded one is xynolog.DecodeRepresentation's, which
-// refuses every other type. It is another question than YieldsGeometryOf,
-// though no text source yet answers the two differently: a text transcribed
-// from a recording would be derived, and on no page.
+// its bytes, and not decoded from them. A reader of a resource's text asks this
+// to know where to read it: a derived text is the anchored text's, and a
+// decoded one is xynolog.DecodeRepresentation's, which refuses every other type.
 func DerivesTextOf(format string) bool {
 	switch source := TextSourceOf(format); source {
-	case TextSourcePdfTextLayer:
+	case TextSourceDerived:
 		return true
 	case TextSourceDecode, TextSourceNone:
 		return false

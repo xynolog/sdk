@@ -1,22 +1,23 @@
-(* Swift's loader writer: enum ProtocolData of the SDK's test target
-   (swift/sdk/Tests/XynologTests/Generated/ProtocolData.swift), which the
-   SDK's tests read Protocol's printed tree through, laid at the root they
-   name. No library target holds it, so no application builds it. For each
-   table, a function that reads it as its type: the models', where Roots
-   gives the table one ([Catalog.typed]), else one ProtocolData declares,
-   written from the table's model ([Swift_sdk.Table_models],
-   ProtocolDataTables.swift). For each schema, by its $id, each OpenAPI
-   document, bundled, and each suite of the corpus, the JSON as it is. Beside
-   them the lists of what it has: every table, with its loader, and every
-   schema's $id. Each reads through readPrinted (PrintedTree.swift, beside the
-   tests), which throws where the tree is not laid as the model says. *)
+(* Swift's loader writer: enum ProtocolData of the package's target
+   XynologProtocolData (swift/sdk/Tests/XynologProtocolData), which tests read
+   Protocol's printed tree through, laid at the root they name. No product of
+   the SDK's holds it, so no application builds it; the artifact bundle
+   carries it as a package of its own. For each table, a function that reads
+   it as its type: the models', where Roots gives the table one
+   ([Catalog.typed]), else one ProtocolData declares, written from the table's
+   model ([Swift_sdk.Table_models], ProtocolDataTables.swift). For each
+   schema, by its $id, each OpenAPI document, bundled, and each suite of the
+   corpus, the JSON as it is. Beside them the lists of what it has: every
+   table, with its loader, and every schema's $id. Each reads through
+   readPrinted (the target's PrintedTree.swift), which throws where the tree
+   is not laid as the model says. *)
 
 module S = Swift_syntax
 module Models = Swift_sdk.Models
 module Table_models = Swift_sdk.Table_models
 
 let owner = "ProtocolData"
-let directory = "swift/sdk/Tests/XynologTests/Generated"
+let directory = "swift/sdk/Tests/XynologProtocolData/Generated"
 let loaders_path = directory ^ "/ProtocolData.swift"
 let tables_path = directory ^ "/ProtocolDataTables.swift"
 

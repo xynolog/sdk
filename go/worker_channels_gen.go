@@ -6,13 +6,18 @@ package xynolog
 
 import "github.com/xynolog/sdk/go/bus"
 
-// JobClaimChannels is the replies of job:claim, then job:queued and
-// job:cancel-requested.
+// JobClaimChannels is the replies of job:register-workers, job:claim,
+// job:settle and job:status-requested, then job:announce.
 var JobClaimChannels = []bus.Channel{
+	"job:register-workers-ok",
+	"job:register-workers-failed",
 	"job:claimed",
 	"job:claim-failed",
-	"job:queued",
-	"job:cancel-requested",
+	"job:settle-ok",
+	"job:settle-failed",
+	"job:status-result",
+	"job:status-failed",
+	"job:announce",
 }
 
 // JobCommitChannels is the replies of mark:commit.

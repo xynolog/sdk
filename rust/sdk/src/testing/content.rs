@@ -4,29 +4,41 @@
 //! stored, or of a checksum none of its files has, fails as `not-found`, and
 //! so does adding a file to a resource nobody stored, as a gateway's would,
 //! so a test that forgot to seed its content fails where it forgot rather
-//! than on bytes the double made up. A read of an anchored text nobody seeded
-//! fails the same way, though a gateway would answer `unknown`: an answer is
-//! a test's to give. A resource holds the same bytes once, as it does in a
-//! knowledge base, and no file replaces one: bytes a resource does not hold
-//! yet, sent to a `storage_uri` where a file is already, of any resource or
-//! of the same upload, fail as `conflict`, and nothing of that upload is
-//! stored. A message put to a turn twice is one resource, and so is a text a
-//! model is given, whoever gives it. What an upload says of a conversation the
-//! double keeps nowhere but in its calls: a conversation and a run are read as
-//! a test seeded them.
+//! than on bytes the double made up. A resource holds the same bytes once, as
+//! it does in a knowledge base, and no file replaces one: bytes a resource
+//! does not hold yet, sent to a `storage_uri` where a file is already, of any
+//! resource or of the same upload, fail as `conflict`, and nothing of that
+//! upload is stored. An anchored text is one of its resource's files, and the
+//! one that takes another's place: it is of the display's bytes, which have at
+//! most one, and is refused as a knowledge base refuses it, but for what only
+//! the record knows, a job's holder and the bytes the display had before.
+//! Nobody names its place, so nothing says where it is stored. What a
+//! resource's description names is a test's to answer, from
+//! `representations`, and what a read of its anchored text comes to is what a
+//! test seeded. A message put to a turn twice is one resource, and so is
+//! a text a model is given, whoever gives it. What an upload says of a
+//! conversation the double keeps nowhere but in its calls: a conversation and
+//! a run are read as a test seeded them.
 
+use crate::anchored_text::unpack_anchored_text;
 use crate::errors::TransportError;
 use crate::gateway_http::given_text_format;
 use crate::locked;
+use crate::media_types::derives_text_of;
 use crate::service_texts::{
-    archivist_messages_http_representation_place_taken, archivist_messages_http_upload_place_taken,
+    archivist_messages_http_representation_place_taken,
+    archivist_messages_http_representation_text_not_derived,
+    archivist_messages_http_representation_text_of_other_content,
+    archivist_messages_http_representation_text_replaced,
+    archivist_messages_http_upload_place_taken,
 };
 use crate::transport::{BoxFuture, ContentTransport, Upload};
 use crate::types::{
-    AddRepresentationResponse, AddedRepresentationRole, AnchoredTextAnswer, Binary, ByteSource,
-    Conversation, ConversationId, ConversationRunDetail, CreateResourceResponse,
-    GetAnnotationsResponse, GetResourceResponse, Opened, PutBinaryRequest, PutGivenTextRequest,
-    PutMessageRequest, PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
+    AddRepresentationResponse, AddedRepresentationRole, AnchoredTextAnswer,
+    AnchoredTextFieldsFormat, Binary, ByteSource, Conversation, ConversationId,
+    ConversationRunDetail, CreateResourceResponse, GetAnnotationsResponse, GetResourceResponse,
+    Opened, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
     ResourceRepresentation, ResourceRepresentationStream, RunId, TurnId, UploadProgress,
     UploadProgressProgress, UploadProgressStarted,
 };
@@ -55,6 +67,13 @@ pub enum ContentCall {
         request: Box<PutRepresentationRequest>,
         bytes: bytes::Bytes,
     },
+    /// An upload of a resource's anchored text, and the bytes its source gave
+    /// when it was opened.
+    PutAnchoredText {
+        resource_id: ResourceId,
+        request: Box<PutAnchoredTextRequest>,
+        bytes: bytes::Bytes,
+    },
     /// An upload of a message to a turn, and the bytes its source gave when it
     /// was opened.
     PutMessage {
@@ -77,11 +96,21 @@ pub enum ContentCall {
         resource_id: ResourceId,
         checksum: Option<String>,
     },
+    GetAnchoredText(ResourceId),
     GetResourceGraph(ResourceId),
     GetAnnotations(ResourceId),
-    GetAnchoredText(ResourceId),
     GetConversation(ConversationId),
     GetConversationRun(ConversationId, RunId),
+}
+
+/// The checksum a representation states of its bytes: their SHA-256, in
+/// lowercase hexadecimal.
+fn checksum_of(bytes: &[u8]) -> String {
+    digest(&SHA256, bytes)
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// A file a resource holds: what the resource says of it, and its bytes.
@@ -169,24 +198,68 @@ impl Files {
         self.further.push(file);
         Some(representation)
     }
-}
 
-/// The checksum a representation states of its bytes: their SHA-256, in
-/// lowercase hexadecimal.
-fn checksum_of(bytes: &[u8]) -> String {
-    digest(&SHA256, bytes)
-        .as_ref()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    /// Hold `bytes` as the anchored text of the display's, in place of the one
+    /// they have, and give what the resource then says of it. Refused, and
+    /// nothing is stored, in the order and the words of the Archivist's
+    /// refusals: bytes that are none, a display whose text is not derived, a
+    /// text of other bytes, and one in place of another than they have.
+    fn hold_text(
+        &mut self,
+        request: PutAnchoredTextRequest,
+        bytes: bytes::Bytes,
+    ) -> Result<Representation, TransportError> {
+        unpack_anchored_text(&bytes).map_err(|refused| bad_request(refused.message))?;
+        let display = &self.display.representation;
+        if !derives_text_of(&display.media_type) {
+            return Err(bad_request(
+                archivist_messages_http_representation_text_not_derived(&display.media_type),
+            ));
+        }
+        if display.checksum.as_ref() != Some(&request.content_checksum) {
+            return Err(bad_request(
+                archivist_messages_http_representation_text_of_other_content(),
+            ));
+        }
+        let is_text =
+            |held: &Held| held.representation.rel == Some(RepresentationRel::AnchoredText);
+        let had = self.further.iter().position(is_text);
+        let text = Held::of(
+            Representation {
+                rel: Some(RepresentationRel::AnchoredText),
+                content_checksum: Some(request.content_checksum),
+                language: request.language,
+                instrument: request.instrument,
+                ..Representation::new(
+                    AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson.as_str(),
+                )
+            },
+            bytes,
+        );
+        let representation = text.representation.clone();
+        let named = had.and_then(|at| self.further[at].representation.checksum.clone());
+        match had {
+            // Sent again, it is the one they have, whatever it is in place of.
+            Some(at) if self.further[at].representation == representation => {}
+            _ if named != request.replaces => {
+                let named = named.as_deref().unwrap_or("none");
+                return Err(conflict(
+                    archivist_messages_http_representation_text_replaced(named),
+                ));
+            }
+            Some(at) => self.further[at] = text,
+            None => self.further.push(text),
+        }
+        Ok(representation)
+    }
 }
 
 #[derive(Default)]
 struct Inner {
     stored: Mutex<HashMap<ResourceId, Files>>,
+    anchored_texts: Mutex<HashMap<ResourceId, AnchoredTextAnswer>>,
     graphs: Mutex<HashMap<ResourceId, GetResourceResponse>>,
     annotations: Mutex<HashMap<ResourceId, GetAnnotationsResponse>>,
-    anchored_texts: Mutex<HashMap<ResourceId, AnchoredTextAnswer>>,
     /// The resource each turn's message is.
     messages: Mutex<HashMap<(ConversationId, TurnId), ResourceId>>,
     /// The resource each text a model is given is, by its bytes.
@@ -210,6 +283,10 @@ fn not_found(what: &str, of: impl std::fmt::Display) -> TransportError {
         404,
         None,
     )
+}
+
+fn bad_request(message: String) -> TransportError {
+    TransportError::of_status(message, 400, None)
 }
 
 fn conflict(message: String) -> TransportError {
@@ -239,6 +316,12 @@ impl InMemoryContent {
         );
     }
 
+    /// Store `answer` as what a read of the anchored text of `resource_id`
+    /// gives.
+    pub fn seed_anchored_text(&self, resource_id: &ResourceId, answer: AnchoredTextAnswer) {
+        locked(&self.inner.anchored_texts).insert(resource_id.clone(), answer);
+    }
+
     /// Store `graph` as the description of `resource_id`.
     pub fn seed_graph(&self, resource_id: &ResourceId, graph: GetResourceResponse) {
         locked(&self.inner.graphs).insert(resource_id.clone(), graph);
@@ -249,9 +332,15 @@ impl InMemoryContent {
         locked(&self.inner.annotations).insert(resource_id.clone(), annotations);
     }
 
-    /// Store `answer` as what a read of `resource_id`'s anchored text gives.
-    pub fn seed_anchored_text(&self, resource_id: &ResourceId, answer: AnchoredTextAnswer) {
-        locked(&self.inner.anchored_texts).insert(resource_id.clone(), answer);
+    /// What `resource_id` holds, its display first: what a test answers a
+    /// request for its description with. None of one nobody stored.
+    pub fn representations(&self, resource_id: &ResourceId) -> Vec<Representation> {
+        locked(&self.inner.stored)
+            .get(resource_id)
+            .into_iter()
+            .flat_map(Files::all)
+            .map(|held| held.representation.clone())
+            .collect()
     }
 
     /// Store `conversation` as what a read of it gives.
@@ -448,6 +537,29 @@ impl ContentTransport for InMemoryContent {
         })
     }
 
+    /// Answered with the text as its resource holds it.
+    fn put_anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        request: PutAnchoredTextRequest,
+    ) -> Upload<AddRepresentationResponse> {
+        let resource_id = resource_id.clone();
+        self.upload(vec![request.file.clone()], move |inner, mut files| {
+            let bytes = files.remove(0);
+            let mut stored = locked(&inner.stored);
+            locked(&inner.calls).push(ContentCall::PutAnchoredText {
+                resource_id: resource_id.clone(),
+                request: Box::new(request.clone()),
+                bytes: bytes.clone(),
+            });
+            let representation = stored
+                .get_mut(&resource_id)
+                .ok_or_else(|| not_found("content", &resource_id))?
+                .hold_text(request, bytes)?;
+            Ok((resource_id, AddRepresentationResponse { representation }))
+        })
+    }
+
     /// Answered with the resource the turn's message is: one of this double's
     /// making, or the one put there before.
     fn put_message(
@@ -545,6 +657,19 @@ impl ContentTransport for InMemoryContent {
         })
     }
 
+    fn get_anchored_text<'a>(
+        &'a self,
+        resource_id: &'a ResourceId,
+    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>> {
+        Box::pin(async move {
+            locked(&self.inner.calls).push(ContentCall::GetAnchoredText(resource_id.clone()));
+            locked(&self.inner.anchored_texts)
+                .get(resource_id)
+                .cloned()
+                .ok_or_else(|| not_found("anchored text", resource_id))
+        })
+    }
+
     fn get_resource_graph<'a>(
         &'a self,
         resource_id: &'a ResourceId,
@@ -568,19 +693,6 @@ impl ContentTransport for InMemoryContent {
                 .get(resource_id)
                 .cloned()
                 .ok_or_else(|| not_found("annotations", resource_id))
-        })
-    }
-
-    fn get_anchored_text<'a>(
-        &'a self,
-        resource_id: &'a ResourceId,
-    ) -> BoxFuture<'a, Result<AnchoredTextAnswer, TransportError>> {
-        Box::pin(async move {
-            locked(&self.inner.calls).push(ContentCall::GetAnchoredText(resource_id.clone()));
-            locked(&self.inner.anchored_texts)
-                .get(resource_id)
-                .cloned()
-                .ok_or_else(|| not_found("anchored text", resource_id))
         })
     }
 

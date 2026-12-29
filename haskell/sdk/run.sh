@@ -1,21 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-# One plan for the build and for --only-dependencies, so the dependencies
-# built alone are the ones the build uses.
-build=(cabal build all --enable-tests --enable-coverage)
+# One plan for the downloads, for --only-dependencies and for the build, so
+# the dependencies fetched and built alone are the ones the build uses.
+build=(build all --enable-tests --enable-coverage)
 ormolu=/tmp/ormolu/ormolu
-(cd ../toolchain/ormolu && cabal install ormolu --installdir="$(dirname "$ormolu")" \
-  --install-method=copy --overwrite-policy=always)
+(
+  cd ../toolchain/ormolu
+  bash ../../scripts/cabal-download.sh install ormolu --only-download
+  cabal install ormolu --installdir="$(dirname "$ormolu")" --install-method=copy --overwrite-policy=always
+)
+bash ../scripts/cabal-download.sh "${build[@]}" --only-download
 if [[ "${1:-}" == --only-dependencies ]]; then
-  "${build[@]}" --only-dependencies
+  cabal "${build[@]}" --only-dependencies
   exit
 fi
 root=${1:?expected repository root or --only-dependencies}
 bash ../toolchain/toolchain.sh --check
 cabal check
 find src internal test conformance generated -name '*.hs' -exec "$ormolu" --mode check {} +
-"${build[@]}"
+cabal "${build[@]}"
 mkdir -p conformance/bin
 for role in wire live; do
   name="xynolog-haskell-$role-driver"

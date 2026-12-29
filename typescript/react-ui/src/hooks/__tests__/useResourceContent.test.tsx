@@ -27,7 +27,9 @@ const client = {
 } as unknown as XynologClient;
 
 const resource = {
-  representations: [{ mediaType: 'text/plain', byteSize: 11, rel: 'display' }],
+  representations: [
+    { mediaType: 'text/plain', byteSize: 11, rel: 'display', checksum: '9f86' },
+  ],
 } as unknown as ResourceDescriptor;
 
 const RID = resourceId('res-1');
@@ -64,7 +66,41 @@ describe('useResourceContent — bring-your-own-client, no providers', () => {
     await waitFor(() => expect(result.current.content).toBe('Hello World'));
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();
-    expect(mockResourceRepresentation).toHaveBeenCalledWith(RID);
+    expect(mockResourceRepresentation).toHaveBeenCalledWith(RID, '9f86');
+  });
+
+  it('reads the new content once the description has it, and gives no old content for it', async () => {
+    mockResourceRepresentation.mockResolvedValueOnce({
+      data: utf8('before'),
+      contentType: 'text/plain',
+    });
+    const { result, rerender } = renderHook(
+      ({ described }) => useResourceContent(client, RID, described),
+      { initialProps: { described: resource } },
+    );
+    await waitFor(() => expect(result.current.content).toBe('before'));
+
+    mockResourceRepresentation.mockResolvedValueOnce({
+      data: utf8('after'),
+      contentType: 'text/plain',
+    });
+    rerender({
+      described: {
+        representations: [
+          { mediaType: 'text/plain', rel: 'display', checksum: '60e7' },
+        ],
+      } as unknown as ResourceDescriptor,
+    });
+    expect(result.current).toEqual({
+      content: undefined,
+      loading: true,
+      error: null,
+    });
+    await waitFor(() => expect(result.current.content).toBe('after'));
+    expect(mockResourceRepresentation.mock.calls).toEqual([
+      [RID, '9f86'],
+      [RID, '60e7'],
+    ]);
   });
 
   it('transitions through a loading state', async () => {

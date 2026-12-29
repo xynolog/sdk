@@ -32,6 +32,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, inject, test } from 'vitest';
 import {
   BRIDGED_CHANNELS,
+  JobAttempt,
   REQUEST_RETRY_PAUSE_MS,
   TransportError,
   AccessToken,
@@ -39,6 +40,7 @@ import {
   byteSourceOf,
   conversationId,
   givenTextFormats,
+  jobId,
   resourceId,
   runId,
   turnId,
@@ -1676,6 +1678,87 @@ describe('a file added to a resource, outside a browser', () => {
         'POST /resources/res-1/representations answered what is not its declared body: it has no `representation`',
     });
     expect(errors).toEqual([failure]);
+  });
+});
+
+describe("a file's anchored text added to its resource, outside a browser", () => {
+  const RESOURCE = resourceId('res-1');
+  const PACKED = 'application/vnd.xynolog.anchored-text+json';
+  const READ_FROM = 'c0ffee';
+  const ANSWER = {
+    representation: {
+      mediaType: PACKED,
+      rel: 'anchored-text',
+      contentChecksum: READ_FROM,
+    },
+  };
+  const adds: Answer = (_request, response) => {
+    response.writeHead(201, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(ANSWER));
+  };
+
+  test("is POSTed to the resource's representations as what every anchored text is, with every member of its schema, and resolves with the representation answered", async () => {
+    const { url, received } = await gateway(adds);
+    const { content } = contentOf(url);
+    const file = bytes(1024);
+
+    const answer = await content.putAnchoredText(
+      RESOURCE,
+      {
+        // What the file calls itself says nothing of what is sent.
+        file: new File([new Uint8Array(file)], 'scan.json', {
+          type: 'application/json',
+        }),
+        contentChecksum: READ_FROM,
+        replaces: 'abad1dea',
+        jobId: jobId('job-1'),
+        attempt: JobAttempt(2),
+        language: 'en',
+        instrument: [{ name: 'tesseract', version: '5' }],
+      },
+      { auth: TOKEN },
+    );
+
+    expect(answer).toEqual(ANSWER);
+    expect(received[0]!.asked).toBe('POST /resources/res-1/representations');
+    expect(received[0]!.headers.authorization).toBe('Bearer first');
+    expect(received[0]!.headers['idempotency-key']).toEqual(expect.any(String));
+    const form = await formOf(received[0]!);
+    const { file: part, ...stated } = Object.fromEntries(form.entries());
+    expect(stated).toEqual({
+      format: PACKED,
+      rel: 'anchored-text',
+      contentChecksum: READ_FROM,
+      replaces: 'abad1dea',
+      jobId: 'job-1',
+      attempt: '2',
+      language: 'en',
+      instrument: '[{"name":"tesseract","version":"5"}]',
+    });
+    const sent = part as File;
+    expect({ name: sent.name, type: sent.type }).toEqual({
+      name: 'anchored-text',
+      type: PACKED,
+    });
+    expect((await bytesOf(sent)).equals(file)).toBe(true);
+  });
+
+  test('sends nothing of what is not stated, and an empty language is none', async () => {
+    const { url, received } = await gateway(adds);
+    const { content } = contentOf(url);
+
+    await content.putAnchoredText(
+      RESOURCE,
+      { file: new Blob(['x']), contentChecksum: READ_FROM, language: '' },
+      { auth: TOKEN },
+    );
+
+    expect([...(await formOf(received[0]!)).keys()].sort()).toEqual([
+      'contentChecksum',
+      'file',
+      'format',
+      'rel',
+    ]);
   });
 });
 

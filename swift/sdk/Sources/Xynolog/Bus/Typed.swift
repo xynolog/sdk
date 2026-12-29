@@ -40,18 +40,21 @@ public enum Heard<Payload: Sendable>: Sendable {
 func wirePayload<Value: Encodable>(_ payload: Value) throws -> [String: JSONValue] {
   try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(payload))
 }
-func declared(_ payload: [String: JSONValue], stamps: Set<String>) -> [String: JSONValue] {
-  payload.filter { !$0.key.hasPrefix("_") || stamps.contains($0.key) }
+/// `payload`, a payload on `channel`, without what is the bus's: what the gateway stamps on a
+/// payload (a member whose name begins `_`) that the channel's facts do not name among its `stamps`.
+func declared(_ payload: [String: JSONValue], on channel: String) -> [String: JSONValue] {
+  guard let facts = channelFacts[channel] else {
+    preconditionFailure("\(channel) is no channel of the bus's registry")
+  }
+  return payload.filter { !$0.key.hasPrefix("_") || facts.stamps.contains($0.key) }
 }
-/// `payload`, a payload on `channel`, as `Value`, held to the table before it is decoded. What the
-/// gateway stamps on a payload (a member whose name begins `_`) is the bus's: one the channel's
-/// payload does not declare in `stamps` is left out before it is read, as is a member the table
-/// reads as absent. It is refused for its first fault, or, where the table finds none and its
-/// decoder refuses it, for the payload itself.
+/// `payload`, a payload on `channel`, as `Value`, held to the table before it is decoded, as
+/// `payloadAsRead` reads it. It is refused for its first fault, or, where the table finds none and
+/// its decoder refuses it, for the payload itself.
 func held<Value: Decodable>(
-  _ type: Value.Type, _ payload: [String: JSONValue], on channel: String, stamps: Set<String>
+  _ type: Value.Type, _ payload: [String: JSONValue], on channel: String
 ) throws(Fault) -> Value {
-  let read = try payloadAsRead(declared(payload, stamps: stamps), on: channel)
+  let read = try payloadAsRead(payload, on: channel)
   do {
     return try JSONDecoder().decode(type, from: JSONEncoder().encode(read))
   } catch {
@@ -72,7 +75,7 @@ public func heard<Payload>(_ channel: Channel<Payload>, _ carried: Carried) thro
   -> Heard<Payload>
 {
   try onlyOn(channel.name, carried)
-  return heard(Payload.self, on: channel.name, stamps: channel.stamps, carried)
+  return heard(Payload.self, on: channel.name, carried)
 }
 /// What a typed read of `channel`, read for the resource whose scope `carried` was delivered on,
 /// gives for it, as `heard(_:_:)` gives for a channel of no scope.
@@ -80,7 +83,7 @@ public func heard<Payload>(_ channel: ScopedChannel<Payload>, _ carried: Carried
   throws(TransportError) -> Heard<Payload>
 {
   try onlyOn(channel.name, carried)
-  return heard(Payload.self, on: channel.name, stamps: channel.stamps, carried)
+  return heard(Payload.self, on: channel.name, carried)
 }
 /// Throws for `carried` when it was carried on another channel than `channel`.
 private func onlyOn(_ channel: String, _ carried: Carried) throws(TransportError) {
@@ -90,13 +93,13 @@ private func onlyOn(_ channel: String, _ carried: Carried) throws(TransportError
 }
 /// What a typed read of the channel named `channel` gives for `carried`, which was carried on it.
 func heard<Payload: Decodable & Sendable>(
-  _ type: Payload.Type, on channel: String, stamps: Set<String>, _ carried: Carried
+  _ type: Payload.Type, on channel: String, _ carried: Carried
 ) -> Heard<Payload> {
   switch carried {
   case .refused(let refusal): return .refused(refusal)
   case .frame(let frame):
     do throws(Fault) {
-      let payload = try held(type, frame.payload, on: channel, stamps: stamps)
+      let payload = try held(type, frame.payload, on: channel)
       return .delivered(
         Delivered(
           payload: payload, correlationId: frame.correlationId, scope: frame.scope,
@@ -115,16 +118,14 @@ func heard<Payload: Decodable & Sendable>(
 public final class Typed<Payload: Codable & Sendable>: AsyncSequence, Sendable {
   public typealias Element = Heard<Payload>
   private let channel: String
-  private let stamps: Set<String>
   private let source: Events<Carried>
   private let resource: ResourceId?
   private let hold: ResourceHold?
   init(
-    channel: String, stamps: Set<String>, source: Events<Carried>,
-    resource: ResourceId? = nil, hold: ResourceHold? = nil
+    channel: String, source: Events<Carried>, resource: ResourceId? = nil,
+    hold: ResourceHold? = nil
   ) {
     self.channel = channel
-    self.stamps = stamps
     self.source = source
     self.resource = resource
     self.hold = hold
@@ -147,7 +148,7 @@ public final class Typed<Payload: Codable & Sendable>: AsyncSequence, Sendable {
         while let carried = try await iterator.next() {
           if carried.channel != owner.channel { continue }
           if let resource = owner.resource, carried.scope != resource { continue }
-          return heard(Payload.self, on: owner.channel, stamps: owner.stamps, carried)
+          return heard(Payload.self, on: owner.channel, carried)
         }
         owner.dispose()
         return nil

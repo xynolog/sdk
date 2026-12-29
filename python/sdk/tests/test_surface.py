@@ -8,7 +8,8 @@ table says, fails the type checkers.
 What a method does first is one of: a request of a bus operation, a frame sent
 over the wire, a frame published on the client's own bus, a call of the
 content transport, a call of the gateway, or reading a channel of the client's
-own bus. A call that is awaited is driven on a task of its own, and what it
+own bus. What a client makes for itself, an id or a key, a case states as
+`{"$fresh": name}` (`Made`). A call that is awaited is driven on a task of its own, and what it
 resolves with is not this test's to judge: a case holds what the call did, not
 what it was answered.
 """
@@ -56,6 +57,7 @@ from xynolog.testing import (
     GetConversationRun,
     GetResourceGraph,
     InMemoryContent,
+    PutAnchoredText,
     PutBinary,
     PutGivenText,
     PutMessage,
@@ -64,7 +66,7 @@ from xynolog.testing import (
 )
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
-from xynolog.types import PutMessageRequest, PutRepresentationRequest
+from xynolog.types import PutAnchoredTextRequest, PutMessageRequest, PutRepresentationRequest
 
 TABLE: Final = xynolog_protocol_data.client_surface(PROTOCOL)
 FIXTURES: Final[Mapping[str, JsonValue]] = TABLE.fixtures.model_dump(mode="json", by_alias=True)
@@ -84,6 +86,52 @@ def resolved(value: JsonValue) -> JsonValue:
     return {key: resolved(item) for key, item in value.items()}
 
 
+@final
+class Made:
+    """The values the client makes for itself in one case, each by the name the case states it by.
+
+    A name stands for one value in a case. Two names, and two cases, are never
+    given the same.
+    """
+
+    def __init__(self, ever: set[str]) -> None:
+        self._ever: Final = ever
+        """Every value any case was given."""
+        self._named: Final[dict[str, str]] = {}
+
+    def read_in(self, stated: JsonValue, sent: JsonValue, why: str) -> JsonValue:
+        """`stated` with each fresh value of it replaced by the one `sent` has in its place, once that is held to be one."""
+        if isinstance(stated, list):
+            beside = sent if isinstance(sent, list) else []
+            return [self.read_in(item, beside[at] if at < len(beside) else None, why) for at, item in enumerate(stated)]
+        if not isinstance(stated, dict):
+            return stated
+        name = stated.get("$fresh")
+        if isinstance(name, str) and len(stated) == 1:
+            return self._fresh(name, sent, why)
+        within = sent if isinstance(sent, dict) else {}
+        return {key: self.read_in(item, within.get(key), why) for key, item in stated.items()}
+
+    def _fresh(self, name: str, sent: JsonValue, why: str) -> str:
+        assert isinstance(sent, str), f"{why}: no {name} was made: {sent!r}"
+        assert sent, f"{why}: the {name} that was made is empty"
+        if name not in self._named:
+            assert sent not in self._ever, f"{why}: the {name} {sent} was made before"
+            self._ever.add(sent)
+            self._named[name] = sent
+        return self._named[name]
+
+    def same(self, sent: JsonValue, stated: JsonValue, why: str) -> None:
+        """Hold `sent` to what the case states."""
+        assert numbers(sent) == numbers(self.read_in(stated, sent, why)), why
+
+
+@pytest.fixture(scope="module")
+def ever_made() -> set[str]:
+    """Every value a client made for itself in any case."""
+    return set()
+
+
 def numbers(value: JsonValue) -> JsonValue:
     """`value` with every number as the number it is, however it was written: `200` and `200.0` are one JSON number."""
     if isinstance(value, bool):
@@ -100,6 +148,22 @@ def numbers(value: JsonValue) -> JsonValue:
 def file_given(request: PutRepresentationRequest, data: bytes) -> JsonObject:
     """A file beside a resource's display, as the table states what an upload was given of it."""
     given: JsonObject = {"content": data.decode(), "format": request.format, "rel": request.rel, "storageUri": request.storage_uri}
+    if request.language is not None:
+        given["language"] = request.language
+    if request.instrument is not None:
+        given["instrument"] = [written(thing) for thing in request.instrument]
+    return given
+
+
+def text_given(request: PutAnchoredTextRequest, data: bytes) -> JsonObject:
+    """A resource's anchored text, as the table states what an upload was given of it."""
+    given: JsonObject = {"content": data.decode(), "contentChecksum": request.content_checksum}
+    if request.replaces is not None:
+        given["replaces"] = request.replaces
+    if request.job_id is not None:
+        given["jobId"] = request.job_id
+    if request.attempt is not None:
+        given["attempt"] = request.attempt
     if request.language is not None:
         given["language"] = request.language
     if request.instrument is not None:
@@ -143,6 +207,8 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             return "putBinary", given
         case PutRepresentation(resource_id=resource_id, request=file, data=data):
             return "putRepresentation", {"resourceId": resource_id, **file_given(file, data)}
+        case PutAnchoredText(resource_id=resource_id, request=anchored, data=data):
+            return "putAnchoredText", {"resourceId": resource_id, **text_given(anchored, data)}
         case PutMessage(conversation_id=conversation_id, turn_id=turn_id, request=message, data=data):
             return "putMessage", {"conversationId": conversation_id, "turnId": turn_id, **message_given(message, data)}
         case PutGivenText(request=text, data=data):
@@ -151,12 +217,12 @@ def content_call(call: ContentCall) -> tuple[str, JsonObject]:
             return "getBinary", bytes_asked(resource_id, checksum)
         case GetBinaryStream(resource_id=resource_id, checksum=checksum):
             return "getBinaryStream", bytes_asked(resource_id, checksum)
+        case GetAnchoredText(resource_id=resource_id):
+            return "getAnchoredText", {"resourceId": resource_id}
         case GetResourceGraph(resource_id=resource_id):
             return "getResourceGraph", {"resourceId": resource_id}
         case GetAnnotations(resource_id=resource_id):
             return "getAnnotations", {"resourceId": resource_id}
-        case GetAnchoredText(resource_id=resource_id):
-            return "getAnchoredText", {"resourceId": resource_id}
         case GetConversation(conversation_id=conversation_id):
             return "getConversation", {"conversationId": conversation_id}
         case GetConversationRun(conversation_id=conversation_id, run_id=run_id):
@@ -242,7 +308,7 @@ def via(step: Step) -> tuple[str, str]:
             return "observes", named
 
 
-async def held_to(world: World, at: int, step: Step, sends: JsonValue, why: str) -> None:
+async def held_to(world: World, made: Made, at: int, step: Step, sends: JsonValue, why: str) -> None:
     """One step of a case: what was done, and what it was given."""
     kind, named = via(step)
     if kind in ("request", "emit"):
@@ -250,7 +316,7 @@ async def held_to(world: World, at: int, step: Step, sends: JsonValue, why: str)
             f"{why}: a frame on {named}", lambda: world.transport.emitted[at] if len(world.transport.emitted) > at else None
         )
         assert frame.channel == named, why
-        assert numbers(dict(frame.payload)) == numbers(sends), f"{why}: what was sent"
+        made.same(dict(frame.payload), sends, f"{why}: what was sent")
         assert frame.scope is None, f"{why}: it is sent globally"
         assert (frame.correlation_id is not None) == (kind == "request"), (
             f"{why}: a request carries a key of the client's making, and a frame nobody answers carries none"
@@ -260,13 +326,13 @@ async def held_to(world: World, at: int, step: Step, sends: JsonValue, why: str)
             await eventually(f"{why}: a call of the content transport", lambda: world.content.calls[0] if world.content.calls else None)
         )
         assert operation == named, why
-        assert numbers(given) == numbers(sends), f"{why}: what it was given"
+        made.same(given, sends, f"{why}: what it was given")
     elif kind == "gateway":
         operation, given = gateway_call(
             await eventually(f"{why}: a call of the gateway", lambda: world.gateway.calls[0] if world.gateway.calls else None)
         )
         assert operation == named, why
-        assert numbers(given) == numbers(sends), f"{why}: what it was given"
+        made.same(given, sends, f"{why}: what it was given")
     else:
         raise AssertionError(f"{why}: a step through {kind} is not one this runner holds")
 
@@ -285,9 +351,10 @@ def named(case: Case) -> str:
 
 
 @pytest.mark.parametrize("case", CASES, ids=named)
-def test_a_method_does_what_its_row_says(case: Case) -> None:
+def test_a_method_does_what_its_row_says(case: Case, ever_made: set[str]) -> None:
     namespace, method, row, stated = case
     why = named(case)
+    made = Made(ever_made)
     step = row.via
     kind, channel = via(step)
     args = resolved(stated.args)
@@ -305,7 +372,7 @@ def test_a_method_does_what_its_row_says(case: Case) -> None:
                 world.call(namespace, method, args)
                 frame = await soon(anext(published), within=1.0)
                 assert isinstance(frame, Frame), f"{why}: what was published was refused: {frame!r}"
-                assert numbers(dict(frame.payload)) == numbers(sends), f"{why}: what was published"
+                made.same(dict(frame.payload), sends, f"{why}: what was published")
                 assert frame.correlation_id == stated.correlation_id, f"{why}: the key on its envelope"
                 await asyncio.sleep(0.02)
                 assert world.transport.emitted == [], f"{why}: a signal never reaches the wire"
@@ -314,13 +381,13 @@ def test_a_method_does_what_its_row_says(case: Case) -> None:
                 hearing = asyncio.ensure_future(EVENTS[namespace, method](world.client))
                 await asyncio.sleep(0)
                 world.client.bus.emit(channel, sends)
-                assert numbers(await soon(hearing, within=1.0)) == numbers(sends), f"{why}: what was heard"
+                made.same(await soon(hearing, within=1.0), sends, f"{why}: what was heard")
             else:
                 world.call(namespace, method, args)
-                await held_to(world, 0, step, sends, why)
+                await held_to(world, made, 0, step, sends, why)
                 if stated.then is not None:
                     for index, further in enumerate(stated.then):
-                        await held_to(world, index + 1, further, resolved(further.sends), why)
+                        await held_to(world, made, index + 1, further, resolved(further.sends), why)
         finally:
             await world.over()
 

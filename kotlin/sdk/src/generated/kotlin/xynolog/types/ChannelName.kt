@@ -200,9 +200,6 @@ public enum class ChannelName(
     @SerialName("mark:submit")
     MarkSubmit("mark:submit"),
 
-    @SerialName("mark:delegate-timeout")
-    MarkDelegateTimeout("mark:delegate-timeout"),
-
     @SerialName("mark:create-error")
     MarkCreateError("mark:create-error"),
 
@@ -482,11 +479,14 @@ public enum class ChannelName(
     @SerialName("beckon:sparkle")
     BeckonSparkle("beckon:sparkle"),
 
-    @SerialName("job:started")
-    JobStarted("job:started"),
-
     @SerialName("job:assigned")
     JobAssigned("job:assigned"),
+
+    @SerialName("job:cancel-accepted")
+    JobCancelAccepted("job:cancel-accepted"),
+
+    @SerialName("job:released")
+    JobReleased("job:released"),
 
     @SerialName("job:completed")
     JobCompleted("job:completed"),
@@ -497,47 +497,23 @@ public enum class ChannelName(
     @SerialName("job:cancelled")
     JobCancelled("job:cancelled"),
 
-    @SerialName("job:start")
-    JobStart("job:start"),
+    @SerialName("job:append")
+    JobAppend("job:append"),
 
-    @SerialName("job:assign")
-    JobAssign("job:assign"),
+    @SerialName("job:append-ok")
+    JobAppendOk("job:append-ok"),
+
+    @SerialName("job:append-failed")
+    JobAppendFailed("job:append-failed"),
 
     @SerialName("job:report-progress")
     JobReportProgress("job:report-progress"),
 
-    @SerialName("job:complete")
-    JobComplete("job:complete"),
-
-    @SerialName("job:fail")
-    JobFail("job:fail"),
-
     @SerialName("job:checkpoint")
     JobCheckpoint("job:checkpoint"),
 
-    @SerialName("job:queued")
-    JobQueued("job:queued"),
-
-    @SerialName("job:cancel-requested")
-    JobCancelRequested("job:cancel-requested"),
-
-    @SerialName("job:cancel")
-    JobCancel("job:cancel"),
-
-    @SerialName("job:conclude")
-    JobConclude("job:conclude"),
-
     @SerialName("job:announce")
     JobAnnounce("job:announce"),
-
-    @SerialName("job:limits-requested")
-    JobLimitsRequested("job:limits-requested"),
-
-    @SerialName("job:limits-result")
-    JobLimitsResult("job:limits-result"),
-
-    @SerialName("job:limits-failed")
-    JobLimitsFailed("job:limits-failed"),
 
     @SerialName("job:status-requested")
     JobStatusRequested("job:status-requested"),
@@ -548,8 +524,26 @@ public enum class ChannelName(
     @SerialName("job:create")
     JobCreate("job:create"),
 
+    @SerialName("job:ask")
+    JobAsk("job:ask"),
+
+    @SerialName("job:take")
+    JobTake("job:take"),
+
     @SerialName("job:claim")
     JobClaim("job:claim"),
+
+    @SerialName("job:settle")
+    JobSettle("job:settle"),
+
+    @SerialName("job:cancel-requested")
+    JobCancelRequested("job:cancel-requested"),
+
+    @SerialName("job:register-workers")
+    JobRegisterWorkers("job:register-workers"),
+
+    @SerialName("job:workers-requested")
+    JobWorkersRequested("job:workers-requested"),
 
     @SerialName("job:status-result")
     JobStatusResult("job:status-result"),
@@ -569,17 +563,47 @@ public enum class ChannelName(
     @SerialName("job:create-failed")
     JobCreateFailed("job:create-failed"),
 
+    @SerialName("job:ask-ok")
+    JobAskOk("job:ask-ok"),
+
+    @SerialName("job:ask-failed")
+    JobAskFailed("job:ask-failed"),
+
+    @SerialName("job:take-ok")
+    JobTakeOk("job:take-ok"),
+
+    @SerialName("job:take-failed")
+    JobTakeFailed("job:take-failed"),
+
     @SerialName("job:claimed")
     JobClaimed("job:claimed"),
 
     @SerialName("job:claim-failed")
     JobClaimFailed("job:claim-failed"),
 
+    @SerialName("job:settle-ok")
+    JobSettleOk("job:settle-ok"),
+
+    @SerialName("job:settle-failed")
+    JobSettleFailed("job:settle-failed"),
+
     @SerialName("job:cancel-ok")
     JobCancelOk("job:cancel-ok"),
 
     @SerialName("job:cancel-failed")
     JobCancelFailed("job:cancel-failed"),
+
+    @SerialName("job:register-workers-ok")
+    JobRegisterWorkersOk("job:register-workers-ok"),
+
+    @SerialName("job:register-workers-failed")
+    JobRegisterWorkersFailed("job:register-workers-failed"),
+
+    @SerialName("job:workers-result")
+    JobWorkersResult("job:workers-result"),
+
+    @SerialName("job:workers-failed")
+    JobWorkersFailed("job:workers-failed"),
 
     @SerialName("conversation:run-started")
     ConversationRunStarted("conversation:run-started"),
@@ -643,15 +667,6 @@ public enum class ChannelName(
 
     @SerialName("weave:rebuild-failed")
     WeaveRebuildFailed("weave:rebuild-failed"),
-
-    @SerialName("smelt:rebuild-anchors")
-    SmeltRebuildAnchors("smelt:rebuild-anchors"),
-
-    @SerialName("smelt:rebuild-anchors-ok")
-    SmeltRebuildAnchorsOk("smelt:rebuild-anchors-ok"),
-
-    @SerialName("smelt:rebuild-anchors-failed")
-    SmeltRebuildAnchorsFailed("smelt:rebuild-anchors-failed"),
 
     @SerialName("settings:theme-changed")
     SettingsThemeChanged("settings:theme-changed"),

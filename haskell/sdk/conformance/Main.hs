@@ -18,7 +18,7 @@ import Data.ByteString.Base64 qualified as Base64
 import Data.ByteString.Char8 qualified as Char8
 import Data.HashMap.Strict qualified as HashMap
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, isJust)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -42,10 +42,12 @@ import System.Random (randomRIO)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.Claims (jobClaimChannels, jobCommitChannels)
+import Xynolog.Client qualified as Client
 import Xynolog.Content qualified as Content
 import Xynolog.ErrorCodes qualified as Code
 import Xynolog.Gateway qualified as Gateway
 import Xynolog.Http qualified as Http
+import Xynolog.Job qualified as Job
 import Xynolog.Retry qualified as Retry
 import Xynolog.StateValue qualified as State
 import Xynolog.Telemetry qualified as Telemetry
@@ -55,7 +57,9 @@ import Xynolog.Types
 import Xynolog.WireJson (readJson)
 import Xynolog.Worker qualified as Worker
 
-data ActiveJob = ActiveJob Worker.SomeHeldJob Context.Context
+-- | The job the worker holds, the context in which its span is the current one,
+-- and whether an operation is ending it.
+data ActiveJob = ActiveJob Worker.SomeHeldJob Context.Context (TVar Bool)
 
 data Driver = Driver
   { connection :: TVar (Maybe Http.HttpTransport),
@@ -69,10 +73,14 @@ data Driver = Driver
     time :: Retry.RetryOptions,
     reported :: TVar (Maybe Transport.ConnectionState),
     workerMode :: Bool,
+    -- | The client over the connection, of a worker's driver.
+    workersClient :: TVar (Maybe Client.Client),
+    -- | The worker, from the first claim on: a later client is given it too.
+    made :: TVar (Maybe Worker.Worker),
     claims :: TVar (Maybe Worker.Claims),
     currentJob :: TVar (Maybe ActiveJob),
-    -- | The claim's waits the open's timing states, which each claim's options are given.
-    claimWaits :: TVar Object,
+    -- | The waits a worker's claiming is told, as the open's timing states them.
+    claimWaits :: TVar ClaimOptions,
     -- | The driver's own directory, where each file an upload holds is kept under its name.
     heldFiles :: FilePath
   }
@@ -86,13 +94,14 @@ heldJobOf job =
       conformanceHeldJobJobType = heldJobRecordJobType record,
       conformanceHeldJobResourceId = heldJobRecordResourceId record,
       conformanceHeldJobParams = heldJobRecordParams record,
+      conformanceHeldJobAttempt = heldJobRecordAttempt record,
       conformanceHeldJobCompletedUnits = heldJobRecordCompletedUnits record,
       conformanceHeldJobUnitCursors = heldJobRecordUnitCursors record,
       conformanceHeldJobRetryCount = heldJobRecordRetryCount record,
       conformanceHeldJobMaxRetries = heldJobRecordMaxRetries record,
       conformanceHeldJobDescription = case Worker.description job of
         Worker.MarkDescription params -> ConformanceHeldJobDescriptionMarkJobParams params
-        Worker.YieldDescription params -> ConformanceHeldJobDescriptionGenerationJobParams params
+        Worker.YieldDescription params -> ConformanceHeldJobDescriptionYieldJobParams params
     }
   where
     record = Worker.heldJobRecord job
@@ -127,16 +136,28 @@ reporter driver action = mask $ \restore -> do
   result <- restore (race (takeMVar ready) (wait worker)) `onException` cancel worker
   case result of { Left () -> pure (); Right () -> throwIO (Misuse "Reporter ended before registering") }
 
--- | The members of ClaimOptions that are waits: every one but the jobs it takes.
-claimWaitMembers :: Object
-claimWaitMembers = case toJSON (ClaimOptions [] (Just 0) (Just 0) (Just 0) (Just 0) (Just 0)) of
-  Object fields -> KM.delete "accepts" fields
-  _ -> error "ClaimOptions is not an object"
+-- | Those of a case's timings that name members of a record.
+membersOf :: (ToJSON record) => record -> Object -> Object
+membersOf record = case toJSON record of
+  Object fields -> KM.filterWithKey (\name _ -> KM.member name fields)
+  _ -> error "a record of timings is not an object"
+
+-- | Every wait a claim's options hold.
+everyWait :: ClaimOptions
+everyWait = ClaimOptions (Just 0) (Just 0) (Just 0) (Just 0) (Just 0)
+
+-- | Closes the client that is open, as that of a worker whose token is gone:
+-- its claims go with it, and the worker, with the job it holds, does not.
+leave :: Driver -> IO ()
+leave driver = do
+  atomically (writeTVar (claims driver) Nothing)
+  atomically (swapTVar (workersClient driver) Nothing) >>= mapM_ Client.dispose
+  readTVarIO (connection driver) >>= mapM_ Http.dispose
 
 open :: Driver -> Object -> IO Value
 open driver args = do
   previous <- readTVarIO (connection driver)
-  when (maybe False (const True) previous) (throwIO (Misuse "A transport is already open"))
+  when (isJust previous) (if workerMode driver then leave driver else throwIO (Misuse "A transport is already open"))
   address <- need args "baseUrl"
   token <- need args "token"
   channels <-
@@ -146,9 +167,16 @@ open driver args = do
         pure (jobClaimChannels ++ if commits then jobCommitChannels else [])
       else need args "channels"
   stated <- maybe KM.empty id <$> optional args "timing"
-  let waits = if workerMode driver then KM.filterWithKey (\name _ -> KM.member name claimWaitMembers) stated else KM.empty
-  timing <- either (throwIO . Misuse) pure (Timing.withOverrides Timing.protocolTransportTiming (Object (KM.difference stated waits)))
-  atomically (writeTVar (claimWaits driver) waits)
+  -- A name no record of the driver's holds is the transport's to refuse.
+  let overriding :: (FromJSON record, ToJSON record) => record -> Object -> IO record
+      overriding record = either (throwIO . Misuse) pure . Timing.withOverrides record . Object
+      forWorker :: (ToJSON record) => record -> Object
+      forWorker record = if workerMode driver then membersOf record stated else KM.empty
+      waits = forWorker everyWait
+      forClient = forWorker Timing.protocolClientTiming
+  timing <- overriding Timing.protocolTransportTiming (stated `KM.difference` waits `KM.difference` forClient)
+  clientTiming <- overriding Timing.protocolClientTiming forClient
+  decode (Object waits) >>= atomically . writeTVar (claimWaits driver)
   remaining <- newTVarIO =<< (maybe (pure []) pure =<< optional args "renewals")
   atomically (writeTVar (credential driver) (Just token))
   let renew _ = atomically $ do
@@ -171,6 +199,9 @@ open driver args = do
   http <- Http.newHttpTransport options
   atomically (writeTVar (connection driver) (Just http))
   let transport = Http.transport http
+      clock = Bus.BusOptions now waitUntil (UUID.toText <$> UUID.nextRandom)
+  when (workerMode driver) $
+    Client.newClient transport (Http.content http) Nothing clock clientTiming timing Nothing >>= atomically . writeTVar (workersClient driver) . Just
   reporter driver $ \ready -> State.watch (Transport.state transport) $ \states -> ready >> Stream.mapM_ (reportState driver) states
   reporter driver $ \ready -> Transport.errors transport $ \errors ->
     ready
@@ -233,6 +264,7 @@ uploadRequest sourceOf args =
     <*> optional args "originatedFrom"
     <*> optional args "instrument"
     <*> optional args "jobId"
+    <*> optional args "attempt"
     <*> optional args "isDraft"
     <*> optional args "cloneToken"
     <*> optional args "archiveOriginal"
@@ -333,6 +365,19 @@ perform driver identifier operation args = case operation of
     resource <- need args "resource"
     added <- furtherFile args
     toJSON <$> Content.putRepresentation contents resource added (const (pure ()))
+  "put-anchored-text" -> Just $ do
+    contents <- Http.content <$> opened driver
+    resource <- need args "resource"
+    asked <-
+      PutAnchoredTextRequest
+        <$> (Content.byteSourceOf <$> bytesArgument args)
+        <*> optional args "instrument"
+        <*> optional args "jobId"
+        <*> optional args "attempt"
+        <*> need args "contentChecksum"
+        <*> optional args "replaces"
+        <*> optional args "language"
+    toJSON <$> Content.putAnchoredText contents resource asked (const (pure ()))
   "put-message" -> Just $ do
     contents <- Http.content <$> opened driver
     within <- need args "conversation"
@@ -362,7 +407,6 @@ perform driver identifier operation args = case operation of
     Content.getBinaryStream contents resource checksum $ \(ResourceRepresentationStream chunks media) -> bytesAnswer media . Bytes.concat <$> Stream.toList_ chunks
   "graph" -> Just $ contentRead Content.getResourceGraph
   "annotations" -> Just $ contentRead Content.getAnnotations
-  "anchored-text" -> Just $ contentRead Content.getAnchoredText
   "conversation" -> Just $ do
     contents <- Http.content <$> opened driver
     within <- need args "conversation"
@@ -397,20 +441,29 @@ perform driver identifier operation args = case operation of
     gatewayRead :: (ToJSON answer) => (Gateway.GatewayOperations -> IO answer) -> IO Value
     gatewayRead readGateway = opened driver >>= fmap toJSON . readGateway . Http.gateway
 
-withJob :: Driver -> Object -> (forall result. Worker.HeldJob result -> IO Value) -> IO Value
-withJob driver args action = onJob driver args $ \some -> case some of Worker.HeldMark job -> action job; Worker.HeldYield job -> action job
+theJob :: Driver -> IO ActiveJob
+theJob driver = readTVarIO (currentJob driver) >>= maybe (throwIO (Misuse "No job is held")) pure
 
 -- | Run an operation on the held job in the driver's span for the job; or,
 -- given @continuing@, a W3C traceparent, in a span of its own, @elsewhere@,
 -- whose parent is that trace context, as a worker's code serving something
 -- else runs it.
-onJob :: Driver -> Object -> (Worker.SomeHeldJob -> IO Value) -> IO Value
-onJob driver args action = do
-  value <- readTVarIO (currentJob driver) >>= maybe (throwIO (Misuse "No job is held")) pure
+onJob :: Driver -> Object -> (forall result. Worker.HeldJob result -> IO Value) -> IO Value
+onJob driver args action = theJob driver >>= \held -> runIn held args (\some -> Worker.withHeldJob some action)
+
+runIn :: ActiveJob -> Object -> (Worker.SomeHeldJob -> IO value) -> IO value
+runIn (ActiveJob some context _) args action = do
   continuing <- optional args "continuing"
-  case (value, continuing) of
-    (ActiveJob some context, Nothing) -> bracket (attachContext context) detachContext (const (action some))
-    (ActiveJob some _, Just traceparent) -> continued traceparent "elsewhere" (action some)
+  case continuing of
+    Nothing -> bracket (attachContext context) detachContext (const (action some))
+    Just traceparent -> continued traceparent "elsewhere" (action some)
+
+-- | End the held job as an action does: what the queue answered. The job's span
+-- is open until then.
+ending :: Driver -> Object -> (Worker.SomeHeldJob -> IO JobReply) -> IO Value
+ending driver args action = do
+  held@(ActiveJob _ _ busy) <- theJob driver
+  bracket_ (atomically (writeTVar busy True)) (atomically (writeTVar busy False)) (toJSON <$> runIn held args action)
 
 -- | Run @action@ as code serving something else runs it: in a span of the
 -- driver's own, named @name@, whose parent is the trace context
@@ -433,88 +486,101 @@ driverTracer = do
   provider <- Trace.getGlobalTracerProvider
   Trace.getTracer provider (TraceCore.instrumentationLibrary "xynolog-conformance" "1") Trace.tracerOptions
 
-reportJobs :: Driver -> Worker.Claims -> IO ()
-reportJobs driver worker = do
-  item <- Worker.next worker
-  forM_ item $ \some -> do
-    let runJob :: Worker.HeldJob result -> IO ()
-        runJob job =
-          Telemetry.inTrace (Just (Worker.trace job)) $ do
-            tracer <- driverTracer
-            Trace.inSpan''
-              tracer
-              ("job:" <> (case Worker.jobType job of JobTypeMark -> "mark"; JobTypeYield -> "yield"))
-              Trace.defaultSpanArguments {Trace.attributes = HashMap.singleton "job.id" (toAttribute (jobIdValue (Worker.jobId job)))}
-              $ \_ -> do
-                context <- getContext
-                atomically (writeTVar (currentJob driver) (Just (ActiveJob some context)))
-                say driver (ConformanceDriverLineClaimed (MkConformanceDriverLineClaimed (heldJobOf job)))
-                let waitSettled = atomically (Worker.settled job >>= check)
-                    cancellation = do
-                      signalled <- atomically ((Worker.cancelled job >>= check >> pure True) `orElse` (Worker.settled job >>= check >> pure False))
-                      when signalled (say driver (ConformanceDriverLineSignalled (MkConformanceDriverLineSignalled (jobIdValue (Worker.jobId job)))))
-                withAsync cancellation (const waitSettled)
-                atomically (writeTVar (currentJob driver) Nothing)
-    case some of { Worker.HeldMark job -> runJob job; Worker.HeldYield job -> runJob job }
-    reportJobs driver worker
+-- | Report what the claims hand out, until the claiming ends.
+reportClaims :: Driver -> Worker.Claims -> IO ()
+reportClaims driver handed = do
+  more <- Worker.next handed (either refused (\some -> Worker.withHeldJob some (runJob some)))
+  forM_ more (const (reportClaims driver handed))
+  where
+    refused refusal =
+      say driver . ConformanceDriverLineRefused . MkConformanceDriverLineRefused $
+        ConformanceFailure
+          { conformanceFailureCode = Code.busRequestCode <$> claimRefusalCode refusal,
+            conformanceFailureDetail = claimRefusalMessage refusal,
+            conformanceFailureFailureClass = Nothing,
+            conformanceFailureStatus = Nothing
+          }
+    -- A span of the driver's own for the job, as a worker's code runs it, until its attempt is over.
+    runJob :: Worker.SomeHeldJob -> Worker.HeldJob result -> IO ()
+    runJob some job =
+      Telemetry.inTrace (Just (Worker.trace job)) $ do
+        tracer <- driverTracer
+        Trace.inSpan''
+          tracer
+          ("job:" <> jobTypeText (Worker.jobType job))
+          Trace.defaultSpanArguments {Trace.attributes = HashMap.singleton "job.id" (toAttribute (jobIdValue (Worker.jobId job)))}
+          $ \_ -> do
+            busy <- newTVarIO False
+            held <- (\context -> ActiveJob some context busy) <$> getContext
+            atomically (writeTVar (currentJob driver) (Just held))
+            say driver (ConformanceDriverLineClaimed (MkConformanceDriverLineClaimed (heldJobOf job)))
+            withAsync (signals job) $ \_ ->
+              atomically ((&&) <$> Worker.settled job <*> (not <$> readTVar busy) >>= check)
+            atomically (writeTVar (currentJob driver) Nothing)
+    signals :: Worker.HeldJob result -> IO ()
+    signals job = do
+      atomically (Worker.cancelled job >>= check)
+      say driver (ConformanceDriverLineSignalled (MkConformanceDriverLineSignalled (jobIdValue (Worker.jobId job))))
+
+claim :: Driver -> Object -> IO Value
+claim driver args = do
+  before <- readTVarIO (claims driver)
+  when (isJust before) (throwIO (Misuse "The worker is already claiming"))
+  client <- readTVarIO (workersClient driver) >>= maybe (throwIO (Misuse "No client is open")) pure
+  accepts <- optional args "accepts"
+  worker <- case accepts of
+    Nothing -> theWorker driver
+    Just filters -> do
+      worker <- optional args "engine" >>= \engine -> optional args "limits" >>= Worker.newWorker filters engine
+      worker <$ atomically (writeTVar (made driver) (Just worker))
+  waits <- readTVarIO (claimWaits driver)
+  handed <- Job.claim (Client.job client) worker (Just waits)
+  atomically (writeTVar (claims driver) (Just handed))
+  reporter driver $ \ready -> Worker.stalled handed $ \events ->
+    ready >> Stream.mapM_ (say driver . ConformanceDriverLineStalled . MkConformanceDriverLineStalled . jobIdValue . heldJobStallJobId) events
+  reporter driver $ \ready -> ready >> reportClaims driver handed
+  pure Null
+
+theWorker :: Driver -> IO Worker.Worker
+theWorker driver = readTVarIO (made driver) >>= maybe (throwIO (Misuse "No worker was made")) pure
+
+-- | What of an operation's arguments is the value it hands the worker, and
+-- none of the driver protocol's own.
+stating :: (FromJSON value) => Object -> IO value
+stating args = decode (Object (foldr KM.delete args ["id", "op", "continuing", "instrument", "error"]))
 
 workerPerform :: Driver -> Integer -> Text -> Object -> Maybe (IO Value)
 workerPerform driver identifier operation args = case operation of
   "close" -> Just $ do
     readTVarIO (claims driver) >>= mapM_ Worker.stop
-    opened driver >>= Http.dispose
-    pure Null
-  "claim" -> Just $ do
-    previous <- readTVarIO (claims driver)
-    when (maybe False (const True) previous) (throwIO (Misuse "Worker is already claiming"))
-    waits <- readTVarIO (claimWaits driver)
-    options <- decode (Object (KM.union (foldr KM.delete args ["id", "op"]) waits))
-    http <- opened driver
-    let clock = Bus.BusOptions now waitUntil (UUID.toText <$> UUID.nextRandom)
-    worker <- Worker.newClaims (Http.transport http) clock Timing.protocolClientTiming options
-    atomically (writeTVar (claims driver) (Just worker))
-    reporter driver $ \ready -> Worker.refused worker $ \events ->
-      ready
-        >> Stream.mapM_
-          ( \refusal ->
-              say driver (ConformanceDriverLineRefused (MkConformanceDriverLineRefused (ConformanceFailure {conformanceFailureCode = (Code.busRequestCode <$> claimRefusalCode refusal), conformanceFailureDetail = (claimRefusalMessage refusal), conformanceFailureFailureClass = Nothing, conformanceFailureStatus = Nothing})))
-          )
-          events
-    reporter driver $ \ready -> Worker.stalled worker $ \events -> ready >> Stream.mapM_ (\event -> say driver (ConformanceDriverLineStalled (MkConformanceDriverLineStalled (jobIdValue (heldJobStallJobId event))))) events
-    reporter driver $ \ready -> ready >> reportJobs driver worker
-    pure Null
-  "start" -> Just $ withJob driver args (\job -> optional args "instrument" >>= Worker.start job >> pure Null)
-  "progress" -> Just $ withJob driver args $ \job -> do
-    value <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))
-    Worker.progress job value
-    pure Null
-  "checkpoint" -> Just $ withJob driver args $ \job -> do
-    value <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))
-    Worker.checkpoint job value
-    pure Null
-  "commit" -> Just $ withJob driver args $ \job -> do
+    _ <- opened driver
+    Null <$ leave driver
+  "claim" -> Just $ claim driver args
+  "limits" -> Just $ do
+    worker <- theWorker driver
+    Null <$ (need args "limits" >>= Worker.setLimits worker)
+  "progress" -> Just $ onJob driver args $ \job -> Null <$ (stating args >>= Worker.progress job)
+  "checkpoint" -> Just $ onJob driver args $ \job -> Null <$ (stating args >>= Worker.checkpoint job)
+  "commit" -> Just $ onJob driver args $ \job -> do
     resource <- need args "resourceId"
     annotations <- need args "annotations"
-    optional args "instrument" >>= Worker.commit job resource annotations
-    pure Null
-  "complete" -> Just $ onJob driver args $ \some -> do
+    Null <$ (optional args "instrument" >>= Worker.commit job resource annotations)
+  -- A completion is its verb's, so the verb is matched before the result is read.
+  "complete" -> Just $ do
     instrument <- optional args "instrument"
-    case some of
+    ending driver args $ \some -> case some of
       Worker.HeldMark job -> need args "result" >>= \result -> Worker.complete job result instrument
       Worker.HeldYield job -> need args "result" >>= \result -> Worker.complete job result instrument
-    pure Null
-  "fail" -> Just $ withJob driver args $ \job -> do
+  "fail" -> Just $ do
     message <- need args "error"
-    failureValue <- decode (Object (foldr KM.delete args ["id", "op", "error", "instrument", "continuing"]))
-    optional args "instrument" >>= Worker.fail job message (Just failureValue)
-    pure Null
-  "cancel" -> Just $ withJob driver args $ \job -> do
-    reached <- decode (Object (foldr KM.delete args ["id", "op", "continuing"]))
-    Worker.cancel job (Just reached)
-    pure Null
-  "vitals" -> Just $ do
-    worker <- readTVarIO (claims driver) >>= maybe (throwIO (Misuse "No claims")) pure
-    toJSON <$> Worker.vitals worker
+    failed <- stating args
+    instrument <- optional args "instrument"
+    ending driver args (\some -> Worker.withHeldJob some (\job -> Worker.fail job message (Just failed) instrument))
+  "release" -> Just $ do
+    reached <- stating args
+    instrument <- optional args "instrument"
+    ending driver args (\some -> Worker.withHeldJob some (\job -> Worker.release job (Just reached) instrument))
+  "vitals" -> Just $ readTVarIO (claims driver) >>= maybe (throwIO (Misuse "The worker is not claiming")) (fmap toJSON . Worker.vitals)
   _ -> perform driver identifier operation args
 
 answer :: Driver -> Integer -> IO Value -> IO ()
@@ -537,7 +603,8 @@ dispatch driver args = do
     else case (if workerMode driver then workerPerform driver identifier operation args else perform driver identifier operation args) of
       Nothing -> say driver (unsupportedLine identifier)
       Just action ->
-        if operation `elem` ["open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "sync"]
+        -- A worker that stops waits for what the queue answers, and is asked other things meanwhile.
+        if operation `elem` (["close" | not (workerMode driver)] ++ ["open", "set-token", "listen", "subscribe-resource", "release-resource", "sync"])
           then answer driver identifier action
           else mask $ \restore -> do
             go <- newEmptyMVar
@@ -578,8 +645,7 @@ serve driver = do
 
 dispose :: Driver -> IO ()
 dispose driver = do
-  current <- readTVarIO (connection driver)
-  forM_ current Http.dispose
+  leave driver
   readTVarIO (jobs driver) >>= mapM_ cancel
   readTVarIO (reporters driver) >>= mapM_ cancel
 
@@ -616,6 +682,8 @@ run = do
         <*> pure mode
         <*> newTVarIO Nothing
         <*> newTVarIO Nothing
-        <*> newTVarIO KM.empty
+        <*> newTVarIO Nothing
+        <*> newTVarIO Nothing
+        <*> newTVarIO (ClaimOptions Nothing Nothing Nothing Nothing Nothing)
         <*> pure held
     void (race (serve driver) (atomically (readTMVar (fatal driver)) >>= throwIO)) `finally` dispose driver

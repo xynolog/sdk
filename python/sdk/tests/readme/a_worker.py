@@ -1,13 +1,13 @@
 from xynolog.annotations import QuotedText, annotation_of_span, reconcile
-from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob, HeldYieldJob
+from xynolog.claims import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, HeldMarkJob, HeldYieldJob, Worker
 from xynolog.client import XynologClient
 from xynolog.http import AgentToken, HttpTransport, KeyCredential, ServiceToken, private_key_from_pem
 from xynolog.identifiers import AnnotationId
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     Annotation,
-    ClaimOptions,
     ClaimRefusal,
+    Engine,
     Instrument,
     JobFailure,
     JobProgress,
@@ -16,9 +16,9 @@ from xynolog.types import (
     MarkJobFilterParams,
 )
 
-PROVIDER, MODEL = "ollama", "gemma3:4b"
 # What the work is done with: your model, and who provides it.
-INSTRUMENT = [Instrument(name=MODEL, provider=PROVIDER)]
+ENGINE = Engine(provider="ollama", model="gemma3:4b")
+INSTRUMENT = [Instrument(name=ENGINE.model, provider=ENGINE.provider)]
 
 
 async def passages(text: str) -> list[QuotedText]:
@@ -40,7 +40,7 @@ async def highlight(client: XynologClient[HttpTransport], job: HeldMarkJob) -> M
             # An annotation's id is worked out from what it is, so a passage quoted twice is one annotation.
             highlights[built.id] = built
     await job.commit(job.resource_id, list(highlights.values()), INSTRUMENT)
-    return MarkJobDone(found=len(quoted), persisted=len(highlights))
+    return MarkJobDone(found=len(quoted))
 
 
 async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
@@ -48,7 +48,9 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
     service = ServiceToken(
         KeyCredential(issuer=issuer, client_id=client_id, private_key=private_key_from_pem(key)), timing=TransportTiming()
     )
-    options = ClaimOptions(accepts=[MarkJobFilter(job_type="mark", params=MarkJobFilterParams(motivation="highlighting"))])
+    # What it takes, the `mark` jobs of one motivation, and the engine it does them with. A program makes each of its workers
+    # once, when it starts, and gives it to whatever client it has.
+    highlighter = Worker([MarkJobFilter(job_type="mark", params=MarkJobFilterParams(motivation="highlighting"))], ENGINE)
     async with (
         AgentToken(gateway, service=service, timing=TransportTiming()) as agent,
         # Its stream names what claiming and committing read. This worker awaits nothing else, so it names nothing else.
@@ -62,22 +64,20 @@ async def work(gateway: str, issuer: str, client_id: str, key: str) -> None:
         XynologClient(transport, transport.content, transport, timing=ClientTiming()) as client,
     ):
         print(f"working as {agent.did}")
-        # Leaving this block stops the worker: a job it still holds is failed first, and the queue retries it.
-        async with client.job.claim(options) as claims:
-            # Each job the worker comes to hold, one at a time. The next is claimed when this one settles.
+        # Leaving this block stops the worker. It lets go of a job it still holds, which waits for somebody again.
+        async with client.job.claim(highlighter) as claims:
+            # Each job the worker comes to hold, one at a time. The next is claimed once the queue has this one's end.
             async for handed in claims:
                 match handed:
-                    case ClaimRefusal(code="bus.unauthorized"):
-                        # This credential can never claim. Stop, so that whoever runs the worker sees it.
-                        raise PermissionError(handed.message)
                     case ClaimRefusal():
-                        print(f"claim refused: {handed.message}")
+                        # The queue refused, or did not answer. The worker goes on.
+                        print(f"refused: {handed.message}")
                     case HeldYieldJob():
+                        # No work was done, so there is nothing it was done with.
                         await handed.fail("this worker runs no yield job", JobFailure(failure_class="deterministic"))
                     case HeldMarkJob():
-                        # A job left unsettled at the end of this block is failed.
+                        # A job whose end was not said by the end of this block is failed.
                         async with handed as job:
-                            await job.start(INSTRUMENT)
                             try:
                                 result = await highlight(client, job)
                             except Exception as error:

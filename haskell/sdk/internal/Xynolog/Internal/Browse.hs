@@ -30,6 +30,7 @@ module Xynolog.Internal.Browse
     annotationHistory,
     files,
     kb,
+    profiles,
     click,
     openResource,
     resourceViewed,
@@ -196,7 +197,6 @@ engines namespace =
     joinLimits entries limits =
       [ EngineWithLimits
           (engineEntryEngine entry)
-          (engineEntryJobs entry)
           (engineLimitsLimits <$> find (\report -> engineLimitsEngine report == engineEntryEngine entry) limits)
       | entry <- entries
       ]
@@ -213,7 +213,7 @@ resourceGraph :: BrowseNamespace -> BrowseNamespaceResourceGraph
 resourceGraph namespace identity = Content.getResourceGraph (content namespace) identity
 
 resourceAnchoredText :: BrowseNamespace -> BrowseNamespaceResourceAnchoredText
-resourceAnchoredText namespace identity = Content.getAnchoredText (content namespace) identity
+resourceAnchoredText namespace = Content.getAnchoredText (content namespace)
 
 resourceRepresentation :: BrowseNamespace -> BrowseNamespaceResourceRepresentation
 resourceRepresentation namespace = Content.getBinary (content namespace)
@@ -242,6 +242,13 @@ files namespace path sort =
 
 kb :: BrowseNamespace -> BrowseNamespaceKb
 kb namespace = browseKbResultResponse <$> Bus.request (wire namespace) BrowseKbRequestedOperation (BrowseKbRequest mempty) Nothing
+
+-- | The people and the programs the knowledge base knows, or those of them
+-- that are named.
+profiles :: BrowseNamespace -> BrowseNamespaceProfiles
+profiles namespace dids =
+  browseProfilesResultResponseProfiles . browseProfilesResultResponse
+    <$> Bus.request (wire namespace) BrowseProfilesRequestedOperation (BrowseProfilesRequest dids) Nothing
 
 -- | Open an annotation for this viewer, and where it is on this viewer's
 -- screen when that is known.

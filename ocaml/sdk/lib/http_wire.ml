@@ -166,12 +166,15 @@ let subscribe t ~sw snapshot ~bearer:token =
 let whole bytes ~sw:_ =
   (Eio.Flow.string_source bytes, Some (String.length bytes))
 
-(* Each sending opens its [body] on a switch of its own, which releases what it
+(* What a refusal answers, where [refused] makes an answer of its status and its
+   body, is given as one, and is no failure.
+
+   Each sending opens its [body] on a switch of its own, which releases what it
    opened when the sending ends: answered, failed or cancelled. What cannot be
    released is reported, and the sending ends as it would have. *)
 let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
     ?(body = whole "") ?(attempts = 1) ?(initial_delay = 0) ?(max_delay = 0)
-    ?(jitter = false) (meth, path) read =
+    ?(jitter = false) ?(refused = fun _ _ -> None) (meth, path) read =
   let keyed =
     Option.is_some (header Gateway_http.Request_header.idempotency_key headers)
   in
@@ -235,7 +238,7 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
     | `Lost when left > 1 && Retry.repeatable ~meth ~keyed -> retry 0.
     | `Lost -> fail t ~message:unreachable Error_codes.Transport.Unavailable
     | `Source_failed (how, cause) -> fail_with t (source_failure how cause)
-    | `Answered (Error (status, headers, detail)) ->
+    | `Answered (Error (status, headers, detail)) -> (
         let message = refusal status detail in
         if credential_refused status detail then
           match token with
@@ -252,7 +255,10 @@ let exchange t ~auth ?timeout_ms ?(query = []) ?(headers = [])
                (if jitter then Retry.Boot else Retry.Transport)
                ~status ~meth ~keyed ()
         then retry (retry_after headers)
-        else fail t ~status ~message (Http_facts.status_code status)
+        else
+          match refused status detail with
+          | Some answer -> answer
+          | None -> fail t ~status ~message (Http_facts.status_code status))
   in
   attempt initial false attempts initial_delay
 
@@ -274,13 +280,17 @@ type trace =
 
 let sent_in trace = Option.fold ~none:[] ~some:Traced.headers trace
 
-(* Posts [encoded], [source] on [channel] as the gateway's emit request, or
-   the refusal of it. *)
-let posted t ?scope ?correlation_id ?trace channel source encoded =
+let emit t ~client_id ?scope ?correlation_id ?trace channel source =
   let body =
-    match encoded with
+    match
+      Wire_stream.encode_emit ~client_id ?scope ?correlation_id channel source
+    with
     | Ok body -> body
-    | Error _ ->
+    | Error Not_emittable ->
+        fail t
+          ~message:("Nobody may emit " ^ Bus_registry.name channel)
+          Error_codes.Transport.Bad_request
+    | Error (Invalid_payload _ | Invalid_envelope _) ->
         fail t ~message:"The emit's payload is not its channel's"
           Error_codes.Transport.Bad_request
   in
@@ -341,16 +351,6 @@ let posted t ?scope ?correlation_id ?trace channel source encoded =
         ~attempts:retry.attempts ~initial_delay:retry.initial_delay_ms
         ~max_delay:retry.max_delay_ms ~jitter:true Gateway_http.emit_on_bus
         read_text)
-
-let emit t ~client_id ?scope ?correlation_id ?trace channel source =
-  posted t ?scope ?correlation_id ?trace channel source
-    (Wire_stream.encode_emit ~client_id ?scope ?correlation_id channel source)
-
-let reply t ~client_id ?correlation_id ?trace channel source =
-  posted t ?correlation_id
-    ?trace:(Option.map (fun given -> Continuing given) trace)
-    channel source
-    (Wire_stream.encode_envelope ~client_id ?correlation_id channel source)
 
 let json_get t ?(auth = true) ?headers path =
   exchange t ~auth ?headers ~timeout_ms:t.timing.http_request_timeout_ms
@@ -476,22 +476,26 @@ let read_line ?trace ?checksum resource asked =
                (fun checksum -> ("checksum", `String checksum))
                checksum)))
 
-let resource_json t row asked path resource =
+let accepting media_type = [ ("accept", media_type) ]
+
+let resource_json t ?(headers = []) row asked path resource =
   traced t row (resource_attrs resource) (fun trace ->
       read_line ?trace resource (Some asked);
-      json_get t ~headers:(sent_in trace) (filled path (of_resource resource)))
+      json_get t
+        ~headers:(headers @ sent_in trace)
+        (filled path (of_resource resource)))
 
 let graph t =
-  resource_json t Telemetry_facts.content_get_graph "graph"
-    Gateway_http.get_resource_json_ld
+  resource_json t
+    ~headers:
+      (accepting
+         Gateway_http.Media.get_resource_representation_as_ld_json_answers)
+    Telemetry_facts.content_get_graph "graph"
+    Gateway_http.get_resource_representation_as_ld_json
 
 let annotations t =
   resource_json t Telemetry_facts.content_get_annotations "annotations"
     Gateway_http.get_resource_annotations
-
-let anchored_text t =
-  resource_json t Telemetry_facts.content_get_anchored_text "anchoredText"
-    Gateway_http.get_resource_anchored_text
 
 (* A read of a conversation, or of a run over one, has no span of its own: it
    is sent, and its bus log line written, in the ambient one's trace. *)
@@ -543,6 +547,20 @@ let media_url t resource ~checksum : Records.Media_url.t =
         expires_in_seconds = minted.expires_in_seconds;
       }
 
+(* The bytes of one of a resource's files, for [consume] to read. *)
+let bytes_of t ?refused ~query ~headers resource consume =
+  exchange t ~auth:true ~query ~headers
+    ~timeout_ms:t.timing.http_request_timeout_ms ~attempts:2
+    ~initial_delay:Client_timing.request_retry_pause_ms ?refused
+    (filled Gateway_http.get_resource_representation (of_resource resource))
+    (fun _ headers stream ->
+      let content_type =
+        Option.value
+          (header "content-type" headers)
+          ~default:"application/octet-stream"
+      in
+      consume ~content_type stream)
+
 let with_content t ?(streaming = true) ?checksum resource consume =
   let attrs = resource_attrs resource in
   let attrs =
@@ -553,23 +571,68 @@ let with_content t ?(streaming = true) ?checksum resource consume =
   traced t Telemetry_facts.content_get attrs (fun trace ->
       read_line ?trace ?checksum resource
         (if streaming then Some "stream" else None);
-      exchange t ~auth:true
+      bytes_of t
         ~query:
           (Option.to_list
              (Option.map
                 (fun checksum ->
                   (Gateway_http.Query_parameter.checksum, checksum))
                 checksum))
-        ~headers:(sent_in trace) ~timeout_ms:t.timing.http_request_timeout_ms
-        ~attempts:2 ~initial_delay:Client_timing.request_retry_pause_ms
-        (filled Gateway_http.get_resource_representation (of_resource resource))
-        (fun _ headers stream ->
-          let content_type =
-            Option.value
-              (header "content-type" headers)
-              ~default:"application/octet-stream"
-          in
-          consume ~content_type stream))
+        ~headers:(sent_in trace) resource consume)
+
+(* The media type of a packed anchored text: what one is uploaded as, and asked
+   for by. *)
+let anchored_text_format =
+  Records.Anchored_text_fields.Format.(
+    to_string Application_vnd_xynolog_anchored_text_plusjson)
+
+(* Why a resource has no anchored text to give, where a refusal says so. *)
+let why_absent status detail =
+  let said descriptor of_model =
+    Option.map of_model (Result.to_option (read_body descriptor detail))
+  in
+  match status with
+  | 406 ->
+      said Models.representation_not_acceptable
+        Records.Representation_not_acceptable.of_model
+      |> Option.map (fun (said : Records.Representation_not_acceptable.t) ->
+          match said.code with
+          | Not_yet -> Records.Anchored_text_absent.Kind.Not_yet
+          | No_such_type -> No_map)
+  | 404 -> (
+      match
+        said Models.representation_not_found
+          Records.Representation_not_found.of_model
+      with
+      | Some { code = Representation; _ } ->
+          Some Records.Anchored_text_absent.Kind.No_map
+      | Some { code = Resource; _ } | None -> None)
+  | _ -> None
+
+let anchored_text t resource =
+  traced t Telemetry_facts.content_get (resource_attrs resource) (fun trace ->
+      content_line Service_telemetry_log_lines.Get ?trace (fun () ->
+          `Assoc [ named resource; ("accept", `String anchored_text_format) ]);
+      let read =
+        bytes_of t ~query:[]
+          ~headers:(accepting anchored_text_format @ sent_in trace)
+          ~refused:(fun status detail ->
+            Option.map
+              (fun kind -> `Absent { Records.Anchored_text_absent.kind })
+              (why_absent status detail))
+          resource
+          (fun ~content_type:_ stream ->
+            `Packed
+              (Eio.Buf_read.parse_exn ~max_size:max_int Eio.Buf_read.take_all
+                 stream))
+      in
+      match read with
+      | `Absent absent -> Records.Anchored_text_answer.AnchoredTextAbsent absent
+      | `Packed packed -> (
+          match Resources.unpack_anchored_text packed with
+          | Ok (ExtractedText text) -> ExtractedText text
+          | Ok (ExtractionDeclined declined) -> ExtractionDeclined declined
+          | Error { message; _ } -> fail t ~message Error_codes.Transport.Error))
 
 (* A part of an upload's form, or a stretch of the body that carries it: text,
    or a file's bytes. *)
@@ -622,8 +685,15 @@ let instrument_text =
   Option.map (fun used ->
       Strict_json.write (Table_codec.json_list Table_codec.json_model used))
 
-(* What an upload states of a file beside the display. An empty language is
-   none. The record is taken whole, as [resource_parts] takes its own. *)
+(* The attempt of its job a file was made in, as an upload's form says it. *)
+let attempt_text =
+  Option.map (fun (Records.Job_attempt.Job_attempt number) ->
+      string_of_int number)
+
+(* The language a file is stated in: an empty one is none. *)
+let stated_language language = if language = Some "" then None else language
+
+(* What an upload states of a file beside the display. The record is taken whole, as [resource_parts] takes its own. *)
 let[@warning "+9"] fields_of
     ({ file = _; format; rel; storage_uri; language; instrument } :
       Records.Put_representation_request.t) : Records.Representation_fields.t =
@@ -631,7 +701,7 @@ let[@warning "+9"] fields_of
     format;
     rel;
     storage_uri;
-    language = (if language = Some "" then None else language);
+    language = stated_language language;
     instrument = instrument_text instrument;
   }
 
@@ -654,6 +724,7 @@ let[@warning "+9"] resource_parts
        originated_from = originated_from_;
        instrument = instrument_;
        job_id = job_id_;
+       attempt = attempt_;
        is_draft = is_draft_;
        clone_token = clone_token_;
        archive_original = archive_original_;
@@ -696,6 +767,7 @@ let[@warning "+9"] resource_parts
           originated_from_ );
       (instrument, instrument_text instrument_);
       (job_id, Option.map Identifiers.Job_id.to_string job_id_);
+      (attempt, attempt_text attempt_);
       (is_draft, Option.map string_of_bool is_draft_);
       (clone_token, clone_token_);
       (archive_original, Option.map string_of_bool archive_original_);
@@ -731,6 +803,42 @@ let[@warning "+9"] representation_parts
       (instrument, instrument_);
     ]
   @ [ (file, unnamed added.file) ]
+
+let anchored_text_rel =
+  Records.Anchored_text_fields.Rel.(to_string Anchored_text)
+
+(* Each member of an upload of an anchored text, in the form's order: its type
+   and its role, which no caller says, and what the request says of it. Its
+   file is named by that role. The record is taken whole, as [resource_parts]
+   takes its own. *)
+let[@warning "+9"] anchored_text_parts t
+    ({
+       file = file_;
+       instrument = instrument_;
+       job_id = job_id_;
+       attempt = attempt_;
+       content_checksum = content_checksum_;
+       replaces = replaces_;
+       language = language_;
+     } :
+      Records.Put_anchored_text_request.t) =
+  let open Gateway_http.Anchored_text_upload_field in
+  texts
+    [
+      (format, Some anchored_text_format);
+      (rel, Some anchored_text_rel);
+      (content_checksum, Some content_checksum_);
+      (replaces, replaces_);
+      (job_id, Option.map Identifiers.Job_id.to_string job_id_);
+      (attempt, attempt_text attempt_);
+      (language, stated_language language_);
+      (instrument, instrument_text instrument_);
+    ]
+  @ [
+      ( file,
+        attached t ~filename:anchored_text_rel ~media_type:anchored_text_format
+          file_ );
+    ]
 
 (* Each member of an upload of a message, in the form's order. The record is
    taken whole, as [resource_parts] takes its own. *)
@@ -1076,6 +1184,12 @@ let put t (request : Records.Put_binary_request.t) ~on_progress =
       ]
     ~made:"resource" ~resource_of:created ~on_progress
 
+(* The resource an upload added a file to, once its [answer] names the file. *)
+let added_to resource answer =
+  match read_body Models.add_representation_response answer with
+  | Ok _ -> Some resource
+  | Error _ -> None
+
 let put_representation t resource
     (request : Records.Put_representation_request.t) ~on_progress =
   upload t Gateway_http.upload_representation ~ids:(of_resource resource)
@@ -1089,12 +1203,22 @@ let put_representation t resource
         ("rel", `String (Enums.Added_representation_role.to_string request.rel));
         ("storageUri", `String request.storage_uri);
       ]
-    ~made:"representation"
-    ~resource_of:(fun answer ->
-      match read_body Models.add_representation_response answer with
-      | Ok _ -> Some resource
-      | Error _ -> None)
-    ~on_progress
+    ~made:"representation" ~resource_of:(added_to resource) ~on_progress
+
+let put_anchored_text t resource (request : Records.Put_anchored_text_request.t)
+    ~on_progress =
+  upload t Gateway_http.upload_representation ~ids:(of_resource resource)
+    ~sends:Gateway_http.Media.upload_representation_sends
+    ~parts:(anchored_text_parts t request)
+    ~format:anchored_text_format
+    ~line:
+      [
+        named resource;
+        ("format", `String anchored_text_format);
+        ("rel", `String anchored_text_rel);
+        ("contentChecksum", `String request.content_checksum);
+      ]
+    ~made:"representation" ~resource_of:(added_to resource) ~on_progress
 
 let put_message t conversation turn (request : Records.Put_message_request.t)
     ~on_progress =

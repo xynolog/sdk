@@ -2,7 +2,8 @@
    each operation of openapi.json's paths, by its operationId, with its
    method, its path (a parameter left as [{name}], for the SDK to fill),
    whether it is asked with an [Idempotency-Key], the media type it sends and
-   the one it answers with; every header the
+   the one it answers with; an operation that answers in several, once for
+   each ([Operation_success.answers]); every header the
    gateway's operations name, those they are asked with apart from those they
    answer with, a header of both in both; every query parameter they take; the
    members of each upload, the multipart form an operation is sent; the form a service account posts with a client secret
@@ -16,7 +17,9 @@
 let ( let* ) = Result.bind
 
 type route = {
-  operation_id : string;
+  name : string;
+      (** Its operationId, or the name of one of its answers
+          ([Operation_success.answers]). *)
   method_ : string;  (** Upper case, as it goes on the wire. *)
   path : string;
   keyed : bool;  (** Whether it is asked with an [Idempotency-Key]. *)
@@ -151,23 +154,34 @@ let route spec file path method_ (operation : Openapi.operation) =
     | Some body ->
         one_media file (at ^ "/requestBody") "its request" (Some body.content)
   in
-  let* answers =
-    match Operation_success.of_operation operation with
-    | Some (status, r) ->
-        let pointer = at ^ "/responses/" ^ status in
-        let* r = response spec file pointer r in
-        one_media file pointer "its success" r.content
-    | None -> Error [ refusal file at "states other than one success" ]
+  let answered (name, answers) =
+    { name; method_; path; keyed; sends; answers }
   in
-  Ok
-    {
-      operation_id = operation.operation_id;
-      method_;
-      path;
-      keyed;
-      sends;
-      answers;
-    }
+  match Operation_success.of_operation operation with
+  | None -> Error [ refusal file at "states other than one success" ]
+  | Some (status, r) -> (
+      let pointer = at ^ "/responses/" ^ status in
+      let* r = response spec file pointer r in
+      match r.content with
+      | None | Some [] -> Ok [ answered (operation.operation_id, None) ]
+      | Some content ->
+          let answers = Operation_success.answers operation content in
+          let names =
+            List.map (fun (a : Operation_success.answer) -> a.name) answers
+          in
+          if List.compare_lengths (List.sort_uniq compare names) names <> 0 then
+            Error
+              [
+                refusal file pointer
+                  ("answers in media types whose routes go by one name: "
+                 ^ String.concat ", " names);
+              ]
+          else
+            Ok
+              (List.map
+                 (fun (a : Operation_success.answer) ->
+                   answered (a.name, Some a.media))
+                 answers))
 
 let operations (spec : Spec.t) =
   each
@@ -233,32 +247,58 @@ let members (spec : Spec.t) file =
 let described s = List.filter (fun k -> k <> "description") (Schema.keywords s)
 let multipart = "multipart/form-data"
 
+(* The schemas a form is stated by: the one its body names, or, where the body
+   is told by a member to be one of several, each of those. *)
+let forms (stated : Schema.schema) =
+  let named = function
+    | Schema.Schema ({ ref_ = Some reference; _ } as s)
+      when Schema.keywords s = [ "$ref" ] ->
+        Some reference
+    | _ -> None
+  in
+  match (described stated, stated) with
+  | [ "$ref" ], { ref_ = Some reference; _ } -> Some [ reference ]
+  | [ "oneOf"; "discriminator" ], { one_of = Some members; _ } ->
+      let references = List.filter_map named members in
+      if List.length references = List.length members then Some references
+      else None
+  | _ -> None
+
+let upload_of spec reference =
+  let target, _ = Decode.resolve spec.Spec.ids reference in
+  let schema = Definitions.stem target in
+  match ((Typing.of_spec spec ~tables:[]).find schema).form with
+  | Typing.Record { members; _ } ->
+      let field (m : Typing.member) =
+        { field = m.wire; required = m.required }
+      in
+      Ok { schema; fields = List.map field members }
+  | _ -> Error [ refusal target "/" "is an upload's form, and no record" ]
+
 let upload spec (file, _, method_, (operation : Openapi.operation)) =
   let sent =
     Option.bind operation.request_body (fun (body : Openapi.request_body) ->
         List.assoc_opt multipart body.content)
   in
   match sent with
-  | None -> Ok None
-  | Some { schema = Schema.Schema ({ ref_ = Some reference; _ } as stated) }
-    when described stated = [ "$ref" ] -> (
-      let target, _ = Decode.resolve spec.Spec.ids reference in
-      let schema = Definitions.stem target in
-      match ((Typing.of_spec spec ~tables:[]).find schema).form with
-      | Typing.Record { members; _ } ->
-          let field (m : Typing.member) =
-            { field = m.wire; required = m.required }
-          in
-          Ok (Some { schema; fields = List.map field members })
-      | _ -> Error [ refusal target "/" "is an upload's form, and no record" ])
-  | Some _ ->
-      Error
-        [
-          refusal file
-            ("/" ^ String.lowercase_ascii method_ ^ "/requestBody")
-            "states its form in place, or states more of it than its schema's \
-             name, which is an upload's";
-        ]
+  | None -> Ok []
+  | Some { schema } -> (
+      let stated =
+        match schema with
+        | Schema.Schema stated -> forms stated
+        | Boolean_schema _ -> None
+      in
+      match stated with
+      | Some references -> each (upload_of spec) references
+      | None ->
+          Error
+            [
+              refusal file
+                ("/" ^ String.lowercase_ascii method_ ^ "/requestBody")
+                "states its form in place, or states more of it than its \
+                 schema's name, which is an upload's, or a choice of such \
+                 names";
+            ])
 
 let uploads spec operations =
   let* found = each (upload spec) operations in
@@ -267,8 +307,7 @@ let uploads spec operations =
        (fun uploads u ->
          if List.exists (fun v -> v.schema = u.schema) uploads then uploads
          else uploads @ [ u ])
-       []
-       (List.filter_map Fun.id found))
+       [] (List.concat found))
 
 let secret_form = "session/ClientSecretForm.json"
 
@@ -379,6 +418,7 @@ let derive (spec : Spec.t) =
       (fun (file, path, method_, operation) ->
         route spec file path method_ operation)
       operations
+    |> Result.map List.concat
   in
   let* answered = answered spec operations in
   let* uploads = uploads spec operations in

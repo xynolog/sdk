@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from xynolog.identifiers import JobId, ResourceId
-    from xynolog.types import HeldJobRecord, JobParams, JobType, UnitCursor
+    from xynolog.types import HeldJobRecord, JobAttempt, JobParams, JobType, UnitCursor
 
 
 class HeldJobRecordMembers:
@@ -37,6 +37,13 @@ class HeldJobRecordMembers:
         return self.record.params
 
     @property
+    def attempt(self) -> JobAttempt:
+        """The attempt in which the worker holds it. Everything it says or writes for the job names
+        it.
+        """
+        return self.record.attempt
+
+    @property
     def completed_units(self) -> Sequence[str]:
         """The units a worker has finished, merged across checkpoints and failures as a set."""
         return self.record.completed_units
@@ -54,7 +61,7 @@ class HeldJobRecordMembers:
 
     @property
     def max_retries(self) -> int:
-        """How many transient failures the queue retries: 0 for generation, whose re-run produces
-        different content; 1 for every other type.
+        """How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml
+        states for each kind of job.
         """
         return self.record.max_retries

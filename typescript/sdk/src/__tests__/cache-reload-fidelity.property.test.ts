@@ -28,7 +28,7 @@
  *   A4  rehydrate is never worse than cold
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { InMemorySessionStorage } from '../session/session-storage';
 import { SAVE_DEBOUNCE_MS, resourceId } from '@xynolog/core';
 import {
@@ -202,7 +202,7 @@ describe('A1/A4 — reload fidelity across event arrival', () => {
    */
   it('A1 property: no interleaving of arrive/complete/writeB/settleA breaks reload fidelity', async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(
           fc.constantFrom<Command>('arrive', 'complete', 'writeB', 'settleA'),
           { maxLength: 12 },

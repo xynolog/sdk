@@ -1,9 +1,10 @@
 /**
  * The worker driver's split of the timing `open` states, held to every timing
  * override the worker suite's cases state, read through
- * `protocolData.workerSuite`: each is a row of the transport's record or a
- * member of `ClaimOptions`, and is given to the record that reads it. A row
- * only the client reads is refused (protocol/conformance/worker/README.md).
+ * `protocolData.workerSuite`, and to every row of the timing table, read
+ * through `protocolData.clientTiming`: a row of the transport's record or of
+ * the client's, or a member of `ClaimOptions`, is given to the record that
+ * reads it, and any other is refused (protocol/conformance/worker/README.md).
  */
 import { describe, expect, inject, it } from 'vitest';
 import {
@@ -31,26 +32,29 @@ const overrides: Array<[string, Arguments]> = protocolData
     });
   });
 
-const claimMembers = membersOf('ClaimOptions').filter(
-  (name) => name !== 'accepts',
-);
+const claimMembers = membersOf('ClaimOptions');
 const isTransportRow = (name: string): boolean =>
   Object.hasOwn(DEFAULT_TRANSPORT_TIMING, name);
+const isClientRow = (name: string): boolean =>
+  Object.hasOwn(DEFAULT_CLIENT_TIMING, name);
 
 describe("the worker driver's timing split, over every timing override of the worker suite", () => {
-  it('meets overrides of both records in the cases', () => {
+  it('meets overrides of each record in the cases', () => {
     const named = overrides.flatMap(([, timing]) => Object.keys(timing));
     expect(named.filter(isTransportRow)).not.toEqual([]);
+    expect(named.filter(isClientRow)).not.toEqual([]);
     expect(named.filter((name) => claimMembers.includes(name))).not.toEqual([]);
   });
 
   it.each(overrides)(
     '%s: gives each row it names to the record that reads it',
     (_, timing) => {
-      const { transport, claims } = timingOf(timing);
+      const { transport, client, claims } = timingOf(timing);
       for (const [name, value] of Object.entries(timing)) {
         if (isTransportRow(name))
           expect(transport, name).toHaveProperty(name, value);
+        else if (isClientRow(name))
+          expect(client, name).toHaveProperty(name, value);
         else expect(claims, name).toHaveProperty(name, value);
       }
       expect(Object.keys(claims).sort()).toEqual(
@@ -61,15 +65,24 @@ describe("the worker driver's timing split, over every timing override of the wo
     },
   );
 
-  const clientRows = Object.keys(DEFAULT_CLIENT_TIMING).filter(
-    (name) => !isTransportRow(name) && !claimMembers.includes(name),
+  const rows = protocolData.clientTiming(inject('protocol')).timing;
+  const mayOverride = ({ record, member }: (typeof rows)[number]): boolean =>
+    record === 'transport' ||
+    record === 'client' ||
+    member?.startsWith('ClaimOptions.') === true;
+
+  it.each(rows.filter(mayOverride).map((row) => [row.name, row] as const))(
+    'reads %s, which a worker reads',
+    (name, row) => {
+      expect(() => timingOf({ [name]: row.value })).not.toThrow();
+    },
   );
 
-  it('has client rows to refuse', () => {
-    expect(clientRows).not.toEqual([]);
-  });
-
-  it.each(clientRows)('refuses %s, a row only the client reads', (name) => {
-    expect(() => timingOf({ [name]: 50 })).toThrow(Misuse);
+  it.each(
+    rows
+      .filter((row) => !mayOverride(row))
+      .map((row) => [row.name, row] as const),
+  )('refuses %s, which a worker does not read', (name, row) => {
+    expect(() => timingOf({ [name]: row.value })).toThrow(Misuse);
   });
 });

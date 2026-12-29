@@ -156,7 +156,13 @@ data EmitCredentialRefused = EmitCredentialRefused HttpFailure Text deriving (Sh
 
 instance Exception EmitCredentialRefused
 
-data HttpFailure = HttpFailure {failure :: TransportError, expired :: Bool} deriving (Show)
+data HttpFailure = HttpFailure
+  { failure :: TransportError,
+    expired :: Bool,
+    -- | What the gateway refused with, where it answered: empty when it could not be read.
+    refusedWith :: Maybe Bytes.ByteString
+  }
+  deriving (Show)
 
 instance Exception HttpFailure
 
@@ -204,7 +210,7 @@ deadline http milliseconds action = do
   let clock = httpTime (options http)
   now <- Retry.retryNow clock
   result <- raceOwned http action (Retry.retryWaitUntil clock (now + milliseconds * 1000000))
-  either pure (const (throwIO (HttpFailure (TransportError Code.TransportUnavailable "HTTP request deadline expired" Nothing Nothing) True))) result
+  either pure (const (throwIO (HttpFailure (TransportError Code.TransportUnavailable "HTTP request deadline expired" Nothing Nothing) True Nothing))) result
 
 candidateToken :: Http -> IO (Maybe Text)
 candidateToken http = do
@@ -257,7 +263,7 @@ filledPath written ids = case Text.breakOn "{" written of
 
 -- | A route's path, filled by the ids given.
 pathOf :: HttpRoute requestBodyType answer -> [PathId] -> IO Text
-pathOf route ids = either (\unfilled -> throwIO (HttpFailure (TransportError Code.TransportBadRequest unfilled Nothing Nothing) False)) pure (filledPath (routePath route) ids)
+pathOf route ids = either (\unfilled -> throwIO (HttpFailure (TransportError Code.TransportBadRequest unfilled Nothing Nothing) False Nothing)) pure (filledPath (routePath route) ids)
 
 -- | A request carrying @trace@, the headers of the trace it is sent in.
 request :: Http -> HttpRoute requestBodyType answer -> [PathId] -> Query -> Maybe Text -> RequestHeaders -> RequestBody -> IO Request
@@ -297,7 +303,7 @@ refusal http response = do
           <> decodeUtf8With lenientDecode (statusMessage (responseStatus response))
           <> either (const "") ((": " <>) . errorResponseError) parsed
       retryAfter = Retry.retryAfterMs (decodeUtf8With lenientDecode <$> lookup hRetryAfter (responseHeaders response))
-  pure (HttpFailure (TransportError (if credential then Code.TransportUnauthorized else Code.transportCodeFromStatus status) message (Just status) retryAfter) False)
+  pure (HttpFailure (TransportError (if credential then Code.TransportUnauthorized else Code.transportCodeFromStatus status) message (Just status) retryAfter) False (Just bodyBytes))
 
 open :: Http -> Request -> IO (Response BodyReader)
 open http asked =
@@ -308,6 +314,7 @@ open http asked =
                       ( HttpFailure
                           (TransportError Code.TransportUnavailable "HTTP request got no answer" Nothing Nothing)
                           False
+                          Nothing
                       )
                 )
 
@@ -336,13 +343,13 @@ exchange http route ids query body key override resend trace headers consume = d
   requiredHeaders <- case (routeRequiredHeaders route, key) of
     ([], Nothing) -> pure []
     ([name], Just value) -> pure [(CI.mk name, encodeUtf8 value)]
-    _ -> throwIO (HttpFailure (TransportError Code.TransportBadRequest "HTTP required headers were not supplied" Nothing Nothing) False)
+    _ -> throwIO (HttpFailure (TransportError Code.TransportBadRequest "HTTP required headers were not supplied" Nothing Nothing) False Nothing)
   renewed <- newTVarIO False
   let attempt retries = do
         sent <- if routeAuthenticated route then maybe (currentToken http) (pure . Just) override else pure Nothing
         when
           (routeAuthenticated route && sent == Nothing)
-          (throwIO (HttpFailure (TransportError Code.TransportUnauthorized "No usable credential" (Just 401) Nothing) False))
+          (throwIO (HttpFailure (TransportError Code.TransportUnauthorized "No usable credential" (Just 401) Nothing) False Nothing))
         fresh <- body
         base <- request http route ids query sent trace fresh
         let asked =
@@ -426,14 +433,14 @@ openScoped http milliseconds asked consume = mask $ \restore -> do
   let timer = Transport.ownAction (transport http) $ do
         Retry.retryWaitUntil (httpTime (options http)) (clockNow + milliseconds * 1000000)
         won <- atomically (tryPutTMVar answered False)
-        when won (throwTo caller (HttpFailure (TransportError Code.TransportUnavailable "HTTP headers deadline expired" Nothing Nothing) True))
+        when won (throwTo caller (HttpFailure (TransportError Code.TransportUnavailable "HTTP headers deadline expired" Nothing Nothing) True Nothing))
   tracedWithAsync timer $ \watcher ->
     ( do
         link watcher
         bracket (restore (open http asked)) responseClose $ \response -> do
           won <- atomically (tryPutTMVar answered True)
           cancel watcher
-          unless won (throwIO (HttpFailure (TransportError Code.TransportUnavailable "HTTP headers deadline expired" Nothing Nothing) True))
+          unless won (throwIO (HttpFailure (TransportError Code.TransportUnavailable "HTTP headers deadline expired" Nothing Nothing) True Nothing))
           restore (consume response)
     )
       `catch` \problem@(ExceptionInLinkedThread source exception) ->
@@ -508,6 +515,7 @@ readAnswer route bytes = do
                   Nothing
               )
               False
+              Nothing
           )
   case Json.readJson bytes of
     Left _ -> reject Required.undecoded

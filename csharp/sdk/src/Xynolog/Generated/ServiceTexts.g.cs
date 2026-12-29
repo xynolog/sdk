@@ -5,29 +5,35 @@ namespace Xynolog.Services;
 
 public static class ServiceTexts
 {
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name.</summary>
+    /// <summary>Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`. protocol/specs/src/archivist/layout.json, /stack/inference.</summary>
+    public static string ArchivistLayoutStackInference(string inferenceName) => global::System.String.Concat(".xyno/stack/inference/", inferenceName, ".yaml");
+
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name.</summary>
     public static string ArchivistLayoutStreamsResourceName(string resourceId) => global::System.String.Concat("resources/", resourceId);
 
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path.</summary>
-    public static string ArchivistLayoutStreamsResourcePath(string shard, string resourceId) => global::System.String.Concat(".xynolog/events/", shard, "/", resourceId);
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path.</summary>
+    public static string ArchivistLayoutStreamsResourcePath(string shard, string resourceId) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/principal/name.</summary>
     public static string ArchivistLayoutStreamsPrincipalName(string principalDid) => global::System.String.Concat("principals/", principalDid);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/principal/path.</summary>
-    public static string ArchivistLayoutStreamsPrincipalPath(string shard, string didHash) => global::System.String.Concat(".xynolog/principals/", shard, "/", didHash);
+    public static string ArchivistLayoutStreamsPrincipalPath(string shard, string didHash) => global::System.String.Concat(".xyno/principals/", shard, "/", didHash);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/conversation/name.</summary>
     public static string ArchivistLayoutStreamsConversationName(string conversationId) => global::System.String.Concat("conversations/", conversationId);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/conversation/path.</summary>
-    public static string ArchivistLayoutStreamsConversationPath(string shard, string conversationId) => global::System.String.Concat(".xynolog/conversations/", shard, "/", conversationId);
+    public static string ArchivistLayoutStreamsConversationPath(string shard, string conversationId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId);
 
-    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.</summary>
-    public static string ArchivistLayoutChosenFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xynolog/conversations/", shard, "/", conversationId, "/", resourceId);
+    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.</summary>
+    public static string ArchivistLayoutChosenFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId, "/", resourceId);
 
     /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.</summary>
-    public static string ArchivistLayoutChosenFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xynolog/conversations/given/", contentChecksum);
+    public static string ArchivistLayoutChosenFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xyno/conversations/given/", contentChecksum);
+
+    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.</summary>
+    public static string ArchivistLayoutChosenFilesAnchoredTextPath(string shard, string resourceId, string contentChecksum) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json");
 
     /// <summary>The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name.</summary>
     public static string ArchivistLayoutEventFileName(ulong number) => global::System.String.Concat("events-", number.ToString("D6", global::System.Globalization.CultureInfo.InvariantCulture), ".jsonl");
@@ -38,13 +44,10 @@ public static class ServiceTexts
     /// <summary>An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /storageUriIndex/path.</summary>
     public static string ArchivistLayoutStorageUriIndexPath(string shard, string uriHash) => global::System.String.Concat("projections/storage-uri/", shard, "/", uriHash, ".json");
 
-    /// <summary>An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /anchoredTextEntry/path.</summary>
-    public static string ArchivistLayoutAnchoredTextEntryPath(string shard, string contentChecksum) => global::System.String.Concat(shard, "/", contentChecksum, ".json");
+    /// <summary>The working tree commits no project file, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal.</summary>
+    public static string ArchivistMessagesBootNoProjectFile() => "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for";
 
-    /// <summary>The working tree commits no `.xynolog/config.yaml`, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal.</summary>
-    public static string ArchivistMessagesBootNoProjectFile() => "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for";
-
-    /// <summary>The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/` where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json, /boot/1/refusal.</summary>
+    /// <summary>The tree holds an event file, one named as `eventFile` in definitions/tables/archivist/layout.ml says, somewhere in the knowledge base's folder where no stream is (step 3): `{root}` is the document's `root`, and `{file}` the file's path from it, `/`-separated. Of several, any one is named. protocol/specs/src/archivist/messages.json, /boot/1/refusal.</summary>
     public static string ArchivistMessagesBootMisplacedEvents(string root, string file) => global::System.String.Concat("The knowledge base at ", root, " holds events where no log is kept, in ", file, ". Nothing was changed. Move that log to its place, or delete it, and start again.");
 
     /// <summary>The project file says `git.sync` is true, and git cannot be run in the root or says it is not inside a work tree (step 6): `{root}` is the document's `root`, and `{why}` git's or the system's reason, which varies. protocol/specs/src/archivist/messages.json, /boot/2/refusal.</summary>
@@ -62,106 +65,118 @@ public static class ServiceTexts
     /// <summary>Any other reply that cannot be sent, once the transport gives up, but a `mark:commit-ok`, which is logged and not answered (ARCHIVIST.md § Commands): `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /unsent/1/message.</summary>
     public static string ArchivistMessagesUnsentNotSent(string why) => global::System.String.Concat("The answer could not be sent: ", why);
 
-    /// <summary>A sender holding the worker role whose command cites no `jobId`. protocol/specs/src/archivist/messages.json, /refusals/0/message.</summary>
-    public static string ArchivistMessagesRefusalsUncitedWorker(string channel) => global::System.String.Concat(channel, " refused: a worker-role emitter must cite the job it fulfils in `jobId`");
+    /// <summary>A command that has one of `jobId` and `attempt` and not the other. protocol/specs/src/archivist/messages.json, /refusals/0/message.</summary>
+    public static string ArchivistMessagesRefusalsJobHalfCited(string channel) => global::System.String.Concat(channel, " refused: a write for a job names both `jobId` and `attempt`");
 
     /// <summary>A command citing a job that the log of the resource it is checked against holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` that resource. protocol/specs/src/archivist/messages.json, /refusals/1/message.</summary>
     public static string ArchivistMessagesRefusalsUnassignedJob(string channel, string jobId, string resourceId) => global::System.String.Concat(channel, " refused: cites job ", jobId, ", but the log of ", resourceId, " holds no assignment of it, and the job did not make it");
 
-    /// <summary>A command citing a job whose recorded holder is not its sender: `{jobId}` is the cited job, `{holder}` the assignment's `holder` or the sender of the `yield:created` the job made, and `{writer}` the command's sender. protocol/specs/src/archivist/messages.json, /refusals/2/message.</summary>
+    /// <summary>A command citing a job that its sender was not the last to take: `{jobId}` is the cited job, `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the command's sender. protocol/specs/src/archivist/messages.json, /refusals/2/message.</summary>
     public static string ArchivistMessagesRefusalsNotTheHolder(string channel, string jobId, string holder, string writer) => global::System.String.Concat(channel, " refused: job ", jobId, "'s recorded holder is ", holder, ", not the writer ", writer);
 
-    /// <summary>A `yield:create` that cites a job and names no `generatedFrom.resourceId`. protocol/specs/src/archivist/messages.json, /refusals/3/message.</summary>
+    /// <summary>A command citing an attempt of its sender's that is not the job's last, or is over: `{attempt}` is the attempt, and `{jobId}` the cited job. protocol/specs/src/archivist/messages.json, /refusals/3/message.</summary>
+    public static string ArchivistMessagesRefusalsAttemptNotOpen(string channel, string attempt, string jobId) => global::System.String.Concat(channel, " refused: attempt ", attempt, " of job ", jobId, " is not open");
+
+    /// <summary>A command that writes what the cited job is not for (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, and `{resourceId}` the resource the command writes on, or, for `yield:create`, names in `generatedFrom`. protocol/specs/src/archivist/messages.json, /refusals/4/message.</summary>
+    public static string ArchivistMessagesRefusalsJobNotForThis(string channel, string jobId, string resourceId) => global::System.String.Concat(channel, " refused: job ", jobId, " does not ask for this of ", resourceId);
+
+    /// <summary>A command citing a job that has made its resource, and that would record another than the one there: `{jobId}` is the cited job, and `{resourceId}` the resource it made. protocol/specs/src/archivist/messages.json, /refusals/5/message.</summary>
+    public static string ArchivistMessagesRefusalsJobMadeAnother(string channel, string jobId, string resourceId) => global::System.String.Concat(channel, " refused: job ", jobId, " has made ", resourceId, ", from other fields or other content");
+
+    /// <summary>An annotation whose target is not the resource the command names: `{source}` is the target's, and `{resourceId}` the command's. protocol/specs/src/archivist/messages.json, /refusals/6/message.</summary>
+    public static string ArchivistMessagesRefusalsAnnotationElsewhere(string channel, string source, string resourceId) => global::System.String.Concat(channel, " refused: an annotation is recorded on the resource it targets, ", source, ", and not on ", resourceId);
+
+    /// <summary>A `yield:create` that cites a job and names no `generatedFrom.resourceId`. protocol/specs/src/archivist/messages.json, /refusals/7/message.</summary>
     public static string ArchivistMessagesRefusalsSourcelessCreate() => "yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)";
 
-    /// <summary>An annotation that arrives with a member the knowledge base sets: `{member}` is the first it has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own `instrument`. protocol/specs/src/archivist/messages.json, /refusals/4/message.</summary>
+    /// <summary>An annotation that arrives with a member the knowledge base sets: `{member}` is the first it has of `creator`, `generator`, `wasAttributedTo`, `instrument`, in that order, and `{annotationId}` is its `id`. What it was made with is said beside it, in the command's own `instrument`. protocol/specs/src/archivist/messages.json, /refusals/8/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotationWithProvenance(string channel, string member, string annotationId) => global::System.String.Concat(channel, " refused: `", member, "` on annotation ", annotationId, " is set by the knowledge base, never sent on an annotation");
 
-    /// <summary>A target whose resource's content cannot be annotated: `{mediaType}` is its media type. protocol/specs/src/archivist/messages.json, /refusals/5/message.</summary>
+    /// <summary>A target whose resource's content cannot be annotated: `{mediaType}` is its media type. protocol/specs/src/archivist/messages.json, /refusals/9/message.</summary>
     public static string ArchivistMessagesRefusalsNotAnnotatable(string mediaType) => global::System.String.Concat("\"", mediaType, "\" cannot be annotated");
 
-    /// <summary>New content at a place the resource's display is not at, or for a resource the record holds no display of: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/6/message.</summary>
+    /// <summary>New content at a place the resource's display is not at, or for a resource the record holds no display of: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/10/message.</summary>
     public static string ArchivistMessagesRefusalsUpdateNotTheDisplay(string uri) => global::System.String.Concat("The resource's display is not at this storage URI: ", uri);
 
-    /// <summary>A storage URI that does not begin `file://`: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/7/message.</summary>
+    /// <summary>A storage URI that does not begin `file://`: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/11/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriScheme(string uri) => global::System.String.Concat("Invalid storage URI (must start with file://): ", uri);
 
-    /// <summary>A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/8/message.</summary>
+    /// <summary>A storage URI that begins `file://` and either names the working tree's root or has a `..` part: `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriOutside(string uri) => global::System.String.Concat("Invalid storage URI (must name a file inside the working tree): ", uri);
 
-    /// <summary>A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/9/message.</summary>
+    /// <summary>A storage URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and has a part that begins `.`, what prints nothing passed over, and is not `.` alone: the event log, the project file and git's own files are in such places. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /refusals/13/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriHidden(string uri) => global::System.String.Concat("Invalid storage URI (must not name a hidden file or directory): ", uri);
 
-    /// <summary>A new resource at a place a resource holds, by whatever name of the place, though that resource be archived or its file be gone: `{uri}` is the URI the command names. protocol/specs/src/archivist/messages.json, /refusals/10/message.</summary>
+    /// <summary>A new resource at a place a resource holds, by whatever name of the place, though that resource be archived or its file be gone: `{uri}` is the URI the command names. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
     public static string ArchivistMessagesRefusalsStorageUriTaken(string uri) => global::System.String.Concat("Another resource is at this storage URI: ", uri);
 
-    /// <summary>Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/11/message.</summary>
+    /// <summary>Content registered whose file is not the checksum expected: `{uri}` is the URI, `{expected}` the first 8 characters of the checksum expected, and `{actual}` the first 8 of the file's. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
     public static string ArchivistMessagesRefusalsChecksumMismatch(string uri, string expected, string actual) => global::System.String.Concat("Checksum mismatch for ", uri, ": expected ", expected, "... but got ", actual, "...\nThe file on disk differs from the recorded checksum. Has it been modified since staging?");
 
-    /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/12/message.</summary>
+    /// <summary>Types to add that are not in the vocabulary: `{types}` is each that is not, in the order the command names them, joined by `, `. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
     public static string ArchivistMessagesRefusalsEntityTypeNotRegistered(string types) => global::System.String.Concat("Entity type not registered: ", types);
 
-    /// <summary>A resource with no events; and, for `mark:create-request`, a target whose resource the Archivist holds no view of, or whose view holds no display, so names no media type to annotate. protocol/specs/src/archivist/messages.json, /refusals/13/message.</summary>
+    /// <summary>A resource with no events; for `mark:create-request`, also one whose view holds no display, so names no media type to annotate; and for `yield:create`, one whose annotation `generatedFrom` names, which the new resource would be linked from. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
     public static string ArchivistMessagesRefusalsResourceNotFound() => "Resource not found";
 
-    /// <summary>An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/14/message.</summary>
+    /// <summary>An annotation asked for on a resource the Archivist holds no view of: `{resourceId}` is the resource's id. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotatedResourceNotFound(string resourceId) => global::System.String.Concat("Resource ", resourceId, " not found in view storage");
 
-    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/15/message.</summary>
+    /// <summary>An annotation the resource's view does not hold. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
     public static string ArchivistMessagesRefusalsAnnotationNotFound() => "Annotation not found";
 
-    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/16/message.</summary>
+    /// <summary>A path outside the working tree. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
     public static string ArchivistMessagesRefusalsPathEscapes() => "path escapes project root";
 
-    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/17/message.</summary>
+    /// <summary>A path of the working tree that is not there. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
     public static string ArchivistMessagesRefusalsPathNotFound() => "path not found";
 
-    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/18/message.</summary>
+    /// <summary>A token asked for a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
     public static string ArchivistMessagesRefusalsCloneSourceNotFound() => "Resource not found";
 
-    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/19/message.</summary>
+    /// <summary>A token asked for a resource whose content is not in the working tree. protocol/specs/src/archivist/messages.json, /refusals/23/message.</summary>
     public static string ArchivistMessagesRefusalsCloneContentNotFound() => "Resource content not found";
 
-    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/20/message.</summary>
+    /// <summary>A token the Archivist did not issue, or has forgotten or spent. protocol/specs/src/archivist/messages.json, /refusals/24/message.</summary>
     public static string ArchivistMessagesRefusalsInvalidToken() => "Invalid or expired token";
 
-    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/21/message.</summary>
+    /// <summary>A token issued more than fifteen minutes before. protocol/specs/src/archivist/messages.json, /refusals/25/message.</summary>
     public static string ArchivistMessagesRefusalsTokenExpired() => "Token expired";
 
-    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/22/message.</summary>
+    /// <summary>A token whose resource is no longer held. protocol/specs/src/archivist/messages.json, /refusals/26/message.</summary>
     public static string ArchivistMessagesRefusalsTokenSourceNotFound() => "Source resource not found";
 
-    /// <summary>A conversation that has no turn: only a turn begins one. protocol/specs/src/archivist/messages.json, /refusals/23/message.</summary>
+    /// <summary>A conversation that has no turn: only a turn begins one. protocol/specs/src/archivist/messages.json, /refusals/27/message.</summary>
     public static string ArchivistMessagesRefusalsConversationNotFound() => "Conversation not found";
 
-    /// <summary>A run the conversation does not have: `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/24/message.</summary>
+    /// <summary>A run the conversation does not have: `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/28/message.</summary>
     public static string ArchivistMessagesRefusalsRunNotFound(string runId) => global::System.String.Concat("Run ", runId, " is not in the conversation");
 
-    /// <summary>A turn to come after, to answer or to show from that the conversation does not have: `{turnId}` is the turn. A conversation that has no turn yet has none to come after. protocol/specs/src/archivist/messages.json, /refusals/25/message.</summary>
+    /// <summary>A turn to come after, to answer or to show from that the conversation does not have: `{turnId}` is the turn. A conversation that has no turn yet has none to come after. protocol/specs/src/archivist/messages.json, /refusals/29/message.</summary>
     public static string ArchivistMessagesRefusalsTurnNotFound(string turnId) => global::System.String.Concat("Turn ", turnId, " is not in the conversation");
 
-    /// <summary>A turn whose message is a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/26/message.</summary>
+    /// <summary>A turn whose message is a resource with no view. protocol/specs/src/archivist/messages.json, /refusals/30/message.</summary>
     public static string ArchivistMessagesRefusalsMessageNotFound() => "Resource not found";
 
-    /// <summary>An id the conversation has for something else, or for what another principal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversation:return-tool` it is a call that has another result. For `conversation:call-tools` it is the first call, in the command's order, whose id its run has, where the command is not the very one recorded; or whose id the command has twice. protocol/specs/src/archivist/messages.json, /refusals/27/message.</summary>
+    /// <summary>An id the conversation has for something else, or for what another principal sent: `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For `conversation:return-tool` it is a call that has another result. For `conversation:call-tools` it is the first call, in the command's order, whose id its run has, where the command is not the very one recorded; or whose id the command has twice. protocol/specs/src/archivist/messages.json, /refusals/31/message.</summary>
     public static string ArchivistMessagesRefusalsIdTaken(string kind, string id) => global::System.String.Concat("Another ", kind, " is recorded under this id: ", id);
 
-    /// <summary>A run that is over, by its turn or by its end, and whose ending is not this command: `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/28/message.</summary>
+    /// <summary>A run that is over, by its turn or by its end, and whose ending is not this command: `{runId}` is the run. protocol/specs/src/archivist/messages.json, /refusals/32/message.</summary>
     public static string ArchivistMessagesRefusalsRunOver(string runId) => global::System.String.Concat("Run ", runId, " is over");
 
-    /// <summary>A turn made by a run that does not come after the turn the run answers, next or further on: `{turnId}` is the turn the run answers, and `{runId}` the run. protocol/specs/src/archivist/messages.json, /refusals/29/message.</summary>
+    /// <summary>A turn made by a run that does not come after the turn the run answers, next or further on: `{turnId}` is the turn the run answers, and `{runId}` the run. protocol/specs/src/archivist/messages.json, /refusals/33/message.</summary>
     public static string ArchivistMessagesRefusalsAnswerElsewhere(string turnId, string runId) => global::System.String.Concat("The turn does not come after turn ", turnId, ", which run ", runId, " answers");
 
-    /// <summary>A turn to show from that is not the turn the run answers, nor on the way back from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the run answers. protocol/specs/src/archivist/messages.json, /refusals/30/message.</summary>
+    /// <summary>A turn to show from that is not the turn the run answers, nor on the way back from it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the run answers. protocol/specs/src/archivist/messages.json, /refusals/34/message.</summary>
     public static string ArchivistMessagesRefusalsShownElsewhere(string turnId, string answersTurnId) => global::System.String.Concat("Turn ", turnId, " is not on the way back from turn ", answersTurnId);
 
-    /// <summary>A text the model is given by a resource that is not there, or was made as neither instructions nor tool definitions: `{resourceId}` is the resource. protocol/specs/src/archivist/messages.json, /refusals/31/message.</summary>
+    /// <summary>A text the model is given by a resource that is not there, or was made as neither instructions nor tool definitions: `{resourceId}` is the resource. protocol/specs/src/archivist/messages.json, /refusals/35/message.</summary>
     public static string ArchivistMessagesRefusalsNotAGivenText(string resourceId) => global::System.String.Concat("Resource ", resourceId, " holds no text given to a model");
 
-    /// <summary>A result of a call the run did not make: `{callId}` is the call, and `{runId}` the run. protocol/specs/src/archivist/messages.json, /refusals/32/message.</summary>
+    /// <summary>A result of a call the run did not make: `{callId}` is the call, and `{runId}` the run. protocol/specs/src/archivist/messages.json, /refusals/36/message.</summary>
     public static string ArchivistMessagesRefusalsCallNotFound(string runId, string callId) => global::System.String.Concat("Run ", runId, " made no call ", callId);
 
-    /// <summary>New content for a resource made for a conversation: `{resourceId}` is the resource, and `{madeAs}` what it was made as. protocol/specs/src/archivist/messages.json, /refusals/33/message.</summary>
+    /// <summary>New content for a resource made for a conversation: `{resourceId}` is the resource, and `{madeAs}` what it was made as. protocol/specs/src/archivist/messages.json, /refusals/37/message.</summary>
     public static string ArchivistMessagesRefusalsContentFixed(string resourceId, string madeAs) => global::System.String.Concat("The content of resource ", resourceId, " does not change: it was made as ", madeAs);
 
     /// <summary>A listing of the log's streams that failed. protocol/specs/src/archivist/messages.json, /http/0/error.</summary>
@@ -197,49 +212,49 @@ public static class ServiceTexts
     /// <summary>No view of the resource: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/10/error.</summary>
     public static string ArchivistMessagesHttpContentNoResource(string id) => global::System.String.Concat("Resource not found: ", id);
 
-    /// <summary>A view with no display, or one with no storage URI: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/11/error.</summary>
+    /// <summary>A view with no display, or one with no storage URI, and a read whose `Accept` does not name `application/ld+json`: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/11/error.</summary>
     public static string ArchivistMessagesHttpContentNoRepresentation(string id) => global::System.String.Concat("Resource representation not found: no storageUri for ", id);
 
     /// <summary>A `checksum` that none of the resource's representations has: `{id}` is the path's id, and `{checksum}` the checksum as it was asked. protocol/specs/src/archivist/messages.json, /http/12/error.</summary>
     public static string ArchivistMessagesHttpContentNoChecksum(string id, string checksum) => global::System.String.Concat("Resource representation not found: ", id, " holds none with checksum ", checksum);
 
-    /// <summary>A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds. protocol/specs/src/archivist/messages.json, /http/13/error.</summary>
+    /// <summary>A read with no `checksum` whose `Accept` allows an anchored text and nothing the resource has, where the text of its display's type is derived and none has been read from its present bytes: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/13/error.</summary>
+    public static string ArchivistMessagesHttpContentTextNotYet(string id) => global::System.String.Concat("Not acceptable: no anchored text of ", id, " has been read from its present content");
+
+    /// <summary>Any other read with no `checksum` whose `Accept` allows nothing the resource has: `{id}` is the path's id. protocol/specs/src/archivist/messages.json, /http/14/error.</summary>
+    public static string ArchivistMessagesHttpContentNoSuchType(string id) => global::System.String.Concat("Not acceptable: ", id, " holds no representation of a media type that Accept allows");
+
+    /// <summary>A `Range` that is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's bytes: `{length}` is how many bytes the representation holds. protocol/specs/src/archivist/messages.json, /http/15/error.</summary>
     public static string ArchivistMessagesHttpContentRangeNotSatisfiable(string length) => global::System.String.Concat("Range not satisfiable: the representation holds ", length, " bytes");
 
-    /// <summary>A resource with no events. protocol/specs/src/archivist/messages.json, /http/14/error.</summary>
-    public static string ArchivistMessagesHttpJsonldNotFound() => "Resource not found";
-
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/15/error.</summary>
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/16/error.</summary>
     public static string ArchivistMessagesHttpAnnotationsNotFound() => "Resource not found";
 
-    /// <summary>A read of the store that failed. protocol/specs/src/archivist/messages.json, /http/16/error.</summary>
-    public static string ArchivistMessagesHttpAnchoredTextReadFailed() => "anchored-text read failed";
-
-    /// <summary>A body that is not an AnchoredTextWrite: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/17/error.</summary>
-    public static string ArchivistMessagesHttpAnchoredTextNotAWrite(string why) => global::System.String.Concat("The body is no AnchoredTextWrite: ", why);
-
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/18/error.</summary>
-    public static string ArchivistMessagesHttpAnchoredTextWriteNotFound() => "Resource not found";
-
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/19/error.</summary>
-    public static string ArchivistMessagesHttpAnchoredTextStoredNotFound() => "Resource not found";
-
-    /// <summary>No entry stored for the resource's content under the stamp stated. protocol/specs/src/archivist/messages.json, /http/20/error.</summary>
-    public static string ArchivistMessagesHttpAnchoredTextNoEntry() => "No entry is stored for this content";
-
-    /// <summary>An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/21/error.</summary>
+    /// <summary>An upload without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/17/error.</summary>
     public static string ArchivistMessagesHttpUploadUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
 
-    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/22/error.</summary>
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/18/error.</summary>
     public static string ArchivistMessagesHttpUploadNotMultipart() => "The body is not multipart/form-data";
 
-    /// <summary>A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/23/error.</summary>
+    /// <summary>A `format`, the display's or a further file's, whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/19/error.</summary>
     public static string ArchivistMessagesHttpUploadUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
 
-    /// <summary>An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/24/error.</summary>
+    /// <summary>An `Idempotency-Key` whose resource was recorded from other fields or other bytes of the display, a copy's key sent with no clone token, or a new resource's sent with one. protocol/specs/src/archivist/messages.json, /http/20/error.</summary>
     public static string ArchivistMessagesHttpUploadKeyReused() => "This Idempotency-Key names a resource recorded from other fields or other bytes";
 
-    /// <summary>Bytes that could not be stored, the display's or a further file's, or a record that is refused: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused resource it is as `refusals` states it for `yield:create`, or `yield:clone-create` with a clone token. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
+    /// <summary>An upload that names an annotation it was made for, on a resource with no events. protocol/specs/src/archivist/messages.json, /http/21/error.</summary>
+    public static string ArchivistMessagesHttpUploadSourceNotFound() => "Resource not found";
+
+    /// <summary>An upload for a job in an attempt that its sender does not hold or that is over: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `unassigned-job`, `not-the-holder` or `attempt-not-open`. protocol/specs/src/archivist/messages.json, /http/22/error.</summary>
+    public static string ArchivistMessagesHttpUploadJobNotHeld(string refusal) => refusal;
+
+    /// <summary>An upload that cites a job by one of `jobId` and `attempt`, cites one and names no resource it was made from, or is not what the job is for: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `job-half-cited`, `sourceless-create` or `job-not-for-this`. protocol/specs/src/archivist/messages.json, /http/23/error.</summary>
+    public static string ArchivistMessagesHttpUploadJobNotForThis(string refusal) => refusal;
+
+    /// <summary>An upload for a job that has made its resource, from other fields or other bytes of the display: `{refusal}` is the refusal's message, as `refusals` states it of `yield:create` for `job-made-another`. protocol/specs/src/archivist/messages.json, /http/24/error.</summary>
+    public static string ArchivistMessagesHttpUploadJobMadeAnother(string refusal) => refusal;
+
+    /// <summary>Bytes that could not be stored, the display's or a further file's, or a record that could not be written or is refused, a further file's or a link's among them: `{refusal}` says why. For a file that could not be stored it has the file's `storageUri`, and for a refused copy it is as `refusals` states it for `yield:clone-create`. protocol/specs/src/archivist/messages.json, /http/25/error.</summary>
     public static string ArchivistMessagesHttpUploadRefused(string refusal) => refusal;
 
     /// <summary>A file added without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/26/error.</summary>
@@ -251,86 +266,122 @@ public static class ServiceTexts
     /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/28/error.</summary>
     public static string ArchivistMessagesHttpRepresentationUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
 
-    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
+    /// <summary>An anchored text whose bytes do not unpack, as definitions/tables/text/unpack_cases.ml says: `{why}` is why, which varies. protocol/specs/src/archivist/messages.json, /http/29/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationNotAnAnchoredText(string why) => global::System.String.Concat("The file is not an anchored text: ", why);
+
+    /// <summary>An anchored text whose upload has one of `jobId` and `attempt` and not the other. protocol/specs/src/archivist/messages.json, /http/30/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextHalfCited() => "A text for a job names both `jobId` and `attempt`";
+
+    /// <summary>An anchored text citing a job that the resource's log holds no `job:assigned` of, and that did not make the resource: `{jobId}` is the cited job, and `{resourceId}` the resource. protocol/specs/src/archivist/messages.json, /http/31/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextUnassigned(string resourceId, string jobId) => global::System.String.Concat("The log of ", resourceId, " holds no assignment of job ", jobId, ", and the job did not make it");
+
+    /// <summary>An anchored text citing a job that its sender was not the last to take: `{jobId}` is the cited job, `{holder}` the `holder` of its last `job:assigned`, and `{writer}` the upload's sender. protocol/specs/src/archivist/messages.json, /http/32/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextNotTheHolder(string jobId, string holder, string writer) => global::System.String.Concat("Job ", jobId, "'s recorded holder is ", holder, ", not ", writer);
+
+    /// <summary>An anchored text citing an attempt of its sender's that is not the job's last, or is over: `{attempt}` is the attempt, and `{jobId}` the cited job. protocol/specs/src/archivist/messages.json, /http/33/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextAttemptNotOpen(string attempt, string jobId) => global::System.String.Concat("Attempt ", attempt, " of job ", jobId, " is not open");
+
+    /// <summary>An anchored text citing a job that is not for the text of this resource (ARCHIVIST.md § What a job is for): `{jobId}` is the cited job, and `{resourceId}` the resource. protocol/specs/src/archivist/messages.json, /http/34/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextOfAnotherJob(string jobId, string resourceId) => global::System.String.Concat("Job ", jobId, " does not ask for the text of ", resourceId);
+
+    /// <summary>An anchored text for a resource whose display has none: `{type}` is the display's media type, or `no display`. protocol/specs/src/archivist/messages.json, /http/35/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextNotDerived(string type) => global::System.String.Concat("This resource's text is not derived: ", type);
+
+    /// <summary>An anchored text whose `contentChecksum` is that of no content the resource's log has given its display. protocol/specs/src/archivist/messages.json, /http/36/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextOfOtherContent() => "This text was read from content the resource never had";
+
+    /// <summary>An anchored text whose `replaces` is not the checksum of the one its content has, or that has none where its content has one: `{checksum}` is the checksum of the one that content has, or `none`. protocol/specs/src/archivist/messages.json, /http/37/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationTextReplaced(string checksum) => global::System.String.Concat("This content has another anchored text: ", checksum);
+
+    /// <summary>No view of the resource, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/38/error.</summary>
     public static string ArchivistMessagesHttpRepresentationNoResource() => "Resource not found";
 
-    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/30/error.</summary>
+    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why, and has the `storageUri` of a file that could not be stored. protocol/specs/src/archivist/messages.json, /http/39/error.</summary>
     public static string ArchivistMessagesHttpRepresentationRefused(string refusal) => refusal;
 
-    /// <summary>A message without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/31/error.</summary>
+    /// <summary>A message without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/40/error.</summary>
     public static string ArchivistMessagesHttpMessageUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
 
-    /// <summary>An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or `turnId`. protocol/specs/src/archivist/messages.json, /http/32/error.</summary>
+    /// <summary>An id of the path that is not one: `{name}` is the path's parameter, `conversationId` or `turnId`. protocol/specs/src/archivist/messages.json, /http/41/error.</summary>
     public static string ArchivistMessagesHttpMessageNotAnId(string name) => global::System.String.Concat(name, " is not an id");
 
-    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/33/error.</summary>
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/42/error.</summary>
     public static string ArchivistMessagesHttpMessageNotMultipart() => "The body is not multipart/form-data";
 
-    /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/34/error.</summary>
+    /// <summary>A `format` whose media type is not one Xynolog knows: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/43/error.</summary>
     public static string ArchivistMessagesHttpMessageUnsupportedMedia(string type) => global::System.String.Concat("Unsupported media type: ", type);
 
-    /// <summary>A turn the conversation cannot take: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`. protocol/specs/src/archivist/messages.json, /http/35/error.</summary>
+    /// <summary>A turn the conversation cannot take: `{refusal}` is as `refusals` states it for `yield:add-turn`, where that is `turn-not-found`, `run-not-found`, `run-over` or `answer-elsewhere`. protocol/specs/src/archivist/messages.json, /http/44/error.</summary>
     public static string ArchivistMessagesHttpMessageMisplaced(string refusal) => refusal;
 
-    /// <summary>A turn the conversation has, sent by another principal, with other fields or with other bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its turn is held to the same. protocol/specs/src/archivist/messages.json, /http/36/error.</summary>
+    /// <summary>A turn the conversation has, sent by another principal, with other fields or with other bytes: `{turnId}` is the turn. What was sent with the same two ids and recorded without its turn is held to the same. protocol/specs/src/archivist/messages.json, /http/45/error.</summary>
     public static string ArchivistMessagesHttpMessageAnother(string turnId) => global::System.String.Concat("Another turn is recorded under this id: ", turnId);
 
-    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/37/error.</summary>
+    /// <summary>Bytes that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/46/error.</summary>
     public static string ArchivistMessagesHttpMessageRefused(string refusal) => refusal;
 
-    /// <summary>A text without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/38/error.</summary>
+    /// <summary>A text without `Xynolog-Principal`. protocol/specs/src/archivist/messages.json, /http/47/error.</summary>
     public static string ArchivistMessagesHttpGivenUnattributed() => "Xynolog-Principal is required: the record attributes every resource to someone";
 
-    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/39/error.</summary>
+    /// <summary>A body that is not `multipart/form-data`. protocol/specs/src/archivist/messages.json, /http/48/error.</summary>
     public static string ArchivistMessagesHttpGivenNotMultipart() => "The body is not multipart/form-data";
 
-    /// <summary>A text that is empty or not UTF-8. protocol/specs/src/archivist/messages.json, /http/40/error.</summary>
+    /// <summary>A text that is empty or not UTF-8. protocol/specs/src/archivist/messages.json, /http/49/error.</summary>
     public static string ArchivistMessagesHttpGivenNoText() => "The text is empty, or is not UTF-8";
 
-    /// <summary>Tool definitions that are not JSON. protocol/specs/src/archivist/messages.json, /http/41/error.</summary>
+    /// <summary>Tool definitions that are not JSON. protocol/specs/src/archivist/messages.json, /http/50/error.</summary>
     public static string ArchivistMessagesHttpGivenNotJson() => "The tool definitions are not JSON";
 
-    /// <summary>A text the record holds as the other kind: `{madeAs}` is what it was made as. protocol/specs/src/archivist/messages.json, /http/42/error.</summary>
+    /// <summary>A text the record holds as the other kind: `{madeAs}` is what it was made as. protocol/specs/src/archivist/messages.json, /http/51/error.</summary>
     public static string ArchivistMessagesHttpGivenMadeOtherwise(string madeAs) => global::System.String.Concat("This text is recorded as another kind: ", madeAs);
 
-    /// <summary>A text that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/43/error.</summary>
+    /// <summary>A text that could not be stored, or a record that is refused: `{refusal}` says why. protocol/specs/src/archivist/messages.json, /http/52/error.</summary>
     public static string ArchivistMessagesHttpGivenRefused(string refusal) => refusal;
 
-    /// <summary>A conversation that has no turn, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/44/error.</summary>
+    /// <summary>A conversation that has no turn, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/53/error.</summary>
     public static string ArchivistMessagesHttpConversationReadNotFound() => "Conversation not found";
 
-    /// <summary>A conversation that has no turn, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/45/error.</summary>
+    /// <summary>A conversation that has no turn, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/54/error.</summary>
     public static string ArchivistMessagesHttpRunReadNoConversation() => "Conversation not found";
 
-    /// <summary>A run the conversation does not have, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/46/error.</summary>
+    /// <summary>A run the conversation does not have, or an id that is not one. protocol/specs/src/archivist/messages.json, /http/55/error.</summary>
     public static string ArchivistMessagesHttpRunReadNotFound() => "Run not found";
 
-    /// <summary>The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/47/error.</summary>
+    /// <summary>The display, or a further, file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/56/error.</summary>
+    public static string ArchivistMessagesHttpUploadAnchoredTextType(string type) => global::System.String.Concat("This media type is an anchored text's: ", type);
+
+    /// <summary>The display's, or a `representation` part's, `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/57/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/48/error.</summary>
+    /// <summary>The display's, or a `representation` part's, `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. Another file of the same upload that is to be there, inside it or around it, is such a file too. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/58/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
-    /// <summary>The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/49/error.</summary>
+    /// <summary>The display's, or a `representation` part's, `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/59/error.</summary>
     public static string ArchivistMessagesHttpUploadPlaceEmpty(string uri) => global::System.String.Concat("An empty file is at this storage URI: ", uri);
 
-    /// <summary>A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/50/error.</summary>
+    /// <summary>A file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/60/error.</summary>
+    public static string ArchivistMessagesHttpRepresentationAnchoredTextType(string type) => global::System.String.Concat("This media type is an anchored text's: ", type);
+
+    /// <summary>A message's file whose `format` is the media type of an anchored text, and which is not added as one: `{type}` is the media type. protocol/specs/src/archivist/messages.json, /http/61/error.</summary>
+    public static string ArchivistMessagesHttpMessageAnchoredTextType(string type) => global::System.String.Concat("This media type is an anchored text's: ", type);
+
+    /// <summary>A `storageUri` that names no place an upload may: `{refusal}` is the refusal's message, as `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`. protocol/specs/src/archivist/messages.json, /http/62/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceInvalid(string refusal) => refusal;
 
-    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/51/error.</summary>
+    /// <summary>A `storageUri` where another file is, by whatever name of the place: the storage-uri index has an entry for it, or the working tree has something there that is neither a file of these bytes nor an empty one, or a file or a link to nothing where one of its directories would be. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/63/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceTaken(string uri) => global::System.String.Concat("Another file is at this storage URI: ", uri);
 
-    /// <summary>A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/52/error.</summary>
+    /// <summary>A `storageUri` where an empty file is that no resource holds, and the bytes sent are not empty. `{uri}` is the URI. protocol/specs/src/archivist/messages.json, /http/64/error.</summary>
     public static string ArchivistMessagesHttpRepresentationPlaceEmpty(string uri) => global::System.String.Concat("An empty file is at this storage URI: ", uri);
 
     /// <summary>A line of the log that is not an event, found when the views are rebuilt: `{path}` is its event file's path, and `{line}` its line number, counted from 1. protocol/specs/src/archivist/messages.json, /logged/0/fields/what.</summary>
     public static string ArchivistMessagesLoggedNotAnEventFieldsWhat(string path, string line) => global::System.String.Concat(path, " line ", line, " is not an event");
 
-    /// <summary>The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this. protocol/specs/src/archivist/messages.json, /logged/2/fields/directory.</summary>
+    /// <summary>The first directory in the life of the process that the storage under it cannot flush, as the system says with `EINVAL`: `{directory}` is its path. The Archivist flushes the root when it starts, so each start on such storage logs this. protocol/specs/src/archivist/messages.json, /logged/1/fields/directory.</summary>
     public static string ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(string directory) => directory;
 
-    /// <summary>A `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/0/message.</summary>
-    public static string DispatcherMessagesRefusalsCreateWithoutUser() => "_userId is required (injected by bus gateway)";
+    /// <summary>A request with no `_userId`, refused before anything else is looked at: each of these says who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. `{operation}` is the request's channel. protocol/specs/src/dispatcher/messages.json, /refusals/0/message.</summary>
+    public static string DispatcherMessagesRefusalsWithoutUser(string operation) => global::System.String.Concat(operation, " missing _userId (gateway injection)");
 
     /// <summary>A `mark` linking job, or a `yield` job, naming entity types that are not registered (checks 2 and 5): `{types}` is each that is not, in the order the job names them, joined by `, `. protocol/specs/src/dispatcher/messages.json, /refusals/1/message.</summary>
     public static string DispatcherMessagesRefusalsEntityTypeNotRegistered(string types) => global::System.String.Concat("Entity type not registered: ", types);
@@ -338,29 +389,29 @@ public static class ServiceTexts
     /// <summary>A `mark` tagging job whose `schemaId` names no registered tag schema (check 3): `{schemaId}` is the `schemaId`. protocol/specs/src/dispatcher/messages.json, /refusals/2/message.</summary>
     public static string DispatcherMessagesRefusalsTagSchemaNotRegistered(string schemaId) => global::System.String.Concat("Tag schema not registered: ", schemaId);
 
-    /// <summary>A `yield` job given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `. protocol/specs/src/dispatcher/messages.json, /refusals/3/message.</summary>
+    /// <summary>A `yield` job that yields a resource, given parameters GenerationJobParams does not name (check 4): `{params}` is each, in the order the job gives them, joined by `, `. protocol/specs/src/dispatcher/messages.json, /refusals/3/message.</summary>
     public static string DispatcherMessagesRefusalsYieldParameter(string @params) => global::System.String.Concat("a yield job takes no parameter ", @params);
 
-    /// <summary>A `job:claim` whose `_roles` does not hold the worker role, checked before the queue is consulted. protocol/specs/src/dispatcher/messages.json, /refusals/4/message.</summary>
-    public static string DispatcherMessagesRefusalsNotAWorker() => "job:claim refused: the caller is not a worker for this knowledge base";
+    /// <summary>A job that no message could carry to its holder, with its `context` and with all it can gain by its end (check 6). And a `job:settle` that says a job is completed, with a result that the job has no room for. protocol/specs/src/dispatcher/messages.json, /refusals/4/message.</summary>
+    public static string DispatcherMessagesRefusalsJobTooLarge() => "The job is too large to be told of";
 
-    /// <summary>A `job:claim` from a worker that no pending job matches: a decline, not an error. protocol/specs/src/dispatcher/messages.json, /refusals/5/message.</summary>
+    /// <summary>A `job:claim` for a worker that takes none of the jobs that wait: a decline, not an error. protocol/specs/src/dispatcher/messages.json, /refusals/5/message.</summary>
     public static string DispatcherMessagesRefusalsNonePending() => "No pending job matches the claim";
 
-    /// <summary>A `job:claim` from a worker with no `_userId`, checked after the transition, which leaves the job `running`. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/6/message.</summary>
-    public static string DispatcherMessagesRefusalsClaimWithoutUser() => "job:claim missing _userId (gateway injection)";
+    /// <summary>A `job:claim` for a worker that its account has not registered, or no longer. protocol/specs/src/dispatcher/messages.json, /refusals/6/message.</summary>
+    public static string DispatcherMessagesRefusalsNotRegistered() => "The worker is not registered";
 
-    /// <summary>A `job:cancel-requested` with no `_userId`, checked before the queue is consulted: a request to cancel names who asks. The gateway stamps `_userId` on every frame it accepts, so only a frame that reached the bus around it is refused so. protocol/specs/src/dispatcher/messages.json, /refusals/7/message.</summary>
-    public static string DispatcherMessagesRefusalsCancelWithoutUser() => "job:cancel-requested missing _userId (gateway injection)";
-
-    /// <summary>A `job:status-requested` naming a job the queue holds no record of, never created or deleted by retention, or one it keeps no longer and has yet to delete. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.</summary>
+    /// <summary>A request naming a job the queue holds no record of, never created or let go of, or one it keeps no longer and has yet to delete. protocol/specs/src/dispatcher/messages.json, /refusals/7/message.</summary>
     public static string DispatcherMessagesRefusalsJobNotFound() => "Job not found";
 
-    /// <summary>A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.</summary>
-    public static string DispatcherMessagesRefusalsListNotSent(string why) => global::System.String.Concat("The page could not be sent: ", why);
+    /// <summary>A `job:settle` that says a job is completed, with the result of another kind of job than it is. protocol/specs/src/dispatcher/messages.json, /refusals/8/message.</summary>
+    public static string DispatcherMessagesRefusalsResultOfAnother() => "The result is another kind of job's";
 
-    /// <summary>The dead-worker sweep's, for a running job with no write for `staleRunningMs`: `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal that reads back as that number, with no `.0` when it is whole. protocol/specs/src/dispatcher/messages.json, /errors/0/error.</summary>
-    public static string DispatcherMessagesErrorsPresumedDead(string minutes) => global::System.String.Concat("worker presumed dead \u2014 no progress within ", minutes, " minutes");
+    /// <summary>The Archivist did not answer in time, or the queue's own store did not: `{who}` is `Archivist` or `queue's store`. Where the Archivist answers that it cannot write, the refusal has this code and the Archivist's words. protocol/specs/src/dispatcher/messages.json, /refusals/9/message.</summary>
+    public static string DispatcherMessagesRefusalsNoAnswerInTime(string who) => global::System.String.Concat("The ", who, " did not answer in time");
+
+    /// <summary>A page of a `job:list-requested` that could not be sent, once the transport gives up: `{why}` is why. protocol/specs/src/dispatcher/messages.json, /refusals/10/message.</summary>
+    public static string DispatcherMessagesRefusalsListNotSent(string why) => global::System.String.Concat("The page could not be sent: ", why);
 
     /// <summary>Its claims beside `iat` and `exp`, each filled as the table says. protocol/specs/src/gateway/media-token.json, /claims/iss.</summary>
     public static string GatewayMediaTokenClaimsIss(string domain) => domain;
@@ -560,7 +611,7 @@ public static class ServiceTexts
     /// <summary>A gather of a resource the views hold, and the graph did not come to hold within the wait for it (LIBRARIAN.md § The two waits): `{resourceId}` is the resource, and `{lastSequence}` the sequence number its view states, in decimal digits. protocol/specs/src/librarian/messages.json, /logged/15/fields/lastSequence.</summary>
     public static string LibrarianMessagesLoggedGraphBehindFieldsLastSequence(string lastSequence) => lastSequence;
 
-    /// <summary>A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.</summary>
+    /// <summary>A gather of a resource whose bytes the Smelter decided nothing of within the settle bound (LIBRARIAN.md § The waits): `{resourceId}` is the resource. protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId.</summary>
     public static string LibrarianMessagesLoggedIndexUnsettledFieldsResourceId(string resourceId) => resourceId;
 
     /// <summary>A request for what refers to a resource, before anything is read (LIBRARIAN.md § What refers to a resource): `{resourceId}` is the resource, and `{motivation}` the motivation the request names, or `all` where it names none. protocol/specs/src/librarian/messages.json, /logged/17/fields/resourceId.</summary>
@@ -616,9 +667,6 @@ public static class ServiceTexts
 
     /// <summary>An attribute of the resource the services' spans and metrics are exported under. Its value when nothing says another, with `{service}` the service's name. protocol/specs/src/service-telemetry/telemetry.json, /resource/0/default.</summary>
     public static string ServiceTelemetryTelemetryResourceServiceName(string service) => global::System.String.Concat("xynolog-", service);
-
-    /// <summary>A rebuild of anchored text that could not do every resource it set out to (SMELTER.md § Rebuild): `{failed}` is how many it could not do, and `{total}` how many it set out to do, each in decimal digits. protocol/specs/src/smelter/messages.json, /refusals/0/message.</summary>
-    public static string SmelterMessagesRefusalsRebuildIncomplete(string failed, string total) => global::System.String.Concat(failed, " of ", total, " resources failed to re-anchor: see the Smelter's log");
 
     /// <summary>A resource the Smelter decided not to index (SMELTER.md § What it decides): `{resourceId}` is the resource, `{reason}` the `reason` its `smelt:settled` carries, `{mediaType}` the media type its bytes were read as, and `{checksum}` the checksum of those bytes. protocol/specs/src/smelter/messages.json, /logged/0/fields/resourceId.</summary>
     public static string SmelterMessagesLoggedNotIndexedFieldsResourceId(string resourceId) => resourceId;
@@ -704,79 +752,106 @@ public static class ServiceTexts
     /// <summary>Two of `knowledgeBases` name one `domain`: `{later}` is the index of the later, and `{earlier}` of the earlier, each in decimal digits. protocol/specs/src/worker/messages.json, /boot/11/refusal.</summary>
     public static string WorkerMessagesBootDomainTwice(string later, string earlier) => global::System.String.Concat("knowledgeBases[", later, "].domain is the domain of knowledgeBases[", earlier, "]: a worker serves a knowledge base once");
 
-    /// <summary>Every knowledge base refused the service before any was confirmed. protocol/specs/src/worker/messages.json, /boot/12/refusal.</summary>
+    /// <summary>An engine with a model whose `jobs` name one that yields an anchored text: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, `{engine}` its index in that one's `engines`, and `{filter}` that of the first such filter in its `jobs`, each in decimal digits. protocol/specs/src/worker/messages.json, /boot/12/refusal.</summary>
+    public static string WorkerMessagesBootTextByAModel(string knowledgeBase, string engine, string filter) => global::System.String.Concat("knowledgeBases[", knowledgeBase, "].engines[", engine, "].jobs[", filter, "] is for an anchored text, which is read from a file and not asked of a model: an engine that `reads` that type of file gives it");
+
+    /// <summary>An engine that reads files, where a process the service opens them in cannot be started, or its program does not say its version: `{knowledgeBase}` is the index of its knowledge base in `knowledgeBases`, and `{engine}` its index in that one's `engines`, each in decimal digits, `{program}` the program's name, and `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json, /boot/13/refusal.</summary>
+    public static string WorkerMessagesBootReaderUnready(string knowledgeBase, string engine, string program, string why) => global::System.String.Concat("knowledgeBases[", knowledgeBase, "].engines[", engine, "] reads files with ", program, ", which cannot be run: ", why);
+
+    /// <summary>Every knowledge base refused the service before any was confirmed. protocol/specs/src/worker/messages.json, /boot/14/refusal.</summary>
     public static string WorkerMessagesBootNoneAdmits() => "No knowledge base admits this worker: each of its knowledgeBases refused it";
 
-    /// <summary>The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json, /boot/13/refusal.</summary>
+    /// <summary>The service cannot listen on its `port`: `{port}` is the port, in decimal digits, and `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json, /boot/15/refusal.</summary>
     public static string WorkerMessagesBootCannotListen(string port, string why) => global::System.String.Concat("Cannot listen on port ", port, ": ", why);
 
-    /// <summary>How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation. protocol/specs/src/worker/messages.json, /job/mark.</summary>
+    /// <summary>How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields. protocol/specs/src/worker/messages.json, /job/mark.</summary>
     public static string WorkerMessagesJobMark(string motivation) => global::System.String.Concat("mark (", motivation, ")");
+
+    /// <summary>How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields. protocol/specs/src/worker/messages.json, /job/yield.</summary>
+    public static string WorkerMessagesJobYield(string yields) => global::System.String.Concat("yield (", yields, ")");
 
     /// <summary>A job on a resource whose media type has no text the worker can read: `{resourceId}` is the resource, and `{mediaType}` its media type. protocol/specs/src/worker/messages.json, /errors/0/error.</summary>
     public static string WorkerMessagesErrorsUnextractable(string job, string resourceId, string mediaType) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": media type '", mediaType, "' has no extractable text to analyze");
 
-    /// <summary>A job on a resource whose anchored text the Smelter has not yet settled: `{resourceId}` is the resource. protocol/specs/src/worker/messages.json, /errors/1/error.</summary>
-    public static string WorkerMessagesErrorsNotSettled(string resourceId) => global::System.String.Concat("Anchored text not yet derived for resource ", resourceId, " \u2014 Smelter has not settled; retrying");
+    /// <summary>A mark job on a resource whose text is derived, and that has no text read from its display's bytes: `{resourceId}` is the resource. protocol/specs/src/worker/messages.json, /errors/1/error.</summary>
+    public static string WorkerMessagesErrorsTextNotYet(string job, string resourceId) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": it has no anchored text yet");
 
-    /// <summary>A job on a resource the anchored-text consult declines: `{resourceId}` is the resource, and `{declined}` what the consult answered, `no-map` or `unknown`. protocol/specs/src/worker/messages.json, /errors/2/error.</summary>
-    public static string WorkerMessagesErrorsAnchoredDeclined(string job, string resourceId, string declined) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": anchored-text consult returned '", declined, "'");
+    /// <summary>Such a job, where the job for that text that ended last has failed (WORKER-SERVICE.md N4): `{resourceId}` is the resource, and `{why}` that job's `error`. protocol/specs/src/worker/messages.json, /errors/2/error.</summary>
+    public static string WorkerMessagesErrorsTextNotMade(string job, string resourceId, string why) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": its text could not be made: ", why);
 
-    /// <summary>A job of a motivation the engine that took it does not serve. protocol/specs/src/worker/messages.json, /errors/3/error.</summary>
+    /// <summary>A job a worker held that showed no activity for `heldJobStallMs` of definitions/tables/client/timing.ml (WORKER-SERVICE.md R3): `{minutes}` is that, in minutes, in decimal digits. protocol/specs/src/worker/messages.json, /errors/3/error.</summary>
+    public static string WorkerMessagesErrorsJobStalled(string minutes) => global::System.String.Concat("The job stalled: nothing was heard of it for ", minutes, " minutes");
+
+    /// <summary>A job a worker held when its work at the knowledge base ended for any other trouble (WORKER-SERVICE.md R3): `{why}` is what the trouble was. protocol/specs/src/worker/messages.json, /errors/4/error.</summary>
+    public static string WorkerMessagesErrorsBaseInTrouble(string why) => global::System.String.Concat("The worker had to start again while it did the job: ", why);
+
+    /// <summary>A mark job on a resource whose text is derived by the description the job read, and that has no derived text (`no-map`) by the time the job asks for it: `{resourceId}` is the resource. protocol/specs/src/worker/messages.json, /errors/5/error.</summary>
+    public static string WorkerMessagesErrorsDisplayChanged(string job, string resourceId) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": its content was replaced while the job was reading it");
+
+    /// <summary>A job for a resource's anchored text, where a process that reads the file cannot be started (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` the system's reason, which varies. protocol/specs/src/worker/messages.json, /errors/6/error.</summary>
+    public static string WorkerMessagesErrorsReaderUnstarted(string job, string resourceId, string program, string why) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": ", program, " could not be started: ", why);
+
+    /// <summary>A job for a resource's anchored text, where a process that reads the file ended before its answer was whole, or was ended, and so did the one started after it (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the program's name, and `{why}` how the second ended, which varies. protocol/specs/src/worker/messages.json, /errors/7/error.</summary>
+    public static string WorkerMessagesErrorsReaderEndedAgain(string job, string resourceId, string program, string why) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": ", program, " ended twice before its answer was whole: ", why);
+
+    /// <summary>A job for a resource's anchored text, where the document was not read to its end in the time it has, which goes by its pages and by the size of its images (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and `{pages}` how many pages it has, in decimal digits. protocol/specs/src/worker/messages.json, /errors/8/error.</summary>
+    public static string WorkerMessagesErrorsDocumentOverdue(string job, string resourceId, string pages) => global::System.String.Concat("Cannot run ", job, " on resource ", resourceId, ": it was not read to its end in the time that its ", pages, " pages have");
+
+    /// <summary>A job the filters of the engine that took it do not take. protocol/specs/src/worker/messages.json, /errors/9/error.</summary>
     public static string WorkerMessagesErrorsNotServed(string job) => global::System.String.Concat("Worker not configured for job: ", job);
 
-    /// <summary>A tagging job handed over without the schema it names. protocol/specs/src/worker/messages.json, /errors/4/error.</summary>
+    /// <summary>A tagging job handed over without the schema it names. protocol/specs/src/worker/messages.json, /errors/10/error.</summary>
     public static string WorkerMessagesErrorsNoProcessor(string job) => global::System.String.Concat("No processor for job: ", job);
 
-    /// <summary>A model whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBudget}` what is left, each in decimal digits. protocol/specs/src/worker/messages.json, /errors/5/error.</summary>
+    /// <summary>A model whose window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window, `{scaffoldTokens}` the tokens of the prompt without its piece, and `{inputBudget}` what is left, each in decimal digits. protocol/specs/src/worker/messages.json, /errors/11/error.</summary>
     public static string WorkerMessagesErrorsWindowTooSmall(string contextTokens, string scaffoldTokens, string inputBudget) => global::System.String.Concat("Inference window too small for detection: context ", contextTokens, " tokens minus scaffold ", scaffoldTokens, " leaves an input budget of ", inputBudget, " (need > 64). Use a model with a larger context window or reduce the prompt scaffold.");
 
-    /// <summary>A generation the provider refused: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text. protocol/specs/src/worker/messages.json, /errors/6/error.</summary>
+    /// <summary>A generation the provider refused: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{status}` the refusal's status, in decimal digits, and `{message}` the words of its body's `error.message`, or the body as it was sent where it is not JSON whose `error` has a `message` that is a text. protocol/specs/src/worker/messages.json, /errors/12/error.</summary>
     public static string WorkerMessagesErrorsRefused(string called, string status, string message) => global::System.String.Concat(called, " API error (", status, "): ", message);
 
-    /// <summary>A generation that ended with no status and no whole answer, on every asking it was given (WORKER-SERVICE.md F10): its connection was not made, or ended first, as one that ends part of the way through a stream does, or with no message in it, or it held an event that is not JSON. `{model}` is the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json, /errors/7/error.</summary>
+    /// <summary>A generation that ended with no status and no whole answer, on every asking it was given (WORKER-SERVICE.md F10): its connection was not made, or ended first, as one that ends part of the way through a stream does, or with no message in it, or it held an event that is not JSON. `{model}` is the model, and `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json, /errors/13/error.</summary>
     public static string WorkerMessagesErrorsGenerationUnanswered(string model, string called) => global::System.String.Concat("Failed to generate with '", model, "' from ", called, ": no whole answer came");
 
-    /// <summary>A generation the provider says failed, for a reason that withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an `error` event in the stream an Anthropic answer is. `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`' `explanation`, where its situation holds. protocol/specs/src/worker/messages.json, /errors/8/error.</summary>
+    /// <summary>A generation the provider says failed, for a reason that withholds nothing (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or an `error` event in the stream an Anthropic answer is. `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml, `{code}` the OpenAI answer's `error.code` or the Anthropic event's `error.type`, or `unknown` where it states none, and `{why}` `stopDetails`' `explanation`, where its situation holds. protocol/specs/src/worker/messages.json, /errors/14/error.</summary>
     public static string WorkerMessagesErrorsGenerationFailed(string called, string code, string why) => global::System.String.Concat(called, " reported that the generation failed: ", code, why);
 
-    /// <summary>An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the provider's own word for any other reason, and `unknown` where the provider states none. protocol/specs/src/worker/messages.json, /errors/9/error.</summary>
+    /// <summary>An answer that cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the model stopped: `end_turn` where it finished, `max_tokens` where it was cut off, the provider's own word for any other reason, and `unknown` where the provider states none. protocol/specs/src/worker/messages.json, /errors/15/error.</summary>
     public static string WorkerMessagesErrorsUnreadable(string detail, string stopReason) => global::System.String.Concat("Structured response could not be read: ", detail, " (stop_reason: ", stopReason, ")");
 
-    /// <summary>A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `refused` or `limits-refused`, and `{said}` one of `waits`. protocol/specs/src/worker/messages.json, /errors/10/error.</summary>
+    /// <summary>A refusal whose stated wait is over 120 seconds: `{failure}` is the refusal's error, `refused` or `limits-refused`, and `{said}` one of `waits`. protocol/specs/src/worker/messages.json, /errors/16/error.</summary>
     public static string WorkerMessagesErrorsWaitStated(string failure, string said) => global::System.String.Concat(failure, "; the provider said to wait (", said, "), which is longer than the 120 seconds this driver waits");
 
-    /// <summary>An answer the provider withheld (WORKER-SERVICE.md F12): `{reason}` is the provider's word for why, and `{why}` is made of `stopDetails`' parts, each where its situation holds. The word is `refusal` of an Anthropic answer whose `stop_reason` is that, and of an OpenAI answer that holds a part of `type` `refusal`; `content_filter` of an OpenAI answer that is incomplete for that reason, and the `error.code` of one that failed for what was asked; and of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`. protocol/specs/src/worker/messages.json, /errors/11/error.</summary>
+    /// <summary>An answer the provider withheld (WORKER-SERVICE.md F12): `{reason}` is the provider's word for why, and `{why}` is made of `stopDetails`' parts, each where its situation holds. The word is `refusal` of an Anthropic answer whose `stop_reason` is that, and of an OpenAI answer that holds a part of `type` `refusal`; `content_filter` of an OpenAI answer that is incomplete for that reason, and the `error.code` of one that failed for what was asked; and of a Google answer its `promptFeedback.blockReason`, or its candidate's `finishReason`. A streamed Anthropic answer states its `stop_details` on its `message_delta` event, beside its `stop_reason`. protocol/specs/src/worker/messages.json, /errors/17/error.</summary>
     public static string WorkerMessagesErrorsWithheld(string reason, string why) => global::System.String.Concat("The provider withheld its answer: ", reason, why);
 
-    /// <summary>A mark job on an Anthropic model the Models API does not report strict structured outputs for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/12/error.</summary>
+    /// <summary>A mark job on an Anthropic model the Models API does not report strict structured outputs for: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/18/error.</summary>
     public static string WorkerMessagesErrorsNoStructuredOutputs(string model) => global::System.String.Concat("Model '", model, "' does not report support for strict structured outputs (Models API capabilities.structured_outputs). It is refused: a generation the provider does not hold to the schema can come back unreadable. Give the agent that does this work a model that reports supported: true.");
 
-    /// <summary>A generation of an array of objects on a Google, an OpenAI or a Together engine whose model the model catalogue does not say holds a reply to a schema, whether it says that it does not or says nothing of it: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/13/error.</summary>
+    /// <summary>A generation of an array of objects on a Google, an OpenAI or a Together engine whose model the model catalogue does not say holds a reply to a schema, whether it says that it does not or says nothing of it: `{model}` is the model. protocol/specs/src/worker/messages.json, /errors/19/error.</summary>
     public static string WorkerMessagesErrorsCatalogueNoStructuredOutputs(string model) => global::System.String.Concat("Model '", model, "' is not known to hold a reply to a JSON Schema: the model catalogue does not say that it does. It is refused: a generation the provider does not hold to the schema can come back unreadable. Give the agent that does this work a model the catalogue says holds a reply to a schema.");
 
-    /// <summary>A request that learns a model's limits refused: `{model}` is the model, `{source}` what was asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with. protocol/specs/src/worker/messages.json, /errors/14/error.</summary>
+    /// <summary>A request that learns a model's limits refused: `{model}` is the model, `{source}` what was asked, `said`'s row for the provider, `{status}` the status, in decimal digits, and `{message}` what `refused` fills its `{message}` with. protocol/specs/src/worker/messages.json, /errors/20/error.</summary>
     public static string WorkerMessagesErrorsLimitsRefused(string model, string source, string status, string message) => global::System.String.Concat("Failed to discover model limits for '", model, "' from ", source, ": refused with status ", status, ": ", message);
 
-    /// <summary>A request that learns a model's limits that ended with no status and no whole answer, on every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. protocol/specs/src/worker/messages.json, /errors/15/error.</summary>
+    /// <summary>A request that learns a model's limits that ended with no status and no whole answer, on every asking it was given: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. protocol/specs/src/worker/messages.json, /errors/21/error.</summary>
     public static string WorkerMessagesErrorsLimitsUnanswered(string model, string source) => global::System.String.Concat("Failed to discover model limits for '", model, "' from ", source, ": no whole answer came");
 
-    /// <summary>A request that learns a model's limits answered without them: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. An Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens` or no `max_tokens`, or either as null (M5). Google's `models.get` states no `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has no entry for the model (M8). protocol/specs/src/worker/messages.json, /errors/16/error.</summary>
+    /// <summary>A request that learns a model's limits answered without them: `{model}` is the model, and `{source}` what was asked, `said`'s row for the provider. An Ollama's `/api/show` states no context length (WORKER-SERVICE.md M2). Anthropic's Models API states no `max_input_tokens` or no `max_tokens`, or either as null (M5). Google's `models.get` states no `inputTokenLimit` or no `outputTokenLimit` (M6). Together's model list is no array, or has no entry for the model (M8). protocol/specs/src/worker/messages.json, /errors/22/error.</summary>
     public static string WorkerMessagesErrorsLimitsUnstated(string model, string source) => global::System.String.Concat("Failed to discover model limits for '", model, "' from ", source, ": its answer states none");
 
-    /// <summary>A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `. protocol/specs/src/worker/messages.json, /errors/17/error.</summary>
+    /// <summary>A yield job for a media type the worker does not generate: `{mediaType}` is the job's `outputMediaType`, and `{generatable}` each media type definitions/tables/media_types/registry.ml says is generatable, in its order, joined by ` or `. protocol/specs/src/worker/messages.json, /errors/23/error.</summary>
     public static string WorkerMessagesErrorsUnsupportedOutput(string mediaType, string generatable) => global::System.String.Concat("Unsupported outputMediaType for generation: ", mediaType, ". Generation produces ", generatable, ".");
 
-    /// <summary>A generation on an Ollama engine whose prompt and length are together over its model's window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a yield job's (Y2), and any other the engine's driver is asked for, a Librarian's among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits. protocol/specs/src/worker/messages.json, /errors/18/error.</summary>
+    /// <summary>A generation on an Ollama engine whose prompt and length are together over its model's window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is asked: a yield job's (Y2), and any other the engine's driver is asked for, a Librarian's among them. `{promptTokens}` is the tokens of the prompt, `{maxTokens}` the tokens asked for, a yield job's `maxTokens`, `{model}` the model, and `{contextTokens}` its window, each number in decimal digits. protocol/specs/src/worker/messages.json, /errors/24/error.</summary>
     public static string WorkerMessagesErrorsOverWindow(string promptTokens, string maxTokens, string model, string contextTokens) => global::System.String.Concat("The prompt (~", promptTokens, " tokens) and the ", maxTokens, " tokens asked for are together over the context window of '", model, "' (", contextTokens, " tokens)");
 
-    /// <summary>A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out`. protocol/specs/src/worker/messages.json, /errors/19/error.</summary>
+    /// <summary>A yield job to PDF whose model was cut off in a source that does not compile (Y12): `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what the compiler said, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`. protocol/specs/src/worker/messages.json, /errors/25/error.</summary>
     public static string WorkerMessagesErrorsPdfCutOff(string maxTokens, string said) => global::System.String.Concat("Generation stopped at the maxTokens ceiling (", maxTokens, " tokens) and the cut-off Typst source does not compile \u2014 repair cannot help; raise maxTokens. Compile error: ", said);
 
-    /// <summary>A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out`. protocol/specs/src/worker/messages.json, /errors/20/error.</summary>
+    /// <summary>A yield job to PDF whose source did not compile, and neither did either repair of it (Y12): `{said}` is what the compiler said of the last, which varies, or `said`'s `compile-timed-out` or `compile-outgrew`. protocol/specs/src/worker/messages.json, /errors/26/error.</summary>
     public static string WorkerMessagesErrorsPdfUncompiled(string said) => global::System.String.Concat("Typst compilation failed after 2 repair attempts: ", said);
 
-    /// <summary>A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/21/error.</summary>
+    /// <summary>A yield job that made a document of more than 209715200 bytes (Y14): `{bytes}` is how many it is, in decimal digits. protocol/specs/src/worker/messages.json, /errors/27/error.</summary>
     public static string WorkerMessagesErrorsOutputTooLarge(string bytes) => global::System.String.Concat("Generated artifact exceeds the output byte budget: ", bytes, " bytes > 209715200. Refusing a runaway generation.");
 
     /// <summary>A provider that always takes a key, given none: `{called}` is the provider's `called` in definitions/tables/inference/provider_keys.ml. protocol/specs/src/worker/messages.json, /factory/0/refused.</summary>
@@ -836,8 +911,11 @@ public static class ServiceTexts
     /// <summary>What is asked of a Together model's limits (WORKER-SERVICE.md M8): the `{source}` of each error of learning them. protocol/specs/src/worker/messages.json, /said/3/said.</summary>
     public static string WorkerMessagesSaidLimitsFromTogether() => "Together's model list";
 
-    /// <summary>A PDF's source whose compile was ended (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits. protocol/specs/src/worker/messages.json, /said/4/said.</summary>
+    /// <summary>A PDF's source whose compile was ended for its time (Y19), in the place of what the compiler says of one it refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds, in decimal digits. protocol/specs/src/worker/messages.json, /said/4/said.</summary>
     public static string WorkerMessagesSaidCompileTimedOut(string seconds) => global::System.String.Concat("error: the source was still compiling after ", seconds, " seconds and was stopped. Look for a loop that runs too long");
+
+    /// <summary>A PDF's source whose compile was ended for the memory it took or for how much it wrote, or that ended by itself before it had said whether the source compiles (Y19), in the place of what the compiler says of one it refuses, wherever that is said. protocol/specs/src/worker/messages.json, /said/5/said.</summary>
+    public static string WorkerMessagesSaidCompileOutgrew() => "error: compiling the source took more memory, or wrote more, than a compile may, and it was stopped. Look for a loop that builds too much";
 
     /// <summary>The withheld answer's `stop_details.category` is a text that is not empty, as an Anthropic one's can be: `{category}` is that text. It is null or absent where the refusal maps to no category the provider names. protocol/specs/src/worker/messages.json, /stopDetails/0/said.</summary>
     public static string WorkerMessagesStopDetailsCategory(string category) => global::System.String.Concat(" (", category, ")");
@@ -1016,19 +1094,19 @@ public static class ServiceTexts
     /// <summary>An answer asked for as an array of objects that has a text and cannot be read as one (`unreadable`): `{model}` is the model, `{textLength}` the length of its text in code points, in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/22/fields/stopReason.</summary>
     public static string WorkerMessagesLoggedUnreadableFieldsStopReason(string stopReason) => stopReason;
 
-    /// <summary>An engine left out of a limits answer because its limits could not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/23/fields/engine.</summary>
+    /// <summary>An engine whose limits could not be learned, and are not stated (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/23/fields/engine.</summary>
     public static string WorkerMessagesLoggedLimitsUnlearnedFieldsEngine(string provider, string model) => global::System.String.Concat(provider, " ", model);
 
-    /// <summary>An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/engine.</summary>
+    /// <summary>An engine left out of a limits answer because its limits were not learned in time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/engine.</summary>
     public static string WorkerMessagesLoggedLimitsLateFieldsEngine(string provider, string model) => global::System.String.Concat(provider, " ", model);
 
-    /// <summary>An engine left out of a limits answer because its limits were not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs.</summary>
+    /// <summary>An engine left out of a limits answer because its limits were not learned in time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}` its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs.</summary>
     public static string WorkerMessagesLoggedLimitsLateFieldsBudgetMs(string budgetMs) => budgetMs;
 
-    /// <summary>Requests a service never read, because it fell behind the stream that carries them, where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request. protocol/specs/src/worker/messages.json, /logged/25/fields/missed.</summary>
+    /// <summary>Requests a service never read, because it fell behind the stream that carries them, where it answers limits (LIBRARIAN.md § Limits): `{missed}` is how many, in decimal digits. Which they were is not known, so none is answered, and each asker's own wait ends its request. protocol/specs/src/worker/messages.json, /logged/25/fields/missed.</summary>
     public static string WorkerMessagesLoggedLimitsMissedFieldsMissed(string missed) => missed;
 
-    /// <summary>A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `job:limits-requested`, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words. protocol/specs/src/worker/messages.json, /logged/26/fields/operation.</summary>
+    /// <summary>A limits answer the bus did not take, after which the service goes on answering: `{operation}` is the request's channel, `match:limits-requested` or `gather:limits-requested`. `error` is the failure's words. protocol/specs/src/worker/messages.json, /logged/26/fields/operation.</summary>
     public static string WorkerMessagesLoggedLimitsUnsentFieldsOperation(string operation) => operation;
 
     /// <summary>A PDF's source the compiler refused, handed back to the model (Y12): `{attempt}` is which repair it is, `1` or `2`. `error` is what the compiler said, or its first 500 code points. protocol/specs/src/worker/messages.json, /logged/27/fields/attempt.</summary>
@@ -1040,198 +1118,207 @@ public static class ServiceTexts
     /// <summary>A citation of a PDF the compiler gives no point for (Y13): `{citedResourceId}` is the resource it cites. `exactPreview` is its claim, or the claim's first 80 code points. protocol/specs/src/worker/messages.json, /logged/29/fields/citedResourceId.</summary>
     public static string WorkerMessagesLoggedCitationUnlandedFieldsCitedResourceId(string citedResourceId) => citedResourceId;
 
-    /// <summary>A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/30/fields/jobId.</summary>
+    /// <summary>A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read. protocol/specs/src/worker/messages.json, /logged/30/fields/jobId.</summary>
     public static string WorkerMessagesLoggedPdfTextAbsentFieldsJobId(string jobId) => jobId;
 
-    /// <summary>A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId.</summary>
+    /// <summary>A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read. protocol/specs/src/worker/messages.json, /logged/30/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedPdfTextAbsentFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the answer's `declined`, or its `kind` where it states none, or the failure's words where the asking failed. protocol/specs/src/worker/messages.json, /logged/30/fields/citations.</summary>
+    /// <summary>A PDF the job made whose text is not to be had, so that none of its citations is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and `{citations}` how many there were, in decimal digits. `reason` says why: the decline's, or `other-content`, or the failure's words where the text could not be made, added or read. protocol/specs/src/worker/messages.json, /logged/30/fields/citations.</summary>
     public static string WorkerMessagesLoggedPdfTextAbsentFieldsCitations(string citations) => citations;
 
-    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/jobId.</summary>
+    /// <summary>A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended. protocol/specs/src/worker/messages.json, /logged/31/fields/program.</summary>
+    public static string WorkerMessagesLoggedReaderEndedFieldsProgram(string program) => program;
+
+    /// <summary>A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended. protocol/specs/src/worker/messages.json, /logged/31/fields/jobId.</summary>
+    public static string WorkerMessagesLoggedReaderEndedFieldsJobId(string jobId) => jobId;
+
+    /// <summary>A process that reads a file for its text ended before its answer was whole, or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its program's name, `{jobId}` the job, and `{resourceId}` the resource. `error` is how it ended. protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.</summary>
+    public static string WorkerMessagesLoggedReaderEndedFieldsResourceId(string resourceId) => resourceId;
+
+    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/32/fields/jobId.</summary>
     public static string WorkerMessagesLoggedCitationUnfoundFieldsJobId(string jobId) => jobId;
 
-    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId.</summary>
+    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/32/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedCitationUnfoundFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/citedResourceId.</summary>
+    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/32/fields/citedResourceId.</summary>
     public static string WorkerMessagesLoggedCitationUnfoundFieldsCitedResourceId(string citedResourceId) => citedResourceId;
 
-    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/31/fields/landedPage.</summary>
+    /// <summary>A citation whose claim is not in the PDF's text where the compiler says it ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource, `{citedResourceId}` the resource it cites, and `{landedPage}` the page the compiler says, in decimal digits. `exactPreview` is the claim, or its first 80 code points. protocol/specs/src/worker/messages.json, /logged/32/fields/landedPage.</summary>
     public static string WorkerMessagesLoggedCitationUnfoundFieldsLandedPage(string landedPage) => landedPage;
 
-    /// <summary>A claim refused for any reason but `unauthorized`, after which the engine claims again at its next idle moment (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said. protocol/specs/src/worker/messages.json, /logged/32/fields/domain.</summary>
+    /// <summary>A claim, or a list of the workers, refused for any reason but `none-pending` (P3): `{domain}` is the knowledge base's domain. `code` is the refusal's code as the SDK says it, or null where the refusal was the worker's own, and `refusal` what it said. protocol/specs/src/worker/messages.json, /logged/33/fields/domain.</summary>
     public static string WorkerMessagesLoggedClaimDeclinedFieldsDomain(string domain) => domain;
 
-    /// <summary>A cancellation that names the job an engine holds, as it arrives (Q4): `{jobId}` is the job. protocol/specs/src/worker/messages.json, /logged/33/fields/jobId.</summary>
+    /// <summary>A stop asked for of the job an engine holds, as the engine hears of it (Q4): `{jobId}` is the job. protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.</summary>
     public static string WorkerMessagesLoggedCancelRequestedFieldsJobId(string jobId) => jobId;
 
-    /// <summary>What stopped a job's work, or the settling of it (F1): `{jobId}` is the job. `error` is the failure's words, and `failureClass` its class, or null where it has none. protocol/specs/src/worker/messages.json, /logged/34/fields/jobId.</summary>
+    /// <summary>What stopped a job's work, or the settling of it (F1): `{jobId}` is the job. `error` is the failure's words, and `failureClass` its class, or null where it has none. protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.</summary>
     public static string WorkerMessagesLoggedJobFailedFieldsJobId(string jobId) => jobId;
 
-    /// <summary>A `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/35/fields/jobId.</summary>
+    /// <summary>An end of a job that the dispatcher did not take, or that nobody answered while the client was open (F1): `{jobId}` is the job. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/36/fields/jobId.</summary>
     public static string WorkerMessagesLoggedFailureUnsentFieldsJobId(string jobId) => jobId;
 
-    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/provider.</summary>
+    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/37/fields/provider.</summary>
     public static string WorkerMessagesLoggedGenerationOutOfTimeFieldsProvider(string provider) => provider;
 
-    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/model.</summary>
+    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/37/fields/model.</summary>
     public static string WorkerMessagesLoggedGenerationOutOfTimeFieldsModel(string model) => model;
 
-    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/label.</summary>
+    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/37/fields/label.</summary>
     public static string WorkerMessagesLoggedGenerationOutOfTimeFieldsLabel(string provider, string model) => global::System.String.Concat(provider, ":", model);
 
-    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs.</summary>
+    /// <summary>A generation ended because it was not answered in its time (F9): `{provider}` is the engine's provider, `{model}` its model, and `{boundMs}` `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal digits. protocol/specs/src/worker/messages.json, /logged/37/fields/boundMs.</summary>
     public static string WorkerMessagesLoggedGenerationOutOfTimeFieldsBoundMs(string boundMs) => boundMs;
 
-    /// <summary>A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/37/fields/depth.</summary>
+    /// <summary>A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/depth.</summary>
     public static string WorkerMessagesLoggedPieceHalvedFieldsDepth(string depth) => depth;
 
-    /// <summary>A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/37/fields/pieceChars.</summary>
+    /// <summary>A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars.</summary>
     public static string WorkerMessagesLoggedPieceHalvedFieldsPieceChars(string pieceChars) => pieceChars;
 
-    /// <summary>A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/37/fields/nextChunkSizeTokens.</summary>
+    /// <summary>A piece that is asked about again in halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half of a piece of the text, `{pieceChars}` the piece's length in code points, and `{size}` the size its halves are cut at, in tokens, each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/nextChunkSizeTokens.</summary>
     public static string WorkerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens(string size) => size;
 
-    /// <summary>A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars.</summary>
+    /// <summary>A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars.</summary>
     public static string WorkerMessagesLoggedPieceAskedAgainFieldsPieceChars(string pieceChars) => pieceChars;
 
-    /// <summary>A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/38/fields/pieceTokens.</summary>
+    /// <summary>A piece that cannot be cut smaller, whose answer was cut off and which is asked about once more (F5): `{pieceChars}` is its length in code points, and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens.</summary>
     public static string WorkerMessagesLoggedPieceAskedAgainFieldsPieceTokens(string pieceTokens) => pieceTokens;
 
-    /// <summary>A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars.</summary>
+    /// <summary>A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/40/fields/pieceChars.</summary>
     public static string WorkerMessagesLoggedPieceKeptFieldsPieceChars(string pieceChars) => pieceChars;
 
-    /// <summary>A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens.</summary>
+    /// <summary>A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/40/fields/pieceTokens.</summary>
     public static string WorkerMessagesLoggedPieceKeptFieldsPieceTokens(string pieceTokens) => pieceTokens;
 
-    /// <summary>A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/39/fields/salvaged.</summary>
+    /// <summary>A piece that cannot be cut smaller, whose extraction is taken to have missed mentions and is kept all the same (K5): `{pieceChars}` is its length in code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many mentions it found, each in decimal digits. `error` says what was found and what was counted. protocol/specs/src/worker/messages.json, /logged/40/fields/salvaged.</summary>
     public static string WorkerMessagesLoggedPieceKeptFieldsSalvaged(string mentions) => mentions;
 
-    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/entityTypes.</summary>
+    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/41/fields/entityTypes.</summary>
     public static string WorkerMessagesLoggedExtractionAskedFieldsEntityTypes(string entityType) => entityType;
 
-    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/chars.</summary>
+    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/41/fields/chars.</summary>
     public static string WorkerMessagesLoggedExtractionAskedFieldsChars(string textLength) => textLength;
 
-    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/openingChunkSizeTokens.</summary>
+    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/41/fields/openingChunkSizeTokens.</summary>
     public static string WorkerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(string size) => size;
 
-    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/ceilingChunkSizeTokens.</summary>
+    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/41/fields/ceilingChunkSizeTokens.</summary>
     public static string WorkerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(string ceiling) => ceiling;
 
-    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/40/fields/outputBudget.</summary>
+    /// <summary>An entity type of a linking job, before its first piece is asked about (K4): `{entityType}` is the type, `{textLength}` the text's length in code points, `{size}` the size its pieces open at, `{ceiling}` the most that size may become (D7), and `{output}` the tokens an answer is given (D3, D21), each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/41/fields/outputBudget.</summary>
     public static string WorkerMessagesLoggedExtractionAskedFieldsOutputBudget(string output) => output;
 
-    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/at.</summary>
+    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/at.</summary>
     public static string WorkerMessagesLoggedExtractionAnsweredFieldsAt(string at) => at;
 
-    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars.</summary>
+    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/totalChars.</summary>
     public static string WorkerMessagesLoggedExtractionAnsweredFieldsTotalChars(string textLength) => textLength;
 
-    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/chunkSizeTokens.</summary>
+    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/chunkSizeTokens.</summary>
     public static string WorkerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens(string size) => size;
 
-    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars.</summary>
+    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.</summary>
     public static string WorkerMessagesLoggedExtractionAnsweredFieldsPieceChars(string pieceChars) => pieceChars;
 
-    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/41/fields/items.</summary>
+    /// <summary>An extraction's answer, whatever is then made of it (K4): `{at}` is where its piece of the text starts, `{textLength}` the text's length, `{size}` the size the piece was cut at, in tokens, `{pieceChars}` the length of what was asked about, the piece or a half of it, and `{items}` how many elements the answer holds, each in decimal digits, and each length and place in code points. protocol/specs/src/worker/messages.json, /logged/42/fields/items.</summary>
     public static string WorkerMessagesLoggedExtractionAnsweredFieldsItems(string items) => items;
 
-    /// <summary>A count that failed, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars.</summary>
+    /// <summary>A count that failed, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, in decimal digits. `error` is why, in words. protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.</summary>
     public static string WorkerMessagesLoggedCountFailedFieldsPieceChars(string pieceChars) => pieceChars;
 
-    /// <summary>A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars.</summary>
+    /// <summary>A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/44/fields/pieceChars.</summary>
     public static string WorkerMessagesLoggedCountUnansweredFieldsPieceChars(string pieceChars) => pieceChars;
 
-    /// <summary>A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason.</summary>
+    /// <summary>A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/44/fields/stopReason.</summary>
     public static string WorkerMessagesLoggedCountUnansweredFieldsStopReason(string stopReason) => stopReason;
 
-    /// <summary>A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/43/fields/elements.</summary>
+    /// <summary>A count whose answer answers no count, and so checked nothing (K6): `{pieceChars}` is the length of its piece in code points, and `{elements}` how many elements the answer holds, each in decimal digits, and `{stopReason}` why the model stopped, as `unreadable` says it. protocol/specs/src/worker/messages.json, /logged/44/fields/elements.</summary>
     public static string WorkerMessagesLoggedCountUnansweredFieldsElements(string elements) => elements;
 
-    /// <summary>A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/44/fields/motivation.</summary>
+    /// <summary>A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/45/fields/motivation.</summary>
     public static string WorkerMessagesLoggedProposalsReadFieldsMotivation(string motivation) => motivation;
 
-    /// <summary>A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/44/fields/proposals.</summary>
+    /// <summary>A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/45/fields/proposals.</summary>
     public static string WorkerMessagesLoggedProposalsReadFieldsProposals(string proposals) => proposals;
 
-    /// <summary>A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/44/fields/elements.</summary>
+    /// <summary>A commenting or a tagging job's answer, read (D8): `{motivation}` is the job's motivation, `{proposals}` how many of the answer's elements are proposals, and `{elements}` how many it holds, each number in decimal digits. protocol/specs/src/worker/messages.json, /logged/45/fields/elements.</summary>
     public static string WorkerMessagesLoggedProposalsReadFieldsElements(string elements) => elements;
 
-    /// <summary>A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it. protocol/specs/src/worker/messages.json, /logged/46/fields/text.</summary>
+    /// <summary>A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it. protocol/specs/src/worker/messages.json, /logged/47/fields/text.</summary>
     public static string WorkerMessagesLoggedMentionOfAnotherTypeFieldsText(string exact) => exact;
 
-    /// <summary>A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it. protocol/specs/src/worker/messages.json, /logged/46/fields/entityType.</summary>
+    /// <summary>A mention of another entity type than the one asked for (K4): `{exact}` is its text as the model quoted it, and `{entityType}` the type the model gave it. protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.</summary>
     public static string WorkerMessagesLoggedMentionOfAnotherTypeFieldsEntityType(string entityType) => entityType;
 
-    /// <summary>A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json, /logged/47/fields/text.</summary>
+    /// <summary>A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json, /logged/48/fields/text.</summary>
     public static string WorkerMessagesLoggedMentionUnfoundFieldsText(string exact) => exact;
 
-    /// <summary>A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json, /logged/47/fields/entityType.</summary>
+    /// <summary>A mention whose text is nowhere in the resource (D8): `{exact}` is its text as the model quoted it, and `{entityType}` its type. protocol/specs/src/worker/messages.json, /logged/48/fields/entityType.</summary>
     public static string WorkerMessagesLoggedMentionUnfoundFieldsEntityType(string entityType) => entityType;
 
-    /// <summary>A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/48/fields/motivation.</summary>
+    /// <summary>A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.</summary>
     public static string WorkerMessagesLoggedProposalUnfoundFieldsMotivation(string motivation) => motivation;
 
-    /// <summary>A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/48/fields/text.</summary>
+    /// <summary>A proposal of a highlighting, a commenting or an assessing job whose text is nowhere in the resource (D8): `{motivation}` is the job's motivation, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/text.</summary>
     public static string WorkerMessagesLoggedProposalUnfoundFieldsText(string exact) => exact;
 
-    /// <summary>A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/motivation.</summary>
+    /// <summary>A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/50/fields/motivation.</summary>
     public static string WorkerMessagesLoggedTagUnfoundFieldsMotivation() => "tagging";
 
-    /// <summary>A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/category.</summary>
+    /// <summary>A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/50/fields/category.</summary>
     public static string WorkerMessagesLoggedTagUnfoundFieldsCategory(string category) => category;
 
-    /// <summary>A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/49/fields/text.</summary>
+    /// <summary>A proposal of a tagging job whose text is nowhere in the resource (D8): `{category}` is the category asked for, and `{exact}` the text as the model quoted it. protocol/specs/src/worker/messages.json, /logged/50/fields/text.</summary>
     public static string WorkerMessagesLoggedTagUnfoundFieldsText(string exact) => exact;
 
-    /// <summary>A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/50/fields/label.</summary>
+    /// <summary>A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/51/fields/label.</summary>
     public static string WorkerMessagesLoggedAnchoredInDoubtFieldsLabel(string label) => label;
 
-    /// <summary>A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/50/fields/text.</summary>
+    /// <summary>A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/51/fields/text.</summary>
     public static string WorkerMessagesLoggedAnchoredInDoubtFieldsText(string exact) => exact;
 
-    /// <summary>A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod.</summary>
+    /// <summary>A span whose place may not be the one the model meant (D8): `{label}` is what it is, as `xynolog.detection.anchors` counts it under `detection.label` (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as the model quoted it, and `{anchorMethod}` how its place was found, `first-of-many` or `fuzzy-match` (definitions/tables/annotations/reconcile_cases.ml). protocol/specs/src/worker/messages.json, /logged/51/fields/anchorMethod.</summary>
     public static string WorkerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(string anchorMethod) => anchorMethod;
 
-    /// <summary>A yield job whose `task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task. protocol/specs/src/worker/messages.json, /logged/51/fields/task.</summary>
+    /// <summary>A yield job whose `task` is none of the `tasks` of definitions/tables/worker/generation_choices.ml, and is the instruction its prompt gives, as it is written (Y2): `{task}` is the task. protocol/specs/src/worker/messages.json, /logged/52/fields/task.</summary>
     public static string WorkerMessagesLoggedTaskUnknownFieldsTask(string task) => task;
 
-    /// <summary>A yield job whose `structure` is not empty and none of the `structures` of definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure. protocol/specs/src/worker/messages.json, /logged/52/fields/structure.</summary>
+    /// <summary>A yield job whose `structure` is not empty and none of the `structures` of definitions/tables/worker/generation_choices.ml, and is what its prompt asks the document to be organized as, as it is written (Y2): `{structure}` is the structure. protocol/specs/src/worker/messages.json, /logged/53/fields/structure.</summary>
     public static string WorkerMessagesLoggedStructureUnknownFieldsStructure(string structure) => structure;
 
-    /// <summary>A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model wrote. protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId.</summary>
+    /// <summary>A citation of a resource the context did not show (Y4): `{resourceId}` is the id the model wrote. protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedCitationUnshownFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it. protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId.</summary>
+    /// <summary>A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it. protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it. protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId.</summary>
+    /// <summary>A citation of a resource the context showed, by an annotation it did not (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's id as the model wrote it. protocol/specs/src/worker/messages.json, /logged/55/fields/annotationId.</summary>
     public static string WorkerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(string annotationId) => annotationId;
 
-    /// <summary>A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is the source. protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId.</summary>
+    /// <summary>A mark without a claim whose source the context named only by its id (Y4): `{resourceId}` is the source. protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedCitationUnnamedFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A citation that comes to the annotation another of the document's citations made, as where a claim names one source twice (Y7): `{resourceId}` is the resource it cites. protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId.</summary>
+    /// <summary>A citation that comes to the annotation another of the document's citations made, as where a claim names one source twice (Y7): `{resourceId}` is the resource it cites. protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedCitationRepeatedFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId.</summary>
+    /// <summary>A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/58/fields/resourceId.</summary>
     public static string WorkerMessagesLoggedCitationPassageUnreadFieldsResourceId(string resourceId) => resourceId;
 
-    /// <summary>A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId.</summary>
+    /// <summary>A citation of an annotation that was not to be read when the citations were made, so that its body names the cited resource alone (Y7): `{resourceId}` is the resource, and `{annotationId}` the annotation. `reason` is the failure's words. protocol/specs/src/worker/messages.json, /logged/58/fields/annotationId.</summary>
     public static string WorkerMessagesLoggedCitationPassageUnreadFieldsAnnotationId(string annotationId) => annotationId;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/jobId.</summary>
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/59/fields/jobId.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(string jobId) => jobId;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/storageUri.</summary>
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/59/fields/storageUri.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(string storageUri) => storageUri;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/format.</summary>
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/59/fields/format.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(string mediaType) => mediaType;
 
-    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/58/fields/expectedExtension.</summary>
+    /// <summary>A document whose `storageUri` does not end in its media type's `extension` (definitions/tables/media_types/registry.ml), in capital letters or small (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}` the document's media type, and `{extension}` that extension. protocol/specs/src/worker/messages.json, /logged/59/fields/expectedExtension.</summary>
     public static string WorkerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(string extension) => extension;
 }

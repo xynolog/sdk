@@ -217,6 +217,7 @@ sessionCases fixtures = do
           ( Content.ContentTransport
               (\_ _ -> unexpected)
               (\_ _ _ -> unexpected)
+              (\_ _ _ -> unexpected)
               (\_ _ _ _ -> unexpected)
               (\_ _ -> unexpected)
               (\_ _ -> unexpected)

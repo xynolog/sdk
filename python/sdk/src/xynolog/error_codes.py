@@ -53,7 +53,7 @@ type BusRequestErrorCode = Literal[
     # which is read as none.
     "bus.rejected",
     # The bus stopped before a reply came: its client was disposed, or its transport closed. A
-    # held job's commit fails so too, when the job is settled or its worker stops before the
+    # held job's commit fails so too, when its attempt is over or its worker stops before the
     # record has answered.
     "bus.closed",
     # The peer says that what it was asked for is not there: a resource, or an annotation, its
@@ -63,14 +63,16 @@ type BusRequestErrorCode = Literal[
     # before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite
     # end.
     "bus.unsubscribed",
-    # The service that answers this channel is not connected. Transient by nature, a peer still
-    # starting, and therefore the one failure on this list worth retrying.
+    # The service that answers this channel is not connected, or could not reach or write what
+    # it needs for an answer. Transient by nature, and therefore the one failure on this list
+    # worth retrying.
     "bus.peer-unavailable",
-    # The peer says this caller may not do what it asked: authenticated, not permitted. Retrying
-    # under the same credential cannot succeed, so a consumer surfaces it and never spins on it.
-    "bus.unauthorized",
-    # The peer declined and nothing went wrong: a `job:claim` found no pending job of the
-    # requested types. The one member a consumer parks on.
+    # The dispatcher has no such worker of this account: a `job:claim` named one that the
+    # account's registration does not have. A client that registers its workers again is given
+    # jobs again.
+    "bus.not-registered",
+    # The peer declined and nothing went wrong: a `job:claim` found no job that the worker
+    # takes. The one member a consumer parks on.
     "bus.none-pending",
 ]
 
@@ -81,13 +83,13 @@ BUS_REQUEST_ERROR_CODES: Final[tuple[BusRequestErrorCode, ...]] = (
     "bus.not-found",
     "bus.unsubscribed",
     "bus.peer-unavailable",
-    "bus.unauthorized",
+    "bus.not-registered",
     "bus.none-pending",
 )
 
 
 def bus_request_code_for_wire_code(
-    code: Literal["not-found", "peer-unavailable", "unauthorized", "none-pending"] | None,
+    code: Literal["not-found", "peer-unavailable", "not-registered", "none-pending"] | None,
 ) -> BusRequestErrorCode:
     """The bus code a failure's own code (`CommandError.code`) becomes.
 
@@ -99,8 +101,8 @@ def bus_request_code_for_wire_code(
             return "bus.not-found"
         case "peer-unavailable":
             return "bus.peer-unavailable"
-        case "unauthorized":
-            return "bus.unauthorized"
+        case "not-registered":
+            return "bus.not-registered"
         case "none-pending":
             return "bus.none-pending"
         case None:
@@ -176,25 +178,19 @@ def transport_error_code_for_status(status: int) -> TransportErrorCode:
 LIMIT_REFUSAL_TRANSPORT_CODES: Final[tuple[tuple[int, str, TransportErrorCode], ...]] = ((429, "refusal-rate", "unauthorized"),)
 """Each gateway refusal of a limit that is a transport code too: its status, its `LimitRefusal` code, and the transport code it is."""
 
-# Why a job its client follows ended without a result. A failure the queue will retry is not one
-# of these: the job goes on, and its follower is told of the setback and keeps following.
+# Why a job its client follows ended without a result. A failure after which the job waits again
+# is not one of these: the job goes on, and its follower is told of the setback and keeps
+# following.
 type JobErrorCode = Literal[
-    # The job failed and will not be tried again: the failure its worker reported, the one the
-    # dispatcher's `job:conclude` carries, or the one the job states as the queue holds it,
-    # announced or asked for.
+    # The job failed and is not tried again. The failure is the one the job states.
     "job.failed",
-    # The job was cancelled before it ended, as the dispatcher's `job:conclude` says, or the job
-    # as the queue holds it, announced or asked for.
+    # The job stopped before it was done, as somebody asked.
     "job.cancelled",
-    # The job ran and said nothing for longer than its follower allows. The follower has asked
-    # for that job to be cancelled.
-    "job.stalled",
 ]
 
 JOB_ERROR_CODES: Final[tuple[JobErrorCode, ...]] = (
     "job.failed",
     "job.cancelled",
-    "job.stalled",
 )
 
 # Why a session itself is unusable, or what its client keeps could not be kept or written.
@@ -285,8 +281,10 @@ IDENTITY_UNVERIFIABLE_REASONS: Final[tuple[IdentityUnverifiableReason, ...]] = (
 )
 
 # Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere
-# on its pages, or the PDF's anchored text does not hold together.
-# definitions/tables/annotations/builder_cases.ml holds when each is given.
+# on its pages, or the PDF's anchored text does not hold together. The last is also why no text
+# was found under a rectangle. definitions/tables/annotations/builder_cases.ml holds when each
+# is given, and definitions/tables/annotations/text_under_cases.ml when that one is given of a
+# rectangle.
 type SpanRefusal = Literal[
     # The span's offsets are not two whole numbers from 0, the second no less than the first,
     # within the text.
@@ -304,7 +302,8 @@ type SpanRefusal = Literal[
     # An item of the PDF's anchored text is no stretch of that text: its offsets are not two
     # whole numbers from 0, the second no less than the first, within the text. This one is said
     # of the anchored text and not of the span: the items are what say where the text is on a
-    # page, and no span is built on an anchored text one of whose items cannot be.
+    # page, and on an anchored text one of whose items cannot be, no span is built and no text
+    # is found under a rectangle.
     "item-out-of-range",
 ]
 
@@ -338,6 +337,12 @@ type ControlErrorCode = Literal[
     "control.invalid-value",
     # The request names a setting the launcher does not keep.
     "control.unknown-setting",
+    # The request names a worker there is none of: on this machine, or, for
+    # identity.workers.revoke, among those the knowledge base lets in. Nothing was done.
+    "control.unknown-worker",
+    # The request would call a worker by a name another has: on this machine, in a knowledge
+    # base's documents, or at the knowledge base's issuer. Nothing was done.
+    "control.worker-name-taken",
     # Several stacks could be meant and the request names none of them. The error's choices name
     # each; nothing was done.
     "control.target-required",
@@ -345,7 +350,7 @@ type ControlErrorCode = Literal[
     # choices name each by its path; nothing was done.
     "control.target-ambiguous",
     # The root the request names is not a knowledge base's clone: no such directory, no
-    # .xynolog/ in it, or a project file the launcher refuses.
+    # knowledge base's folder in it, or a project file the launcher refuses.
     "control.root-not-found",
     # The root the request names is not in the registry.
     "control.root-not-registered",
@@ -406,6 +411,8 @@ CONTROL_ERROR_CODES: Final[tuple[ControlErrorCode, ...]] = (
     "control.invalid-service",
     "control.invalid-value",
     "control.unknown-setting",
+    "control.unknown-worker",
+    "control.worker-name-taken",
     "control.target-required",
     "control.target-ambiguous",
     "control.root-not-found",
@@ -473,6 +480,10 @@ def control_rpc_code(code: ControlErrorCode) -> int:
             return CONTROL_RPC_OPERATION_FAILED
         case "control.unknown-setting":
             return CONTROL_RPC_OPERATION_FAILED
+        case "control.unknown-worker":
+            return CONTROL_RPC_OPERATION_FAILED
+        case "control.worker-name-taken":
+            return CONTROL_RPC_OPERATION_FAILED
         case "control.target-required":
             return CONTROL_RPC_OPERATION_FAILED
         case "control.target-ambiguous":
@@ -535,6 +546,10 @@ def control_code_retryable(code: ControlErrorCode) -> bool:
         case "control.invalid-value":
             return False
         case "control.unknown-setting":
+            return False
+        case "control.unknown-worker":
+            return False
+        case "control.worker-name-taken":
             return False
         case "control.target-required":
             return False

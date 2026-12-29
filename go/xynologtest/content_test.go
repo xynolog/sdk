@@ -3,6 +3,8 @@ package xynologtest_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -16,6 +18,7 @@ import (
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
+	"github.com/xynolog/sdk/go/servicetexts"
 	"github.com/xynolog/sdk/go/xynologtest"
 )
 
@@ -366,6 +369,32 @@ func TestAFileInMemoryAtAPlaceAnotherHasIsRefusedWithItsWholeUpload(t *testing.T
 	}
 }
 
+// A read of a resource's anchored text gives what a test seeded, in one call,
+// and not what was put; one nobody seeded is not found.
+func TestAnAnchoredTextReadInMemoryIsTheOneSeeded(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	resource, err := api.ParseResourceId("res-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refused *xynolog.TransportError
+	if _, err := content.GetAnchoredText(ctx, resource); !errors.As(err, &refused) || refused.Code != api.TransportErrorCodeNotFound {
+		t.Errorf("a text nobody seeded is read with %v, want the code %q", err, api.TransportErrorCodeNotFound)
+	}
+	var seeded api.AnchoredTextAnswer
+	if err := seeded.From(api.AnchoredTextAbsent{Kind: api.AnchoredTextAbsentKindNotYet}); err != nil {
+		t.Fatal(err)
+	}
+	content.SeedAnchoredText(resource, seeded)
+	if answer, err := content.GetAnchoredText(ctx, resource); err != nil || !reflect.DeepEqual(answer, seeded) {
+		t.Errorf("the text seeded is read as %v (%v), want %v", answer, err, seeded)
+	}
+	if calls := content.Calls(); len(calls) != 2 || calls[1].Operation != "getAnchoredText" || calls[1].Resource != resource {
+		t.Errorf("the double recorded %+v, want the two reads", calls)
+	}
+}
+
 // A file added to a resource nobody stored is refused as not-found, as a
 // gateway refuses it, and is recorded, as a read of one is; none of it is
 // stored.
@@ -416,6 +445,139 @@ func TestAFileAddedInMemoryWhoseSourceFailsNamesItsResource(t *testing.T) {
 	}
 	if calls := content.Calls(); len(calls) != 0 {
 		t.Errorf("the double recorded %+v of an upload that failed", calls)
+	}
+}
+
+// Two anchored texts, each the smallest there is.
+const (
+	noTextLayer = `{"declined":"no-text-layer"}`
+	encrypted   = `{"declined":"encrypted"}`
+)
+
+// sumOf is the SHA-256 of a file's bytes, as its representation states it.
+func sumOf(content string) string {
+	sum := sha256.Sum256([]byte(content))
+	return hex.EncodeToString(sum[:])
+}
+
+// aText is packed as an anchored text read from the bytes of a checksum.
+func aText(packed, contentChecksum string) api.PutAnchoredTextRequest {
+	return api.PutAnchoredTextRequest{File: api.ByteSourceOf([]byte(packed)), ContentChecksum: contentChecksum}
+}
+
+// A text of a PDF is one of the PDF's files, and the PDF's description names
+// it.
+func TestAnAnchoredTextPutInMemoryIsDescribed(t *testing.T) {
+	ctx := context.Background()
+	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Timing: xynolog.DefaultClientTiming()})
+	defer made.Client.Close()
+	resource := parsed(t, api.ParseResourceId, "res-1")
+	made.Content.Seed(resource, api.ResourceRepresentation{Data: []byte("a PDF"), ContentType: "application/pdf"})
+
+	reader := []api.Instrument{{Name: "a reader"}}
+	putting := aText(noTextLayer, sumOf("a PDF"))
+	putting.Language, putting.Instrument = new("en"), &reader
+	answered, err := made.Client.Yield.AnchoredText(ctx, resource, putting).Wait(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Nobody names where it is kept.
+	if want := (api.Representation{
+		MediaType: "application/vnd.xynolog.anchored-text+json", Rel: new(api.RepresentationRelAnchoredText), Checksum: new(sumOf(noTextLayer)),
+		ContentChecksum: new(sumOf("a PDF")), ByteSize: new(len(noTextLayer)), Language: new("en"), Instrument: &reader,
+	}); !reflect.DeepEqual(answered.Representation, want) {
+		t.Errorf("the upload is answered with %+v, want %+v", answered.Representation, want)
+	}
+	calls := made.Content.Calls()
+	if len(calls) != 1 || calls[0].Operation != "putAnchoredText" || calls[0].Resource != resource || calls[0].AnchoredText == nil {
+		t.Errorf("the double recorded %+v, want the one upload", calls)
+	}
+
+	held := made.Content.Representations(resource)
+	if len(held) != 2 || *held[0].Rel != api.RepresentationRelDisplay || !reflect.DeepEqual(held[1], answered.Representation) {
+		t.Fatalf("the resource says it holds %+v", held)
+	}
+}
+
+// The bytes of a display have at most one text. Another takes its place where
+// the upload names the one that is there, and one sent again is there already,
+// whatever it names.
+func TestAnAnchoredTextInMemoryTakesThePlaceOfTheOneItNamesAlone(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	resource, display := parsed(t, api.ParseResourceId, "res-1"), sumOf("a PDF")
+	content.Seed(resource, api.ResourceRepresentation{Data: []byte("a PDF"), ContentType: "application/pdf"})
+	put := func(packed string, replaces *string) (api.Representation, error) {
+		putting := aText(packed, display)
+		putting.Replaces = replaces
+		answered, err := content.PutAnchoredText(ctx, resource, putting).Wait(ctx)
+		return answered.Representation, err
+	}
+	first, err := put(noTextLayer, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, replaces := range map[string]*string{"naming none": nil, "naming one that was never there": new(sumOf("never there"))} {
+		_, err := put(encrypted, replaces)
+		refusedWith(t, name, err, http.StatusConflict, servicetexts.ArchivistMessagesHttpRepresentationTextReplaced(sumOf(noTextLayer)))
+		if again, err := put(noTextLayer, replaces); err != nil || !reflect.DeepEqual(again, first) {
+			t.Errorf("%s: the one that is there, sent again, is %+v (%v), want %+v", name, again, err, first)
+		}
+	}
+	second, err := put(encrypted, new(sumOf(noTextLayer)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if held := content.Representations(resource); len(held) != 2 || !reflect.DeepEqual(held[1], second) {
+		t.Errorf("the resource says it holds %+v, want its display and %+v", held, second)
+	}
+	var gone *xynolog.TransportError
+	if read, err := content.GetBinary(ctx, resource, new(sumOf(noTextLayer))); !errors.As(err, &gone) || gone.Code != api.TransportErrorCodeNotFound {
+		t.Errorf("the text that was replaced is read as %q (%v)", read.Data, err)
+	}
+}
+
+// refusedWith fails t unless err is a refusal of status, in the words says.
+func refusedWith(t *testing.T, name string, err error, status int, says string) {
+	t.Helper()
+	var refused *xynolog.TransportError
+	if !errors.As(err, &refused) || refused.Message != says {
+		t.Errorf("%s: it is refused with %v, want %q", name, err, says)
+		return
+	}
+	if stated, _ := refused.Status(); stated != status {
+		t.Errorf("%s: the refusal says the status %d, want %d", name, stated, status)
+	}
+}
+
+// It is refused as a knowledge base refuses it, and nothing is stored.
+func TestAnAnchoredTextInMemoryThatIsNoneOrIsOfAnotherContentIsRefused(t *testing.T) {
+	ctx := context.Background()
+	content := xynologtest.NewInMemoryContent()
+	paper, sketch, unknown := parsed(t, api.ParseResourceId, "res-1"), parsed(t, api.ParseResourceId, "res-2"), parsed(t, api.ParseResourceId, "res-3")
+	content.Seed(paper, api.ResourceRepresentation{Data: []byte("a PDF"), ContentType: "application/pdf"})
+	content.Seed(sketch, api.ResourceRepresentation{Data: []byte("a picture"), ContentType: "image/png"})
+	replacing := aText(noTextLayer, sumOf("a PDF"))
+	replacing.Replaces = new(sumOf("never there"))
+	for _, c := range []struct {
+		name     string
+		resource api.ResourceId
+		putting  api.PutAnchoredTextRequest
+		status   int
+		says     string
+	}{
+		{"no text", paper, aText("no text", sumOf("a PDF")), http.StatusBadRequest, "The file is not an anchored text: it is no JSON"},
+		{"of a picture", sketch, aText(noTextLayer, sumOf("a picture")), http.StatusBadRequest, servicetexts.ArchivistMessagesHttpRepresentationTextNotDerived("image/png")},
+		{"of other bytes", paper, aText(noTextLayer, sumOf("a picture")), http.StatusBadRequest, servicetexts.ArchivistMessagesHttpRepresentationTextOfOtherContent()},
+		{"in place of one, and there is none", paper, replacing, http.StatusConflict, servicetexts.ArchivistMessagesHttpRepresentationTextReplaced("none")},
+		{"of a resource nobody stored", unknown, aText(noTextLayer, sumOf("a PDF")), http.StatusNotFound, "InMemoryContent: no content stored for res-3"},
+	} {
+		before := content.Representations(c.resource)
+		_, err := content.PutAnchoredText(ctx, c.resource, c.putting).Wait(ctx)
+		refusedWith(t, c.name, err, c.status, c.says)
+		if held := content.Representations(c.resource); !reflect.DeepEqual(held, before) {
+			t.Errorf("%s: the resource says it holds %+v, and it held %+v", c.name, held, before)
+		}
 	}
 }
 

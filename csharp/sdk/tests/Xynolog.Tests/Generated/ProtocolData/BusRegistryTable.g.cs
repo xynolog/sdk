@@ -251,7 +251,6 @@ public sealed record BusRegistryStamps
 {
     [global::Xynolog.Serialization.Wire("meaning")] public required string Meaning { get; init; }
     [global::Xynolog.Serialization.Wire("emitter")] public required string Emitter { get; init; }
-    [global::Xynolog.Serialization.Wire("roles")] public required string Roles { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]

@@ -79,8 +79,9 @@ type Client struct {
 	Yield YieldNamespace
 	// Beckon is attention: driving the other participants' viewers.
 	Beckon BeckonNamespace
-	// Job is jobs: their lifecycle, their status, the list of those the queue
-	// has, their cancellation, and a worker's claiming of them.
+	// Job is jobs: asking for one, taking one and ending one's attempt at it,
+	// asking for one to be stopped, how each stands, who takes which, and a
+	// worker's claiming of them.
 	Job JobNamespace
 	// Conversation is what is recorded of a model run over a conversation.
 	Conversation ConversationNamespace
@@ -124,7 +125,7 @@ func NewClient(config ClientConfig) *Client {
 		Match:        &matchNamespace{links: l, live: queries},
 		Yield:        &yieldNamespace{links: l, content: config.Content},
 		Beckon:       &beckonNamespace{links: l},
-		Job:          &jobNamespace{links: l},
+		Job:          &jobNamespace{links: l, roster: newRoster(l)},
 		Conversation: &conversationNamespace{links: l},
 		Auth:         &authNamespace{gateway: config.Gateway},
 		System:       &systemNamespace{gateway: config.Gateway},
@@ -225,7 +226,7 @@ func (l *links) close() {
 
 // drive is a drive at the other participants: one frame over the wire, and
 // how many of them the gateway reached, or nil when it kept no count.
-func drive[P any](ctx context.Context, l *links, c bus.Emittable[P], payload P) (*int64, error) {
+func drive[P any](ctx context.Context, l *links, c bus.Sendable[P], payload P) (*int64, error) {
 	subscribers, counted, err := Emit(ctx, l.wire, c, payload, api.Envelope{})
 	if err != nil || !counted {
 		return nil, err
@@ -255,7 +256,7 @@ func signal[P any](l *links, c bus.Global[P], payload P, envelope api.Envelope) 
 // in the caller's call: one that does not write is not sent, and the report
 // is a *TransportError coded error. The transport tells its failures of an
 // emit it could not send, which is where a failure of the send is heard.
-func report[P any](l *links, c bus.Emittable[P], payload P) error {
+func report[P any](l *links, c bus.Sendable[P], payload P) error {
 	object, refused := payloadOf(payload)
 	if refused != nil {
 		return refused

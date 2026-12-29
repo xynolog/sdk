@@ -7,7 +7,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: no upload adds one. */
+/** What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: AnchoredTextFields is what an upload states of one. */
 @Generated
 @Serializable
 public enum class AddedRepresentationRole(

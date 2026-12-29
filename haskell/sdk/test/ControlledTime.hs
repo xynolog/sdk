@@ -1,11 +1,17 @@
-module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, awaited, settle, advance, within, failingIfHung) where
+module ControlledTime (ControlledTime, newTime, now, waitUntil, awaitDue, awaited, settle, advance, leap, within, failingIfHung) where
 
-import Control.Concurrent (myThreadId, yield)
+import Control.Concurrent (yield)
 import Control.Concurrent.STM
-import Control.Exception (BlockedIndefinitelyOnMVar (..), BlockedIndefinitelyOnSTM (..), Handler (..), bracket, catches)
+import Control.Exception (BlockedIndefinitelyOnMVar (..), BlockedIndefinitelyOnSTM (..), Handler (..), bracket, bracket_, catches)
 import Control.Monad (unless, when)
 import Data.Map.Strict qualified as Map
-import GHC.Conc.Sync (ThreadStatus (..), listThreads, threadStatus)
+import Foreign.C.Types (CInt (..))
+
+foreign import ccall unsafe "xynolog_test_count_begins" countBegins :: IO ()
+
+foreign import ccall unsafe "xynolog_test_count_ends" countEnds :: IO ()
+
+foreign import ccall safe "xynolog_test_running_threads" runningThreads :: IO CInt
 
 data ControlledTime = ControlledTime (TVar Integer) (TVar Integer) (TVar (Map.Map Integer Integer))
 
@@ -37,26 +43,14 @@ awaited :: ControlledTime -> IO Int
 awaited (ControlledTime _ _ waiting) = Map.size <$> readTVarIO waiting
 
 -- Settle the real IO runtime; no elapsed time and no fixed number of yields
--- stand in for a worker reaching its next blocking wait.
+-- stand in for a worker reaching its next blocking wait. The threads are
+-- counted at one moment, not asked one after another: one that has been asked
+-- can be woken by one that has not, which then stops before its turn. One in a
+-- system call, for random bytes say, has not stopped.
 settle :: IO ()
 settle = do
-  caller <- myThreadId
-  let idle = do
-        threads <- filter (/= caller) <$> listThreads
-        states <- traverse threadStatus threads
-        pure (all stopped states)
-      stopped ThreadRunning = False
-      stopped _ = True
-      loop = do
-        yield
-        first <- idle
-        if not first
-          then loop
-          else do
-            yield
-            second <- idle
-            unless second loop
-  loop
+  running <- bracket_ countBegins countEnds runningThreads
+  unless (running == 0) (yield >> settle)
 
 advance :: ControlledTime -> Integer -> IO ()
 advance time@(ControlledTime clock _ waiting) nanoseconds = do
@@ -73,6 +67,11 @@ advance time@(ControlledTime clock _ waiting) nanoseconds = do
           Nothing -> atomically (writeTVar clock target) >> settle
           Just due -> atomically (writeTVar clock due) >> settle >> step
   step
+
+-- | The clock is at once so many nanoseconds on: whoever waits for an instant
+-- on the way wakes late.
+leap :: ControlledTime -> Integer -> IO ()
+leap (ControlledTime clock _ _) nanoseconds = atomically (modifyTVar' clock (+ nanoseconds)) >> settle
 
 -- | action, failed as `what` hung once it waits on what nothing left can
 -- give: every thread is blocked, none of them on real I/O or a real timer,

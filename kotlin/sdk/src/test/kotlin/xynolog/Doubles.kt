@@ -52,6 +52,7 @@ import xynolog.types.HealthResponse
 import xynolog.types.Instrument
 import xynolog.types.MediaUrl
 import xynolog.types.ProtectedResourceMetadata
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -188,6 +189,26 @@ internal class Recording :
         return Upload(CompletableDeferred(), Events(emptyFlow()) {})
     }
 
+    override fun putAnchoredText(resourceId: ResourceId, request: PutAnchoredTextRequest): Upload<AddRepresentationResponse> {
+        saw(
+            "content",
+            "putAnchoredText",
+            obj(
+                "resourceId" to JsonPrimitive(resourceId.value),
+                "content" to JsonPrimitive(whole(request.file).toString(Charsets.UTF_8)),
+                "contentChecksum" to JsonPrimitive(request.contentChecksum),
+                *listOfNotNull(
+                    request.replaces?.let { "replaces" to JsonPrimitive(it) },
+                    request.jobId?.let { "jobId" to JsonPrimitive(it.value) },
+                    request.attempt?.let { "attempt" to JsonPrimitive(it.value) },
+                    request.language?.let { "language" to JsonPrimitive(it) },
+                    request.instrument?.let(::madeWith),
+                ).toTypedArray(),
+            ),
+        )
+        return Upload(CompletableDeferred(), Events(emptyFlow()) {})
+    }
+
     override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> {
         saw(
             "content",
@@ -239,6 +260,10 @@ internal class Recording :
 
     override fun getBinaryStreamFuture(resourceId: ResourceId, checksum: String?): CompletableFuture<ResourceRepresentationStream> = unasked()
 
+    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = asked("content", "getAnchoredText", resource(resourceId))
+
+    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
+
     override suspend fun getResourceGraph(resourceId: ResourceId): GetResourceResponse = asked("content", "getResourceGraph", resource(resourceId))
 
     override fun getResourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = unasked()
@@ -246,10 +271,6 @@ internal class Recording :
     override suspend fun getAnnotations(resourceId: ResourceId): GetAnnotationsResponse = asked("content", "getAnnotations", resource(resourceId))
 
     override fun getAnnotationsFuture(resourceId: ResourceId): CompletableFuture<GetAnnotationsResponse> = unasked()
-
-    override suspend fun getAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = asked("content", "getAnchoredText", resource(resourceId))
-
-    override fun getAnchoredTextFuture(resourceId: ResourceId): CompletableFuture<AnchoredTextAnswer> = unasked()
 
     override suspend fun getConversation(conversationId: ConversationId): Conversation =
         asked("content", "getConversation", obj("conversationId" to JsonPrimitive(conversationId.value)))

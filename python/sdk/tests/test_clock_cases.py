@@ -39,13 +39,12 @@ from xynolog_protocol_data import (
     ClientClockCasesStepsItem,
 )
 
-from xynolog import retry, timing
+from xynolog import retry
 from xynolog.bus import request
 from xynolog.cache import Cache, CachePersister
 from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.claims import JOB_CLAIM_CHANNELS
+from xynolog.claims import JOB_CLAIM_CHANNELS, Worker
 from xynolog.client import XynologClient
-from xynolog.discovery import DiscoveryTransport, subscribe_discovery
 from xynolog.errors import BusRequestError, SignInError, TransportError
 from xynolog.http.agent import AgentToken, SecretCredential, ServiceToken
 from xynolog.http.gateway_http import GET_CURRENT_USER
@@ -57,12 +56,7 @@ from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, creat
 from xynolog.timing import ClientTiming, TransportTiming
 from xynolog.types import (
     AccessToken,
-    ClaimOptions,
     ClaimRefusal,
-    DiscoveredKB,
-    DiscoveryManaged,
-    DiscoveryRead,
-    DiscoveryUnchanged,
     HttpEndpoint,
     JobFilter,
     JobProgress,
@@ -684,16 +678,23 @@ CLAIMED: Final[JsonObject] = {
         "maxRetries": 1,
     },
     "params": {"resourceId": "res-1", "motivation": "highlighting"},
+    "attempt": 1,
+    "holder": "did:web:example.org:users:bob",
     "startedAt": "2026-10-01T00:00:01.000Z",
     "progress": {},
+    "heardAt": "2026-10-01T00:00:01.000Z",
 }
 
 
 def dispatcher(operation: str, asked: Mapping[str, JsonValue]) -> JsonValue:
-    """A dispatcher with one job: it answers `job:claim` with it."""
-    if operation == "job:claim":
-        return CLAIMED
-    refuse_unscripted_operation(operation, asked)
+    """A dispatcher with one job: it answers `job:claim` with it, and a client's list of its workers with none held."""
+    match operation:
+        case "job:register-workers":
+            return {"held": []}
+        case "job:claim":
+            return {"job": CLAIMED}
+        case _:
+            refuse_unscripted_operation(operation, asked)
 
 
 async def held_job_stall(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
@@ -701,7 +702,7 @@ async def held_job_stall(given: ClientClockCasesGiven | None, held: AsyncExitSta
     held.push_async_callback(transport.close)
     client = XynologClient(transport, InMemoryContent(), StubGateway(), timing=ClientTiming())
     held.push_async_callback(client.close)
-    claims = await held.enter_async_context(client.job.claim(ClaimOptions(accepts=MARK_JOBS)))
+    claims = await held.enter_async_context(client.job.claim(Worker(MARK_JOBS)))
     job = await anext(claims)
     assert not isinstance(job, ClaimRefusal), job
 
@@ -709,42 +710,6 @@ async def held_job_stall(given: ClientClockCasesGiven | None, held: AsyncExitSta
         await job.progress(JobProgress(percentage=50))
 
     return Subject(counted=tally(held, claims.stalled(), lambda _: True), act=report)
-
-
-# ── Discovery ───────────────────────────────────────────────────────────
-
-MANAGED: Final = DiscoveryManaged(
-    kind="managed",
-    kbs=[
-        DiscoveredKB.model_validate(
-            {"host": "localhost", "port": 4000, "placement": "local", "managedBy": "xynolog-launcher", "did": "did:web:example.org:kb-a"}
-        )
-    ],
-)
-
-
-@final
-class LauncherDocument(DiscoveryTransport):
-    """A launcher's document: one managed knowledge base at the first read, and unchanged at every read after it."""
-
-    def __init__(self) -> None:
-        self.reads = 0
-
-    @override
-    async def read(self) -> DiscoveryRead:
-        self.reads += 1
-        return MANAGED if self.reads == 1 else DiscoveryUnchanged(kind="unchanged")
-
-
-async def discovery(given: ClientClockCasesGiven | None, held: AsyncExitStack) -> Subject:
-    document = LauncherDocument()
-
-    async def follow() -> None:
-        async for _ in subscribe_discovery(document, timing.DISCOVERY_INTERVAL_MS):
-            pass
-
-    running(held, follow())
-    return Subject(counted=lambda: document.reads, act=None)
 
 
 # ── A client's queries and caches ───────────────────────────────────────
@@ -811,7 +776,6 @@ SUBJECTS: Final[Mapping[str, Build]] = {
     "renewal": renewal,
     "deviceGrant": device_grant,
     "heldJobStall": held_job_stall,
-    "discovery": discovery,
     "invalidationWindow": invalidation_window,
     "saveDebounce": save_debounce,
     "unansweredRequest": unanswered_request,

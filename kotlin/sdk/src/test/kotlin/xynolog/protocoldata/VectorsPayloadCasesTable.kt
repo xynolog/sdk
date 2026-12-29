@@ -65,6 +65,7 @@ public data class VectorsPayloadCasesPayload(
     public val chunkIndex: Long,
     public val text: String,
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val entityTypes: List<String>,
     public val machineRead: Boolean? = null,
@@ -103,6 +104,7 @@ public data class VectorsPayloadCasesPointsItem(
 @Serializable
 public data class VectorsPayloadCasesStamp(
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val entityTypes: List<String>,
     public val machineRead: Boolean? = null,
@@ -119,6 +121,7 @@ public data class VectorsPayloadCasesResourceStoredResourceStored(
     public val resourceId: String,
     public val chunks: List<VectorsPayloadCasesChunksItem>,
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val entityTypes: List<String>,
     public val machineRead: Boolean? = null,
@@ -226,6 +229,7 @@ public data class VectorsPayloadCasesAnnotationStored(
 public data class VectorsPayloadCasesDeclineStoredPointPayload(
     public val resourceId: String,
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val reason: String,
 )
@@ -244,6 +248,7 @@ public data class VectorsPayloadCasesDeclineStoredPoint(
 public data class VectorsPayloadCasesDeclineStoredDeclineStored(
     public val resourceId: String,
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val reason: String,
     public val point: VectorsPayloadCasesDeclineStoredPoint,
@@ -265,6 +270,7 @@ public data class VectorsPayloadCasesStampReadPayload(
     public val chunkIndex: Long,
     public val text: String,
     public val contentChecksum: String? = null,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String? = null,
     public val entityTypes: List<String>? = null,
     public val machineRead: Boolean? = null,
@@ -279,6 +285,7 @@ public data class VectorsPayloadCasesStampReadPayload(
 @Serializable
 public data class VectorsPayloadCasesStampReadStamp(
     public val contentChecksum: String? = null,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String? = null,
     public val entityTypes: List<String>,
     public val machineRead: Boolean? = null,
@@ -366,6 +373,7 @@ public data class VectorsPayloadCasesResultReadPayload(
     public val chunkIndex: Long? = null,
     public val text: String,
     public val contentChecksum: String? = null,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String? = null,
     public val entityTypes: List<String>,
     public val annotationId: String? = null,

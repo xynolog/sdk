@@ -47,21 +47,30 @@ type Global[P any] interface {
 	global(P)
 }
 
-// Of is a channel a client reads and the gateway does not accept on
-// /bus/emit: a reply, an announcement, a signal between a client's own parts.
+// Sendable is a channel somebody may emit through the gateway: anyone, or
+// whoever's token carries the role its facts name (ChannelFacts). The gateway
+// refuses an emit from anyone else.
+type Sendable[P any] interface {
+	Channel() Channel
+	sendable(P)
+}
+
+// Of is a channel nobody emits through the gateway: a signal between a
+// client's own parts, or what the gateway publishes itself.
 type Of[P any] struct{ name Channel }
 
 // Channel is the channel's name.
 func (c Of[P]) Channel() Channel { return c.name }
 func (Of[P]) global(P)           {}
 
-// Emittable is a channel the gateway accepts on /bus/emit, and validates
-// against its payload's schema there. It is read as well as emitted.
+// Emittable is a channel somebody may emit, which carries no event of the
+// record. It is read as well as emitted.
 type Emittable[P any] struct{ name Channel }
 
 // Channel is the channel's name.
 func (c Emittable[P]) Channel() Channel { return c.name }
 func (Emittable[P]) global(P)           {}
+func (Emittable[P]) sendable(P)         {}
 
 // Recorded is a channel of the record sent to every client: P is the stored
 // event it carries, and E the type of that event's own payload.
@@ -70,6 +79,7 @@ type Recorded[P, E any] struct{ name Channel }
 // Channel is the channel's name.
 func (c Recorded[P, E]) Channel() Channel { return c.name }
 func (Recorded[P, E]) global(P)           {}
+func (Recorded[P, E]) sendable(P)         {}
 
 // Event is the event's own payload, out of the stored event that carries it.
 // Refused for a stored event of another type: two events can carry payloads of
@@ -84,6 +94,7 @@ type Scoped[P, E any] struct{ name Channel }
 
 // Channel is the channel's name.
 func (c Scoped[P, E]) Channel() Channel { return c.name }
+func (Scoped[P, E]) sendable(P)         {}
 
 // Event is the event's own payload, out of the stored event that carries it.
 // Refused for a stored event of another type, as Recorded's is.
@@ -128,10 +139,10 @@ type Operation[Q, R, F any] struct {
 func (o Operation[Q, R, F]) Request() Emittable[Q] { return Emittable[Q]{o.request} }
 
 // Result is the channel its result is answered on.
-func (o Operation[Q, R, F]) Result() Of[R] { return Of[R]{o.result} }
+func (o Operation[Q, R, F]) Result() Emittable[R] { return Emittable[R]{o.result} }
 
 // Failure is the channel its failure is answered on.
-func (o Operation[Q, R, F]) Failure() Of[F] { return Of[F]{o.failure} }
+func (o Operation[Q, R, F]) Failure() Emittable[F] { return Emittable[F]{o.failure} }
 
 // Replies is its replies, as Operations holds them by its request channel.
 func (o Operation[Q, R, F]) Replies() Replies { return Operations[o.request] }

@@ -6,30 +6,24 @@
 // names which one each channel carries, and every payload type here is
 // derived from that. Add or change a channel THERE.
 
-import type { EventMap, EventName, EmittableChannel } from './bus-protocol';
+import type { EventMap, EventName } from './bus-protocol';
+import type { BridgedChannel } from './bridged-channels';
 
 /**
  * BUS_OPERATIONS — the request/reply operations registry.
  *
  * Each entry declares ONE operation as a triple, so its three facts are
  * stated together rather than maintained independently across call sites:
- *   - the request channel (the key — an `EmittableChannel`),
+ *   - the request channel (the key),
  *   - the `result` channel (success reply),
  *   - and the `failure` channel.
  *
- * `BridgedChannel` / `BRIDGED_CHANNELS` are DERIVED from this map
- * (bridging.ts): every reply lands in the bridged fan-in set by
- * construction, so "a reply channel forgotten from BRIDGED_CHANNELS" is not
- * representable.
- *
- * `Partial<Record<EmittableChannel, …>>` enforces that every key is a real
- * emittable request. `result`/`failure` stay `EventName` rather than
- * `BridgedChannel` to avoid a circular reference (BridgedChannel derives from
- * this map); the derivation closes the loop instead.
+ * Each reply is a `BridgedChannel`: a full client is always subscribed to it, so
+ * "a reply channel no client hears" is not representable.
  */
 export interface BusOperationSpec {
-  result: EventName;
-  failure: EventName;
+  result: BridgedChannel;
+  failure: BridgedChannel;
 }
 
 export const BUS_OPERATIONS = {
@@ -121,6 +115,7 @@ export const BUS_OPERATIONS = {
 
   // ── JOB ─────────────────────────────────────────────────────────
   'job:create': { result: 'job:created', failure: 'job:create-failed' },
+  'job:ask': { result: 'job:ask-ok', failure: 'job:ask-failed' },
   'job:status-requested': {
     result: 'job:status-result',
     failure: 'job:status-failed',
@@ -129,16 +124,22 @@ export const BUS_OPERATIONS = {
     result: 'job:list-result',
     failure: 'job:list-failed',
   },
-  'job:limits-requested': {
-    result: 'job:limits-result',
-    failure: 'job:limits-failed',
-  },
+  'job:take': { result: 'job:take-ok', failure: 'job:take-failed' },
+  'job:claim': { result: 'job:claimed', failure: 'job:claim-failed' },
+  'job:settle': { result: 'job:settle-ok', failure: 'job:settle-failed' },
   'job:cancel-requested': {
     result: 'job:cancel-ok',
     failure: 'job:cancel-failed',
   },
-  // worker-side: the worker claims a queued job (not an SDK call)
-  'job:claim': { result: 'job:claimed', failure: 'job:claim-failed' },
+  'job:register-workers': {
+    result: 'job:register-workers-ok',
+    failure: 'job:register-workers-failed',
+  },
+  'job:workers-requested': {
+    result: 'job:workers-result',
+    failure: 'job:workers-failed',
+  },
+  'job:append': { result: 'job:append-ok', failure: 'job:append-failed' },
 
   // ── CONVERSATIONS ───────────────────────────────────────────────
   'conversation:start-run': {
@@ -201,13 +202,6 @@ export const BUS_OPERATIONS = {
     failure: 'weave:rebuild-failed',
   },
 
-  // ── SMELT ───────────────────────────────────────────────────────
-  // Anchored-text rebuild, served by the Smelter
-  'smelt:rebuild-anchors': {
-    result: 'smelt:rebuild-anchors-ok',
-    failure: 'smelt:rebuild-anchors-failed',
-  },
-
   // ── YIELD ───────────────────────────────────────────────────────
   // clients refresh on the persisted `yield:created`, never on the -ok reply
   'yield:create': { result: 'yield:create-ok', failure: 'yield:create-failed' },
@@ -233,7 +227,7 @@ export const BUS_OPERATIONS = {
     result: 'yield:add-turn-ok',
     failure: 'yield:add-turn-failed',
   },
-} as const satisfies Partial<Record<EmittableChannel, BusOperationSpec>>;
+} as const satisfies Partial<Record<EventName, BusOperationSpec>>;
 
 /** The request-channel key of a registered operation — what `Bus.request` takes. */
 export type BusOperationKey = keyof typeof BUS_OPERATIONS;
@@ -273,11 +267,16 @@ export const REPLY_NAMES = {
   'gather:referenced-by-requested': [],
   'gather:limits-requested': [],
   'job:create': [],
+  'job:ask': [],
   'job:status-requested': [],
   'job:list-requested': [],
-  'job:limits-requested': [],
-  'job:cancel-requested': [],
+  'job:take': [],
   'job:claim': [],
+  'job:settle': [],
+  'job:cancel-requested': [],
+  'job:register-workers': [],
+  'job:workers-requested': [],
+  'job:append': [],
   'conversation:start-run': [],
   'conversation:call-tools': [],
   'conversation:return-tool': [],
@@ -293,7 +292,6 @@ export const REPLY_NAMES = {
   'match:resources-requested': [],
   'match:limits-requested': [],
   'weave:rebuild': [],
-  'smelt:rebuild-anchors': [],
   'yield:create': [],
   'yield:clone-persist': [],
   'yield:update': [],
@@ -342,11 +340,16 @@ export const FAILURE_NAMES = {
   'gather:referenced-by-requested': [],
   'gather:limits-requested': [],
   'job:create': [],
+  'job:ask': [],
   'job:status-requested': [],
   'job:list-requested': [],
-  'job:limits-requested': [],
-  'job:cancel-requested': [],
+  'job:take': [],
   'job:claim': [],
+  'job:settle': [],
+  'job:cancel-requested': [],
+  'job:register-workers': [],
+  'job:workers-requested': [],
+  'job:append': [],
   'conversation:start-run': [],
   'conversation:call-tools': [],
   'conversation:return-tool': [],
@@ -362,7 +365,6 @@ export const FAILURE_NAMES = {
   'match:resources-requested': [],
   'match:limits-requested': [],
   'weave:rebuild': [],
-  'smelt:rebuild-anchors': [],
   'yield:create': [],
   'yield:clone-persist': [],
   'yield:update': [],
@@ -374,3 +376,14 @@ export const FAILURE_NAMES = {
   readonly [Op in BusOperationKey]: readonly (keyof EventMap[Op] &
     keyof EventMap[(typeof BUS_OPERATIONS)[Op]['failure'] & EventName])[];
 };
+
+/**
+ * The operations that report the limits of the models a service holds
+ * credentials for.
+ */
+export const LIMITS_OPERATIONS = [
+  'gather:limits-requested',
+  'match:limits-requested',
+] as const satisfies readonly BusOperationKey[];
+
+export type LimitsOperation = (typeof LIMITS_OPERATIONS)[number];

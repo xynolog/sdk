@@ -3,9 +3,11 @@
    by its keyword and as its parameter's type, so a method the client lacks,
    or one that takes a parameter under another name or as another type, fails
    the type checkers. A [Spread] parameter is taken member by member, each by
-   its own keyword; whatever a case leaves out is given as None. A callback
-   is given none. A type that is never JSON ([Typing.has_wire_form]) is read
-   by the reader of its name the test's helpers hold. What each call returns is the test's to drive: a query's
+   its own keyword; whatever a case leaves out is given as None. A thing the
+   caller made is made by the test's helper of its name, from the component a
+   case gives for it. A callback is given none. A type that is never JSON
+   ([Typing.has_wire_form]) is read by the reader of its name the test's
+   helpers hold. What each call returns is the test's to drive: a query's
    fresh read, a worker's first claim, a channel's first event.
 
    The test's own helpers (tests/surface_arguments.py) read each argument. *)
@@ -42,6 +44,7 @@ let adapter_name t = String.uppercase_ascii (String.concat "_" (words t))
 let file ~kinds (typing : Typing.t) methods =
   let adapters = ref [] in
   let helpers = ref [] in
+  let makers = ref [] in
   let unwired n =
     List.mem n typing.names
     && not (Typing.has_wire_form typing (Typing.Named n))
@@ -87,6 +90,16 @@ let file ~kinds (typing : Typing.t) methods =
                      P.item (P.Name "args");
                      P.item (P.Str p.name);
                      P.item (adapter v);
+                   ])
+          | M.Handed { handed; made_of } ->
+              let maker = python handed in
+              makers := maker :: !makers;
+              keyword p.name
+                (P.call maker
+                   [
+                     P.item (P.Name "args");
+                     P.item (P.Str p.name);
+                     P.item (adapter made_of);
                    ])
           | M.Spread { members; _ } ->
               List.concat_map
@@ -224,16 +237,12 @@ let file ~kinds (typing : Typing.t) methods =
                  P.From ("json_values", [ "JsonObject" ]);
                  P.From
                    ( "surface_arguments",
-                     List.sort compare !helpers
-                     @ [
-                         "Args";
-                         "Client";
-                         "first_payload";
-                         "fresh";
-                         "given";
-                         "maybe";
-                         "member";
-                       ] );
+                     List.sort compare !helpers @ [ "Args"; "Client" ]
+                     @ List.sort_uniq compare
+                         ([
+                            "first_payload"; "fresh"; "given"; "maybe"; "member";
+                          ]
+                         @ !makers) );
                ]
               @ (match listed (List.sort compare kinds) with
                 | [] -> []

@@ -24,8 +24,9 @@ type awaitedReply struct {
 	refused chan *api.FrameRefusal
 }
 
-// ReplyRouter is the replies a transport's requests still await. A test double
-// of a transport routes its replies through one, as a transport does.
+// ReplyRouter is the replies a transport's requests still await. The
+// transport's FrameHub hands it each reply, and a test double of a transport
+// has one as a transport does.
 type ReplyRouter struct {
 	mu      sync.Mutex
 	awaited map[string]*awaitedReply
@@ -81,8 +82,8 @@ func (r *ReplyRouter) release(correlationID string, reply chan Frame) {
 	}
 }
 
-// Route hands frame to the request that awaits it, if one does.
-func (r *ReplyRouter) Route(frame Frame) {
+// route hands frame to the request that awaits it, if one does.
+func (r *ReplyRouter) route(frame Frame) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if awaited, ok := r.take(frame.CorrelationId, frame.Channel); ok {
@@ -90,11 +91,11 @@ func (r *ReplyRouter) Route(frame Frame) {
 	}
 }
 
-// RouteRefusal hands refusal to the request awaiting the reply it was
+// routeRefusal hands refusal to the request awaiting the reply it was
 // refused in place of, if one does: the request awaiting the correlation id
 // the refusal carries, on its channel. A refusal that carries none reaches
 // no request.
-func (r *ReplyRouter) RouteRefusal(refusal *api.FrameRefusal) {
+func (r *ReplyRouter) routeRefusal(refusal *api.FrameRefusal) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	named := refusedFrame(refusal)

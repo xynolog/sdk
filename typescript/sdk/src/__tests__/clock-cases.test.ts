@@ -29,15 +29,11 @@ import {
   Bus,
   BusRequestError,
   gatewayRoutes,
-  jobId,
-  kbDid,
   resourceId,
   ServiceToken,
   userId,
   watched,
   type BusOperationKey,
-  type DiscoveredKB,
-  type DiscoveryRead,
   type EventMap,
   type HttpEndpoint,
   type JobFilter,
@@ -46,10 +42,9 @@ import {
 } from '@xynolog/core';
 import { agentToken, APIError, HttpTransport } from '@xynolog/http-transport';
 import { createCache, type CachePersister } from '../cache';
-import type { HeldJob } from '../claims';
+import { Worker, type HeldJob } from '../claims';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { XynologClient } from '../client';
-import { subscribeDiscovery, type DiscoveryTransport } from '../discovery';
 import { startAgentSession, type AgentSession } from '../session/agent-session';
 import { httpKb } from '../session/knowledge-base';
 import { signInWithDeviceGrant } from '../session/oauth';
@@ -63,6 +58,7 @@ import {
   refuseUnscriptedOperation,
 } from '../testing';
 import { mockAnnotation } from './fixtures/annotation';
+import { queuedJob } from './fixtures/queued-job';
 import type { UserResponse } from '@xynolog/core';
 import * as protocolData from '@xynolog/protocol-data';
 
@@ -882,19 +878,7 @@ const MARK_JOBS: JobFilter[] = [
 ];
 
 const CLAIMED: EventMap['job:claimed']['response'] = {
-  status: 'running',
-  metadata: {
-    id: jobId('job-1'),
-    type: 'mark',
-    userId: userId('did:web:example.org:users:alice'),
-    created: '2026-10-01T00:00:00.000Z',
-    revision: 2,
-    retryCount: 0,
-    maxRetries: 1,
-  },
-  params: { resourceId: RESOURCE, motivation: 'highlighting' },
-  startedAt: '2026-10-01T00:00:01.000Z',
-  progress: {},
+  job: queuedJob('job-1').running(2),
 };
 
 /** What a subject's transport answers: each operation `answers` names, and none other, which is told. */
@@ -924,13 +908,16 @@ async function heldJobStall(
   // A worker's transport names what its claims read, and no more.
   const transport = new FaultyTransport({
     channels: JOB_CLAIM_CHANNELS,
-    makeResponse: answering(held, { 'job:claim': () => CLAIMED }),
+    makeResponse: answering(held, {
+      'job:register-workers': () => ({ held: [] }),
+      'job:claim': () => CLAIMED,
+    }),
   });
   const client = new XynologClient(transport, inMemoryContent(), undefined, {
     timing: DEFAULT_CLIENT_TIMING,
   });
   held.later(() => client.dispose());
-  const claims = client.job.claim({ accepts: MARK_JOBS });
+  const claims = client.job.claim(new Worker(MARK_JOBS));
   let job: HeldJob | undefined;
   let stalls = 0;
   const stalled = claims.stalled$.subscribe(() => {
@@ -948,42 +935,6 @@ async function heldJobStall(
     counted: () => stalls,
     act: () => claimed.progress({ percentage: 50 }),
   };
-}
-
-// ── Discovery ───────────────────────────────────────────────────────────
-
-const MANAGED: DiscoveredKB = {
-  host: 'localhost',
-  port: 4000,
-  placement: 'local',
-  managedBy: 'xynolog-launcher',
-  did: kbDid('example.org:kb-a'),
-};
-
-/** A launcher's document: one managed knowledge base at the first read, and unchanged at every read after it. */
-class LauncherDocument implements DiscoveryTransport {
-  reads = 0;
-
-  async read(): Promise<DiscoveryRead> {
-    this.reads += 1;
-    return this.reads === 1
-      ? { kind: 'managed', kbs: [MANAGED] }
-      : { kind: 'unchanged' };
-  }
-}
-
-async function discovery(
-  _given: protocolData.ClientClockCasesGiven | undefined,
-  held: Held,
-): Promise<Subject> {
-  const document = new LauncherDocument();
-  held.reading(
-    subscribeDiscovery(document, {
-      intervalMs: timingMs('discoveryIntervalMs'),
-    }),
-    'discovery',
-  );
-  return { counted: () => document.reads };
 }
 
 // ── A client's queries and caches ───────────────────────────────────────
@@ -1080,7 +1031,6 @@ const SUBJECTS: Record<string, Build> = {
   renewal,
   deviceGrant,
   heldJobStall,
-  discovery,
   invalidationWindow,
   saveDebounce,
   unansweredRequest,
@@ -1169,6 +1119,7 @@ describe('the time a client keeps, against its clock cases', () => {
         'setInterval',
         'clearInterval',
         'Date',
+        'performance',
       ],
     });
     vi.spyOn(Math, 'random').mockReturnValue(0);

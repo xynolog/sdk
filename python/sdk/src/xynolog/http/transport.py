@@ -207,7 +207,7 @@ class HttpTransport(Transport, GatewayOperations):
 
     @property
     def content(self) -> ContentTransport:
-        """Bytes, a resource's description and its anchored text, from the same gateway."""
+        """Bytes, a resource's description and its annotations, and conversations, from the same gateway."""
         return self._content
 
     @override

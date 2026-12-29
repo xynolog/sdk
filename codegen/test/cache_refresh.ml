@@ -990,7 +990,7 @@ let kotlin_types =
   Typing.make
     (Fixture.definitions_at components)
     ~roots:(List.map (fun (name, _, _) -> name) components)
-    ~identifiers:[] ~value_docs:[]
+    ~identifiers:[]
 
 let swift (t : R.t) =
   Swift_syntax.print

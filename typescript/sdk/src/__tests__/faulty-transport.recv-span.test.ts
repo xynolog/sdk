@@ -26,8 +26,13 @@ import {
   withTraceparent,
 } from '@xynolog/observability';
 import { isObject } from '../../../core/src/__tests__/case-values';
+import { Worker } from '../claims';
 import { XynologClient } from '../client';
-import { FaultyTransport, inMemoryContent } from '../testing';
+import {
+  FaultyTransport,
+  inMemoryContent,
+  refuseUnscriptedOperation,
+} from '../testing';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { heldInCases } from './fixtures/worker-cases';
 
@@ -60,14 +65,23 @@ afterAll(() => {
 it("a job held over the double is in the trace its reply's arrival began, and what is done for it is recorded", async () => {
   const transport = new FaultyTransport({
     channels: JOB_CLAIM_CHANNELS,
-    makeResponse: () => RESPONSE,
+    makeResponse: (operation) => {
+      switch (operation) {
+        case 'job:register-workers':
+          return { held: [] };
+        case 'job:claim':
+          return RESPONSE;
+        default:
+          return refuseUnscriptedOperation(operation);
+      }
+    },
   });
   const client = new XynologClient(transport, inMemoryContent(), undefined, {
     timing: DEFAULT_CLIENT_TIMING,
   });
-  const claims = client.job.claim({
-    accepts: [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
-  });
+  const claims = client.job.claim(
+    new Worker([{ jobType: 'mark', params: { motivation: 'highlighting' } }]),
+  );
   try {
     const held = await firstValueFrom(claims);
     await withTraceparent(held.trace, () =>

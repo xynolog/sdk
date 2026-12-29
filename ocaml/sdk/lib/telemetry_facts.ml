@@ -6,7 +6,6 @@ let bus_recv = ("bus.recv:", Telemetry.Consumer)
 let content_put = ("content.put", Telemetry.Client)
 let content_get = ("content.get", Telemetry.Client)
 let content_get_graph = ("content.get_graph", Telemetry.Client)
-let content_get_anchored_text = ("content.get_anchored_text", Telemetry.Client)
 let content_get_annotations = ("content.get_annotations", Telemetry.Client)
 let xynolog_bus_sent = "xynolog.bus.sent"
 let attr_bus_channel = "bus.channel"

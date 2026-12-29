@@ -33,10 +33,9 @@ export interface ToolbarPrefs {
 
 /**
  * The POLICY layer for toolbar preferences: one shared, localStorage-persisted
- * prefs state — the Xynolog Browser's global-toolbar UX, relocated from inside
- * the components to a visible page-layer hook. Feed the returned values/setters
- * to every viewer you compose (as its controlled props) and they stay in
- * lockstep and survive remounts. The components themselves hold no persistence
+ * prefs state, held in a visible page-layer hook and not inside the components.
+ * Feed the returned values/setters to every viewer you compose (as its
+ * controlled props) and they stay in lockstep and survive remounts. The components themselves hold no persistence
  * and no cross-instance sync; this hook is the one legitimate home for both.
  * Keys are the historical ones, so existing users' prefs carry over.
  *

@@ -8,5 +8,7 @@ namespace Xynolog.Types;
 public sealed record JobRecord
 {
     [global::Xynolog.Serialization.Wire("job")] public required global::Xynolog.Types.Job Job { get; init; }
-    [global::Xynolog.Serialization.Wire("lastProgressAt")] public required string LastProgressAt { get; init; }
+    [global::Xynolog.Serialization.Wire("context")] public global::Xynolog.Types.GatheredContext? Context { get; init; }
+    [global::Xynolog.Serialization.Wire("events")] public required long Events { get; init; }
+    [global::Xynolog.Serialization.Wire("made")] public global::Xynolog.Types.JobMade? Made { get; init; }
 }

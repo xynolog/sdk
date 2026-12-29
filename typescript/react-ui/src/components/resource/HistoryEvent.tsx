@@ -6,7 +6,12 @@ import type {
   RouteBuilder,
   LinkComponentProps,
 } from '../../contexts/RoutingContext';
-import type { Annotation, AttributedEvent, components } from '@xynolog/core';
+import type {
+  Annotation,
+  AttributedEvent,
+  UserId,
+  components,
+} from '@xynolog/core';
 import { getAnnotationIdFromEvent } from '@xynolog/core';
 import {
   formatEventType,
@@ -15,6 +20,7 @@ import {
   getEventDisplayContent,
   getEventEntityTypes,
   getResourceCreationDetails,
+  jobPrincipal,
 } from './event-formatting';
 import { renderAgentLabel } from './panels/agent-label';
 import { renderInstrumentLabel } from './panels/instrument-label';
@@ -29,6 +35,8 @@ interface Props {
   annotations: Annotation[];
   allEvents: components['schemas']['StoredEventResponse'][];
   isRelated: boolean;
+  /** What somebody goes by, from the DID an event of a job names them by. */
+  nameOf: (who: UserId) => string;
   t: TranslateFn;
   Link: React.ComponentType<LinkComponentProps>;
   routes: RouteBuilder;
@@ -45,6 +53,7 @@ export function HistoryEvent({
   annotations,
   allEvents,
   isRelated,
+  nameOf,
   t,
   Link,
   routes,
@@ -56,7 +65,8 @@ export function HistoryEvent({
   const annotationId = getAnnotationIdFromEvent(event);
   const creationDetails = getResourceCreationDetails(event);
   const entityTypes = getEventEntityTypes(event);
-  const actor = renderAgentLabel(event.agent);
+  const principal = jobPrincipal(event);
+  const actor = principal ? nameOf(principal) : renderAgentLabel(event.agent);
   const used = renderInstrumentLabel(event.instrument);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 

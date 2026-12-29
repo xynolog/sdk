@@ -12,51 +12,33 @@
 //! a cancel and a dismissal are asked of the unit itself. So several units
 //! over one client, one per open resource, do not answer for each other.
 //!
-//! **The delegated job.** `request_delegate` starts one: the `mark` job of
-//! the parameters it is given, delegated for this unit's resource. The
-//! motivation those parameters state is held while it runs, and its progress
-//! as it comes, with the motivation that progress is of. A finished job's
-//! progress stays until it is dismissed (`dismiss_progress`) or the next one
-//! begins, and so does a cancelled one's: its commits stand. One that fails
-//! clears it. Why a job ended without completing is held until the progress
-//! is dismissed or the next job begins. The job's id is held from the
-//! queue's answer to its creation to the job's end: it is what
-//! `client.job.cancel` names.
-//!
-//! A delegated job that says nothing for `DELEGATE_SILENCE` has gone quiet,
-//! which is not over: the unit says so once (`mark:delegate-timeout`) and
-//! keeps following, so a completion that arrives later still ends it. A
-//! frame on the job's channels that its follower refuses is not the job
-//! saying something: the silence goes on being counted past it.
+//! **The delegated job.** `request_delegate` asks for one: the `mark` job of
+//! the parameters it is given, for this unit's resource. The motivation those
+//! parameters state is held until the job ends. The job is held as the queue
+//! has it, from its creation, and stays once it has ended, until it is
+//! dismissed (`dismiss_job`) or the next is asked for. Why it ended without
+//! completing is held with it.
 
-use super::{Held, Tasks, cancelled, said, signal};
-use crate::channels::{Channel, MarkCreateError, MarkDelegateTimeout, MarkRequested, MarkSubmit};
+use super::delegated::Delegated;
+use super::{Held, Tasks, said, signal};
+use crate::channels::{Channel, MarkCreateError, MarkRequested, MarkSubmit};
 use crate::client::XynologClient;
 use crate::errors::{DelegationFailure, XynologError};
 use crate::event_bus::BusFrames;
 use crate::prelude::MarkNamespace;
 use crate::state_unit::StateUnit;
-use crate::timing::DELEGATE_SILENCE;
-use crate::types::Envelope;
-use crate::types::JobEvent;
 use crate::types::{
-    AnnotationTarget, CreateAnnotationRequest, JobProgress, MarkDelegateTimeoutEvent,
-    MarkJobParams, MarkSubmitEvent, Motivation, PendingAnnotation, ResourceErrorEvent,
+    AnnotationTarget, Envelope, Job, MarkAnnotationRequest, MarkJobParams, MarkSubmitEvent,
+    Motivation, PendingAnnotation, ResourceErrorEvent, ResourceId, UserId,
 };
-use crate::types::{JobId, ResourceId};
 use std::sync::Arc;
 use tokio::sync::watch;
-use tokio::time::Instant;
 
 struct Shared {
     client: Arc<XynologClient>,
     resource_id: ResourceId,
     pending: Held<Option<PendingAnnotation>>,
-    delegating: Held<Option<Motivation>>,
-    progress: Held<Option<JobProgress>>,
-    progress_motivation: Held<Option<Motivation>>,
-    failure: Held<Option<DelegationFailure>>,
-    job_id: Held<Option<JobId>>,
+    delegated: Arc<Delegated<Option<Motivation>>>,
     tasks: Tasks,
 }
 
@@ -88,11 +70,7 @@ impl MarkStateUnit {
             client,
             resource_id: resource_id.clone(),
             pending: Held::new(None),
-            delegating: Held::new(None),
-            progress: Held::new(None),
-            progress_motivation: Held::new(None),
-            failure: Held::new(None),
-            job_id: Held::new(None),
+            delegated: Delegated::new(None),
             tasks: Tasks::new(),
         });
         shared.tasks.spawn(listen(shared.clone(), heard));
@@ -105,55 +83,37 @@ impl MarkStateUnit {
         self.shared.pending.read()
     }
 
-    /// The motivation of the delegated job that is running, or none.
+    /// The motivation of the delegated job that is under way, or none.
     pub fn delegating_motivation(&self) -> watch::Receiver<Option<Motivation>> {
-        self.shared.delegating.read()
+        self.shared.delegated.under_way()
     }
 
-    /// The progress of the delegated job that is running, or of the last one until
-    /// it is dismissed.
-    pub fn progress(&self) -> watch::Receiver<Option<JobProgress>> {
-        self.shared.progress.read()
+    /// The job asked for last, as the queue has it and then as it ended. None
+    /// before the queue has it, and once dismissed.
+    pub fn job(&self) -> watch::Receiver<Option<Job>> {
+        self.shared.delegated.job()
     }
 
-    /// The motivation of the run whose progress `progress` holds: set when a
-    /// job is delegated, kept through its end so its display stays its
-    /// motivation's, and none once the progress is dismissed or cleared by a
-    /// failure. `delegating_motivation` says what is running; this says whose
-    /// display the progress is.
-    pub fn progress_motivation(&self) -> watch::Receiver<Option<Motivation>> {
-        self.shared.progress_motivation.read()
-    }
-
-    /// Why the last delegated job ended without completing: it failed or was
-    /// cancelled. None while one runs, after one that completed, and once
-    /// dismissed.
+    /// Why the last job ended without completing: it failed or was cancelled,
+    /// or it could be followed no further. None while one is under way, after
+    /// one that completed, and once dismissed.
     pub fn failure(&self) -> watch::Receiver<Option<DelegationFailure>> {
-        self.shared.failure.read()
-    }
-
-    /// The id of the delegated job, from the queue's answer to its creation
-    /// to the job's end: what `client.job.cancel` names. None before the
-    /// answer, when there is no id, and after the end, when there is nothing
-    /// to cancel.
-    pub fn job_id(&self) -> watch::Receiver<Option<JobId>> {
-        self.shared.job_id.read()
+        self.shared.delegated.failure()
     }
 
     /// Delegate the annotating of this unit's resource as a `mark` job of
-    /// these parameters, the ones `client.mark.delegate` takes.
-    pub fn request_delegate(&self, params: impl Into<MarkJobParams>) {
+    /// these parameters, as `client.mark.delegate` does.
+    pub fn request_delegate(&self, params: impl Into<MarkJobParams>, asked_of: Option<&UserId>) {
         let params: MarkJobParams = params.into();
         let motivation = params.motivation();
         let shared = &self.shared;
-        shared.delegating.set(Some(motivation));
-        shared.progress.set(None);
-        shared.progress_motivation.set(Some(motivation));
-        shared.failure.set(None);
-        shared.job_id.set(None);
+        let delegation = shared
+            .client
+            .mark
+            .delegate(&shared.resource_id, params, asked_of);
         shared
-            .tasks
-            .spawn(delegate(shared.clone(), params, motivation));
+            .delegated
+            .show(&shared.tasks, Some(motivation), delegation);
     }
 
     /// Drop the annotation that is pending.
@@ -161,12 +121,9 @@ impl MarkStateUnit {
         self.shared.pending.set(None);
     }
 
-    /// Dismiss the display of a delegated job: its progress, the motivation
-    /// that progress is of, and why it ended without completing.
-    pub fn dismiss_progress(&self) {
-        self.shared.progress.set(None);
-        self.shared.progress_motivation.set(None);
-        self.shared.failure.set(None);
+    /// Show the last job no more, nor why it ended.
+    pub fn dismiss_job(&self) {
+        self.shared.delegated.dismiss();
     }
 }
 
@@ -198,13 +155,15 @@ async fn create(shared: Arc<Shared>, submission: MarkSubmitEvent) {
         .client
         .mark
         .annotation(
-            CreateAnnotationRequest {
-                motivation: submission.motivation,
-                target: AnnotationTarget {
-                    selector: Some(submission.selector),
-                    ..AnnotationTarget::new(shared.resource_id.clone())
-                },
+            MarkAnnotationRequest {
                 body: submission.body,
+                ..MarkAnnotationRequest::new(
+                    submission.motivation,
+                    AnnotationTarget {
+                        selector: Some(submission.selector),
+                        ..AnnotationTarget::new(shared.resource_id.clone())
+                    },
+                )
             },
             None,
         )
@@ -215,110 +174,11 @@ async fn create(shared: Arc<Shared>, submission: MarkSubmitEvent) {
     }
 }
 
-async fn delegate(shared: Arc<Shared>, params: MarkJobParams, motivation: Motivation) {
-    let mut run = shared.client.mark.delegate(&shared.resource_id, params);
-    // This job's id. At the job's end it is let go only while it is still
-    // the one held: a job delegated later replaces it.
-    let mut created: Option<JobId> = None;
-    let forget = |created: &Option<JobId>| {
-        if let Some(job_id) = created {
-            shared.job_id.forget(job_id);
-        }
-    };
-    // When the silence is to be said, counted from the last thing the job
-    // said. It is said once, and again only after the job has said
-    // something; none while it is not to be said again.
-    let mut quiet_at = Some(Instant::now() + DELEGATE_SILENCE);
-    loop {
-        let event = if let Some(deadline) = quiet_at {
-            match tokio::time::timeout_at(deadline, run.next()).await {
-                Ok(event) => event,
-                Err(_) => {
-                    quiet_at = None;
-                    gone_quiet(&shared, motivation);
-                    continue;
-                }
-            }
-        } else {
-            run.next().await
-        };
-        // A frame refused names no job: it is no word of this one, and the
-        // silence goes on being counted.
-        if !matches!(event, Some(Ok(JobEvent::Refused { .. }))) {
-            quiet_at = Some(Instant::now() + DELEGATE_SILENCE);
-        }
-        match event {
-            Some(Ok(JobEvent::Created { data: job })) => {
-                shared.job_id.set(Some(job.job_id.clone()));
-                created = Some(job.job_id);
-            }
-            Some(Ok(JobEvent::Progress { data: progress })) => shared.progress.set(Some(progress)),
-            // An attempt that will be tried again, a frame refused, which
-            // names no job, or the completion, which the stream's end
-            // follows.
-            Some(Ok(
-                JobEvent::Failed { .. } | JobEvent::Refused { .. } | JobEvent::Complete { .. },
-            )) => {}
-            Some(Err(error)) => {
-                // Why it ended is said before the end itself. A cancelled
-                // job's commits stand, and its display stays to say so.
-                let kept = cancelled(&error);
-                shared.failure.set(Some(error));
-                if !kept {
-                    shared.progress.set(None);
-                    shared.progress_motivation.set(None);
-                }
-                shared.delegating.set(None);
-                forget(&created);
-                return;
-            }
-            None => {
-                shared.delegating.set(None);
-                forget(&created);
-                return;
-            }
-        }
-    }
-}
-
-/// The delegated job is still running as far as anyone here knows, so its
-/// motivation stays. A display that had no progress to show is given one,
-/// and the silence is said once.
-fn gone_quiet(shared: &Shared, motivation: Motivation) {
-    if shared.progress.now().is_none() {
-        shared.progress.set(Some(JobProgress {
-            percentage: 0.0,
-            message: None,
-            annotation_id: None,
-            current: None,
-            processed: None,
-            total: None,
-            entities_found: None,
-            entities_expected: None,
-            entities_emitted: None,
-            completed_items: None,
-            request_params: None,
-        }));
-    }
-    signal::<MarkDelegateTimeout>(
-        &shared.client,
-        &MarkDelegateTimeoutEvent {
-            resource_id: shared.resource_id.clone(),
-            motivation,
-        },
-        Envelope::default(),
-    );
-}
-
 impl StateUnit for MarkStateUnit {
     fn dispose(&self) {
         self.shared.tasks.stop();
         self.shared.pending.end();
-        self.shared.delegating.end();
-        self.shared.progress.end();
-        self.shared.progress_motivation.end();
-        self.shared.failure.end();
-        self.shared.job_id.end();
+        self.shared.delegated.end();
     }
 }
 

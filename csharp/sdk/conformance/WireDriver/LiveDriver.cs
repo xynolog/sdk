@@ -36,6 +36,9 @@ internal sealed class LiveDriver : IDisposable
                 case "unobserve": Stop(Text(args, "observer")); break;
                 case "fresh": answer = new { value = await QueryOf(args.GetProperty("query")).FreshAsync().ConfigureAwait(false) }; break;
                 case "invalidate": QueryOf(args.GetProperty("query")).Invalidate(); break;
+                case "anchoredText":
+                    answer = new { value = await Client.Browse.ResourceAnchoredTextAsync(ResourceId.Parse(Text(args, "resource"))).ConfigureAwait(false) };
+                    break;
                 case "delete":
                     await Client.Mark.DeleteAsync(ResourceId.Parse(Text(args, "resource")), AnnotationId.Parse(Text(args, "annotation"))).ConfigureAwait(false);
                     break;
@@ -43,13 +46,10 @@ internal sealed class LiveDriver : IDisposable
                 case "addEntityTypes": answer = new { value = await Client.Frame.AddEntityTypesAsync(Required<string[]>(args, "types")).ConfigureAwait(false) }; break;
                 case "addTagSchema": answer = new { value = await Client.Frame.AddTagSchemaAsync(Required<TagSchema>(args, "schema")).ConfigureAwait(false) }; break;
                 case "markDelegate":
-                    var mark = Client.Mark.Delegate(ResourceId.Parse(Text(args, "resource")), Required<MarkJobParams>(args, "params"));
-                    Follow(Text(args, "observer"), mark);
+                    Follow(Text(args, "observer"), Client.Mark.Delegate(ResourceId.Parse(Text(args, "resource")), Required<MarkJobParams>(args, "params")));
                     break;
                 case "yieldDelegate":
-                    var stall = args.TryGetProperty("stallDeadlineMs", out var deadline) ? deadline.GetInt32() : (int?)null;
-                    var yield = Client.Yield.Delegate(Required<GenerationJobParams>(args, "params"), stall);
-                    Follow(Text(args, "observer"), yield);
+                    Follow(Text(args, "observer"), Client.Yield.Delegate(Required<GenerationJobParams>(args, "params")));
                     break;
                 default: WireDriver.Say(Lines.Unsupported(id)); return;
             }
@@ -139,14 +139,12 @@ internal sealed class LiveDriver : IDisposable
         }
     }
 
-    private void Follow<T>(string name, Delegation<T> delegation) =>
+    private void Follow(string name, Delegation delegation) =>
         _ = Begin(name, async (observer, first, cancellation) =>
         {
             first.TrySetResult();
-            await foreach (var update in delegation.WithCancellation(cancellation).ConfigureAwait(false))
-            {
-                WireDriver.Say(Lines.Value(observer, JsonSerializer.SerializeToElement(update, WireDriver.Json)));
-            }
+            await foreach (var job in delegation.WithCancellation(cancellation).ConfigureAwait(false))
+                WireDriver.Say(Lines.Value(observer, JsonSerializer.SerializeToElement(job)));
         });
 
     private IQuery QueryOf(JsonElement args)

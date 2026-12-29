@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import type { Agent, AttributedEvent } from '@xynolog/core';
+import type { Agent, AttributedEvent, UserId } from '@xynolog/core';
 import type {
   LinkComponentProps,
   RouteBuilder,
@@ -47,6 +47,7 @@ vi.mock('../event-formatting', () => ({
   getEventDisplayContent: vi.fn(() => mockDisplayContent),
   getEventEntityTypes: vi.fn(() => mockEntityTypes),
   getResourceCreationDetails: vi.fn(() => mockCreationDetails),
+  jobPrincipal: vi.fn(() => null),
 }));
 
 import { getAnnotationIdFromEvent, resourceId, userId } from '@xynolog/core';
@@ -55,6 +56,7 @@ import {
   getEventDisplayContent,
   getEventEntityTypes,
   getResourceCreationDetails,
+  jobPrincipal,
 } from '../event-formatting';
 
 const mockGetAnnotationId = getAnnotationIdFromEvent as ReturnType<
@@ -68,6 +70,7 @@ const mockGetResourceCreationDetails = getResourceCreationDetails as ReturnType<
   typeof vi.fn
 >;
 const mockFormatEventType = formatEventType as ReturnType<typeof vi.fn>;
+const mockJobPrincipal = jobPrincipal as ReturnType<typeof vi.fn>;
 
 const KB = 'did:web:xynoplex.github.io:xynoplex-template-kb';
 const PERSON = `${KB}:users:59523dd4-a0e3-4c1c-8c2d-7fcbe3d789dd`;
@@ -106,6 +109,7 @@ function makeStoredEvent(
 }
 
 const mockT = (key: string) => key;
+const mockNameOf = (who: UserId): string => `the name of ${who}`;
 const MockLink = ({ href, children, ...props }: LinkComponentProps) => (
   <a href={href} {...props}>
     {children}
@@ -122,6 +126,7 @@ describe('HistoryEvent', () => {
     mockGetEventDisplayContent.mockReturnValue(mockDisplayContent);
     mockGetEventEntityTypes.mockReturnValue(mockEntityTypes);
     mockGetResourceCreationDetails.mockReturnValue(mockCreationDetails);
+    mockJobPrincipal.mockReturnValue(null);
   });
 
   it('renders basic event with display content', () => {
@@ -132,6 +137,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -151,6 +157,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -170,6 +177,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -190,6 +198,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -213,6 +222,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -234,6 +244,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={true}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -253,6 +264,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -272,6 +284,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -292,6 +305,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -322,6 +336,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={(key, params = {}) =>
           interpolateTranslation(words[key], params, 'en')
         }
@@ -336,6 +351,30 @@ describe('HistoryEvent', () => {
     ).toBeInTheDocument();
   });
 
+  it('names whom an event of a job is about, not the queue that records it', () => {
+    mockJobPrincipal.mockReturnValue(PERSON);
+    const event = makeStoredEvent({
+      type: 'job:assigned',
+      userId: userId(WORKER),
+      agent: { '@type': 'Software', '@id': WORKER },
+    });
+    renderWithProviders(
+      <HistoryEvent
+        event={event}
+        annotations={[]}
+        allEvents={[event]}
+        isRelated={false}
+        nameOf={mockNameOf}
+        t={mockT}
+        Link={MockLink}
+        routes={mockRoutes}
+      />,
+      testTiming,
+    );
+
+    expect(screen.getByText(`the name of ${PERSON}`)).toBeInTheDocument();
+  });
+
   it('renders tag content with tag class', () => {
     mockGetEventDisplayContent.mockReturnValue(mockTagContent);
     const event = makeStoredEvent();
@@ -345,6 +384,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -366,6 +406,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -389,6 +430,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -408,6 +450,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -430,6 +473,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -454,6 +498,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -478,6 +523,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -505,6 +551,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -541,6 +588,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -579,6 +627,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}
@@ -599,6 +648,7 @@ describe('HistoryEvent', () => {
         annotations={[]}
         allEvents={[event]}
         isRelated={false}
+        nameOf={mockNameOf}
         t={mockT}
         Link={MockLink}
         routes={mockRoutes}

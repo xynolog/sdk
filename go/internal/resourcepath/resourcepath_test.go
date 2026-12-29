@@ -47,7 +47,7 @@ func TestEveryParameterOfTheGatewaysPathsIsOneThatIsFilled(t *testing.T) {
 func TestAPathNamesWhatItIsAskedFor(t *testing.T) {
 	conversation := parsed(t, api.ParseConversationId, "c-1")
 	for want, got := range map[string]string{
-		"/resources/res_1/jsonld":      resourcepath.Of("/resources/{id}/jsonld", parsed(t, api.ParseResourceId, "res_1")),
+		"/resources/res_1/annotations": resourcepath.Of("/resources/{id}/annotations", parsed(t, api.ParseResourceId, "res_1")),
 		"/conversations/c-1":           resourcepath.OfConversation("/conversations/{conversationId}", conversation),
 		"/conversations/c-1/turns/T_1": resourcepath.OfTurn("/conversations/{conversationId}/turns/{turnId}", conversation, parsed(t, api.ParseTurnId, "T_1")),
 		"/conversations/c-1/runs/R_1":  resourcepath.OfRun("/conversations/{conversationId}/runs/{runId}", conversation, parsed(t, api.ParseRunId, "R_1")),

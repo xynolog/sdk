@@ -30,6 +30,7 @@ import { afterEach, describe, expect, it, inject } from 'vitest';
 import { isObject, isString } from '@xynolog/core';
 import { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from '../worker-channels';
 import * as protocolData from '@xynolog/protocol-data';
+import { queuedJob } from './fixtures/queued-job';
 
 const builderCases = protocolData.annotationsBuilderCases(inject('protocol'));
 const clientAssertion = protocolData.sessionClientAssertionCases(
@@ -177,8 +178,9 @@ interface Knows {
  * A gateway and the issuer it trusts, on this machine. It names its issuer,
  * grants the account it admits its token, names the account that token is, holds
  * a stream open, serves a resource's bytes, and takes emits. Of what is emitted
- * it answers a claim, as the dispatcher does: the next job of its queue, or
- * that none is pending. And it answers a commit, as the record does: every
+ * it answers three things as the dispatcher does: a list of workers, of which
+ * none holds a job; a claim, with the next job of its queue, or that none is
+ * pending; and a job's end. And it answers a commit, as the record does: every
  * annotation of the batch is held, by its id.
  */
 async function standIn(knows: Knows): Promise<StandIn> {
@@ -275,6 +277,16 @@ async function standIn(knows: Knows): Promise<StandIn> {
             authorization: request.headers.authorization,
           });
           json(response, 202, {});
+          if (member(sent, 'channel') === 'job:register-workers')
+            answer(
+              'job:register-workers-ok',
+              text(member(sent, 'correlationId')),
+              { response: { held: [] } },
+            );
+          if (member(sent, 'channel') === 'job:settle')
+            answer('job:settle-ok', text(member(sent, 'correlationId')), {
+              response: { accepted: true, job: JOB.complete(3) },
+            });
           if (member(sent, 'channel') === 'job:claim') {
             const job = queue.shift();
             if (job === undefined)
@@ -284,7 +296,7 @@ async function standIn(knows: Knows): Promise<StandIn> {
               });
             else
               answer('job:claimed', text(member(sent, 'correlationId')), {
-                response: job,
+                response: { job },
               });
           }
           if (member(sent, 'channel') === 'mark:commit') {
@@ -325,21 +337,7 @@ async function standIn(knows: Knows): Promise<StandIn> {
 }
 
 const DID = 'did:web:example.org:agents:service-account-my-worker';
-const JOB = {
-  status: 'running',
-  metadata: {
-    id: 'job-1',
-    type: 'mark',
-    userId: 'did:web:kb.example:users:u',
-    created: '2026-01-01T00:00:00.000Z',
-    revision: 2,
-    retryCount: 0,
-    maxRetries: 1,
-  },
-  params: { resourceId: 'res-1', motivation: 'highlighting' },
-  startedAt: '2026-01-01T00:00:01.000Z',
-  progress: {},
-};
+const JOB = queuedJob('job-1');
 
 /** Whether some part of `type` has a callable `then`. `any` and `unknown` might, so they count. */
 function thenable(checker: ts.TypeChecker, type: ts.Type): boolean {
@@ -457,7 +455,7 @@ describe('the complete worker of the xynolog-worker skill', () => {
     await gateway?.close();
   });
 
-  it("claims as its agent, commits a highlight it built, says the job's lifecycle, claims again, and stops when it is told to", async () => {
+  it('says that it is there, claims as its agent, commits a highlight it built, ends the job, claims again, and stops when it is told to', async () => {
     expect(PROGRAMS, 'the skill shows one TypeScript program').toHaveLength(1);
     const [program] = PROGRAMS;
     for (const imported of program.matchAll(/from '@xynolog\/([a-z-]+)'/g)) {
@@ -493,7 +491,7 @@ describe('the complete worker of the xynolog-worker skill', () => {
       account: admitted,
       did: DID,
       serviceToken,
-      queue: [JOB],
+      queue: [JOB.running(2)],
       resources: { 'res-1': page },
     });
     gateway = standing;
@@ -548,41 +546,38 @@ describe('the complete worker of the xynolog-worker skill', () => {
       }
     };
 
-    // Settling the job is an idle moment, and so the next claim.
+    // It claims again once the dispatcher has the job's end.
     await until(
       "the worker's second claim",
       () =>
         channels().filter((channel) => channel === 'job:claim').length === 2,
     );
     expect(channels()).toEqual([
+      'job:register-workers',
       'job:claim',
-      'job:start',
       'mark:commit',
-      'job:complete',
+      'job:settle',
       'job:claim',
     ]);
-    const [claim, start, commit, complete] = standing.emitted.map(
+    const [roster, claim, commit, end, again] = standing.emitted.map(
       (emit) => emit.payload,
     );
-    expect(claim).toEqual({
+    // The program runs one worker, and each claim is that worker's.
+    const [listed, ...others] = list(member(roster, 'workers'));
+    expect(others).toEqual([]);
+    expect(listed).toEqual({
+      id: expect.any(String),
       accepts: [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
+      engine: { provider: 'ollama', model: 'gemma3:4b' },
     });
-    // Every message of the lifecycle names the job and the attempt it is.
-    const identity = {
-      resourceId: 'res-1',
-      jobId: 'job-1',
-      jobType: 'mark',
-      attempt: 1,
-    };
-    // What it did the job with, which its start, its commit and its completion each say.
+    const worked = { worker: member(listed, 'id') };
+    expect([claim, again]).toEqual([worked, worked]);
+    // What it did the job with, which its commit and its completion each say.
     const instrument = [{ name: 'gemma3:4b', provider: 'ollama' }];
-    expect(start).toEqual({ ...identity, instrument });
 
-    // It commits the one highlight, for the job: of the sentence its stand-in model quoted, as the text has it.
-    expect([member(commit, 'resourceId'), member(commit, 'jobId')]).toEqual([
-      'res-1',
-      'job-1',
-    ]);
+    // It commits the one highlight, for the attempt it holds: of the sentence its stand-in model quoted, as the text has it.
+    const attempt = { jobId: 'job-1', attempt: 1 };
+    expect(commit).toMatchObject({ resourceId: 'res-1', ...attempt });
     const batch = list(member(commit, 'annotations'));
     expect(batch).toHaveLength(1);
     const [highlight] = batch;
@@ -602,11 +597,12 @@ describe('the complete worker of the xynolog-worker skill', () => {
       'instrument',
     ])
       expect(highlight).not.toHaveProperty(unsaid);
-    // And it reports what it proposed and what the record holds.
-    expect(complete).toEqual({
-      ...identity,
+    // And it says how many passages it was quoted.
+    expect(end).toEqual({
+      ...attempt,
+      outcome: 'completed',
+      result: { found: 1 },
       instrument,
-      result: { found: 1, persisted: 1 },
     });
 
     // It signed in as its account, by its key: the issuer's token is its bearer, and the gateway named it. Nothing is exchanged.
@@ -646,7 +642,7 @@ describe('the complete worker of the xynolog-worker skill', () => {
       [...JOB_CLAIM_CHANNELS, ...JOB_COMMIT_CHANNELS].sort(),
     );
 
-    // Told to stop while it holds nothing, it ends, and has failed nothing.
+    // Told to stop while it holds nothing, it says that its worker takes no more, and ends no job.
     running.kill('SIGTERM');
     const stopped = await new Promise<boolean>((resolve) => {
       const late = setTimeout(() => resolve(false), 20_000);
@@ -660,7 +656,14 @@ describe('the complete worker of the xynolog-worker skill', () => {
         `the worker did not end when it was told to.\n${account()}`,
       );
     expect(ended).toEqual({ code: 0, signal: null });
-    expect(channels()).not.toContain('job:fail');
+    const last = standing.emitted.at(-1);
+    expect(last?.channel).toBe('job:register-workers');
+    const leaving = list(member(last?.payload, 'workers'));
+    expect(leaving).toHaveLength(1);
+    expect(leaving[0], 'without the id it claims by').not.toHaveProperty('id');
+    expect(
+      channels().filter((channel) => channel === 'job:settle'),
+    ).toHaveLength(1);
     for (const line of pem
       .split('\n')
       .filter((line) => line !== '' && !line.startsWith('-----'))) {

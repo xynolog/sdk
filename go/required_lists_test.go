@@ -44,25 +44,21 @@ func TestARequiredListLeftNilIsPublishedOnTheClientsOwnBusAsTheEmptyList(t *test
 }
 
 func TestARequiredListLeftNilIsEmittedAsTheEmptyList(t *testing.T) {
-	resource, err := api.ParseResourceId("res-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	annotation, err := api.ParseAnnotationId("ann-1")
+	job, err := api.ParseJobId("job-1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	w := xynolog.NewWire(xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.BindInitiate.Channel()}}), xynolog.DefaultClientTiming())
-	read, err := xynolog.Frames(ctx, w, bus.BindInitiate)
+	w := xynolog.NewWire(xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: []bus.Channel{bus.JobCheckpoint.Channel()}}), xynolog.DefaultClientTiming())
+	read, err := xynolog.Frames(ctx, w, bus.JobCheckpoint)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := xynolog.Emit(ctx, w, bus.BindInitiate, api.BindInitiateCommand{AnnotationId: annotation, ResourceId: resource, DefaultTitle: "A title"}, api.Envelope{}); err != nil {
+	if _, _, err := xynolog.Emit(ctx, w, bus.JobCheckpoint, api.JobCheckpointCommand{JobId: job, Attempt: 1}, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
-	want := api.BindInitiateCommand{AnnotationId: annotation, ResourceId: resource, DefaultTitle: "A title", EntityTypes: []string{}}
+	want := api.JobCheckpointCommand{JobId: job, Attempt: 1, CompletedUnits: []string{}}
 	for delivered, err := range read {
 		if err != nil {
 			t.Fatalf("the reader was given %v", err)
@@ -100,8 +96,8 @@ func TestEveryRequiredListLeftNilIsWrittenAsTheEmptyList(t *testing.T) {
 		listCaseOf[api.MarkCommitOk]("a list within an object a member holds", `{}`),
 		listCaseOf[api.GatheredContext]("a list within an object an optional member holds",
 			`{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"res-1","name":"A resource","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{},"semanticContext":{}}`),
-		listCaseOf[api.AnchoredTextExtractedEntry]("a list within each object a list holds",
-			`{"v":3,"stamp":"a stamp","text":"","method":"pdf-text-layer","lines":[{"p":1,"y":0,"h":0},{"p":2,"y":0,"h":0}]}`),
+		listCaseOf[api.PageAnchoredTextExtracted]("a list within each object a list holds",
+			`{"text":"","method":"pdf-text-layer","lines":[{"p":1,"y":0,"h":0},{"p":2,"y":0,"h":0}]}`),
 	}
 	for _, c := range cases {
 		value, err := c.made()

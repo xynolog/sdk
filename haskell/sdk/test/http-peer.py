@@ -41,6 +41,8 @@ class Controls(TypedDict):
     subscribeFailures: list[int]
     subscribeRetryAfter: str
     refusedOperations: list[str]
+    # What each read of an anchored text is answered with, in turn: a status, and an object or a text.
+    textAnswers: list[tuple[int, object]]
 
 
 class Upload(NamedTuple):
@@ -96,6 +98,7 @@ controls: Controls = {
     "subscribeFailures": [],
     "subscribeRetryAfter": "0",
     "refusedOperations": [],
+    "textAnswers": [],
 }
 subscribe_ready = threading.Event()
 subscribe_ready.set()
@@ -388,12 +391,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         content_prefix = routes["getResourceRepresentation"][1].split("{id}")[0]
         if self.path.startswith(content_prefix):
             suffix = self.path.rsplit("/", 1)[-1]
-            schemas = {"jsonld": "GetResourceResponse", "annotations": "GetAnnotationsResponse", "anchored-text": "AnchoredTextAnswer"}
-            if suffix in schemas:
-                if self.path[len(content_prefix) :].split("/", 1)[0] == "malformed":
-                    self.reply(b"invalid", media="application/json")
+            accept = self.headers.get("Accept")
+            if accept == "application/vnd.xynolog.anchored-text+json":
+                with gate:
+                    status, answer = controls["textAnswers"].pop(0)
+                self.reply(
+                    answer.encode() if isinstance(answer, str) else answer, status, media=accept if status == 200 else "application/json"
+                )
+            elif accept == "application/ld+json":
+                if suffix == "malformed":
+                    self.reply(b"invalid", media=accept)
                 else:
-                    self.reply(fixtures[schemas[suffix]])
+                    self.reply(fixtures["GetResourceResponse"], media=accept)
+            elif suffix == "annotations":
+                self.reply(fixtures["GetAnnotationsResponse"])
             elif suffix == "refused":
                 self.reply({"error": "gateway words preserved"}, 403)
             elif suffix in ("headers", "body"):

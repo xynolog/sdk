@@ -15,6 +15,7 @@ import type { XynologSession } from '@xynolog/sdk';
 import type { Annotation, AnnotationId } from '@xynolog/core';
 import { SvgDrawingCanvas } from '../SvgDrawingCanvas';
 import { resourceId } from '@xynolog/core';
+import { picturedOnce } from '../../../__tests__/described';
 
 // jsdom's Image never fires onload; the canvas loads natural dimensions via a
 // detached `new Image()`. Stub it to report 100×100 synchronously-ish.
@@ -50,7 +51,7 @@ function sessionDouble() {
       // an image's answer is that its media type has none.
       browse: {
         click,
-        resourceAnchoredText: vi.fn().mockResolvedValue({ kind: 'no-map' }),
+        resource: picturedOnce,
       },
       beckon: { hover: vi.fn() },
     },

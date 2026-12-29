@@ -4,6 +4,8 @@ The changes to the Xynolog SDK for Go, release by release. A release's
 version is the SDK's, the same in all nine languages. The latest section is
 the coming release's, and gathers its changes as they land.
 
+## 0.8.6
+
 ## 0.8.5
 
 ### Added
@@ -17,11 +19,35 @@ the coming release's, and gathers its changes as they land.
   the member too.
 - The sdk conformance driver's `put` takes `originatedFrom`, an
   `api.ResourceOrigin`, for Protocol's `sdk/wire/content-upload`.
-- `Job.Conclude`: every `job:conclude`, the dispatcher's announcement of an end
-  no worker reports (Protocol 5eb0791, protocol#273). An `api.JobConclusion` is
-  an `api.CancelledJobConclusion`, or an `api.FailedJobConclusion` of a job
-  whose worker went silent. A resource's scope carries the recorded
-  cancellation, `job:cancelled`, an `api.JobCancelledPayload`.
+- A job is for anyone, and has a holder (protocol#328). Whoever asks may name
+  the one who is to do it, somebody takes it, and only they can end it.
+  `Job.Create` asks for a job, an `api.JobDescription`, and answers with the
+  job, which its caller need not follow. `Job.Take` takes one that waits, and
+  `Job.Complete` and `Job.Release` end the attempt of whoever holds it. Each is
+  answered with whether it was `Accepted` and the `Job` as it stands, so
+  somebody who comes too late is told who has it, and nothing fails.
+- `Job.Workers`: the accounts whose programs take jobs, and what each of their
+  workers accepts. `Browse.Profiles`: everybody a knowledge base knows by name,
+  or those of some DIDs, for whoever is to ask somebody by name.
+- `Mark.Delegate`, `Yield.Delegate` and `Yield.DelegateAnchoredText` take
+  `askedOf`, whom the job is asked of, nil for anybody.
+- `Worker`: one of the things a program runs that take jobs, with the id it was
+  made with, what it `Accepts`, and its `Engine` and `Limits` where it has them.
+  A program makes each once, with `NewWorker`, when it starts, and gives it to
+  `Job.Claim` of whatever client it has. So the job in hand, and an end that was
+  not answered, outlive a client that is replaced. A client tells the queue which
+  workers it runs before any of them claims, and again when that changes, and
+  ends what a killed run of the program left.
+- A held job is given back with `Release`, with the units it reached: it waits
+  for somebody again, and no try is spent.
+- What was made for a job, by the record and by nobody's word: the `Made` of an
+  `api.Job` that ended, an `api.JobMade`, which counts the annotations or names
+  the resource or the text.
+- `JobDescription`: what a job asks for, read from the job, as a `JobRequest`.
+- A resource's scope carries the recorded cancellation of a job,
+  `bus.JobCancelled`, whose event is an `api.JobCancelledPayload`
+  (protocol#273), and that a job was given back, `bus.JobReleased`, whose event
+  is an `api.JobReleasedPayload` (protocol#328).
 - `state.JobsStateUnit`: every job of a knowledge base, or of one of its
   resources, as one `api.JobsState` a program reads and watches: this client's
   own and everyone else's, the open ones and each that ended in the last day
@@ -37,11 +63,9 @@ the coming release's, and gathers its changes as they land.
 - A job's `Metadata` has a `Revision`, which each change of the job raises, and
   the `Params` of a job of one annotation name it, as `AnnotationId`
   (protocol#290).
-- Who asked for a cancellation, where the queue knows (protocol#273 and
-  protocol#276): `CancelledBy` of an `api.JobCancelled`, an
-  `api.CancelledJobConclusion` and an `api.JobCancelledPayload`, and
-  `CancelRequestedBy` of an `api.JobRunning`. Nil says the queue has no record
-  of it.
+- Who asked for a stop, and when: the `CancelRequested` of an `api.JobRunning`
+  and of a job that ended after it was asked for, an `api.JobStopRequested`
+  (protocol#273, protocol#276 and protocol#328).
 - `api.SpecificResource` has a `Selector`: the passage of its source it names,
   as a generation's citation states it (protocol#271).
 - `servicetables.WorkerGenerationChoices`: the tasks and the structures a
@@ -85,14 +109,14 @@ the coming release's, and gathers its changes as they land.
 - The calls that record something take an `instrument`, last, nil for none:
   `Frame.AddEntityType`, `Frame.AddEntityTypes`, `Frame.AddTagSchema`,
   `Mark.Annotation`, `Mark.Delete`, `Mark.Archive`, `Mark.Unarchive`,
-  `Mark.UpdateEntityTypes` and `Bind.Body`, and a held job's `Start`, `Commit`,
-  `Complete` and `Fail`. An upload states one as `api.PutBinaryRequest`'s
+  `Mark.UpdateEntityTypes` and `Bind.Body`, and a held job's `Commit`,
+  `Complete`, `Fail` and `Release`. An upload states one as `api.PutBinaryRequest`'s
   `Instrument`, each further file its own as `api.PutRepresentationRequest`'s,
   and a clone as `api.CreateFromTokenOptions`'. Each call says its own, and
   none is kept for the next. A failure the SDK says of itself carries none.
 - The sdk conformance driver's `put` and `upload` commands take an
   `instrument`, and so does each of their `representations`. The worker
-  conformance driver's `start`, `commit`, `complete` and `fail` take one.
+  conformance driver's `commit`, `complete`, `fail` and `release` take one.
 - `api.PrincipalDid` (protocol#296): the DID of a person or of an agent, a kind
   of id of its own, which `api.ParsePrincipalDid` makes.
 - `api.ArchivistStreamName` (protocol#296): what a log of a knowledge base's
@@ -146,14 +170,98 @@ the coming release's, and gathers its changes as they land.
   and the `Run` a call named.
 - The sdk conformance drivers take `put-message`, `put-given-text`,
   `conversation` and `conversation-run`, and observe the three queries.
+- `bus.ChannelFacts`: every channel's `bus.Facts`, by its name. A channel's
+  facts are what its payload is (`Shape`, a `bus.ChannelShape`), the schema a
+  payload emitted on it is validated against (`Validate`), its `Kind`,
+  `Audience` and `Effect`, whether it never crosses the wire (`InProcess`), who
+  may emit it (`MayEmit`), whether its emitter may say what they did it with
+  (`Instrument`), how it is delivered (`Delivery`), and the stamps its payload's
+  schema declares (`Stamps`). An event of the record's `Shape`, a
+  `bus.ChannelShapeStoredEvent`, gives its `bus.RecordStream`: what the stream
+  it is in is of (`Kind`), and the member of the event that says which one
+  (`NamedBy`). A pointer is nil where a fact is absent.
+- `bus.Sendable`: a channel somebody may emit, which `Emit` takes.
+- `bus.MarkCommit`, `bus.WeaveApplied` and `bus.BusResumeGap` say what the bus
+  registry says of them.
+- `Yield.AnchoredText`, and the content transport's `PutAnchoredText`: the text
+  of a file whose bytes are not its text, such as a PDF, with the place of each
+  word, added as one of its resource's files (protocol#307). An
+  `api.PutAnchoredTextRequest` says which bytes it was read from, as
+  `ContentChecksum`, and, where those have a text already, which one it
+  `Replaces`. An `api.Representation` has a `ContentChecksum`, which says of an
+  anchored text what it was read from.
+- `Yield.DelegateAnchoredText`: asks a worker to read a file for its text, and
+  follows the job (protocol#308). Its result, an `api.AnchoredTextJobDone`, says
+  what became of the text.
+- `UnpackAnchoredText`: the text and the place of each word that such a file
+  holds, or the decline that says why there is none.
+- `annotations.TextUnder`: the text under a rectangle on a page, for the quote of
+  an annotation drawn there. It refuses a text with an item outside it, as
+  `AnnotationOfSpan` does.
+- `annotations.PdfFragment` and `annotations.PdfRectangle`: the
+  `FragmentSelector` that holds a rectangle on a page of a PDF, and the rectangle
+  one holds, or false (protocol#329). A rectangle that no reader would find is an
+  error.
+- `xynologtest.InMemoryContent` takes an anchored text, records what it was
+  given as a call's `AnchoredText`, and refuses one as a knowledge base does. Its
+  `Representations` gives what a resource holds, for a test to answer the
+  resource's description with. Its `SeedAnchoredText` says what a read of the
+  resource's anchored text gives.
+- `bus.JobAsk`, by which a service has the queue hold a job that a rule asks for,
+  and `api.JobRule`, the rule: a job's `Metadata` and the events of its attempts
+  name it where nobody asked for the job (protocol#311). `servicetables` gains
+  what the service that asks goes by: `StewardFollowed`, `StewardRules` and
+  `StewardWords`.
+- `servicetexts` gains a function for each refusal of an anchored text, such as
+  `ArchivistMessagesHttpRepresentationTextReplaced`, and for what a worker says
+  of a file it reads.
+- A `mediatypes.Row` says how an annotation is anchored in the type, its
+  `Anchoring` (protocol#307).
+- The sdk conformance drivers take `put-anchored-text` and `anchoredText`, for
+  Protocol's `sdk/wire/content-add-anchored-text` and
+  `sdk/live/anchored-text-read`.
+- The launcher's control API has eight more methods, for the workers of a
+  machine (protocol#295). `control.WorkersList`, `control.WorkersAdd`,
+  `control.WorkersRemove`, `control.WorkersGive` and `control.WorkersWithdraw`
+  are for the workers this machine runs: each is an `api.MachineWorker`, which
+  can be added, removed, and switched on or off for one knowledge base.
+  `control.IdentityWorkersList`, `control.IdentityWorkersGrant` and
+  `control.IdentityWorkersRevoke` are for the workers that other people run and
+  one knowledge base lets in, each an `api.IdentityWorker`.
+- `api.StackStartParams`, `api.StackStopParams` and `api.LogsFollowParams` take
+  a `Worker`, the name of the one worker that is meant. `api.ServiceStatus` and
+  `api.LogRecord` have it too, for a worker's row and a worker's line
+  (protocol#295).
+- `api.WorkerPool` states the `Workers` a machine provides beside those of its
+  knowledge bases, each with the engine of each kind of job, as
+  `api.JobEngines` has them (protocol#295).
+- The control API's codes `control.unknown-worker` and
+  `control.worker-name-taken` (protocol#295).
+- `api.RepresentationNotAcceptable`: a 406's body, which says why a resource has
+  nothing of the media type asked for (protocol#339).
 
 ### Changed
 
+- **Breaking:** a knowledge base's folder is called `.xyno`.
+  `servicetables.ArchivistLayout` names it, as `Folder`, and says where its
+  project file and its stack's documents are, as `ProjectFile` and `Stack`.
+  `servicetexts.ArchivistLayoutStackInference` gives the place of an Inference
+  document by its name.
+- **Breaking:** a knowledge base keeps a resource's events and the texts read
+  from its files in one folder, the resource's own.
+  `servicetexts.ArchivistLayoutStreamsResourcePath` and
+  `servicetexts.ArchivistLayoutChosenFilesAnchoredTextPath` give the paths.
+- **Breaking:** a `FrameHub` hands each reply to the request that awaits it:
+  `NewFrameHub` takes the `ReplyRouter`, whose `Route` and `RouteRefusal` are
+  gone. A transport of a program's own, or a test double of one, gives what it
+  receives to its hub alone.
 - **Breaking:** the package `protocoldata` is gone from the module: only tests
   read Protocol's printed tree. The tests of Xynolog's own repositories read it
   through a module of its own, `github.com/xynolog/sdk/go/protocoldata`, which
   has no releases. No package of the SDK imports it, and a program that uses
-  the SDK compiles none of it. The types of the tables the SDK carries stay.
+  the SDK compiles none of it. The SDK's `go.mod` names it by a commit, since
+  the SDK's own tests read it, so your `go mod tidy` fetches it and writes its
+  sums to your `go.sum`. The types of the tables the SDK carries stay.
 - **Breaking:** Protocol c307272 (protocol#267): the `OriginatedFrom` of an
   `api.ResourceDescriptor` and of an `api.ScoredResource` is an
   `*api.ResourceOrigin`, where it was a `*string` that no released service
@@ -165,13 +273,16 @@ the coming release's, and gathers its changes as they land.
   `api.JobComplete`. Its id, type, requester and creation time are in its
   `Metadata`, and its `Params` are there too. A dispatcher that answers the old
   shape is refused: a follower that asks one for a job's status ends with
-  `error`.
+  `error`. `Job.Cancel`, which takes an `instrument`, answers with an
+  `api.JobReply` (protocol#328).
 - **Breaking:** an `api.YieldJobDone` states its `Citations`, those made, and
   its `CitationsDropped`, those the model wrote that were not (protocol#271). A
   worker that completes a `yield` job states both, and a completion without
   them is refused.
-- **Breaking:** the interface `JobNamespace` has `Announce`, `Conclude` and
-  `List`, which a type of a caller's own that implements it must have too.
+- **Breaking:** the interface `JobNamespace` has `Announce`, `Create`, `List`,
+  `Release`, `Take` and `Workers`, and a `Complete` that ends a job, and
+  `BrowseNamespace` has `Profiles`, which a type of a caller's own that
+  implements one must have too.
 - **Breaking:** a representation's `Rel` says only what it is for
   (protocol#277): `display`, what a client shows, which every resource has one
   of, `source`, what the display was made from, `thumbnail`, `preview`,
@@ -202,11 +313,50 @@ the coming release's, and gathers its changes as they land.
   and `Match.Resources`, ask again on `yield:representation-added` and
   `yield:representation-removed`: when a file is added to a resource or removed
   from it.
-- `Mark.Delegate` and `Yield.Delegate` follow `job:conclude` (protocol#273). A
-  cancellation ends the delegation with `job.cancelled` when it is announced.
-  The conclusion of a job whose worker went silent is given as the `job:fail`
-  it stands for: an `api.JobEventFailed` when the queue will try the job again,
-  and `job.failed` with its `FailureClass` when it will not.
+- **Breaking:** a `Delegation` gives the job itself, and is of no type
+  parameter (protocol#328): `Events` gives an `api.Job` each time the queue has
+  changed it, as it was asked for first, and `Wait` the `api.JobComplete`. It
+  gave an `api.JobEvent` for each frame a worker sent. A job that waits again
+  after a failure is given as that, with its `LastAttempt`, and a job that
+  failed or was cancelled is given before the follower fails with it. A follower
+  gives up on no job by itself: whoever has it may be a person. So
+  `Yield.Delegate` takes no stall deadline.
+- **Breaking:** `Job.Claim` takes a `*Worker`, and an `api.ClaimOptions` holds
+  waits alone, so it is nil or states some. It took what the worker accepts
+  (protocol#328).
+- **Breaking:** a held job has no `Start`: claiming it is what starts it. Its
+  `Complete` and `Fail` return an `api.JobReply` once the queue has answered,
+  and say the end again until it does, where they returned once it was sent. A
+  held job has no `Cancel`: asked to stop, it says `Release`. Its `AnnotationId`
+  is gone, its `Attempt` is an `api.JobAttempt`, and `Cancelled` turns true as
+  well when the queue no longer has the job held in this attempt (protocol#328).
+- **Breaking:** a worker that stops gives its job back, so the job waits for
+  somebody again and has spent no try. It failed it (protocol#328).
+- **Breaking:** an `api.MarkJobDone` states what was `Found` and not what was
+  persisted, and an `api.YieldJobDone` names no resource: the job's `Made` says
+  what the record has (protocol#328).
+- **Breaking:** the event of the end of a job says who held it and in which
+  attempt, and its `Instrument` is what the holder says of the end alone. The
+  command that creates an annotation or uploads a file for a job names the
+  `Attempt` beside the `JobId` (protocol#328).
+- **Breaking:** `Mark.Annotation` takes an `api.MarkAnnotationRequest`, which has
+  what an `api.CreateAnnotationRequest` has, and the `JobId` and the `Attempt` of
+  the job the annotation is for, where it is for one (protocol#332).
+- **Breaking:** a `state.MarkStateUnit` and a `state.YieldStateUnit` hold the
+  `Job` as it stands, which `DismissJob` lets go of, in place of its id, its
+  progress and its outcome, and `RequestDelegate` and `Generate` take `askedOf`
+  (protocol#328). A unit asks for each job as it is told to, and waits for no
+  answer to the one before.
+- **Breaking:** an `api.BusRequestErrorCode` may be
+  `api.BusRequestErrorCodeNotRegistered`, of a claim by a worker the queue was
+  not told of, and there is no `api.BusRequestErrorCodeUnauthorized`: no account
+  is refused a claim for what it is (protocol#328).
+- The conformance drivers run what Protocol's suites ask of a worker, of whoever
+  holds a job and of whoever follows one (protocol#328).
+- **Breaking:** an `api.EngineEntry` and an `api.EngineWithLimits` have no
+  `Jobs`: `Job.Workers` says what each worker accepts (protocol#328).
+- **Breaking:** a held job that commits is not stalled: a commit is activity, as
+  a progress report and a checkpoint are (protocol#328).
 - **Breaking:** a held job sends a batch again when the record's answer is lost
   (protocol#302), for up to twice `MarkCommitTimeoutMs`, where it asked the
   record whether the batch's last annotation was there. The record's refusal
@@ -218,7 +368,7 @@ the coming release's, and gathers its changes as they land.
   asks for an annotation names `browse:annotation-requested`'s itself.
 - A `mark:commit-ok` that cannot be read establishes no commit, where any did.
   The batch is sent again, once.
-- `Complete`, `Fail`, `Cancel` and `Claims.Close` end a commit that waits for
+- `Complete`, `Fail`, `Release` and `Claims.Close` end a commit that waits for
   the record, which fails as `bus.closed`, where it went on waiting.
 - Protocol 869db68 (protocol#305): a `.m4a` file is `audio/mp4`, which
   `api.SupportedMediaType` gains as `api.SupportedMediaTypeAudioMp4`.
@@ -262,8 +412,7 @@ the coming release's, and gathers its changes as they land.
   they name a person. Nobody may emit `principal:profile`, `session:joined` or
   `session:left`: `bus.PrincipalProfile`, `bus.SessionJoined` and
   `bus.SessionLeft` are each a `bus.Of`, no longer a `bus.Emittable`, so `Emit`
-  does not take them, and `bus.ChannelSchemas` names no schema for them. A
-  worker's account needs the role `xynolog-worker` alone.
+  does not take them. A worker's account needs no role.
 - **Breaking:** every caller of a call that takes an `instrument` states it,
   nil for none. A type of a caller's own that implements `FrameNamespace`,
   `MarkNamespace` or `BindNamespace` must take it too.
@@ -366,21 +515,80 @@ the coming release's, and gathers its changes as they land.
   `ConformanceStepBackendBackendAddressOpened` (protocol#314).
 - `servicetexts` gains a function for the checksum a media token states,
   `GatewayMediaTokenClaimsChecksum` (protocol#314).
-- `Mark.Delegate` and `Yield.Delegate` are told how their job goes, and ask for
-  its status on no timer (protocol#309). They read `job:announce` beside the
-  frames a worker sends, so a job's end is learned though the frame that said it
-  was lost. They ask for the status only where they may have missed something:
-  the stream opened again after a drop, a frame was refused, or the queue let go
-  of the job. An ask that failed and may yet be answered is made again after
-  `JobAskAgain`.
-- **Breaking:** the stall deadline of `Yield.Delegate` runs only while the job
-  does (protocol#309). A generation that waits for a worker, the first time or
-  to be tried again, is not given up on however long it waits, where one that
-  waited past its deadline was cancelled. So a `*JobError` always has the
-  `JobID` of its job, where one that stalled could have the zero `JobId`.
+- `Mark.Delegate` and `Yield.Delegate` are told how their job goes, by
+  `job:announce`, and ask for its status on no timer (protocol#309). They ask
+  only where they may have missed something: the stream opened again after a
+  drop, an announcement was refused, or the queue let go of the job. An ask that
+  failed and may yet be answered is made again after `JobAskAgain`.
+- **Breaking:** a `*JobError` always has the `JobID` of its job, where that of a
+  generation which stalled could be the zero `JobId` (protocol#309).
 - **Breaking:** the `JobStatusPoll` of `ClientTiming` is `JobAskAgain`, and how
   long a `state.JobsStateUnit` waits to list again after a failure that may
   pass, as before (protocol#309).
+- **Breaking:** `bus.ChannelFacts` takes the place of `bus.ChannelSchemas`,
+  which gave a channel's `Validate`.
+- **Breaking:** `Emit` takes every channel somebody may emit through the
+  gateway, and no other. It takes the events of the record, and the replies and
+  announcements nothing is validated against, which it did not:
+  `bus.WeaveApplied`, `bus.SmeltSettled` and 46 replies are each a
+  `bus.Emittable`, as an operation's `Result()` and `Failure()` are. It does not
+  take the 13 signals between a client's own parts that it did, which never
+  reach the gateway, such as `bus.BeckonHover`, `bus.BindInitiate` and
+  `bus.MarkRequested`: each is a `bus.Of`, for a client's own bus alone.
+- `bus.BridgedChannels`, `bus.BridgedBroadcasts` and
+  `bus.ResourceScopedChannels` name the channels they did, in the order of the
+  bus registry's event map. The order of `bus.BridgedChannels` was another in
+  each process.
+- **Breaking:** `Browse.ResourceAnchoredText` reads the text from the resource's
+  files, and never waits (protocol#307). It is one request, for the resource with
+  `Accept: application/vnd.xynolog.anchored-text+json`, and the knowledge base
+  chooses the text that was read from the display's present bytes (protocol#339).
+  An answer is never `unknown`: a resource nobody has is a request that fails.
+- `Browse.ResourceGraph` asks for the resource with `Accept: application/ld+json`
+  (protocol#339). What it gives is the same.
+- **Breaking:** a `yield` job yields a resource or an anchored text
+  (protocol#308). A `HeldYieldJob`'s `Description` and the `Params` of an
+  `api.YieldJobDescription` are each an `api.YieldJobParams`, which is an
+  `api.GenerationJobParams` or an `api.AnchoredTextJobParams`, and a `yield`
+  job's result may be an `api.AnchoredTextJobDone`. An
+  `api.GenerationJobParams` states `Yields`, which is
+  `api.GenerationJobRequestYieldsResource`, and is refused without it.
+- **Breaking:** a filter of `yield` jobs has `params`, which say what the jobs it
+  admits yield and, of a text, from which media type (protocol#308).
+- **Breaking:** the `Engine` of an `api.WorkerEngineHealth` may be absent: a
+  worker's engine that reads files for their text has no model. An
+  `api.WorkerEngineConfig` is one of the two (protocol#308).
+- **Breaking:** the text source of a media type whose text has to be read out of
+  its bytes is `mediatypes.TextSourceDerived`, where it was
+  `TextSourcePdfTextLayer` (protocol#307), and the anchored text's own type,
+  `application/vnd.xynolog.anchored-text+json`, is an `api.SupportedMediaType`.
+- **Breaking:** an `api.ExtractionMethod` may be `transcribed`, a text somebody
+  wrote out, and is no longer `text-passthrough` (protocol#307).
+- **Breaking:** a client learns of what was added to a resource just as it
+  opened it (protocol#333). The gateway says where a resource's scope begins
+  on the first stream that carries it, in a `bus:resume-gap` for a new reason,
+  `api.BusResumeGapReasonNoLastEventId`. The client asks once more for what it
+  holds of the resource, and resumes from there afterwards. It learns the same
+  way of what was recorded while its stream was down, or while nobody observed
+  the resource, where nothing had come on the scope before. That gap carries
+  no `lastEventId`, so `LastSeenId` of an `api.BusResumeGap` is a `*string`.
+  `Metadata`, an `*api.BusResumeGapMetadata`, is new, and its `SequenceNumber`
+  is the last event the gap stands for.
+- A resource's name has at least one character and at most 1,024
+  (protocol#338): the `Name` of an `api.PutBinaryRequest` and of an
+  `api.CreateFromTokenOptions`, and the `Title` of an
+  `api.GenerationJobRequest`, which the document a job writes is called by.
+  What an act was done with is bounded too: at most 16 of `api.Instrument`,
+  each with at most 64 `Settings`, whose names have at most 64 characters, and
+  at most 256 characters in its `Name`, its `Provider`, its `Version` and each
+  text among its settings. The `Model` of an `api.Engine` has at most 256 too.
+  A knowledge base refuses what is longer.
+- **Breaking:** a scan is read in the language its resource is in, and one in a
+  language that nothing can read is declined for that (protocol#336):
+  `api.ExtractionDeclinedReason`, `api.JobDeclinedReason` and
+  `api.SmeltSettledReason` gain `language-not-taken`, such as
+  `api.JobDeclinedReasonLanguageNotTaken`. An SDK of 0.8.4 or earlier refuses a
+  reply that says so.
 
 ### Removed
 
@@ -388,6 +596,45 @@ the coming release's, and gathers its changes as they land.
   longer has, `api.JobPollOptions` and the `JobSilence` of `ClientTiming`
   (protocol#309). `Mark.Delegate` and `Yield.Delegate` give a job's end when it
   comes, and a `state.JobsStateUnit` each change of every job.
+- **Breaking:** what a worker said of a job for whoever followed it to put
+  together (protocol#328): the streams `Job.Queued`, `Job.Progress`,
+  `Job.Complete` and `Job.Fail`, with `api.JobEvent`, `api.JobCompleteCommand`
+  and `api.JobFailCommand`; `api.JobErrorCodeStalled`; the stall deadline of a
+  generation; and `WillRetryAfter`, for the dispatcher alone decides whether a
+  job is tried again. `Job.Announce` gives each job as it stands.
+- **Breaking:** the realm's role `xynolog-worker` (protocol#328): the queue asks
+  who a worker is, and for no role.
+- **Breaking:** package `discovery` (protocol#317). It read the document a
+  launcher wrote of the knowledge bases it manages, for Xynolog's web app, and
+  both are gone. The document's types leave `api` with it: `DiscoveryDocument`,
+  `DiscoveryState`, `DiscoveryRead`, `DiscoveryManaged`, `DiscoveryAbsent`,
+  `DiscoveryAbsentReason`, `DiscoveryUnchanged` and `DiscoveryDiff`; and so
+  does `ClientDiscoveryAbsent`, the table of those reasons. What a launcher
+  manages is its control API's to say, in an `api.KnowledgeBaseStatus`.
+- **Breaking:** the service role `browser` (protocol#317):
+  `api.ServiceRoleBrowser` and `api.SettingsPathParamsDocumentBrowser`, and its
+  stack document's types, `api.Browser` and `api.BrowserSpec`. A launcher
+  released before this still names the role in its status, so a program that
+  reads one moves with its launcher.
+- **Breaking:** the path `/resources/{id}/jsonld`, and the `Link` header that
+  named it (protocol#339): `RouteGetResourceJsonLd`,
+  `ArchivistRouteGetResourceJsonLd`, `ResponseHeaderLink` and
+  `servicetexts.ArchivistMessagesHttpJsonldNotFound`. A resource's own address
+  gives its description to who asks for `application/ld+json`, by
+  `RouteGetResourceRepresentationAsLdJson`.
+- **Breaking:** the separate store of anchored texts (protocol#307): the
+  gateway's route that read it, and the Archivist's five; `api.AnchoredTextEntry` and the other types of an entry, its
+  stamp and its write; the reason `unknown` for a text's absence; the channels
+  `smelt:rebuild-anchors`, `-ok` and `-failed`; `PdfsAtOnce` and
+  `AnchoredTextDir` of the services' settings; the functions of `servicetexts`
+  for what is gone; and the span `content.get_anchored_text`.
+
+### Fixed
+
+- A client's own bus is given a reply before the request that awaits it has it.
+  What a program published as soon as its request was answered could be heard
+  before the reply: a `state.MatchStateUnit`'s `match:search-failed`, before
+  the gateway's that it was told by.
 
 ## 0.8.4
 

@@ -372,13 +372,15 @@ let error_codes t (spec : Spec.t) =
             constructors
             (Error_codes.Haskell.code_constructor v.member c.code)
       | Ocaml ->
-          declares
+          (* Its arm of the function that gives a code's text, which is on one
+             line where the vocabulary is short. *)
+          any
             (block
                ~opening:
                  ("module " ^ Error_codes.Ocaml.module_name v ^ " = struct")
                ~closing:"\nend"
                (t.generated "ocaml/sdk/lib/error_codes.ml"))
-            ("\n    | ", " -> ")
+            [ ("function ", " -> "); ("| ", " -> ") ]
             (Error_codes.Ocaml.constructor c.code))
 
 let identifier_kinds t (spec : Spec.t) =
@@ -912,9 +914,9 @@ let testing_records t (spec : Spec.t) =
 let gateway_operations t (spec : Spec.t) =
   let module M = Gateway_http.Model in
   kind "gateway operations" (derived (M.derive spec)).routes
-    ~item:(fun (r : M.route) -> r.operation_id)
+    ~item:(fun (r : M.route) -> r.name)
     ~declared:(fun sdk (r : M.route) ->
-      let id = r.operation_id in
+      let id = r.name in
       match sdk with
       | Go ->
           declares

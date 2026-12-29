@@ -351,7 +351,7 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 		switch r.URL.Path {
 		case RouteUploadResource.Path:
 			_, _ = w.Write([]byte(`{"resourceId":"res-1"}`))
-		case resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-1")):
+		case resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-1")), resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-2")):
 			_, _ = w.Write([]byte(`{"representation":{"mediaType":"text/plain","rel":"other"}}`))
 		default:
 			_, _ = w.Write([]byte(`{}`))
@@ -362,7 +362,7 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 	t.Cleanup(transport.Close)
 	ctx, cancel := context.WithTimeout(Continuing(context.Background(), aTrace()), 10*time.Second)
 	defer cancel()
-	if _, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "a-1"}, api.Envelope{}); err != nil {
+	if _, _, err := transport.Emit(ctx, bus.BeckonSparkle.Channel(), map[string]any{"annotationId": "a-1"}, api.Envelope{}); err != nil {
 		t.Fatal(err)
 	}
 	adding := api.PutRepresentationRequest{File: api.ByteSourceOf([]byte("five!")), Format: "text/plain", Rel: api.AddedRepresentationRoleOther, StorageUri: "file://uploads/an-added-name.txt"}
@@ -406,7 +406,7 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 		}
 		return payload
 	}
-	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "beckon:hover", RouteEmitOnBus.Path), map[string]any{"annotationId": "a-1"}; !reflect.DeepEqual(got, want) {
+	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemEMIT, "beckon:sparkle", RouteEmitOnBus.Path), map[string]any{"annotationId": "a-1"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the EMIT line shows %v, want %v", got, want)
 	}
 	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", RouteUploadResource.Path), map[string]any{"name": "A name", "format": "text/plain", "storageUri": "file://uploads/a-name.txt", "sizeBytes": float64(21)}; !reflect.DeepEqual(got, want) {
@@ -417,6 +417,13 @@ func TestWhatIsSentIsWrittenOnceInTheTraceItIsSentWith(t *testing.T) {
 	}
 	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-1"))), map[string]any{"resourceId": "res-1", "format": "text/plain", "rel": "other", "storageUri": "file://uploads/an-added-name.txt", "sizeBytes": float64(5)}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the added file's PUT line shows %v, want %v", got, want)
+	}
+	anchored := api.PutAnchoredTextRequest{File: api.ByteSourceOf([]byte(`{"declined":"encrypted"}`)), ContentChecksum: "a-checksum", Language: new("en")}
+	if _, err := content.PutAnchoredText(ctx, mustResource(t, "res-2"), anchored).Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := written(api.ServiceTelemetryLogLinesBusOpsItemPUT, "content", resourcepath.Of(RouteUploadRepresentation.Path, mustResource(t, "res-2"))), map[string]any{"resourceId": "res-2", "format": "application/vnd.xynolog.anchored-text+json", "rel": "anchored-text", "contentChecksum": "a-checksum", "sizeBytes": float64(24)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("the anchored text's PUT line shows %v, want %v", got, want)
 	}
 }
 
@@ -441,13 +448,19 @@ func contentLines(t *testing.T, lines func() []string, op api.ServiceTelemetryLo
 }
 
 // A read of a resource's bytes, whole or as a stream, is written with the
-// checksum it names, and with none where it names none.
-func TestAReadOfBytesIsWrittenWithTheChecksumItNames(t *testing.T) {
+// checksum it names, and with none where it names none; one of its anchored
+// text, with the media type it asks for.
+func TestAReadOfBytesIsWrittenWithTheChecksumOrTheTypeItNames(t *testing.T) {
 	if !withTheBusLogWritten(t) {
 		return
 	}
 	lines := busLogLines(t)
-	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	const packed = "application/vnd.xynolog.anchored-text+json"
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Accept") == packed {
+			_, _ = w.Write([]byte(`{"declined":"encrypted"}`))
+			return
+		}
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write([]byte("words"))
 	}))
@@ -465,11 +478,15 @@ func TestAReadOfBytesIsWrittenWithTheChecksumItNames(t *testing.T) {
 		}
 		_ = read.Stream.Close()
 	}
+	if _, err := content.GetAnchoredText(context.Background(), resource); err != nil {
+		t.Fatal(err)
+	}
 	want := []any{
 		map[string]any{"resourceId": "res-1"},
 		map[string]any{"resourceId": "res-1", "stream": true},
 		map[string]any{"resourceId": "res-1", "checksum": "19e95faba16b7003"},
 		map[string]any{"resourceId": "res-1", "checksum": "19e95faba16b7003", "stream": true},
+		map[string]any{"resourceId": "res-1", "accept": packed},
 	}
 	if got := contentLines(t, lines, api.ServiceTelemetryLogLinesBusOpsItemGET, len(want)); !reflect.DeepEqual(got, want) {
 		t.Errorf("the GET lines show %v, want %v", got, want)

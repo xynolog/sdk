@@ -125,7 +125,10 @@ def files(language: str) -> list[Built]:
         source = STATE / "opam-repo/repo" / f"archives/xynolog.{version}.tar.gz"
         return [Built(source, "opam-source", "xynolog", True)]
     if language == "swift":
-        return [Built(STATE / "swift" / f"sdk-swift-{version}.zip", "swiftpm-package", "sdk-swift", True)]
+        return [
+            Built(STATE / "swift" / f"{package}-{version}.zip", "swiftpm-package", package, published)
+            for package, published in (("sdk-swift", True), ("protocol-data", False))
+        ]
     raise ValueError(f"unknown SDK language {language}")
 
 

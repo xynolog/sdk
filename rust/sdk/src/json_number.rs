@@ -25,32 +25,49 @@ use std::fmt::Display;
 use std::io;
 
 /// The text ECMA-262's Number::toString writes for `number`, a finite
-/// double: its shortest round-trip digits d1..dk, and the n that makes it
-/// 0.d1..dk × 10^n, laid out as the module says by n.
+/// double.
 fn written(number: f64) -> String {
+    laid_out(number, |digits, n| {
+        if -6 < n && n <= 21 {
+            return with_no_exponent(digits, n);
+        }
+        let (first, rest) = digits.split_at(1);
+        let point = if rest.is_empty() { "" } else { "." };
+        let sign = if n < 1 { '-' } else { '+' };
+        format!("{first}{point}{rest}e{sign}{}", (n - 1).unsigned_abs())
+    })
+}
+
+/// `number`, a finite double, in the digits a payload writes it in, and never
+/// with an exponent: what a fragment's `viewrect` holds, which has no form for
+/// one.
+pub(crate) fn decimal(number: f64) -> String {
+    laid_out(number, with_no_exponent)
+}
+
+/// `number`, a finite double, as `layout` lays out its shortest round-trip
+/// digits d1..dk and the n that makes it 0.d1..dk × 10^n. Zero has none, and
+/// is `0`.
+fn laid_out(number: f64, layout: impl FnOnce(&str, i32) -> String) -> String {
     if number == 0.0 {
         return "0".to_owned();
     }
     let (digits, exponent) = nearest_shortest(number.abs());
-    let n = exponent + 1;
+    let sign = if number < 0.0 { "-" } else { "" };
+    format!("{sign}{}", layout(&digits, exponent + 1))
+}
+
+/// 0.d1..dk × 10^n as its digits, with zeros before them or after them as far
+/// as the point.
+fn with_no_exponent(digits: &str, n: i32) -> String {
     let k = digits.len() as i32;
-    let laid_out = if k <= n && n <= 21 {
+    if k <= n {
         format!("{digits}{}", "0".repeat((n - k) as usize))
-    } else if 0 < n && n <= 21 {
+    } else if 0 < n {
         let (whole, fraction) = digits.split_at(n as usize);
         format!("{whole}.{fraction}")
-    } else if -6 < n && n <= 0 {
+    } else {
         format!("0.{}{digits}", "0".repeat(n.unsigned_abs() as usize))
-    } else {
-        let (first, rest) = digits.split_at(1);
-        let point = if rest.is_empty() { "" } else { "." };
-        let sign = if exponent < 0 { '-' } else { '+' };
-        format!("{first}{point}{rest}e{sign}{}", exponent.unsigned_abs())
-    };
-    if number < 0.0 {
-        format!("-{laid_out}")
-    } else {
-        laid_out
     }
 }
 
@@ -68,49 +85,22 @@ fn digits_and_exponent(text: &str) -> (String, i32) {
 
 /// The digits of `number`, a positive finite double, as ECMA-262 chooses
 /// them, and the power of ten of the first: as few as read back as `number`,
-/// which Rust's shortest form counts, and of those the nearest to it, the
-/// even one where two are as near. Rust's shortest form can be the other of
-/// two as near (1424953923781206.25 is written 1424953923781206.3), so the
-/// digits are `number`'s exact value rounded at the shortest form's last
-/// digit.
+/// and of those the nearest to it, the even one where two are as near.
 fn nearest_shortest(number: f64) -> (String, i32) {
-    let (shortest, exponent) = digits_and_exponent(&format!("{number:e}"));
-    let last = exponent - (shortest.len() as i32 - 1);
-    // Enough of the exact value past the last digit to round it; a tail that
-    // reads as half exactly is read to the end of the exact value.
-    let exact = |past: usize| {
-        let (digits, first) = digits_and_exponent(&format!(
-            "{number:.precision$e}",
-            precision = shortest.len() - 1 + past
-        ));
-        let kept = (first - last + 1) as usize;
-        let (head, tail) = digits.split_at(kept);
-        (head.to_owned(), tail.to_owned(), first)
-    };
-    let (mut head, mut tail, mut first) = exact(40);
-    let half = |tail: &str| tail.starts_with('5') && tail[1..].bytes().all(|d| d == b'0');
-    if half(&tail) {
-        (head, tail, first) = exact(1100);
-    }
-    let up = match tail.as_bytes().first() {
-        Some(b'5') if half(&tail) => head.as_bytes().last().is_some_and(|d| (d - b'0') % 2 == 1),
-        Some(d) => *d >= b'5',
-        None => false,
-    };
-    // No digit is kept where the exact value is below the shortest form's
-    // first power of ten (1e23's double is 99999999999999991611392).
-    let mut value: u64 = if head.is_empty() {
-        0
+    // Rust's shortest form is as few digits as read back, and can be the other
+    // of two as near (1424953923781206.25 is written 1424953923781206.3).
+    // Rounded to that many digits, a number is the nearest, or the even one.
+    let shortest = format!("{number:e}");
+    let (digits, _) = digits_and_exponent(&shortest);
+    let nearest = format!("{number:.precision$e}", precision = digits.len() - 1);
+    // Below a power of two the doubles are twice as close as above it, so the
+    // nearest can read back as the one below (5.960464477539062e-8, for 2^-24).
+    // The shortest form, just above, is then the only one that reads back.
+    digits_and_exponent(if nearest.parse() == Ok(number) {
+        &nearest
     } else {
-        head.parse()
-            .unwrap_or_else(|error| panic!("the digits {head}: {error}"))
-    };
-    if up {
-        value += 1;
-    }
-    let rounded = value.to_string();
-    first += rounded.len() as i32 - head.len() as i32;
-    (rounded.trim_end_matches('0').to_owned(), first)
+        &shortest
+    })
 }
 
 /// The largest magnitude up to which every integer is a double.
@@ -687,6 +677,22 @@ mod tests {
         assert_eq!(
             percentage(2f64.powi(63)),
             r#"{"percentage":9223372036854776000}"#
+        );
+    }
+
+    /// Where the fewest digits that read back as a double are the hardest to
+    /// find: the double below each is half as far from it as the one above.
+    #[test]
+    fn every_power_of_two_reads_back_as_itself() {
+        let subnormal = (0..52).map(|bit| 1u64 << bit);
+        let normal = (1..2047).map(|exponent| exponent << 52);
+        for power in subnormal.chain(normal).map(f64::from_bits) {
+            let text = super::written(power);
+            assert_eq!(text.parse(), Ok(power), "{text}");
+        }
+        assert_eq!(
+            percentage(2f64.powi(-24)),
+            r#"{"percentage":5.960464477539063e-8}"#
         );
     }
 

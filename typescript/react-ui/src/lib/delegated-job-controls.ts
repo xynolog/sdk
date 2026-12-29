@@ -1,37 +1,29 @@
-import type { JobId } from '@xynolog/core';
+import type { Job, JobReply } from '@xynolog/core';
 import type { MarkStateUnit, XynologSession } from '@xynolog/sdk';
 
 /**
- * What a delegated job's progress display does when its one control is
- * pressed: cancel while the job runs, dismiss once it has ended.
+ * What a delegated job's display does when its one control is pressed: ask for
+ * the job to be stopped while it goes on, dismiss it once it is over.
  *
  * Its private fields make the type nominal. An object literal is not one, so
  * `DelegateShell`, which takes nothing else, cannot be composed with
  * callbacks written in place: only {@link delegatedJobControls}, which is
- * given the job's id, makes one.
+ * given the job, makes one.
  */
 class Controls {
-  readonly #jobId: JobId | null;
-  readonly #onCancel: (() => Promise<boolean>) | undefined;
+  readonly #onCancel: (() => Promise<JobReply>) | undefined;
   readonly #onDismiss: (() => void) | undefined;
 
   constructor(
-    jobId: JobId | null,
-    onCancel: (() => Promise<boolean>) | undefined,
+    onCancel: (() => Promise<JobReply>) | undefined,
     onDismiss: (() => void) | undefined,
   ) {
-    this.#jobId = jobId;
     this.#onCancel = onCancel;
     this.#onDismiss = onDismiss;
   }
 
-  /** The job the display follows; `null` until the queue has named it. */
-  get jobId(): JobId | null {
-    return this.#jobId;
-  }
-
-  /** Resolves with whether the queue acted on the cancel; rejects when the request was refused. */
-  get onCancel(): (() => Promise<boolean>) | undefined {
+  /** Resolves with whether the queue took the stop, and the job as it stands; rejects when the request was refused. */
+  get onCancel(): (() => Promise<JobReply>) | undefined {
     return this.#onCancel;
   }
 
@@ -43,37 +35,34 @@ class Controls {
 export type DelegatedJobControls = Controls;
 
 /**
- * The controls of the display that follows the job `jobId`. With no id yet,
- * because the queue has not answered the job's creation, or with no session
- * to send it on, there is no cancel and the display shows no control while
- * the job runs.
+ * The controls of the display that follows `job`. With no job yet, because the
+ * queue has not answered its creation, or with no session to ask on, there is
+ * no cancel and the display shows no control while the job goes on.
  *
- * @emits job:cancel-requested - Cancel the delegated job, by its id: pending, it is cancelled; running, the worker that holds it stops its work and settles it as cancelled
+ * @emits job:cancel-requested - Ask for the delegated job to be stopped, by its id: one that waits is cancelled at once, and one that somebody holds is cancelled when they stop
  */
 export function delegatedJobControls(
   session: XynologSession | null,
-  jobId: JobId | null,
+  job: Job | null,
   onDismiss: (() => void) | undefined,
 ): DelegatedJobControls {
+  const id = job?.metadata.id;
   const onCancel =
-    session && jobId
+    session && id
       ? () =>
-          session.client.job.cancel(jobId).catch((error: unknown) => {
-            console.error(`Failed to cancel job ${jobId}:`, error);
+          session.client.job.cancel(id).catch((error: unknown) => {
+            console.error(`Failed to cancel job ${id}:`, error);
             throw error;
           })
       : undefined;
-  return new Controls(jobId, onCancel, onDismiss);
+  return new Controls(onCancel, onDismiss);
 }
 
-/**
- * The controls of a `mark` job's display: its dismiss clears the progress
- * of the resource's mark unit.
- */
+/** The controls of a `mark` job's display: its dismiss has the resource's mark unit show the job no more. */
 export function markJobControls(
   session: XynologSession | null,
   mark: MarkStateUnit | undefined,
-  jobId: JobId | null,
+  job: Job | null,
 ): DelegatedJobControls {
-  return delegatedJobControls(session, jobId, () => mark?.dismissProgress());
+  return delegatedJobControls(session, job, () => mark?.dismissJob());
 }

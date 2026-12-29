@@ -64,7 +64,7 @@ A resource is named by its `ResourceId` wherever it is named: an annotation targ
 
 ## Event Sourcing Types
 
-The persisted event catalog — every event type written to the JSONL event log, discriminated on `type` and namespaced by concern (`yield:*` resource lifecycle, `mark:*` annotations and tags, `frame:*` schema registration, `person:*` display names, `job:*` job lifecycle):
+The persisted event catalog — every event type written to the JSONL event log, discriminated on `type`:
 
 ```typescript
 import type {
@@ -86,7 +86,7 @@ function handle(event: PersistedEvent) {
 ```
 
 `PERSISTED_EVENT_TYPES` is the runtime list of every persisted event type, generated with the catalog from the bus registry's `storedEvent` channels.
-`PERSISTED_EVENT_PAYLOADS` names, for each of them, the component schema of the payload it carries (`PERSISTED_EVENT_PAYLOADS['mark:added']` is `'AnnotationAddedPayload'`).
+`CHANNEL_FACTS` gives, as the `payload` of its channel's `shape`, the component schema of the payload each carries (`CHANNEL_FACTS['mark:added'].shape.payload` is `'AnnotationAddedPayload'`).
 
 ## EventBus
 
@@ -98,7 +98,7 @@ import type { EventMap, EventName } from '@xynolog/core';
 ```
 
 - **`EventBus` / `ScopedEventBus`** — framework-agnostic pub/sub over the unified `EventMap`
-- **`CHANNEL_SCHEMAS`** — maps each channel to its OpenAPI payload schema
+- **`CHANNEL_FACTS`** — what the bus registry says of each channel, by its name: what its payload is, the schema an emit on it is validated against, who may emit it, who hears it, and how it is delivered
 - **`busLog`** — cross-wire bus observability
 - **`setActiveTraceProvider`** — what answers the trace work runs in, as a W3C `TraceCarrier`; `@xynolog/observability` registers it when it loads, and `FaultyTransport`'s frames read it
 - **`sendingTrace`** — the trace a message given a held job's trace is sent in (WORKER-CONTRACT T1): the active span when it is of that trace, and the job's trace otherwise; every transport, `FaultyTransport` too, sends in it
@@ -133,7 +133,7 @@ import {
 } from '@xynolog/core';
 ```
 
-Selector helpers cover text position, text quote, SVG, and PDF-viewrect fragment selectors (`getTextPositionSelector`, `getSvgSelector`, `createFragmentSelector`, `parseSvgSelector`, …).
+Selector helpers cover text position, text quote, SVG, and a rectangle on a page of a PDF (`getTextPositionSelector`, `getSvgSelector`, `parseSvgSelector`, `pdfFragment`, …).
 
 ## Anchoring
 
@@ -157,8 +157,8 @@ a position to something that indexes one converts with `textOffsets(text)`:
 
 Text paired with the geometry that indexes it, and the inverse pair that reads
 it in either direction. Pure arithmetic over plain data — this is what *reasons
-over* a coordinate map; producing one (text layer, OCR, tables, forms) is the
-[Smelter](https://github.com/xynolog/protocol/blob/main/contract/SMELTER.md)'s.
+over* a coordinate map; producing one (text layer, OCR) is the job of a
+[worker](https://github.com/xynolog/protocol/blob/main/contract/WORKER-SERVICE.md).
 
 ```typescript
 import { locate, textUnder, type AnchoredText } from '@xynolog/core';
@@ -171,11 +171,45 @@ const { rects } = locate(anchored, match.start, match.end);
 const quote = textUnder(anchored, pdfCoordinate);
 ```
 
+A rectangle is kept in an annotation as a `FragmentSelector`, which
+`pdfFragment` writes and `pdfRectangle` reads:
+
+```typescript
+import { pdfFragment, pdfRectangle } from '@xynolog/core';
+
+// { type: 'FragmentSelector', conformsTo: …, value: 'page=3&viewrect=72,700.5,240,12' }
+const selector = pdfFragment({ page: 3, x: 72, y: 700.5, width: 240, height: 12 });
+
+// The same rectangle, or null where a selector finds none on a page of a PDF.
+const rectangle = pdfRectangle(selector);
+```
+
+`pdfFragment` throws a `RangeError` for a rectangle that no reader would find:
+one on a page that is no whole number from 1, or with a number that is not
+finite.
+
 Coordinates are PDF points, origin bottom-left, Y increasing upward; the flip to
 canvas pixels happens in the browser. `textUnder` counts a word as covered at
 `RUN_COVERAGE_THRESHOLD` (50%) of its area rather than on any intersection —
 with ~2pt of headroom between lines, a hand-drawn box that overshoots by less
 than the height of a comma would otherwise pull in its neighbours.
+
+The anchored text of a file such as a PDF is another of its resource's files.
+`browse.resourceAnchoredText`, of `@xynolog/sdk`, asks the knowledge base for it.
+`getAnchoredTextChecksum` finds it in the resource's description, for a program
+that has to know which it is without reading it, and `unpackAnchoredText` reads
+its bytes:
+
+```typescript
+import { getAnchoredTextChecksum, unpackAnchoredText } from '@xynolog/core';
+
+// Its checksum, or why there is none: `not-yet` where nobody has added the text
+// of what the resource now shows, `no-map` where its media type has no such text.
+const checksum = getAnchoredTextChecksum(resource);
+
+// The text with its items, or the decline of whoever read the file and found none.
+const answer = unpackAnchoredText(bytes);
+```
 
 See **[ANCHORING.md](https://github.com/xynolog/docs/blob/main/architecture/ANCHORING.md)** for how a map is derived,
 stored, served, and turned into a selector.

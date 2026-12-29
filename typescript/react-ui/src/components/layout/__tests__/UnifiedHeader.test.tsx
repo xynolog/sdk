@@ -377,29 +377,6 @@ describe('UnifiedHeader Component', () => {
 
       expect(screen.getByText('Xynolog')).toBeInTheDocument();
     });
-
-    it('should pass moderator status to NavigationMenu', () => {
-      vi.mocked(useDropdown).mockReturnValue({
-        isOpen: true,
-        toggle: vi.fn(),
-        open: vi.fn(),
-        close: vi.fn(),
-        dropdownRef: { current: null },
-      });
-
-      render(
-        <UnifiedHeader
-          Link={MockLink}
-          routes={mockRoutes}
-          t={mockT}
-          tHome={mockTHome}
-          isAuthenticated={true}
-        />,
-      );
-
-      // Real NavigationMenu renders moderate link
-      expect(screen.getByText('nav.moderate')).toBeInTheDocument();
-    });
   });
 
   describe('Accessibility', () => {

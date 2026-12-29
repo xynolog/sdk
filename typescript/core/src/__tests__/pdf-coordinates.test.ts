@@ -1,70 +1,95 @@
 /**
- * PDF viewrect FragmentSelector codec tests.
+ * A rectangle on a page of a PDF, written as a `FragmentSelector` and read
+ * from one, held to protocol/specs/src/annotations/pdf-fragment-cases.json:
+ * the table every SDK's pair runs. The transforms between a page and a canvas
+ * are react-ui's, and are tested there.
  *
- * Property-based round-trip and RFC 3778 compliance for the codec. The
- * canvas-pixel transform tests are in react-ui (UI-only).
+ * No JSON text is a NaN or an infinity, so what the writer does with one is
+ * held here, with a negative zero and the round trip.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, inject } from 'vitest';
 import * as fc from 'fast-check';
-import {
-  createFragmentSelector,
-  parseFragmentSelector,
-} from '../pdf-coordinates';
-import type { PdfCoordinate } from '../types';
+import { pdfFragment, pdfRectangle } from '../pdf-coordinates';
+import type { FragmentSelector, PdfCoordinate } from '../types';
+import * as protocolData from '@xynolog/protocol-data';
 
-describe('PDF viewrect FragmentSelector codec', () => {
-  it('createFragmentSelector and parseFragmentSelector round-trip correctly', () => {
-    fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 999 }),
-        fc.integer({ min: -1000, max: 1000 }),
-        fc.integer({ min: -1000, max: 1000 }),
-        fc.integer({ min: -1000, max: 1000 }),
-        fc.integer({ min: -1000, max: 1000 }),
-        (page, x, y, width, height) => {
-          const coord: PdfCoordinate = { page, x, y, width, height };
-          const fragment = createFragmentSelector(coord);
-          const parsed = parseFragmentSelector(fragment);
+const table = protocolData.annotationsPdfFragmentCases(inject('protocol'));
 
-          expect(parsed).toEqual(coord);
-          return true;
-        },
-      ),
-      { numRuns: 100 },
+const A_LINE = { page: 1, x: 72, y: 700, width: 240, height: 12 };
+
+it('the pair is the two functions the table names', () => {
+  expect(Object.keys({ pdfFragment, pdfRectangle }).sort()).toEqual(
+    [...table.functions].sort(),
+  );
+});
+
+describe('the rectangle a selector finds', () => {
+  it('has cases of one and of none', () => {
+    expect(table.read.some(({ rectangle }) => rectangle !== null)).toBe(true);
+    expect(table.read.some(({ rectangle }) => rectangle === null)).toBe(true);
+  });
+
+  for (const { why, selector, rectangle } of table.read) {
+    it(why, () => {
+      expect(pdfRectangle(selector as FragmentSelector)).toStrictEqual(
+        rectangle,
+      );
+    });
+  }
+});
+
+describe('the selector written of a rectangle', () => {
+  it('has cases of one and of a rectangle that is refused', () => {
+    expect(table.written.some((stated) => 'selector' in stated)).toBe(true);
+    expect(table.written.some((stated) => 'refused' in stated)).toBe(true);
+  });
+
+  for (const stated of table.written) {
+    it(stated.why, () => {
+      if ('selector' in stated) {
+        expect(pdfFragment(stated.rectangle)).toStrictEqual(stated.selector);
+        return;
+      }
+      const { rectangle } = stated;
+      expect(() => pdfFragment(rectangle as PdfCoordinate)).toThrow(RangeError);
+    });
+  }
+
+  it('a negative zero is written as 0', () => {
+    expect(pdfFragment({ ...A_LINE, x: -0 }).value).toBe(
+      'page=1&viewrect=0,700,240,12',
     );
   });
 
-  it('round-trips negative coordinates (rects that extend off-page)', () => {
-    const coord: PdfCoordinate = {
-      page: 3,
-      x: -5,
-      y: -12,
-      width: 40,
-      height: 18,
-    };
-    expect(parseFragmentSelector(createFragmentSelector(coord))).toEqual(coord);
-  });
+  it.each([NaN, Infinity, -Infinity])(
+    'a rectangle with a number that is %s is refused',
+    (none) => {
+      for (const member of ['x', 'y', 'width', 'height'])
+        expect(() => pdfFragment({ ...A_LINE, [member]: none })).toThrow(
+          RangeError,
+        );
+    },
+  );
 
-  it('parseFragmentSelector returns null for invalid fragments', () => {
+  it('finds the rectangle it was written of', () => {
+    // A negative zero is written as 0, and is read back as that.
+    const number = fc
+      .double({ noNaN: true, noDefaultInfinity: true })
+      .filter((double) => !Object.is(double, -0));
     fc.assert(
-      fc.property(fc.string(), (randomString) => {
-        const parsed = parseFragmentSelector(randomString);
-
-        // If it parses successfully, verify it has valid structure
-        if (parsed !== null) {
-          expect(parsed).toHaveProperty('page');
-          expect(parsed).toHaveProperty('x');
-          expect(parsed).toHaveProperty('y');
-          expect(parsed).toHaveProperty('width');
-          expect(parsed).toHaveProperty('height');
-          expect(typeof parsed.page).toBe('number');
-          expect(parsed.page).toBeGreaterThan(0);
-        }
-
-        return true;
-      }),
-      { numRuns: 100 },
+      fc.property(
+        fc.record({
+          page: fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }),
+          x: number,
+          y: number,
+          width: number,
+          height: number,
+        }),
+        (rectangle) => {
+          expect(pdfRectangle(pdfFragment(rectangle))).toEqual(rectangle);
+        },
+      ),
     );
   });
 });

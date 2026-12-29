@@ -243,10 +243,10 @@ def test_the_engines_are_shown_as_they_are_answered_and_each_holders_limits_as_i
             await turns()
             # The engines are asked for first, and each key holder after them.
             assert [frame.channel for frame in transport.emitted] == ["browse:engines-requested", *LIMITS]
-            engines, gather, job, match = transport.emitted
+            engines, gather, match = transport.emitted
 
             # A holder that answers before the engines are has nothing to be shown on yet.
-            answer(transport, job, {"limits": [{"engine": gemma, "limits": {"contextTokens": 8192, "maxOutputTokens": 1}}]})
+            answer(transport, match, {"limits": [{"engine": gemma, "limits": {"contextTokens": 8192, "maxOutputTokens": 1}}]})
             reading = asyncio.ensure_future(anext(live))
             await turns(20)
             assert not reading.done()
@@ -267,23 +267,29 @@ def test_the_engines_are_shown_as_they_are_answered_and_each_holders_limits_as_i
             assert isinstance(shown, CacheStateReady)
             assert limits_of(shown.value) == [8192, 9]
 
-            # And one that fails reports none: nothing changes, and nothing is failed.
-            refuse(transport, match)
-            reading = asyncio.ensure_future(anext(live))
-            await turns(20)
-            assert not reading.done()
-            assert len(transport.emitted) == 4
-
             # Asking again asks for the engines and every holder again, and shows what there is meanwhile.
+            reading = asyncio.ensure_future(anext(live))
             client.browse.engines().invalidate()
             await turns()
-            assert [frame.channel for frame in transport.emitted[4:]] == ["browse:engines-requested", *LIMITS]
+            assert [frame.channel for frame in transport.emitted[3:]] == ["browse:engines-requested", *LIMITS]
             assert not reading.done()
-            answer(transport, transport.emitted[4], {"engines": [{"engine": claude}]})
+            answer(transport, transport.emitted[3], {"engines": [{"engine": claude}]})
             shown = await soon(reading)
             assert isinstance(shown, CacheStateReady)
             assert [(each.engine.provider, each.engine.model) for each in shown.value] == [("anthropic", "claude-opus-5-5")]
             assert limits_of(shown.value) == [9]
+
+            # A holder that fails reports none, and nothing is failed.
+            refuse(transport, transport.emitted[4])
+            shown = await soon(anext(live))
+            assert isinstance(shown, CacheStateReady)
+            assert limits_of(shown.value) == [None]
+            # What the other had reported is of an engine that is not shown: nothing changes when it fails.
+            refuse(transport, transport.emitted[5])
+            reading = asyncio.ensure_future(anext(live))
+            await turns(20)
+            assert not reading.done()
+            assert len(transport.emitted) == 6
 
     run(scenario())
 

@@ -27,13 +27,13 @@ let table : t =
   ({
      comment =
        "The signals a Librarian follows (LIBRARIAN.md \194\167 What it \
-        answers, \194\167 The two waits). Following a signal is naming its \
-        channel on the Librarian's stream and noting each frame of it the \
-        moment it is delivered, behind no request, as how far another \
-        service's store has got for a resource; a signal whose payload is not \
-        its channel's is logged and passed by. `signals` is each channel it \
-        follows, a channel of definitions/tables/bus/registry.ml, and none is \
-        a recorded event. It follows no other.";
+        answers, \194\167 The waits). Following a signal is naming its channel \
+        on the Librarian's stream and noting each frame of it the moment it is \
+        delivered, behind no request, as how far another service's store has \
+        got for a resource; a signal whose payload is not its channel's is \
+        logged and passed by. `signals` is each channel it follows, a channel \
+        of definitions/tables/bus/registry.ml, and none is a recorded event. \
+        It follows no other.";
      signals = [ "weave:applied"; "smelt:settled" ];
    }
     : t)

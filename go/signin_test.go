@@ -369,7 +369,7 @@ func TestAResumedSessionRenewsARefusedTokenAndKeepsTheRotation(t *testing.T) {
 		store, entry := keptAt(t, s, 1)
 		token := NewVariable("")
 		// The session's client, over a wire nothing is sent on.
-		wire := newWorkerWire()
+		wire := newHandWire()
 		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
 		session, err := ResumeSession(context.Background(), ResumeConfig{
 			Kb: gatewayTarget(t, "local", s.gatewayURL), Client: client, Kept: entry, Token: token,
@@ -449,7 +449,7 @@ func TestASessionClosedWhileItsSignInIsRenewedGivesTheRefusalNoTokenAndKeepsTheR
 		store, entry := keptAt(t, s, 1)
 		token := NewVariable("")
 		// The session's client, over a wire nothing is sent on.
-		wire := newWorkerWire()
+		wire := newHandWire()
 		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
 		defer func() {
 			client.Close()
@@ -548,7 +548,7 @@ func TestARenewalOnTheBackoffIsHandedTheTokenWhoseRenewalGotNoAnswer(t *testing.
 		})
 		_, entry := keptAt(t, s, 1)
 		token := NewVariable("")
-		wire := newWorkerWire()
+		wire := newHandWire()
 		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
 		session, err := ResumeSession(context.Background(), ResumeConfig{
 			Kb: gatewayTarget(t, "local", s.gatewayURL), Client: client, Kept: entry, Token: token,
@@ -623,7 +623,7 @@ func TestAWaitThatRanOutForATokenSinceReplacedRenewsNothing(t *testing.T) {
 		var mu sync.Mutex
 		var handed []string
 		token := NewVariable("")
-		wire := newWorkerWire()
+		wire := newHandWire()
 		client := NewClient(ClientConfig{Transport: wire, Timing: DefaultClientTiming()})
 		session, err := StartSession(context.Background(), SessionConfig{
 			Kb: api.KbTarget{Id: "local"}, Client: client, Token: token, Kept: kept,

@@ -22,24 +22,18 @@ import {
   annotationId,
   type AnnotationId,
   type BusOperationKey,
-  type components,
   DEFAULT_CLIENT_TIMING,
   errorCodeOf,
   type EventMap,
-  faultOf,
-  type GenerationJobParams,
-  jobId,
-  type JobRunning,
-  type MarkJobParams,
   resourceId,
   type StateUnit,
   userId,
+  type UserId,
   type Watched,
 } from '@xynolog/core';
 import type { XynologClient } from '../client';
 import {
   createTestClient,
-  refuseUnscriptedOperation,
   type FaultAction,
   type FaultyTransport,
   type TestClientOptions,
@@ -78,8 +72,9 @@ import {
   createSessionSignals,
   type SessionSignals,
 } from '../session/session-signals';
-import type { KbIdentityConflict, SessionEndReason } from '@xynolog/core';
+import type { SessionEndReason } from '@xynolog/core';
 import * as protocolData from '@xynolog/protocol-data';
+import { asSchema } from './helpers/as-schema';
 
 const table = protocolData.clientStateUnits(inject('protocol'));
 const surface = protocolData.clientSurface(inject('protocol'));
@@ -108,40 +103,6 @@ function object(
 ): JsonObject {
   if (value === null || typeof value !== 'object' || Array.isArray(value))
     throw new Error(`${what} is not an object: ${JSON.stringify(value)}`);
-  return value;
-}
-
-function count(value: protocolData.Json | undefined, what: string): number {
-  if (typeof value !== 'number')
-    throw new Error(`${what} is not a number: ${JSON.stringify(value)}`);
-  return value;
-}
-
-function isGatherAnnotationOptions(
-  value: unknown,
-): value is components['schemas']['GatherAnnotationOptions'] {
-  return faultOf('GatherAnnotationOptions', value) === undefined;
-}
-
-function gatherAnnotationOptions(
-  value: protocolData.Json,
-): components['schemas']['GatherAnnotationOptions'] {
-  if (!isGatherAnnotationOptions(value))
-    throw new Error(
-      `options are not GatherAnnotationOptions: ${JSON.stringify(value)}`,
-    );
-  return value;
-}
-
-function isKbIdentityConflict(value: unknown): value is KbIdentityConflict {
-  return faultOf('KbIdentityConflict', value) === undefined;
-}
-
-function kbIdentityConflict(value: protocolData.Json): KbIdentityConflict {
-  if (!isKbIdentityConflict(value))
-    throw new Error(
-      `the conflict is not a KbIdentityConflict: ${JSON.stringify(value)}`,
-    );
   return value;
 }
 
@@ -240,6 +201,12 @@ type Make = (
 const annotationOf = (args: Args): AnnotationId =>
   annotationId(text(args['annotationId'], 'annotationId'));
 
+/** Whom a case asks to do the job, where it asks somebody. */
+const askedOf = (args: Args): UserId | undefined =>
+  args['askedOf'] === undefined
+    ? undefined
+    : userId(text(args['askedOf'], 'askedOf'));
+
 /**
  * How this SDK makes each unit, from the client and what the case
  * makes it from. Each unit's methods and states are listed in full: the
@@ -296,7 +263,7 @@ const MAKERS: Record<string, Make> = {
             annotationOf(args),
             args['options'] === undefined
               ? undefined
-              : gatherAnnotationOptions(args['options']),
+              : asSchema('GatherAnnotationOptions', args['options']),
           ),
         gatherResource: (args) =>
           unit.gatherResource(
@@ -344,22 +311,17 @@ const MAKERS: Record<string, Make> = {
     return {
       unit,
       methods: {
-        // The generation's parameters are the wire's, as the case writes them.
         generate: (args) =>
           unit.generate(
-            object(args['params'], 'params') as unknown as GenerationJobParams,
-            args['stallDeadlineMs'] === undefined
-              ? undefined
-              : count(args['stallDeadlineMs'], 'stallDeadlineMs'),
+            asSchema('GenerationJobParams', args['params']),
+            askedOf(args),
           ),
-        dismissProgress: () => unit.dismissProgress(),
+        dismissJob: () => unit.dismissJob(),
       } satisfies Methods<YieldStateUnit>,
       states: {
         isGenerating: unit.isGenerating$,
-        progress: unit.progress$,
-        outcome: unit.outcome$,
+        job: unit.job$,
         failure: unit.failure$,
-        jobId: unit.jobId$,
       } satisfies States<YieldStateUnit>,
     };
   },
@@ -371,21 +333,19 @@ const MAKERS: Record<string, Make> = {
     return {
       unit,
       methods: {
-        // The job's parameters are the wire's, as the case writes them.
         requestDelegate: (args) =>
           unit.requestDelegate(
-            object(args['params'], 'params') as unknown as MarkJobParams,
+            asSchema('MarkJobParams', args['params']),
+            askedOf(args),
           ),
         cancelPending: () => unit.cancelPending(),
-        dismissProgress: () => unit.dismissProgress(),
+        dismissJob: () => unit.dismissJob(),
       } satisfies Methods<MarkStateUnit>,
       states: {
         pendingAnnotation: unit.pendingAnnotation$,
         delegatingMotivation: unit.delegatingMotivation$,
-        progress: unit.progress$,
-        progressMotivation: unit.progressMotivation$,
+        job: unit.job$,
         failure: unit.failure$,
-        jobId: unit.jobId$,
       } satisfies States<MarkStateUnit>,
     };
   },
@@ -417,7 +377,7 @@ const MAKERS: Record<string, Make> = {
           ),
         notifyKbIdentityConflict: (args) =>
           unit.notifyKbIdentityConflict(
-            kbIdentityConflict(object(args['conflict'], 'conflict')),
+            asSchema('KbIdentityConflict', args['conflict']),
           ),
         acknowledgeSessionEnded: () => unit.acknowledgeSessionEnded(),
         acknowledgePermissionDenied: () => unit.acknowledgePermissionDenied(),
@@ -434,33 +394,6 @@ const MAKERS: Record<string, Make> = {
 };
 
 // ── The transport ───────────────────────────────────────────────────────
-
-const JOB_RUNNING: JobRunning = {
-  status: 'running',
-  metadata: {
-    id: jobId('job-1'),
-    type: 'mark',
-    userId: userId('did:web:example.org:users:alice'),
-    created: '2026-10-01T00:00:00.000Z',
-    revision: 2,
-    retryCount: 0,
-    maxRetries: 1,
-  },
-  params: { resourceId: resourceId('res-1'), motivation: 'highlighting' },
-  startedAt: '2026-10-01T00:00:01.000Z',
-  progress: {},
-};
-
-function jobs(operation: BusOperationKey): unknown {
-  switch (operation) {
-    case 'job:create':
-      return { jobId: 'job-1' };
-    case 'job:status-requested':
-      return JOB_RUNNING;
-    default:
-      return refuseUnscriptedOperation(operation);
-  }
-}
 
 /** The transport a case states. Its stream carries what a client's does: the replies and the broadcasts, never the requests. */
 function transportOf(
@@ -481,8 +414,6 @@ function transportOf(
       };
     case 'refuses':
       return { schedule };
-    case 'jobs':
-      return { schedule, makeResponse: jobs };
     default:
       throw new Error(`no transport answers ${answers}`);
   }

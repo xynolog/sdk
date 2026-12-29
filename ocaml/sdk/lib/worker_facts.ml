@@ -3,10 +3,15 @@
 
 let job_claim_channels =
   [
+    Bus_registry.Channel Bus_registry.Channels.job_register_workers_ok;
+    Bus_registry.Channel Bus_registry.Channels.job_register_workers_failed;
     Bus_registry.Channel Bus_registry.Channels.job_claimed;
     Bus_registry.Channel Bus_registry.Channels.job_claim_failed;
-    Bus_registry.Channel Bus_registry.Channels.job_queued;
-    Bus_registry.Channel Bus_registry.Channels.job_cancel_requested;
+    Bus_registry.Channel Bus_registry.Channels.job_settle_ok;
+    Bus_registry.Channel Bus_registry.Channels.job_settle_failed;
+    Bus_registry.Channel Bus_registry.Channels.job_status_result;
+    Bus_registry.Channel Bus_registry.Channels.job_status_failed;
+    Bus_registry.Channel Bus_registry.Channels.job_announce;
   ]
 
 let job_commit_channels =

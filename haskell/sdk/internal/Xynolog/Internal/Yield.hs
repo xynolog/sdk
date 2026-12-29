@@ -1,16 +1,14 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Yield (YieldNamespace, newYield, resource, representation, message, turn, givenText, delegate, cloneToken, fromToken, createFromToken, clone) where
+module Xynolog.Internal.Yield (YieldNamespace, newYield, resource, representation, anchoredText, message, turn, givenText, delegate, delegateAnchoredText, cloneToken, fromToken, createFromToken, clone) where
 
 import Control.Monad (void)
-import Data.Maybe (fromMaybe)
 import Data.Text.Encoding (encodeUtf8)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels
 import Xynolog.Content qualified as Content
-import Xynolog.Internal.DelegatedVerbs qualified as Verb
 import Xynolog.Internal.Delegation qualified as Delegation
-import Xynolog.Internal.Generated.Namespaces (YieldNamespaceClone, YieldNamespaceCloneToken, YieldNamespaceCreateFromToken, YieldNamespaceDelegate, YieldNamespaceFromToken, YieldNamespaceGivenText, YieldNamespaceMessage, YieldNamespaceRepresentation, YieldNamespaceResource, YieldNamespaceTurn)
+import Xynolog.Internal.Generated.Namespaces (YieldNamespaceAnchoredText, YieldNamespaceClone, YieldNamespaceCloneToken, YieldNamespaceCreateFromToken, YieldNamespaceDelegate, YieldNamespaceDelegateAnchoredText, YieldNamespaceFromToken, YieldNamespaceGivenText, YieldNamespaceMessage, YieldNamespaceRepresentation, YieldNamespaceResource, YieldNamespaceTurn)
 import Xynolog.Internal.Local qualified as Local
 import Xynolog.Internal.Running qualified as Running
 import Xynolog.Internal.Transport qualified as LocalBus
@@ -29,6 +27,11 @@ resource (YieldNamespace _ _ content follower) upload = Running.newRunning (Dele
 representation :: YieldNamespace -> YieldNamespaceRepresentation
 representation (YieldNamespace _ _ content follower) identity upload = Running.newRunning (Delegation.run follower . Content.putRepresentation content identity upload)
 
+-- | A resource's anchored text, as one of its files. The upload says which
+-- content it was read from, and which anchored text it replaces.
+anchoredText :: YieldNamespace -> YieldNamespaceAnchoredText
+anchoredText (YieldNamespace _ _ content follower) identity upload = Running.newRunning (Delegation.run follower . Content.putAnchoredText content identity upload)
+
 -- | A message becomes a resource, and is added to its conversation as a turn.
 -- The conversation's first turn begins it.
 message :: YieldNamespace -> YieldNamespaceMessage
@@ -44,13 +47,21 @@ turn (YieldNamespace wire _ _ _) conversation identity said prior run instrument
 givenText :: YieldNamespace -> YieldNamespaceGivenText
 givenText (YieldNamespace _ _ content follower) upload = Running.newRunning (Delegation.run follower . Content.putGivenText content upload)
 
+-- | Asks for a resource to be made from a gathered context, of one person alone
+-- where somebody is named, and follows the job.
 delegate :: YieldNamespace -> YieldNamespaceDelegate
-delegate (YieldNamespace _ _ _ follower) params stall =
+delegate namespace = follow namespace Nothing . YieldJobParamsGenerationJobParams
+
+-- | Asks for the resource's file to be read for its text, of one person alone
+-- where somebody is named, and follows the job.
+delegateAnchoredText :: YieldNamespace -> YieldNamespaceDelegateAnchoredText
+delegateAnchoredText namespace identity = follow namespace (Just identity) . YieldJobParamsAnchoredTextJobParams
+
+follow :: YieldNamespace -> Maybe ResourceId -> YieldJobParams -> Maybe UserId -> IO (Running.Running Job JobComplete)
+follow (YieldNamespace _ _ _ follower) identity params =
   Delegation.follow
     follower
-    (JobCreateCommandYieldJobCreateCommand (YieldJobCreateCommand {yieldJobCreateCommandRoles = Nothing, yieldJobCreateCommandUserId = Nothing, yieldJobCreateCommandJobType = YieldJobCreateCommandJobTypeYield, yieldJobCreateCommandParams = params}))
-    Verb.yield
-    (Just (fromInteger (fromMaybe (Delegation.deriveStallDeadlineMs (generationJobParamsMaxTokens params)) stall)))
+    (JobDescriptionYieldJobDescription (YieldJobDescription {yieldJobDescriptionJobType = YieldJobDescriptionJobTypeYield, yieldJobDescriptionResourceId = identity, yieldJobDescriptionParams = params}))
 
 cloneToken :: YieldNamespace -> YieldNamespaceCloneToken
 cloneToken (YieldNamespace wire _ _ _) identity =
@@ -82,6 +93,7 @@ createFromToken namespace@(YieldNamespace _ _ content follower) (CreateFromToken
         putBinaryRequestOriginatedFrom = Nothing,
         putBinaryRequestInstrument = instrument,
         putBinaryRequestJobId = Nothing,
+        putBinaryRequestAttempt = Nothing,
         putBinaryRequestIsDraft = Nothing,
         putBinaryRequestCloneToken = Just token,
         putBinaryRequestArchiveOriginal = archiveOriginal

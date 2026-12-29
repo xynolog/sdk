@@ -19,7 +19,7 @@ import Testing
       "The gateway did not confirm the credential"
     ),
     (
-      JobError(
+      DelegatedJobError(
         reason: .jobFailed, description: "The worker gave up", jobId: try JobId("job-1"),
         failureClass: nil),
       "The worker gave up"
@@ -35,6 +35,10 @@ import Testing
     (
       SpanRefusedError(reason: .exactMismatch, message: "The span is not the text it quotes"),
       "The span is not the text it quotes"
+    ),
+    (
+      InvalidRectangle(rectangle: PdfCoordinate(page: 0, x: 72, y: 700.5, width: 240, height: 12)),
+      "[72.0, 700.5, 240.0, 12.0] on page 0 is no rectangle on a page of a PDF: a page is from 1 to 9007199254740991, and a rectangle's numbers are finite"
     ),
     (MultipleConsumers(), "An event sequence has one listener: a second iterator is refused."),
   ]

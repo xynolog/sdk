@@ -2,12 +2,11 @@
 """verify-artifact-bundle.py refuses a bundle without Protocol's printed tree, and one whose tree is not the one its
 manifest records: by count, or by digest. It checks the tree whatever languages it is asked to check. It refuses an
 artifact that does not say whether release publishes it, and a loader of Protocol's printed tree in a published
-artifact of a language whose loaders have left its packages.
+artifact.
 
     python3 scripts/test_verify_artifact_bundle.py
 """
 
-import contextlib
 import hashlib
 import importlib.util
 import io
@@ -30,6 +29,10 @@ VERSION = "1.2.3"
 SDIST = f"haskell/xynolog-{VERSION}.tar.gz"
 WHEEL = f"python/xynolog-{VERSION}-py3-none-any.whl"
 NUPKG = f"csharp/Xynolog.{VERSION}.nupkg"
+GO_MODULE = "github.com/xynolog/sdk/go"
+GO_LOADER_MODULE = f"{GO_MODULE}/protocoldata"
+SWIFT_PACKAGE = "sdk-swift"
+SWIFT_LOADER_PACKAGE = "protocol-data"
 ASSEMBLY = "lib/net11.0/Xynolog.dll"
 FILES = {
     "specs/src/a.json": b'{\n  "a": 1\n}\n',
@@ -43,7 +46,7 @@ def sha256(data: bytes) -> str:
 
 
 def verifier() -> ModuleType:
-    """The verifier as a module, so that a test can name the languages it holds."""
+    """The verifier as a module, so that a test can ask it of a name."""
     spec = importlib.util.spec_from_file_location("verify_artifact_bundle", VERIFIER)
     assert spec is not None
     assert spec.loader is not None
@@ -102,7 +105,7 @@ class Bundle:
     def add_zip(self, path: str, ecosystem: str, package: str, members: dict[str, bytes], *, published: bool) -> None:
         """A package file that is a zip of the given members, as the bundle's, which release publishes or not."""
         data = zipped(members)
-        (self.root / path).parent.mkdir(exist_ok=True)
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
         (self.root / path).write_bytes(data)
         self.artifacts.append(
             {
@@ -123,6 +126,19 @@ class Bundle:
     def add_nupkg(self, assembly: bytes) -> None:
         """The NuGet package of an assembly, which release publishes."""
         self.add_zip(NUPKG, "nuget", "Xynolog", {"Xynolog.nuspec": b"", ASSEMBLY: assembly}, published=True)
+
+    def add_go_module(self, module: str, files: list[str], *, published: bool) -> str:
+        """The zip of a Go module of the given files, each empty, as the Go proxy names them; its path in the bundle."""
+        path = f"go/go-proxy/{module}/@v/v{VERSION}.zip"
+        members = {f"{module}@v{VERSION}/{file}": b"" for file in files}
+        self.add_zip(path, "go-module-proxy", module, members, published=published)
+        return path
+
+    def add_swift_package(self, package: str, files: list[str], *, published: bool) -> str:
+        """The zip of a Swift package of the given files, each empty, in the package's directory; its path in the bundle."""
+        path = f"swift/{package}-{VERSION}.zip"
+        self.add_zip(path, "swiftpm-package", package, {f"{package}/{file}": b"" for file in files}, published=published)
+        return path
 
     def write_tree(self, data: bytes) -> None:
         (self.root / "protocol").mkdir(exist_ok=True)
@@ -154,16 +170,6 @@ class Bundle:
             check=False,
         )
 
-    def verify_holding(self, held: set[str], *languages: str) -> str | None:
-        """The verifier's refusal, holding the languages in `held` to carry no loader where published; None if it
-        takes the bundle."""
-        try:
-            with contextlib.redirect_stdout(io.StringIO()):
-                verifier().verify(self.arguments(*languages), frozenset(held))
-        except SystemExit as refusal:
-            return str(refusal.code)
-        return None
-
 
 class VerifyArtifactBundle(unittest.TestCase):
     @override
@@ -173,17 +179,25 @@ class VerifyArtifactBundle(unittest.TestCase):
         self.bundle = Bundle(Path(directory.name))
 
     def refused(self, why: str) -> None:
-        for languages in ((), ("haskell",)):
+        self.refused_for("haskell", why)
+
+    def refused_for(self, language: str, why: str) -> None:
+        """Refused both whole and asked of the language alone."""
+        for languages in ((), (language,)):
             with self.subTest(languages=languages):
                 result = self.bundle.verify(*languages)
                 assert result.returncode != 0, result.stdout
                 assert why in result.stderr, result.stderr
 
-    def test_takes_a_bundle_whose_tree_is_its_manifests(self) -> None:
-        for languages in ((), ("haskell",)):
+    def taken_for(self, language: str) -> None:
+        """Taken both whole and asked of the language alone."""
+        for languages in ((), (language,)):
             with self.subTest(languages=languages):
                 result = self.bundle.verify(*languages)
                 assert result.returncode == 0, result.stderr
+
+    def test_takes_a_bundle_whose_tree_is_its_manifests(self) -> None:
+        self.taken_for("haskell")
 
     def test_refuses_a_bundle_that_records_no_tree(self) -> None:
         self.bundle.records_tree = False
@@ -237,29 +251,45 @@ class VerifyArtifactBundle(unittest.TestCase):
         self.bundle.write_manifest()
         self.refused(f"{SDIST} does not say whether release publishes it")
 
-    def test_refuses_a_loader_in_a_published_artifact_of_a_language_it_holds(self) -> None:
+    def test_refuses_a_loader_in_a_published_artifact(self) -> None:
         self.bundle.add_wheel(["xynolog/__init__.py", "xynolog/protocol_data.py"], published=True)
-        for languages in ((), ("python",)):
-            with self.subTest(languages=languages):
-                refusal = self.bundle.verify_holding({"python"}, *languages)
-                assert refusal == f"{WHEEL} carries a loader (xynolog/protocol_data.py); no published artifact carries one", refusal
+        self.refused_for("python", f"{WHEEL} carries a loader (xynolog/protocol_data.py); no published artifact carries one")
+
+    def test_refuses_a_loader_in_the_published_go_module(self) -> None:
+        path = self.bundle.add_go_module(GO_MODULE, ["client.go", "protocoldata/loaders_gen.go"], published=True)
+        member = f"{GO_MODULE}@v{VERSION}/protocoldata/loaders_gen.go"
+        self.refused_for("go", f"{path} carries a loader ({member}); no published artifact carries one")
 
     def test_refuses_a_loader_among_the_types_of_a_published_assembly(self) -> None:
         self.bundle.add_nupkg(b"MZ\x00Session\x00ProtocolData\x00")
-        refusal = self.bundle.verify_holding({"csharp"})
-        assert refusal == f"{NUPKG} carries a loader (ProtocolData in {ASSEMBLY}); no published artifact carries one", refusal
+        self.refused_for("csharp", f"{NUPKG} carries a loader (ProtocolData in {ASSEMBLY}); no published artifact carries one")
 
     def test_takes_a_published_assembly_with_no_loader(self) -> None:
         self.bundle.add_nupkg(b"MZ\x00Session\x00ProtocolTables\x00")
-        assert self.bundle.verify_holding({"csharp"}) is None
+        self.taken_for("csharp")
 
     def test_takes_a_loader_in_a_package_no_registry_takes(self) -> None:
         self.bundle.add_wheel(["xynolog_protocol_data/__init__.py", "xynolog_protocol_data/protocol_data.py"], published=False)
-        assert self.bundle.verify_holding({"python"}) is None
+        self.taken_for("python")
 
-    def test_takes_a_loader_in_a_language_it_does_not_hold_yet(self) -> None:
-        self.bundle.add_wheel(["xynolog/__init__.py", "xynolog/protocol_data.py"], published=True)
-        assert self.bundle.verify_holding(set()) is None
+    def test_takes_the_go_module_of_loaders_beside_the_published_one(self) -> None:
+        self.bundle.add_go_module(GO_MODULE, ["client.go"], published=True)
+        self.bundle.add_go_module(GO_LOADER_MODULE, ["loaders_gen.go"], published=False)
+        self.taken_for("go")
+
+    def test_refuses_a_loader_in_the_published_swift_package(self) -> None:
+        loader = "Sources/XynologProtocolData/Generated/ProtocolData.swift"
+        path = self.bundle.add_swift_package(SWIFT_PACKAGE, ["Sources/Xynolog/Client.swift", loader], published=True)
+        self.refused_for("swift", f"{path} carries a loader ({SWIFT_PACKAGE}/{loader}); no published artifact carries one")
+
+    def test_takes_the_swift_package_of_loaders_beside_the_published_one(self) -> None:
+        self.bundle.add_swift_package(SWIFT_PACKAGE, ["Sources/Xynolog/Client.swift"], published=True)
+        self.bundle.add_swift_package(SWIFT_LOADER_PACKAGE, ["Sources/XynologProtocolData/PrintedTree.swift"], published=False)
+        self.taken_for("swift")
+
+    def test_refuses_the_swift_package_of_loaders_as_one_release_publishes(self) -> None:
+        path = self.bundle.add_swift_package(SWIFT_LOADER_PACKAGE, ["Sources/XynologProtocolData/PrintedTree.swift"], published=True)
+        self.refused_for("swift", f"{path} carries a loader (")
 
     def test_names_a_loader_in_each_language_s_spelling(self) -> None:
         module = verifier()

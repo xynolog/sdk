@@ -274,11 +274,17 @@ func testClient(t *testing.T) xynologtest.TestClient {
 	return made
 }
 
-// completed announces the job, of type of, as complete with result, once all
-// that can be done before its end is done.
-func completed(transport *xynologtest.FaultyTransport, jobID, of, result string) {
+// jobOf is the job jobID, of type of, as it was just asked for: what the queue
+// answers its creation with.
+func jobOf(jobID, of string) json.RawMessage {
+	return json.RawMessage(fmt.Sprintf(`{"status":"pending","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","revision":1,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"}}`, jobID, of))
+}
+
+// completed announces the job, of type of, as complete, with what was made for
+// it, once all that can be done before its end is done.
+func completed(transport *xynologtest.FaultyTransport, jobID, of, made string) {
 	synctest.Wait()
-	transport.Deliver(xynolog.Frame{Channel: bus.JobAnnounce.Channel(), Payload: json.RawMessage(fmt.Sprintf(`{"jobId":%q,"job":{"status":"complete","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","revision":3,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-26T00:00:01.000Z","completedAt":"2026-10-26T00:00:05.000Z","result":%s}}`, jobID, jobID, of, result))})
+	transport.Deliver(xynolog.Frame{Channel: bus.JobAnnounce.Channel(), Payload: json.RawMessage(fmt.Sprintf(`{"jobId":%q,"job":{"status":"complete","metadata":{"id":%q,"type":%q,"userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","revision":3,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"attempt":1,"holder":"did:web:kb.example:agents:worker","startedAt":"2026-10-26T00:00:01.000Z","progress":{},"completedAt":"2026-10-26T00:00:05.000Z","made":%s}}`, jobID, jobID, of, made))})
 }
 
 var jobCreate = bus.JobCreate.Request().Channel()
@@ -337,7 +343,7 @@ func TestAPerson(t *testing.T) {
 func TestAFirstProgram(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		made := testClient(t)
-		made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`), json.RawMessage(`{"jobId":"job-2"}`))
+		made.Transport.QueueReply(jobCreate, jobOf("job-1", "mark"), jobOf("job-2", "yield"))
 		made.Transport.QueueReply(bus.GatherResourceRequested.Request().Channel(), json.RawMessage(
 			`{"focus":{"kind":"resource","resource":{"@context":"https://schema.org","@id":"test-content-1","name":"Attention Is All You Need","representations":[]}},"graph":{"nodes":[],"edges":[]},"metadata":{}}`))
 
@@ -349,8 +355,8 @@ func TestAFirstProgram(t *testing.T) {
 				t.Errorf("the summary is %q (%v, %v)", summary, ok, err)
 			}
 		}()
-		completed(made.Transport, "job-1", "mark", `{"found":3,"persisted":3}`)
-		completed(made.Transport, "job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary","truncated":false,"citations":0,"citationsDropped":0}`)
+		completed(made.Transport, "job-1", "mark", `{"annotations":3}`)
+		completed(made.Transport, "job-2", "yield", `{"resourceId":"res-summary","resourceName":"A summary"}`)
 		<-done
 	})
 }
@@ -431,7 +437,7 @@ func TestTheClient(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		made := testClient(t)
 		made.Transport.QueueReply(bus.BrowseResourceRequested.Request().Channel(), json.RawMessage(`{"resource":`+aResource+`,"lastSequence":1}`))
-		made.Transport.QueueReply(jobCreate, json.RawMessage(`{"jobId":"job-1"}`))
+		made.Transport.QueueReply(jobCreate, jobOf("job-1", "mark"))
 		made.Transport.Counted(2)
 		resource := idOf(t, "res-1")
 		made.Content.Seed(resource, api.ResourceRepresentation{Data: []byte("Some notes.\n"), ContentType: "text/plain; charset=utf-8"})
@@ -441,7 +447,7 @@ func TestTheClient(t *testing.T) {
 		}
 		ended := make(chan error, 1)
 		go func() { ended <- readme.Annotate(within(t), made.Client, resource, annotation) }()
-		completed(made.Transport, "job-1", "mark", `{"found":1,"persisted":1}`)
+		completed(made.Transport, "job-1", "mark", `{"annotations":1}`)
 		if err := <-ended; err != nil {
 			t.Fatal(err)
 		}
@@ -501,16 +507,40 @@ func TestAWorker(t *testing.T) {
 			made.Client.Close()
 			made.Transport.Close()
 		})
+		made.Content.Seed(idOf(t, "res-1"), api.ResourceRepresentation{Data: []byte("one\ntwo\n"), ContentType: "text/plain; charset=utf-8"})
+		member := func(state, more string) string {
+			return fmt.Sprintf(`{"status":%q,"metadata":{"id":"job-1","type":"mark","userId":"did:web:kb.example:users:alice","created":"2026-10-26T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},`+
+				`"params":{"resourceId":"res-1","motivation":"highlighting"},"attempt":1,"holder":"did:web:kb.example:agents:worker","startedAt":"2026-10-26T00:00:01.000Z","progress":{},%s}`, state, more)
+		}
+		settle := bus.JobSettle.Request().Channel()
+		made.Transport.QueueReply(bus.JobRegisterWorkers.Request().Channel(), json.RawMessage(`{"held":[]}`), json.RawMessage(`{"held":[]}`))
+		made.Transport.QueueReply(bus.JobClaim.Request().Channel(), json.RawMessage(`{"job":`+member("running", `"heardAt":"2026-10-26T00:00:01.000Z"`)+`}`))
+		made.Transport.QueueReply(settle, json.RawMessage(`{"accepted":true,"job":`+member("complete", `"completedAt":"2026-10-26T00:00:05.000Z"`)+`}`))
+		claims := 0
 		made.Transport.RefuseWhen(func(operation bus.Channel, _ json.RawMessage) json.RawMessage {
 			if operation == bus.JobClaim.Request().Channel() {
-				return json.RawMessage(`{"code":"unauthorized","message":"This account cannot claim jobs"}`)
+				if claims++; claims > 1 {
+					return json.RawMessage(`{"code":"none-pending","message":"No pending job matches"}`)
+				}
 			}
 			return nil
 		})
-		err := readme.Run(within(t), made.Client, "gemma3:27b", "ollama")
-		var refused *api.ClaimRefusal
-		if !errors.As(err, &refused) || refused.Code == nil || *refused.Code != api.BusRequestErrorCodeUnauthorized {
-			t.Fatalf("the worker stopped with %v", err)
+		worker, err := readme.Counter(api.Engine{Provider: api.InferenceProviderOllama, Model: "gemma3:27b"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, stop := context.WithCancel(within(t))
+		stopped := make(chan error, 1)
+		go func() { stopped <- readme.Run(ctx, made.Client, worker) }()
+		synctest.Wait()
+		stop()
+		if err := <-stopped; !errors.Is(err, context.Canceled) {
+			t.Errorf("the worker stopped with %v", err)
+		}
+		ends := slices.DeleteFunc(made.Transport.Emitted(), func(frame xynolog.Frame) bool { return frame.Channel != settle })
+		want := `{"attempt":1,"instrument":[{"name":"gemma3:27b","provider":"ollama"}],"jobId":"job-1","outcome":"completed","result":{"found":2}}`
+		if len(ends) != 1 || string(ends[0].Payload) != want {
+			t.Errorf("%d ends were said, %+v, want %s", len(ends), ends, want)
 		}
 	})
 }

@@ -270,8 +270,8 @@ describe('TaggingPanel Component', () => {
     resourceId: resourceId('res-1'),
     annotations: mockTags.empty,
     pendingAnnotation: null,
-    jobId: null,
-    cancelled: false,
+    job: null,
+    failure: null,
     // Satisfy JSX at element construction only; the render helpers always
     // replace both (via cloneElement) with the per-test factory session and
     // a mark unit on its client. Never put a live session here — module-scope

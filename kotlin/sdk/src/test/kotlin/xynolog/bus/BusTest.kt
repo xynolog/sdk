@@ -71,8 +71,10 @@ import xynolog.types.FrameAddOkResponse
 import xynolog.types.FrameRefusal
 import xynolog.types.FrameRefusalReason
 import xynolog.types.GatherAnnotationOptions
-import xynolog.types.JobCompleteCommand
+import xynolog.types.JobAttempt
 import xynolog.types.JobReportProgressCommand
+import xynolog.types.JobStatusRequest
+import xynolog.types.MarkJobDone
 import xynolog.types.TraceCarrier
 import xynolog.types.jsonOf
 import xynolog.types.wireJson
@@ -220,8 +222,8 @@ class BusTest {
     @Test
     fun aFrameTheTransportRefusedIsToldTheReaderOfItsChannelAndScopeAsItCame() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
-        fun refused(resource: ResourceId) = Refused(FrameRefusal(channel = "job:started", member = "correlationId", reason = FrameRefusalReason.Malformed, payload = json("{}"), scope = resource))
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_ASSIGNED, ONE)
+        fun refused(resource: ResourceId) = Refused(FrameRefusal(channel = "job:assigned", member = "correlationId", reason = FrameRefusalReason.Malformed, payload = json("{}"), scope = resource))
         wire.deliver(refused(TWO))
         wire.deliver(refused(ONE))
         assertEquals(refused(ONE), withTimeout(5_000) { frames.first() })
@@ -259,7 +261,7 @@ class BusTest {
         // What is held to the table is found there: a type the table does not name is refused.
         for (payload in payloads) faultOf(payload.descriptor, json("{}"))
         assertEquals(Fault("", FrameRefusalReason.Malformed), faultOf(AnchoredTextAnswer.serializer().descriptor, Json.parseToJsonElement("[]")))
-        assertEquals(Fault("resourceId", FrameRefusalReason.Lacks), faultOf(JobCompleteCommand.serializer().descriptor, json("""{"jobType":"mark"}""")))
+        assertEquals(Fault("jobId", FrameRefusalReason.Lacks), faultOf(JobStatusRequest.serializer().descriptor, json("""{"_userId":"$ALICE"}""")))
     }
 
     @Test
@@ -284,7 +286,7 @@ class BusTest {
             // A closed object: what it describes first, then the first member it does not name, by code point.
             Triple(profiles, """{"dids":["did:web:example.org"],"more":1}""", malformed("more")),
             Triple(profiles, """{"dids":[],"more":1}""", malformed("dids")),
-            Triple(profiles, """{"more":1}""", Fault("dids", FrameRefusalReason.Lacks)),
+            Triple(MarkJobDone.serializer().descriptor, """{"more":1}""", Fault("found", FrameRefusalReason.Lacks)),
             Triple(profiles, """{"dids":["did:web:example.org"],"\ud83d\ude00":1,"\uff61":1}""", malformed("\uff61")),
         )) {
             assertEquals(fault, faultOf(descriptor, Json.parseToJsonElement(text)), text)
@@ -293,7 +295,7 @@ class BusTest {
 
     @Test
     fun anIntegerIsTheDoubleNearestItsTextWhateverItsExponent() = runBlocking {
-        fun progress(attempt: String) = json("""{"resourceId":"res-1","jobId":"job-1","jobType":"mark","percentage":0.5,"attempt":$attempt}""")
+        fun progress(attempt: String) = json("""{"jobId":"job-1","attempt":$attempt,"progress":{"percentage":0.5}}""")
         val descriptor = JobReportProgressCommand.serializer().descriptor
         // Each is 0, below an attempt's least, 1: whatever its exponent, as 1e-400 is.
         val zeros = listOf("1e-9223372036854775809", "1e-2147483649", "0e9223372036854775808", "1e-400", "0e400")
@@ -306,7 +308,7 @@ class BusTest {
         val heard = withTimeout(5_000) { frames.take(zeros.size + 1).toList() }
         val refusals = zeros.map { Refused(FrameRefusal(channel = "job:report-progress", member = "payload.attempt", reason = FrameRefusalReason.Malformed, payload = progress(it))) }
         assertEquals(refusals, heard.dropLast(1))
-        assertEquals(2L, heard.last().delivered().payload.attempt)
+        assertEquals(JobAttempt(2), heard.last().delivered().payload.attempt)
         // A count's least is 0, which a zero of any exponent is.
         val accepted = """{"subscribers":0e9223372036854775808}"""
         assertNull(faultIn(BusEmitAccepted.serializer().descriptor, accepted))
@@ -390,27 +392,27 @@ class BusTest {
     @Test
     fun aFrameThatLacksAMemberDeepInsideItIsRefusedByTheWayToIt() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_ASSIGNED, ONE)
         val unsequenced = json(
-            """{"id":"e-1","type":"job:started","timestamp":"2026-10-29T00:00:00Z","userId":"$ALICE","resourceId":"${ONE.value}","version":1,"payload":{},"metadata":{}}""",
+            """{"id":"e-1","type":"job:assigned","timestamp":"2026-10-29T00:00:00Z","userId":"$ALICE","resourceId":"${ONE.value}","version":1,"payload":{},"metadata":{}}""",
         )
-        wire.deliver(Frame("job:started", unsequenced, null, ONE))
-        assertEquals(Refused(FrameRefusal(channel = "job:started", member = "payload.metadata.sequenceNumber", reason = FrameRefusalReason.Lacks, payload = unsequenced, scope = ONE)), withTimeout(5_000) { frames.first() })
+        wire.deliver(Frame("job:assigned", unsequenced, null, ONE))
+        assertEquals(Refused(FrameRefusal(channel = "job:assigned", member = "payload.metadata.sequenceNumber", reason = FrameRefusalReason.Lacks, payload = unsequenced, scope = ONE)), withTimeout(5_000) { frames.first() })
     }
 
     @Test
     fun aScopedChannelIsReadForOneResourceAndHoldsItsScopeWhileItIsRead() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_ASSIGNED, ONE)
         assertEquals(1, wire.holds[ONE])
         fun stored(resource: ResourceId) = json(
-            """{"id":"e-1","type":"job:started","timestamp":"2026-10-29T00:00:00Z","userId":"$ALICE","resourceId":"${resource.value}","version":1,"payload":{},"metadata":{"sequenceNumber":1}}""",
+            """{"id":"e-1","type":"job:assigned","timestamp":"2026-10-29T00:00:00Z","userId":"$ALICE","resourceId":"${resource.value}","version":1,"payload":{},"metadata":{"sequenceNumber":1}}""",
         )
-        wire.deliver(Frame("job:started", stored(TWO), null, TWO))
-        wire.deliver(Frame("job:started", stored(ONE), null, ONE))
+        wire.deliver(Frame("job:assigned", stored(TWO), null, TWO))
+        wire.deliver(Frame("job:assigned", stored(ONE), null, ONE))
         val delivered = withTimeout(5_000) { frames.first() }.delivered()
         assertEquals(ONE, delivered.scope)
-        assertEquals("job:started", delivered.payload.type)
+        assertEquals("job:assigned", delivered.payload.type)
         // Its reading is over, and with it the hold.
         assertEquals(0, wire.holds[ONE])
     }
@@ -418,7 +420,7 @@ class BusTest {
     @Test
     fun closingAReadEndsItAndLetsGoOfItsScope() = runBlocking {
         val wire = Wire(emptySet())
-        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_STARTED, ONE)
+        val frames = Bus(wire, ClientTiming()).frames(Channels.JOB_ASSIGNED, ONE)
         frames.close()
         assertEquals(0, wire.holds[ONE])
         assertEquals(emptyList<Heard<*>>(), withTimeout(5_000) { frames.toList() })

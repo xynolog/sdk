@@ -75,16 +75,14 @@ describe('HighlightPanel — arrival order is invisible; list order is document 
         session={session}
         mark={mark}
         resourceId={resourceId('res-1')}
-        jobId={null}
-        cancelled={false}
+        failure={null}
         annotations={[
           highlightAt('h-chunk3', 900, 'gamma'),
           highlightAt('h-chunk1', 100, 'alpha'),
           highlightAt('h-chunk2', 500, 'beta'),
         ]}
         pendingAnnotation={null}
-        isDelegating={false}
-        progress={null}
+        job={null}
         annotateMode={true}
       />,
       testTiming,
@@ -99,12 +97,10 @@ describe('HighlightPanel — arrival order is invisible; list order is document 
         session={session}
         mark={mark}
         resourceId={resourceId('res-1')}
-        jobId={null}
-        cancelled={false}
+        failure={null}
         annotations={[highlightAt('h-late-chunk', 700, 'omega')]}
         pendingAnnotation={null}
-        isDelegating={false}
-        progress={null}
+        job={null}
         annotateMode={true}
       />,
       testTiming,
@@ -117,15 +113,13 @@ describe('HighlightPanel — arrival order is invisible; list order is document 
         session={session}
         mark={mark}
         resourceId={resourceId('res-1')}
-        jobId={null}
-        cancelled={false}
+        failure={null}
         annotations={[
           highlightAt('h-late-chunk', 700, 'omega'),
           highlightAt('h-early-chunk', 50, 'alpha'),
         ]}
         pendingAnnotation={null}
-        isDelegating={false}
-        progress={null}
+        job={null}
         annotateMode={true}
       />,
     );

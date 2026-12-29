@@ -1,4 +1,4 @@
-module Xynolog.Internal.StateValue (StateValue, newStateValue, current, watch, update, complete) where
+module Xynolog.Internal.StateValue (StateValue, newStateValue, current, watch, relay, update, complete) where
 
 import Control.Concurrent.STM
 import Control.Monad.IO.Class (liftIO)
@@ -13,6 +13,12 @@ newStateValue value = StateValue <$> newTVar value <*> Broadcast.newState value 
 
 current :: StateValue value -> STM value
 current (StateValue cell _ _) = readTVar cell
+
+-- | Hands @hand@ the value it has, and then each it is given, within the
+-- transaction that gives it, until the returned transaction ends it: so no
+-- change between two reads is missed.
+relay :: StateValue value -> (value -> STM ()) -> STM (STM ())
+relay (StateValue _ broadcast _) = Broadcast.relay broadcast
 
 update :: StateValue value -> value -> STM ()
 update (StateValue cell broadcast stopped) value = do

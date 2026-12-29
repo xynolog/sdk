@@ -7,9 +7,11 @@ import Control.Monad (forM_, unless)
 import Data.Aeson (FromJSON, Result (..), ToJSON, Value (..), fromJSON, object, toJSON, (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
+import Data.Either (isLeft)
 import Data.List (isInfixOf)
 import Data.Map.Strict qualified as Map
-import Data.Scientific (scientific)
+import Data.Maybe (isJust, isNothing)
+import Data.Scientific (fromFloatDigits, scientific)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -19,6 +21,7 @@ import Xynolog.ErrorCodes (SpanRefusalCode (SpanRefusalSpanOutOfRange), spanRefu
 import Xynolog.Internal.Annotations.Id qualified as Id
 import Xynolog.Internal.Annotations.Pdf qualified as Pdf
 import Xynolog.Internal.Annotations.Spans (between, occurrencesOf)
+import Xynolog.Internal.Codec (nearestDouble)
 import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Types
 
@@ -82,6 +85,50 @@ builderRow (ProtocolData.AnnotationsBuilderCasesCasesItemPdfRefused row) =
     (ProtocolData.annotationsBuilderCasesPdfRefusedBody row)
     (toJSON (ProtocolData.annotationsBuilderCasesPdfRefusedSpan row))
     (Left (ProtocolData.annotationsBuilderCasesPdfRefusedRefused row))
+
+-- | A rectangle on a page of a PDF as a 'FragmentSelector' and back, held to
+-- annotations/pdf-fragment-cases.json: the table every SDK's pair runs.
+rectangleCases :: FilePath -> IO ()
+rectangleCases protocol = do
+  table <- ProtocolData.annotationsPdfFragmentCases protocol
+  let rows = ProtocolData.annotationsPdfFragmentCasesTableRead table
+      rectangleOf = ProtocolData.annotationsPdfFragmentCasesReadItemRectangle
+  require "the two functions of a PDF's rectangle are not the ones the table names" (ProtocolData.annotationsPdfFragmentCasesTableFunctions table == ["pdfRectangle", "pdfFragment"])
+  require "the table reads no selector, or none that finds nothing" (any (isJust . rectangleOf) rows && any (isNothing . rectangleOf) rows)
+  forM_ rows $ \row -> do
+    found <- A.pdfRectangle <$> decode (ProtocolData.annotationsPdfFragmentCasesReadItemSelector row)
+    require ("the rectangle a selector finds differs: " ++ show (row, found)) (found == (statedRectangle <$> rectangleOf row))
+  let rectangles = ProtocolData.annotationsPdfFragmentCasesTableWritten table
+  forM_ [written | ProtocolData.AnnotationsPdfFragmentCasesWrittenItemWritten written <- rectangles] $ \written -> do
+    let selector = A.pdfFragment (statedRectangle (ProtocolData.annotationsPdfFragmentCasesWrittenRectangle written))
+    require ("the selector of a rectangle differs: " ++ show (written, selector)) ((toJSON <$> selector) == Right (ProtocolData.annotationsPdfFragmentCasesWrittenSelector written))
+  -- A PdfCoordinate holds no page that is not whole. It holds any other, and
+  -- the writer is what refuses one that is no page of a PDF.
+  let onNoPage = [statedRectangle rectangle | ProtocolData.AnnotationsPdfFragmentCasesWrittenItemRefused refused <- rectangles, Success rectangle <- [fromJSON (ProtocolData.annotationsPdfFragmentCasesRefusedRectangle refused)]]
+  require "the table has no rectangle that the writer refuses" (not (null onNoPage))
+  forM_ onNoPage $ \rectangle -> require ("a rectangle on no page is written: " ++ show rectangle) (isLeft (A.pdfFragment rectangle))
+  -- No table states a number past the greatest double, which the type holds.
+  let line = PdfCoordinate {pdfCoordinatePage = 1, pdfCoordinateX = 72, pdfCoordinateY = 700, pdfCoordinateWidth = 240, pdfCoordinateHeight = 12}
+      past = scientific 1 400
+  forM_ [line {pdfCoordinateX = past}, line {pdfCoordinateY = negate past}, line {pdfCoordinateWidth = past}, line {pdfCoordinateHeight = past}] $ \rectangle ->
+    require ("a rectangle with a number past the greatest double is written: " ++ show rectangle) (isLeft (A.pdfFragment rectangle))
+  -- Powers of two, where the fewest digits that read back as a double are the
+  -- hardest to find, from the least double to near the greatest.
+  forM_ [-1074, -1007 .. 1023] $ \power -> do
+    let number factor = nearestDouble (fromFloatDigits (encodeFloat 1 power * factor :: Double))
+        rectangle = PdfCoordinate {pdfCoordinatePage = 1, pdfCoordinateX = number 1, pdfCoordinateY = number (-1), pdfCoordinateWidth = number (1 / 3), pdfCoordinateHeight = number 1.1}
+    require ("a selector finds another rectangle than it was written of: " ++ show rectangle) ((A.pdfRectangle <$> A.pdfFragment rectangle) == Right (Just rectangle))
+
+-- | A rectangle as the table states it, held to nothing.
+statedRectangle :: ProtocolData.AnnotationsPdfFragmentCasesPdfCoordinate -> PdfCoordinate
+statedRectangle stated =
+  PdfCoordinate
+    { pdfCoordinatePage = ProtocolData.annotationsPdfFragmentCasesPdfCoordinatePage stated,
+      pdfCoordinateX = ProtocolData.annotationsPdfFragmentCasesPdfCoordinateX stated,
+      pdfCoordinateY = ProtocolData.annotationsPdfFragmentCasesPdfCoordinateY stated,
+      pdfCoordinateWidth = ProtocolData.annotationsPdfFragmentCasesPdfCoordinateWidth stated,
+      pdfCoordinateHeight = ProtocolData.annotationsPdfFragmentCasesPdfCoordinateHeight stated
+    }
 
 annotationCases :: FilePath -> IO ()
 annotationCases protocol = do
@@ -163,7 +210,9 @@ annotationCases protocol = do
         (overlapping, rectangles) = Pdf.locate anchored (ProtocolData.annotationsPdfLocateCasesSpanStart stated) (ProtocolData.annotationsPdfLocateCasesSpanEnd stated)
     require ("PDF overlapping items differ: " ++ show row) (toJSON overlapping == toJSON (ProtocolData.annotationsPdfLocateCasesCasesItemOverlapping row))
     require ("PDF rectangles differ: " ++ show (row, rectangles)) (toJSON rectangles == toJSON (ProtocolData.annotationsPdfLocateCasesCasesItemRects row))
-    require ("PDF fragments differ: " ++ show (row, map Pdf.fragmentOf rectangles)) (map Pdf.fragmentOf rectangles == ProtocolData.annotationsPdfLocateCasesCasesItemFragments row)
+    let fragments = map fragmentSelectorValue <$> traverse A.pdfFragment rectangles
+    require ("PDF fragments differ: " ++ show (row, fragments)) (fragments == Right (ProtocolData.annotationsPdfLocateCasesCasesItemFragments row))
+  rectangleCases protocol
   builders <- ProtocolData.annotationsBuilderCases protocol
   let wall = pure (posixSecondsToUTCTime 1800000000)
       compareBuilt stated annotation = do
@@ -194,4 +243,11 @@ annotationCases protocol = do
     motivation <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemMotivation row)
     body <- asSdk (ProtocolData.annotationsBuilderCasesResourcesItemBody row)
     A.annotationOfResource wall resource motivation body >>= compareBuilt (ProtocolData.annotationsBuilderCasesResourcesItemAnnotation row)
-  putStrLn "PASS every annotation reader, code-point offset, reconciliation, ID, PDF location and builder case"
+  under <- ProtocolData.annotationsTextUnderCases protocol
+  forM_ (ProtocolData.annotationsTextUnderCasesTableCases under) $ \row -> do
+    let (anchored, rectangle, expected) = case row of
+          ProtocolData.AnnotationsTextUnderCasesCasesItemAnswered answered -> (ProtocolData.annotationsTextUnderCasesAnsweredAnchored answered, ProtocolData.annotationsTextUnderCasesAnsweredRect answered, Right (ProtocolData.annotationsTextUnderCasesAnsweredUnder answered))
+          ProtocolData.AnnotationsTextUnderCasesCasesItemRefused refused -> (ProtocolData.annotationsTextUnderCasesRefusedAnchored refused, ProtocolData.annotationsTextUnderCasesRefusedRect refused, Left (ProtocolData.annotationsTextUnderCasesRefusedRefused refused))
+    found <- A.textUnder <$> decode anchored <*> asSdk rectangle
+    require ("the text under a rectangle, or why it is refused, differs: " ++ show (row, found)) (either (Left . spanRefusalCode . A.spanRefusedCode) Right found == expected)
+  putStrLn "PASS every annotation reader, code-point offset, reconciliation, ID, PDF location, PDF fragment, builder and text-under case"

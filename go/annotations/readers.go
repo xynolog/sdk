@@ -12,10 +12,13 @@
 // whole. An annotation built here has the id every SDK gives it, so building
 // it again, in any language, writes nothing new.
 //
-// Every SDK has the readers and the builders. The case tables in
+// A rectangle on a page of a PDF is held in a FragmentSelector. PdfFragment
+// writes the selector of a rectangle, and PdfRectangle reads one back.
+//
+// Every SDK has the readers, the builders and those two. The case tables in
 // protocol/specs/src/annotations hold each to one answer (reader-cases.json,
-// reconcile-cases.json, builder-cases.json), and this package's tests run
-// them.
+// reconcile-cases.json, builder-cases.json, pdf-fragment-cases.json), and this
+// package's tests run them.
 package annotations
 
 import (

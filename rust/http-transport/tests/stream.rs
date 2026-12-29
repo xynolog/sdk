@@ -712,7 +712,7 @@ async fn a_stream_that_could_never_fire_is_refused_and_an_open_one_ends_when_the
     // A channel this stream does not name can never deliver: said at the
     // call, not left as a stream that is silent for ever.
     let refused = transport
-        .frames("job:queued")
+        .frames("job:announce")
         .err()
         .expect("a channel the stream does not carry is refused");
     assert_eq!(refused.code.as_str(), "bus.unsubscribed");

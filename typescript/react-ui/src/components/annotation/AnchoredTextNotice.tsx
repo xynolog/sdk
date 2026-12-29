@@ -5,9 +5,9 @@ import type { AnchoredTextState } from '../../hooks/useAnchoredText';
 
 /**
  * The line a person is shown while a viewer may not annotate for want of the
- * resource's text: that the viewer is waiting for the text, or that there
- * will be none. Nothing while the viewer holds the text, and nothing with no
- * session, where there is nobody to annotate.
+ * resource's text: that the viewer is waiting for the text, or that the text
+ * could not be read. Nothing while the viewer holds the text, and nothing with
+ * no session, where there is nobody to annotate.
  *
  * The line is its own component so that translations are read only when
  * there is a line: a canvas mounted with no session, to paint and nothing
@@ -22,7 +22,11 @@ export function AnchoredTextNotice({
   return <AnchoredTextLine status={status} />;
 }
 
-function AnchoredTextLine({ status }: { status: 'waiting' | 'never' }) {
+function AnchoredTextLine({
+  status,
+}: {
+  status: 'waiting' | 'never' | 'failed';
+}) {
   const t = useTranslations('PdfViewer');
   return (
     <div

@@ -6,7 +6,6 @@ using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Xynolog.Errors;
 using Xynolog.Http;
-using Xynolog.Protocol;
 using Xynolog.Serialization;
 using Xynolog.Types;
 
@@ -139,7 +138,7 @@ public sealed class FaultyTransport(IEnumerable<FaultAction>? schedule = null, R
                 Traceparent = traceparents.Single(),
                 Tracestate = request.Headers.TryGetValues("tracestate", out var tracestates) ? tracestates.Single() : null,
             };
-            fields[ProtocolFacts.TraceField] = JsonSerializer.SerializeToNode(carrier);
+            fields[BusChannels.TraceField] = JsonSerializer.SerializeToNode(carrier);
             payload = JsonSerializer.SerializeToElement(fields);
         }
         return new BusFrame { Channel = sent.Channel, Scope = sent.Scope, CorrelationId = sent.CorrelationId, Payload = payload };

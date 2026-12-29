@@ -41,7 +41,7 @@ failure exception
   | Just problem <- fromException exception =
       Just (ConformanceFailure {conformanceFailureCode = (Just (Code.busRequestCode (busRequestErrorCode problem))), conformanceFailureDetail = (busRequestErrorMessage problem), conformanceFailureFailureClass = Nothing, conformanceFailureStatus = Nothing})
   | Just problem <- fromException exception =
-      Just (ConformanceFailure {conformanceFailureCode = (Just (Code.jobCode (Delegation.jobErrorCode problem))), conformanceFailureDetail = (Text.pack (show problem)), conformanceFailureFailureClass = (Delegation.jobErrorFailureClass problem), conformanceFailureStatus = Nothing})
+      Just (ConformanceFailure {conformanceFailureCode = (Just (Code.jobCode (Delegation.jobErrorCode problem))), conformanceFailureDetail = (Delegation.jobErrorMessage problem), conformanceFailureFailureClass = (Delegation.jobErrorFailureClass problem), conformanceFailureStatus = Nothing})
   | otherwise = Nothing
 
 -- A line is written whole or not at all: a thread cancelled between a line's text and its newline would leave the

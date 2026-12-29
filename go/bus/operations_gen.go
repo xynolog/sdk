@@ -34,34 +34,43 @@ var (
 	GatherReferencedByRequested      = Operation[api.GatherReferencedByRequest, api.GatherReferencedByResult, api.CommandError]{"gather:referenced-by-requested", "gather:referenced-by-result", "gather:referenced-by-failed"}
 	GatherLimitsRequested            = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"gather:limits-requested", "gather:limits-result", "gather:limits-failed"}
 	JobCreate                        = Operation[api.JobCreateCommand, api.JobCreatedResult, api.CommandError]{"job:create", "job:created", "job:create-failed"}
+	JobAsk                           = Operation[api.JobAskCommand, api.JobCreatedResult, api.CommandError]{"job:ask", "job:ask-ok", "job:ask-failed"}
 	JobStatusRequested               = Operation[api.JobStatusRequest, api.JobStatusResult, api.CommandError]{"job:status-requested", "job:status-result", "job:status-failed"}
 	JobListRequested                 = Operation[api.JobListRequest, api.JobListResult, api.CommandError]{"job:list-requested", "job:list-result", "job:list-failed"}
-	JobLimitsRequested               = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"job:limits-requested", "job:limits-result", "job:limits-failed"}
-	JobCancelRequested               = Operation[api.JobCancelRequest, Response[api.JobCancelResult], api.CommandError]{"job:cancel-requested", "job:cancel-ok", "job:cancel-failed"}
+	JobTake                          = Operation[api.JobTakeCommand, api.JobTakeResult, api.CommandError]{"job:take", "job:take-ok", "job:take-failed"}
 	JobClaim                         = Operation[api.JobClaimCommand, api.JobClaimedResult, api.CommandError]{"job:claim", "job:claimed", "job:claim-failed"}
+	JobSettle                        = Operation[api.JobSettleCommand, api.JobSettleResult, api.CommandError]{"job:settle", "job:settle-ok", "job:settle-failed"}
+	JobCancelRequested               = Operation[api.JobCancelRequest, api.JobCancelResult, api.CommandError]{"job:cancel-requested", "job:cancel-ok", "job:cancel-failed"}
+	JobRegisterWorkers               = Operation[api.JobRegisterWorkersCommand, api.JobRegisterWorkersResult, api.CommandError]{"job:register-workers", "job:register-workers-ok", "job:register-workers-failed"}
+	JobWorkersRequested              = Operation[api.JobWorkersRequest, api.JobWorkersResult, api.CommandError]{"job:workers-requested", "job:workers-result", "job:workers-failed"}
+	JobAppend                        = Operation[api.JobAppendCommand, api.JobAppendOk, api.CommandError]{"job:append", "job:append-ok", "job:append-failed"}
 	ConversationStartRun             = Operation[api.ConversationStartRunCommand, Empty, api.CommandError]{"conversation:start-run", "conversation:start-run-ok", "conversation:start-run-failed"}
 	ConversationCallTools            = Operation[api.ConversationCallToolsCommand, Empty, api.CommandError]{"conversation:call-tools", "conversation:call-tools-ok", "conversation:call-tools-failed"}
 	ConversationReturnTool           = Operation[api.ConversationReturnToolCommand, Empty, api.CommandError]{"conversation:return-tool", "conversation:return-tool-ok", "conversation:return-tool-failed"}
 	ConversationEndRun               = Operation[api.ConversationEndRunCommand, Empty, api.CommandError]{"conversation:end-run", "conversation:end-run-ok", "conversation:end-run-failed"}
 	MarkCreateRequest                = Operation[api.MarkCreateRequest, api.MarkCreateOk, api.CommandError]{"mark:create-request", "mark:create-ok", "mark:create-failed"}
-	MarkCommit                       = Operation[api.MarkCommitCommand, api.MarkCommitOk, api.CommandError]{"mark:commit", "mark:commit-ok", "mark:commit-failed"}
-	MarkDelete                       = Operation[api.MarkDeleteCommand, api.MarkDeleteOk, api.CommandError]{"mark:delete", "mark:delete-ok", "mark:delete-failed"}
-	MarkArchive                      = Operation[api.MarkArchiveCommand, Empty, api.CommandError]{"mark:archive", "mark:archive-ok", "mark:archive-failed"}
-	MarkUnarchive                    = Operation[api.MarkUnarchiveCommand, Empty, api.CommandError]{"mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed"}
-	MarkUpdateEntityTypes            = Operation[api.MarkUpdateEntityTypesCommand, Empty, api.CommandError]{"mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed"}
-	MarkNameConversation             = Operation[api.MarkNameConversationCommand, Empty, api.CommandError]{"mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed"}
-	MatchSearchRequested             = Operation[api.MatchSearchRequest, api.MatchSearchResult, api.MatchSearchFailed]{"match:search-requested", "match:search-results", "match:search-failed"}
-	MatchResourcesRequested          = Operation[api.MatchResourcesRequest, api.MatchResourcesResult, api.CommandError]{"match:resources-requested", "match:resources-result", "match:resources-failed"}
-	MatchLimitsRequested             = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"match:limits-requested", "match:limits-result", "match:limits-failed"}
-	WeaveRebuild                     = Operation[api.WeaveRebuildCommand, Empty, api.CommandError]{"weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed"}
-	SmeltRebuildAnchors              = Operation[api.SmeltRebuildAnchorsCommand, Empty, api.CommandError]{"smelt:rebuild-anchors", "smelt:rebuild-anchors-ok", "smelt:rebuild-anchors-failed"}
-	YieldCreate                      = Operation[api.YieldCreateCommand, api.YieldCreateOk, api.CommandError]{"yield:create", "yield:create-ok", "yield:create-failed"}
-	YieldClonePersist                = Operation[api.YieldClonePersistCommand, api.YieldClonePersistOk, api.CommandError]{"yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed"}
-	YieldUpdate                      = Operation[api.YieldUpdateCommand, api.YieldUpdateOk, api.CommandError]{"yield:update", "yield:update-ok", "yield:update-failed"}
-	YieldCloneCreate                 = Operation[api.YieldCloneCreateCommand, api.YieldCloneCreated, api.CommandError]{"yield:clone-create", "yield:clone-created", "yield:clone-create-failed"}
-	YieldCloneResourceRequested      = Operation[api.YieldCloneResourceRequest, Response[api.GetResourceByTokenResponse], api.CommandError]{"yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed"}
-	YieldCloneTokenRequested         = Operation[api.YieldCloneTokenRequest, Response[api.CloneResourceWithTokenResponse], api.CommandError]{"yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed"}
-	YieldAddTurn                     = Operation[api.YieldAddTurnCommand, Empty, api.CommandError]{"yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed"}
+	// MarkCommit: Persist a detection unit's annotations as ONE acknowledged
+	// batch. Answered only after every annotation is in the event log, so a
+	// worker can gate unit completion on durability instead of on emission —
+	// which is what makes an Archivist outage a delay rather than silent data
+	// loss.
+	MarkCommit                  = Operation[api.MarkCommitCommand, api.MarkCommitOk, api.CommandError]{"mark:commit", "mark:commit-ok", "mark:commit-failed"}
+	MarkDelete                  = Operation[api.MarkDeleteCommand, api.MarkDeleteOk, api.CommandError]{"mark:delete", "mark:delete-ok", "mark:delete-failed"}
+	MarkArchive                 = Operation[api.MarkArchiveCommand, Empty, api.CommandError]{"mark:archive", "mark:archive-ok", "mark:archive-failed"}
+	MarkUnarchive               = Operation[api.MarkUnarchiveCommand, Empty, api.CommandError]{"mark:unarchive", "mark:unarchive-ok", "mark:unarchive-failed"}
+	MarkUpdateEntityTypes       = Operation[api.MarkUpdateEntityTypesCommand, Empty, api.CommandError]{"mark:update-entity-types", "mark:update-entity-types-ok", "mark:update-entity-types-failed"}
+	MarkNameConversation        = Operation[api.MarkNameConversationCommand, Empty, api.CommandError]{"mark:name-conversation", "mark:name-conversation-ok", "mark:name-conversation-failed"}
+	MatchSearchRequested        = Operation[api.MatchSearchRequest, api.MatchSearchResult, api.MatchSearchFailed]{"match:search-requested", "match:search-results", "match:search-failed"}
+	MatchResourcesRequested     = Operation[api.MatchResourcesRequest, api.MatchResourcesResult, api.CommandError]{"match:resources-requested", "match:resources-result", "match:resources-failed"}
+	MatchLimitsRequested        = Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{"match:limits-requested", "match:limits-result", "match:limits-failed"}
+	WeaveRebuild                = Operation[api.WeaveRebuildCommand, Empty, api.CommandError]{"weave:rebuild", "weave:rebuild-ok", "weave:rebuild-failed"}
+	YieldCreate                 = Operation[api.YieldCreateCommand, api.YieldCreateOk, api.CommandError]{"yield:create", "yield:create-ok", "yield:create-failed"}
+	YieldClonePersist           = Operation[api.YieldClonePersistCommand, api.YieldClonePersistOk, api.CommandError]{"yield:clone-persist", "yield:clone-persist-ok", "yield:clone-persist-failed"}
+	YieldUpdate                 = Operation[api.YieldUpdateCommand, api.YieldUpdateOk, api.CommandError]{"yield:update", "yield:update-ok", "yield:update-failed"}
+	YieldCloneCreate            = Operation[api.YieldCloneCreateCommand, api.YieldCloneCreated, api.CommandError]{"yield:clone-create", "yield:clone-created", "yield:clone-create-failed"}
+	YieldCloneResourceRequested = Operation[api.YieldCloneResourceRequest, Response[api.GetResourceByTokenResponse], api.CommandError]{"yield:clone-resource-requested", "yield:clone-resource-result", "yield:clone-resource-failed"}
+	YieldCloneTokenRequested    = Operation[api.YieldCloneTokenRequest, Response[api.CloneResourceWithTokenResponse], api.CommandError]{"yield:clone-token-requested", "yield:clone-token-generated", "yield:clone-token-failed"}
+	YieldAddTurn                = Operation[api.YieldAddTurnCommand, Empty, api.CommandError]{"yield:add-turn", "yield:add-turn-ok", "yield:add-turn-failed"}
 )
 
 // LimitsOperations is the operations that report the limits of the models a
@@ -69,12 +78,11 @@ var (
 // <flow>:limits-requested. A new key holder's joins by being registered.
 var LimitsOperations = []Operation[api.InferenceLimitsRequest, api.InferenceLimitsResult, api.CommandError]{
 	GatherLimitsRequested,
-	JobLimitsRequested,
 	MatchLimitsRequested,
 }
 
 // Operations is each operation's replies, by the name of its request
-// channel: for a request named at run time. 49 operations.
+// channel: for a request named at run time. 53 operations.
 var Operations = map[Channel]Replies{
 	"bind:update-body":                    {Result: "bind:body-updated", Failure: "bind:body-update-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"browse:resource-requested":           {Result: "browse:resource-result", Failure: "browse:resource-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
@@ -97,11 +105,16 @@ var Operations = map[Channel]Replies{
 	"gather:referenced-by-requested":      {Result: "gather:referenced-by-result", Failure: "gather:referenced-by-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"gather:limits-requested":             {Result: "gather:limits-result", Failure: "gather:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:create":                          {Result: "job:created", Failure: "job:create-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:ask":                             {Result: "job:ask-ok", Failure: "job:ask-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:status-requested":                {Result: "job:status-result", Failure: "job:status-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:list-requested":                  {Result: "job:list-result", Failure: "job:list-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
-	"job:limits-requested":                {Result: "job:limits-result", Failure: "job:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
-	"job:cancel-requested":                {Result: "job:cancel-ok", Failure: "job:cancel-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:take":                            {Result: "job:take-ok", Failure: "job:take-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"job:claim":                           {Result: "job:claimed", Failure: "job:claim-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:settle":                          {Result: "job:settle-ok", Failure: "job:settle-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:cancel-requested":                {Result: "job:cancel-ok", Failure: "job:cancel-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:register-workers":                {Result: "job:register-workers-ok", Failure: "job:register-workers-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:workers-requested":               {Result: "job:workers-result", Failure: "job:workers-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
+	"job:append":                          {Result: "job:append-ok", Failure: "job:append-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"conversation:start-run":              {Result: "conversation:start-run-ok", Failure: "conversation:start-run-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"conversation:call-tools":             {Result: "conversation:call-tools-ok", Failure: "conversation:call-tools-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"conversation:return-tool":            {Result: "conversation:return-tool-ok", Failure: "conversation:return-tool-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
@@ -117,7 +130,6 @@ var Operations = map[Channel]Replies{
 	"match:resources-requested":           {Result: "match:resources-result", Failure: "match:resources-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"match:limits-requested":              {Result: "match:limits-result", Failure: "match:limits-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"weave:rebuild":                       {Result: "weave:rebuild-ok", Failure: "weave:rebuild-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
-	"smelt:rebuild-anchors":               {Result: "smelt:rebuild-anchors-ok", Failure: "smelt:rebuild-anchors-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:create":                        {Result: "yield:create-ok", Failure: "yield:create-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:clone-persist":                 {Result: "yield:clone-persist-ok", Failure: "yield:clone-persist-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},
 	"yield:update":                        {Result: "yield:update-ok", Failure: "yield:update-failed", FailurePayload: reflect.TypeFor[api.CommandError]()},

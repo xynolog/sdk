@@ -45,11 +45,10 @@ let selectors () =
 let operations () =
   Alcotest.(check bool)
     "browse operation reads" true
-    (Bus.operation_effect Bus.Operations.browse_resource_requested
-    = Some Bus.Reads);
+    ((Bus.facts Bus.Channels.browse_resource_requested).effect_ = Some Reads);
   Alcotest.(check bool)
     "creation is broadcast" true
-    (Bus.audience Bus.Channels.yield_created = Some Bus.Everyone);
+    ((Bus.facts Bus.Channels.yield_created).audience = Some Everyone);
   let registered = Hashtbl.create 256 in
   List.iter
     (fun (Bus.Channel channel) ->
@@ -64,7 +63,8 @@ let operations () =
       let result = Bus.result operation in
       let failure = Bus.failure operation in
       Alcotest.(check bool)
-        "operation request is emittable" true (Bus.emittable request);
+        "somebody may emit an operation's request" true
+        ((Bus.facts request).may_emit <> Nobody);
       List.iter
         (fun name ->
           Alcotest.(check bool)
@@ -73,8 +73,8 @@ let operations () =
         [ Bus.name request; Bus.name result; Bus.name failure ];
       Alcotest.(check bool)
         "operation replies are correlated" true
-        (Bus.delivery result = Some Bus.Correlated
-        && Bus.delivery failure = Some Bus.Correlated))
+        ((Bus.facts result).delivery = Some Correlated
+        && (Bus.facts failure).delivery = Some Correlated))
     Bus.operations
 
 let payload_codecs () =
@@ -105,7 +105,11 @@ let payload_codecs () =
      with
     | Error (Bus.Invalid_json _) -> true
     | _ -> false);
-  round_trip C.job_cancel_ok {|{"response":{"cancelled":true}}|};
+  let cancel_reply =
+    Printf.sprintf
+      {|{"response":{"accepted":%s,"job":{"status":"pending","metadata":{"id":"job-1","type":"mark","userId":"did:web:example:alice","created":"2026-11-07","revision":1,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"}}}}|}
+  in
+  round_trip C.job_cancel_ok (cancel_reply "true");
   round_trip C.mark_archive_ok "{}";
   round_trip C.yield_created
     {|{"id":"event","type":"yield:created","timestamp":"2026-11-07","userId":"did:web:example:alice","version":1,"payload":{"name":"a","format":"text/plain","contentChecksum":"hash","generator":{"@type":"Person","@id":"did:web:example:alice"},"creator":{"@type":"Person","@id":"did:web:example:alice"},"wasAttributedTo":{"@type":"Person","@id":"did:web:example:alice"}},"metadata":{"sequenceNumber":1}}|};
@@ -116,8 +120,8 @@ let payload_codecs () =
     R.Lacks;
   refuse C.browse_resource_requested {|{"resourceId":"bad/path"}|} "resourceId"
     R.Malformed;
-  refuse C.job_cancel_ok {|{"response":{"cancelled":"yes"}}|}
-    "response.cancelled" R.Malformed;
+  refuse C.job_cancel_ok (cancel_reply {|"yes"|}) "response.accepted"
+    R.Malformed;
   refuse C.job_cancel_ok {|{}|} "response" R.Lacks;
   refuse C.mark_archive_ok {|{"z":0,"a":0}|} "a" R.Malformed;
   match Bus.decode C.mark_archive_ok "{/* comment */}" with
@@ -182,7 +186,7 @@ let required_table () =
   faults M.error_data {|{"code":"bus.timeout","retryable":false}|} "code"
     R.Malformed;
   (* A claim's refusal is one of the bus request codes, or null. *)
-  accepts M.claim_refusal {|{"code":"bus.unauthorized","message":"no"}|};
+  accepts M.claim_refusal {|{"code":"bus.rejected","message":"no"}|};
   accepts M.claim_refusal {|{"code":null,"message":"no"}|};
   faults M.claim_refusal {|{"code":"control.failed","message":"no"}|} "code"
     R.Malformed;
@@ -272,7 +276,7 @@ let record_views () =
   let outcome =
     Result.get_ok
       (M.decode M.extraction_outcome
-         {|{"kind":"extracted","method":"text-passthrough","text":"sample","items":[]}|})
+         {|{"kind":"extracted","method":"ocr","text":"sample","items":[]}|})
     |> R.Extraction_outcome.of_model
   in
   match outcome with
@@ -280,7 +284,7 @@ let record_views () =
       Alcotest.(check string) "composed record inherits text" "sample" view.text;
       Alcotest.(check bool)
         "composed record keeps branch method" true
-        (view.method_ = Xynolog.Enums.Extraction_method.Text_passthrough)
+        (view.method_ = Xynolog.Enums.Extraction_method.Ocr)
   | _ -> Alcotest.fail "expected extracted variant"
 
 let () =

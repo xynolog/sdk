@@ -82,6 +82,7 @@ withClient time action = do
         Content.ContentTransport
           (\_ _ -> unused)
           (\_ _ _ -> unused)
+          (\_ _ _ -> unused)
           (\_ _ _ _ -> unused)
           (\_ _ -> unused)
           (\_ _ -> unused)
@@ -618,6 +619,7 @@ sessionClockCases protocol fixtures = do
         contents =
           Content.ContentTransport
             (\_ _ -> unused)
+            (\_ _ _ -> unused)
             (\_ _ _ -> unused)
             (\_ _ _ _ -> unused)
             (\_ _ -> unused)

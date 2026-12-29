@@ -37,12 +37,3 @@ func locate(_ anchored: AnchoredText, start: Int, end: Int) -> ([PdfTextItem], [
   }
   return (overlapping, rectangles)
 }
-func fragmentOf(_ rectangle: PdfCoordinate) -> String {
-  func decimal(_ number: Double) -> String {
-    let text = String(number)
-    if text.hasSuffix(".0") { return String(text.dropLast(2)) }
-    return text
-  }
-  return
-    "page=\(rectangle.page)&viewrect=\(decimal(rectangle.x)),\(decimal(rectangle.y)),\(decimal(rectangle.width)),\(decimal(rectangle.height))"
-}

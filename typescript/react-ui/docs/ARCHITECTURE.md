@@ -134,17 +134,17 @@ function ResourceNames() {
 // no explicit subscribeToResource call, no component-level hook needed.
 
 // Layer 2 (Hook): read the mark state unit's delegation observables; the state
-// unit itself follows the unified job channels
+// unit itself follows the job, and holds it as it stands
 export function useMarkDelegate(mark: MarkStateUnit | undefined) {
   const delegatingMotivation = useObservable(mark?.delegatingMotivation$) ?? null;
-  const progress = useObservable(mark?.progress$) ?? null;
-  return { delegatingMotivation, progress };
+  const job = useObservable(mark?.job$) ?? null;
+  return { delegatingMotivation, job };
 }
 
 // Layer 3 (Component): UI rendering
 function DelegateStatus({ mark }: { mark: MarkStateUnit | undefined }) {
-  const { delegatingMotivation, progress } = useMarkDelegate(mark);
-  return <div>{delegatingMotivation && <p>Detecting… {progress?.percentage ?? 0}%</p>}</div>;
+  const { delegatingMotivation, job } = useMarkDelegate(mark);
+  return <div>{delegatingMotivation && <p>{job?.status === 'running' ? 'Detecting…' : 'Waiting…'}</p>}</div>;
 }
 ```
 
@@ -228,8 +228,8 @@ function BackHome({ Link }: { Link: React.ComponentType<LinkComponentProps> }) {
 }
 ```
 
-The app passes its router's `Link` — the Browser's adapts React Router's, in
-`images/browser/src/lib/routing.tsx`:
+The app passes its router's `Link`, or a component of its own that adapts it to
+`LinkComponentProps`:
 
 ```tsx
 function SignInError({ translations }: Pick<AuthErrorDisplayProps, 'translations'>) {
@@ -284,7 +284,6 @@ typescript/react-ui/
 ├── src/
 │   ├── types/              # TypeScript interfaces
 │   │   ├── TranslationManager.ts
-│   │   ├── navigation.ts
 │   │   └── ...
 │   ├── session/            # Session provider + storage
 │   │   ├── XynologProvider.tsx      # XynologProvider + useXynolog()
@@ -300,7 +299,6 @@ typescript/react-ui/
 │   │   │   └── __tests__/
 │   │   ├── resource-viewer/
 │   │   ├── resource-discovery/
-│   │   ├── moderate-entity-tags/
 │   │   └── ...
 │   ├── components/         # Shared components
 │   │   ├── navigation/    # Navigation
@@ -311,7 +309,7 @@ typescript/react-ui/
 │   │   ├── useSessionStateUnit.ts  # A state unit per live session
 │   │   └── __tests__/     # Hook tests
 │   ├── lib/               # Utility libraries
-│   │   ├── validation.ts  # Form validation
+│   │   ├── annotation-registry.ts  # The types of annotation
 │   │   └── __tests__/     # Library tests
 │   ├── index.ts           # Main exports
 │   └── test-utils.tsx     # Testing utilities
@@ -721,15 +719,15 @@ Not breaking:
    { "exports": { "./styles": "./src/styles/index.css" } }
    ```
 
-5. **Browser processes everything:**
+5. **The app that hosts it processes everything:**
    - Imports `@xynolog/react-ui/styles`
-   - Vite resolves the `@import` statements
+   - Its bundler resolves the `@import` statements
    - Bundles into single CSS file
 
 ### CSS Build System
 
 - **react-ui:** tsup builds TypeScript only (no CSS bundling)
-- **Browser:** Vite processes the CSS (PostCSS plugins in `images/browser/postcss.config.js`)
+- **The app:** its own bundler processes the CSS, with whatever PostCSS plugins the app has
 - **Key insight:** `import './Component.css'` in TypeScript is a type hint - doesn't bundle anything
 
 ### CSS Quality Standards

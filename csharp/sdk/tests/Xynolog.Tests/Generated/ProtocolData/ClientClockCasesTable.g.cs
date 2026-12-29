@@ -9,7 +9,6 @@ public enum ClientClockCasesSubject
 {
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("degradedStream")] DegradedStream,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("deviceGrant")] DeviceGrant,
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("discovery")] Discovery,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("handoffLinger")] HandoffLinger,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("heldJobStall")] HeldJobStall,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("invalidationWindow")] InvalidationWindow,

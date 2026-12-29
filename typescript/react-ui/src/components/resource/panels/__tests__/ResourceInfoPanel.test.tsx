@@ -9,7 +9,7 @@ import type {
   ResourceDescriptor,
   ResourceId,
 } from '@xynolog/core';
-import { Refused, jobId, resourceId as makeResourceId } from '@xynolog/core';
+import { Refused, resourceId as makeResourceId } from '@xynolog/core';
 import type {
   CacheObservable,
   CacheState,
@@ -18,7 +18,9 @@ import type {
 } from '@xynolog/sdk';
 import { ResourceInfoPanel } from '../ResourceInfoPanel';
 import { createTestXynologWrapper } from '../../../../test-utils';
+import { A_SUMMARY, queuedJob } from '../../../../__tests__/queued-job';
 import { testTiming } from '../../../../__tests__/test-timing';
+import { describedWith } from '../../../../__tests__/described';
 
 // Mock TranslationContext
 vi.mock('../../../../contexts/TranslationContext', () => ({
@@ -349,14 +351,15 @@ describe('ResourceInfoPanel Component', () => {
 
     // ── Generation: the panel is the progress surface ─────────────────────────
 
+    const summary = queuedJob('job-1', A_SUMMARY);
+    const MADE = {
+      resourceId: makeResourceId('res-new1'),
+      resourceName: 'Summary of PB',
+    };
+
     it('the Generate control lives inside the delegate shell', () => {
       const { container } = renderWithEventBus(
-        <ResourceInfoPanel
-          {...defaultProps}
-          onGenerate={() => {}}
-          isGenerating={false}
-          generationProgress={null}
-        />,
+        <ResourceInfoPanel {...defaultProps} onGenerate={() => {}} />,
       );
       const shell = container.querySelector(
         '.xynolog-delegate-widget[data-type="generation"]',
@@ -365,16 +368,12 @@ describe('ResourceInfoPanel Component', () => {
       expect(shell!.querySelector('button')).not.toBeNull(); // the form IS the Generate control
     });
 
-    it('progress replaces the Generate form while a generation runs', () => {
+    it('the job replaces the Generate form from when the queue has it', () => {
       const { container } = renderWithEventBus(
         <ResourceInfoPanel
           {...defaultProps}
           onGenerate={() => {}}
-          isGenerating
-          generationProgress={{
-            percentage: 40,
-            message: { code: 'generating-resource' },
-          }}
+          generationJob={summary.pending()}
         />,
       );
       expect(
@@ -383,38 +382,30 @@ describe('ResourceInfoPanel Component', () => {
       expect(screen.queryByRole('button', { name: '✨ Generate' })).toBeNull();
     });
 
-    it('the control of a running generation asks for that job to be cancelled, by its id', () => {
+    it('the control of a generation asks for that job to be stopped, by its id', () => {
       const { client } = renderWithEventBus(
         <ResourceInfoPanel
           {...defaultProps}
           onGenerate={() => {}}
-          isGenerating
-          generationJobId={jobId('job-1')}
-          generationProgress={{
-            percentage: 40,
-            message: { code: 'generating-resource' },
-          }}
+          generationJob={summary.running()}
         />,
       );
-      const cancelSpy = vi.spyOn(client.job, 'cancel').mockResolvedValue(true);
+      const cancelSpy = vi
+        .spyOn(client.job, 'cancel')
+        .mockResolvedValue({ accepted: true, job: summary.running() });
 
       fireEvent.click(screen.getByTestId('xynolog-delegate-control'));
       expect(cancelSpy).toHaveBeenCalledExactlyOnceWith('job-1');
     });
 
     it('a cancelled generation stays to say so, made nothing, and dismisses', () => {
-      const onDismissProgress = vi.fn();
+      const onDismissJob = vi.fn();
       renderWithEventBus(
         <ResourceInfoPanel
           {...defaultProps}
           onGenerate={() => {}}
-          isGenerating={false}
-          generationCancelled
-          generationProgress={{
-            percentage: 40,
-            message: { code: 'generating-resource' },
-          }}
-          onDismissProgress={onDismissProgress}
+          generationJob={summary.cancelled()}
+          onDismissJob={onDismissJob}
         />,
       );
 
@@ -425,44 +416,17 @@ describe('ResourceInfoPanel Component', () => {
       expect(screen.queryByTestId('xynolog-delegate-outcome')).toBeNull();
       expect(screen.queryByRole('button', { name: '✨ Generate' })).toBeNull();
       fireEvent.click(screen.getByTestId('xynolog-delegate-control'));
-      expect(onDismissProgress).toHaveBeenCalledTimes(1);
+      expect(onDismissJob).toHaveBeenCalledTimes(1);
     });
 
-    it('a running generation the queue has not named yet has no cancel control', () => {
-      renderWithEventBus(
-        <ResourceInfoPanel
-          {...defaultProps}
-          onGenerate={() => {}}
-          isGenerating
-          generationProgress={{
-            percentage: 40,
-            message: { code: 'generating-resource' },
-          }}
-        />,
-      );
-
-      expect(screen.queryByTestId('xynolog-delegate-control')).toBeNull();
-    });
-
-    it('the ended frame links the generated resource by name, and dismisses', () => {
-      const onDismissProgress = vi.fn();
+    it('a complete generation links the resource it made by name, and dismisses', () => {
+      const onDismissJob = vi.fn();
       const { client } = renderWithEventBus(
         <ResourceInfoPanel
           {...defaultProps}
           onGenerate={() => {}}
-          isGenerating={false}
-          generationProgress={{
-            percentage: 100,
-            message: { code: 'complete-generated', truncated: false },
-          }}
-          generationOutcome={{
-            resourceId: makeResourceId('res-new1'),
-            resourceName: 'Summary of PB',
-            truncated: false,
-            citations: 0,
-            citationsDropped: 0,
-          }}
-          onDismissProgress={onDismissProgress}
+          generationJob={summary.complete({ made: MADE })}
+          onDismissJob={onDismissJob}
         />,
       );
       const openSpy = vi.spyOn(client.browse, 'openResource');
@@ -472,113 +436,29 @@ describe('ResourceInfoPanel Component', () => {
       expect(String(openSpy.mock.calls[0]![0])).toBe('res-new1');
 
       fireEvent.click(screen.getByTestId('xynolog-delegate-control'));
-      expect(onDismissProgress).toHaveBeenCalledTimes(1);
+      expect(onDismissJob).toHaveBeenCalledTimes(1);
     });
 
-    it('a truncated completion says so; a natural stop does not', () => {
+    it('a resource that was cut short says so, whatever the last report was', () => {
       // The mocked translator echoes unknown keys, so the assertion reads the
       // KEY the real delegateProgressCopy branch picked — structure, not copy.
-      const base = {
-        ...defaultProps,
-        onGenerate: () => {},
-        isGenerating: false,
-      };
-      const { unmount } = renderWithEventBus(
-        <ResourceInfoPanel
-          {...base}
-          generationProgress={{
-            percentage: 100,
-            message: { code: 'complete-generated', truncated: true },
-          }}
-        />,
-      );
-      expect(
-        screen.getByTestId('xynolog-delegate-status').textContent,
-      ).toContain('codeCompleteGeneratedTruncated');
-      unmount();
-
-      renderWithEventBus(
-        <ResourceInfoPanel
-          {...base}
-          generationProgress={{
-            percentage: 100,
-            message: { code: 'complete-generated', truncated: false },
-          }}
-        />,
-      );
-      expect(
-        screen.getByTestId('xynolog-delegate-status').textContent,
-      ).toContain('codeCompleteGenerated');
-      expect(
-        screen.getByTestId('xynolog-delegate-status').textContent,
-      ).not.toContain('Truncated');
-    });
-
-    it('the ended frame speaks completion even when the final progress frame lost the race', () => {
-      // The screenshot case: last frame is the 95% "creating" payload, the
-      // terminal 100% frame never arrived — but the outcome did. The sentence
-      // derives from the OUTCOME, not the racing frame.
       renderWithEventBus(
         <ResourceInfoPanel
           {...defaultProps}
           onGenerate={() => {}}
-          isGenerating={false}
-          generationProgress={{
-            percentage: 95,
-            message: { code: 'creating-resource' },
-          }}
-          generationOutcome={{
-            resourceId: makeResourceId('res-new1'),
-            resourceName: 'Summary of PB',
-            truncated: false,
-            citations: 0,
-            citationsDropped: 0,
-          }}
-        />,
-      );
-      expect(screen.getByTestId('xynolog-delegate-status').textContent).toBe(
-        'codeCompleteGenerated',
-      );
-    });
-
-    it('a truncated outcome says so — the bit rides the outcome, not the racing frame', () => {
-      renderWithEventBus(
-        <ResourceInfoPanel
-          {...defaultProps}
-          onGenerate={() => {}}
-          isGenerating={false}
-          generationProgress={{
-            percentage: 95,
-            message: { code: 'creating-resource' },
-          }}
-          generationOutcome={{
-            resourceId: makeResourceId('res-new1'),
-            resourceName: 'Summary of PB',
-            truncated: true,
-            citations: 0,
-            citationsDropped: 0,
-          }}
+          generationJob={summary.complete({
+            made: MADE,
+            progress: {
+              percentage: 95,
+              message: { code: 'creating-resource' },
+            },
+            result: { truncated: true, citations: 0, citationsDropped: 0 },
+          })}
         />,
       );
       expect(screen.getByTestId('xynolog-delegate-status').textContent).toBe(
         'codeCompleteGeneratedTruncated',
       );
-    });
-
-    it('no outcome, no link: the ended frame renders without one until job:complete arrives', () => {
-      renderWithEventBus(
-        <ResourceInfoPanel
-          {...defaultProps}
-          onGenerate={() => {}}
-          isGenerating={false}
-          generationProgress={{
-            percentage: 100,
-            message: { code: 'complete-generated', truncated: false },
-          }}
-          generationOutcome={null}
-        />,
-      );
-      expect(screen.queryByText('Summary of PB')).toBeNull();
     });
   });
 
@@ -717,9 +597,9 @@ describe('ResourceInfoPanel Component', () => {
         new BehaviorSubject<CacheState<ResourceDescriptor>>({
           status: 'ready',
           value: {
-            '@id': 'res-abc123',
+            ...describedWith(makeResourceId('res-abc123'), 'source'),
             name: 'Source Doc',
-          } as ResourceDescriptor,
+          },
         }) as unknown as CacheObservable<ResourceDescriptor>,
       );
       const openSpy = vi.spyOn(client.browse, 'openResource');

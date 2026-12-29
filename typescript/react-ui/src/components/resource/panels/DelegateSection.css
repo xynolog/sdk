@@ -151,7 +151,8 @@
   flex: none;
 }
 
-/* The subject and the parameters are context for the status, not peers of it. */
+/* The notes, the subject and the parameters are context for the status, not peers of it. */
+.xynolog-delegate-progress__notes,
 .xynolog-delegate-progress__subject,
 .xynolog-delegate-progress__tally,
 .xynolog-delegate-progress__params {
@@ -159,6 +160,7 @@
   color: var(--xynolog-text-secondary);
 }
 
+[data-theme="dark"] .xynolog-delegate-progress__notes,
 [data-theme="dark"] .xynolog-delegate-progress__subject,
 [data-theme="dark"] .xynolog-delegate-progress__tally,
 [data-theme="dark"] .xynolog-delegate-progress__params {

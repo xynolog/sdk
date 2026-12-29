@@ -138,8 +138,10 @@ var CacheRefreshTable = map[CacheRefreshTrigger][]CacheRefresh{
 		{Reach: CacheRefreshReachHeld, Refetches: []CacheQuery{CacheQueryResource, CacheQueryAnnotations, CacheQueryAnnotation, CacheQueryEvents, CacheQueryReferencedBy, CacheQueryConversations, CacheQueryConversation, CacheQueryConversationRun, CacheQueryResources, CacheQueryMatchedResources, CacheQueryEntityTypes, CacheQueryTagSchemas, CacheQueryEngines}},
 	},
 
-	// The gateway could not replay what a scope missed: everything held of that
-	// resource, and of its annotations, is asked for again.
+	// The gateway could not replay what a scope missed, or the stream carries
+	// the scope for the first time and something may have been recorded before
+	// it did: everything held of that resource, and of its annotations, is asked
+	// for again.
 	CacheRefreshBusResumeGap: {
 		{Reach: CacheRefreshReachSubject, Names: CacheRefreshNames{Resource: CacheRefreshWay{"scope"}}, Refetches: []CacheQuery{CacheQueryAnnotations, CacheQueryAnnotation, CacheQueryResource, CacheQueryEvents, CacheQueryReferencedBy}},
 	},

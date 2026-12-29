@@ -121,6 +121,7 @@ let upload file : Xynolog.Records.Put_binary_request.t =
     originated_from = None;
     instrument = None;
     job_id = None;
+    attempt = None;
     is_draft = None;
     clone_token = None;
     archive_original = None;

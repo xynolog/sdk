@@ -77,20 +77,35 @@ public enum class OperationName(
     @SerialName("job:create")
     JobCreate("job:create"),
 
+    @SerialName("job:ask")
+    JobAsk("job:ask"),
+
     @SerialName("job:status-requested")
     JobStatusRequested("job:status-requested"),
 
     @SerialName("job:list-requested")
     JobListRequested("job:list-requested"),
 
-    @SerialName("job:limits-requested")
-    JobLimitsRequested("job:limits-requested"),
+    @SerialName("job:take")
+    JobTake("job:take"),
+
+    @SerialName("job:claim")
+    JobClaim("job:claim"),
+
+    @SerialName("job:settle")
+    JobSettle("job:settle"),
 
     @SerialName("job:cancel-requested")
     JobCancelRequested("job:cancel-requested"),
 
-    @SerialName("job:claim")
-    JobClaim("job:claim"),
+    @SerialName("job:register-workers")
+    JobRegisterWorkers("job:register-workers"),
+
+    @SerialName("job:workers-requested")
+    JobWorkersRequested("job:workers-requested"),
+
+    @SerialName("job:append")
+    JobAppend("job:append"),
 
     @SerialName("conversation:start-run")
     ConversationStartRun("conversation:start-run"),
@@ -136,9 +151,6 @@ public enum class OperationName(
 
     @SerialName("weave:rebuild")
     WeaveRebuild("weave:rebuild"),
-
-    @SerialName("smelt:rebuild-anchors")
-    SmeltRebuildAnchors("smelt:rebuild-anchors"),
 
     @SerialName("yield:create")
     YieldCreate("yield:create"),

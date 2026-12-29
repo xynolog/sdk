@@ -8,7 +8,6 @@ final class StateCaseWire: Sendable {
   private struct Script: Sendable {
     var replies: [String: [[String: JSONValue]]]
     var waiting: [String: [SharedWait<[String: JSONValue]>]] = [:]
-    var jobs: [String: JSONValue] = [:]
   }
 
   let transport = ProbeTransport(channels: bridgedChannels)
@@ -38,7 +37,7 @@ final class StateCaseWire: Sendable {
     let result: Result<[String: JSONValue], any Error>
     if reply == descriptor.failure {
       result = .failure(
-        projectFailure(payload, on: descriptor.failure, stamps: descriptor.failureStamps))
+        projectFailure(payload, on: descriptor.failure))
     } else if reply == descriptor.result {
       result = .success(payload)
     } else {
@@ -72,30 +71,6 @@ final class StateCaseWire: Sendable {
       if let first = script.replies[channel]?.first {
         answer = first
         script.replies[channel]?.removeFirst()
-      } else if mode == "jobs" {
-        switch channel {
-        case Channels.jobCreate.name:
-          answer = ["jobId": .string("job-1")]
-        case Channels.jobStatusRequested.name:
-          let id = payload["jobId"] ?? .string("job-1")
-          let type = (try? id.text).flatMap { script.jobs[$0] } ?? .string("mark")
-          answer = [
-            "status": .string("running"),
-            "metadata": .object([
-              "id": id, "type": type, "userId": .string("did:web:kb.test:users:person"),
-              "created": .string("2026-10-01T00:00:00.000Z"), "revision": .number(2),
-              "retryCount": .number(0), "maxRetries": .number(1),
-            ]),
-            "params": .object(["resourceId": .string("res-1")]),
-            "startedAt": .string("2026-10-01T00:00:01.000Z"), "progress": .object([:]),
-          ]
-        default: break
-        }
-      }
-      if channel == Channels.jobCreate.name, let type = payload["jobType"],
-        let id = try? answer?["jobId"]?.text
-      {
-        script.jobs[id] = type
       }
       return (index, answer)
     }
@@ -103,9 +78,7 @@ final class StateCaseWire: Sendable {
       if delay > .zero { try await clock.sleep(for: delay) }
       let payload: [String: JSONValue] =
         switch channel {
-        case Channels.jobCreate.name, Channels.jobStatusRequested.name,
-          Channels.markCreateRequest.name:
-          ["response": .object(answer)]
+        case Channels.markCreateRequest.name: ["response": .object(answer)]
         default: answer
         }
       transport.deliver(

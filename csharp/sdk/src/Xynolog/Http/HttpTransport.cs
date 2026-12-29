@@ -267,7 +267,7 @@ public sealed partial class HttpTransport : IDisposable
                     try { return Required.TryRead<BusEmitAccepted>(await ReceivedJson.ReadAsync(response.Content, linked.Token).ConfigureAwait(Spawning.Captures), out var accepted, out _) ? accepted.Subscribers : null; }
                     catch (JsonException) { return null; }
                 }
-                var failure = await RefusalAsync(response, linked.Token).ConfigureAwait(Spawning.Captures);
+                var (failure, _) = await RefusedAsync(response, linked.Token).ConfigureAwait(Spawning.Captures);
                 if (failure.Code == TransportErrorCode.Unauthorized && !renewed)
                 {
                     renewed = true;
@@ -407,7 +407,7 @@ public sealed partial class HttpTransport : IDisposable
                 {
                     using (response)
                     {
-                        var error = await RefusalAsync(response, lifetime.Token).ConfigureAwait(Spawning.Captures);
+                        var (error, _) = await RefusedAsync(response, lifetime.Token).ConfigureAwait(Spawning.Captures);
                         failures.Publish(error);
                         if (error.Code == TransportErrorCode.Unauthorized)
                         {
@@ -521,11 +521,11 @@ public sealed partial class HttpTransport : IDisposable
         if (id is not null && frame.Scope is ResourceId scope && Required.IsPlace(scope, id))
             watermarks[scope.Value] = id;
         ActivityContext parent = default;
-        if (frame.Payload.TryGetProperty(ProtocolFacts.TraceField, out var trace))
+        if (frame.Payload.TryGetProperty(BusChannels.TraceField, out var trace))
         {
             if (Required.TryRead<TraceCarrier>(trace, out var carrier, out _)) parent = SentUnder(carrier);
             var payload = JsonNode.Parse(frame.Payload.GetRawText())?.AsObject() ?? throw new JsonException("Null frame payload");
-            payload.Remove(ProtocolFacts.TraceField);
+            payload.Remove(BusChannels.TraceField);
             frame = frame with { Payload = JsonSerializer.SerializeToElement(payload) };
         }
         // A frame that carried no trace is received in a span begun in no other: the root of a trace of its own, which it
@@ -711,7 +711,7 @@ public sealed partial class HttpTransport : IDisposable
             : (owned ?? throw new InvalidOperationException("No HTTP handler")).SendAsync(request, cancellation);
     }
 
-    private async Task<TransportError> RefusalAsync(HttpResponseMessage response, CancellationToken cancellation)
+    private async Task<Refused> RefusedAsync(HttpResponseMessage response, CancellationToken cancellation)
     {
         string text;
         using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(timing.HttpRequestTimeoutMs), clock);
@@ -725,7 +725,7 @@ public sealed partial class HttpTransport : IDisposable
             if (Required.TryRead<LimitRefusal>(ReceivedJson.Read(text), out var refusal, out _) && TransportErrorCode.OfLimitRefusal(status, refusal.Code) is { } limited) code = limited;
         }
         catch (JsonException) { }
-        return new TransportError(code, $"HTTP {status}: {text}", status);
+        return new(new TransportError(code, $"HTTP {status}: {text}", status), text);
     }
 
     private static double RetryAfter(HttpResponseMessage response) =>

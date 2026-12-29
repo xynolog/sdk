@@ -4,7 +4,7 @@
 [![codecov](https://codecov.io/gh/xynolog/sdk/graph/badge.svg?component=typescript-sdk)](https://app.codecov.io/gh/xynolog/sdk/components)
 [![npm version](https://img.shields.io/npm/v/@xynolog/sdk.svg)](https://www.npmjs.com/package/@xynolog/sdk)
 [![npm downloads](https://img.shields.io/npm/dm/@xynolog/sdk.svg)](https://www.npmjs.com/package/@xynolog/sdk)
-[![License](https://img.shields.io/npm/l/@xynolog/sdk.svg)](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE)
+[![License](https://img.shields.io/npm/l/@xynolog/sdk.svg)](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE)
 
 The TypeScript SDK for [Xynolog](https://github.com/xynolog/sdk), an open platform for building
 trusted AI knowledge bases: a shared workspace where humans and AI agents
@@ -17,10 +17,10 @@ A person's application and an AI agent use the same client. The SDK does not
 tell them apart.
 
 It has the same namespaces, methods and behaviour as the
-[Rust SDK](https://github.com/xynolog/sdk/tree/v0.8.5/rust/sdk) ([`xynolog`](https://crates.io/crates/xynolog) on crates.io)
-the [Python SDK](https://github.com/xynolog/sdk/tree/v0.8.5/python/sdk) ([`xynolog`](https://pypi.org/project/xynolog/) on PyPI)
-the [Go SDK](https://github.com/xynolog/sdk/tree/v0.8.5/go) ([`github.com/xynolog/sdk/go`](https://pkg.go.dev/github.com/xynolog/sdk/go) on pkg.go.dev)
-and the [Kotlin SDK](https://github.com/xynolog/sdk/tree/v0.8.5/kotlin/sdk), for Kotlin and Java programs,
+[Rust SDK](https://github.com/xynolog/sdk/tree/v0.8.6/rust/sdk) ([`xynolog`](https://crates.io/crates/xynolog) on crates.io)
+the [Python SDK](https://github.com/xynolog/sdk/tree/v0.8.6/python/sdk) ([`xynolog`](https://pypi.org/project/xynolog/) on PyPI)
+the [Go SDK](https://github.com/xynolog/sdk/tree/v0.8.6/go) ([`github.com/xynolog/sdk/go`](https://pkg.go.dev/github.com/xynolog/sdk/go) on pkg.go.dev)
+and the [Kotlin SDK](https://github.com/xynolog/sdk/tree/v0.8.6/kotlin/sdk), for Kotlin and Java programs,
 and the five are held to the same [conformance suite](https://github.com/xynolog/protocol/tree/main/conformance/sdk).
 New to Xynolog? The [Introduction](https://github.com/xynolog/docs/blob/main/builder/INTRODUCTION.md)
 explains the domain and the ideas the API falls out of.
@@ -71,13 +71,15 @@ const context = await session.client.gather.resource(resourceId);
 
 // Generate: a new resource, grounded in that context and linked to its source.
 const done = await session.client.yield.delegate({
+  yields: 'resource',
   title: 'Attention Is All You Need: a summary',
   storageUri: 'file://generated/attention-summary.md',
   context,
   task: 'summary',
 });
-if (done.result && 'resourceId' in done.result) {
-  console.log('The summary is', done.result.resourceId);
+// The job says what was made for it, by the record: here, a resource.
+if (done.made && 'resourceId' in done.made) {
+  console.log('The summary is', done.made.resourceId);
 }
 
 opened.dispose(); // what the sign-in gave (Connect): its client, then the session
@@ -195,21 +197,21 @@ Every request these make, of the gateway and of the issuer, is sent with the `fe
 given, or with the runtime's own when they are given none. `signInDevice`, `fromKept`,
 `fromHttp`, `startAgentSession` and `XynologBrowser` take it in their options as `fetch`
 (`startAgentSession` for the gateway: the issuer is asked with the one its `ServiceToken` was
-made with); `ServiceToken`, `signOut` and `httpDiscovery` take it as their last argument, and
+made with); `ServiceToken` and `signOut` take it as their last argument, and
 `createHttpSessionFactory` in its options as `fetch`. The certificates a request trusts, and the proxy it goes through, are that fetch's:
 the SDK reads no setting of its own for either. In Node, a gateway whose certificate another
 authority signed is reached with undici's `fetch` sent through an `Agent` that trusts that
 authority; in a browser page, the browser decides.
-[`@xynolog/http-transport`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/http-transport#the-fetch-it-sends-with)
+[`@xynolog/http-transport`](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/http-transport#the-fetch-it-sends-with)
 says which requests that covers.
 
 Every request these make waits the timing its caller gives them. A client's `ClientTiming`
 bounds what it asks over the bus, and a transport's `TransportTiming` bounds each request it
-sends over HTTP: of the gateway, of the issuer, and of the launcher. Both are required wherever
+sends over HTTP: of the gateway and of the issuer. Both are required wherever
 something makes a request: `XynologClient`, `HttpTransport`, `XynologSession.fromKept` and
 `fromHttp`, `XynologClient.fromHttp`, `createHttpSessionFactory`, `XynologBrowser` and
-`getBrowser` take both, and `signInDevice`, `startAgentSession`, `ServiceToken`, `signOut`,
-`renewKept` and `httpDiscovery` take the transport's. `DEFAULT_CLIENT_TIMING` and
+`getBrowser` take both, and `signInDevice`, `startAgentSession`, `ServiceToken`, `signOut`
+and `renewKept` take the transport's. `DEFAULT_CLIENT_TIMING` and
 `DEFAULT_TRANSPORT_TIMING`, from `@xynolog/core`, hold the values
 [`timing.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/client/timing.ml)
 gives; a caller that changes one spreads the record and names it:
@@ -223,7 +225,7 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield.resource`, `yield.representation`, `yield.message`, `yield.delegate` |
+| Writing | `yield` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield.resource`, `yield.representation`, `yield.anchoredText`, `yield.message`, `yield.delegate` |
 | | `mark` | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate`, `mark.updateEntityTypes`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.addEntityTypes`, `frame.addTagSchema` |
@@ -236,6 +238,13 @@ Beside the eight are `job` and `conversation`, and `auth` and `system` when the
 client has a gateway. `auth.mediaUrl` gives the address of one file of a resource, for an
 image, a player or a download link, which send no `Authorization` header. What each flow means is in
 [protocol/contract/flows](https://github.com/xynolog/protocol/tree/main/contract/flows).
+
+A job has whoever asked for it and, once it was taken, whoever holds it: a worker, or a person.
+`mark.delegate`, `yield.delegate` and `yield.delegateAnchoredText` ask for one and follow it to
+its end, and `job.create` asks and follows nothing. Each asks anybody, or the one its `askedOf`
+names: `browse.profiles` gives everybody the knowledge base knows by name, and `job.workers` who
+takes which jobs. `job.cancel` asks for a job to be stopped, and `jobDescription` reads from a
+job what it asks for.
 
 The calls of `frame`, `mark`, `bind` and `conversation` that record something, and `yield.turn`,
 take an `instrument`, last and optional: what it was done with, such as a model, a text extractor, an application or a pen, each
@@ -306,7 +315,7 @@ const found = await client.match.search(rId, refId, ctx);     // bounded streams
 Methods return one of: `Promise<T>` (atomic gateway ops),
 `StreamObservable` (bounded progress — thenable, `await` resolves the final value),
 `UploadObservable` (an upload — thenable, `await` resolves to what it was answered with),
-`DelegationObservable` (a delegated job — thenable, `await` resolves the job's completion, typed by its verb),
+`DelegationObservable` (a delegated job, given as it stands at each change — thenable, `await` resolves the job once it is complete),
 `CacheObservable` (live queries — `.subscribe(...)` for `CacheState` emissions,
 `.fresh()` for the explicit network read; deliberately NOT thenable, so a cache read can
 never silently become a round trip), `ClaimsObservable` (a worker's claims — below), a count
@@ -328,26 +337,34 @@ on one client's own bus, where its interface coordinates itself.
 ## A worker
 
 A worker claims jobs from a knowledge base's queue, does each one, and says what became of
-it. `client.job.claim` is its side of the queue. It is given what the worker accepts, each a
-`JobFilter`: the `mark` jobs of one motivation, or the `yield` jobs. The `ClaimsObservable` it
-returns hands out the jobs the worker comes to hold, one at a time, and a held job says its
-own lifecycle.
+it. A program makes a `Worker` for each of its loops when it starts. A `Worker` is what it
+accepts, each a `JobFilter`: the `mark` jobs of one motivation, or the `yield` jobs of one
+kind. It has the engine it does them with, where it has one, and that engine's limits once
+they are known. `client.job.claim(worker)` is its side of the queue. The `ClaimsObservable`
+it returns hands out the jobs the worker comes to hold, one at a time, and a held job says
+how it goes and how it ends.
+
+A `Worker` outlives the client it was given to. The job in hand is the worker's, so a program
+that makes a new client, as after a new sign-in, gives it the same `Worker`: an end that was
+not answered is said again before the worker claims. The DOM has a global of the same name,
+so import this one.
 
 ```ts
-import { annotationOfSpan, reconcile, type Annotation, type Instrument, type QuotedText } from '@xynolog/sdk';
+import { Worker, annotationOfSpan, reconcile, type Annotation, type Instrument, type QuotedText } from '@xynolog/sdk';
 
 /** Your model: the passages of a text worth a highlight, each as the words it quotes. */
 declare function passagesOf(text: string): Promise<QuotedText[]>;
 
 const instrument: Instrument[] = [{ name: 'gemma3', provider: 'ollama' }];   // what it works with: the model it runs
-const claims = client.job.claim({
-  accepts: [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
-});
-claims.refused$.subscribe((refusal) => console.error(`claim refused: ${refusal.message}`));
+const highlighter = new Worker(
+  [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
+  { provider: 'ollama', model: 'gemma3' },
+);
+const claims = client.job.claim(highlighter);
+claims.refused$.subscribe((refusal) => console.error(`refused: ${refusal.message}`));
 claims.subscribe(async (job) => {
   // A completion is its verb's, so the verb is checked before `complete` is called.
   if (job.jobType !== 'mark') return job.fail(`this worker runs no ${job.jobType} job`);
-  await job.start(instrument);
   const text = await client.browse.resourceContent(job.resourceId);
   const quoted = await passagesOf(text);
 
@@ -357,7 +374,7 @@ claims.subscribe(async (job) => {
     if (span) annotations.push(annotationOfSpan({ text, resourceId: job.resourceId, motivation: 'highlighting', span }));
   }
   await job.commit(job.resourceId, annotations, instrument);  // resolves once the record has them
-  await job.complete({ found: quoted.length, persisted: annotations.length }, instrument);   // settles: the next job is claimed
+  await job.complete({ found: quoted.length }, instrument);   // ends the attempt: the next job is claimed
 });
 ```
 
@@ -383,20 +400,32 @@ claims.subscribe(async (job) => {
   one grant.
 - **Its issuer says what it is called**, as it does of a person: the `name` claim of its
   token, by which readers name the agent.
-- **It says what it used**, as the `instrument` of each call that takes one: `job.start`, each
+- **It says what it used**, as the `instrument` of each call that takes one: each
   `job.commit`, the upload of what a `yield` job made, `job.complete`, and `job.fail` when its
   own work failed. Each message carries what its call was given, and the job keeps none for the
-  next. A failure the SDK says of itself, as when the claims stop while a job is held, carries
+  next. An end the SDK says of itself, as when the claims stop while a job is held, carries
   none. The worker says nothing else about itself: the knowledge base names it, from the account
   it signed in as.
 - **Its stream names `JOB_CLAIM_CHANNELS`**, and the reply channels of whatever else it
   awaits. A client whose stream does not is refused at once, as `bus.unsubscribed`.
+- **It says who works here first.** Before any of its workers claims, a client tells the queue
+  which workers its program runs: each by the id it was made with, what it accepts, and its
+  engine and limits. It says so again when its stream opens again, when a worker is given to
+  it or stopped, and when `worker.setLimits(limits)` states a limit. The answer is what the
+  account's workers hold. A job a killed run of the program left is ended then, as a failure
+  that may be tried again.
+- **It claims when it is idle**: once the queue has that list, each time the end of a job is
+  answered, and when a job it accepts is announced as waiting. A claim answered with nothing
+  pending is no refusal, and the worker waits. `claims.refused$` gives each refusal: of a
+  claim, of the list, or an answer that did not come.
 - **The SDK builds what a worker commits.** `reconcile(text, quoted)` finds the words a model
   quoted in a text: a span of the text's own, with its offsets, or `null` when they are
   nowhere in it. `annotationOfSpan` builds the annotation of a span (its selectors, and its
   `body` if it has one), with an id derived from what the annotation is, so that committing it
   again after a retry writes nothing new; given a PDF's `anchored` text in place of `text`, it
-  anchors the span by where it is on the page. A span that is not the text's throws a
+  anchors the span by where it is on the page. That text is one of the PDF's files:
+  `browse.resourceAnchoredText` reads it, or says that nobody has added one, and never waits
+  for one. `yield.delegateAnchoredText` asks a worker to make it. A span that is not the text's throws a
   `SpanRefusedError`, whose `code` names the refusal. `annotationOfResource` builds an
   annotation of a resource as a whole, with no selector. Neither says who made the annotation
   or what with: the knowledge base sets both, and refuses an annotation that arrives with
@@ -406,23 +435,39 @@ claims.subscribe(async (job) => {
   builders make nothing a hand-written payload could not, so nothing a knowledge base relies
   on rests on them.
 - **A held job describes its job**: `job.description` is its params as its verb reads
-  them, a `MarkJobParams` for a `mark` job and a `GenerationJobParams` for a `yield` job,
+  them, a `MarkJobParams` for a `mark` job and a `YieldJobParams` for a `yield` job: a
+  `GenerationJobParams` or an `AnchoredTextJobParams`, told apart by what it `yields`. It is
   without the members of `JobParams` the dispatcher adds. A job whose params are not its verb's is
   failed at once and never handed out.
 - **A held job commits for itself**: `job.commit(resourceId, annotations, instrument, signal)`
-  sends the batch as `mark:commit`, citing the job, and resolves once the record says it has
-  it. When no answer comes, or one that cannot be read, it sends the same batch again, for up
-  to two minutes: an annotation is recorded once, by its `id`. The record's refusal rejects at
-  once. A commit that fails otherwise rejects with the failure of its last sending, and the
-  record may hold the batch all the same. One still waiting when the job is settled or the
+  sends the batch as `mark:commit`, citing the job and the attempt, and resolves once the
+  record says it has it. When no answer comes, or one that cannot be read, it sends the same
+  batch again, for up to two minutes: an annotation is recorded once, by its `id`. The
+  record's refusal rejects at once. A commit that fails otherwise rejects with the failure of its last sending, and the
+  record may hold the batch all the same. One still waiting when the attempt is ended or the
   worker stops rejects as `bus.closed`. `signal`, an `AbortSignal`, lets the worker abandon
   one. A batch of no annotations sends nothing. A worker that commits names
   `JOB_COMMIT_CHANNELS` in its stream as well.
-- **A held job settles once**: `complete`, `fail` or `cancel`. Each says the outcome and
-  lets the job go, and the worker claims the next. `claims.stop()` fails a job still held,
-  so the queue runs it again at once.
+- **A held job ends once**: `complete`, `fail` or `release`. Each says the end and lets the
+  job go, and the worker claims the next. `release` gives the job back: it waits for somebody
+  again, with the units reached, and no try is spent. `claims.stop()` gives back a job still
+  held.
+- **An end is said until it is answered.** The call resolves with a `JobReply`: `accepted`,
+  whether the attempt ended as was said, and the `job` as it stands. `accepted` is false when
+  the job was no longer this worker's to end. An end the queue refuses for what it says, such
+  as a result that is not the job's, is said once more as a failure, and the call rejects with
+  that refusal.
+- **`fail` says what went wrong, and the queue decides what follows.** It takes the error, the
+  failure's class where it is known, and the units finished. `deterministic` is a failure no
+  second attempt can change, and `withheld` an answer the model's provider withheld. The queue
+  tries neither again. The `job` of the answer shows which it was: it waits again, or it has
+  failed.
+- **A stop is signalled.** `job.cancelled`, an `AbortSignal`, is aborted when somebody asks
+  for the held job to stop, and when the queue no longer has it held in this attempt. The work
+  stops where it can, and says `job.release()`: the job is cancelled then, where that was
+  asked. Work that is done already is completed.
 - **Each job has a trace of its own**, and a worker's author writes nothing for it. A claim
-  is made in no trace, whatever span the job before it was settled in, and a job is handed
+  is made in no trace, whatever span the job before it was ended in, and a job is handed
   over in the trace its reply arrived in, which is its claim's: the span a worker that
   exports telemetry opens around a job, and what the job sends from inside it, continue
   that trace. A reply that arrived in none is received in the transport's own
@@ -433,8 +478,20 @@ claims.subscribe(async (job) => {
   not reach, such as work passed to another process. OpenTelemetry's W3C trace-context
   propagator (`W3CTraceContextPropagator`) takes it as it is. The SDK reads and writes every
   trace as W3C trace context, whatever propagator the program installed, or none.
+- **`claims.vitals()`** is what the worker can say of itself: when it last heard of a job that
+  waits, was last given one, was active and ended one, the job it holds, and how many it has
+  completed. **`claims.stalled$`** gives each held job that has shown no activity for fifteen
+  minutes: no progress, no checkpoint and no commit. Its first reader is given the latest
+  `ERRORS_KEPT_FOR_FIRST_READER_COUNT` stalls found before it came, in order.
 
-The [`xynolog-worker` skill](https://github.com/xynolog/sdk/blob/v0.8.5/skills/xynolog-worker/SKILL.md)
+A person can hold a job too, or a program that takes one by hand. `client.job.take(job)` takes
+a job that waits, and `client.job.complete(job, result)` and `client.job.release(job)` end
+it. Somebody who comes too late is answered, and nothing rejects: `accepted` is false, and the
+`job` beside it says who has it. What they make for the job names it: `mark.annotation` and
+`yield.resource` each take a `jobId` and an `attempt`, which are `job.metadata.id` and
+`job.attempt`.
+
+The [`xynolog-worker` skill](https://github.com/xynolog/sdk/blob/v0.8.6/skills/xynolog-worker/SKILL.md)
 is a whole worker, sign-in to shutdown, and
 [`protocol/contract/WORKER-CONTRACT.md`](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md)
 is what a worker promises the dispatcher.
@@ -458,7 +515,7 @@ is what a worker promises the dispatcher.
   selectors of the span, and an id derived from what the annotation is. Every SDK has the
   three, and `protocol/specs/src/annotations/builder-cases.json` and `reconcile-cases.json` hold them
   to the same answers.
-- **A worker's side of the job queue** — `job.claim`, the held jobs it hands out,
+- **A worker's side of the job queue** — `Worker`, `job.claim`, the held jobs it hands out,
   `startAgentSession` and `privateKeyFromPem` for a worker's sign-in, and
   `JOB_CLAIM_CHANNELS` and `JOB_COMMIT_CHANNELS` for its stream.
 - **Session layer** — `XynologSession` (per-KB auth, proactive token refresh, lifecycle),
@@ -466,15 +523,10 @@ is what a worker promises the dispatcher.
   where a sign-in is kept (`MemorySignIn`, `keptIn`), `signOut`, the `httpKb` helper for
   endpoint shapes, and `SignInStore` and `stateDir` for the sign-in `xynolog login` keeps.
 - **Flow state machines** — closure-based factories (`createMarkStateUnit`, `…Gather…`,
-  `…Match…`, `…Yield…`, `…Beckon…`) wrapping each long-running flow with `loading$`/`error$`/
-  progress observables, and `createJobsStateUnit`, every job of a knowledge base or of one
+  `…Match…`, `…Yield…`, `…Beckon…`) holding each long-running flow as observables: what was
+  gathered, with its `loading$` and `error$`, or the delegated `job$` as it stands, with its
+  `failure$`; and `createJobsStateUnit`, every job of a knowledge base or of one
   of its resources as one `state$`, whoever asked for it; UI-shape-agnostic ([docs' `builder/STATE-UNITS.md`](https://github.com/xynolog/docs/blob/main/builder/STATE-UNITS.md)).
-- **KB discovery** — the consumer side of the launcher's published KB view:
-  `httpDiscovery` (polls the Browser origin's `DISCOVERY_URL_PATH` with ETag/304),
-  `textDiscovery` (bring-your-own IO — the sdk never imports `fs`), and
-  `subscribeDiscovery` (a polling diff stream with a typed absent-vs-managed state).
-  Descriptors only; auth stays per-KB. Types (`DiscoveredKB`, `DiscoveryDocument`) come
-  from `@xynolog/core`'s generated schema.
 - **Helpers & types** — the cache primitive behind live queries
   ([`protocol/contract/CACHE-SEMANTICS.md`](https://github.com/xynolog/protocol/blob/main/contract/CACHE-SEMANTICS.md)),
   `createSearchPipeline`, branded ids, and the unified error hierarchy (`XynologError`,
@@ -484,7 +536,7 @@ is what a worker promises the dispatcher.
 
 This is everything a non-web consumer (TUI, mobile, daemon, agent) needs — nothing
 page-shaped. Page-level state machines and components, including the **embeddable
-`ResourceViewer`**, live in [`@xynolog/react-ui`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/react-ui).
+`ResourceViewer`**, live in [`@xynolog/react-ui`](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/react-ui).
 
 ## Documentation
 
@@ -500,16 +552,16 @@ who the SDK is for, where it goes, and the docs in reading order.
 
 ## Related packages
 
-- [`xynolog`](https://github.com/xynolog/sdk/tree/v0.8.5/rust/sdk) — the Rust SDK, a full peer of this one, on [crates.io](https://crates.io/crates/xynolog)
-- [`xynolog`](https://github.com/xynolog/sdk/tree/v0.8.5/python/sdk) — the Python SDK, on [PyPI](https://pypi.org/project/xynolog/)
-- [`github.com/xynolog/sdk/go`](https://github.com/xynolog/sdk/tree/v0.8.5/go) — the Go SDK, on [pkg.go.dev](https://pkg.go.dev/github.com/xynolog/sdk/go), which the `xynolog` launcher is built on
-- [`@xynolog/core`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/core) — domain types, `ITransport` contract, `Bus`, OpenAPI-derived schemas
-- [`@xynolog/http-transport`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/http-transport) — HTTP transport (`HttpTransport`, `HttpContentTransport`)
-- [`@xynolog/observability`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/observability) — OpenTelemetry tracing the SDK propagates across the bus
-- [`@xynolog/react-ui`](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/react-ui) — the embeddable `ResourceViewer` (bring-your-own-session) plus React hooks (`useResourceLoader`, `useMediaUrl`, `useObservable`) and the web `SessionStorage`; its docs cross-link the [Developer Guide](https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md)
+- [`xynolog`](https://github.com/xynolog/sdk/tree/v0.8.6/rust/sdk) — the Rust SDK, a full peer of this one, on [crates.io](https://crates.io/crates/xynolog)
+- [`xynolog`](https://github.com/xynolog/sdk/tree/v0.8.6/python/sdk) — the Python SDK, on [PyPI](https://pypi.org/project/xynolog/)
+- [`github.com/xynolog/sdk/go`](https://github.com/xynolog/sdk/tree/v0.8.6/go) — the Go SDK, on [pkg.go.dev](https://pkg.go.dev/github.com/xynolog/sdk/go), which the `xynolog` launcher is built on
+- [`@xynolog/core`](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/core) — domain types, `ITransport` contract, `Bus`, OpenAPI-derived schemas
+- [`@xynolog/http-transport`](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/http-transport) — HTTP transport (`HttpTransport`, `HttpContentTransport`)
+- [`@xynolog/observability`](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/observability) — OpenTelemetry tracing the SDK propagates across the bus
+- [`@xynolog/react-ui`](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/react-ui) — the embeddable `ResourceViewer` (bring-your-own-session) plus React hooks (`useResourceLoader`, `useMediaUrl`, `useObservable`) and the web `SessionStorage`; its docs cross-link the [Developer Guide](https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md)
 
 ## License
 
-Apache-2.0 — see [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE).
+Apache-2.0 — see [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE).
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

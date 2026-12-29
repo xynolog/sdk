@@ -6,13 +6,13 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A resource's stream. */
+/** A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. */
 @Generated
 @Serializable
 public data class ArchivistLayoutStreamsResource(
     /** The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. */
     public val name: String,
-    /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */
+    /** The tree the file is in: `root`, the working tree, or `stateHome`, the state directory. */
     public val tree: ArchivistLayoutStreamsResourceTree,
     /** Its path in its tree, `/`-separated. */
     public val path: String,

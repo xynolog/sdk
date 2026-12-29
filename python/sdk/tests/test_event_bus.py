@@ -45,14 +45,14 @@ def test_a_reader_of_a_channel_does_not_see_a_scope_and_a_scope_sees_only_its_ow
 def test_a_reader_of_several_channels_is_given_them_in_the_order_they_were_published() -> None:
     async def scenario() -> None:
         bus = EventBus()
-        among = bus.frames_among(["job:complete", "job:fail", "job:report-progress"])
+        among = bus.frames_among(["job:checkpoint", "job:cancel-requested", "job:report-progress"])
         bus.emit("job:report-progress", {"n": 1})
-        bus.emit("job:queued", {"n": 2})
-        bus.emit("job:fail", {"n": 3})
+        bus.emit("job:create", {"n": 2})
+        bus.emit("job:cancel-requested", {"n": 3})
         bus.emit("job:report-progress", {"n": 4})
         # What is published into a scope is not published to everyone.
-        bus.emit("job:complete", {"n": 5}, scope=ONE)
-        bus.emit("job:complete", {"n": 6})
+        bus.emit("job:checkpoint", {"n": 5}, scope=ONE)
+        bus.emit("job:checkpoint", {"n": 6})
         bus.destroy()
         assert await soon(numbers(among)) == [1, 3, 4, 6]
 
@@ -143,16 +143,16 @@ def test_by_type_a_frame_is_published_as_its_channel_writes_it_and_read_as_its_c
 
 def test_a_transport_delivers_into_each_bus_it_was_bridged_into_every_frame_it_carries_whatever_its_scope() -> None:
     async def scenario() -> None:
-        transport = FaultyTransport(channels=("mark:added", "job:complete"))
+        transport = FaultyTransport(channels=("mark:added", "job:checkpoint"))
         bus, second = EventBus(), EventBus()
         transport.bridge_into(bus)
         transport.bridge_into(second)
-        heard = bus.frames_among(["mark:added", "job:complete"])
+        heard = bus.frames_among(["mark:added", "job:checkpoint"])
         scoped = bus.frames_on("mark:added", scope=ONE)
-        also = second.frames_on("job:complete")
+        also = second.frames_on("job:checkpoint")
 
         transport.deliver(Frame(channel="mark:added", payload={"n": 1}))
-        transport.deliver(Frame(channel="job:complete", payload={"n": 2}, correlation_id="cid-2"))
+        transport.deliver(Frame(channel="job:checkpoint", payload={"n": 2}, correlation_id="cid-2"))
         transport.deliver(Frame(channel="mark:added", payload={"n": 3}, scope=ONE))
         await transport.close()
         # A closed transport delivers no more, and the bus is its client's to end.

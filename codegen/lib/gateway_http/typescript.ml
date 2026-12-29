@@ -19,7 +19,7 @@ let camel header =
 
 let route (r : Model.route) =
   let media key = Option.map (fun m -> S.entry (Ident key) (Str m)) in
-  S.entry (Ident r.operation_id)
+  S.entry (Ident r.name)
     (Object
        {
          layout = Inline;

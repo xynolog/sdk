@@ -232,7 +232,7 @@ public sealed class Bus
             if (request is not { ValueKind: JsonValueKind.Object } stated || !stated.TryGetProperty(name, out var value)) return null;
             failure[name] = JsonSerializer.SerializeToNode(value);
         }
-        return TryDecode<TFailure>(JsonSerializer.SerializeToElement(failure), out var decoded, out _) ? decoded : null;
+        return TryDecode<TFailure>(operation.Failure.Name, JsonSerializer.SerializeToElement(failure), out var decoded, out _) ? decoded : null;
     }
 
     /// <summary>What every SDK says of <paramref name="refusal"/>: its channel, and its first fault.</summary>
@@ -270,7 +270,7 @@ public sealed class Bus
     internal static Heard<T> Read<T>(Carried carried) where T : class => carried switch
     {
         RefusedBusFrame refused => new Heard<T>.Refused(refused.Refusal),
-        ReceivedBusFrame received => TryDecode<T>(received.Frame.Payload, out var payload, out var fault)
+        ReceivedBusFrame received => TryDecode<T>(received.Channel, received.Frame.Payload, out var payload, out var fault)
             ? new Heard<T>.Delivered(new Types.Delivered<T>
             {
                 Payload = payload,
@@ -301,26 +301,28 @@ public sealed class Bus
     /// <see cref="TransportError"/> (<c>error</c>) for a payload that is not that channel's, saying its first fault in
     /// every SDK's words.</summary>
     internal static T Decoded<T>(string channel, JsonElement payload) where T : class =>
-        TryDecode<T>(payload, out var decoded, out var fault)
+        TryDecode<T>(channel, payload, out var decoded, out var fault)
             ? decoded
             : throw new TransportError(TransportErrorCode.Error, "a payload on " + channel + " is not that channel's: " + fault.Said());
 
-    /// <summary>A payload as <typeparamref name="T"/>, held to the table before it is decoded, and decoded as the table
-    /// reads it; or its first fault. What the gateway stamps on a payload (a member whose name begins <c>_</c>) is the
-    /// bus's, not the payload's: one <typeparamref name="T"/> does not declare is left out before the payload is read.</summary>
-    private static bool TryDecode<T>(JsonElement payload, [NotNullWhen(true)] out T? decoded,
+    /// <summary>A payload on <paramref name="channel"/> as <typeparamref name="T"/>, held to the table before it is
+    /// decoded, and decoded as the table reads it; or its first fault. What the gateway stamps on a payload (a member whose
+    /// name begins <c>_</c>) is the bus's, not the payload's: one the channel does not declare is left out before the
+    /// payload is read.</summary>
+    private static bool TryDecode<T>(string channel, JsonElement payload, [NotNullWhen(true)] out T? decoded,
         [NotNullWhen(false)] out Fault? fault) where T : class =>
-        Required.TryRead(Declared(typeof(T).Name, payload), out decoded, out fault);
+        Required.TryRead(Unstamped(channel, payload), out decoded, out fault);
 
-    /// <summary><paramref name="payload"/> without what the gateway stamped on it that <paramref name="schema"/> does
+    /// <summary><paramref name="payload"/> without what the gateway stamped on it that <paramref name="channel"/> does
     /// not declare.</summary>
-    private static JsonElement Declared(string schema, JsonElement payload)
+    internal static JsonElement Unstamped(string channel, JsonElement payload)
     {
         if (payload.ValueKind != JsonValueKind.Object) return payload;
+        var stamps = BusChannels.ChannelFacts[channel].Stamps;
         JsonObject? copy = null;
         foreach (var property in payload.EnumerateObject())
         {
-            if (!property.Name.StartsWith('_') || Required.Declares(schema, property.Name)) continue;
+            if (!property.Name.StartsWith('_') || stamps.Contains(property.Name)) continue;
             copy ??= JsonNode.Parse(payload.GetRawText())?.AsObject() ?? throw new JsonException("A bus payload is null.");
             copy.Remove(property.Name);
         }

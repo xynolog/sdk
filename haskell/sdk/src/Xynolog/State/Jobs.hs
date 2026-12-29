@@ -19,8 +19,9 @@ import Streaming.Prelude qualified as Stream
 import Xynolog.Channels (Channel (JobAnnounce), channelName)
 import Xynolog.Client qualified as Client
 import Xynolog.Internal.Bus qualified as Bus
-import Xynolog.Internal.Delegation (asksAgainAfter, metadataOf)
 import Xynolog.Internal.Job qualified as Job
+import Xynolog.Internal.JobDescription (metadataOf, paramsOf)
+import Xynolog.Internal.RetryPolicy (asksAgainAfter)
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.StateValue qualified as State
 import Xynolog.Internal.Transport qualified as Transport
@@ -165,14 +166,6 @@ takePage unit heardBefore page = do
       | otherwise = (Set.insert identity heardOf, hold job jobs)
       where
         identity = jobMetadataId (metadataOf job)
-
-paramsOf :: Job -> JobParams
-paramsOf job = case job of
-  JobJobPending one -> jobPendingParams one
-  JobJobRunning one -> jobRunningParams one
-  JobJobComplete one -> jobCompleteParams one
-  JobJobFailed one -> jobFailedParams one
-  JobJobCancelled one -> jobCancelledParams one
 
 dispose :: JobsStateUnit -> IO ()
 dispose unit = Tasks.dispose (tasks unit) `finally` atomically (State.complete (shown unit))

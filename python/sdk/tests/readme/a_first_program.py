@@ -1,7 +1,7 @@
 from xynolog.client import XynologClient
 from xynolog.identifiers import ResourceId
 from xynolog.transport import Transport, byte_source_of
-from xynolog.types import GenerationJobParams, JobDeclined, LinkingJobParams, PutBinaryRequest
+from xynolog.types import GenerationJobParams, LinkingJobParams, PutBinaryRequest, ResourceMade
 
 
 async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceId | None:
@@ -25,12 +25,12 @@ async def summarize(client: XynologClient[Transport], paper: bytes) -> ResourceI
     # Generate: a new resource, grounded in that context and linked to its source.
     done = await client.yield_.delegate(
         GenerationJobParams(
+            yields="resource",
             title="Attention Is All You Need: a summary",
             storage_uri="file://generated/attention-summary.md",
             context=context,
             task="summary",
         )
     )
-    # What a `yield` job reports is the resource it made. One that could not read what it was given declines, and makes nothing.
-    made = done.result
-    return None if made is None or isinstance(made, JobDeclined) else made.resource_id
+    # The job says what was made for it, by the record: here, a resource. A job that was declined made nothing.
+    return done.made.resource_id if isinstance(done.made, ResourceMade) else None

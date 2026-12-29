@@ -221,8 +221,8 @@ func (e *IdentityUnverifiableError) ErrorCode() string { return string(e.Reason)
 // HTTP status.
 func (e *IdentityUnverifiableError) Status() (int, bool) { return 0, false }
 
-// JobError is a job its follower saw end without completing: it failed for
-// good, was cancelled, or said nothing for too long.
+// JobError is a job its follower saw end without completing: it failed and is
+// not tried again, or was cancelled.
 type JobError struct {
 	Code    api.JobErrorCode
 	Message string
@@ -230,7 +230,7 @@ type JobError struct {
 	// FailureClass is the failure's class, for a job that failed and whose
 	// failure has one: a caller tells "the provider would not answer"
 	// (withheld) from "the job broke" (deterministic) by it, without reading
-	// the message. A cancellation and a stall have none (nil).
+	// the message. A cancellation has none (nil).
 	FailureClass *api.FailureClass
 }
 

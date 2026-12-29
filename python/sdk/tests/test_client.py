@@ -16,11 +16,11 @@ import pytest
 from aio import run, soon, turns
 from gateway_server import GatewayServer
 from json_values import JsonObject
-from kb import job_held, refusing, silent
+from kb import HOLDER, job_held, refusing, silent
 from pydantic import JsonValue
 
 from xynolog.bus import Bus
-from xynolog.channels import BRIDGED_CHANNELS, CONVERSATION_CALL_TOOLS_OK, JOB_QUEUED
+from xynolog.channels import BRIDGED_CHANNELS, CONVERSATION_CALL_TOOLS_OK, JOB_ANNOUNCE
 from xynolog.client import ClientTiming, XynologClient
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.event_bus import EventBus
@@ -29,7 +29,7 @@ from xynolog.http import HttpTransport
 from xynolog.identifiers import AnnotationId, ConversationId, JobId, ResourceId, RunId
 from xynolog.model import json_value
 from xynolog.running import Running
-from xynolog.testing import FaultyTransport, GetAnchoredText, InMemoryContent, StubGateway, create_test_client
+from xynolog.testing import FaultyTransport, InMemoryContent, StubGateway, create_test_client
 from xynolog.timing import TransportTiming
 from xynolog.transport import (
     ConnectionState,
@@ -41,7 +41,6 @@ from xynolog.transport import (
     byte_source_of,
 )
 from xynolog.types import (
-    AnchoredTextAbsent,
     AnnotationReference,
     ConversationReference,
     Delivered,
@@ -140,36 +139,27 @@ def world(transport: FaultyTransport | None = None) -> tuple[Client, FaultyTrans
 
 def test_a_client_is_its_namespaces_over_one_transport_and_a_bus_of_its_own() -> None:
     async def scenario() -> None:
-        client, transport = world(FaultyTransport(channels=(*BRIDGED_CHANNELS, JOB_QUEUED.name)))
+        client, transport = world(FaultyTransport(channels=BRIDGED_CHANNELS))
         assert client.transport is transport
         assert isinstance(client.bus, EventBus)
         assert isinstance(client.wire, Bus)
         assert client.timing == ClientTiming()
         # Every frame the transport delivers is on the client's own bus.
-        queued = client.job.queued()
-        heard = client.bus.frames(JOB_QUEUED)
-        transport.deliver(
-            Frame(
-                channel="job:queued",
-                payload={
-                    "jobId": "job-1",
-                    "jobType": "yield",
-                    "resourceId": "res-1",
-                    "userId": "did:web:example.org:users:alice",
-                    "params": {"title": "A summary", "storageUri": "file://a-summary.md"},
-                },
-            )
-        )
-        announced, read = await soon(anext(queued)), await soon(anext(heard))
+        announcements = client.job.announce()
+        heard = client.bus.frames(JOB_ANNOUNCE)
+        transport.deliver(Frame(channel="job:announce", payload={"jobId": "job-1", "job": job_held("running", "yield")}))
+        announced, read = await soon(anext(announcements)), await soon(anext(heard))
         assert isinstance(announced, Delivered)
         assert isinstance(read, Delivered)
-        assert (announced.payload.job_id, read.payload.job_type) == ("job-1", "yield")
+        assert announced.payload.job_id == "job-1"
+        assert isinstance(read.payload.job, JobRunning)
+        assert read.payload.job.metadata.type == "yield"
 
         async with client:
             pass
         # Closed, its own bus has ended, and it is not held again.
         assert client.bus.destroyed
-        assert await anext(queued, None) is None
+        assert await anext(announcements, None) is None
         with pytest.raises(RuntimeError, match="held once"):
             await client.__aenter__()
         await client.close()
@@ -335,7 +325,7 @@ def test_the_engines_are_the_knowledge_bases_with_each_engines_limits_as_its_key
                 {"engine": {"provider": "ollama", "model": "unlisted"}, "limits": {"contextTokens": 1, "maxOutputTokens": 1}},
             ]
         }
-        transport.queue_reply("job:limits-requested", [reported])
+        transport.queue_reply("gather:limits-requested", [reported])
 
         engines = await soon(client.browse.engines().fresh())
         assert [type(engine) for engine in engines] == [EngineWithLimits] * 3
@@ -353,7 +343,6 @@ def test_the_engines_are_the_knowledge_bases_with_each_engines_limits_as_its_key
         assert [frame.channel for frame in transport.emitted] == [
             "browse:engines-requested",
             "gather:limits-requested",
-            "job:limits-requested",
             "match:limits-requested",
         ]
 
@@ -423,7 +412,7 @@ def test_a_request_waits_as_long_as_its_client_was_told_and_a_closed_client_ends
     run(scenario())
 
 
-def test_a_jobs_status_is_the_job_as_the_queue_holds_it_and_its_cancellation_says_whether_the_queue_took_it() -> None:
+def test_a_jobs_status_is_the_job_as_the_queue_holds_it_and_a_stop_asked_for_is_answered_with_the_job() -> None:
     async def scenario() -> None:
         client, transport = world()
         transport.queue_reply("job:status-requested", [job_held("running"), job_held("complete")])
@@ -432,8 +421,46 @@ def test_a_jobs_status_is_the_job_as_the_queue_holds_it_and_its_cancellation_say
         assert isinstance(ended, JobComplete)
         assert (ended.metadata.id, ended.params.resource_id) == ("job-1", RESOURCE)
 
-        transport.queue_reply("job:cancel-requested", [{"cancelled": True}])
-        assert await soon(client.job.cancel(JobId("job-1"))) is True
+        # One that somebody holds goes on, and says who asked: `accepted` is that the stop was asked for.
+        asked: JsonObject = {"by": "did:web:example.org:users:alice", "at": "2026-10-01T00:00:03.000Z"}
+        transport.queue_reply("job:cancel-requested", [{"accepted": True, "job": job_held("running", revision=3, cancelRequested=asked)}])
+        stopping = await soon(client.job.cancel(JobId("job-1")))
+        assert stopping.accepted
+        assert isinstance(stopping.job, JobRunning)
+        assert stopping.job.cancel_requested is not None
+        await client.close()
+
+    run(scenario())
+
+
+def test_a_person_takes_a_job_that_waits_and_ends_the_attempt_they_took() -> None:
+    async def scenario() -> None:
+        client, transport = world()
+        over: JsonObject = {"attempt": 3, "holder": HOLDER, "endedAt": "2026-10-01T00:00:20.000Z"}
+        transport.queue_reply("job:status-requested", [job_held("pending", "yield", lastAttempt=over)])
+        waiting = await soon(client.job.status(JobId("job-1")))
+        taken = job_held("running", "yield", revision=3, attempt=4)
+        transport.queue_reply("job:take", [{"accepted": True, "job": taken, "context": CONTEXT}, {"accepted": False, "job": taken}])
+        took = await soon(client.job.take(waiting))
+        # What it is to be made from comes with the taking, and with nothing else said of the job.
+        assert took.accepted
+        assert took.context is not None
+        assert isinstance(took.job, JobRunning)
+        # One that asks as late as this is answered, and told how the job stands.
+        assert not (await soon(client.job.take(waiting))).accepted
+
+        done = job_held("complete", "yield", revision=4, attempt=4)
+        transport.queue_reply("job:settle", [{"accepted": True, "job": done}, {"accepted": False, "job": done}])
+        ended = await soon(client.job.complete(took.job))
+        assert (ended.accepted, ended.job.status) == (True, "complete")
+        assert not (await soon(client.job.release(took.job, completed_units=["1"]))).accepted
+        # The attempt that is ended is the one that was taken, and a taking names the one before it.
+        assert [(entry.channel, dict(entry.payload)) for entry in transport.request_log[1:]] == [
+            ("job:take", {"jobId": "job-1", "lastAttempt": 3}),
+            ("job:take", {"jobId": "job-1", "lastAttempt": 3}),
+            ("job:settle", {"jobId": "job-1", "attempt": 4, "outcome": "completed"}),
+            ("job:settle", {"jobId": "job-1", "attempt": 4, "outcome": "released", "completedUnits": ["1"]}),
+        ]
         await client.close()
 
     run(scenario())
@@ -510,23 +537,5 @@ def test_a_file_added_to_a_resource_reports_its_progress_gives_its_representatio
             async with aclosing(streamed.stream) as pieces:
                 assert [piece async for piece in pieces] == [b"strokes"]
             assert (await client.browse.resource_representation(RESOURCE)).data == b"picture"
-
-    run(scenario())
-
-
-def test_a_resources_anchored_text_is_what_the_content_transport_answers_and_is_not_asked_for_on_the_bus() -> None:
-    # An absence is an answer, and is given as one.
-    not_yet = AnchoredTextAbsent(kind="not-yet")
-
-    async def scenario() -> None:
-        made = create_test_client(timing=ClientTiming())
-        made.content.seed_anchored_text(RESOURCE, not_yet)
-        client = made.client
-        try:
-            assert await client.browse.resource_anchored_text(RESOURCE) is not_yet
-            assert made.content.calls == [GetAnchoredText(RESOURCE)]
-            assert made.transport.emitted == []
-        finally:
-            await client.close()
 
     run(scenario())

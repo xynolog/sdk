@@ -10,9 +10,9 @@ import { makeTestClient } from '../../../__tests__/test-client';
 import { assertStateUnitAxioms } from '@xynolog/core/testing/axioms';
 
 describe('HoverDwell — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     const aid = annotationId('ann-ax');
-    assertStateUnitAxioms<HoverDwell>({
+    await assertStateUnitAxioms<HoverDwell>({
       setup: () => createHoverDwell(() => {}, 100),
       invocations: (u) => [() => u.enter(aid), () => u.leave()],
     });
@@ -20,9 +20,9 @@ describe('HoverDwell — StateUnit axioms', () => {
 });
 
 describe('BeckonStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     const aid = annotationId('ann-ax');
-    assertStateUnitAxioms<BeckonStateUnit>({
+    await assertStateUnitAxioms<BeckonStateUnit>({
       setup: () => {
         const tc = makeTestClient();
         return {

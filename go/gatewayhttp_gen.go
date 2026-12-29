@@ -51,21 +51,23 @@ var RouteUploadResource = GatewayRoute{Method: "POST", Path: "/resources", Keyed
 // RouteGetResourceRepresentation is getResourceRepresentation.
 var RouteGetResourceRepresentation = GatewayRoute{Method: "GET", Path: "/resources/{id}", Keyed: false}
 
+// RouteGetResourceRepresentationAsLdJson is
+// getResourceRepresentationAsLdJson.
+var RouteGetResourceRepresentationAsLdJson = GatewayRoute{Method: "GET", Path: "/resources/{id}", Keyed: false}
+
 // RouteUploadRepresentation is uploadRepresentation.
 var RouteUploadRepresentation = GatewayRoute{Method: "POST", Path: "/resources/{id}/representations", Keyed: true}
-
-// RouteGetResourceJsonLd is getResourceJsonLd.
-var RouteGetResourceJsonLd = GatewayRoute{Method: "GET", Path: "/resources/{id}/jsonld", Keyed: false}
 
 // RouteGetResourceAnnotations is getResourceAnnotations.
 var RouteGetResourceAnnotations = GatewayRoute{Method: "GET", Path: "/resources/{id}/annotations", Keyed: false}
 
-// RouteGetResourceAnchoredText is getResourceAnchoredText.
-var RouteGetResourceAnchoredText = GatewayRoute{Method: "GET", Path: "/resources/{id}/anchored-text", Keyed: false}
-
 // RouteGetResourceRepresentationWithMediaToken is
 // getResourceRepresentationWithMediaToken.
 var RouteGetResourceRepresentationWithMediaToken = GatewayRoute{Method: "GET", Path: "/api/resources/{id}", Keyed: false}
+
+// RouteGetResourceRepresentationWithMediaTokenAsLdJson is
+// getResourceRepresentationWithMediaTokenAsLdJson.
+var RouteGetResourceRepresentationWithMediaTokenAsLdJson = GatewayRoute{Method: "GET", Path: "/api/resources/{id}", Keyed: false}
 
 // RouteGetConversation is getConversation.
 var RouteGetConversation = GatewayRoute{Method: "GET", Path: "/conversations/{conversationId}", Keyed: false}
@@ -81,33 +83,33 @@ var RouteUploadGivenText = GatewayRoute{Method: "POST", Path: "/given-texts", Ke
 
 // The media type each operation sends and answers with, where it has a body.
 const (
-	routeGetHealthAnswers                               = "application/json"
-	routeGetHealthAtRootAnswers                         = "application/json"
-	routeGetOpenApiDocumentAnswers                      = "application/json"
-	routeGetProtectedResourceMetadataAnswers            = "application/json"
-	routeCreateMediaTokenSends                          = "application/json"
-	routeCreateMediaTokenAnswers                        = "application/json"
-	routeGetCurrentUserAnswers                          = "application/json"
-	routeGetStatusAnswers                               = "application/json"
-	routeSubscribeToBusSends                            = "application/json"
-	routeSubscribeToBusAnswers                          = "text/event-stream"
-	routeEmitOnBusSends                                 = "application/json"
-	routeEmitOnBusAnswers                               = "application/json"
-	routeUploadResourceSends                            = "multipart/form-data"
-	routeUploadResourceAnswers                          = "application/json"
-	routeGetResourceRepresentationAnswers               = "*/*"
-	routeUploadRepresentationSends                      = "multipart/form-data"
-	routeUploadRepresentationAnswers                    = "application/json"
-	routeGetResourceJsonLdAnswers                       = "application/ld+json"
-	routeGetResourceAnnotationsAnswers                  = "application/json"
-	routeGetResourceAnchoredTextAnswers                 = "application/json"
-	routeGetResourceRepresentationWithMediaTokenAnswers = "*/*"
-	routeGetConversationAnswers                         = "application/json"
-	routeUploadMessageSends                             = "multipart/form-data"
-	routeUploadMessageAnswers                           = "application/json"
-	routeGetConversationRunAnswers                      = "application/json"
-	routeUploadGivenTextSends                           = "multipart/form-data"
-	routeUploadGivenTextAnswers                         = "application/json"
+	routeGetHealthAnswers                                       = "application/json"
+	routeGetHealthAtRootAnswers                                 = "application/json"
+	routeGetOpenApiDocumentAnswers                              = "application/json"
+	routeGetProtectedResourceMetadataAnswers                    = "application/json"
+	routeCreateMediaTokenSends                                  = "application/json"
+	routeCreateMediaTokenAnswers                                = "application/json"
+	routeGetCurrentUserAnswers                                  = "application/json"
+	routeGetStatusAnswers                                       = "application/json"
+	routeSubscribeToBusSends                                    = "application/json"
+	routeSubscribeToBusAnswers                                  = "text/event-stream"
+	routeEmitOnBusSends                                         = "application/json"
+	routeEmitOnBusAnswers                                       = "application/json"
+	routeUploadResourceSends                                    = "multipart/form-data"
+	routeUploadResourceAnswers                                  = "application/json"
+	routeGetResourceRepresentationAnswers                       = "*/*"
+	routeGetResourceRepresentationAsLdJsonAnswers               = "application/ld+json"
+	routeUploadRepresentationSends                              = "multipart/form-data"
+	routeUploadRepresentationAnswers                            = "application/json"
+	routeGetResourceAnnotationsAnswers                          = "application/json"
+	routeGetResourceRepresentationWithMediaTokenAnswers         = "*/*"
+	routeGetResourceRepresentationWithMediaTokenAsLdJsonAnswers = "application/ld+json"
+	routeGetConversationAnswers                                 = "application/json"
+	routeUploadMessageSends                                     = "multipart/form-data"
+	routeUploadMessageAnswers                                   = "application/json"
+	routeGetConversationRunAnswers                              = "application/json"
+	routeUploadGivenTextSends                                   = "multipart/form-data"
+	routeUploadGivenTextAnswers                                 = "application/json"
 )
 
 // Each header the gateway's operations are asked with.
@@ -124,9 +126,10 @@ const (
 	ResponseHeaderAcceptRanges    = "Accept-Ranges"
 	ResponseHeaderCacheControl    = "Cache-Control"
 	ResponseHeaderContentLength   = "Content-Length"
+	ResponseHeaderContentLocation = "Content-Location"
 	ResponseHeaderContentRange    = "Content-Range"
-	ResponseHeaderLink            = "Link"
 	ResponseHeaderRetryAfter      = "Retry-After"
+	ResponseHeaderVary            = "Vary"
 	ResponseHeaderWWWAuthenticate = "WWW-Authenticate"
 )
 
@@ -163,6 +166,7 @@ const (
 	resourceUploadFieldOriginatedFrom       = "originatedFrom"
 	resourceUploadFieldInstrument           = "instrument"
 	resourceUploadFieldJobId                = "jobId"
+	resourceUploadFieldAttempt              = "attempt"
 	resourceUploadFieldIsDraft              = "isDraft"
 	resourceUploadFieldCloneToken           = "cloneToken"
 	resourceUploadFieldArchiveOriginal      = "archiveOriginal"
@@ -185,6 +189,7 @@ var resourceUploadFields = []uploadField{
 	{name: resourceUploadFieldOriginatedFrom, required: false},
 	{name: resourceUploadFieldInstrument, required: false},
 	{name: resourceUploadFieldJobId, required: false},
+	{name: resourceUploadFieldAttempt, required: false},
 	{name: resourceUploadFieldIsDraft, required: false},
 	{name: resourceUploadFieldCloneToken, required: false},
 	{name: resourceUploadFieldArchiveOriginal, required: false},
@@ -209,6 +214,33 @@ var representationUploadFields = []uploadField{
 	{name: representationUploadFieldLanguage, required: false},
 	{name: representationUploadFieldInstrument, required: false},
 	{name: representationUploadFieldFile, required: true},
+}
+
+// The name each member of a AnchoredTextUpload is sent under.
+const (
+	anchoredTextUploadFieldFormat          = "format"
+	anchoredTextUploadFieldRel             = "rel"
+	anchoredTextUploadFieldContentChecksum = "contentChecksum"
+	anchoredTextUploadFieldReplaces        = "replaces"
+	anchoredTextUploadFieldJobId           = "jobId"
+	anchoredTextUploadFieldAttempt         = "attempt"
+	anchoredTextUploadFieldLanguage        = "language"
+	anchoredTextUploadFieldInstrument      = "instrument"
+	anchoredTextUploadFieldFile            = "file"
+)
+
+// anchoredTextUploadFields is every member of a AnchoredTextUpload, in the
+// schema's order.
+var anchoredTextUploadFields = []uploadField{
+	{name: anchoredTextUploadFieldFormat, required: true},
+	{name: anchoredTextUploadFieldRel, required: true},
+	{name: anchoredTextUploadFieldContentChecksum, required: true},
+	{name: anchoredTextUploadFieldReplaces, required: false},
+	{name: anchoredTextUploadFieldJobId, required: false},
+	{name: anchoredTextUploadFieldAttempt, required: false},
+	{name: anchoredTextUploadFieldLanguage, required: false},
+	{name: anchoredTextUploadFieldInstrument, required: false},
+	{name: anchoredTextUploadFieldFile, required: true},
 }
 
 // The name each member of a MessageUpload is sent under.

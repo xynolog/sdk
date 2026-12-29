@@ -10,7 +10,9 @@ import xynolog.Generated
 @Serializable
 public data class JobsBudgetsBudgetsItem(
     public val jobType: JobType,
-    /** How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`. */
+    /** What the job yields. On a `yield` job, and on no other. */
+    public val yields: JobYield? = null,
+    /** How many times a failed attempt of a job of this kind may be retried: its record's `metadata.maxRetries`. */
     public val maxRetries: Long,
 ) {
     /** How Java makes a `JobsBudgetsBudgetsItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
@@ -18,7 +20,11 @@ public data class JobsBudgetsBudgetsItem(
         private val jobType: JobType,
         private val maxRetries: Long,
     ) {
-        public fun build(): JobsBudgetsBudgetsItem = JobsBudgetsBudgetsItem(jobType = jobType, maxRetries = maxRetries)
+        private var yields: JobYield? = null
+
+        public fun yields(yields: JobYield?): Builder = apply { this.yields = yields }
+
+        public fun build(): JobsBudgetsBudgetsItem = JobsBudgetsBudgetsItem(jobType = jobType, yields = yields, maxRetries = maxRetries)
     }
 
     public companion object {

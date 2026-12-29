@@ -5,6 +5,7 @@ import NIOHTTP1
 import NIOPosix
 import Synchronization
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 @testable import XynologTesting
@@ -932,18 +933,10 @@ private func heldJobStall(
   async throws -> Subject
 {
   let probe = ProbeTransport(channels: jobClaimChannels)
-  surfaceReplies(probe, cloneAnswer: nil)
+  surfaceReplies(probe, answers: nil)
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
-  let claims = client.job.claim(
-    ClaimOptions(
-      accepts: try decoded(
-        [JobFilter].self,
-        .array([
-          .object([
-            "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
-          ])
-        ]))))
-  var jobs = claims.makeAsyncIterator()
+  let claims = client.job.claim(Worker(accepts: [try marks("highlighting")]))
+  let jobs = claims.makeAsyncIterator()
   guard let job = await jobs.next() else { throw ClockCaseFailure("No job was claimed") }
   let stalled = claims.stalled()
   let stalls = Counter()
@@ -956,40 +949,6 @@ private func heldJobStall(
       await claims.stop()
       client.dispose()
     })
-}
-
-// ── Discovery ───────────────────────────────────────────────────────────
-
-/// A launcher's document: one managed knowledge base at the first read, unchanged at every read
-/// after it.
-private final class LauncherDocument: DiscoveryTransport {
-  let reads = Counter()
-  let did: KbDid
-  init() throws { did = try kbDid("example.org:kb-a") }
-  func read() async -> DiscoveryRead {
-    guard reads.add() == 1 else { return .discoveryUnchanged(DiscoveryUnchanged()) }
-    return .discoveryManaged(
-      DiscoveryManaged(kbs: [
-        DiscoveredKB(
-          host: "localhost", port: 4000, placement: .local,
-          did: did, managedBy: "xynolog-launcher")
-      ]))
-  }
-}
-
-private func discovery(
-  _ given: ProtocolData.ClientClockCasesGiven?, _ clock: TestClock, _: CaseExecutor
-)
-  async throws -> Subject
-{
-  let document = try LauncherDocument()
-  let following = spawn {
-    for await _ in subscribeDiscovery(document, interval: discoveryInterval, clock: clock) {}
-  }
-  return Subject(
-    counted: { document.reads.count }, owed: { nil },
-    act: nil,
-    close: { following.cancel() })
 }
 
 // ── A client's queries and caches ───────────────────────────────────────
@@ -1007,7 +966,7 @@ private func invalidationWindow(
   -> Subject
 {
   let probe = ProbeTransport(channels: bridgedChannels)
-  surfaceReplies(probe, cloneAnswer: nil)
+  surfaceReplies(probe, answers: nil)
   let client = try await XynologClient(transport: probe, timing: ClientTiming(), clock: clock)
   let resource = try ResourceId("res-1")
   let events = client.browse.events(resource)
@@ -1073,7 +1032,6 @@ private let subjects: [String: Build] = [
   "renewal": renewal,
   "deviceGrant": deviceGrant,
   "heldJobStall": heldJobStall,
-  "discovery": discovery,
   "invalidationWindow": invalidationWindow,
   "saveDebounce": saveDebounce,
   "unansweredRequest": unansweredRequest,
@@ -1164,10 +1122,10 @@ private func play(
           }
         }
       } catch {
-        try await subject.close()
+        try await withinTestDeadline { try await subject.close() }
         throw error
       }
-      try await subject.close()
+      try await withinTestDeadline { try await subject.close() }
     }
   }
   guard clock.strays == 0 else {

@@ -42,6 +42,7 @@ public sealed record VectorsPayloadCasesPayload
     [global::Xynolog.Serialization.Wire("chunkIndex")] public required long ChunkIndex { get; init; }
     [global::Xynolog.Serialization.Wire("text")] public required string Text { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public required string MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public required global::System.Collections.Generic.IReadOnlyList<string> EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("machineRead")] public bool? MachineRead { get; init; }
@@ -69,6 +70,7 @@ public sealed record VectorsPayloadCasesPointsItem
 public sealed record VectorsPayloadCasesStamp
 {
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public required string MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public required global::System.Collections.Generic.IReadOnlyList<string> EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("machineRead")] public bool? MachineRead { get; init; }
@@ -80,6 +82,7 @@ public sealed record VectorsPayloadCasesResourceStoredResourceStored
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("chunks")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.VectorsPayloadCasesChunksItem> Chunks { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public required string MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public required global::System.Collections.Generic.IReadOnlyList<string> EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("machineRead")] public bool? MachineRead { get; init; }
@@ -159,6 +162,7 @@ public sealed record VectorsPayloadCasesDeclineStoredPointPayload
 {
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public required string MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("reason")] public required string Reason { get; init; }
 }
@@ -175,6 +179,7 @@ public sealed record VectorsPayloadCasesDeclineStoredDeclineStored
 {
     [global::Xynolog.Serialization.Wire("resourceId")] public required string ResourceId { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public required string MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("reason")] public required string Reason { get; init; }
     [global::Xynolog.Serialization.Wire("point")] public required global::Xynolog.Tests.VectorsPayloadCasesDeclineStoredPoint Point { get; init; }
@@ -194,6 +199,7 @@ public sealed record VectorsPayloadCasesStampReadPayload
     [global::Xynolog.Serialization.Wire("chunkIndex")] public required long ChunkIndex { get; init; }
     [global::Xynolog.Serialization.Wire("text")] public required string Text { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public string? ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public string? MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public global::System.Collections.Generic.IReadOnlyList<string>? EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("machineRead")] public bool? MachineRead { get; init; }
@@ -203,6 +209,7 @@ public sealed record VectorsPayloadCasesStampReadPayload
 public sealed record VectorsPayloadCasesStampReadStamp
 {
     [global::Xynolog.Serialization.Wire("contentChecksum")] public string? ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public string? MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public required global::System.Collections.Generic.IReadOnlyList<string> EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("machineRead")] public bool? MachineRead { get; init; }
@@ -268,6 +275,7 @@ public sealed record VectorsPayloadCasesResultReadPayload
     [global::Xynolog.Serialization.Wire("chunkIndex")] public long? ChunkIndex { get; init; }
     [global::Xynolog.Serialization.Wire("text")] public required string Text { get; init; }
     [global::Xynolog.Serialization.Wire("contentChecksum")] public string? ContentChecksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public string? MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public required global::System.Collections.Generic.IReadOnlyList<string> EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("annotationId")] public string? AnnotationId { get; init; }

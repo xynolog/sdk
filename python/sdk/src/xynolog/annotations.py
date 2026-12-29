@@ -11,20 +11,24 @@ whole. An annotation built here has the id every SDK gives it, so building it
 again, in any language, writes nothing new. It says neither who made it, whom
 the knowledge base names, nor with what, which the call that sends it says.
 
-Every SDK has the readers and the builders. The case tables in
+A rectangle on a page of a PDF is held in a `FragmentSelector`. `pdf_fragment`
+writes the selector of a rectangle, and `pdf_rectangle` reads one back.
+
+Every SDK has the readers, the builders and those two. The case tables in
 `protocol/specs/src/annotations` hold each to one answer (`reader-cases.json`,
-`reconcile-cases.json`, `builder-cases.json`): this package's tests run them.
+`reconcile-cases.json`, `builder-cases.json`, `pdf-fragment-cases.json`): this
+package's tests run them.
 """
 
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
-from typing import Final
 
 from pydantic import JsonValue
 
 from xynolog._annotation_id import annotation_id_for
 from xynolog._instant import instant
-from xynolog._pdf_locate import fragment_of, locate
+from xynolog._pdf_fragment import pdf_fragment, pdf_rectangle
+from xynolog._pdf_locate import is_a_span_of, locate, refuse_strays
 from xynolog._spans import reconcile
 from xynolog.error_codes import SpanRefusal
 from xynolog.errors import SpanRefusedError
@@ -39,7 +43,6 @@ from xynolog.types import (
     AnnotationSelector,
     AnnotationTarget,
     BodyPurpose,
-    FragmentSelector,
     MatchQuality,
     Motivation,
     QuotedText,
@@ -76,6 +79,8 @@ __all__ = [
     "is_resolved_reference",
     "is_stub_reference",
     "is_tag",
+    "pdf_fragment",
+    "pdf_rectangle",
     "reconcile",
     "tag_category",
     "tag_schema_id",
@@ -219,19 +224,6 @@ def tag_schema_id(annotation: Annotation) -> str | None:
     return next(_texts_for(annotation, "classifying"), None) if is_tag(annotation) else None
 
 
-_PDF_FRAGMENTS: Final = "http://tools.ietf.org/rfc/rfc3778"
-"""What a PDF's fragment conforms to."""
-
-
-def _is_a_span_of(length: int, start: object, end: object) -> bool:
-    """Whether two offsets are a span of a text of `length` code points: whole numbers, in order, inside the text.
-
-    A type checker holds a caller to whole numbers. Code that has none hands
-    on whatever it read, and that is refused here by name.
-    """
-    return isinstance(start, int) and isinstance(end, int) and 0 <= start <= end <= length
-
-
 def _fragments(anchored: AnchoredText, span: TextSpan | ReconciledSpan) -> list[Selector]:
     """A selector for each rectangle a span of a PDF's anchored text is located at, when the items it overlaps cover its words."""
     overlapping, rectangles = locate(anchored, span.start, span.end)
@@ -242,7 +234,7 @@ def _fragments(anchored: AnchoredText, span: TextSpan | ReconciledSpan) -> list[
         raise SpanRefusedError(
             "exact-not-covered", f"the items that overlap offsets {span.start} to {span.end} do not cover the span's words"
         )
-    return [FragmentSelector(type="FragmentSelector", conforms_to=_PDF_FRAGMENTS, value=fragment_of(rectangle)) for rectangle in rectangles]
+    return [pdf_fragment(rectangle) for rectangle in rectangles]
 
 
 def _said(body: AnnotationBodies | None) -> AnnotationBodies | None:
@@ -303,17 +295,9 @@ def annotation_of_span(
     """
     whole = text if isinstance(text, str) else text.text
     if not isinstance(text, str):
-        # A PDF's anchored text is held to itself before the span is held to it. Its items are what say where
-        # the text is on a page, and a rectangle is made from an item's own offsets, so one that is no stretch
-        # of the text refuses every span of it, whether this span touches that item or not.
-        for index, item in enumerate(text.items):
-            if not _is_a_span_of(len(whole), item.start, item.end):
-                raise SpanRefusedError(
-                    "item-out-of-range",
-                    f"item {index} of the anchored text is offsets {item.start} to {item.end}, "
-                    f"which is no stretch of a text of {len(whole)} code points",
-                )
-    if not _is_a_span_of(len(whole), span.start, span.end):
+        # A PDF's anchored text is held to itself before the span is held to it.
+        refuse_strays(text)
+    if not is_a_span_of(len(whole), span.start, span.end):
         raise SpanRefusedError(
             "span-out-of-range", f"offsets {span.start} to {span.end} are not a span of a text of {len(whole)} code points"
         )

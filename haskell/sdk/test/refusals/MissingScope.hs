@@ -2,10 +2,11 @@
 
 module MissingScope where
 
+import Data.Text (Text)
 import Xynolog.Channels
 
-accept :: ScopeArg scope -> Channel scope payload -> Bool
-accept _ = channelIsScoped
+accept :: ScopeArg scope -> Channel scope payload -> Text
+accept _ = channelName
 
-value :: Bool
+value :: Text
 value = accept NoScope MarkAdded

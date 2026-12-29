@@ -35,7 +35,10 @@ the model (`Protocol.text`, `Protocol.json`), and Protocol's check
   merges, so a writer names a type for the schema that states it.
 - `Operation_success`: what an operation answers a call that succeeds, its one
   2xx, for every group that holds a reply to it. A 206 beside a 200 is a part
-  of what the 200 carries, so it is no second success.
+  of what the 200 carries, so it is no second success. An operation that
+  answers in several media types has an answer for each, and each is a route of
+  its own in every SDK, so a client asks for the one it wants by that route's
+  own media type.
 
 ## From a Protocol row to generated language code
 
@@ -54,47 +57,45 @@ It has three steps:
    generator emits; they are not full parsers or grammars for those languages.
 
 For example, Protocol's `bus/registry.json` says that `job:claimed` has shape
-`schema`, carries `JobClaimedResult`, and has no `validate` schema. The model
-holds that row as its `Schema` constructor. `Bus.Registry` then reduces
-the payload shape to a language-neutral value:
+`schema`, carries `JobClaimedResult`, and has no `validate` schema. Elsewhere it
+says who may emit the channel and whether it crosses the wire. `Bus.Registry`
+gathers what it says of one channel, wherever it says it, into one record,
+`Bus.Registry.channel`, with the two facts the generator works out: how the
+channel is delivered, and the stamps its payload's schema declares. What the
+channel carries is reduced further, to what a language names a type for:
 
 ```ocaml
 type carried = Component of string | Response of string | Nothing
 
-let carried : R.channels_item -> carried = function
-  | Schema { schema; _ } -> Component schema
-  | Envelope { schema; _ } -> Response schema
-  | Stored_event { enriched; _ } ->
-      Component (stored_event_component ~enriched:(enriched = Some true))
-  | Void _ | Empty _ -> Nothing
+let carried : shape -> carried = function
+  | Schema { component } -> Component component
+  | Envelope { component } -> Response component
+  | Stored_event { enriched; _ } -> Component (stored_event_component ~enriched)
+  | Void | Empty -> Nothing
 ```
 
-Here `R` is `Tables.Bus_registry`. Thus the `job:claimed` row becomes
-`Component "JobClaimedResult"`. This is a shared semantic model, not Go or
-Kotlin syntax.
+Thus `job:claimed` carries `Component "JobClaimedResult"`. This is a shared
+semantic model, not Go or Kotlin syntax.
 
 The Go writer maps that shared value to Go types. A component becomes
-`api.JobClaimedResult`; because this channel has no `validate` schema, its
-kind is `Of`. The writer builds a Go AST for the generic type and channel
-literal:
+`api.JobClaimedResult`; because this channel is no event of the record and
+somebody may emit it, its kind is `Emittable`. The writer builds a Go AST for
+the generic type and channel literal:
 
 ```ocaml
-let type_of = function
-  | Component schema -> G.Named ("api." ^ schema)
-  | Response schema -> G.Generic ("Response", [ G.Named ("api." ^ schema) ])
+let type_of (carried : Registry.carried) =
+  match carried with
+  | Component schema -> api schema
+  | Response schema -> G.Generic ("Response", [ api schema ])
   | Nothing -> G.Named "Empty"
 
-let value bus channel =
-  let payload_type = type_of (Registry.carried channel) in
-  G.Generic (kind bus channel, [ payload_type ])
-
-G.inline ~of_:(value bus channel) (quoted [ Registry.name channel ])
+G.inline ~of_:(value c) (quoted [ c.name ])
 ```
 
 The generated Go declaration is:
 
 ```go
-JobClaimed = Of[api.JobClaimedResult]{"job:claimed"}
+JobClaimed = Emittable[api.JobClaimedResult]{"job:claimed"}
 ```
 
 Kotlin has a different mapping. Its writer records the Kotlin type, the
@@ -103,6 +104,7 @@ builds a `Channel<T>` property:
 
 ```ocaml
 | Component name ->
+    component name;
     {
       type_ = K.Type name;
       serializer = serializer_of name;
@@ -113,19 +115,38 @@ builds a `Channel<T>` property:
 
 ```ocaml
 K.property
-  ~type_:(K.Generic ("Channel", [ carried.type_ ]))
-  ~value:(K.Same_line
-    (K.call (K.Name "Channel")
-      [ K.Str (Registry.name channel); carried.serializer; stamps ]))
-  (constant (Registry.name channel))
+  ~type_:(K.Generic (kind, [ carried.type_ ]))
+  ~value:
+    (K.Same_line (K.call (K.Name kind) [ K.Str c.name; carried.serializer ]))
+  (constant c.name)
 ```
 
 That prints as:
 
 ```kotlin
-public val JOB_CLAIMED: Channel<JobClaimedResult> =
-    Channel("job:claimed", JobClaimedResult.serializer(), emptySet())
+public val JOB_CLAIMED: Channel<JobClaimedResult> = Channel("job:claimed", JobClaimedResult.serializer())
 ```
+
+### A channel's facts
+
+Every SDK has one table of the channels by name, `CHANNEL_FACTS` in its
+language's casing, whose rows are the record `Bus.Registry.channel` whole. Each
+set of channels an SDK names, such as those a full client subscribes to, is
+`Bus.Registry.names_of` a predicate of that record. No SDK works a channel's
+facts out for itself. Rust, Swift and Haskell also hold, by channel, what a
+payload must be, in the form their checkers read: the generator derives it from
+the same record's shape.
+
+A fact Protocol adds to `bus/registry.json` reaches every SDK or fails the
+build, in three steps:
+
+1. The census in [`test/groups.ml`](test/groups.ml) fails on a member of the
+   registry that the record does not carry.
+2. The record gains a field. Each language's writer has a module `Facts`, whose
+   patterns name every field of the record and leave none unsaid, so every
+   writer that does not print the new one fails to build.
+3. [`Bus.Fact_words`](lib/bus/fact_words.ml) says what each fact and each value
+   of it means, once, for every language's doc comments.
 
 The relevant implementations are [`Bus.Registry`](lib/bus/registry.ml),
 [`Bus.Go`](lib/bus/go.ml), and [`Bus.Kotlin`](lib/bus/kotlin.ml). The language
@@ -143,10 +164,13 @@ per language it writes:
 
 - `bus`: every SDK's bus vocabulary, from `bus/registry.json`.
   `Bus.Registry` holds the registry to the bus's rules and derives what the
-  languages share; `Bus.Typescript`, `Bus.Go` and `Bus.Python` write
-  `typescript/core/src`'s bus files, `go/bus`'s `_gen.go` files and
-  `python/sdk/src/xynolog`'s `channels.py` and `operations.py`, and
-  `Bus.Csharp` C#'s `BusDescriptors.g.cs`.
+  languages share, every channel's facts among it; `Bus.Typescript`, `Bus.Go`
+  and `Bus.Python` write `typescript/core/src`'s bus files, `go/bus`'s `_gen.go`
+  files and `python/sdk/src/xynolog`'s `channels.py` and `operations.py`,
+  `Bus.Rust` and `Bus.Kotlin` Rust's and Kotlin's channels, and `Bus.Csharp`
+  C#'s `BusDescriptors.g.cs`. The `swift-sdk`, `haskell-sdk` and `ocaml-sdk`
+  groups write theirs of the same `Bus.Registry`, each channel's facts in a
+  module `Channel_facts`.
 - `required`: what each component schema requires of a value, the table
   every SDK holds a reply to before it reads it. `Required.Shape` derives it
   and states its rules. `Required.Table` writes it as JSON for Go, and
@@ -187,8 +211,7 @@ per language it writes:
   from a status. `Error_codes.Go`, `Error_codes.Python` and
   `Error_codes.Typescript` write each vocabulary, the bus code a wire code
   becomes and the transport code a status becomes. `Error_codes.Haskell`
-  writes every vocabulary, the control plane's with them, and discovery's
-  absent reasons as one more.
+  writes every vocabulary, the control plane's with them.
 - `timing`: the durations, retry budgets and counts a client waits and
   retries by, from `client/timing.json`, for the Go, Python, TypeScript,
   Rust, Kotlin, OCaml and Haskell SDKs; the `csharp-sdk` and `swift-sdk`
@@ -268,7 +291,7 @@ per language it writes:
 - `job-storage`: the stream, subjects, consumer and bucket jobs are kept in,
   from `jobs/storage.json`, with the `JobType` enum and the motivations
   `MarkJobParams` is told apart by, for the TypeScript SDK; and each job
-  type's params schema, from `JobCreateCommand`'s branches, for the
+  type's params schema, from `JobDescription`'s branches, for the
   TypeScript and Haskell SDKs' workers.
 - `limits`: each gateway operation's `x-xynolog-limits` and each component
   property's `maxItems`, from `openapi.json`, for the TypeScript SDK.

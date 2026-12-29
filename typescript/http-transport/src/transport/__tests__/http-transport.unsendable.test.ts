@@ -25,6 +25,7 @@ import {
   BRIDGED_CHANNELS,
   AccessToken,
   ContentFormat,
+  JobAttempt,
   baseUrl,
   jobId,
   resourceId,
@@ -121,16 +122,16 @@ const REQUESTS: ReadonlyArray<readonly [string, Asking]> = [
     (_transport, content) => content.getBinaryStream(RESOURCE),
   ],
   [
-    'GET /resources/res-1/jsonld',
+    'GET /resources/res-1',
+    (_transport, content) => content.getAnchoredText(RESOURCE),
+  ],
+  [
+    'GET /resources/res-1',
     (_transport, content) => content.getResourceGraph(RESOURCE),
   ],
   [
     'GET /resources/res-1/annotations',
     (_transport, content) => content.getAnnotations(RESOURCE),
-  ],
-  [
-    'GET /resources/res-1/anchored-text',
-    (_transport, content) => content.getAnchoredText(RESOURCE),
   ],
   [
     'POST /resources',
@@ -150,6 +151,14 @@ const REQUESTS: ReadonlyArray<readonly [string, Asking]> = [
         format: 'application/vnd.apple.drawing',
         rel: 'source',
         storageUri: 'file://a-note.drawing',
+      }),
+  ],
+  [
+    'POST /resources/res-1/representations',
+    (_transport, content) =>
+      content.putAnchoredText(RESOURCE, {
+        file: new Blob(['{"declined":"encrypted"}']),
+        contentChecksum: 'c0ffee',
       }),
   ],
 ];
@@ -272,10 +281,9 @@ describe('an emit or an upload that holds a number with no finite value', () => 
     async (held) => {
       const transport = transportWith(AccessToken('a-token'));
       const payload: EventMap['job:report-progress'] = {
-        resourceId: RESOURCE,
         jobId: jobId('j1'),
-        jobType: 'mark',
-        percentage: held,
+        attempt: JobAttempt(1),
+        progress: { percentage: held },
       };
 
       await expect(

@@ -2,6 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 import Xynolog
+import XynologProtocolData
 
 // What Protocol states, reached as an application reaches it: through the public API alone. This
 // file imports Xynolog without @testable, so a table that is not public fails to compile here.
@@ -12,13 +13,32 @@ import Xynolog
   #expect(bridgedChannels.contains(browse.result.name))
   #expect(bridgedChannels.contains(browse.failure.name))
   #expect(browse.replyNames.allSatisfy { !$0.isEmpty })
-  #expect(Channels.browseKbRequested.stamps.allSatisfy { $0.hasPrefix("_") })
 }
 
 @Test func everyPersistedEventIsAChannelAndEveryScopedChannelIsDeliveredByScope() {
   #expect(!persistedEventTypes.isEmpty)
   #expect(!resourceScopedChannels.isEmpty)
   #expect(resourceScopedChannels.allSatisfy { !bridgedChannels.contains($0) })
+}
+
+@Test func aChannelsFactsArePublic() throws {
+  let reply = try #require(channelFacts[Operations.browseKbRequested.result.name])
+  guard case .schema(let component) = reply.shape, case .role(let role) = reply.mayEmit else {
+    Issue.record("The reply that describes a knowledge base is no schema's, or no role may emit it")
+    return
+  }
+  #expect(reply.validate == component)
+  #expect(!role.isEmpty)
+  #expect(reply.delivery == .correlated)
+  #expect(reply.kind == nil && reply.audience == nil && reply.effect == nil)
+  #expect(!reply.inProcess && !reply.instrument && reply.stamps.isEmpty)
+  let recorded = try #require(channelFacts[Channels.yieldCreated.name])
+  guard case .storedEvent(let payload, let enriched, let stream) = recorded.shape else {
+    Issue.record("A resource's creation is no stored event")
+    return
+  }
+  #expect(!payload.isEmpty && !enriched)
+  #expect(stream.kind == .resource && stream.namedBy == "/resourceId")
 }
 
 @Test func theTimingsAreProtocolsOwn() {

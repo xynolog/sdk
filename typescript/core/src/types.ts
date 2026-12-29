@@ -51,7 +51,8 @@ export interface components {
     /**
      * What a file added to a resource is for, as Representation's `rel` says
      * it. Never `display`: a resource has one, the file it was created with.
-     * Never `anchored-text`: no upload adds one.
+     * Never `anchored-text`: AnchoredTextFields is what an upload states of
+     * one.
      */
     AddedRepresentationRole:
       'source' | 'thumbnail' | 'preview' | 'optimized' | 'other';
@@ -144,10 +145,9 @@ export interface components {
      * There is no coordinate map to serve, and WHY — the distinction a bare
      * null could not carry.
      *
-     * One member covers all three absences because none carries a payload;
-     * `kind` alone is the fact. Retryability is legible from the name,
-     * deliberately: a caller must not need a lookup table to decide whether to
-     * come back.
+     * One member covers both absences because neither carries a payload; `kind`
+     * alone is the fact. Retryability is legible from the name, deliberately: a
+     * caller must not need a lookup table to decide whether to come back.
      */
     AnchoredTextAbsent: {
       /**
@@ -156,27 +156,23 @@ export interface components {
        * flat union.
        *
        * `not-yet` — the resource's media type has text that is derived by
-       * reading its content, and the store holds no entry for this content: the
-       * Smelter has not read it yet, or the entry was lost (a loss the
-       * Smelter's reconcile pass re-derives). RETRY.
+       * reading its content, and nobody has added a text read from the
+       * display's present bytes. RETRY.
        *
-       * `no-map` — the resource's media type has no derived text, so no entry
-       * exists and none will until the type is given a reader. Decided by the
-       * media type alone, and answered at once. TERMINAL.
-       *
-       * `unknown` — no content identity to look up: the resource is not in the
-       * view store, or its display carries no checksum. TERMINAL.
+       * `no-map` — the resource's media type has no derived text, or the
+       * resource has no display, or none with stored bytes. TERMINAL, until it
+       * has another display.
        */
       kind: AnchoredTextAbsentKind;
     };
     /**
      * What a reader gets when it asks for a resource's coordinate map: the map,
-     * a stored decline, or a named absence.
+     * a decline, or a named absence.
      *
-     * Distinct from `ExtractionOutcome` on purpose. That type is what the STORE
-     * holds and what an extractor RETURNS — neither of which can ever be 'not
-     * yet'. This is the read answer, which can, so widening ExtractionOutcome
-     * itself would have put an impossible state into the store's own type.
+     * Distinct from `ExtractionOutcome` on purpose. That type is what an
+     * extractor RETURNS, which can never be 'not yet'. This is the read answer,
+     * which can, so widening ExtractionOutcome itself would have put an
+     * impossible state into an extraction's own type.
      *
      * Flat, one discriminant: every member carries `kind`, rather than nesting
      * an outcome inside a status envelope and giving the wire two `kind` fields
@@ -186,96 +182,117 @@ export interface components {
       | components['schemas']['ExtractedText']
       | components['schemas']['ExtractionDeclined']
       | components['schemas']['AnchoredTextAbsent'];
-    /** The bytes were declined: no text is extracted from them. */
-    AnchoredTextDeclinedEntry: {
-      /** The entry format. */
-      v: 3;
+    /**
+     * What an upload states of an anchored text it adds to a resource. It names
+     * no place: the Archivist chooses it. The text belongs to the content it
+     * was read from, which has at most one, so the one added takes the place of
+     * that content's. The resource shows the one of its display's present
+     * bytes.
+     */
+    AnchoredTextFields: {
       /**
-       * The stamp the entry was derived under: the PDF reader's and the OCR
-       * engine's. A reader takes the entry only when it equals the stamp the
-       * Smelter last stated.
+       * The media type of an anchored text, which no upload gives a file of
+       * another `rel`. The bytes are a PageAnchoredText.
        */
-      stamp: string;
-      /** Why extraction yielded nothing, by class. */
-      declined: components['schemas']['ExtractionDeclinedReason'];
-    };
-    /**
-     * The keys of the entries the anchored-text store holds under the stamp
-     * last stated: one checksum for each set of bytes whose text is stored, in
-     * no order.
-     */
-    AnchoredTextEntries: {
-      checksums: string[];
-    };
-    /**
-     * One entry of the anchored-text store: the file `<ab>/<cd>/<key>.json`
-     * under the store's directory, where the key is the SHA-256 of the bytes
-     * the text was extracted from, in hex. The Smelter derives it and stores it
-     * over the Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist
-     * writes it, as compact JSON with `v` and `stamp` first, to a sibling
-     * temporary file renamed onto the path. The stamp the Smelter states
-     * (`AnchoredTextStamp`) is kept, followed by a newline, in the file `STAMP`
-     * at the store's root.
-     */
-    AnchoredTextEntry:
-      | components['schemas']['AnchoredTextExtractedEntry']
-      | components['schemas']['AnchoredTextDeclinedEntry'];
-    /**
-     * The text extracted from the bytes, where each word is on the page, and
-     * how it was extracted.
-     */
-    AnchoredTextExtractedEntry: {
-      /** The entry format. */
-      v: 3;
+      format: 'application/vnd.xynolog.anchored-text+json';
+      rel: 'anchored-text';
       /**
-       * The stamp the entry was derived under: the PDF reader's and the OCR
-       * engine's. A reader takes the entry only when it equals the stamp the
-       * Smelter last stated.
-       */
-      stamp: string;
-      /** The extracted text. */
-      text: string;
-      /** Where each word of `text` is, line by line, in reading order. */
-      lines: AnchoredTextExtractedEntryLinesItem[];
-      /** How the text was extracted. */
-      method: components['schemas']['ExtractionMethod'];
-      /** PDF classification, when the source was a PDF. */
-      pdfClass?: components['schemas']['PdfClass'];
-      /**
-       * How well the engine read the pixels, when any of this text came from
-       * OCR.
-       */
-      ocrConfidence?: components['schemas']['OcrConfidence'];
-      /**
-       * 1-indexed pages this extraction could not read — present only for
-       * partially covered documents (class C).
-       */
-      unreadPages?: number[];
-    };
-    /**
-     * The stamp an anchored-text store's entries are taken under: which PDF
-     * reader and which OCR engine derived them. Its writer states it before it
-     * writes or lists an entry; an entry stored under another stamp is answered
-     * to no reader.
-     */
-    AnchoredTextStamp: {
-      /** The stamp: no white space, since it is held in a file of one line. */
-      stamp: string;
-    };
-    /**
-     * A write of an anchored-text entry for the bytes of one resource: what the
-     * Smelter derived from them, and their checksum. The Archivist files the
-     * entry under the checksum, so every resource whose bytes those are has it,
-     * and refuses the write when the resource's display has other bytes.
-     */
-    AnchoredTextWrite: {
-      /**
-       * The SHA-256 of the bytes the text was derived from, as 64 lower-case
-       * hexadecimal digits: the key the entry is filed under.
+       * The checksum of the bytes this text was read from: the display's, or
+       * those of a content it had before, as when it was given new content
+       * while the text was read. The upload is refused where the display never
+       * had them.
        */
       contentChecksum: string;
-      entry: components['schemas']['AnchoredTextEntry'];
+      /**
+       * The checksum of the anchored text this one takes the place of, which is
+       * the one read from the same bytes. Absent where there is none. The
+       * upload is refused where those bytes have another by now.
+       */
+      replaces?: string;
+      /**
+       * The job this text is made for: one that yields it, or the one that made
+       * the resource. The knowledge base takes it from the job's holder alone.
+       * Absent when the uploader adds it on their own account.
+       */
+      jobId?: components['schemas']['JobId'];
+      /**
+       * The attempt of that job in which this is written, which its sender
+       * holds. With `jobId`, and never without. In decimal digits.
+       */
+      attempt?: string;
+      /** IETF BCP 47 language tag (e.g., en, es-ES). */
+      language?: string;
+      /**
+       * What this file was made with, when the uploader says: a
+       * JSON-stringified array of Instrument, never empty. The knowledge base
+       * records it on the event that adds the file, as the uploader's own word,
+       * and the representation shows it. The display, and each other file, says
+       * its own.
+       */
+      instrument?: string;
     };
+    /**
+     * What a `yield` job that yields an anchored text reports, where it read a
+     * text or added nothing. Where the resource has no text to read, that is
+     * added as a decline, and the job reports JobDeclined.
+     */
+    AnchoredTextJobDone: {
+      /**
+       * What became of the text. `added`: the content has it. The rest say why
+       * nothing was added. `other-media-type`: the resource has no display, or
+       * one that is not of the job's `mediaType`. `already-there`: the content
+       * has an anchored text, and the job does not name it as the one to
+       * replace. `content-unrecorded`: the display's file holds bytes the
+       * record does not say it has, as when new content was saved there and is
+       * not recorded yet.
+       */
+      anchoredText: AnchoredTextJobDoneAnchoredText;
+      /**
+       * The content this is about, on a job that was to add a resource's
+       * anchored text: the checksum of the bytes the job read, or, where it
+       * read none, of the display's by the record. Absent where the record has
+       * none to name, since the resource has no display or its file holds bytes
+       * the record does not say it has; and on any other job.
+       */
+      contentChecksum?: string;
+    };
+    /**
+     * The parameters of a `yield` job that yields a resource's anchored text.
+     * The resource is the description's own `resourceId`. Whoever holds the job
+     * reads the bytes the resource's display has when it begins, and adds the
+     * text to the resource as theirs, or a decline that says why they have
+     * none.
+     */
+    AnchoredTextJobParams: {
+      yields: 'anchored-text';
+      /**
+       * The media type of the resource's display, without its parameters and in
+       * lower case: of the file the text is read from, which a worker says it
+       * reads. Where the display is of another type, nothing is added.
+       */
+      mediaType: components['schemas']['DerivedTextMediaType'];
+      /**
+       * The checksum of the anchored text this one is to take the place of.
+       * Where the bytes the display has by then have a text that is not named
+       * here, nothing is added. Where they have none, this says nothing.
+       */
+      replaces?: string;
+    };
+    /** What a job made that makes a resource's anchored text. */
+    AnchoredTextMade: {
+      /**
+       * The checksum of the text that was added for the job, or of the decline
+       * that says there is none, whatever became of it since.
+       */
+      anchoredText: string;
+    };
+    /**
+     * The multipart upload that adds an anchored text to a resource: the file,
+     * and its AnchoredTextFields. It is sent and forwarded as a
+     * RepresentationUpload is, and by the same routes.
+     */
+    AnchoredTextUpload: components['schemas']['AnchoredTextFields'] &
+      AnchoredTextUploadValue;
     Annotation: {
       /** W3C Web Annotation JSON-LD context */
       '@context': 'http://www.w3.org/ns/anno.jsonld';
@@ -297,12 +314,11 @@ export interface components {
        */
       body?: components['schemas']['AnnotationBodies'];
       /**
-       * Web Annotation creator — who requested the annotation. DERIVED by the
-       * knowledge base at write time, never accepted from an emitter (a payload
-       * carrying it is refused): the verified emitter of the write, or, when
-       * the write cites a job, the verified emitter of the job:create that
-       * produced it. A Person for human-requested work; a Software peer for
-       * autonomous-agent work.
+       * Web Annotation creator — whom the annotation was made for. DERIVED by
+       * the knowledge base at write time, never accepted from an emitter (a
+       * payload carrying it is refused): the verified emitter of the write, or,
+       * when the write cites a job, whoever that job was for. A Person for
+       * human-requested work; a Software peer for autonomous-agent work.
        */
       creator?: components['schemas']['Agent'];
       /**
@@ -346,6 +362,11 @@ export interface components {
       annotation: components['schemas']['Annotation'];
       /** SHA-256 of resource content at annotation time */
       contentChecksum?: string;
+      /**
+       * The job this annotation was added for, as the command that carried it
+       * cited it. Absent where it cited none.
+       */
+      jobId?: components['schemas']['JobId'];
     };
     /**
      * What an annotation's `body` holds: one body, or a non-empty list of them.
@@ -417,6 +438,15 @@ export interface components {
        */
       selector?: components['schemas']['AnnotationSelector'];
     };
+    /** What a job made that annotates a resource. */
+    AnnotationsMade: {
+      /**
+       * How many annotations were added for the job and are still there. One
+       * that was there already was not added for it, so a job asked for twice
+       * makes none the second time.
+       */
+      annotations: number;
+    };
     /**
      * The group and version of the control API. Every request's params state
      * it; a launcher refuses a version it does not speak with
@@ -432,8 +462,8 @@ export interface components {
      * path that names no file, the Archivist refuses to start and says which.
      * No secret is a value here. What the knowledge base says of itself is not
      * here either: its name, its `site.domain` and its `git.sync` are read from
-     * the committed `.xynolog/config.yaml` of the tree at `root`. The
-     * Archivist's other inputs are the environment variables
+     * the committed project file of the tree at `root`. The Archivist's other
+     * inputs are the environment variables
      * definitions/tables/service_environment/variables.ml lists for it. A
      * document that is not this schema's is refused at boot, by its first fault
      * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
@@ -450,8 +480,9 @@ export interface components {
        */
       identity: components['schemas']['ServiceIdentity'];
       /**
-       * The knowledge base's working tree: the directory holding `.xynolog/`.
-       * The event log, the content and the committed config are under it.
+       * The knowledge base's working tree: the directory holding its folder
+       * (definitions/tables/archivist/layout.ml). The event log, the content
+       * and the committed config are under it.
        */
       root: string;
       /**
@@ -459,11 +490,6 @@ export interface components {
        * knowledge base's views and projections in it, at its top.
        */
       stateHome: string;
-      /**
-       * The anchored-text store, which only the Archivist mounts: the Smelter
-       * stores each entry in it over HTTP, and the Archivist serves it.
-       */
-      anchoredTextDir: string;
       engines: components['schemas']['ArchivistEngines'];
       /**
        * The port the Archivist's HTTP surface answers on, `/health` included.
@@ -492,7 +518,8 @@ export interface components {
     ArchivistEngines: {
       /**
        * The engine each job is done with when software does it, keyed as a job
-       * description is: by `jobType`, and for `mark` by motivation.
+       * description is: by `jobType`, for `mark` by motivation, and for `yield`
+       * by what is yielded.
        */
       jobs: ArchivistEnginesJobs;
       /** The engine each Librarian actor that calls a model asks. */
@@ -564,6 +591,11 @@ export interface components {
       language?: string;
       /** The language of the resource being read. BCP 47. */
       sourceLanguage?: string;
+    };
+    /** A `job:assigned` to append. */
+    AssignedJobAppend: {
+      type: 'job:assigned';
+      payload: components['schemas']['JobAssignedPayload'];
     };
     /**
      * A persisted event as a history reply carries it: the stored event, and
@@ -840,10 +872,7 @@ export interface components {
      * names
      */
     BrowseEnginesRequest: Record<string, never>;
-    /**
-     * The knowledge base's engines: those its Inference document names, and the
-     * jobs it has each used for
-     */
+    /** The knowledge base's engines: those its Inference document names. */
     BrowseEnginesResult: {
       response: BrowseEnginesResultResponse;
     };
@@ -896,16 +925,19 @@ export interface components {
       panel: string;
     };
     /**
-     * Request for the profiles of some principals: the DIDs a reply mentions.
-     * Bounded by the question: a reader that has more asks in parts.
+     * Asks who some principals are, or who everybody is that the knowledge base
+     * knows by name.
      */
     BrowseProfilesRequest: {
-      /** The principals asked after. */
-      dids: components['schemas']['UserId'][];
+      /**
+       * The principals asked after. A reader that has more asks in parts.
+       * Absent: everybody.
+       */
+      dids?: components['schemas']['UserId'][];
     };
     /**
-     * The profiles of the principals asked after: each that has one, keyed by
-     * DID. A DID with no profile is absent, and is named by no one.
+     * The principals asked after, or everybody, each with the name the
+     * knowledge base knows them by. One it knows no name of is absent.
      */
     BrowseProfilesResult: {
       response: BrowseProfilesResultResponse;
@@ -916,7 +948,7 @@ export interface components {
     };
     /**
      * Domain intent to open a resource in the viewer: emitted locally by in-app
-     * link handlers and remotely by the launcher's tour verbs; the viewer
+     * link handlers and remotely by another participant or a script; the viewer
      * translates it to host routing (nav:push), which never crosses the wire.
      * Deliberately not named 'navigate' — that word and the nav:* prefix belong
      * to the host-local framework layer.
@@ -986,19 +1018,6 @@ export interface components {
       response: components['schemas']['GetTagSchemasResponse'];
     };
     /**
-     * The shared Browser: one viewer for every knowledge base the machine
-     * reaches. It belongs to no knowledge base, so its document is kept in the
-     * launcher's state home, in `stack/browser.yaml`, not in a knowledge base's
-     * repository.
-     */
-    Browser: {
-      apiVersion: components['schemas']['StackApiVersion'];
-      kind: 'Browser';
-      metadata: components['schemas']['Metadata'];
-      /** How the Browser runs. */
-      spec: BrowserSpec;
-    };
-    /**
      * Result of publishing one event. `subscribers` is the number of observers
      * attached to the target subject at dispatch — the GLOBAL subject for an
      * unscoped emit, the scoped one when `scope` is set. Zero means the signal
@@ -1035,8 +1054,8 @@ export interface components {
       channel: string;
       /**
        * The channel's payload, validated against the schema its registry entry
-       * names. `_userId` and `_roles` are the gateway's to write: whatever a
-       * caller puts there is replaced.
+       * names. `_userId` is the gateway's to write: whatever a caller puts
+       * there is replaced.
        */
       payload: { [key: string]: unknown };
       /**
@@ -1105,21 +1124,30 @@ export interface components {
       data: string;
     };
     /**
-     * The payload of `bus:resume-gap`: a scope's `lastEventId` could not be
-     * honoured, so the client cannot trust that it has every persisted event of
-     * that scope and must refetch what it caches for it. Written by the
-     * gateway, never by a participant.
+     * The payload of `bus:resume-gap`: the client cannot trust that it has
+     * every persisted event of a scope and must refetch what it caches for it.
+     * Either the scope's `lastEventId` could not be honoured, or its entry
+     * carried none, and events may have been recorded after the client last
+     * asked and before the stream carried the scope. Written by the gateway,
+     * never by a participant.
      */
     BusResumeGap: {
-      /** The scope of the subscription entry whose watermark failed. */
+      /** The scope of the subscription entry it is about. */
       scope: components['schemas']['ResourceId'];
-      /** The watermark the entry carried. */
-      lastSeenId: string;
+      /** The watermark the entry carried. Absent when it carried none. */
+      lastSeenId?: string;
       /**
+       * Where the gap stands in the resource's record. Stated with
+       * `no-last-event-id`, and with no other reason.
+       */
+      metadata?: BusResumeGapMetadata;
+      /**
+       * `no-last-event-id`: the entry carried no watermark.
        * `unparseable-last-event-id`: the watermark is not a PersistedEventId.
        * `scope-mismatch`: it names another scope. `retention-exceeded`: the
        * record no longer holds the events after it (what it still holds is
-       * replayed first). `query-error`: the record could not be read.
+       * replayed first). `query-error`: the record could not be read, for an
+       * entry with a watermark or with none.
        */
       reason: BusResumeGapReason;
     };
@@ -1173,6 +1201,11 @@ export interface components {
      * this form.
      */
     CallId: string & { readonly __brand: 'CallId' };
+    /** A `job:cancel-accepted` to append. */
+    CancelAcceptedJobAppend: {
+      type: 'job:cancel-accepted';
+      payload: components['schemas']['JobCancelAcceptedPayload'];
+    };
     /**
      * The client gives up on one of its requests. The launcher answers that
      * request with control.cancelled, unless it has answered it already; a
@@ -1183,29 +1216,10 @@ export interface components {
       /** Why, for the launcher's diagnostics. */
       reason?: string;
     };
-    /**
-     * The dispatcher's word that it moved a job to `cancelled`: a pending one
-     * on a `job:cancel-requested` or a `job:cancel`, or a running one its
-     * worker stopped and confirmed with `job:cancel`.
-     */
-    CancelledJobConclusion: {
-      /**
-       * The dispatcher's service DID, injected by the /bus/emit gateway.
-       * Clients do not set this.
-       */
-      _userId?: components['schemas']['UserId'];
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      /** The resource the job is about. */
-      resourceId: components['schemas']['ResourceId'];
-      outcome: 'cancelled';
-      /** The DID of the principal whose `job:create` created the job. */
-      requester: components['schemas']['UserId'];
-      /**
-       * The cancelled record's `cancelledBy`: the DID of the principal who
-       * asked for the cancellation. Absent when the record has none.
-       */
-      cancelledBy?: components['schemas']['UserId'];
+    /** A `job:cancelled` to append. */
+    CancelledJobAppend: {
+      type: 'job:cancelled';
+      payload: components['schemas']['JobCancelledPayload'];
     };
     /**
      * definitions/tables/client/connection_states.ml: where a client's stream
@@ -1219,16 +1233,6 @@ export interface components {
        * it can move to.
        */
       states: ClientConnectionStatesStatesItem[];
-    };
-    /**
-     * definitions/tables/client/discovery_absent.ml: why a client that read a
-     * launcher's discovery document found no launcher.
-     */
-    ClientDiscoveryAbsent: {
-      /** The rule the table states, in prose. */
-      $comment: string;
-      /** Each reason, in DiscoveryAbsentReason's order, and what it means. */
-      reasons: ClientDiscoveryAbsentReasonsItem[];
     };
     /**
      * definitions/tables/client/option_defaults.ml: what a public option of a
@@ -1310,22 +1314,21 @@ export interface components {
       /** Whether the registry (roots.json) records it. */
       registered: boolean;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did?: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
@@ -1357,27 +1360,22 @@ export interface components {
        * be a deliberate spec change. `message` remains the human-readable text
        * and is unaffected. Members: `peer-unavailable` — the channel this
        * command was sent on has no subscriber, i.e. the service that answers it
-       * has not connected yet. Transient by nature (a peer still starting),
-       * which is what distinguishes it from a refusal: retrying is the correct
-       * response. `not-found` — what this command named is not here: a
-       * resource, or an annotation on one, that this knowledge base as the
-       * Archivist holds it does not have, or a job the queue has no record of.
-       * A verdict, not a symptom, so unlike `peer-unavailable` retrying is
-       * pointless. Of `browse:resource-requested` it is never the answer of a
-       * view that is missing or behind, so a consumer may act destructively on
-       * that one (the SDK deletes a restored tab). Absence is not denial: a
-       * future 'exists, but not for you' must travel as its own code, never as
-       * this one. `unauthorized` — that code: the caller is authenticated but
-       * not permitted to do what it asked. A verdict about the CALLER, not the
-       * resource, so retrying under the same credential cannot succeed and a
-       * consumer must never spin on it; emitted by `job:claim` for a caller
-       * whose token carries no worker role. `none-pending` — a declined claim,
-       * not an error: the queue holds no pending job of the requested types.
-       * Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing
-       * to do until a wake-up'. Emitted by `job:claim` only. A `job:claim`
-       * refusal carrying neither `unauthorized` nor `none-pending` is
-       * unclassified — a malformed record or a missing injection — and a
-       * consumer treats it as 'log it, assume nothing'.
+       * has not connected yet, or it could not reach or write what it needs for
+       * an answer: the record, or its own store. Transient by nature, which is
+       * what distinguishes it from a refusal: retrying is the correct response.
+       * `not-found` — what this command named is not here: a resource, or an
+       * annotation on one, that this knowledge base as the Archivist holds it
+       * does not have, or a job the queue has no record of. A verdict, not a
+       * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+       * `browse:resource-requested` it is never the answer of a view that is
+       * missing or behind, so a consumer may act destructively on that one (the
+       * SDK deletes a restored tab). Absence is not denial: a future 'exists,
+       * but not for you' must travel as its own code, never as this one.
+       * `not-registered` — a `job:claim` for a worker that its account has not
+       * registered, or no longer. Registering again mends it. `none-pending` —
+       * a declined claim, not an error: the queue has no job that the worker
+       * takes. Nothing went wrong; the one code a consumer PARKS on, meaning
+       * 'nothing to do until a job is announced'. Emitted by `job:claim` only.
        */
       code?: CommandErrorCode;
       /** Human-readable error message */
@@ -1401,6 +1399,36 @@ export interface components {
       language?: string;
       /** The language of the resource being read. BCP 47. */
       sourceLanguage?: string;
+    };
+    /** A `job:completed` to append. */
+    CompletedJobAppend: {
+      type: 'job:completed';
+      payload: components['schemas']['JobCompletedPayload'];
+    };
+    /** Its holder says that a job is done. */
+    CompletedJobSettleCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      jobId: components['schemas']['JobId'];
+      /** The sender's attempt, which this ends. */
+      attempt: components['schemas']['JobAttempt'];
+      outcome: 'completed';
+      /**
+       * What the holder has to say of the work. A program states it, and a
+       * person need not. One of another kind of job than this one is refused.
+       * What was made is no part of it: the record says that.
+       */
+      result?: components['schemas']['JobResult'];
     };
     /**
      * A request on the bus a live case expects the client to make, on this
@@ -1502,6 +1530,11 @@ export interface components {
       resourceId: components['schemas']['ResourceId'];
       params: components['schemas']['JobParams'];
       /**
+       * The attempt in which the worker holds it. Everything it says or writes
+       * for the job names it.
+       */
+      attempt: components['schemas']['JobAttempt'];
+      /**
        * The units a worker has finished, merged across checkpoints and failures
        * as a set.
        */
@@ -1514,13 +1547,13 @@ export interface components {
       unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
       retryCount: number;
       /**
-       * How many transient failures the queue retries: 0 for generation, whose
-       * re-run produces different content; 1 for every other type.
+       * How many transient failures the queue retries, which
+       * definitions/tables/jobs/budgets.ml states for each kind of job.
        */
       maxRetries: number;
       /**
        * The params the worker hands out, as its verb's: a `mark` job's
-       * MarkJobParams, a `yield` job's GenerationJobParams, without what the
+       * MarkJobParams, a `yield` job's YieldJobParams, without what the
        * dispatcher adds (contract/WORKER-CONTRACT.md R3).
        */
       description: ConformanceHeldJobDescription;
@@ -1535,6 +1568,8 @@ export interface components {
       /** The operation, by its method and path. */
       fetch: string;
       params?: unknown;
+      /** The status it was answered: 200 where the case does not say. */
+      status?: number;
     };
     /**
      * The implementations manifest: the file a run of the conformance harness
@@ -1984,6 +2019,13 @@ export interface components {
      * costs time and never correctness.
      */
     CursorsPath: string & { readonly __brand: 'CursorsPath' };
+    /**
+     * A media type whose text is derived: not its bytes decoded, but read from
+     * them and added to the resource as an anchored text. Each type whose
+     * `textSource` in definitions/tables/media_types/registry.ml is `derived`,
+     * and no other.
+     */
+    DerivedTextMediaType: 'application/pdf';
     DirEntry: {
       type: 'dir';
       /** Entry name (basename) */
@@ -2001,10 +2043,9 @@ export interface components {
     DirectoryEntry:
       components['schemas']['FileEntry'] | components['schemas']['DirEntry'];
     /**
-     * One knowledge base the Xynolog launcher manages on this machine, as
-     * published in the discovery document (see DiscoveryDocument). Endpoints
-     * and identity only — never credentials; login remains the consumer's
-     * per-KB business.
+     * One knowledge base the Xynolog launcher manages on this machine: the
+     * address it is reached at, and which it is. Endpoints and identity only —
+     * never credentials; login remains the consumer's per-KB business.
      */
     DiscoveredKB: {
       /**
@@ -2029,78 +2070,28 @@ export interface components {
        */
       repo?: string;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
        * The agent that owns this entry's lifecycle (the launcher writes
-       * "xynolog-launcher"). Consumers treat managed entries as authoritative
-       * for themselves — upsert on appearance, remove on disappearance — and
-       * never touch entries they did not write.
+       * "xynolog-launcher").
        */
       managedBy: string;
-    };
-    /**
-     * Why a client that read a launcher's discovery document found no launcher:
-     * one of the reasons of definitions/tables/client/discovery_absent.ml,
-     * which says what each means.
-     */
-    DiscoveryAbsentReason:
-      /**
-       * There is no document where it was looked for: no file, an HTTP status
-       * that is not success, or a page that is not JSON.
-       */
-      | 'not-found'
-      /** There is a document, and it is not JSON. */
-      | 'not-json'
-      /**
-       * It is JSON, and not a discovery document: one entry that is not what
-       * the schema says makes the whole document invalid, since a partial
-       * reading would hide a running knowledge base without a trace.
-       */
-      | 'invalid'
-      /**
-       * It is a discovery document of a version this client does not speak, and
-       * is not read in part.
-       */
-      | 'unsupported-version'
-      /**
-       * It could not be read at all: the file could not be opened or decoded,
-       * or the request got no answer by its deadline.
-       */
-      | 'unreadable';
-    /**
-     * The launcher's KB discovery document — the schema of
-     * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
-     * regenerates on every stack mutation and the Browser container mounts
-     * read-only at /discovery. NOT an API endpoint: a static document fetched
-     * same-origin by browsers (via the Browser's static server). An empty kbs
-     * list is meaningful ("the launcher manages nothing right now") and
-     * distinct from an absent file.
-     */
-    DiscoveryDocument: {
-      /**
-       * Document schema version. Consumers MUST check it and ignore documents
-       * they do not understand.
-       */
-      version: 1;
-      /** Every KB the launcher currently manages, local and forwarded */
-      kbs: components['schemas']['DiscoveredKB'][];
     };
     /**
      * Everything the dispatcher reads at boot: nothing in it is defaulted by
@@ -2133,8 +2124,9 @@ export interface components {
       /** The port the dispatcher answers `/health` on. */
       port: number;
       /**
-       * The queue's clocks, in milliseconds. The launcher writes the values a
-       * deployment runs with; a test harness shrinks them.
+       * The queue's clocks, in milliseconds. None of them is on how long a job
+       * is held. The launcher writes the values a deployment runs with; a test
+       * harness shrinks them.
        */
       timing: DispatcherConfigTiming;
       logLevel: components['schemas']['LogLevel'];
@@ -2169,25 +2161,21 @@ export interface components {
      */
     Engine: {
       provider: components['schemas']['InferenceProvider'];
-      /** The model identifier, as the provider names it. */
+      /**
+       * The model identifier, as the provider names it: at most 256 code
+       * points.
+       */
       model: string;
     };
     /**
      * One of the knowledge base's engines: a provider and a model its Inference
-     * document names, and the jobs the document has it used for. An engine is
-     * not a principal: whichever worker claims a job does it, under its own
-     * account, and names on each write the engine it used, if any. Carries no
-     * inference limits: the services that hold the inference credentials report
-     * those (InferenceLimitsResult).
+     * document names. An engine is not a principal: whoever takes a job does
+     * it, under their own account, and names on each write the engine they
+     * used, if any. Who takes which jobs, and with what engine, the dispatcher
+     * says (`job:workers-requested`).
      */
     EngineEntry: {
       engine: components['schemas']['Engine'];
-      /**
-       * The jobs the knowledge base's Inference document has this engine used
-       * for, as a claim names them. Absent for an engine only Librarian actors
-       * ask.
-       */
-      jobs?: components['schemas']['JobFilter'][];
     };
     /** The discovered limits of one engine. */
     EngineLimits: {
@@ -2335,8 +2323,7 @@ export interface components {
     };
     /**
      * A successful extraction: the anchored text plus its provenance. The
-     * 'extracted' member of ExtractionOutcome, the record the anchored-text
-     * store holds.
+     * 'extracted' member of ExtractionOutcome.
      */
     ExtractedText: components['schemas']['AnchoredText'] & ExtractedTextValue;
     /**
@@ -2355,76 +2342,85 @@ export interface components {
     };
     /** Why extraction yielded nothing, by class. */
     ExtractionDeclinedReason:
-      'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large';
+      | 'no-text-layer'
+      | 'encrypted'
+      | 'corrupt'
+      | 'too-large'
+      | 'language-not-taken';
     /**
-     * How a text was extracted: a plain text taken as it is, a PDF's text layer
-     * read, a grid written as rows, a filled form's values read, or pixels read
-     * by OCR.
+     * How a text was read: a PDF's text layer (`pdf-text-layer`), a grid
+     * written as rows (`table`), a filled form's values (`form`), pixels by OCR
+     * (`ocr`), or by somebody who wrote it out or corrected it, a person or a
+     * model (`transcribed`).
      */
     ExtractionMethod:
-      'text-passthrough' | 'pdf-text-layer' | 'table' | 'form' | 'ocr';
+      'pdf-text-layer' | 'table' | 'form' | 'ocr' | 'transcribed';
     /**
-     * The full outcome of text extraction for one representation — the record
-     * the anchored-text store holds and the wire serves. Discriminated on
-     * `kind`: 'extracted' — the anchored text with its provenance; 'declined' —
-     * a named decline. ocrConfidence is extraction quality for operators,
-     * deliberately not anchor confidence.
+     * The full outcome of text extraction for one representation. Discriminated
+     * on `kind`: 'extracted' — the anchored text with its provenance;
+     * 'declined' — a named decline. ocrConfidence is extraction quality for
+     * operators, deliberately not anchor confidence.
      */
     ExtractionOutcome:
       | components['schemas']['ExtractedText']
       | components['schemas']['ExtractionDeclined'];
-    /**
-     * The dispatcher's word that the dead-worker sweep concluded a running job
-     * whose worker had gone silent, as a `job:fail` would have: it is retried
-     * when its budget allows, and failed otherwise.
-     */
-    FailedJobConclusion: {
-      /**
-       * The dispatcher's service DID, injected by the /bus/emit gateway.
-       * Clients do not set this.
-       */
-      _userId?: components['schemas']['UserId'];
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      /** The resource the job is about. */
-      resourceId: components['schemas']['ResourceId'];
-      outcome: 'failed';
-      /** The DID of the principal whose `job:create` created the job. */
-      requester: components['schemas']['UserId'];
-      /**
-       * Which attempt the sweep concluded, 1-based: the job's `retryCount`
-       * before it, and one.
-       */
-      attempt: number;
-      /**
-       * The sweep's error, the `presumed-dead` of
-       * definitions/tables/dispatcher/messages.ml.
-       */
-      error: string;
-      failureClass: components['schemas']['FailureClass'];
-      /**
-       * Whether the job was put back to `pending` to be tried again, by the
-       * predicate a `job:fail` is judged by.
-       */
-      willRetry: boolean;
+    /** A `job:failed` to append. */
+    FailedJobAppend: {
+      type: 'job:failed';
+      payload: components['schemas']['JobFailedPayload'];
     };
     /**
-     * The class of a job's failure, stated by the worker, where the failure is
+     * Its holder says that they could not do a job. The dispatcher decides
+     * whether it is tried again.
+     */
+    FailedJobSettleCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      jobId: components['schemas']['JobId'];
+      /** The sender's attempt, which this ends. */
+      attempt: components['schemas']['JobAttempt'];
+      outcome: 'failed';
+      error: components['schemas']['JobError'];
+      failureClass?: components['schemas']['FailureClass'];
+      /**
+       * The units whose annotations are all recorded. A later attempt skips
+       * them. The queue adds them to those it has.
+       */
+      completedUnits?: string[];
+      /**
+       * The furthest each unit begun got, keyed by unit, with what it had
+       * counted there. A unit named in `completedUnits` is stated here too, by
+       * the cursor it ended at. A cursor never says a unit is finished; only
+       * `completedUnits` does. The queue keeps the furthest of each unit, so
+       * one that is said late moves none backward.
+       */
+      unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
+    };
+    /**
+     * The class of a job's failure, stated by its holder, where the failure is
      * still typed: at the gateway it is already text, and classing a failure by
-     * its text is what this exists to avoid. A job no worker concluded, because
-     * its worker stopped reporting, is classed by the dispatcher, as
-     * 'transient'. Each value is a claim. 'transient': nothing about the
-     * request was judged (the worker's own bound ran out, the provider said not
-     * now), so another attempt may succeed. 'deterministic': the same request
-     * cannot succeed on a second attempt. 'withheld': the model's provider had
-     * the request and withheld its answer, by a refusal or a content filter,
-     * and the same request is withheld again; nothing broke. A 'deterministic'
-     * or a 'withheld' failure is not retried, whatever retry budget is left.
-     * ABSENT means the failure was not classified, which is not the claim
-     * 'transient' makes; it is retried as a transient one is. Only a failure
-     * known to be deterministic or withheld is called so: calling a transient
-     * failure either one halves reliability, where the reverse costs one wasted
-     * attempt.
+     * its text is what this exists to avoid. Each value is a claim.
+     * 'transient': nothing about the request was judged (the worker's own bound
+     * ran out, the provider said not now), so another attempt may succeed.
+     * 'deterministic': the same request cannot succeed on a second attempt.
+     * 'withheld': the model's provider had the request and withheld its answer,
+     * by a refusal or a content filter, and the same request is withheld again;
+     * nothing broke. A 'deterministic' or a 'withheld' failure is not retried,
+     * whatever retry budget is left. ABSENT means the failure was not
+     * classified, which is not the claim 'transient' makes; it is retried as a
+     * transient one is. Only a failure known to be deterministic or withheld is
+     * called so: calling a transient failure either one halves reliability,
+     * where the reverse costs one wasted attempt.
      */
     FailureClass: 'transient' | 'deterministic' | 'withheld';
     /** One fault in a request's params, named where it is. */
@@ -2484,10 +2480,12 @@ export interface components {
       streamDrops: number;
     };
     /**
-     * W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC
-     * 3778 fragment, or of audio or video, named by a Media Fragments one. The
-     * resource's media type says which of the two its value is read as, whether
-     * or not `conformsTo` does.
+     * W3C Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's
+     * parameters `page` and `viewrect`, or of audio or video, named by a Media
+     * Fragments fragment. A `viewrect` here is measured from the page's bottom
+     * left corner, and not from the top left as in the RFC
+     * (contract/W3C-SELECTORS.md). The resource's media type says which of the
+     * two its value is read as, whether or not `conformsTo` does.
      */
     FragmentSelector: {
       type: 'FragmentSelector';
@@ -2766,9 +2764,9 @@ export interface components {
       inferredRelationshipSummary?: string;
     };
     /**
-     * The parameters of a `yield` job: what it is asked to make
-     * (GenerationJobRequest) and the gathered context it is made from. The
-     * job's resource is derived from `context.focus` by the dispatcher
+     * The parameters of a `yield` job that yields a resource: what it is asked
+     * to make (GenerationJobRequest) and the gathered context it is made from.
+     * The job's resource is derived from `context.focus` by the dispatcher
      * (resource focus → focus.resource; annotation focus →
      * focus.sourceResource, with the worker binding to focus.annotation), and
      * the dispatcher refuses a parameter this schema does not name.
@@ -2776,14 +2774,19 @@ export interface components {
     GenerationJobParams: components['schemas']['GenerationJobRequest'] &
       GenerationJobParamsValue;
     /**
-     * What a `yield` job is asked to make: every parameter of
-     * GenerationJobParams but its `context`, the input the resource is made
-     * from. It is what `job:queued` carries of the job's parameters.
+     * What a `yield` job that yields a resource is asked to make: every
+     * parameter of GenerationJobParams but its `context`, the input the
+     * resource is made from. It is what everybody is told of the job.
      */
     GenerationJobRequest: {
       /**
-       * Title of the generated resource. Not empty: the gateway refuses a
-       * `job:create` whose title is.
+       * What the job yields: a resource. A job that yields a resource's
+       * anchored text takes other parameters.
+       */
+      yields: 'resource';
+      /**
+       * What the resource it makes is called. Not empty, and at most 1024 code
+       * points.
        */
       title: string;
       /**
@@ -2916,6 +2919,10 @@ export interface components {
       /** ISO 8601 timestamp when token expires */
       expiresAt: string;
     };
+    /**
+     * A resource's description, in JSON-LD: its descriptor, which lists its
+     * representations, and all its annotations.
+     */
     GetResourceResponse: {
       resource: components['schemas']['ResourceDescriptor'];
       /**
@@ -3062,7 +3069,7 @@ export interface components {
     HttpEndpoint: {
       /** Discriminant: the endpoint is a gateway reached over HTTP. */
       kind: 'http';
-      /** The gateway's host, as a person or a discovery document gave it. */
+      /** The gateway's host, as a person or the launcher gave it. */
       host: string;
       /** The gateway's port. */
       port: number;
@@ -3153,6 +3160,82 @@ export interface components {
       users: components['schemas']['IdentityUser'][];
     };
     /**
+     * The account of a worker somebody else runs, in a knowledge base's
+     * launcher-managed identity realm. Its key is never included.
+     */
+    IdentityWorker: {
+      name: components['schemas']['WorkerName'];
+      /** The identity the account acts under in Xynolog. */
+      identity: string;
+      /**
+       * Whether the identity provider currently allows this account to sign in.
+       */
+      enabled: boolean;
+    };
+    /**
+     * Let a worker somebody else runs in to one local knowledge base's
+     * launcher-managed Keycloak realm, by the public half of its key.
+     */
+    IdentityWorkersGrantParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      target: components['schemas']['LocalTarget'];
+      /**
+       * What the worker is called at this knowledge base. A name this machine's
+       * own worker has there is refused.
+       */
+      name: components['schemas']['WorkerName'];
+      /**
+       * The public half of the worker's key, as xynolog worker key prints it on
+       * the machine that runs the worker: a JWK Set of one RSA key, or its PEM.
+       * A private key is refused, and nothing is registered.
+       */
+      key: string;
+    };
+    /**
+     * The account the worker was let in by, and what whoever runs it needs to
+     * have it serve this knowledge base: xynolog worker kb add takes the last
+     * three. None of it is secret.
+     */
+    IdentityWorkersGrantResult: {
+      worker: components['schemas']['IdentityWorker'];
+      /**
+       * Whether the account is new. false: the name had one, which now holds
+       * this key, and the worker is the same one in the record.
+       */
+      created: boolean;
+      did: components['schemas']['KbDid'];
+      /** The base URL the knowledge base's documents state for its gateway. */
+      gateway: string;
+      /** The client the worker signs in as there. */
+      clientId: string;
+    };
+    /**
+     * List the workers other people run that one local knowledge base's
+     * launcher-managed Keycloak realm lets in.
+     */
+    IdentityWorkersListParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      target: components['schemas']['LocalTarget'];
+    };
+    /**
+     * The workers other people run that the selected knowledge base lets in.
+     * This machine's own are workers.list's.
+     */
+    IdentityWorkersListResult: {
+      /** Their accounts, sorted by name. */
+      workers: components['schemas']['IdentityWorker'][];
+    };
+    /** Take back what identity.workers.grant gave. */
+    IdentityWorkersRevokeParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      target: components['schemas']['LocalTarget'];
+      /** The worker, as this knowledge base calls it. */
+      name: components['schemas']['WorkerName'];
+    };
+    /**
      * The container image a service runs, as a registry names it:
      * `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
      */
@@ -3215,11 +3298,10 @@ export interface components {
       acceptsTemperature?: boolean;
     };
     /**
-     * Request for the inference limits of the engines one service holds a
-     * client for. Answered on job:limits-requested by the worker, and on
-     * gather:limits-requested and match:limits-requested by the librarian: each
-     * service that holds an inference credential reports for its own engines,
-     * so no other service needs one.
+     * Request for the inference limits of the engines the librarian holds a
+     * client for, on gather:limits-requested and match:limits-requested.
+     * Whoever runs a worker says the limits of its engine as it registers it
+     * (JobWorker).
      */
     InferenceLimitsRequest: Record<string, never>;
     /**
@@ -3253,18 +3335,22 @@ export interface components {
     Instrument: {
       /**
        * What the thing is called. A model's is the identifier its provider
-       * gives it (e.g. gemma2:27b, claude-sonnet-5).
+       * gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points.
        */
       name: string;
-      /** Who serves the thing, where somebody does (e.g. ollama, anthropic). */
+      /**
+       * Who serves the thing, where somebody does (e.g. ollama, anthropic). At
+       * most 256 code points.
+       */
       provider?: string;
-      /** Which version of the thing it was. */
+      /** Which version of the thing it was. At most 256 code points. */
       version?: string;
       /**
-       * How the thing was set (e.g. temperature, maxTokens): names of the
-       * writer's choosing, each with a number, true or false, or a text of at
-       * most 256 code points. A name a credential goes by is refused; a
-       * credential under any other name is recorded as any setting is.
+       * How the thing was set (e.g. temperature, maxTokens): at most 64
+       * settings, by names of the writer's choosing of at most 64 code points,
+       * each a number, true or false, or a text of at most 256 code points. A
+       * name a credential goes by is refused; a credential under any other name
+       * is recorded as any setting is.
        */
       settings?: { [key: string]: InstrumentSettingsValue };
     };
@@ -3298,12 +3384,12 @@ export interface components {
       port: number;
     };
     /**
-     * A job as the dispatcher holds it. Its `status` decides which timestamps
-     * and outcome fields it carries. It is what the queue stores, inside a
-     * JobRecord, what a claim returns (`job:claimed`, always `running`), and
-     * what a status and a list answer and an announcement tells
-     * (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's
-     * params there without their `context`.
+     * A job as the dispatcher holds it, and as everybody is given it: stored,
+     * answered, listed and announced alike, so that one `metadata.revision` is
+     * one job. Its `status` decides what else it says. What a job that yields a
+     * resource is to make it from, its `context`, is never in it: it stands
+     * beside the job where the queue stores it, in a JobRecord, and where
+     * whoever holds it is given it (`job:take-ok`, `job:claimed`).
      */
     Job:
       | components['schemas']['JobPending']
@@ -3313,12 +3399,13 @@ export interface components {
       | components['schemas']['JobCancelled'];
     /**
      * How a job stands, which the dispatcher tells every client each time it
-     * has written a change of one: created, claimed, its progress recorded,
-     * asked to stop, put back to `pending`, or ended; and when the queue lets
-     * go of one. It says what a status would. One may be said more than once,
-     * and two that carry a job may arrive in either order: the one whose job
-     * has the higher `metadata.revision` is the later. That the queue has let
-     * go of a job is the last said of it.
+     * has written a change of one: asked for, taken, its progress recorded,
+     * asked to stop, waiting again, or ended; when a job that waits may be
+     * claimed that was passed over; and when the queue lets go of one. It says
+     * what a status would. One may be said more than once, and two that carry a
+     * job may arrive in either order: the one whose job has the higher
+     * `metadata.revision` is the later. That the queue has let go of a job is
+     * the last said of it.
      */
     JobAnnouncement: {
       /**
@@ -3329,326 +3416,441 @@ export interface components {
       /** The job's id, its `metadata.id`. */
       jobId: components['schemas']['JobId'];
       /**
-       * The job as `job:status-result` gives it: a `yield` job's params are
-       * without their `context`. Absent: the queue has let go of the job, and
-       * has it no longer.
+       * The job. Absent: the queue has let go of it, or never had one of this
+       * id, and has it no longer.
        */
       job?: components['schemas']['Job'];
     };
     /**
-     * Bus command the dispatcher emits, under its own service identity,
-     * immediately after it accepts a job:claim — the correlated job:claimed
-     * reply is unchanged. The Stower persists it as job:assigned. It is the one
-     * fact only the dispatcher can vouch for: which holder took which job, and
-     * who requested it. A later write citing `jobId` is checked against the
-     * holder and its `creator` derived from the requester by reading the
-     * resource's own log, with nothing outside the record.
+     * The dispatcher has the Archivist append one event of a job to the log of
+     * the job's resource, and is told how the job stands by that log. The event
+     * is appended only if the log has as many of the job's events as the
+     * dispatcher knew when it decided. Without an event it asks alone.
      */
-    JobAssignCommand: {
+    JobAppendCommand: {
       /**
        * The dispatcher's service DID, injected by the /bus/emit gateway.
        * Clients do not set this.
        */
       _userId?: components['schemas']['UserId'];
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
       /**
-       * The job's resource — for a generation, the source it generates from.
-       * The assignment is persisted on this resource's log.
+       * The job's resource, whose log has the job's events: for a job that
+       * makes a resource, the one it is made from.
        */
       resourceId: components['schemas']['ResourceId'];
+      jobId: components['schemas']['JobId'];
       /**
-       * DID of the claimant whose claim was accepted — the `_userId` the
-       * gateway stamped on the job:claim, restated by the dispatcher.
+       * How many of the job's events the dispatcher knows of: those that this
+       * command appends, and the making of the job's resource, which counts as
+       * one.
        */
-      holder: components['schemas']['UserId'];
-      /**
-       * DID of the emitter of the job:create that produced this job — the
-       * `_userId` the gateway stamped on that create, restated by the
-       * dispatcher.
-       */
-      requester: components['schemas']['UserId'];
+      after: number;
+      event?: components['schemas']['JobAppendEvent'];
+    };
+    /** One event of a job, as the dispatcher has the Archivist append it. */
+    JobAppendEvent:
+      | components['schemas']['AssignedJobAppend']
+      | components['schemas']['CancelAcceptedJobAppend']
+      | components['schemas']['ReleasedJobAppend']
+      | components['schemas']['CompletedJobAppend']
+      | components['schemas']['FailedJobAppend']
+      | components['schemas']['CancelledJobAppend'];
+    /**
+     * The Archivist's answer to `job:append`, matched to it by correlationId.
+     */
+    JobAppendOk: {
+      response: components['schemas']['JobAppendOkResponse'];
     };
     /**
-     * Payload for job:assigned — the dispatcher's own record that it accepted a
-     * claim. Emitted by the dispatcher under its service identity after a
-     * successful job:claim (the correlated job:claimed reply is unchanged).
-     * This is the one fact only the dispatcher can vouch for: which holder took
-     * which job, and who requested it. The Stower persists it beside
-     * job:started so that a write citing `jobId` can be checked against the
-     * holder and its `creator` derived from the requester with no read outside
-     * the event log.
+     * How a job stands by the log of its resource, with the command's event
+     * appended if it was. Whoever asked works out from this whether it was, and
+     * what they did not know.
+     */
+    JobAppendOkResponse: {
+      /**
+       * How many of the job's events the log has now, the making of the job's
+       * resource counted as one.
+       */
+      count: number;
+      /**
+       * The events of the job's last attempt, in the order of the log: its
+       * `job:assigned`, and what came after it. Of a job that nobody has taken,
+       * the one that says it was cancelled, if it was.
+       */
+      events: components['schemas']['StoredEventResponse'][];
+      /**
+       * What was made for the job so far. Absent when nothing was made of a job
+       * that makes a resource or a text.
+       */
+      made?: components['schemas']['JobMade'];
+    };
+    /**
+     * Have the queue hold a job that a rule asks for. Only a service may send
+     * it. The job is not the sender's: `requester` is whom it is for, and
+     * `rule` says that they did not ask for it. The sender gives the job its
+     * id, so an ask that is sent twice is one job: where the queue has a job of
+     * that id, however it stands, nothing is changed.
+     */
+    JobAskCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * The id the job is to have, which its sender derives from what is asked
+       * for (definitions/tables/steward/id_cases.ml).
+       */
+      jobId: components['schemas']['JobId'];
+      /**
+       * The DID of whoever the job is for: the principal whose `job:create`
+       * created it, or, where a `rule` asked for it, whom that rule says it is
+       * for.
+       */
+      requester: components['schemas']['UserId'];
+      /** The rule that asks for the job. */
+      rule: components['schemas']['JobRule'];
+      /** What is asked for. */
+      job: components['schemas']['JobDescription'];
+    };
+    /**
+     * Payload for job:assigned: somebody took the job, by its id or by a claim,
+     * and holds it from here until an event says that this attempt is over. A
+     * write that cites the job is taken from its holder alone, and is
+     * attributed to its requester, by this event.
      */
     JobAssignedPayload: {
       jobId: components['schemas']['JobId'];
       jobType: components['schemas']['JobType'];
+      /** What the job yields. On a `yield` job, and on no other. */
+      yields?: components['schemas']['JobYield'];
       /**
-       * The job's resource — for a generation, the source it generates from.
-       * Job events are scoped here.
-       */
-      resourceId: components['schemas']['ResourceId'];
-      /**
-       * DID of the emitter whose claim the dispatcher accepted. The bus stamped
-       * it on the job:claim as `_userId`; the dispatcher restates it here under
-       * its own identity.
-       */
-      holder: components['schemas']['UserId'];
-      /**
-       * DID of the emitter of the job:create that produced this job. The
-       * dispatcher restates the `_userId` the gateway stamped on that create.
-       */
-      requester: components['schemas']['UserId'];
-    };
-    /**
-     * A worker's settling of a running job it holds whose work it has stopped
-     * for a cancellation — the queue moves the job to cancelled/. Distinct from
-     * JobCancelRequest (the client→worker REQUEST to stop): this is the worker
-     * saying it did, so the running job is never yanked to cancelled/ out from
-     * under a live worker (the roach-motel race).
-     */
-    JobCancelCommand: {
-      /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
-       */
-      _userId?: components['schemas']['UserId'];
-      resourceId: components['schemas']['ResourceId'];
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      /**
-       * Annotation this job is attached to, when applicable. Lets the UI route
-       * cancellation feedback to a specific annotation.
+       * The annotation the job is about: that of a `yield` job whose context is
+       * focused on one. Absent for any other.
        */
       annotationId?: components['schemas']['AnnotationId'];
       /**
-       * The units the worker had finished when it stopped. Recorded on the
-       * cancelled job's metadata so the work already done stays visible.
+       * What whoever sent the request this event records did that with, each
+       * thing by its name: their own word, which nothing checks. It stands here
+       * because the event's own `userId` is the dispatcher's. Absent when they
+       * said nothing.
        */
-      completedUnits?: string[];
+      instrument?: components['schemas']['Instrument'][];
+      /** The attempt that begins here. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever took the job. */
+      holder: components['schemas']['UserId'];
       /**
-       * The furthest each unit begun got, keyed by unit, with what it had
-       * counted there — the grain `completedUnits` cannot express. A unit named
-       * in `completedUnits` is stated here too, by the cursor it ended at: a
-       * later attempt skips it whole and counts it by that cursor. A cursor
-       * never says a unit is finished; only `completedUnits` does. Merged
-       * monotonically per unit, finished or not: a stale snapshot must never
-       * move a cursor backward.
+       * The DID of whoever the job is for: the principal whose `job:create`
+       * created it, or, where a `rule` asked for it, whom that rule says it is
+       * for.
        */
-      unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
+      requester: components['schemas']['UserId'];
+      /**
+       * The rule that asked for the job. Absent where somebody asked for it.
+       */
+      rule?: components['schemas']['JobRule'];
+      /**
+       * The DID of the one principal the job was asked of by name. Absent,
+       * anybody could take it.
+       */
+      askedOf?: components['schemas']['UserId'];
     };
     /**
-     * Request to cancel one job, named by its id. A pending job is cancelled
-     * immediately by the dispatcher. A running job is cancelled only by the
-     * worker that holds it: the worker stops its work and settles the job with
-     * `job:cancel` (JobCancelCommand). The queue is never made to yank a
-     * running job out from under a live worker.
+     * One time that somebody took a job, counted from 1 by the dispatcher. It
+     * is open from when they took it until they gave the job back or said how
+     * it ended. A job that is taken again is in a new attempt, whoever takes
+     * it.
+     */
+    JobAttempt: number & { readonly __brand: 'JobAttempt' };
+    /**
+     * Payload for job:cancel-accepted: somebody asked for a stop of a job that
+     * is held. Its holder still holds it, and says how the attempt ended.
+     * Nothing is tried again after this.
+     */
+    JobCancelAcceptedPayload: {
+      jobId: components['schemas']['JobId'];
+      jobType: components['schemas']['JobType'];
+      /** What the job yields. On a `yield` job, and on no other. */
+      yields?: components['schemas']['JobYield'];
+      /**
+       * The annotation the job is about: that of a `yield` job whose context is
+       * focused on one. Absent for any other.
+       */
+      annotationId?: components['schemas']['AnnotationId'];
+      /**
+       * What whoever sent the request this event records did that with, each
+       * thing by its name: their own word, which nothing checks. It stands here
+       * because the event's own `userId` is the dispatcher's. Absent when they
+       * said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** The attempt that was open. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever held the job. */
+      holder: components['schemas']['UserId'];
+      /** The DID of whoever asked for the stop. */
+      cancelRequestedBy: components['schemas']['UserId'];
+    };
+    /**
+     * Ask for one job to be stopped, by its id. One that waits is cancelled.
+     * One that is held stays with its holder, who is told of this and says how
+     * it ended.
      */
     JobCancelRequest: {
       /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
        */
       _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
       jobId: components['schemas']['JobId'];
     };
-    /**
-     * What a cancel did, in the `response` of `job:cancel-ok`: whether the
-     * queue acted on the job it named. A pending job is cancelled outright; a
-     * running one is left to its worker, so for it true means accepted, not
-     * stopped.
-     */
+    /** The reply to a `job:cancel-requested`. */
     JobCancelResult: {
-      /**
-       * True when the queue acted on the job; false when the job is unknown, is
-       * over, or left the state it was found in before the queue could act.
-       */
-      cancelled: boolean;
+      response: components['schemas']['JobReply'];
     };
-    /** A job cancelled before it concluded. */
+    /**
+     * A job that stopped because somebody asked: before anybody took it, or
+     * once its holder let go of it. Who stopped is its `holder`, and who asked
+     * is in `cancelRequested`.
+     */
     JobCancelled: {
       status: 'cancelled';
       metadata: components['schemas']['JobMetadata'];
       params: components['schemas']['JobParams'];
-      /**
-       * When its claim was made; absent when it was cancelled while pending.
-       */
+      /** Which it is. */
+      attempt?: components['schemas']['JobAttempt'];
+      /** The DID of whoever took the job. */
+      holder?: components['schemas']['UserId'];
+      /** When they took it, as an ISO 8601 timestamp. */
       startedAt?: string;
-      /** When it was cancelled. */
+      progress?: components['schemas']['JobStoredProgress'];
+      /** When it stopped, as an ISO 8601 timestamp. */
       completedAt: string;
+      cancelRequested: components['schemas']['JobStopRequested'];
       /**
-       * The DID of the principal who asked for the cancellation: whoever sent
-       * the `job:cancel-requested` that cancelled it pending, or whose request
-       * its running record held. Absent when the queue has no record of who
-       * asked: the worker that stopped it is not named in their place.
+       * What was made for the job, by the record. Absent when a job that makes
+       * a resource or a text made none.
        */
-      cancelledBy?: components['schemas']['UserId'];
+      made?: components['schemas']['JobMade'];
     };
     /**
-     * Payload for the job:cancelled domain event: the dispatcher's
-     * `job:conclude` of a cancellation, recorded in the job's resource's
-     * stream.
+     * Payload for job:cancelled: the job stopped, because somebody asked. Its
+     * holder let go of it after that, or nobody held it and it ended at once,
+     * without `attempt` and `holder`.
      */
     JobCancelledPayload: {
       jobId: components['schemas']['JobId'];
       jobType: components['schemas']['JobType'];
-      /** The DID of the principal whose `job:create` created the job. */
+      /** What the job yields. On a `yield` job, and on no other. */
+      yields?: components['schemas']['JobYield'];
+      /**
+       * The annotation the job is about: that of a `yield` job whose context is
+       * focused on one. Absent for any other.
+       */
+      annotationId?: components['schemas']['AnnotationId'];
+      /**
+       * What whoever sent the request this event records did that with, each
+       * thing by its name: their own word, which nothing checks. It stands here
+       * because the event's own `userId` is the dispatcher's. Absent when they
+       * said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** The attempt that is over, if one was open. */
+      attempt?: components['schemas']['JobAttempt'];
+      /** The DID of whoever let go of the job. */
+      holder?: components['schemas']['UserId'];
+      /**
+       * The DID of whoever the job is for: the principal whose `job:create`
+       * created it, or, where a `rule` asked for it, whom that rule says it is
+       * for.
+       */
       requester: components['schemas']['UserId'];
       /**
-       * The DID of the principal who asked for the cancellation. Absent when
-       * the `job:conclude` names nobody.
+       * The rule that asked for the job. Absent where somebody asked for it.
        */
-      cancelledBy?: components['schemas']['UserId'];
+      rule?: components['schemas']['JobRule'];
+      /**
+       * The DID of the one principal the job was asked of by name. Absent,
+       * anybody could take it.
+       */
+      askedOf?: components['schemas']['UserId'];
+      /** The DID of whoever asked for the stop. */
+      cancelRequestedBy: components['schemas']['UserId'];
+      /**
+       * What was made for the job by then. The Archivist fills it in from the
+       * record, whatever the command said. Absent when a job that makes a
+       * resource or a text made none.
+       */
+      made?: components['schemas']['JobMade'];
     };
     /**
-     * Command to persist a running job's completed-unit checkpoint AT unit
-     * completion. Distinct from JobFailCommand's checkpoint, which lands only
-     * on a clean failure: a worker that dies (crash/OOM/kill) never emits
-     * job:fail, so this durable, unthrottled write is what lets the janitor's
-     * stale-running recovery resume a dead worker's job rather than redo its
-     * finished units.
+     * The holder of a job says what of it is done for good, so that a later
+     * attempt goes on from there. It is taken from the holder alone, for the
+     * attempt that is open, and is not answered.
      */
     JobCheckpointCommand: {
       /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
        */
       _userId?: components['schemas']['UserId'];
       jobId: components['schemas']['JobId'];
+      /** The sender's attempt. */
+      attempt: components['schemas']['JobAttempt'];
       /**
-       * Entity-type units whose annotations have been fully emitted so far.
-       * Unioned into the running job's metadata checkpoint; a retry after
-       * recovery skips them.
+       * The units whose annotations are all recorded. A later attempt skips
+       * them. The queue adds them to those it has.
        */
       completedUnits: string[];
       /**
        * The furthest each unit begun got, keyed by unit, with what it had
-       * counted there — the grain `completedUnits` cannot express. A unit named
-       * in `completedUnits` is stated here too, by the cursor it ended at: a
-       * later attempt skips it whole and counts it by that cursor. A cursor
-       * never says a unit is finished; only `completedUnits` does. Merged
-       * monotonically per unit, finished or not: a stale snapshot must never
-       * move a cursor backward.
+       * counted there. A unit named in `completedUnits` is stated here too, by
+       * the cursor it ended at. A cursor never says a unit is finished; only
+       * `completedUnits` does. The queue keeps the furthest of each unit, so
+       * one that is said late moves none backward.
        */
       unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
     };
     /**
-     * Claim the NEXT pending job that matches one of `accepts` (atomic: pending
-     * → running). A job:queued is a WAKE-UP, not a reservation: the claimed job
-     * may differ from the one it names, and two claims after one wake-up both
-     * succeed on different jobs instead of racing for one. job:claimed carries
-     * the claimed job; job:claim-failed reports that nothing matching is
-     * pending.
+     * One of the sender's workers asks for the next job it takes. What it takes
+     * is in the account's registration, and a worker that is not in it is given
+     * none. A worker that holds a job is given that one again.
      */
     JobClaimCommand: {
       /**
-       * The jobs this claim takes. A job is handed over when it matches any one
-       * of them.
-       */
-      accepts: components['schemas']['JobFilter'][];
-      /**
-       * Authenticated claimant's DID, injected by the /bus/emit gateway.
-       * Clients do not set this. The dispatcher records it as the holder on
-       * job:assigned.
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
        */
       _userId?: components['schemas']['UserId'];
       /**
-       * The claimant's capabilities (the token's `roles`), injected by the
-       * /bus/emit gateway. Clients do not set this. The dispatcher authorizes
-       * the claim by capability — it admits the claim only when this carries
-       * the worker role — so a claimant that is not a worker for this knowledge
-       * base is refused before the queue is consulted.
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
-      _roles?: string[];
+      instrument?: components['schemas']['Instrument'][];
+      /** The worker's id, as the account registered it. */
+      worker: components['schemas']['JobWorkerId'];
     };
-    /**
-     * The reply to a successful `job:claim`: the claimed job, now running under
-     * the claimant.
-     */
+    /** The answer to a claim: a job, which the worker holds from now on. */
+    JobClaimReply: {
+      job: components['schemas']['JobRunning'];
+      /**
+       * What a job that yields a resource is to make it from. On such a job,
+       * and on no other.
+       */
+      context?: components['schemas']['GatheredContext'];
+    };
+    /** The reply to a `job:claim` that was given a job. */
     JobClaimedResult: {
-      response: components['schemas']['JobRunning'];
+      response: components['schemas']['JobClaimReply'];
     };
-    /** A job its worker completed. */
+    /** A job that is done, by its holder's word. */
     JobComplete: {
       status: 'complete';
       metadata: components['schemas']['JobMetadata'];
       params: components['schemas']['JobParams'];
-      /** When the claim that completed it was made. */
+      /** Which it is. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever took the job. */
+      holder: components['schemas']['UserId'];
+      /** When they took it, as an ISO 8601 timestamp. */
       startedAt: string;
-      /** When it completed. */
+      progress: components['schemas']['JobStoredProgress'];
+      /** When it ended, as an ISO 8601 timestamp. */
       completedAt: string;
-      result: components['schemas']['JobStoredResult'];
+      cancelRequested?: components['schemas']['JobStopRequested'];
+      /**
+       * What was made for the job, by the record. Absent when a job that makes
+       * a resource or a text made none.
+       */
+      made?: components['schemas']['JobMade'];
+      /** The holder's own account of the work. Absent when they gave none. */
+      result?: components['schemas']['JobResult'];
     };
-    /**
-     * A job's worker says the job is complete. The result it carries is its
-     * verb's: a `mark` job's counts or the resource a `yield` job made, or a
-     * decline from either. A completion whose result is the other verb's is
-     * refused where the command is admitted.
-     */
-    JobCompleteCommand:
-      | components['schemas']['MarkJobCompleteCommand']
-      | components['schemas']['YieldJobCompleteCommand'];
-    /** Payload for job:completed domain event */
+    /** Payload for job:completed: its holder said that the job is done. */
     JobCompletedPayload: {
       jobId: components['schemas']['JobId'];
       jobType: components['schemas']['JobType'];
+      /** What the job yields. On a `yield` job, and on no other. */
+      yields?: components['schemas']['JobYield'];
       /**
-       * Which attempt produced this event, 1-based (a first run is 1). ALWAYS
-       * present: the queue re-runs a failed job silently, so an operator
-       * reading progress or a terminal record has no other way to tell a re-run
-       * from a first run — and provider spend, already counted in
-       * xynolog_inference_tokens_total, cannot be attributed to a repeated
-       * document without it. Stated rather than inferred from absence, because
-       * 'attempt 1' is a fact the emitter always knows.
+       * The annotation the job is about: that of a `yield` job whose context is
+       * focused on one. Absent for any other.
        */
-      attempt?: number;
-      /** Annotation this job was attached to, when applicable */
       annotationId?: components['schemas']['AnnotationId'];
-      totalSteps?: number;
-      /** For detection: total entities found */
-      foundCount?: number;
-      /** For generation: ID of generated resource */
-      resultResourceId?: components['schemas']['ResourceId'];
-      /** For generation: URI of annotation that triggered generation */
-      annotationUri?: string;
-      /** Full result object for extensibility */
-      result?: { [key: string]: unknown };
+      /**
+       * What whoever sent the request this event records did that with, each
+       * thing by its name: their own word, which nothing checks. It stands here
+       * because the event's own `userId` is the dispatcher's. Absent when they
+       * said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** The attempt that is over. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever did the job. */
+      holder: components['schemas']['UserId'];
+      /**
+       * What was made for the job by then. The Archivist fills it in from the
+       * record, whatever the command said. Absent when a job that makes a
+       * resource or a text made none.
+       */
+      made?: components['schemas']['JobMade'];
+      /** The holder's own account of the work, when they gave one. */
+      result?: components['schemas']['JobResult'];
     };
     /**
-     * What the dispatcher says when it concludes a job itself, where no
-     * worker's `job:complete` or `job:fail` says so: a cancellation, or the
-     * dead-worker sweep's conclusion. It is emitted once the transition is
-     * written, reaches every client, and is recorded in the job's resource's
-     * stream, as `job:cancelled` or `job:failed`.
+     * Ask for a job. It is for whoever sends this. Its id comes from them, the
+     * job's resource and `key`, so an ask that is sent twice is one job.
      */
-    JobConclusion:
-      | components['schemas']['CancelledJobConclusion']
-      | components['schemas']['FailedJobConclusion'];
+    JobCreateCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What tells this ask from every other of the same person for the same
+       * resource. Their client makes one for each ask, and sends the same one
+       * again when it has no answer.
+       */
+      key: string;
+      /**
+       * The DID of the one principal who may take the job: it was asked of them
+       * by name. Absent: anybody may.
+       */
+      askedOf?: components['schemas']['UserId'];
+      /** What is asked for. */
+      job: components['schemas']['JobDescription'];
+    };
     /**
-     * Create a job. A job description is its `jobType` and enough parameters to
-     * be well formed: a `mark` job names its resource and, in its parameters,
-     * its motivation; a `yield` job names its context.
+     * The reply to a `job:create`, or to a `job:ask`: the job, which the queue
+     * has.
      */
-    JobCreateCommand:
-      | components['schemas']['MarkJobCreateCommand']
-      | components['schemas']['YieldJobCreateCommand'];
-    /** Result of a job:create command */
     JobCreatedResult: {
-      response: components['schemas']['JobCreatedResultResponse'];
-    };
-    JobCreatedResultResponse: {
-      jobId: components['schemas']['JobId'];
+      response: components['schemas']['Job'];
     };
     /**
      * Result of a job that completed without doing its work because the
      * resource could not be read. Distinct from a failure: nothing went wrong,
      * there was simply no text to work with — an encrypted or damaged PDF, a
      * scan whose text could not be recognized, or a document that yielded
-     * nothing. The reasons are the extraction vocabulary the Smelter reports on
+     * nothing. A job that was to add a resource's anchored text completes so
+     * when there is none to add, and the decline is added in its place. The
+     * reasons are the extraction vocabulary the Smelter reports on
      * `smelt:settled`, MINUS `no-extractor`: a media type that can never yield
      * text (a zip, an image) is a bad request rather than a decline, so a
-     * worker asked to detect over one throws and the job reports `job:fail`.
-     * Everything here is a resource-specific outcome — the same media type
-     * would have succeeded on a different document.
+     * worker asked to detect over one throws and the job fails. Everything here
+     * is a resource-specific outcome — the same media type would have succeeded
+     * on a different document.
      */
     JobDeclined: {
       /**
@@ -3663,116 +3865,106 @@ export interface components {
        * `message` composed server-side would be English everywhere.
        */
       reason: JobDeclinedReason;
+      /**
+       * The content this is about, on a job that was to add a resource's
+       * anchored text: the checksum of the bytes the job read, or, where it
+       * read none, of the display's by the record. Absent where the record has
+       * none to name, since the resource has no display or its file holds bytes
+       * the record does not say it has; and on any other job.
+       */
+      contentChecksum?: string;
     };
-    /** Command to mark a job as failed */
-    JobFailCommand: {
-      /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
-       */
-      _userId?: components['schemas']['UserId'];
-      /**
-       * What the emitter does this with, each thing by its name, when they say:
-       * a model, an application, a pen. The knowledge base records it on each
-       * event this command appends, beside the emitter's DID, as their own
-       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
-       */
-      instrument?: components['schemas']['Instrument'][];
-      resourceId: components['schemas']['ResourceId'];
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      /**
-       * Which attempt produced this event, 1-based (a first run is 1). ALWAYS
-       * present: the queue re-runs a failed job silently, so an operator
-       * reading progress or a terminal record has no other way to tell a re-run
-       * from a first run — and provider spend, already counted in
-       * xynolog_inference_tokens_total, cannot be attributed to a repeated
-       * document without it. Stated rather than inferred from absence, because
-       * 'attempt 1' is a fact the emitter always knows.
-       */
-      attempt?: number;
-      /**
-       * Annotation this job is attached to, when applicable. Lets the UI route
-       * failure feedback (error toast, revert state) to a specific annotation.
-       */
-      annotationId?: components['schemas']['AnnotationId'];
-      error: string;
-      /**
-       * Entity-type units whose annotations were fully emitted before this
-       * failure (checkpointed resume). The queue records them on the retried
-       * job's metadata; a retried claim skips them so completed work is neither
-       * redone nor duplicated.
-       */
-      completedUnits?: string[];
-      /**
-       * The furthest each unit begun got, keyed by unit, with what it had
-       * counted there — the grain `completedUnits` cannot express. A unit named
-       * in `completedUnits` is stated here too, by the cursor it ended at: a
-       * later attempt skips it whole and counts it by that cursor. A cursor
-       * never says a unit is finished; only `completedUnits` does. Merged
-       * monotonically per unit, finished or not: a stale snapshot must never
-       * move a cursor backward.
-       */
-      unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
-      failureClass?: components['schemas']['FailureClass'];
-      /**
-       * Whether the queue will re-queue this job for another attempt. Computed
-       * by the worker from the SAME rule the queue applies when it takes the
-       * failure (definitions/tables/jobs/retry_cases.ml, which every SDK and
-       * the dispatcher run) using the retry budget carried on the claimed
-       * record. FALSE (or absent) means this failure is TERMINAL: a client's
-       * job-watch stream ends here. TRUE means the work continues on a fresh
-       * attempt — the failure is an event, not the end, and a stream that
-       * terminated on it would report a recovering run as a failed one.
-       */
-      willRetry?: boolean;
+    /**
+     * What a job is: its `jobType` and enough parameters to be well formed. A
+     * `mark` job names its resource and, in its parameters, its motivation. A
+     * `yield` job says what it yields, and names its context or its resource.
+     */
+    JobDescription:
+      | components['schemas']['MarkJobDescription']
+      | components['schemas']['YieldJobDescription'];
+    /**
+     * The engine each job is done with when software does it, keyed as a job
+     * description is: by `jobType`, for `mark` by motivation, and for `yield`
+     * by what is yielded.
+     */
+    JobEngines: {
+      /** The engine for `mark` jobs of each motivation. */
+      mark?: JobEnginesMark;
+      /** The engine for `yield` jobs of each thing a model yields. */
+      yield?: JobEnginesYield;
     };
-    /** A job that failed and will not be retried. */
+    /**
+     * What went wrong with a job, in words, for whoever asked for it. A client
+     * that has more to say cuts it to this.
+     */
+    JobError: string & { readonly __brand: 'JobError' };
+    /**
+     * A job that failed and is not tried again. One that nobody took is one
+     * whose resource the knowledge base does not have.
+     */
     JobFailed: {
       status: 'failed';
       metadata: components['schemas']['JobMetadata'];
       params: components['schemas']['JobParams'];
-      /** When the last claim was made; absent when it failed without one. */
+      /** Which it is. */
+      attempt?: components['schemas']['JobAttempt'];
+      /** The DID of whoever took the job. */
+      holder?: components['schemas']['UserId'];
+      /** When they took it, as an ISO 8601 timestamp. */
       startedAt?: string;
-      /** When it failed. */
+      progress?: components['schemas']['JobStoredProgress'];
+      /** When it failed, as an ISO 8601 timestamp. */
       completedAt: string;
-      /** The failure's message. */
-      error: string;
+      cancelRequested?: components['schemas']['JobStopRequested'];
+      /**
+       * What was made for the job, by the record. Absent when a job that makes
+       * a resource or a text made none.
+       */
+      made?: components['schemas']['JobMade'];
+      error: components['schemas']['JobError'];
       failureClass?: components['schemas']['FailureClass'];
     };
     /**
-     * Payload for the job:failed domain event — a permanent fact of the
-     * resource, not operational state. It is recorded of a worker's `job:fail`,
-     * and of the dispatcher's `job:conclude` when the dead-worker sweep
-     * concluded the job. It carries the judgments the emitter COMPUTED, not
-     * just its message: at the log they are otherwise unrecoverable, the only
-     * remaining witness being a flattened English string.
+     * Payload for job:failed: an attempt ended without the work done, by its
+     * holder's word. The judgments are kept beside the words, since nobody can
+     * work them out of the words again.
      */
     JobFailedPayload: {
       jobId: components['schemas']['JobId'];
       jobType: components['schemas']['JobType'];
+      /** What the job yields. On a `yield` job, and on no other. */
+      yields?: components['schemas']['JobYield'];
       /**
-       * Which attempt produced this event, 1-based (a first run is 1). ALWAYS
-       * present: the queue re-runs a failed job silently, so an operator
-       * reading progress or a terminal record has no other way to tell a re-run
-       * from a first run — and provider spend, already counted in
-       * xynolog_inference_tokens_total, cannot be attributed to a repeated
-       * document without it. Stated rather than inferred from absence, because
-       * 'attempt 1' is a fact the emitter always knows.
+       * The annotation the job is about: that of a `yield` job whose context is
+       * focused on one. Absent for any other.
        */
-      attempt?: number;
-      /** Annotation this job was attached to, when applicable */
       annotationId?: components['schemas']['AnnotationId'];
+      /**
+       * What whoever sent the request this event records did that with, each
+       * thing by its name: their own word, which nothing checks. It stands here
+       * because the event's own `userId` is the dispatcher's. Absent when they
+       * said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** The attempt that is over. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever held the job. */
+      holder: components['schemas']['UserId'];
+      /** What went wrong, in words. */
       error: string;
       failureClass?: components['schemas']['FailureClass'];
       /**
-       * Whether the worker computed that the queue would re-queue this job
-       * (same predicate the queue applies, `willRetryAfter`), or, of the sweep,
-       * whether the dispatcher re-queued it. Absent means the worker stated
-       * nothing. Without it a reader of the log cannot tell a run recovering
-       * across several job:failed events from that many dead jobs.
+       * Whether the job waits again, as the dispatcher decided. Without it a
+       * reader of the log cannot tell one job that is tried several times from
+       * several that failed.
        */
-      willRetry?: boolean;
+      willRetry: boolean;
+      /**
+       * What was made for the job by then. The Archivist fills it in from the
+       * record, whatever the command said. Absent when a job that makes a
+       * resource or a text made none.
+       */
+      made?: components['schemas']['JobMade'];
     };
     /**
      * Some jobs, named by fields of the job description: a partial description,
@@ -3782,6 +3974,17 @@ export interface components {
     JobFilter:
       | components['schemas']['MarkJobFilter']
       | components['schemas']['YieldJobFilter'];
+    /** That a worker of an account holds a job, which it claimed. */
+    JobHeld: {
+      jobId: components['schemas']['JobId'];
+      /**
+       * The worker that claimed it. One that its program does not know is of an
+       * earlier run of it.
+       */
+      worker: components['schemas']['JobWorkerId'];
+      /** The attempt in which it holds the job. */
+      attempt: components['schemas']['JobAttempt'];
+    };
     /**
      * A job's id. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_`
      * and `-`. It is one segment of a URL and one name in a file system, and it
@@ -3789,6 +3992,22 @@ export interface components {
      * carries anything else. How one is made is no part of the rule.
      */
     JobId: string & { readonly __brand: 'JobId' };
+    /**
+     * The last time a job was taken that is over: why the job waits again, or
+     * is being done again. It was given back, or it failed and is to be tried
+     * once more, and then `error` says why.
+     */
+    JobLastAttempt: {
+      /** Which it was. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever held the job in it. */
+      holder: components['schemas']['UserId'];
+      /** When it ended, as an ISO 8601 timestamp. */
+      endedAt: string;
+      /** What went wrong. Absent when the job was given back. */
+      error?: components['schemas']['JobError'];
+      failureClass?: components['schemas']['FailureClass'];
+    };
     /**
      * Asks for one page of the jobs the queue has, oldest first: the open ones,
      * and each that ended, for as long as the queue keeps it.
@@ -3833,6 +4052,15 @@ export interface components {
       response: components['schemas']['JobListResponse'];
     };
     /**
+     * What was made for a job, by the record and by nobody's word. It has no
+     * discriminant of its own: the job beside it says what it makes, and the
+     * three share no member.
+     */
+    JobMade:
+      | components['schemas']['AnnotationsMade']
+      | components['schemas']['ResourceMade']
+      | components['schemas']['AnchoredTextMade'];
+    /**
      * What the dispatcher records about a job beside its parameters.
      * `completedUnits` and `unitCursors` appear once a worker has checkpointed.
      * `retryCount` counts the times the queue has put the job back to pending
@@ -3840,13 +4068,28 @@ export interface components {
      */
     JobMetadata: {
       /**
-       * The job's id: `job-` followed by a version 4 UUID written as 32
-       * lowercase hex digits, without dashes.
+       * The job's id: `job-` followed by 32 lowercase hex digits, which are
+       * derived from what is asked for: by definitions/tables/jobs/id_cases.ml
+       * where somebody asked for the job, and by
+       * definitions/tables/steward/id_cases.ml where a `rule` did.
        */
       id: components['schemas']['JobId'];
       type: components['schemas']['JobType'];
-      /** The DID of the principal whose `job:create` created the job. */
+      /**
+       * The DID of whoever the job is for: the principal whose `job:create`
+       * created it, or, where a `rule` asked for it, whom that rule says it is
+       * for.
+       */
       userId: components['schemas']['UserId'];
+      /**
+       * The rule that asked for the job. Absent where somebody asked for it.
+       */
+      rule?: components['schemas']['JobRule'];
+      /**
+       * The DID of the one principal who may take the job: it was asked of them
+       * by name. Absent: anybody may.
+       */
+      askedOf?: components['schemas']['UserId'];
       /** When the job was created, as an ISO 8601 timestamp. */
       created: string;
       /**
@@ -3857,8 +4100,8 @@ export interface components {
       revision: number;
       retryCount: number;
       /**
-       * How many transient failures the queue retries: 0 for generation, whose
-       * re-run produces different content; 1 for every other type.
+       * How many transient failures the queue retries, which
+       * definitions/tables/jobs/budgets.ml states for each kind of job.
        */
       maxRetries: number;
       /**
@@ -3874,21 +4117,22 @@ export interface components {
       unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
     };
     /**
-     * A job's parameters as the Dispatcher holds them: the `params` of its
-     * `job:create`, and what the Dispatcher adds. It adds `resourceId`, the
-     * resource the job is about: a `mark` job's own, and for a `yield` job the
-     * one its context focuses on. For a `yield` job whose context focuses on an
-     * annotation it adds `annotationId`, that annotation's id. For a tagging
-     * job it adds `schema`, the tag schema its `schemaId` names, so that
-     * whoever holds the job needs no registry. Nothing the caller sent is
-     * changed or removed.
+     * A job's parameters, as everybody is told them: those of its
+     * JobDescription, but for the `context` a job makes a resource from, which
+     * its holder alone is given; and what the dispatcher adds. It adds
+     * `resourceId`, the resource the job is about: the one the description
+     * names, or, for a job that yields a resource, the one its context focuses
+     * on. For a `yield` job whose context focuses on an annotation it adds
+     * `annotationId`, that annotation's id. For a tagging job it adds `schema`,
+     * the tag schema its `schemaId` names, so that whoever holds the job needs
+     * no registry. Nothing else the asker sent is changed or removed.
      */
     JobParams: {
       resourceId: components['schemas']['ResourceId'];
       /**
        * The annotation a `yield` job's context focuses on: the reference the
        * resource is generated for. Absent when the context focuses on a
-       * resource, and from every `mark` job.
+       * resource, and from every job that has no context.
        */
       annotationId?: components['schemas']['AnnotationId'];
       /**
@@ -3898,11 +4142,13 @@ export interface components {
        */
       schema?: components['schemas']['TagSchema'];
     } & { [key: string]: unknown };
-    /** A job waiting for a worker to claim it. */
+    /** A job that waits for somebody to take it. */
     JobPending: {
       status: 'pending';
       metadata: components['schemas']['JobMetadata'];
       params: components['schemas']['JobParams'];
+      /** Absent while nobody has taken the job before. */
+      lastAttempt?: components['schemas']['JobLastAttempt'];
     };
     /**
      * A place in the order jobs are listed in, just after one job: oldest
@@ -3919,8 +4165,8 @@ export interface components {
      * Progress report from a running job. The required field is `percentage`;
      * `message` carries the coded phase and the rest are optional job-shape
      * fields. This is the single progress shape for every job type — annotation
-     * workers and generation alike. Terminality is signalled on `job:complete`
-     * / `job:fail`, not here. A flow that iterates a user-chosen list (entity
+     * workers and generation alike. That the work is over is no progress:
+     * `job:settle` says that. A flow that iterates a user-chosen list (entity
      * types for references, categories for tags) reports its position as one
      * `current`/`processed`/`total` triple, the same shape for both, so a
      * client never needs to know which flow it is drawing.
@@ -3935,17 +4181,10 @@ export interface components {
        */
       message?: components['schemas']['JobProgressMessage'];
       /**
-       * Annotation this job is attached to, when applicable. Echoed inside
-       * JobProgress (in addition to the outer command envelope) so consumers
-       * that only see the inner progress object (e.g. what `yield.delegate`
-       * returns) can still route visual feedback to a specific annotation.
-       */
-      annotationId?: components['schemas']['AnnotationId'];
-      /**
        * What the run is working on right now. `kind` is a CODE the client
        * renders a localized name for; `value` is KB data (an entity type, a tag
-       * category) shown verbatim — the same split as `requestParams`. Absent on
-       * flows that iterate nothing, such as generation.
+       * category) shown verbatim. Absent on flows that iterate nothing, such as
+       * generation.
        */
       current?: JobProgressCurrent;
       /**
@@ -3973,14 +4212,6 @@ export interface components {
        * log. Generic across flows for the same reason `current` is.
        */
       completedItems?: JobProgressCompletedItemsItem[];
-      /**
-       * Echoed job parameters for display in the progress UI. `label` is a
-       * CODE, not a sentence — the client owns the wording, same rule as the
-       * progress message. `value` is the user's own input (an entity-type list,
-       * their instructions) and is deliberately NOT translated: it is their
-       * words, not ours.
-       */
-      requestParams?: JobProgressRequestParamsItem[];
     };
     /** Analyzing the content. */
     JobProgressAnalyzing: {
@@ -4002,11 +4233,9 @@ export interface components {
       motivation: components['schemas']['Motivation'];
     };
     /**
-     * Generation's terminal success. Deliberately generic — the client already
-     * holds the title it typed, and the outcome (name + resource link) travels
-     * on job:complete, not on progress. `truncated` qualifies the completion:
-     * the same bit `YieldJobDone.truncated` carries, so the two surfaces cannot
-     * drift.
+     * That a generation is written. Which resource it is, the job says once it
+     * is complete. `truncated` is the same bit `YieldJobDone.truncated`
+     * carries.
      */
     JobProgressCompleteGenerated: {
       code: 'complete-generated';
@@ -4053,9 +4282,9 @@ export interface components {
      * launcher from its English map). One named schema per code, discriminated
      * on `code`, so generated clients get typed variants and copy-map
      * completeness is statically checkable. The vocabulary is every report
-     * Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8);
-     * extending it means adding a named variant here and copy in every client,
-     * gated by the locale-completeness check.
+     * Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19, Y8 and
+     * W11); extending it means adding a named variant here and copy in every
+     * client, gated by the locale-completeness check.
      */
     JobProgressMessage:
       | components['schemas']['JobProgressLoading']
@@ -4069,90 +4298,208 @@ export interface components {
       | components['schemas']['JobProgressCreatingTagAnnotations']
       | components['schemas']['JobProgressCompleteCreated'];
     /**
-     * What wakes workers for a pending job: sent when the job is created and
-     * again at each tick while it waits. It carries the job description less
-     * the job's input, so that a party deciding whether to claim reads here
-     * what its claim would be matched against. It is no offer of this job: a
-     * claim is answered with the next pending job it matches.
-     */
-    JobQueuedEvent:
-      | components['schemas']['MarkJobQueuedEvent']
-      | components['schemas']['YieldJobQueuedEvent'];
-    /**
-     * One job as the queue stores it: the job, and when it last showed life.
-     * The dead-worker sweep reads `lastProgressAt`: a running job whose worker
-     * has reported nothing for the configured interval is presumed dead. Where
-     * the queue keeps these records is the job storage layout,
+     * One job as the queue stores it: the job, and beside it what its holder
+     * alone is told and what the dispatcher knows of the record. Where the
+     * queue keeps these records is the job storage layout,
      * definitions/tables/jobs/storage.ml.
      */
     JobRecord: {
       job: components['schemas']['Job'];
       /**
-       * When the job was created, claimed, checkpointed or last reported
-       * progress, as an ISO 8601 timestamp.
+       * What a job that yields a resource makes it from: the `context` of its
+       * `job:create`. On such a job, and on no other.
        */
-      lastProgressAt: string;
-    };
-    /** Command to report progress on a job */
-    JobReportProgressCommand: {
+      context?: components['schemas']['GatheredContext'];
       /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
+       * How many of the job's events the log of its resource had when the
+       * dispatcher was last told, the making of the job's resource counted as
+       * one.
        */
-      _userId?: components['schemas']['UserId'];
-      resourceId: components['schemas']['ResourceId'];
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      /**
-       * Which attempt produced this event, 1-based (a first run is 1). ALWAYS
-       * present: the queue re-runs a failed job silently, so an operator
-       * reading progress or a terminal record has no other way to tell a re-run
-       * from a first run — and provider spend, already counted in
-       * xynolog_inference_tokens_total, cannot be attributed to a repeated
-       * document without it. Stated rather than inferred from absence, because
-       * 'attempt 1' is a fact the emitter always knows.
-       */
-      attempt?: number;
-      /**
-       * Annotation this job is attached to, when applicable. Lets the UI attach
-       * progress visuals to a specific annotation (e.g. a reference whose
-       * generation is running).
-       */
-      annotationId?: components['schemas']['AnnotationId'];
-      percentage: number;
-      progress?: components['schemas']['JobProgress'];
+      events: number;
+      /** What was made for the job, as the dispatcher was last told. */
+      made?: components['schemas']['JobMade'];
     };
     /**
-     * What a job reports when it concludes without failing: a `mark` job's
-     * counts, the resource a `yield` job made, or a decline from either. A
-     * result has no discriminant of its own: the job description beside it says
-     * which job it answers, and the three share no member, so each is told from
-     * the others by what it alone carries.
+     * An account says which workers it runs, all of them, in place of what it
+     * said last. It is answered with the jobs they hold.
+     */
+    JobRegisterWorkersCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * The client that says it, by an id it makes when it begins. Its numbers
+       * count from there.
+       */
+      client: string;
+      /**
+       * Which of its client's registrations this is, counted from 1. One with a
+       * lower number than the last of that client changes nothing.
+       */
+      number: number;
+      /** Every worker of the account. None: it runs none any more. */
+      workers: components['schemas']['JobWorker'][];
+    };
+    /**
+     * The reply to `job:register-workers`: what the account's workers hold,
+     * whichever registration they claimed under. A job that the account took by
+     * its id is not among them.
+     */
+    JobRegisterWorkersResult: {
+      response: JobRegisterWorkersResultResponse;
+    };
+    /**
+     * Payload for job:released: its holder gave the job back. It waits again,
+     * and no retry is spent.
+     */
+    JobReleasedPayload: {
+      jobId: components['schemas']['JobId'];
+      jobType: components['schemas']['JobType'];
+      /** What the job yields. On a `yield` job, and on no other. */
+      yields?: components['schemas']['JobYield'];
+      /**
+       * The annotation the job is about: that of a `yield` job whose context is
+       * focused on one. Absent for any other.
+       */
+      annotationId?: components['schemas']['AnnotationId'];
+      /**
+       * What whoever sent the request this event records did that with, each
+       * thing by its name: their own word, which nothing checks. It stands here
+       * because the event's own `userId` is the dispatcher's. Absent when they
+       * said nothing.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      /** The attempt that is over. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever gave the job back. */
+      holder: components['schemas']['UserId'];
+    };
+    /**
+     * The answer to whoever ended their attempt at a job, or asked for a job to
+     * be stopped. Of an end, `accepted` says that the attempt is over as its
+     * holder said: done, failed or let go. Of a stop, that it is asked for, or
+     * that the job is cancelled.
+     */
+    JobReply: {
+      /**
+       * Whether what was asked is so now, by this request or already. If it is
+       * not, the job beside it says why.
+       */
+      accepted: boolean;
+      /** The job as it stands. */
+      job: components['schemas']['Job'];
+    };
+    /**
+     * The holder of a job says how far they are. It is taken from the holder
+     * alone, for the attempt that is open, and is not answered.
+     */
+    JobReportProgressCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
+       */
+      _userId?: components['schemas']['UserId'];
+      jobId: components['schemas']['JobId'];
+      /** The sender's attempt. */
+      attempt: components['schemas']['JobAttempt'];
+      progress: components['schemas']['JobProgress'];
+    };
+    /**
+     * What the holder of a job says of it once it is done: a `mark` job's
+     * counts, how a `yield` job's resource was written or what became of the
+     * anchored text it was to add, or a decline from any. A result has no
+     * discriminant of its own: the job says which it is, and the four share no
+     * member, so each is told from the others by what it alone carries. What
+     * was made is no part of it: the record says that (JobMade).
      */
     JobResult:
       | components['schemas']['MarkJobDone']
       | components['schemas']['YieldJobDone']
+      | components['schemas']['AnchoredTextJobDone']
       | components['schemas']['JobDeclined'];
-    /** A job a worker has claimed and not yet concluded. */
+    /**
+     * A rule by which the Steward asks for jobs, by its name in
+     * definitions/tables/steward/rules.ml. `resource-text`: every resource that
+     * is not archived has its text.
+     */
+    JobRule: 'resource-text';
+    /**
+     * A job that somebody holds. It is theirs until they say how it ended or
+     * give it back, however long that is.
+     */
     JobRunning: {
       status: 'running';
       metadata: components['schemas']['JobMetadata'];
       params: components['schemas']['JobParams'];
-      /** When the claim that holds it was made, as an ISO 8601 timestamp. */
+      /** Which it is. */
+      attempt: components['schemas']['JobAttempt'];
+      /** The DID of whoever took the job. */
+      holder: components['schemas']['UserId'];
+      /** When they took it, as an ISO 8601 timestamp. */
       startedAt: string;
       progress: components['schemas']['JobStoredProgress'];
       /**
-       * The DID of the principal whose `job:cancel-requested` the dispatcher
-       * accepted for this job, the first such: its worker is asked to stop.
-       * Absent while no cancellation has been asked for.
+       * When the dispatcher last heard of the work from the holder: a report, a
+       * checkpoint, or their taking it. As an ISO 8601 timestamp. Nothing goes
+       * by it: it is for whoever looks at the job.
        */
-      cancelRequestedBy?: components['schemas']['UserId'];
-    };
-    /** Command to start a job */
-    JobStartCommand: {
+      heardAt: string;
       /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
+       * Which of the holder's workers claimed it. Absent when the holder took
+       * it by its id.
+       */
+      worker?: components['schemas']['JobWorkerId'];
+      cancelRequested?: components['schemas']['JobStopRequested'];
+      /** Absent while nobody has taken the job before. */
+      lastAttempt?: components['schemas']['JobLastAttempt'];
+    };
+    /**
+     * The holder of a job ends their attempt at it: it is done, it failed, or
+     * they give it back. It is taken from the holder alone, and for the attempt
+     * that is open.
+     */
+    JobSettleCommand:
+      | components['schemas']['CompletedJobSettleCommand']
+      | components['schemas']['FailedJobSettleCommand']
+      | components['schemas']['ReleasedJobSettleCommand'];
+    /** The reply to a `job:settle`. */
+    JobSettleResult: {
+      response: components['schemas']['JobReply'];
+    };
+    /** Request to check the status of a job */
+    JobStatusRequest: {
+      jobId: components['schemas']['JobId'];
+    };
+    /** The reply to `job:status-requested`: the job as it stands. */
+    JobStatusResult: {
+      response: components['schemas']['Job'];
+    };
+    /**
+     * That somebody asked for a job to be stopped. Of a job that is held it is
+     * a request: its holder ends it. The first that asked is kept.
+     */
+    JobStopRequested: {
+      /** The DID of whoever asked. */
+      by: components['schemas']['UserId'];
+      /** When, as an ISO 8601 timestamp. */
+      at: string;
+    };
+    /**
+     * How far an attempt at a job got: the last JobProgress its holder
+     * reported, or an empty object where they reported none.
+     */
+    JobStoredProgress:
+      components['schemas']['JobProgress'] | Record<string, never>;
+    /**
+     * Take one job, by its id. It is the sender's from then on, for as long as
+     * they like. Taking a job that one holds gives it again.
+     */
+    JobTakeCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
        */
       _userId?: components['schemas']['UserId'];
       /**
@@ -4162,75 +4509,133 @@ export interface components {
        * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
       instrument?: components['schemas']['Instrument'][];
-      resourceId: components['schemas']['ResourceId'];
       jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
       /**
-       * Annotation this job is attached to, when applicable. Set for
-       * annotation-scoped jobs like generation (from a specific reference).
-       * Unset for resource-scoped jobs like bulk reference/tag/highlight
-       * detection.
+       * The last attempt at the job that is over, as the sender knows the job:
+       * its `lastAttempt.attempt`, and 0 where it has none. A job that waits is
+       * given only while that is so, so that a copy of this that comes late
+       * takes nothing.
        */
-      annotationId?: components['schemas']['AnnotationId'];
+      lastAttempt: number;
+    };
+    /**
+     * The answer to whoever takes a job by its id. `accepted` says that they
+     * hold it. If they do not, the job says who does, whom it was asked of, or
+     * how it ended, and nothing stands beside it.
+     */
+    JobTakeReply: {
       /**
-       * Which attempt produced this event, 1-based (a first run is 1). ALWAYS
-       * present: the queue re-runs a failed job silently, so an operator
-       * reading progress or a terminal record has no other way to tell a re-run
-       * from a first run — and provider spend, already counted in
-       * xynolog_inference_tokens_total, cannot be attributed to a repeated
-       * document without it. Stated rather than inferred from absence, because
-       * 'attempt 1' is a fact the emitter always knows.
+       * Whether what was asked is so now, by this request or already. If it is
+       * not, the job beside it says why.
        */
-      attempt?: number;
+      accepted: boolean;
+      /** The job as it stands. */
+      job: components['schemas']['Job'];
+      /**
+       * What a job that yields a resource is to make it from. On such a job,
+       * and on no other.
+       */
+      context?: components['schemas']['GatheredContext'];
+      /**
+       * What was made for the job so far, for a holder who takes it again.
+       * Absent when that is nothing.
+       */
+      made?: components['schemas']['JobMade'];
     };
-    /** Payload for job:started domain event */
-    JobStartedPayload: {
-      jobId: components['schemas']['JobId'];
-      jobType: components['schemas']['JobType'];
-      /** Annotation this job is attached to, when applicable */
-      annotationId?: components['schemas']['AnnotationId'];
-      totalSteps?: number;
+    /** The reply to a `job:take`. */
+    JobTakeResult: {
+      response: components['schemas']['JobTakeReply'];
     };
-    /** Request to check the status of a job */
-    JobStatusRequest: {
-      jobId: components['schemas']['JobId'];
-    };
-    /**
-     * The reply to `job:status-requested`: the job as the queue holds it, but
-     * that a `yield` job's params are given without their `context`.
-     */
-    JobStatusResult: {
-      response: components['schemas']['Job'];
-    };
-    /**
-     * A running job's progress as the dispatcher stores it: the last
-     * JobProgress its worker reported with `job:report-progress`, or an empty
-     * object before the first report.
-     */
-    JobStoredProgress:
-      components['schemas']['JobProgress'] | Record<string, never>;
-    /**
-     * A completed job's result as the dispatcher stores it: the result its
-     * worker reported with `job:complete`, or an empty object when it reported
-     * none.
-     */
-    JobStoredResult: components['schemas']['JobResult'] | Record<string, never>;
     /**
      * What a job does, as the verb that asks for it: `mark` annotates a
-     * resource, `yield` makes one. A job description is its `jobType` and the
-     * parameters that verb takes; a `mark` job's parameters state its
-     * motivation.
+     * resource, `yield` makes one, or makes the anchored text of one. A job
+     * description is its `jobType` and the parameters that verb takes; a `mark`
+     * job's parameters state its motivation, and a `yield` job's what it
+     * yields.
      */
     JobType: 'mark' | 'yield';
     /**
+     * One of the things an account runs that take jobs: what it takes, and what
+     * it does them with.
+     */
+    JobWorker: {
+      /**
+       * By which it claims. Absent: it takes no job now, as when its program
+       * has stopped, and what stands here is what it takes when it does.
+       */
+      id?: components['schemas']['JobWorkerId'];
+      /** The jobs it takes: each that matches any one of these. */
+      accepts: components['schemas']['JobFilter'][];
+      /**
+       * The provider and the model it does them with. Absent for one that uses
+       * no model.
+       */
+      engine?: components['schemas']['Engine'];
+      /**
+       * What that model takes and writes at most. Absent while its provider has
+       * not said.
+       */
+      limits?: components['schemas']['InferenceLimits'];
+    };
+    /**
+     * The id of one worker of an account, which its program makes when it
+     * starts, anew each time. A worker is its account and its id together.
+     */
+    JobWorkerId: string & { readonly __brand: 'JobWorkerId' };
+    /**
+     * The workers one account runs, as it said last. It says what the account
+     * takes, and not that it is there now.
+     */
+    JobWorkersOfAccount: {
+      /** The account's DID, which holds what its workers claim. */
+      account: components['schemas']['UserId'];
+      /** When it said so, as an ISO 8601 timestamp. */
+      registeredAt: string;
+      workers: components['schemas']['JobWorker'][];
+    };
+    /**
+     * What an account said last of its workers, as the queue stores it: with
+     * the client that said it and its number, by which a copy that comes late
+     * is told. Where the queue keeps these records is the job storage layout,
+     * definitions/tables/jobs/storage.ml.
+     */
+    JobWorkersRecord: {
+      said: components['schemas']['JobWorkersOfAccount'];
+      /**
+       * The client that says it, by an id it makes when it begins. Its numbers
+       * count from there.
+       */
+      client: string;
+      /**
+       * Which of its client's registrations this is, counted from 1. One with a
+       * lower number than the last of that client changes nothing.
+       */
+      number: number;
+    };
+    /** Asks who takes jobs here, and which. */
+    JobWorkersRequest: Record<string, never>;
+    /**
+     * The reply to `job:workers-requested`: each account that has said what it
+     * takes.
+     */
+    JobWorkersResult: {
+      response: JobWorkersResultResponse;
+    };
+    /**
+     * What a `yield` job yields. `resource`: a new resource, made from a
+     * gathered context. `anchored-text`: the text of a resource that is there,
+     * with the place of each word, which is added to it.
+     */
+    JobYield: 'resource' | 'anchored-text';
+    /**
      * What a knowledge base says about itself, answered by the Archivist from
-     * the committed .xynolog/config.yaml and the working tree it holds. The
-     * only source clients use for a knowledge base's name and domain.
+     * its committed project file and the working tree it holds. The only source
+     * clients use for a knowledge base's name and domain.
      */
     KbDescription: {
       /**
        * The committed project.name, or the knowledge base directory's name when
-       * it commits no .xynolog/config.yaml.
+       * it commits no project file.
        */
       name: string;
       /**
@@ -4239,14 +4644,14 @@ export interface components {
        * WHICH knowledge base this is, not which running copy: a local clone and
        * a codespace of one repo report the same domain, so use it to verify
        * what you connected to, never to select among copies. A knowledge base
-       * that commits no .xynolog/config.yaml declares none, and is refused with
+       * that commits no project file declares none, and is refused with
        * browse:kb-failed.
        */
       domain: string;
       /**
        * The working tree's current git branch. Absent when the knowledge base
-       * does not sync git (`git.sync` in its committed .xynolog/config.yaml),
-       * and when its tree is not a git checkout.
+       * does not sync git (`git.sync` in its committed project file), and when
+       * its tree is not a git checkout.
        */
       gitBranch?: string;
     };
@@ -4271,8 +4676,8 @@ export interface components {
       | components['schemas']['LocalEndpoint'];
     /**
      * A knowledge base's committed identity (`project.name` and `site.domain`
-     * in its .xynolog/config.yaml), as a service's document names the knowledge
-     * base it serves. Its telemetry names it by its DID (`xynolog.kb`,
+     * in its project file), as a service's document names the knowledge base it
+     * serves. Its telemetry names it by its DID (`xynolog.kb`,
      * definitions/tables/service_telemetry/telemetry.ml).
      */
     KbIdentity: {
@@ -4370,22 +4775,21 @@ export interface components {
        */
       repo?: string;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did?: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
@@ -4393,8 +4797,9 @@ export interface components {
        */
       identityError?: string;
       /**
-       * The knowledge base as the discovery document publishes it, when it
-       * does.
+       * The knowledge base at its address on this machine. Absent when no stack
+       * of it is recorded, when it has no identity, when a codespace's is not
+       * forwarded here, and when another stack holds the address.
        */
       kb?: components['schemas']['DiscoveredKB'];
       /** The runtime its record names. */
@@ -4484,9 +4889,9 @@ export interface components {
     };
     /**
      * What a knowledge base's record is indexed into, and the services that
-     * keep and read the indexes: the Weaver's graph, the Smelter's vectors and
-     * anchored text, and the Librarian that answers from them. Each can be
-     * rebuilt from the record.
+     * keep and read the indexes: the Weaver's graph, the Smelter's vectors, and
+     * the Librarian that answers from them. Each can be rebuilt from the
+     * record.
      */
     KnowledgeIndex: {
       apiVersion: components['schemas']['StackApiVersion'];
@@ -4700,22 +5105,21 @@ export interface components {
        */
       lastUsed?: string;
       /**
-       * The KB's did:web identifier, from its committed .xynolog/config.yaml —
+       * The KB's did:web identifier, from its committed project file —
        * "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no
        * domain has no identity to publish, and the launcher refuses to start it
-       * rather than inventing or defaulting one. NOT unique within a document:
-       * a did names the knowledge base, not a running copy of it, so a local
-       * clone and a codespace of the same repo legitimately share one and both
-       * are published. host:port is the unique field (at most one entry per
-       * address), so consumers look up by ADDRESS and use the did to VERIFY
-       * that the copy they reached is the KB they meant — an address alone
-       * cannot say which KB is which, and an identity alone cannot say which
-       * copy.
+       * rather than inventing or defaulting one. NOT unique on a machine: a did
+       * names the knowledge base, not a running copy of it, so a local clone
+       * and a codespace of the same repo legitimately share one and both are
+       * listed. host:port is the unique field (at most one entry per address),
+       * so consumers look up by ADDRESS and use the did to VERIFY that the copy
+       * they reached is the KB they meant — an address alone cannot say which
+       * KB is which, and an identity alone cannot say which copy.
        */
       did?: components['schemas']['KbDid'];
       /**
-       * Human-readable site name from the KB's .xynolog/config.yaml
-       * (site.siteName), for display
+       * Human-readable site name from the KB's project file (site.siteName),
+       * for display
        */
       siteName?: string;
       /**
@@ -4764,6 +5168,8 @@ export interface components {
       requestId: components['schemas']['RequestId'];
       /** The role whose container wrote the line. */
       service: components['schemas']['ServiceRole'];
+      /** For the role worker: which of the machine's workers wrote the line. */
+      worker?: components['schemas']['WorkerName'];
       /** Which of the container's streams the line was on. */
       stream: components['schemas']['OutputStream'];
       /** The line, without its newline. */
@@ -4790,6 +5196,11 @@ export interface components {
        * Xynolog service the stack runs.
        */
       service?: string;
+      /**
+       * Just this one worker, as --worker names it. Refused beside service,
+       * whose worker is every worker.
+       */
+      worker?: components['schemas']['WorkerName'];
     };
     /**
      * A follow whose every source ended on its own. A follow the client cancels
@@ -4798,6 +5209,27 @@ export interface components {
     LogsFollowResult: {
       /** The roles whose containers were followed. */
       services: components['schemas']['ServiceRole'][];
+    };
+    /**
+     * One worker this machine can run, and the knowledge bases here it can
+     * serve. Whether it runs is its service's, in status.snapshot.
+     */
+    MachineWorker: {
+      name: components['schemas']['WorkerName'];
+      /**
+       * Whose file states its models. machine: this machine's WorkerPool
+       * document, which gives it the same models everywhere. knowledge-base:
+       * each knowledge base's own Inference document. The worker local does a
+       * knowledge base's jobs with the document its stack starts on, and any
+       * other with the document of its own name, where the stack starts on
+       * another.
+       */
+      definedBy: MachineWorkerDefinedBy;
+      /**
+       * Each knowledge base it serves or can be switched on for. Empty: there
+       * is none.
+       */
+      knowledgeBases: components['schemas']['WorkerKnowledgeBase'][];
     };
     /**
      * What a resource was made as, when it was made for a conversation: a
@@ -4838,13 +5270,6 @@ export interface components {
        */
       _userId?: components['schemas']['UserId'];
       /**
-       * The emitter's capabilities (the token's `roles`), injected by the
-       * /bus/emit gateway. Clients do not set this. An emitter carrying the
-       * worker role must cite the job this batch fulfils in `jobId`; the Stower
-       * refuses the batch otherwise.
-       */
-      _roles?: string[];
-      /**
        * What the emitter does this with, each thing by its name, when they say:
        * a model, an application, a pen. The knowledge base records it on each
        * event this command appends, beside the emitter's DID, as their own
@@ -4852,13 +5277,16 @@ export interface components {
        */
       instrument?: components['schemas']['Instrument'][];
       /**
-       * The job this batch fulfils. Required when the emitter carries the
-       * worker role; absent for self-initiated work (a person, or an agent
-       * acting on its own). The knowledge base derives who requested these
-       * annotations from the cited job's own events — the emitter never says
-       * who the work was for.
+       * The job this batch is written for. The knowledge base takes it from the
+       * job's holder alone, and records whoever the job is for as who asked for
+       * these annotations. Absent when the sender writes on their own account.
        */
       jobId?: components['schemas']['JobId'];
+      /**
+       * The attempt of that job in which this is written, which its sender
+       * holds. With `jobId`, and never without.
+       */
+      attempt?: components['schemas']['JobAttempt'];
       /** Resource every annotation in this batch targets. */
       resourceId: components['schemas']['ResourceId'];
       /**
@@ -4899,17 +5327,17 @@ export interface components {
        * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
       instrument?: components['schemas']['Instrument'][];
-    };
-    /**
-     * The payload of `mark:delegate-timeout`, a client-local signal: a
-     * delegated job went silent past its deadline, with no progress, no
-     * completion and no `job:fail`. A real job failure arrives as `job:fail`
-     * and never produces this.
-     */
-    MarkDelegateTimeoutEvent: {
-      /** The resource the job was delegated for. */
-      resourceId: components['schemas']['ResourceId'];
-      motivation: components['schemas']['Motivation'];
+      /**
+       * The job this annotation is written for. The knowledge base takes it
+       * from the job's holder alone, and records whoever the job is for as who
+       * asked for it. Absent when the sender writes on their own account.
+       */
+      jobId?: components['schemas']['JobId'];
+      /**
+       * The attempt of that job in which this is written, which its sender
+       * holds. With `jobId`, and never without.
+       */
+      attempt?: components['schemas']['JobAttempt'];
     };
     /** Bus command to delete an annotation. */
     MarkDeleteCommand: {
@@ -4936,50 +5364,8 @@ export interface components {
       /** The deleted annotation's identity. */
       response: MarkDeleteOkResponse;
     };
-    /**
-     * A `mark` job's worker says the job is complete, with what a `mark` job
-     * reports.
-     */
-    MarkJobCompleteCommand: {
-      /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
-       */
-      _userId?: components['schemas']['UserId'];
-      /**
-       * What the emitter does this with, each thing by its name, when they say:
-       * a model, an application, a pen. The knowledge base records it on each
-       * event this command appends, beside the emitter's DID, as their own
-       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
-       */
-      instrument?: components['schemas']['Instrument'][];
-      resourceId: components['schemas']['ResourceId'];
-      jobId: components['schemas']['JobId'];
-      jobType: 'mark';
-      /**
-       * Which attempt produced this event, 1-based (a first run is 1). ALWAYS
-       * present: the queue re-runs a failed job silently, so an operator
-       * reading progress or a terminal record has no other way to tell a re-run
-       * from a first run — and provider spend, already counted in
-       * xynolog_inference_tokens_total, cannot be attributed to a repeated
-       * document without it. Stated rather than inferred from absence, because
-       * 'attempt 1' is a fact the emitter always knows.
-       */
-      attempt?: number;
-      result?: components['schemas']['MarkJobResult'];
-    };
-    /** Create a `mark` job: annotate one resource for one motivation. */
-    MarkJobCreateCommand: {
-      /**
-       * The emitter's verified DID, injected by the gateway. Clients do not set
-       * this.
-       */
-      _userId?: components['schemas']['UserId'];
-      /**
-       * The emitter's roles, injected by the gateway when it has any. Clients
-       * do not set this.
-       */
-      _roles?: string[];
+    /** A `mark` job: annotate one resource for one motivation. */
+    MarkJobDescription: {
       jobType: 'mark';
       /** The resource to annotate. */
       resourceId: components['schemas']['ResourceId'];
@@ -4987,7 +5373,8 @@ export interface components {
     };
     /**
      * What a `mark` job reports when it has done its work, whatever its
-     * motivation.
+     * motivation. How many annotations were made is no part of it: the record
+     * says that.
      */
     MarkJobDone: {
       /**
@@ -4995,11 +5382,6 @@ export interface components {
        * text.
        */
       found: number;
-      /**
-       * What the log holds: the annotations committed, after the ones that
-       * could not be anchored were dropped and repeats were collapsed.
-       */
-      persisted: number;
       /**
        * How many of the proposed could not be anchored in the text. Absent
        * means none.
@@ -5042,20 +5424,7 @@ export interface components {
       | components['schemas']['LinkingJobParams']
       | components['schemas']['TaggingJobParams'];
     /**
-     * What wakes workers for a pending `mark` job: its parameters as it was
-     * created.
-     */
-    MarkJobQueuedEvent: {
-      jobId: components['schemas']['JobId'];
-      jobType: 'mark';
-      /** The resource the job is about. */
-      resourceId: components['schemas']['ResourceId'];
-      /** The DID of the principal whose `job:create` created the job. */
-      userId: components['schemas']['UserId'];
-      params: components['schemas']['MarkJobParams'];
-    };
-    /**
-     * What a `mark` job reports when it concludes without failing: its counts,
+     * What the holder of a `mark` job says of it once it is done: its counts,
      * or a decline. Neither names its kind: a decline is the one with
      * `declined`.
      */
@@ -5509,8 +5878,51 @@ export interface components {
     /** Which of a container's streams a line was on. */
     OutputStream: 'stdout' | 'stderr';
     /**
+     * What the bytes of an anchored text are, as JSON, where its words have
+     * places on pages: the text with each word's place, the words packed in
+     * lines, or a decline naming why there is no text.
+     * definitions/tables/text/unpack_cases.ml states the ExtractionOutcome each
+     * unpacks to, and what is refused that no schema can state.
+     */
+    PageAnchoredText:
+      | components['schemas']['PageAnchoredTextExtracted']
+      | components['schemas']['PageAnchoredTextDeclined'];
+    /** A decline: the content was read, and gave no text. */
+    PageAnchoredTextDeclined: {
+      /** Why extraction yielded nothing, by class. */
+      declined: components['schemas']['ExtractionDeclinedReason'];
+    };
+    /**
+     * A text, where each of its words is on the pages, and how the text was
+     * read.
+     */
+    PageAnchoredTextExtracted: {
+      /** Reading-order text of the whole resource. */
+      text: string;
+      /**
+       * Where each word of `text` is, line by line. The words of a line are
+       * packed under what they share, and a line's place in the list says
+       * nothing of its place in the text.
+       */
+      lines: PageAnchoredTextExtractedLinesItem[];
+      /** How the text was extracted. */
+      method: components['schemas']['ExtractionMethod'];
+      /** PDF classification, when the source was a PDF. */
+      pdfClass?: components['schemas']['PdfClass'];
+      /**
+       * How well the engine read the pixels, when any of this text came from
+       * OCR.
+       */
+      ocrConfidence?: components['schemas']['OcrConfidence'];
+      /**
+       * 1-indexed pages this extraction could not read — present only for
+       * partially covered documents (class C).
+       */
+      unreadPages?: number[];
+    };
+    /**
      * The class a PDF is sorted into, which decides how its text is read.
-     * definitions/tables/smelter/extraction_cases.ml states what each class is.
+     * definitions/tables/worker/extraction_cases.ml states what each class is.
      */
     PdfClass: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
     /**
@@ -5538,7 +5950,8 @@ export interface components {
     };
     /**
      * `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a
-     * scoped subscription. Resumable: send it back as that scope's
+     * scoped subscription, or of the `bus:resume-gap` that stands for every
+     * event up to that one. Resumable: send it back as that scope's
      * `lastEventId`. Stable across connections, so a client dedups by it.
      */
     PersistedEventId: string & { readonly __brand: 'PersistedEventId' };
@@ -5654,9 +6067,10 @@ export interface components {
       text: string;
     };
     /**
-     * A knowledge base's committed `.xynolog/config.yaml`: its name, whether
-     * its changes are staged in git, and its permanent identity. A deployment's
-     * documents never restate any of it.
+     * A knowledge base's committed project file, `projectFile` of
+     * definitions/tables/archivist/layout.ml: its name, whether its changes are
+     * staged in git, and its permanent identity. A deployment's documents never
+     * restate any of it.
      */
     ProjectConfig: {
       /** The knowledge base's name. */
@@ -5669,7 +6083,7 @@ export interface components {
     /**
      * OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization
      * server this knowledge base trusts, served at
-     * /.well-known/oauth-protected-resource so a client — the Browser, an MCP
+     * /.well-known/oauth-protected-resource so a client — a desktop app, an MCP
      * client — learns where to send a user to sign in without configuration. A
      * 401 from any protected route points here in its WWW-Authenticate
      * challenge.
@@ -5724,6 +6138,46 @@ export interface components {
        * write. The token is never a value here.
        */
       tokenEnv: string;
+    };
+    /** A `job:released` to append. */
+    ReleasedJobAppend: {
+      type: 'job:released';
+      payload: components['schemas']['JobReleasedPayload'];
+    };
+    /**
+     * Its holder lets go of a job. It waits for somebody again, and has spent
+     * no retry. If a stop was asked for, it is cancelled.
+     */
+    ReleasedJobSettleCommand: {
+      /**
+       * The emitter's verified DID, injected by the gateway. Clients do not set
+       * this.
+       */
+      _userId?: components['schemas']['UserId'];
+      /**
+       * What the emitter does this with, each thing by its name, when they say:
+       * a model, an application, a pen. The knowledge base records it on each
+       * event this command appends, beside the emitter's DID, as their own
+       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
+       */
+      instrument?: components['schemas']['Instrument'][];
+      jobId: components['schemas']['JobId'];
+      /** The sender's attempt, which this ends. */
+      attempt: components['schemas']['JobAttempt'];
+      outcome: 'released';
+      /**
+       * The units whose annotations are all recorded. A later attempt skips
+       * them. The queue adds them to those it has.
+       */
+      completedUnits?: string[];
+      /**
+       * The furthest each unit begun got, keyed by unit, with what it had
+       * counted there. A unit named in `completedUnits` is stated here too, by
+       * the cursor it ended at. A cursor never says a unit is finished; only
+       * `completedUnits` does. The queue keeps the furthest of each unit, so
+       * one that is said late moves none backward.
+       */
+      unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
     };
     /**
      * `e-<channel>:<correlationId>` — the id of a frame that carries a
@@ -5788,6 +6242,21 @@ export interface components {
        */
       rel?: RepresentationRel;
       /**
+       * The checksum of the content an anchored text was read from, as its
+       * upload states. A resource shows the text of its display's present bytes
+       * alone. An event that adds one may be of a text read from content the
+       * resource had before: where this is not the display's `checksum`, the
+       * text is not what the display says. No other rendition has it.
+       */
+      contentChecksum?: string;
+      /**
+       * Who added this rendition to the resource: the verified sender of the
+       * upload, a person or software alike. Never accepted from an uploader.
+       * The display has none: the resource's `generator` made it. A rendition
+       * read from the graph, as a search's may be, does not carry it.
+       */
+      generator?: components['schemas']['Agent'];
+      /**
        * What this rendition was made with, each thing by its name, as the
        * upload or command that gave its bytes states: their own word, which
        * nothing checks. New bytes for a resource's display are a new rendition,
@@ -5800,6 +6269,11 @@ export interface components {
     /** Payload for yield:representation-added domain event */
     RepresentationAddedPayload: {
       representation: components['schemas']['Representation'];
+      /**
+       * The job an anchored text was added for, as its upload cited it. Absent
+       * where it cited none, and for any other file.
+       */
+      jobId?: components['schemas']['JobId'];
     };
     /**
      * What an upload states of a file it adds to a resource beside its display.
@@ -5830,7 +6304,21 @@ export interface components {
       instrument?: string;
     };
     /**
-     * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
+     * The 406 of a read of a resource's bytes: an ErrorResponse whose `code`
+     * says why none of the resource's representations is of a media type the
+     * read's `Accept` allows, and so whether to come back.
+     *
+     * `not-yet` — an anchored text would do, the resource's display is of a
+     * type whose text is derived by reading it, and nobody has added a text
+     * read from its present bytes. The same read is answered once somebody has.
+     *
+     * `no-such-type` — the resource has nothing the read allows, and no text to
+     * wait for.
+     */
+    RepresentationNotAcceptable: components['schemas']['ErrorResponse'] &
+      RepresentationNotAcceptableValue;
+    /**
+     * The 404 of a read of a resource's bytes: an ErrorResponse whose `code`
      * says which half of the lookup failed — `resource` when the record holds
      * no such resource, `representation` when it holds the resource but not its
      * bytes, or no representation with the checksum asked for. Each reader
@@ -6091,6 +6579,13 @@ export interface components {
      * else. How one is made is no part of the rule.
      */
     ResourceId: string & { readonly __brand: 'ResourceId' };
+    /** What a job made that makes a resource. */
+    ResourceMade: {
+      /** The resource. */
+      resourceId: components['schemas']['ResourceId'];
+      /** What it is called. */
+      resourceName: string;
+    };
     /** Payload for yield:moved domain event */
     ResourceMovedPayload: {
       /**
@@ -6133,7 +6628,10 @@ export interface components {
      * `wasAttributedTo` from the verified uploader and the cited job.
      */
     ResourceUpload: {
-      /** Human-readable resource name */
+      /**
+       * What the resource is called, for people to read. Not empty, and at most
+       * 1024 code points.
+       */
       name: string;
       /** The bytes, as the part carries them: the resource's display. */
       file: components['schemas']['Binary'];
@@ -6161,7 +6659,7 @@ export interface components {
        * file be gone.
        */
       storageUri: string;
-      /** ISO 639-1 language code */
+      /** IETF BCP 47 language tag (e.g., en, es-ES). */
       language?: string;
       /** JSON-stringified array of entity type names */
       entityTypes?: string;
@@ -6194,12 +6692,17 @@ export interface components {
        */
       instrument?: string;
       /**
-       * The job this resource fulfils, when a worker is creating it. Forwarded
-       * onto yield:create; the knowledge base derives who requested the
-       * resource from the cited job's own events, and refuses a worker-role
-       * create that cites none. Absent for a person's own upload.
+       * The job this resource is made for, of which it is the one resource. The
+       * knowledge base takes it from the job's holder alone, and records
+       * whoever the job is for as who asked for it. Absent when the uploader
+       * makes it on their own account.
        */
       jobId?: components['schemas']['JobId'];
+      /**
+       * The attempt of that job in which this is written, which its sender
+       * holds. With `jobId`, and never without. In decimal digits.
+       */
+      attempt?: string;
       /** 'true' or 'false' — whether the resource is a draft */
       isDraft?: string;
       /**
@@ -6586,8 +7089,8 @@ export interface components {
     /**
      * A group of services, as xynolog status reports them and --group names
      * them: a knowledge base's record and its index, the issuer that signs its
-     * accounts in, the knowledge workers where people and agents work on it,
-     * the providers of its models, and the telemetry that watches them all.
+     * accounts in, the knowledge workers that do its jobs, the providers of its
+     * models, and the telemetry that watches them all.
      */
     ServiceGroup:
       | 'record'
@@ -6657,7 +7160,6 @@ export interface components {
       | 'vectors'
       | 'identity'
       | 'identity-store'
-      | 'browser'
       | 'worker'
       | 'inference'
       | 'embedding'
@@ -6752,7 +7254,7 @@ export interface components {
       runtime?: components['schemas']['Runtime'];
       instance: components['schemas']['RunInstance'];
       /**
-       * term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill:
+       * term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill:
        * SIGKILL, so nothing it would settle on the way out is settled.
        */
       signal: ServiceSignalParamsSignal;
@@ -6797,6 +7299,11 @@ export interface components {
     ServiceStatus: {
       /** The service, as xynolog status names it. */
       role: components['schemas']['ServiceRole'];
+      /**
+       * For the role worker: which of the machine's workers, each of which is a
+       * service of its own here.
+       */
+      worker?: components['schemas']['WorkerName'];
       /**
        * The group it belongs to: its role's, as
        * definitions/tables/control/service_groups.ml states it.
@@ -6849,11 +7356,10 @@ export interface components {
        */
       probe?: string;
       /**
-       * The page a person opens: the Browser, the interfaces of Neo4j, Qdrant,
-       * Jaeger and Prometheus, the collector's metrics readout. Present only
-       * when the service answers. The collector's OTLP receiver is never one.
-       * It carries no secret: a page that asks for a password or a key asks the
-       * person.
+       * The page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and
+       * Prometheus, the collector's metrics readout. Present only when the
+       * service answers. The collector's OTLP receiver is never one. It carries
+       * no secret: a page that asks for a password or a key asks the person.
        */
       page?: string;
       /**
@@ -7007,10 +7513,7 @@ export interface components {
     SettingsPathParams: {
       /** The version of the control API the request is written to. */
       apiVersion: components['schemas']['ApiVersion'];
-      /**
-       * Whose document: the Browser's, the worker's, the issuer's or the vector
-       * store's.
-       */
+      /** Whose document: the worker's, the issuer's or the vector store's. */
       document: SettingsPathParamsDocument;
     };
     /**
@@ -7094,28 +7597,6 @@ export interface components {
       fileAccessList: SignInStoreOwnerOnlyDirectoryAccessList;
     };
     /**
-     * Bus command to rebuild anchored-text artifacts by re-running extraction —
-     * every geometry-capable resource when resourceId is absent, one resource
-     * when present. Served by the Smelter, serialized (each unit can be a
-     * multi-second OCR pass), and never destructive: nothing is deleted first,
-     * stale entries are simply overwritten. Re-anchoring makes zero embedding
-     * calls — the vectors are already correct; only the derived map is re-made.
-     * Partial completion replies failed, with counts: a rebuild that quietly
-     * skipped resources would present exactly like a document with no text.
-     */
-    SmeltRebuildAnchorsCommand: {
-      /**
-       * When present, re-anchor only this resource; otherwise every
-       * geometry-capable resource in the catalog.
-       */
-      resourceId?: components['schemas']['ResourceId'];
-      /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
-       */
-      _userId?: components['schemas']['UserId'];
-    };
-    /**
      * The payload of `smelt:settled`: the Smelter's decision for one resource's
      * content, keyed by the checksum of the bytes it inspected. `indexed`: the
      * content is in the vector index. `skipped`: it declined, and `reason` says
@@ -7161,20 +7642,12 @@ export interface components {
       identity: components['schemas']['ServiceIdentity'];
       /**
        * Where the Archivist listens. The Smelter reads a resource's bytes from
-       * it, and keeps the anchored-text store there, as its service account.
+       * it, as its service account.
        */
       archivist: components['schemas']['ServiceAddress'];
       embedding: components['schemas']['EmbeddingConfig'];
       vectors: components['schemas']['VectorsConfig'];
       chunking: components['schemas']['SmelterChunking'];
-      /**
-       * How many PDFs the Smelter works on at once. Each one under way holds
-       * its bytes, a page of a scan in pixels beside the OCR process reading
-       * it, and its text and vectors, so whoever starts a Smelter sizes this
-       * with the memory it gives it. Every other resource is indexed beside
-       * them.
-       */
-      pdfsAtOnce: number;
       cursorsPath: components['schemas']['CursorsPath'];
       /** The port the Smelter answers `/health` on. */
       port: number;
@@ -7242,8 +7715,6 @@ export interface components {
       resourcesFailed: number;
       /** How many resources it planned to rewrite the entity types of. */
       resourcesRestamped: number;
-      /** How many resources it planned to derive the anchored text of again. */
-      resourcesReanchored: number;
       /** How many resources it planned to take out of the index. */
       resourceVectorsDeleted: number;
       /** How many annotations it planned to index. */
@@ -7252,7 +7723,9 @@ export interface components {
       annotationsRestamped: number;
       /** How many annotations it planned to take out of the index. */
       annotationVectorsDeleted: number;
-      /** How many resources of the catalog have text. */
+      /**
+       * How many resources of the catalog are of a media type that has text.
+       */
       resourcesEligible: number;
       /** How many resources have points when it ends. */
       resourcesIndexed: number;
@@ -7315,6 +7788,11 @@ export interface components {
       service?: string;
       /** Just this one group of services, as --group names it. */
       group?: components['schemas']['ServiceGroup'];
+      /**
+       * Just this one worker, as --worker names it. Refused beside service or
+       * group, whose worker is every worker.
+       */
+      worker?: components['schemas']['WorkerName'];
       /**
        * For a codespace target: which of the repository's codespaces, as
        * --codespace names it.
@@ -7390,6 +7868,11 @@ export interface components {
       service?: string;
       /** Just this one group of services, as --group names it. */
       group?: components['schemas']['ServiceGroup'];
+      /**
+       * Just this one worker, as --worker names it. Refused beside service or
+       * group, whose worker is every worker.
+       */
+      worker?: components['schemas']['WorkerName'];
       /**
        * For a codespace target: destroy the codespace, state and all, and
        * forget its record. The command line's --delete. Refused without
@@ -7552,6 +8035,7 @@ export interface components {
       | 'image/tiff'
       | 'image/x-icon'
       | 'application/vnd.apple.drawing'
+      | 'application/vnd.xynolog.anchored-text+json'
       | 'video/mp4'
       | 'video/mpeg'
       | 'video/webm'
@@ -8127,17 +8611,18 @@ export interface components {
     };
     /**
      * Everything a worker reads at boot: nothing in it is defaulted by the
-     * worker. The launcher writes it for the machine's worker, from the
-     * knowledge bases on that worker's list: each local knowledge base as its
+     * worker. The launcher writes one for each worker of the machine, from the
+     * knowledge bases that worker is switched on for: each local one as its
      * start places it, from its stack documents, and each added by `xynolog
-     * worker kb add`, offered the engines of the local one it was added from.
-     * The worker reads it from the path its `--config` flag names (its image
-     * passes `/etc/xynolog/worker.json`). Whoever starts a worker another way
-     * writes the same document: this schema is the contract, and a worker needs
-     * no launcher. Started without `--config`, or with a path that names no
-     * file, the worker refuses to start and says which. No secret is a value
-     * here: a provider's key is named by the environment variable that holds
-     * it, and the key the worker signs in with at every knowledge base is
+     * worker kb add`. The models are the worker's own where the machine defines
+     * it, and the knowledge base's where that does. The worker reads it from
+     * the path its `--config` flag names (its image passes
+     * `/etc/xynolog/worker.json`). Whoever starts a worker another way writes
+     * the same document: this schema is the contract, and a worker needs no
+     * launcher. Started without `--config`, or with a path that names no file,
+     * the worker refuses to start and says which. No secret is a value here: a
+     * provider's key is named by the environment variable that holds it, and
+     * the key the worker signs in with at every knowledge base is
      * `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each
      * knowledge base names the client that holds its public half there. A
      * document that is not this schema's is refused at boot, by its first fault
@@ -8166,38 +8651,31 @@ export interface components {
       logFormat: components['schemas']['LogFormat'];
     };
     /**
-     * One engine a worker runs: which it is, the jobs the worker claims to do
-     * with it, and where its provider is reached.
+     * One engine a worker runs: a model, or the programs that read files for
+     * their text. The two share no member: an entry that states `reads` is one
+     * that reads files, and any other has a model.
      */
-    WorkerEngineConfig: {
-      engine: components['schemas']['Engine'];
-      /**
-       * The jobs the worker claims to do with this engine, as a claim names
-       * them (`job:claim`'s `accepts`): it claims with these filters and no
-       * other.
-       */
-      jobs: components['schemas']['JobFilter'][];
-      /** The address the provider's API is reached at. */
-      baseUrl: string;
-      /**
-       * The environment variable holding the provider's API key, for a provider
-       * that takes one (definitions/tables/inference/provider_keys.ml):
-       * required for one that always does.
-       */
-      apiKeyEnv?: string;
-    };
+    WorkerEngineConfig:
+      | components['schemas']['WorkerModelEngineConfig']
+      | components['schemas']['WorkerReaderEngineConfig'];
     /**
      * One engine at one knowledge base: which it is, the jobs it claims, and
      * what its claims can say of themselves (WORKER-CONTRACT V1).
      */
     WorkerEngineHealth: {
-      engine: components['schemas']['Engine'];
-      /** The jobs it claims, as its claims state them. */
+      /**
+       * The provider and model. Absent for one that reads files for their text,
+       * which has none.
+       */
+      engine?: components['schemas']['Engine'];
+      /** The jobs it takes, as it is listed with them where it claims. */
       jobs: components['schemas']['JobFilter'][];
-      /** When a `job:queued` last reached it, or null. */
+      /**
+       * When it last heard of a job that waits, one it takes or not, or null.
+       */
       lastQueuedEventAt: string | null;
       /**
-       * When it was last handed a job, or null. A claim answered with none
+       * When it was last given a job, or null. A claim answered with none
        * pending is not one.
        */
       lastClaimAt: string | null;
@@ -8221,6 +8699,32 @@ export interface components {
        * One entry for each of the document's `knowledgeBases`, in its order.
        */
       knowledgeBases: components['schemas']['WorkerKnowledgeBaseHealth'][];
+    };
+    /**
+     * What one worker of this machine is to one knowledge base: whether it is
+     * switched on there, and the models it does the jobs with.
+     */
+    WorkerKnowledgeBase: {
+      did: components['schemas']['KbDid'];
+      /**
+       * Its clone on this machine. Absent for a knowledge base somebody else
+       * runs, which xynolog worker kb add put on the worker's list.
+       */
+      root?: string;
+      /**
+       * Whether the worker is switched on there. Where it is not, its account
+       * there is locked, so it signs in to nothing and reads nothing; at an
+       * issuer somebody else runs, that is theirs to do. For a knowledge base
+       * that has never started, it is what its first start will do: local, and
+       * each worker this machine provides whose every provider the knowledge
+       * base's own document names, are on.
+       */
+      on: boolean;
+      /**
+       * The model it does each job with there, of the jobs a model does. It
+       * claims none of those that is absent here.
+       */
+      jobs: components['schemas']['JobEngines'];
     };
     /**
      * One knowledge base a worker does jobs for: which it is, where its gateway
@@ -8273,25 +8777,131 @@ export interface components {
       engines?: components['schemas']['WorkerEngineHealth'][];
     };
     /**
-     * The shared worker that does knowledge bases' jobs: its image, its memory
-     * and its log level. They are shared, not any knowledge base's, so its
-     * document is kept in the launcher's state home, in `stack/workers.yaml`,
-     * not in a knowledge base's repository. A knowledge base's jobs are done
-     * when its Inference document gives a job an engine. A worker needs only
-     * the Gateway, and an issuer's token with the worker's role.
+     * An engine a worker runs that has a model: which it is, the jobs the
+     * worker claims to do with it, and where its provider is reached.
+     */
+    WorkerModelEngineConfig: {
+      engine: components['schemas']['Engine'];
+      /**
+       * The jobs the worker claims to do with this engine, as a claim names
+       * them (`job:claim`'s `accepts`): it claims with these filters and no
+       * other. None is for an anchored text, which the worker refuses at boot
+       * (definitions/tables/worker/messages.ml's `text-by-a-model`).
+       */
+      jobs: components['schemas']['JobFilter'][];
+      /** The address the provider's API is reached at. */
+      baseUrl: string;
+      /**
+       * The environment variable holding the provider's API key, for a provider
+       * that takes one (definitions/tables/inference/provider_keys.ml):
+       * required for one that always does.
+       */
+      apiKeyEnv?: string;
+    };
+    /**
+     * What a worker is called: one to forty lower-case letters, digits and
+     * inner hyphens. It names one worker of a machine, its container there, and
+     * its account at each knowledge base it serves, whose issuer calls it by
+     * this name.
+     */
+    WorkerName: string & { readonly __brand: 'WorkerName' };
+    /**
+     * The workers that do knowledge bases' jobs on one machine: how each runs,
+     * and those the machine itself provides. They are shared, not any knowledge
+     * base's, so their document is kept in the launcher's state home, in
+     * `stack/workers.yaml`, not in a knowledge base's repository. A knowledge
+     * base's Inference documents define the others: `local`, which does its
+     * jobs with the one its stack starts on, and one for each other document
+     * that gives a job an engine and whose name a worker can have, called by
+     * that name. Each worker is a process and an account of its own, and serves
+     * the knowledge bases it is switched on for. A worker needs only the
+     * Gateway, and an account of its own at each knowledge base's issuer.
      */
     WorkerPool: {
       apiVersion: components['schemas']['StackApiVersion'];
       kind: 'WorkerPool';
       metadata: components['schemas']['Metadata'];
-      /** How the worker runs. */
+      /** How each worker runs, and the workers this machine provides. */
       spec: WorkerPoolSpec;
+    };
+    /**
+     * An engine a worker runs that reads files for their text, with the
+     * programs its image carries. It has no model, and so no provider, address
+     * or key (`contract/WORKER-SERVICE.md` § Giving a resource its text).
+     */
+    WorkerReaderEngineConfig: {
+      /**
+       * The types of file it reads. The worker claims, for each, the jobs that
+       * yield the anchored text of a file of that type, and with this engine no
+       * other job.
+       */
+      reads: components['schemas']['DerivedTextMediaType'][];
+    };
+    /**
+     * workers.add's params: a worker's name, and the models it is given. The
+     * launcher writes both into this machine's WorkerPool document, where a
+     * person can change them.
+     */
+    WorkersAddParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /**
+       * What the new worker is called. A name that a worker of this machine
+       * has, or one a knowledge base here defines, is refused.
+       */
+      name: components['schemas']['WorkerName'];
+      /** The provider of its models. */
+      inference: RootsInitParamsInference;
+      /**
+       * The model it does each job with. Absent: the one roots.init binds for
+       * the provider.
+       */
+      model?: string;
+    };
+    /** workers.give's params. */
+    WorkersGiveParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /** The worker to switch on. */
+      name: components['schemas']['WorkerName'];
+      target: components['schemas']['LocalTarget'];
+    };
+    /** workers.list's params. */
+    WorkersListParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+    };
+    /**
+     * The workers this machine can run: those its WorkerPool document states,
+     * and those the knowledge bases registered here define.
+     */
+    WorkersListResult: {
+      /** Each worker once: local first, then the others by name. */
+      workers: components['schemas']['MachineWorker'][];
+    };
+    /** workers.remove's params. */
+    WorkersRemoveParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /**
+       * The worker to remove: one this machine's document states. One a
+       * knowledge base defines is switched off with workers.withdraw.
+       */
+      name: components['schemas']['WorkerName'];
+    };
+    /** workers.withdraw's params. */
+    WorkersWithdrawParams: {
+      /** The version of the control API the request is written to. */
+      apiVersion: components['schemas']['ApiVersion'];
+      /** The worker to switch off. */
+      name: components['schemas']['WorkerName'];
+      target: components['schemas']['LocalTarget'];
     };
     /**
      * A knowledge base's operational readings from Collector metrics.
      * Request-tracking occupancy and queue depth are current gauges; completed
-     * and failed are worker counters since that worker process started. Missing
-     * readings are unknown, never zero.
+     * and failed are the workers' counters, each since its own process started.
+     * Missing readings are unknown, never zero.
      */
     WorkloadStatus: {
       /**
@@ -8301,9 +8911,9 @@ export interface components {
        */
       ledger?: WorkloadStatusLedger;
       /**
-       * Current Dispatcher depth and, when the worker has emitted counters,
-       * completed and failed work since worker start. These are different
-       * measurements and time windows.
+       * Current Dispatcher depth and, when a worker has emitted counters, the
+       * work completed and failed, summed over the workers of this machine.
+       * These are different measurements and time windows.
        */
       queue?: WorkloadStatusQueue;
     };
@@ -8361,6 +8971,7 @@ export interface components {
        */
       instrument?: components['schemas']['Instrument'][];
       token: string;
+      /** What the copy is called. Not empty, and at most 1024 code points. */
       name: string;
       /**
        * Where the caller already wrote the clone's bytes — an instruction, not
@@ -8411,6 +9022,7 @@ export interface components {
        * word. Unlike `_userId`, which the gateway sets, nothing checks it.
        */
       instrument?: components['schemas']['Instrument'][];
+      /** What the copy is called. Not empty, and at most 1024 code points. */
       name: string;
       /**
        * The caller's instruction for WHERE the bytes are: a file that is there
@@ -8463,13 +9075,6 @@ export interface components {
        */
       _userId?: components['schemas']['UserId'];
       /**
-       * The emitter's capabilities (the token's `roles`), injected by the
-       * /bus/emit gateway. Clients do not set this. An emitter carrying the
-       * worker role must cite the job this resource fulfils in `jobId`; the
-       * Stower refuses the create otherwise.
-       */
-      _roles?: string[];
-      /**
        * What the emitter does this with, each thing by its name, when they say:
        * a model, an application, a pen. The knowledge base records it on each
        * event this command appends, beside the emitter's DID, as their own
@@ -8477,13 +9082,20 @@ export interface components {
        */
       instrument?: components['schemas']['Instrument'][];
       /**
-       * The job this resource fulfils. Required when the emitter carries the
-       * worker role; absent for self-initiated work (a person, or an agent
-       * acting on its own). The knowledge base derives who requested this
-       * resource from the cited job's own events — the emitter never says who
-       * the work was for.
+       * The job this resource is made for, of which it is the one resource. The
+       * knowledge base takes it from the job's holder alone, and records
+       * whoever the job is for as who asked for it. Absent when the sender
+       * makes it on their own account.
        */
       jobId?: components['schemas']['JobId'];
+      /**
+       * The attempt of that job in which this is written, which its sender
+       * holds. With `jobId`, and never without.
+       */
+      attempt?: components['schemas']['JobAttempt'];
+      /**
+       * What the resource is called. Not empty, and at most 1024 code points.
+       */
       name: string;
       /**
        * The caller's instruction for WHERE the bytes are — not a copy of the
@@ -8518,75 +9130,26 @@ export interface components {
       response: components['schemas']['YieldedResource'];
     };
     /**
-     * A `yield` job's worker says the job is complete, with what a `yield` job
-     * reports.
+     * A `yield` job, which makes what its `params` say it `yields`. One that
+     * yields an anchored text names the resource whose text it is, in
+     * `resourceId`. One that yields a resource names none: it is about the
+     * resource its context focuses on, which the Dispatcher reads from
+     * `params.context.focus`.
      */
-    YieldJobCompleteCommand: {
-      /**
-       * Authenticated user's DID, injected by the /bus/emit gateway. Clients do
-       * not set this.
-       */
-      _userId?: components['schemas']['UserId'];
-      /**
-       * What the emitter does this with, each thing by its name, when they say:
-       * a model, an application, a pen. The knowledge base records it on each
-       * event this command appends, beside the emitter's DID, as their own
-       * word. Unlike `_userId`, which the gateway sets, nothing checks it.
-       */
-      instrument?: components['schemas']['Instrument'][];
-      resourceId: components['schemas']['ResourceId'];
-      jobId: components['schemas']['JobId'];
+    YieldJobDescription: {
       jobType: 'yield';
       /**
-       * Which attempt produced this event, 1-based (a first run is 1). ALWAYS
-       * present: the queue re-runs a failed job silently, so an operator
-       * reading progress or a terminal record has no other way to tell a re-run
-       * from a first run — and provider spend, already counted in
-       * xynolog_inference_tokens_total, cannot be attributed to a repeated
-       * document without it. Stated rather than inferred from absence, because
-       * 'attempt 1' is a fact the emitter always knows.
+       * The resource whose anchored text is yielded. On a job that yields one,
+       * and on no other.
        */
-      attempt?: number;
-      /**
-       * The annotation the job's context was focused on, when it was focused on
-       * one. Lets a client route the completion to that annotation.
-       */
-      annotationId?: components['schemas']['AnnotationId'];
-      result?: components['schemas']['YieldJobResult'];
+      resourceId?: components['schemas']['ResourceId'];
+      params: components['schemas']['YieldJobParams'];
     };
     /**
-     * Create a `yield` job: make a resource from a gathered context. It names
-     * no resource of its own: the job is about the resource its context focuses
-     * on, which the Dispatcher reads from `params.context.focus`.
-     */
-    YieldJobCreateCommand: {
-      /**
-       * The emitter's verified DID, injected by the gateway. Clients do not set
-       * this.
-       */
-      _userId?: components['schemas']['UserId'];
-      /**
-       * The emitter's roles, injected by the gateway when it has any. Clients
-       * do not set this.
-       */
-      _roles?: string[];
-      jobType: 'yield';
-      params: components['schemas']['GenerationJobParams'];
-    };
-    /**
-     * What a `yield` job reports when it has made its resource. The worker
-     * creates the resource first (the create round trip returns its id), then
-     * emits job:complete carrying it, so resourceId is always present on the
-     * wire.
+     * What a `yield` job that yields a resource reports when it has made it.
+     * Which resource that is, is no part of it: the record says that.
      */
     YieldJobDone: {
-      /**
-       * ID of the generated resource, obtained by the worker from the create
-       * round-trip before job:complete is emitted
-       */
-      resourceId: components['schemas']['ResourceId'];
-      /** Name of the generated resource */
-      resourceName: string;
       /**
        * True when the work stopped at its length limit: the resource is cut
        * off, not complete. Required, because whoever made it always knows:
@@ -8608,30 +9171,35 @@ export interface components {
        */
       citationsDropped: number;
     };
-    /** `yield` jobs. */
+    /**
+     * `yield` jobs that yield one thing: a resource, or the anchored text of a
+     * file of one media type.
+     */
     YieldJobFilter: {
       jobType: 'yield';
+      params: YieldJobFilterParams;
     };
+    /** The parameters of a `yield` job, told apart by what it `yields`. */
+    YieldJobParams:
+      | components['schemas']['GenerationJobParams']
+      | components['schemas']['AnchoredTextJobParams'];
     /**
-     * What wakes workers for a pending `yield` job: what it is asked to make,
-     * without its `context`.
+     * What a `yield` job is asked to make, as everybody is told it, told apart
+     * by what it `yields`: all of its parameters but the `context` a resource
+     * is made from.
      */
-    YieldJobQueuedEvent: {
-      jobId: components['schemas']['JobId'];
-      jobType: 'yield';
-      /** The resource the job is about. */
-      resourceId: components['schemas']['ResourceId'];
-      /** The DID of the principal whose `job:create` created the job. */
-      userId: components['schemas']['UserId'];
-      params: components['schemas']['GenerationJobRequest'];
-    };
+    YieldJobRequest:
+      | components['schemas']['GenerationJobRequest']
+      | components['schemas']['AnchoredTextJobParams'];
     /**
-     * What a `yield` job reports when it concludes without failing: the
-     * resource it made, or a decline. Neither names its kind: a decline is the
-     * one with `declined`.
+     * What the holder of a `yield` job says of it once it is done: how its
+     * resource was written, what became of the anchored text it was to add, or
+     * a decline. None names its kind: each is told by what it alone carries, a
+     * decline by `declined`.
      */
     YieldJobResult:
       | components['schemas']['YieldJobDone']
+      | components['schemas']['AnchoredTextJobDone']
       | components['schemas']['JobDeclined'];
     /** Bus command to record new bytes of a resource's display. */
     YieldUpdateCommand: {
@@ -8789,7 +9357,6 @@ export interface records {
     | 'mark:body-update-failed'
     | 'mark:requested'
     | 'mark:submit'
-    | 'mark:delegate-timeout'
     | 'mark:create-error'
     | 'mark:delete-error'
     | 'bind:body-error'
@@ -8883,39 +9450,48 @@ export interface records {
     | 'beckon:hover'
     | 'beckon:focus'
     | 'beckon:sparkle'
-    | 'job:started'
     | 'job:assigned'
+    | 'job:cancel-accepted'
+    | 'job:released'
     | 'job:completed'
     | 'job:failed'
     | 'job:cancelled'
-    | 'job:start'
-    | 'job:assign'
+    | 'job:append'
+    | 'job:append-ok'
+    | 'job:append-failed'
     | 'job:report-progress'
-    | 'job:complete'
-    | 'job:fail'
     | 'job:checkpoint'
-    | 'job:queued'
-    | 'job:cancel-requested'
-    | 'job:cancel'
-    | 'job:conclude'
     | 'job:announce'
-    | 'job:limits-requested'
-    | 'job:limits-result'
-    | 'job:limits-failed'
     | 'job:status-requested'
     | 'job:list-requested'
     | 'job:create'
+    | 'job:ask'
+    | 'job:take'
     | 'job:claim'
+    | 'job:settle'
+    | 'job:cancel-requested'
+    | 'job:register-workers'
+    | 'job:workers-requested'
     | 'job:status-result'
     | 'job:status-failed'
     | 'job:list-result'
     | 'job:list-failed'
     | 'job:created'
     | 'job:create-failed'
+    | 'job:ask-ok'
+    | 'job:ask-failed'
+    | 'job:take-ok'
+    | 'job:take-failed'
     | 'job:claimed'
     | 'job:claim-failed'
+    | 'job:settle-ok'
+    | 'job:settle-failed'
     | 'job:cancel-ok'
     | 'job:cancel-failed'
+    | 'job:register-workers-ok'
+    | 'job:register-workers-failed'
+    | 'job:workers-result'
+    | 'job:workers-failed'
     | 'conversation:run-started'
     | 'conversation:tools-called'
     | 'conversation:tool-returned'
@@ -8937,9 +9513,6 @@ export interface records {
     | 'weave:rebuild'
     | 'weave:rebuild-ok'
     | 'weave:rebuild-failed'
-    | 'smelt:rebuild-anchors'
-    | 'smelt:rebuild-anchors-ok'
-    | 'smelt:rebuild-anchors-failed'
     | 'settings:theme-changed'
     | 'settings:line-numbers-toggled'
     | 'settings:locale-changed'
@@ -8948,17 +9521,14 @@ export interface records {
     | 'session:joined'
     | 'session:left';
   /**
-   * What a worker's claiming of jobs is told: the jobs it takes, and how long
-   * it waits for what it waits on. A wait left out is
+   * How long a worker's claims wait for what they wait on. A wait left out is
    * definitions/tables/client/timing.ml's of the same name.
    */
   ClaimOptions: {
     /**
-     * The jobs this claim takes. A job is handed over when it matches any one
-     * of them.
+     * How long it waits for the dispatcher's answer to a claim, a registration
+     * or an end, in milliseconds.
      */
-    accepts: components['schemas']['JobFilter'][];
-    /** How long it waits for the answer to one claim, in milliseconds. */
     jobClaimTimeoutMs?: number;
     /**
      * How long a held job may show no activity before it is called stalled, in
@@ -8985,8 +9555,8 @@ export interface records {
   /**
    * A claim refused for a reason other than that nothing is pending, which is
    * no fault: what a worker's claims say on `refused`
-   * (contract/WORKER-CONTRACT.md § Claiming). `bus.unauthorized` means the
-   * credential cannot claim, and will not be able to later.
+   * (contract/WORKER-CONTRACT.md § Claiming). A `bus.not-registered` is none of
+   * these either: the client registers its workers again, and claims again.
    */
   ClaimRefusal: {
     /**
@@ -9015,6 +9585,7 @@ export interface records {
    */
   CreateFromTokenOptions: {
     token: string;
+    /** What the copy is called. Not empty, and at most 1024 code points. */
     name: string;
     /** The clone's text, uploaded as its content. */
     content: string;
@@ -9066,62 +9637,6 @@ export interface records {
     /** How many seconds the code stays good for. */
     expiresIn: number;
   };
-  /** No launcher was found, and why. */
-  DiscoveryAbsent: {
-    kind: 'absent';
-    /** Why. */
-    reason: components['schemas']['DiscoveryAbsentReason'];
-    /** What was wrong, in words, when there is more to say. */
-    diagnostic?: string;
-  };
-  /** How one poll's knowledge bases changed since the last state it gave. */
-  DiscoveryDiff: {
-    /** The state the poll found. */
-    state: records['DiscoveryState'];
-    /** Each knowledge base the last state did not have. */
-    added: components['schemas']['DiscoveredKB'][];
-    /**
-     * Each knowledge base the last state had at the same address, now
-     * otherwise.
-     */
-    updated: components['schemas']['DiscoveredKB'][];
-    /** Each knowledge base the last state had, and this one does not. */
-    removed: components['schemas']['DiscoveredKB'][];
-    /**
-     * Each address, as host:port, that more than one of the state's knowledge
-     * bases is at. At most one of them is true: `added` and `removed` count
-     * each address once, and every one is in `state`.
-     */
-    duplicated: string[];
-  };
-  /**
-   * The knowledge bases a launcher manages: none is a launcher that manages
-   * nothing.
-   */
-  DiscoveryManaged: {
-    kind: 'managed';
-    /** Each knowledge base, as the document lists it. */
-    kbs: components['schemas']['DiscoveredKB'][];
-  };
-  /**
-   * What one read of a launcher's discovery document gave: a DiscoveryState's
-   * absent or managed, or that nothing changed since the last read. Told apart
-   * by `kind`, as DiscoveryState's are.
-   */
-  DiscoveryRead:
-    | records['DiscoveryAbsent']
-    | records['DiscoveryManaged']
-    | records['DiscoveryUnchanged'];
-  /**
-   * What a launcher's discovery document says, told apart by `kind`: no
-   * launcher was found, or the knowledge bases one manages. A launcher that
-   * manages none is not an absent one.
-   */
-  DiscoveryState: records['DiscoveryAbsent'] | records['DiscoveryManaged'];
-  /** Nothing changed since the last read of a launcher's discovery document. */
-  DiscoveryUnchanged: {
-    kind: 'unchanged';
-  };
   /**
    * One of the knowledge base's engines as a client joins it: the entry
    * `browse:engines-result` names, with the inference limits the service
@@ -9130,12 +9645,6 @@ export interface records {
    */
   EngineWithLimits: {
     engine: components['schemas']['Engine'];
-    /**
-     * The jobs the knowledge base's Inference document has this engine used
-     * for, as a claim names them. Absent for an engine only Librarian actors
-     * ask.
-     */
-    jobs?: components['schemas']['JobFilter'][];
     limits?: components['schemas']['InferenceLimits'];
   };
   /**
@@ -9248,16 +9757,23 @@ export interface records {
     excludeEntityTypes?: string[];
   };
   /**
-   * The job a worker holds, as its claim hands it: read from the `JobRunning`
-   * that `job:claimed` carries, its metadata's id, type, units, cursors and
-   * retries, and its params with the resource they name. A unit the job has not
-   * reached is no member of `completedUnits` and no key of `unitCursors`.
+   * The job a worker holds, as its claim hands it: read from the job that
+   * `job:claimed` carries, its attempt, its metadata's id, type, units, cursors
+   * and retries, and its params, with the resource they name and with the
+   * `context` that stands beside a job that yields a resource. A unit the job
+   * has not reached is no member of `completedUnits` and no key of
+   * `unitCursors`.
    */
   HeldJobRecord: {
     jobId: components['schemas']['JobId'];
     jobType: components['schemas']['JobType'];
     resourceId: components['schemas']['ResourceId'];
     params: components['schemas']['JobParams'];
+    /**
+     * The attempt in which the worker holds it. Everything it says or writes
+     * for the job names it.
+     */
+    attempt: components['schemas']['JobAttempt'];
     /**
      * The units a worker has finished, merged across checkpoints and failures
      * as a set.
@@ -9271,8 +9787,8 @@ export interface records {
     unitCursors: { [key: string]: components['schemas']['UnitCursor'] };
     retryCount: number;
     /**
-     * How many transient failures the queue retries: 0 for generation, whose
-     * re-run produces different content; 1 for every other type.
+     * How many transient failures the queue retries, which
+     * definitions/tables/jobs/budgets.ml states for each kind of job.
      */
     maxRetries: number;
   };
@@ -9312,81 +9828,55 @@ export interface records {
    */
   JobCheckpoint: {
     /**
-     * Entity-type units whose annotations have been fully emitted so far.
-     * Unioned into the running job's metadata checkpoint; a retry after
-     * recovery skips them.
+     * The units whose annotations are all recorded. A later attempt skips them.
+     * The queue adds them to those it has.
      */
     completedUnits: string[];
     /**
      * The furthest each unit begun got, keyed by unit, with what it had counted
-     * there — the grain `completedUnits` cannot express. A unit named in
-     * `completedUnits` is stated here too, by the cursor it ended at: a later
-     * attempt skips it whole and counts it by that cursor. A cursor never says
-     * a unit is finished; only `completedUnits` does. Merged monotonically per
-     * unit, finished or not: a stale snapshot must never move a cursor
-     * backward.
+     * there. A unit named in `completedUnits` is stated here too, by the cursor
+     * it ended at. A cursor never says a unit is finished; only
+     * `completedUnits` does. The queue keeps the furthest of each unit, so one
+     * that is said late moves none backward.
      */
     unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
   };
   /**
-   * What a delegation reports as its job goes, told apart by `kind`,
-   * JobEventKind's: the queue's naming of the job first, then its progress,
-   * each failure the queue will try again, and each frame of the job's that was
-   * refused, and last its completion. A failure the queue will not try again is
-   * no event: the delegation ends with it, as an error (contract/JOBS.md). Each
-   * operation that delegates completes with its own verb's completion, a C, a
-   * branch of JobCompleteCommand.
-   */
-  JobEvent: JobEvent<components['schemas']['JobCompleteCommand']>;
-  /**
-   * What a delegation's event reports of its job (contract/JOBS.md): created,
-   * the queue's naming of the job; progress; failed, a failure the queue will
-   * try again; refused, a frame of the job's that was refused; or complete, its
-   * completion.
-   */
-  JobEventKind: 'created' | 'progress' | 'failed' | 'refused' | 'complete';
-  /**
-   * What a held job's failure states beside its error (`job:fail`): what it had
-   * reached, and the failure's class when the worker knows it.
+   * What an attempt that failed states beside its error: what it had reached,
+   * and the failure's class when its holder knows it.
    */
   JobFailure: {
     /**
-     * Entity-type units whose annotations were fully emitted before this
-     * failure (checkpointed resume). The queue records them on the retried
-     * job's metadata; a retried claim skips them so completed work is neither
-     * redone nor duplicated.
+     * The units whose annotations are all recorded. A later attempt skips them.
+     * The queue adds them to those it has.
      */
     completedUnits?: string[];
     /**
      * The furthest each unit begun got, keyed by unit, with what it had counted
-     * there — the grain `completedUnits` cannot express. A unit named in
-     * `completedUnits` is stated here too, by the cursor it ended at: a later
-     * attempt skips it whole and counts it by that cursor. A cursor never says
-     * a unit is finished; only `completedUnits` does. Merged monotonically per
-     * unit, finished or not: a stale snapshot must never move a cursor
-     * backward.
+     * there. A unit named in `completedUnits` is stated here too, by the cursor
+     * it ended at. A cursor never says a unit is finished; only
+     * `completedUnits` does. The queue keeps the furthest of each unit, so one
+     * that is said late moves none backward.
      */
     unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
     failureClass?: components['schemas']['FailureClass'];
   };
   /**
-   * What a held job that stops on a cancellation states it had reached
-   * (`job:cancel`): the units finished, and the furthest each unit begun got.
+   * What whoever gives a job back states they had reached: the units finished,
+   * and the furthest each unit begun got.
    */
   JobReached: {
     /**
-     * The units the worker had finished when it stopped. Recorded on the
-     * cancelled job's metadata so the work already done stays visible.
+     * The units whose annotations are all recorded. A later attempt skips them.
+     * The queue adds them to those it has.
      */
     completedUnits?: string[];
     /**
      * The furthest each unit begun got, keyed by unit, with what it had counted
-     * there — the grain `completedUnits` cannot express. A unit named in
-     * `completedUnits` is stated here too, by the cursor it ended at: a later
-     * attempt skips it whole and counts it by that cursor. A cursor never says
-     * a unit is finished; only `completedUnits` does. Merged monotonically per
-     * unit, finished or not: a stale snapshot must never move a cursor
-     * backward.
+     * there. A unit named in `completedUnits` is stated here too, by the cursor
+     * it ended at. A cursor never says a unit is finished; only
+     * `completedUnits` does. The queue keeps the furthest of each unit, so one
+     * that is said late moves none backward.
      */
     unitCursors?: { [key: string]: components['schemas']['UnitCursor'] };
   };
@@ -9424,6 +9914,31 @@ export interface records {
     components['schemas']['ResourceId'],
     components['schemas']['PersistedEventId']
   > & { readonly __brand: 'LastEventIds' };
+  /**
+   * What writing an annotation is handed: the annotation, and the job it is
+   * for, where it is for one. MarkCreateRequest is the message that is sent of
+   * it, with the job beside the annotation and not in it.
+   */
+  MarkAnnotationRequest: {
+    motivation: components['schemas']['Motivation'];
+    target: components['schemas']['AnnotationTarget'];
+    /**
+     * Optional body. Omit for annotations whose motivation alone is meaningful
+     * (highlighting) or whose user-supplied content is empty. Shape matches
+     * Annotation.body.
+     */
+    body?: components['schemas']['AnnotationBodies'];
+    /**
+     * The job this annotation is written for. Absent when it is written on its
+     * writer's own account.
+     */
+    jobId?: components['schemas']['JobId'];
+    /**
+     * The attempt of that job in which this is written, which its sender holds.
+     * With `jobId`, and never without.
+     */
+    attempt?: components['schemas']['JobAttempt'];
+  };
   /**
    * Which looser search found a quoted selection, stated of a span whose
    * `anchorMethod` is `fuzzy-match` and only then. Which search finds it is
@@ -9486,11 +10001,16 @@ export interface records {
     | 'gather:referenced-by-requested'
     | 'gather:limits-requested'
     | 'job:create'
+    | 'job:ask'
     | 'job:status-requested'
     | 'job:list-requested'
-    | 'job:limits-requested'
-    | 'job:cancel-requested'
+    | 'job:take'
     | 'job:claim'
+    | 'job:settle'
+    | 'job:cancel-requested'
+    | 'job:register-workers'
+    | 'job:workers-requested'
+    | 'job:append'
     | 'conversation:start-run'
     | 'conversation:call-tools'
     | 'conversation:return-tool'
@@ -9506,7 +10026,6 @@ export interface records {
     | 'match:resources-requested'
     | 'match:limits-requested'
     | 'weave:rebuild'
-    | 'smelt:rebuild-anchors'
     | 'yield:create'
     | 'yield:clone-persist'
     | 'yield:update'
@@ -9515,15 +10034,17 @@ export interface records {
     | 'yield:clone-token-requested'
     | 'yield:add-turn';
   /**
-   * A rectangle on a page of a PDF, in PDF points, from the page's bottom-left
-   * corner with y increasing upward: what an RFC 3778 fragment selector names.
+   * A rectangle on a page of a PDF, in PDF points from the page's bottom-left
+   * corner, y increasing upward: what the value of a PDF's FragmentSelector
+   * names. RFC 3778, whose parameters that value has, measures from the top
+   * left corner instead.
    */
   PdfCoordinate: {
     /** The page the rectangle is on. */
     page: number;
-    /** The rectangle's x. */
+    /** The rectangle's left edge. */
     x: number;
-    /** The rectangle's y. */
+    /** The rectangle's bottom edge. */
     y: number;
     /** The rectangle's width. */
     width: number;
@@ -9686,8 +10207,9 @@ export interface records {
     | 'mark:entity-tag-removed'
     | 'mark:archived'
     | 'mark:unarchived'
-    | 'job:started'
     | 'job:assigned'
+    | 'job:cancel-accepted'
+    | 'job:released'
     | 'job:completed'
     | 'job:failed'
     | 'job:cancelled';
@@ -9881,7 +10403,6 @@ export interface records {
     | 'mark:body-update-failed'
     | 'mark:requested'
     | 'mark:submit'
-    | 'mark:delegate-timeout'
     | 'mark:create-error'
     | 'mark:delete-error'
     | 'bind:body-error'
@@ -9975,34 +10496,42 @@ export interface records {
     | 'beckon:hover'
     | 'beckon:focus'
     | 'beckon:sparkle'
-    | 'job:start'
-    | 'job:assign'
+    | 'job:append'
+    | 'job:append-ok'
+    | 'job:append-failed'
     | 'job:report-progress'
-    | 'job:complete'
-    | 'job:fail'
     | 'job:checkpoint'
-    | 'job:queued'
-    | 'job:cancel-requested'
-    | 'job:cancel'
-    | 'job:conclude'
     | 'job:announce'
-    | 'job:limits-requested'
-    | 'job:limits-result'
-    | 'job:limits-failed'
     | 'job:status-requested'
     | 'job:list-requested'
     | 'job:create'
+    | 'job:ask'
+    | 'job:take'
     | 'job:claim'
+    | 'job:settle'
+    | 'job:cancel-requested'
+    | 'job:register-workers'
+    | 'job:workers-requested'
     | 'job:status-result'
     | 'job:status-failed'
     | 'job:list-result'
     | 'job:list-failed'
     | 'job:created'
     | 'job:create-failed'
+    | 'job:ask-ok'
+    | 'job:ask-failed'
+    | 'job:take-ok'
+    | 'job:take-failed'
     | 'job:claimed'
     | 'job:claim-failed'
+    | 'job:settle-ok'
+    | 'job:settle-failed'
     | 'job:cancel-ok'
     | 'job:cancel-failed'
+    | 'job:register-workers-ok'
+    | 'job:register-workers-failed'
+    | 'job:workers-result'
+    | 'job:workers-failed'
     | 'conversation:run-started'
     | 'conversation:tools-called'
     | 'conversation:tool-returned'
@@ -10024,9 +10553,6 @@ export interface records {
     | 'weave:rebuild'
     | 'weave:rebuild-ok'
     | 'weave:rebuild-failed'
-    | 'smelt:rebuild-anchors'
-    | 'smelt:rebuild-anchors-ok'
-    | 'smelt:rebuild-anchors-failed'
     | 'settings:theme-changed'
     | 'settings:line-numbers-toggled'
     | 'settings:locale-changed'
@@ -10051,11 +10577,11 @@ export interface records {
    * (definitions/schemas/worker/worker_engine_health.ml).
    */
   WorkerVitals: {
-    /** When a `job:queued` last reached it, or null. */
+    /** When it last heard of a job that waits, one it takes or not, or null. */
     lastQueuedEventAt: string | null;
     /**
-     * When it was last handed a job, or null. A claim answered with none
-     * pending is not one.
+     * When it was last given a job, or null. A claim answered with none pending
+     * is not one.
      */
     lastClaimAt: string | null;
     /** When a job it held last settled, or null. */
@@ -10082,12 +10608,28 @@ export interface tables {
     entityTypes: string[];
   };
   /**
-   * definitions/tables/archivist/layout.ml: where the Archivist keeps the
-   * record on disk.
+   * definitions/tables/archivist/layout.ml: what a knowledge base's folder is
+   * called, where each thing in it is, and where the Archivist keeps the record
+   * on disk.
    */
   ArchivistLayout: {
     /** The rule the table states, in prose. */
     $comment: string;
+    /**
+     * What a knowledge base's folder is called. It is at the top of the working
+     * tree.
+     */
+    folder: string;
+    /**
+     * The project file's path in the working tree, `/`-separated, as each path
+     * here is.
+     */
+    projectFile: string;
+    /**
+     * Where the stack's documents are in the working tree: the launcher reads
+     * them, and the Archivist does not.
+     */
+    stack: ArchivistLayoutStack;
     /**
      * Each kind of stream the record has, as definitions/tables/bus/registry.ml
      * says which kind an event is in: what a stream of it is called, and its
@@ -10116,16 +10658,6 @@ export interface tables {
      * representations.
      */
     storageUriIndex: ArchivistLayoutStorageUriIndex;
-    /**
-     * An entry of the anchored-text store, keyed by the checksum of the content
-     * it was extracted from.
-     */
-    anchoredTextEntry: ArchivistLayoutAnchoredTextEntry;
-    /**
-     * The file holding the stamp the anchored-text store's entries are taken
-     * under: the stamp, followed by a newline.
-     */
-    anchoredTextStamp: ArchivistLayoutAnchoredTextStamp;
   };
   /**
    * definitions/tables/archivist/messages.ml: the words of the Archivist's own
@@ -10191,10 +10723,7 @@ export interface tables {
      * channel.
      */
     refusals: DispatcherMessagesRefusalsItem[];
-    /**
-     * Each error the dispatcher writes into a job on its own, as a `job:fail`
-     * would.
-     */
+    /** Each error the dispatcher ends a job with in words of its own. */
     errors: DispatcherMessagesErrorsItem[];
   };
   /**
@@ -10309,11 +10838,13 @@ export interface tables {
       >
     >;
   };
-  /** definitions/tables/jobs/budgets.ml: the retry budget of each job type. */
+  /**
+   * definitions/tables/jobs/budgets.ml: the retry budget of each kind of job.
+   */
   JobsBudgets: {
     /** The rule the table states, in prose. */
     $comment: string;
-    /** One row for each job type. */
+    /** One row for each kind of job. */
     budgets: JobsBudgetsBudgetsItem[];
   };
   /**
@@ -10332,6 +10863,11 @@ export interface tables {
     consumer: JobsStorageConsumer;
     /** The KV bucket that keeps one record per job, keyed by the job's id. */
     bucket: JobsStorageBucket;
+    /**
+     * The KV bucket that keeps what each account said last of its workers,
+     * keyed by the SHA-256 of the account's DID.
+     */
+    workers: JobsStorageWorkers;
   };
   /**
    * definitions/tables/librarian/answer_formats.ml: the element of the array
@@ -10516,16 +11052,49 @@ export interface tables {
     events: string[];
   };
   /**
-   * definitions/tables/smelter/messages.ml: the words of the Smelter's
-   * refusals, and of the messages it logs that a reader relies on.
+   * definitions/tables/smelter/messages.ml: the words of the messages the
+   * Smelter logs that a reader relies on.
    */
   SmelterMessages: {
     /** The rule the table states, in prose. */
     $comment: string;
-    /** Each refusal of an operation, on the operation's failure channel. */
-    refusals: SmelterMessagesRefusalsItem[];
     /** Each message the Smelter logs that a reader of its output relies on. */
     logged: SmelterMessagesLoggedItem[];
+  };
+  /**
+   * definitions/tables/steward/followed.ml: the events of the record that have
+   * the Steward look at a resource.
+   */
+  StewardFollowed: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    events: string[];
+  };
+  /**
+   * definitions/tables/steward/rules.ml: the rules by which the Steward asks
+   * for jobs.
+   */
+  StewardRules: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    rules: StewardRulesRulesItem[];
+    /**
+     * After how many of a rule's jobs in a row have failed for a passing
+     * reason, of whatever things, the rule pauses.
+     */
+    pauseAfterCount: number;
+  };
+  /**
+   * definitions/tables/steward/words.ml: the words a rule of the Steward's may
+   * use, and what each says.
+   */
+  StewardWords: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** What may be said of a resource, and be so or not. */
+    predicates: StewardWordsPredicatesItem[];
+    /** Who may be named by what they are to a resource. */
+    people: StewardWordsPeopleItem[];
   };
   /**
    * definitions/tables/weaver/folded.ml: the events of the record a Weaver's
@@ -10599,12 +11168,12 @@ export interface tables {
     boot: WorkerMessagesBootItem[];
     /**
      * How an error names the job, by its type, as `{job}`: `{motivation}` is a
-     * mark job's motivation.
+     * mark job's motivation, and `{yields}` what a yield job yields.
      */
     job: WorkerMessagesJob;
     /**
      * Each error a job is failed with that is the worker's own: the `error` of
-     * its `job:fail`.
+     * its `job:settle`.
      */
     errors: WorkerMessagesErrorsItem[];
     /**
@@ -10658,7 +11227,7 @@ export type AddRepresentationResponse =
 /**
  * What a file added to a resource is for, as Representation's `rel` says it.
  * Never `display`: a resource has one, the file it was created with. Never
- * `anchored-text`: no upload adds one.
+ * `anchored-text`: AnchoredTextFields is what an upload states of one.
  */
 export type AddedRepresentationRole =
   components['schemas']['AddedRepresentationRole'];
@@ -10707,7 +11276,7 @@ export type AnchoredText = components['schemas']['AnchoredText'];
  * There is no coordinate map to serve, and WHY — the distinction a bare null
  * could not carry.
  *
- * One member covers all three absences because none carries a payload; `kind`
+ * One member covers both absences because neither carries a payload; `kind`
  * alone is the fact. Retryability is legible from the name, deliberately: a
  * caller must not need a lookup table to decide whether to come back.
  */
@@ -10715,12 +11284,12 @@ export type AnchoredTextAbsent = components['schemas']['AnchoredTextAbsent'];
 
 /**
  * What a reader gets when it asks for a resource's coordinate map: the map, a
- * stored decline, or a named absence.
+ * decline, or a named absence.
  *
- * Distinct from `ExtractionOutcome` on purpose. That type is what the STORE
- * holds and what an extractor RETURNS — neither of which can ever be 'not yet'.
- * This is the read answer, which can, so widening ExtractionOutcome itself
- * would have put an impossible state into the store's own type.
+ * Distinct from `ExtractionOutcome` on purpose. That type is what an extractor
+ * RETURNS, which can never be 'not yet'. This is the read answer, which can, so
+ * widening ExtractionOutcome itself would have put an impossible state into an
+ * extraction's own type.
  *
  * Flat, one discriminant: every member carries `kind`, rather than nesting an
  * outcome inside a status envelope and giving the wire two `kind` fields at
@@ -10728,48 +11297,39 @@ export type AnchoredTextAbsent = components['schemas']['AnchoredTextAbsent'];
  */
 export type AnchoredTextAnswer = components['schemas']['AnchoredTextAnswer'];
 
-/** The bytes were declined: no text is extracted from them. */
-export type AnchoredTextDeclinedEntry =
-  components['schemas']['AnchoredTextDeclinedEntry'];
+/**
+ * What an upload states of an anchored text it adds to a resource. It names no
+ * place: the Archivist chooses it. The text belongs to the content it was read
+ * from, which has at most one, so the one added takes the place of that
+ * content's. The resource shows the one of its display's present bytes.
+ */
+export type AnchoredTextFields = components['schemas']['AnchoredTextFields'];
 
 /**
- * The keys of the entries the anchored-text store holds under the stamp last
- * stated: one checksum for each set of bytes whose text is stored, in no order.
+ * What a `yield` job that yields an anchored text reports, where it read a text
+ * or added nothing. Where the resource has no text to read, that is added as a
+ * decline, and the job reports JobDeclined.
  */
-export type AnchoredTextEntries = components['schemas']['AnchoredTextEntries'];
+export type AnchoredTextJobDone = components['schemas']['AnchoredTextJobDone'];
 
 /**
- * One entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under
- * the store's directory, where the key is the SHA-256 of the bytes the text was
- * extracted from, in hex. The Smelter derives it and stores it over the
- * Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as
- * compact JSON with `v` and `stamp` first, to a sibling temporary file renamed
- * onto the path. The stamp the Smelter states (`AnchoredTextStamp`) is kept,
- * followed by a newline, in the file `STAMP` at the store's root.
+ * The parameters of a `yield` job that yields a resource's anchored text. The
+ * resource is the description's own `resourceId`. Whoever holds the job reads
+ * the bytes the resource's display has when it begins, and adds the text to the
+ * resource as theirs, or a decline that says why they have none.
  */
-export type AnchoredTextEntry = components['schemas']['AnchoredTextEntry'];
+export type AnchoredTextJobParams =
+  components['schemas']['AnchoredTextJobParams'];
+
+/** What a job made that makes a resource's anchored text. */
+export type AnchoredTextMade = components['schemas']['AnchoredTextMade'];
 
 /**
- * The text extracted from the bytes, where each word is on the page, and how it
- * was extracted.
+ * The multipart upload that adds an anchored text to a resource: the file, and
+ * its AnchoredTextFields. It is sent and forwarded as a RepresentationUpload
+ * is, and by the same routes.
  */
-export type AnchoredTextExtractedEntry =
-  components['schemas']['AnchoredTextExtractedEntry'];
-
-/**
- * The stamp an anchored-text store's entries are taken under: which PDF reader
- * and which OCR engine derived them. Its writer states it before it writes or
- * lists an entry; an entry stored under another stamp is answered to no reader.
- */
-export type AnchoredTextStamp = components['schemas']['AnchoredTextStamp'];
-
-/**
- * A write of an anchored-text entry for the bytes of one resource: what the
- * Smelter derived from them, and their checksum. The Archivist files the entry
- * under the checksum, so every resource whose bytes those are has it, and
- * refuses the write when the resource's display has other bytes.
- */
-export type AnchoredTextWrite = components['schemas']['AnchoredTextWrite'];
+export type AnchoredTextUpload = components['schemas']['AnchoredTextUpload'];
 
 export type Annotation = components['schemas']['Annotation'];
 
@@ -10823,6 +11383,9 @@ export type AnnotationSelector = components['schemas']['AnnotationSelector'];
  */
 export type AnnotationTarget = components['schemas']['AnnotationTarget'];
 
+/** What a job made that annotates a resource. */
+export type AnnotationsMade = components['schemas']['AnnotationsMade'];
+
 /**
  * The group and version of the control API. Every request's params state it; a
  * launcher refuses a version it does not speak with
@@ -10838,8 +11401,8 @@ export type ApiVersion = components['schemas']['ApiVersion'];
  * Started without `--config`, or with a path that names no file, the Archivist
  * refuses to start and says which. No secret is a value here. What the
  * knowledge base says of itself is not here either: its name, its `site.domain`
- * and its `git.sync` are read from the committed `.xynolog/config.yaml` of the
- * tree at `root`. The Archivist's other inputs are the environment variables
+ * and its `git.sync` are read from the committed project file of the tree at
+ * `root`. The Archivist's other inputs are the environment variables
  * definitions/tables/service_environment/variables.ml lists for it. A document
  * that is not this schema's is refused at boot, by its first fault
  * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
@@ -10884,6 +11447,9 @@ export type ArchivistStreamsResponse =
  * an assessment of it.
  */
 export type AssessingJobParams = components['schemas']['AssessingJobParams'];
+
+/** A `job:assigned` to append. */
+export type AssignedJobAppend = components['schemas']['AssignedJobAppend'];
 
 /**
  * A persisted event as a history reply carries it: the stored event, and the
@@ -11039,10 +11605,7 @@ export type BrowseDirectoryResultResponse =
 export type BrowseEnginesRequest =
   components['schemas']['BrowseEnginesRequest'];
 
-/**
- * The knowledge base's engines: those its Inference document names, and the
- * jobs it has each used for
- */
+/** The knowledge base's engines: those its Inference document names. */
 export type BrowseEnginesResult = components['schemas']['BrowseEnginesResult'];
 
 /** Emitted when an entity type is clicked in the browse panel */
@@ -11086,15 +11649,15 @@ export type BrowsePanelToggleEvent =
   components['schemas']['BrowsePanelToggleEvent'];
 
 /**
- * Request for the profiles of some principals: the DIDs a reply mentions.
- * Bounded by the question: a reader that has more asks in parts.
+ * Asks who some principals are, or who everybody is that the knowledge base
+ * knows by name.
  */
 export type BrowseProfilesRequest =
   components['schemas']['BrowseProfilesRequest'];
 
 /**
- * The profiles of the principals asked after: each that has one, keyed by DID.
- * A DID with no profile is absent, and is named by no one.
+ * The principals asked after, or everybody, each with the name the knowledge
+ * base knows them by. One it knows no name of is absent.
  */
 export type BrowseProfilesResult =
   components['schemas']['BrowseProfilesResult'];
@@ -11105,7 +11668,7 @@ export type BrowseResourceCloseEvent =
 
 /**
  * Domain intent to open a resource in the viewer: emitted locally by in-app
- * link handlers and remotely by the launcher's tour verbs; the viewer
+ * link handlers and remotely by another participant or a script; the viewer
  * translates it to host routing (nav:push), which never crosses the wire.
  * Deliberately not named 'navigate' — that word and the nav:* prefix belong to
  * the host-local framework layer.
@@ -11161,13 +11724,6 @@ export type BrowseTagSchemasResult =
   components['schemas']['BrowseTagSchemasResult'];
 
 /**
- * The shared Browser: one viewer for every knowledge base the machine reaches.
- * It belongs to no knowledge base, so its document is kept in the launcher's
- * state home, in `stack/browser.yaml`, not in a knowledge base's repository.
- */
-export type Browser = components['schemas']['Browser'];
-
-/**
  * Result of publishing one event. `subscribers` is the number of observers
  * attached to the target subject at dispatch — the GLOBAL subject for an
  * unscoped emit, the scoped one when `scope` is set. Zero means the signal
@@ -11215,10 +11771,11 @@ export type BusFrame = components['schemas']['BusFrame'];
 export type BusPingMessage = components['schemas']['BusPingMessage'];
 
 /**
- * The payload of `bus:resume-gap`: a scope's `lastEventId` could not be
- * honoured, so the client cannot trust that it has every persisted event of
- * that scope and must refetch what it caches for it. Written by the gateway,
- * never by a participant.
+ * The payload of `bus:resume-gap`: the client cannot trust that it has every
+ * persisted event of a scope and must refetch what it caches for it. Either the
+ * scope's `lastEventId` could not be honoured, or its entry carried none, and
+ * events may have been recorded after the client last asked and before the
+ * stream carried the scope. Written by the gateway, never by a participant.
  */
 export type BusResumeGap = components['schemas']['BusResumeGap'];
 
@@ -11245,6 +11802,10 @@ export type BusSubscribeRequest = components['schemas']['BusSubscribeRequest'];
  */
 export type CallId = components['schemas']['CallId'];
 
+/** A `job:cancel-accepted` to append. */
+export type CancelAcceptedJobAppend =
+  components['schemas']['CancelAcceptedJobAppend'];
+
 /**
  * The client gives up on one of its requests. The launcher answers that request
  * with control.cancelled, unless it has answered it already; a cancellation of
@@ -11252,13 +11813,8 @@ export type CallId = components['schemas']['CallId'];
  */
 export type Cancelled = components['schemas']['Cancelled'];
 
-/**
- * The dispatcher's word that it moved a job to `cancelled`: a pending one on a
- * `job:cancel-requested` or a `job:cancel`, or a running one its worker stopped
- * and confirmed with `job:cancel`.
- */
-export type CancelledJobConclusion =
-  components['schemas']['CancelledJobConclusion'];
+/** A `job:cancelled` to append. */
+export type CancelledJobAppend = components['schemas']['CancelledJobAppend'];
 
 /**
  * definitions/tables/client/connection_states.ml: where a client's stream can
@@ -11266,13 +11822,6 @@ export type CancelledJobConclusion =
  */
 export type ClientConnectionStates =
   components['schemas']['ClientConnectionStates'];
-
-/**
- * definitions/tables/client/discovery_absent.ml: why a client that read a
- * launcher's discovery document found no launcher.
- */
-export type ClientDiscoveryAbsent =
-  components['schemas']['ClientDiscoveryAbsent'];
 
 /**
  * definitions/tables/client/option_defaults.ml: what a public option of a
@@ -11317,6 +11866,13 @@ export type CommandError = components['schemas']['CommandError'];
  * comment on it.
  */
 export type CommentingJobParams = components['schemas']['CommentingJobParams'];
+
+/** A `job:completed` to append. */
+export type CompletedJobAppend = components['schemas']['CompletedJobAppend'];
+
+/** Its holder says that a job is done. */
+export type CompletedJobSettleCommand =
+  components['schemas']['CompletedJobSettleCommand'];
 
 /**
  * A request on the bus a live case expects the client to make, on this channel;
@@ -11518,6 +12074,14 @@ export type CreateAnnotationRequest =
 export type CreateResourceResponse =
   components['schemas']['CreateResourceResponse'];
 
+/**
+ * A media type whose text is derived: not its bytes decoded, but read from them
+ * and added to the resource as an anchored text. Each type whose `textSource`
+ * in definitions/tables/media_types/registry.ml is `derived`, and no other.
+ */
+export type DerivedTextMediaType =
+  components['schemas']['DerivedTextMediaType'];
+
 export type DirEntry = components['schemas']['DirEntry'];
 
 /**
@@ -11528,30 +12092,11 @@ export type DirEntry = components['schemas']['DirEntry'];
 export type DirectoryEntry = components['schemas']['DirectoryEntry'];
 
 /**
- * One knowledge base the Xynolog launcher manages on this machine, as published
- * in the discovery document (see DiscoveryDocument). Endpoints and identity
- * only — never credentials; login remains the consumer's per-KB business.
+ * One knowledge base the Xynolog launcher manages on this machine: the address
+ * it is reached at, and which it is. Endpoints and identity only — never
+ * credentials; login remains the consumer's per-KB business.
  */
 export type DiscoveredKB = components['schemas']['DiscoveredKB'];
-
-/**
- * Why a client that read a launcher's discovery document found no launcher: one
- * of the reasons of definitions/tables/client/discovery_absent.ml, which says
- * what each means.
- */
-export type DiscoveryAbsentReason =
-  components['schemas']['DiscoveryAbsentReason'];
-
-/**
- * The launcher's KB discovery document — the schema of
- * <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli)
- * regenerates on every stack mutation and the Browser container mounts
- * read-only at /discovery. NOT an API endpoint: a static document fetched
- * same-origin by browsers (via the Browser's static server). An empty kbs list
- * is meaningful ("the launcher manages nothing right now") and distinct from an
- * absent file.
- */
-export type DiscoveryDocument = components['schemas']['DiscoveryDocument'];
 
 /**
  * Everything the dispatcher reads at boot: nothing in it is defaulted by the
@@ -11595,11 +12140,10 @@ export type Engine = components['schemas']['Engine'];
 
 /**
  * One of the knowledge base's engines: a provider and a model its Inference
- * document names, and the jobs the document has it used for. An engine is not a
- * principal: whichever worker claims a job does it, under its own account, and
- * names on each write the engine it used, if any. Carries no inference limits:
- * the services that hold the inference credentials report those
- * (InferenceLimitsResult).
+ * document names. An engine is not a principal: whoever takes a job does it,
+ * under their own account, and names on each write the engine they used, if
+ * any. Who takes which jobs, and with what engine, the dispatcher says
+ * (`job:workers-requested`).
  */
 export type EngineEntry = components['schemas']['EngineEntry'];
 
@@ -11665,8 +12209,7 @@ export type EventMetadata = components['schemas']['EventMetadata'];
 
 /**
  * A successful extraction: the anchored text plus its provenance. The
- * 'extracted' member of ExtractionOutcome, the record the anchored-text store
- * holds.
+ * 'extracted' member of ExtractionOutcome.
  */
 export type ExtractedText = components['schemas']['ExtractedText'];
 
@@ -11682,44 +12225,45 @@ export type ExtractionDeclinedReason =
   components['schemas']['ExtractionDeclinedReason'];
 
 /**
- * How a text was extracted: a plain text taken as it is, a PDF's text layer
- * read, a grid written as rows, a filled form's values read, or pixels read by
- * OCR.
+ * How a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as
+ * rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or by
+ * somebody who wrote it out or corrected it, a person or a model
+ * (`transcribed`).
  */
 export type ExtractionMethod = components['schemas']['ExtractionMethod'];
 
 /**
- * The full outcome of text extraction for one representation — the record the
- * anchored-text store holds and the wire serves. Discriminated on `kind`:
- * 'extracted' — the anchored text with its provenance; 'declined' — a named
- * decline. ocrConfidence is extraction quality for operators, deliberately not
- * anchor confidence.
+ * The full outcome of text extraction for one representation. Discriminated on
+ * `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a
+ * named decline. ocrConfidence is extraction quality for operators,
+ * deliberately not anchor confidence.
  */
 export type ExtractionOutcome = components['schemas']['ExtractionOutcome'];
 
-/**
- * The dispatcher's word that the dead-worker sweep concluded a running job
- * whose worker had gone silent, as a `job:fail` would have: it is retried when
- * its budget allows, and failed otherwise.
- */
-export type FailedJobConclusion = components['schemas']['FailedJobConclusion'];
+/** A `job:failed` to append. */
+export type FailedJobAppend = components['schemas']['FailedJobAppend'];
 
 /**
- * The class of a job's failure, stated by the worker, where the failure is
+ * Its holder says that they could not do a job. The dispatcher decides whether
+ * it is tried again.
+ */
+export type FailedJobSettleCommand =
+  components['schemas']['FailedJobSettleCommand'];
+
+/**
+ * The class of a job's failure, stated by its holder, where the failure is
  * still typed: at the gateway it is already text, and classing a failure by its
- * text is what this exists to avoid. A job no worker concluded, because its
- * worker stopped reporting, is classed by the dispatcher, as 'transient'. Each
- * value is a claim. 'transient': nothing about the request was judged (the
- * worker's own bound ran out, the provider said not now), so another attempt
- * may succeed. 'deterministic': the same request cannot succeed on a second
- * attempt. 'withheld': the model's provider had the request and withheld its
- * answer, by a refusal or a content filter, and the same request is withheld
- * again; nothing broke. A 'deterministic' or a 'withheld' failure is not
- * retried, whatever retry budget is left. ABSENT means the failure was not
- * classified, which is not the claim 'transient' makes; it is retried as a
- * transient one is. Only a failure known to be deterministic or withheld is
- * called so: calling a transient failure either one halves reliability, where
- * the reverse costs one wasted attempt.
+ * text is what this exists to avoid. Each value is a claim. 'transient':
+ * nothing about the request was judged (the worker's own bound ran out, the
+ * provider said not now), so another attempt may succeed. 'deterministic': the
+ * same request cannot succeed on a second attempt. 'withheld': the model's
+ * provider had the request and withheld its answer, by a refusal or a content
+ * filter, and the same request is withheld again; nothing broke. A
+ * 'deterministic' or a 'withheld' failure is not retried, whatever retry budget
+ * is left. ABSENT means the failure was not classified, which is not the claim
+ * 'transient' makes; it is retried as a transient one is. Only a failure known
+ * to be deterministic or withheld is called so: calling a transient failure
+ * either one halves reliability, where the reverse costs one wasted attempt.
  */
 export type FailureClass = components['schemas']['FailureClass'];
 
@@ -11735,10 +12279,12 @@ export type FileEntry = components['schemas']['FileEntry'];
 export type FollowerFollowing = components['schemas']['FollowerFollowing'];
 
 /**
- * W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778
- * fragment, or of audio or video, named by a Media Fragments one. The
- * resource's media type says which of the two its value is read as, whether or
- * not `conformsTo` does.
+ * W3C Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's
+ * parameters `page` and `viewrect`, or of audio or video, named by a Media
+ * Fragments fragment. A `viewrect` here is measured from the page's bottom left
+ * corner, and not from the top left as in the RFC (contract/W3C-SELECTORS.md).
+ * The resource's media type says which of the two its value is read as, whether
+ * or not `conformsTo` does.
  */
 export type FragmentSelector = components['schemas']['FragmentSelector'];
 
@@ -11862,19 +12408,19 @@ export type GatherSummaryRequest =
 export type GatheredContext = components['schemas']['GatheredContext'];
 
 /**
- * The parameters of a `yield` job: what it is asked to make
- * (GenerationJobRequest) and the gathered context it is made from. The job's
- * resource is derived from `context.focus` by the dispatcher (resource focus →
- * focus.resource; annotation focus → focus.sourceResource, with the worker
- * binding to focus.annotation), and the dispatcher refuses a parameter this
- * schema does not name.
+ * The parameters of a `yield` job that yields a resource: what it is asked to
+ * make (GenerationJobRequest) and the gathered context it is made from. The
+ * job's resource is derived from `context.focus` by the dispatcher (resource
+ * focus → focus.resource; annotation focus → focus.sourceResource, with the
+ * worker binding to focus.annotation), and the dispatcher refuses a parameter
+ * this schema does not name.
  */
 export type GenerationJobParams = components['schemas']['GenerationJobParams'];
 
 /**
- * What a `yield` job is asked to make: every parameter of GenerationJobParams
- * but its `context`, the input the resource is made from. It is what
- * `job:queued` carries of the job's parameters.
+ * What a `yield` job that yields a resource is asked to make: every parameter
+ * of GenerationJobParams but its `context`, the input the resource is made
+ * from. It is what everybody is told of the job.
  */
 export type GenerationJobRequest =
   components['schemas']['GenerationJobRequest'];
@@ -11903,6 +12449,10 @@ export type GetReferencedByResponse =
 export type GetResourceByTokenResponse =
   components['schemas']['GetResourceByTokenResponse'];
 
+/**
+ * A resource's description, in JSON-LD: its descriptor, which lists its
+ * representations, and all its annotations.
+ */
 export type GetResourceResponse = components['schemas']['GetResourceResponse'];
 
 export type GetTagSchemasResponse =
@@ -12021,6 +12571,45 @@ export type IdentityUsersListResult =
   components['schemas']['IdentityUsersListResult'];
 
 /**
+ * The account of a worker somebody else runs, in a knowledge base's
+ * launcher-managed identity realm. Its key is never included.
+ */
+export type IdentityWorker = components['schemas']['IdentityWorker'];
+
+/**
+ * Let a worker somebody else runs in to one local knowledge base's
+ * launcher-managed Keycloak realm, by the public half of its key.
+ */
+export type IdentityWorkersGrantParams =
+  components['schemas']['IdentityWorkersGrantParams'];
+
+/**
+ * The account the worker was let in by, and what whoever runs it needs to have
+ * it serve this knowledge base: xynolog worker kb add takes the last three.
+ * None of it is secret.
+ */
+export type IdentityWorkersGrantResult =
+  components['schemas']['IdentityWorkersGrantResult'];
+
+/**
+ * List the workers other people run that one local knowledge base's
+ * launcher-managed Keycloak realm lets in.
+ */
+export type IdentityWorkersListParams =
+  components['schemas']['IdentityWorkersListParams'];
+
+/**
+ * The workers other people run that the selected knowledge base lets in. This
+ * machine's own are workers.list's.
+ */
+export type IdentityWorkersListResult =
+  components['schemas']['IdentityWorkersListResult'];
+
+/** Take back what identity.workers.grant gave. */
+export type IdentityWorkersRevokeParams =
+  components['schemas']['IdentityWorkersRevokeParams'];
+
+/**
  * What refers to a resource from elsewhere: an annotation, or a conversation.
  * Tell them apart by `kind`.
  */
@@ -12048,11 +12637,9 @@ export type Inference = components['schemas']['Inference'];
 export type InferenceLimits = components['schemas']['InferenceLimits'];
 
 /**
- * Request for the inference limits of the engines one service holds a client
- * for. Answered on job:limits-requested by the worker, and on
- * gather:limits-requested and match:limits-requested by the librarian: each
- * service that holds an inference credential reports for its own engines, so no
- * other service needs one.
+ * Request for the inference limits of the engines the librarian holds a client
+ * for, on gather:limits-requested and match:limits-requested. Whoever runs a
+ * worker says the limits of its engine as it registers it (JobWorker).
  */
 export type InferenceLimitsRequest =
   components['schemas']['InferenceLimitsRequest'];
@@ -12098,169 +12685,173 @@ export type Issuer = components['schemas']['Issuer'];
 export type JanusGraphConfig = components['schemas']['JanusGraphConfig'];
 
 /**
- * A job as the dispatcher holds it. Its `status` decides which timestamps and
- * outcome fields it carries. It is what the queue stores, inside a JobRecord,
- * what a claim returns (`job:claimed`, always `running`), and what a status and
- * a list answer and an announcement tells (`job:status-result`,
- * `job:list-result`, `job:announce`), a `yield` job's params there without
- * their `context`.
+ * A job as the dispatcher holds it, and as everybody is given it: stored,
+ * answered, listed and announced alike, so that one `metadata.revision` is one
+ * job. Its `status` decides what else it says. What a job that yields a
+ * resource is to make it from, its `context`, is never in it: it stands beside
+ * the job where the queue stores it, in a JobRecord, and where whoever holds it
+ * is given it (`job:take-ok`, `job:claimed`).
  */
 export type Job = components['schemas']['Job'];
 
 /**
  * How a job stands, which the dispatcher tells every client each time it has
- * written a change of one: created, claimed, its progress recorded, asked to
- * stop, put back to `pending`, or ended; and when the queue lets go of one. It
- * says what a status would. One may be said more than once, and two that carry
- * a job may arrive in either order: the one whose job has the higher
- * `metadata.revision` is the later. That the queue has let go of a job is the
- * last said of it.
+ * written a change of one: asked for, taken, its progress recorded, asked to
+ * stop, waiting again, or ended; when a job that waits may be claimed that was
+ * passed over; and when the queue lets go of one. It says what a status would.
+ * One may be said more than once, and two that carry a job may arrive in either
+ * order: the one whose job has the higher `metadata.revision` is the later.
+ * That the queue has let go of a job is the last said of it.
  */
 export type JobAnnouncement = components['schemas']['JobAnnouncement'];
 
 /**
- * Bus command the dispatcher emits, under its own service identity, immediately
- * after it accepts a job:claim — the correlated job:claimed reply is unchanged.
- * The Stower persists it as job:assigned. It is the one fact only the
- * dispatcher can vouch for: which holder took which job, and who requested it.
- * A later write citing `jobId` is checked against the holder and its `creator`
- * derived from the requester by reading the resource's own log, with nothing
- * outside the record.
+ * The dispatcher has the Archivist append one event of a job to the log of the
+ * job's resource, and is told how the job stands by that log. The event is
+ * appended only if the log has as many of the job's events as the dispatcher
+ * knew when it decided. Without an event it asks alone.
  */
-export type JobAssignCommand = components['schemas']['JobAssignCommand'];
+export type JobAppendCommand = components['schemas']['JobAppendCommand'];
+
+/** One event of a job, as the dispatcher has the Archivist append it. */
+export type JobAppendEvent = components['schemas']['JobAppendEvent'];
+
+/** The Archivist's answer to `job:append`, matched to it by correlationId. */
+export type JobAppendOk = components['schemas']['JobAppendOk'];
 
 /**
- * Payload for job:assigned — the dispatcher's own record that it accepted a
- * claim. Emitted by the dispatcher under its service identity after a
- * successful job:claim (the correlated job:claimed reply is unchanged). This is
- * the one fact only the dispatcher can vouch for: which holder took which job,
- * and who requested it. The Stower persists it beside job:started so that a
- * write citing `jobId` can be checked against the holder and its `creator`
- * derived from the requester with no read outside the event log.
+ * How a job stands by the log of its resource, with the command's event
+ * appended if it was. Whoever asked works out from this whether it was, and
+ * what they did not know.
+ */
+export type JobAppendOkResponse = components['schemas']['JobAppendOkResponse'];
+
+/**
+ * Have the queue hold a job that a rule asks for. Only a service may send it.
+ * The job is not the sender's: `requester` is whom it is for, and `rule` says
+ * that they did not ask for it. The sender gives the job its id, so an ask that
+ * is sent twice is one job: where the queue has a job of that id, however it
+ * stands, nothing is changed.
+ */
+export type JobAskCommand = components['schemas']['JobAskCommand'];
+
+/**
+ * Payload for job:assigned: somebody took the job, by its id or by a claim, and
+ * holds it from here until an event says that this attempt is over. A write
+ * that cites the job is taken from its holder alone, and is attributed to its
+ * requester, by this event.
  */
 export type JobAssignedPayload = components['schemas']['JobAssignedPayload'];
 
 /**
- * A worker's settling of a running job it holds whose work it has stopped for a
- * cancellation — the queue moves the job to cancelled/. Distinct from
- * JobCancelRequest (the client→worker REQUEST to stop): this is the worker
- * saying it did, so the running job is never yanked to cancelled/ out from
- * under a live worker (the roach-motel race).
+ * Payload for job:cancel-accepted: somebody asked for a stop of a job that is
+ * held. Its holder still holds it, and says how the attempt ended. Nothing is
+ * tried again after this.
  */
-export type JobCancelCommand = components['schemas']['JobCancelCommand'];
+export type JobCancelAcceptedPayload =
+  components['schemas']['JobCancelAcceptedPayload'];
 
 /**
- * Request to cancel one job, named by its id. A pending job is cancelled
- * immediately by the dispatcher. A running job is cancelled only by the worker
- * that holds it: the worker stops its work and settles the job with
- * `job:cancel` (JobCancelCommand). The queue is never made to yank a running
- * job out from under a live worker.
+ * Ask for one job to be stopped, by its id. One that waits is cancelled. One
+ * that is held stays with its holder, who is told of this and says how it
+ * ended.
  */
 export type JobCancelRequest = components['schemas']['JobCancelRequest'];
 
-/**
- * What a cancel did, in the `response` of `job:cancel-ok`: whether the queue
- * acted on the job it named. A pending job is cancelled outright; a running one
- * is left to its worker, so for it true means accepted, not stopped.
- */
+/** The reply to a `job:cancel-requested`. */
 export type JobCancelResult = components['schemas']['JobCancelResult'];
 
-/** A job cancelled before it concluded. */
+/**
+ * A job that stopped because somebody asked: before anybody took it, or once
+ * its holder let go of it. Who stopped is its `holder`, and who asked is in
+ * `cancelRequested`.
+ */
 export type JobCancelled = components['schemas']['JobCancelled'];
 
 /**
- * Payload for the job:cancelled domain event: the dispatcher's `job:conclude`
- * of a cancellation, recorded in the job's resource's stream.
+ * Payload for job:cancelled: the job stopped, because somebody asked. Its
+ * holder let go of it after that, or nobody held it and it ended at once,
+ * without `attempt` and `holder`.
  */
 export type JobCancelledPayload = components['schemas']['JobCancelledPayload'];
 
 /**
- * Command to persist a running job's completed-unit checkpoint AT unit
- * completion. Distinct from JobFailCommand's checkpoint, which lands only on a
- * clean failure: a worker that dies (crash/OOM/kill) never emits job:fail, so
- * this durable, unthrottled write is what lets the janitor's stale-running
- * recovery resume a dead worker's job rather than redo its finished units.
+ * The holder of a job says what of it is done for good, so that a later attempt
+ * goes on from there. It is taken from the holder alone, for the attempt that
+ * is open, and is not answered.
  */
 export type JobCheckpointCommand =
   components['schemas']['JobCheckpointCommand'];
 
 /**
- * Claim the NEXT pending job that matches one of `accepts` (atomic: pending →
- * running). A job:queued is a WAKE-UP, not a reservation: the claimed job may
- * differ from the one it names, and two claims after one wake-up both succeed
- * on different jobs instead of racing for one. job:claimed carries the claimed
- * job; job:claim-failed reports that nothing matching is pending.
+ * One of the sender's workers asks for the next job it takes. What it takes is
+ * in the account's registration, and a worker that is not in it is given none.
+ * A worker that holds a job is given that one again.
  */
 export type JobClaimCommand = components['schemas']['JobClaimCommand'];
 
-/**
- * The reply to a successful `job:claim`: the claimed job, now running under the
- * claimant.
- */
+/** The answer to a claim: a job, which the worker holds from now on. */
+export type JobClaimReply = components['schemas']['JobClaimReply'];
+
+/** The reply to a `job:claim` that was given a job. */
 export type JobClaimedResult = components['schemas']['JobClaimedResult'];
 
-/** A job its worker completed. */
+/** A job that is done, by its holder's word. */
 export type JobComplete = components['schemas']['JobComplete'];
 
-/**
- * A job's worker says the job is complete. The result it carries is its verb's:
- * a `mark` job's counts or the resource a `yield` job made, or a decline from
- * either. A completion whose result is the other verb's is refused where the
- * command is admitted.
- */
-export type JobCompleteCommand = components['schemas']['JobCompleteCommand'];
-
-/** Payload for job:completed domain event */
+/** Payload for job:completed: its holder said that the job is done. */
 export type JobCompletedPayload = components['schemas']['JobCompletedPayload'];
 
 /**
- * What the dispatcher says when it concludes a job itself, where no worker's
- * `job:complete` or `job:fail` says so: a cancellation, or the dead-worker
- * sweep's conclusion. It is emitted once the transition is written, reaches
- * every client, and is recorded in the job's resource's stream, as
- * `job:cancelled` or `job:failed`.
- */
-export type JobConclusion = components['schemas']['JobConclusion'];
-
-/**
- * Create a job. A job description is its `jobType` and enough parameters to be
- * well formed: a `mark` job names its resource and, in its parameters, its
- * motivation; a `yield` job names its context.
+ * Ask for a job. It is for whoever sends this. Its id comes from them, the
+ * job's resource and `key`, so an ask that is sent twice is one job.
  */
 export type JobCreateCommand = components['schemas']['JobCreateCommand'];
 
-/** Result of a job:create command */
+/**
+ * The reply to a `job:create`, or to a `job:ask`: the job, which the queue has.
+ */
 export type JobCreatedResult = components['schemas']['JobCreatedResult'];
-
-export type JobCreatedResultResponse =
-  components['schemas']['JobCreatedResultResponse'];
 
 /**
  * Result of a job that completed without doing its work because the resource
  * could not be read. Distinct from a failure: nothing went wrong, there was
  * simply no text to work with — an encrypted or damaged PDF, a scan whose text
- * could not be recognized, or a document that yielded nothing. The reasons are
- * the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS
- * `no-extractor`: a media type that can never yield text (a zip, an image) is a
- * bad request rather than a decline, so a worker asked to detect over one
- * throws and the job reports `job:fail`. Everything here is a resource-specific
- * outcome — the same media type would have succeeded on a different document.
+ * could not be recognized, or a document that yielded nothing. A job that was
+ * to add a resource's anchored text completes so when there is none to add, and
+ * the decline is added in its place. The reasons are the extraction vocabulary
+ * the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type
+ * that can never yield text (a zip, an image) is a bad request rather than a
+ * decline, so a worker asked to detect over one throws and the job fails.
+ * Everything here is a resource-specific outcome — the same media type would
+ * have succeeded on a different document.
  */
 export type JobDeclined = components['schemas']['JobDeclined'];
 
-/** Command to mark a job as failed */
-export type JobFailCommand = components['schemas']['JobFailCommand'];
+/**
+ * What a job is: its `jobType` and enough parameters to be well formed. A
+ * `mark` job names its resource and, in its parameters, its motivation. A
+ * `yield` job says what it yields, and names its context or its resource.
+ */
+export type JobDescription = components['schemas']['JobDescription'];
 
-/** A job that failed and will not be retried. */
+/**
+ * The engine each job is done with when software does it, keyed as a job
+ * description is: by `jobType`, for `mark` by motivation, and for `yield` by
+ * what is yielded.
+ */
+export type JobEngines = components['schemas']['JobEngines'];
+
+/**
+ * A job that failed and is not tried again. One that nobody took is one whose
+ * resource the knowledge base does not have.
+ */
 export type JobFailed = components['schemas']['JobFailed'];
 
 /**
- * Payload for the job:failed domain event — a permanent fact of the resource,
- * not operational state. It is recorded of a worker's `job:fail`, and of the
- * dispatcher's `job:conclude` when the dead-worker sweep concluded the job. It
- * carries the judgments the emitter COMPUTED, not just its message: at the log
- * they are otherwise unrecoverable, the only remaining witness being a
- * flattened English string.
+ * Payload for job:failed: an attempt ended without the work done, by its
+ * holder's word. The judgments are kept beside the words, since nobody can work
+ * them out of the words again.
  */
 export type JobFailedPayload = components['schemas']['JobFailedPayload'];
 
@@ -12271,6 +12862,9 @@ export type JobFailedPayload = components['schemas']['JobFailedPayload'];
  */
 export type JobFilter = components['schemas']['JobFilter'];
 
+/** That a worker of an account holds a job, which it claimed. */
+export type JobHeld = components['schemas']['JobHeld'];
+
 /**
  * A job's id. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and
  * `-`. It is one segment of a URL and one name in a file system, and it is held
@@ -12278,6 +12872,13 @@ export type JobFilter = components['schemas']['JobFilter'];
  * else. How one is made is no part of the rule.
  */
 export type JobId = components['schemas']['JobId'];
+
+/**
+ * The last time a job was taken that is over: why the job waits again, or is
+ * being done again. It was given back, or it failed and is to be tried once
+ * more, and then `error` says why.
+ */
+export type JobLastAttempt = components['schemas']['JobLastAttempt'];
 
 /**
  * Asks for one page of the jobs the queue has, oldest first: the open ones, and
@@ -12292,6 +12893,13 @@ export type JobListResponse = components['schemas']['JobListResponse'];
 export type JobListResult = components['schemas']['JobListResult'];
 
 /**
+ * What was made for a job, by the record and by nobody's word. It has no
+ * discriminant of its own: the job beside it says what it makes, and the three
+ * share no member.
+ */
+export type JobMade = components['schemas']['JobMade'];
+
+/**
  * What the dispatcher records about a job beside its parameters.
  * `completedUnits` and `unitCursors` appear once a worker has checkpointed.
  * `retryCount` counts the times the queue has put the job back to pending after
@@ -12300,17 +12908,19 @@ export type JobListResult = components['schemas']['JobListResult'];
 export type JobMetadata = components['schemas']['JobMetadata'];
 
 /**
- * A job's parameters as the Dispatcher holds them: the `params` of its
- * `job:create`, and what the Dispatcher adds. It adds `resourceId`, the
- * resource the job is about: a `mark` job's own, and for a `yield` job the one
- * its context focuses on. For a `yield` job whose context focuses on an
- * annotation it adds `annotationId`, that annotation's id. For a tagging job it
- * adds `schema`, the tag schema its `schemaId` names, so that whoever holds the
- * job needs no registry. Nothing the caller sent is changed or removed.
+ * A job's parameters, as everybody is told them: those of its JobDescription,
+ * but for the `context` a job makes a resource from, which its holder alone is
+ * given; and what the dispatcher adds. It adds `resourceId`, the resource the
+ * job is about: the one the description names, or, for a job that yields a
+ * resource, the one its context focuses on. For a `yield` job whose context
+ * focuses on an annotation it adds `annotationId`, that annotation's id. For a
+ * tagging job it adds `schema`, the tag schema its `schemaId` names, so that
+ * whoever holds the job needs no registry. Nothing else the asker sent is
+ * changed or removed.
  */
 export type JobParams = components['schemas']['JobParams'];
 
-/** A job waiting for a worker to claim it. */
+/** A job that waits for somebody to take it. */
 export type JobPending = components['schemas']['JobPending'];
 
 /**
@@ -12324,9 +12934,9 @@ export type JobPosition = components['schemas']['JobPosition'];
  * Progress report from a running job. The required field is `percentage`;
  * `message` carries the coded phase and the rest are optional job-shape fields.
  * This is the single progress shape for every job type — annotation workers and
- * generation alike. Terminality is signalled on `job:complete` / `job:fail`,
- * not here. A flow that iterates a user-chosen list (entity types for
- * references, categories for tags) reports its position as one
+ * generation alike. That the work is over is no progress: `job:settle` says
+ * that. A flow that iterates a user-chosen list (entity types for references,
+ * categories for tags) reports its position as one
  * `current`/`processed`/`total` triple, the same shape for both, so a client
  * never needs to know which flow it is drawing.
  */
@@ -12345,10 +12955,8 @@ export type JobProgressCompleteCreated =
   components['schemas']['JobProgressCompleteCreated'];
 
 /**
- * Generation's terminal success. Deliberately generic — the client already
- * holds the title it typed, and the outcome (name + resource link) travels on
- * job:complete, not on progress. `truncated` qualifies the completion: the same
- * bit `YieldJobDone.truncated` carries, so the two surfaces cannot drift.
+ * That a generation is written. Which resource it is, the job says once it is
+ * complete. `truncated` is the same bit `YieldJobDone.truncated` carries.
  */
 export type JobProgressCompleteGenerated =
   components['schemas']['JobProgressCompleteGenerated'];
@@ -12383,85 +12991,170 @@ export type JobProgressLoading = components['schemas']['JobProgressLoading'];
  * English map). One named schema per code, discriminated on `code`, so
  * generated clients get typed variants and copy-map completeness is statically
  * checkable. The vocabulary is every report Xynolog's worker makes
- * (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means adding a
- * named variant here and copy in every client, gated by the locale-completeness
- * check.
+ * (contract/WORKER-SERVICE.md, D16 to D19, Y8 and W11); extending it means
+ * adding a named variant here and copy in every client, gated by the
+ * locale-completeness check.
  */
 export type JobProgressMessage = components['schemas']['JobProgressMessage'];
 
 /**
- * What wakes workers for a pending job: sent when the job is created and again
- * at each tick while it waits. It carries the job description less the job's
- * input, so that a party deciding whether to claim reads here what its claim
- * would be matched against. It is no offer of this job: a claim is answered
- * with the next pending job it matches.
- */
-export type JobQueuedEvent = components['schemas']['JobQueuedEvent'];
-
-/**
- * One job as the queue stores it: the job, and when it last showed life. The
- * dead-worker sweep reads `lastProgressAt`: a running job whose worker has
- * reported nothing for the configured interval is presumed dead. Where the
- * queue keeps these records is the job storage layout,
- * definitions/tables/jobs/storage.ml.
+ * One job as the queue stores it: the job, and beside it what its holder alone
+ * is told and what the dispatcher knows of the record. Where the queue keeps
+ * these records is the job storage layout, definitions/tables/jobs/storage.ml.
  */
 export type JobRecord = components['schemas']['JobRecord'];
 
-/** Command to report progress on a job */
+/**
+ * An account says which workers it runs, all of them, in place of what it said
+ * last. It is answered with the jobs they hold.
+ */
+export type JobRegisterWorkersCommand =
+  components['schemas']['JobRegisterWorkersCommand'];
+
+/**
+ * The reply to `job:register-workers`: what the account's workers hold,
+ * whichever registration they claimed under. A job that the account took by its
+ * id is not among them.
+ */
+export type JobRegisterWorkersResult =
+  components['schemas']['JobRegisterWorkersResult'];
+
+/**
+ * Payload for job:released: its holder gave the job back. It waits again, and
+ * no retry is spent.
+ */
+export type JobReleasedPayload = components['schemas']['JobReleasedPayload'];
+
+/**
+ * The answer to whoever ended their attempt at a job, or asked for a job to be
+ * stopped. Of an end, `accepted` says that the attempt is over as its holder
+ * said: done, failed or let go. Of a stop, that it is asked for, or that the
+ * job is cancelled.
+ */
+export type JobReply = components['schemas']['JobReply'];
+
+/**
+ * The holder of a job says how far they are. It is taken from the holder alone,
+ * for the attempt that is open, and is not answered.
+ */
 export type JobReportProgressCommand =
   components['schemas']['JobReportProgressCommand'];
 
 /**
- * What a job reports when it concludes without failing: a `mark` job's counts,
- * the resource a `yield` job made, or a decline from either. A result has no
- * discriminant of its own: the job description beside it says which job it
- * answers, and the three share no member, so each is told from the others by
- * what it alone carries.
+ * What the holder of a job says of it once it is done: a `mark` job's counts,
+ * how a `yield` job's resource was written or what became of the anchored text
+ * it was to add, or a decline from any. A result has no discriminant of its
+ * own: the job says which it is, and the four share no member, so each is told
+ * from the others by what it alone carries. What was made is no part of it: the
+ * record says that (JobMade).
  */
 export type JobResult = components['schemas']['JobResult'];
 
-/** A job a worker has claimed and not yet concluded. */
+/**
+ * A rule by which the Steward asks for jobs, by its name in
+ * definitions/tables/steward/rules.ml. `resource-text`: every resource that is
+ * not archived has its text.
+ */
+export type JobRule = components['schemas']['JobRule'];
+
+/**
+ * A job that somebody holds. It is theirs until they say how it ended or give
+ * it back, however long that is.
+ */
 export type JobRunning = components['schemas']['JobRunning'];
 
-/** Command to start a job */
-export type JobStartCommand = components['schemas']['JobStartCommand'];
+/**
+ * The holder of a job ends their attempt at it: it is done, it failed, or they
+ * give it back. It is taken from the holder alone, and for the attempt that is
+ * open.
+ */
+export type JobSettleCommand = components['schemas']['JobSettleCommand'];
 
-/** Payload for job:started domain event */
-export type JobStartedPayload = components['schemas']['JobStartedPayload'];
+/** The reply to a `job:settle`. */
+export type JobSettleResult = components['schemas']['JobSettleResult'];
 
 /** Request to check the status of a job */
 export type JobStatusRequest = components['schemas']['JobStatusRequest'];
 
-/**
- * The reply to `job:status-requested`: the job as the queue holds it, but that
- * a `yield` job's params are given without their `context`.
- */
+/** The reply to `job:status-requested`: the job as it stands. */
 export type JobStatusResult = components['schemas']['JobStatusResult'];
 
 /**
- * A running job's progress as the dispatcher stores it: the last JobProgress
- * its worker reported with `job:report-progress`, or an empty object before the
- * first report.
+ * That somebody asked for a job to be stopped. Of a job that is held it is a
+ * request: its holder ends it. The first that asked is kept.
+ */
+export type JobStopRequested = components['schemas']['JobStopRequested'];
+
+/**
+ * How far an attempt at a job got: the last JobProgress its holder reported, or
+ * an empty object where they reported none.
  */
 export type JobStoredProgress = components['schemas']['JobStoredProgress'];
 
 /**
- * A completed job's result as the dispatcher stores it: the result its worker
- * reported with `job:complete`, or an empty object when it reported none.
+ * Take one job, by its id. It is the sender's from then on, for as long as they
+ * like. Taking a job that one holds gives it again.
  */
-export type JobStoredResult = components['schemas']['JobStoredResult'];
+export type JobTakeCommand = components['schemas']['JobTakeCommand'];
+
+/**
+ * The answer to whoever takes a job by its id. `accepted` says that they hold
+ * it. If they do not, the job says who does, whom it was asked of, or how it
+ * ended, and nothing stands beside it.
+ */
+export type JobTakeReply = components['schemas']['JobTakeReply'];
+
+/** The reply to a `job:take`. */
+export type JobTakeResult = components['schemas']['JobTakeResult'];
 
 /**
  * What a job does, as the verb that asks for it: `mark` annotates a resource,
- * `yield` makes one. A job description is its `jobType` and the parameters that
- * verb takes; a `mark` job's parameters state its motivation.
+ * `yield` makes one, or makes the anchored text of one. A job description is
+ * its `jobType` and the parameters that verb takes; a `mark` job's parameters
+ * state its motivation, and a `yield` job's what it yields.
  */
 export type JobType = components['schemas']['JobType'];
 
 /**
- * What a knowledge base says about itself, answered by the Archivist from the
- * committed .xynolog/config.yaml and the working tree it holds. The only source
- * clients use for a knowledge base's name and domain.
+ * One of the things an account runs that take jobs: what it takes, and what it
+ * does them with.
+ */
+export type JobWorker = components['schemas']['JobWorker'];
+
+/**
+ * The workers one account runs, as it said last. It says what the account
+ * takes, and not that it is there now.
+ */
+export type JobWorkersOfAccount = components['schemas']['JobWorkersOfAccount'];
+
+/**
+ * What an account said last of its workers, as the queue stores it: with the
+ * client that said it and its number, by which a copy that comes late is told.
+ * Where the queue keeps these records is the job storage layout,
+ * definitions/tables/jobs/storage.ml.
+ */
+export type JobWorkersRecord = components['schemas']['JobWorkersRecord'];
+
+/** Asks who takes jobs here, and which. */
+export type JobWorkersRequest = components['schemas']['JobWorkersRequest'];
+
+/**
+ * The reply to `job:workers-requested`: each account that has said what it
+ * takes.
+ */
+export type JobWorkersResult = components['schemas']['JobWorkersResult'];
+
+/**
+ * What a `yield` job yields. `resource`: a new resource, made from a gathered
+ * context. `anchored-text`: the text of a resource that is there, with the
+ * place of each word, which is added to it.
+ */
+export type JobYield = components['schemas']['JobYield'];
+
+/**
+ * What a knowledge base says about itself, answered by the Archivist from its
+ * committed project file and the working tree it holds. The only source clients
+ * use for a knowledge base's name and domain.
  */
 export type KbDescription = components['schemas']['KbDescription'];
 
@@ -12486,8 +13179,8 @@ export type KbEndpoint = components['schemas']['KbEndpoint'];
 
 /**
  * A knowledge base's committed identity (`project.name` and `site.domain` in
- * its .xynolog/config.yaml), as a service's document names the knowledge base
- * it serves. Its telemetry names it by its DID (`xynolog.kb`,
+ * its project file), as a service's document names the knowledge base it
+ * serves. Its telemetry names it by its DID (`xynolog.kb`,
  * definitions/tables/service_telemetry/telemetry.ml).
  */
 export type KbIdentity = components['schemas']['KbIdentity'];
@@ -12551,9 +13244,8 @@ export type KnowledgeGraphViews = components['schemas']['KnowledgeGraphViews'];
 
 /**
  * What a knowledge base's record is indexed into, and the services that keep
- * and read the indexes: the Weaver's graph, the Smelter's vectors and anchored
- * text, and the Librarian that answers from them. Each can be rebuilt from the
- * record.
+ * and read the indexes: the Weaver's graph, the Smelter's vectors, and the
+ * Librarian that answers from them. Each can be rebuilt from the record.
  */
 export type KnowledgeIndex = components['schemas']['KnowledgeIndex'];
 
@@ -12674,6 +13366,12 @@ export type LogsFollowParams = components['schemas']['LogsFollowParams'];
 export type LogsFollowResult = components['schemas']['LogsFollowResult'];
 
 /**
+ * One worker this machine can run, and the knowledge bases here it can serve.
+ * Whether it runs is its service's, in status.snapshot.
+ */
+export type MachineWorker = components['schemas']['MachineWorker'];
+
+/**
  * What a resource was made as, when it was made for a conversation: a `message`
  * of one, or a text a model was given, its `instructions` or its
  * `tool-definitions`. It is the Archivist's word, written when the resource is
@@ -12714,14 +13412,6 @@ export type MarkCreateOkResponse =
 /** Raw annotation creation intent — bus handler assembles the W3C annotation */
 export type MarkCreateRequest = components['schemas']['MarkCreateRequest'];
 
-/**
- * The payload of `mark:delegate-timeout`, a client-local signal: a delegated
- * job went silent past its deadline, with no progress, no completion and no
- * `job:fail`. A real job failure arrives as `job:fail` and never produces this.
- */
-export type MarkDelegateTimeoutEvent =
-  components['schemas']['MarkDelegateTimeoutEvent'];
-
 /** Bus command to delete an annotation. */
 export type MarkDeleteCommand = components['schemas']['MarkDeleteCommand'];
 
@@ -12731,19 +13421,12 @@ export type MarkDeleteCommand = components['schemas']['MarkDeleteCommand'];
  */
 export type MarkDeleteOk = components['schemas']['MarkDeleteOk'];
 
-/**
- * A `mark` job's worker says the job is complete, with what a `mark` job
- * reports.
- */
-export type MarkJobCompleteCommand =
-  components['schemas']['MarkJobCompleteCommand'];
-
-/** Create a `mark` job: annotate one resource for one motivation. */
-export type MarkJobCreateCommand =
-  components['schemas']['MarkJobCreateCommand'];
+/** A `mark` job: annotate one resource for one motivation. */
+export type MarkJobDescription = components['schemas']['MarkJobDescription'];
 
 /**
  * What a `mark` job reports when it has done its work, whatever its motivation.
+ * How many annotations were made is no part of it: the record says that.
  */
 export type MarkJobDone = components['schemas']['MarkJobDone'];
 
@@ -12758,13 +13441,7 @@ export type MarkJobFilter = components['schemas']['MarkJobFilter'];
 export type MarkJobParams = components['schemas']['MarkJobParams'];
 
 /**
- * What wakes workers for a pending `mark` job: its parameters as it was
- * created.
- */
-export type MarkJobQueuedEvent = components['schemas']['MarkJobQueuedEvent'];
-
-/**
- * What a `mark` job reports when it concludes without failing: its counts, or a
+ * What the holder of a `mark` job says of it once it is done: its counts, or a
  * decline. Neither names its kind: a decline is the one with `declined`.
  */
 export type MarkJobResult = components['schemas']['MarkJobResult'];
@@ -12935,8 +13612,27 @@ export type OriginLearned = components['schemas']['OriginLearned'];
 export type OutputStream = components['schemas']['OutputStream'];
 
 /**
+ * What the bytes of an anchored text are, as JSON, where its words have places
+ * on pages: the text with each word's place, the words packed in lines, or a
+ * decline naming why there is no text. definitions/tables/text/unpack_cases.ml
+ * states the ExtractionOutcome each unpacks to, and what is refused that no
+ * schema can state.
+ */
+export type PageAnchoredText = components['schemas']['PageAnchoredText'];
+
+/** A decline: the content was read, and gave no text. */
+export type PageAnchoredTextDeclined =
+  components['schemas']['PageAnchoredTextDeclined'];
+
+/**
+ * A text, where each of its words is on the pages, and how the text was read.
+ */
+export type PageAnchoredTextExtracted =
+  components['schemas']['PageAnchoredTextExtracted'];
+
+/**
  * The class a PDF is sorted into, which decides how its text is read.
- * definitions/tables/smelter/extraction_cases.ml states what each class is.
+ * definitions/tables/worker/extraction_cases.ml states what each class is.
  */
 export type PdfClass = components['schemas']['PdfClass'];
 
@@ -13012,16 +13708,17 @@ export type ProfilesProjection = components['schemas']['ProfilesProjection'];
 export type Progress = components['schemas']['Progress'];
 
 /**
- * A knowledge base's committed `.xynolog/config.yaml`: its name, whether its
- * changes are staged in git, and its permanent identity. A deployment's
- * documents never restate any of it.
+ * A knowledge base's committed project file, `projectFile` of
+ * definitions/tables/archivist/layout.ml: its name, whether its changes are
+ * staged in git, and its permanent identity. A deployment's documents never
+ * restate any of it.
  */
 export type ProjectConfig = components['schemas']['ProjectConfig'];
 
 /**
  * OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server
  * this knowledge base trusts, served at /.well-known/oauth-protected-resource
- * so a client — the Browser, an MCP client — learns where to send a user to
+ * so a client — a desktop app, an MCP client — learns where to send a user to
  * sign in without configuration. A 401 from any protected route points here in
  * its WWW-Authenticate challenge.
  */
@@ -13035,6 +13732,16 @@ export type Provider = components['schemas']['Provider'];
  * A vector index kept in a Qdrant server, asked over its REST API with a token.
  */
 export type QdrantVectorsConfig = components['schemas']['QdrantVectorsConfig'];
+
+/** A `job:released` to append. */
+export type ReleasedJobAppend = components['schemas']['ReleasedJobAppend'];
+
+/**
+ * Its holder lets go of a job. It waits for somebody again, and has spent no
+ * retry. If a stop was asked for, it is cancelled.
+ */
+export type ReleasedJobSettleCommand =
+  components['schemas']['ReleasedJobSettleCommand'];
 
 /**
  * A specific, byte-addressable rendition of a resource (file/asset/variant).
@@ -13050,10 +13757,25 @@ export type RepresentationFields =
   components['schemas']['RepresentationFields'];
 
 /**
- * The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code`
- * says which half of the lookup failed — `resource` when the record holds no
- * such resource, `representation` when it holds the resource but not its bytes,
- * or no representation with the checksum asked for. Each reader answers the two
+ * The 406 of a read of a resource's bytes: an ErrorResponse whose `code` says
+ * why none of the resource's representations is of a media type the read's
+ * `Accept` allows, and so whether to come back.
+ *
+ * `not-yet` — an anchored text would do, the resource's display is of a type
+ * whose text is derived by reading it, and nobody has added a text read from
+ * its present bytes. The same read is answered once somebody has.
+ *
+ * `no-such-type` — the resource has nothing the read allows, and no text to
+ * wait for.
+ */
+export type RepresentationNotAcceptable =
+  components['schemas']['RepresentationNotAcceptable'];
+
+/**
+ * The 404 of a read of a resource's bytes: an ErrorResponse whose `code` says
+ * which half of the lookup failed — `resource` when the record holds no such
+ * resource, `representation` when it holds the resource but not its bytes, or
+ * no representation with the checksum asked for. Each reader answers the two
  * differently.
  */
 export type RepresentationNotFound =
@@ -13122,6 +13844,9 @@ export type ResourceErrorEvent = components['schemas']['ResourceErrorEvent'];
  * part of the rule.
  */
 export type ResourceId = components['schemas']['ResourceId'];
+
+/** What a job made that makes a resource. */
+export type ResourceMade = components['schemas']['ResourceMade'];
 
 /** Payload for yield:moved domain event */
 export type ResourceMovedPayload =
@@ -13335,8 +14060,8 @@ export type ServiceContainer = components['schemas']['ServiceContainer'];
 /**
  * A group of services, as xynolog status reports them and --group names them: a
  * knowledge base's record and its index, the issuer that signs its accounts in,
- * the knowledge workers where people and agents work on it, the providers of
- * its models, and the telemetry that watches them all.
+ * the knowledge workers that do its jobs, the providers of its models, and the
+ * telemetry that watches them all.
  */
 export type ServiceGroup = components['schemas']['ServiceGroup'];
 
@@ -13498,19 +14223,6 @@ export type SignInStoreNames = components['schemas']['SignInStoreNames'];
  */
 export type SignInStoreOwnerOnly =
   components['schemas']['SignInStoreOwnerOnly'];
-
-/**
- * Bus command to rebuild anchored-text artifacts by re-running extraction —
- * every geometry-capable resource when resourceId is absent, one resource when
- * present. Served by the Smelter, serialized (each unit can be a multi-second
- * OCR pass), and never destructive: nothing is deleted first, stale entries are
- * simply overwritten. Re-anchoring makes zero embedding calls — the vectors are
- * already correct; only the derived map is re-made. Partial completion replies
- * failed, with counts: a rebuild that quietly skipped resources would present
- * exactly like a document with no text.
- */
-export type SmeltRebuildAnchorsCommand =
-  components['schemas']['SmeltRebuildAnchorsCommand'];
 
 /**
  * The payload of `smelt:settled`: the Smelter's decision for one resource's
@@ -13872,26 +14584,28 @@ export type WorkerActiveJob = components['schemas']['WorkerActiveJob'];
 
 /**
  * Everything a worker reads at boot: nothing in it is defaulted by the worker.
- * The launcher writes it for the machine's worker, from the knowledge bases on
- * that worker's list: each local knowledge base as its start places it, from
- * its stack documents, and each added by `xynolog worker kb add`, offered the
- * engines of the local one it was added from. The worker reads it from the path
- * its `--config` flag names (its image passes `/etc/xynolog/worker.json`).
- * Whoever starts a worker another way writes the same document: this schema is
- * the contract, and a worker needs no launcher. Started without `--config`, or
- * with a path that names no file, the worker refuses to start and says which.
- * No secret is a value here: a provider's key is named by the environment
- * variable that holds it, and the key the worker signs in with at every
- * knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA
- * private key; each knowledge base names the client that holds its public half
- * there. A document that is not this schema's is refused at boot, by its first
- * fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+ * The launcher writes one for each worker of the machine, from the knowledge
+ * bases that worker is switched on for: each local one as its start places it,
+ * from its stack documents, and each added by `xynolog worker kb add`. The
+ * models are the worker's own where the machine defines it, and the knowledge
+ * base's where that does. The worker reads it from the path its `--config` flag
+ * names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker
+ * another way writes the same document: this schema is the contract, and a
+ * worker needs no launcher. Started without `--config`, or with a path that
+ * names no file, the worker refuses to start and says which. No secret is a
+ * value here: a provider's key is named by the environment variable that holds
+ * it, and the key the worker signs in with at every knowledge base is
+ * `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each
+ * knowledge base names the client that holds its public half there. A document
+ * that is not this schema's is refused at boot, by its first fault
+ * (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
  */
 export type WorkerConfig = components['schemas']['WorkerConfig'];
 
 /**
- * One engine a worker runs: which it is, the jobs the worker claims to do with
- * it, and where its provider is reached.
+ * One engine a worker runs: a model, or the programs that read files for their
+ * text. The two share no member: an entry that states `reads` is one that reads
+ * files, and any other has a model.
  */
 export type WorkerEngineConfig = components['schemas']['WorkerEngineConfig'];
 
@@ -13907,6 +14621,12 @@ export type WorkerEngineHealth = components['schemas']['WorkerEngineHealth'];
  * somewhere.
  */
 export type WorkerHealth = components['schemas']['WorkerHealth'];
+
+/**
+ * What one worker of this machine is to one knowledge base: whether it is
+ * switched on there, and the models it does the jobs with.
+ */
+export type WorkerKnowledgeBase = components['schemas']['WorkerKnowledgeBase'];
 
 /**
  * One knowledge base a worker does jobs for: which it is, where its gateway is,
@@ -13925,19 +14645,64 @@ export type WorkerKnowledgeBaseHealth =
   components['schemas']['WorkerKnowledgeBaseHealth'];
 
 /**
- * The shared worker that does knowledge bases' jobs: its image, its memory and
- * its log level. They are shared, not any knowledge base's, so its document is
- * kept in the launcher's state home, in `stack/workers.yaml`, not in a
- * knowledge base's repository. A knowledge base's jobs are done when its
- * Inference document gives a job an engine. A worker needs only the Gateway,
- * and an issuer's token with the worker's role.
+ * An engine a worker runs that has a model: which it is, the jobs the worker
+ * claims to do with it, and where its provider is reached.
+ */
+export type WorkerModelEngineConfig =
+  components['schemas']['WorkerModelEngineConfig'];
+
+/**
+ * The workers that do knowledge bases' jobs on one machine: how each runs, and
+ * those the machine itself provides. They are shared, not any knowledge base's,
+ * so their document is kept in the launcher's state home, in
+ * `stack/workers.yaml`, not in a knowledge base's repository. A knowledge
+ * base's Inference documents define the others: `local`, which does its jobs
+ * with the one its stack starts on, and one for each other document that gives
+ * a job an engine and whose name a worker can have, called by that name. Each
+ * worker is a process and an account of its own, and serves the knowledge bases
+ * it is switched on for. A worker needs only the Gateway, and an account of its
+ * own at each knowledge base's issuer.
  */
 export type WorkerPool = components['schemas']['WorkerPool'];
 
 /**
+ * An engine a worker runs that reads files for their text, with the programs
+ * its image carries. It has no model, and so no provider, address or key
+ * (`contract/WORKER-SERVICE.md` § Giving a resource its text).
+ */
+export type WorkerReaderEngineConfig =
+  components['schemas']['WorkerReaderEngineConfig'];
+
+/**
+ * workers.add's params: a worker's name, and the models it is given. The
+ * launcher writes both into this machine's WorkerPool document, where a person
+ * can change them.
+ */
+export type WorkersAddParams = components['schemas']['WorkersAddParams'];
+
+/** workers.give's params. */
+export type WorkersGiveParams = components['schemas']['WorkersGiveParams'];
+
+/** workers.list's params. */
+export type WorkersListParams = components['schemas']['WorkersListParams'];
+
+/**
+ * The workers this machine can run: those its WorkerPool document states, and
+ * those the knowledge bases registered here define.
+ */
+export type WorkersListResult = components['schemas']['WorkersListResult'];
+
+/** workers.remove's params. */
+export type WorkersRemoveParams = components['schemas']['WorkersRemoveParams'];
+
+/** workers.withdraw's params. */
+export type WorkersWithdrawParams =
+  components['schemas']['WorkersWithdrawParams'];
+
+/**
  * A knowledge base's operational readings from Collector metrics.
  * Request-tracking occupancy and queue depth are current gauges; completed and
- * failed are worker counters since that worker process started. Missing
+ * failed are the workers' counters, each since its own process started. Missing
  * readings are unknown, never zero.
  */
 export type WorkloadStatus = components['schemas']['WorkloadStatus'];
@@ -14011,39 +14776,39 @@ export type YieldCreateCommand = components['schemas']['YieldCreateCommand'];
 export type YieldCreateOk = components['schemas']['YieldCreateOk'];
 
 /**
- * A `yield` job's worker says the job is complete, with what a `yield` job
- * reports.
+ * A `yield` job, which makes what its `params` say it `yields`. One that yields
+ * an anchored text names the resource whose text it is, in `resourceId`. One
+ * that yields a resource names none: it is about the resource its context
+ * focuses on, which the Dispatcher reads from `params.context.focus`.
  */
-export type YieldJobCompleteCommand =
-  components['schemas']['YieldJobCompleteCommand'];
+export type YieldJobDescription = components['schemas']['YieldJobDescription'];
 
 /**
- * Create a `yield` job: make a resource from a gathered context. It names no
- * resource of its own: the job is about the resource its context focuses on,
- * which the Dispatcher reads from `params.context.focus`.
- */
-export type YieldJobCreateCommand =
-  components['schemas']['YieldJobCreateCommand'];
-
-/**
- * What a `yield` job reports when it has made its resource. The worker creates
- * the resource first (the create round trip returns its id), then emits
- * job:complete carrying it, so resourceId is always present on the wire.
+ * What a `yield` job that yields a resource reports when it has made it. Which
+ * resource that is, is no part of it: the record says that.
  */
 export type YieldJobDone = components['schemas']['YieldJobDone'];
 
-/** `yield` jobs. */
+/**
+ * `yield` jobs that yield one thing: a resource, or the anchored text of a file
+ * of one media type.
+ */
 export type YieldJobFilter = components['schemas']['YieldJobFilter'];
 
-/**
- * What wakes workers for a pending `yield` job: what it is asked to make,
- * without its `context`.
- */
-export type YieldJobQueuedEvent = components['schemas']['YieldJobQueuedEvent'];
+/** The parameters of a `yield` job, told apart by what it `yields`. */
+export type YieldJobParams = components['schemas']['YieldJobParams'];
 
 /**
- * What a `yield` job reports when it concludes without failing: the resource it
- * made, or a decline. Neither names its kind: a decline is the one with
+ * What a `yield` job is asked to make, as everybody is told it, told apart by
+ * what it `yields`: all of its parameters but the `context` a resource is made
+ * from.
+ */
+export type YieldJobRequest = components['schemas']['YieldJobRequest'];
+
+/**
+ * What the holder of a `yield` job says of it once it is done: how its resource
+ * was written, what became of the anchored text it was to add, or a decline.
+ * None names its kind: each is told by what it alone carries, a decline by
  * `declined`.
  */
 export type YieldJobResult = components['schemas']['YieldJobResult'];
@@ -14088,8 +14853,7 @@ export type CacheStatus = records['CacheStatus'];
 export type ChannelName = records['ChannelName'];
 
 /**
- * What a worker's claiming of jobs is told: the jobs it takes, and how long it
- * waits for what it waits on. A wait left out is
+ * How long a worker's claims wait for what they wait on. A wait left out is
  * definitions/tables/client/timing.ml's of the same name.
  */
 export type ClaimOptions = records['ClaimOptions'];
@@ -14097,8 +14861,8 @@ export type ClaimOptions = records['ClaimOptions'];
 /**
  * A claim refused for a reason other than that nothing is pending, which is no
  * fault: what a worker's claims say on `refused` (contract/WORKER-CONTRACT.md §
- * Claiming). `bus.unauthorized` means the credential cannot claim, and will not
- * be able to later.
+ * Claiming). A `bus.not-registered` is none of these either: the client
+ * registers its workers again, and claims again.
  */
 export type ClaimRefusal = records['ClaimRefusal'];
 
@@ -14128,35 +14892,6 @@ export type DelegationFailureCode = records['DelegationFailureCode'];
  * code they enter, and where.
  */
 export type DeviceCode = records['DeviceCode'];
-
-/** No launcher was found, and why. */
-export type DiscoveryAbsent = records['DiscoveryAbsent'];
-
-/** How one poll's knowledge bases changed since the last state it gave. */
-export type DiscoveryDiff = records['DiscoveryDiff'];
-
-/**
- * The knowledge bases a launcher manages: none is a launcher that manages
- * nothing.
- */
-export type DiscoveryManaged = records['DiscoveryManaged'];
-
-/**
- * What one read of a launcher's discovery document gave: a DiscoveryState's
- * absent or managed, or that nothing changed since the last read. Told apart by
- * `kind`, as DiscoveryState's are.
- */
-export type DiscoveryRead = records['DiscoveryRead'];
-
-/**
- * What a launcher's discovery document says, told apart by `kind`: no launcher
- * was found, or the knowledge bases one manages. A launcher that manages none
- * is not an absent one.
- */
-export type DiscoveryState = records['DiscoveryState'];
-
-/** Nothing changed since the last read of a launcher's discovery document. */
-export type DiscoveryUnchanged = records['DiscoveryUnchanged'];
 
 /**
  * One of the knowledge base's engines as a client joins it: the entry
@@ -14210,10 +14945,11 @@ export type FrameRefusalReason = records['FrameRefusalReason'];
 export type GatherResourceOptions = records['GatherResourceOptions'];
 
 /**
- * The job a worker holds, as its claim hands it: read from the `JobRunning`
- * that `job:claimed` carries, its metadata's id, type, units, cursors and
- * retries, and its params with the resource they name. A unit the job has not
- * reached is no member of `completedUnits` and no key of `unitCursors`.
+ * The job a worker holds, as its claim hands it: read from the job that
+ * `job:claimed` carries, its attempt, its metadata's id, type, units, cursors
+ * and retries, and its params, with the resource they name and with the
+ * `context` that stands beside a job that yields a resource. A unit the job has
+ * not reached is no member of `completedUnits` and no key of `unitCursors`.
  */
 export type HeldJobRecord = records['HeldJobRecord'];
 
@@ -14235,22 +14971,14 @@ export type IssuedTokens = records['IssuedTokens'];
 export type JobCheckpoint = records['JobCheckpoint'];
 
 /**
- * What a delegation's event reports of its job (contract/JOBS.md): created, the
- * queue's naming of the job; progress; failed, a failure the queue will try
- * again; refused, a frame of the job's that was refused; or complete, its
- * completion.
- */
-export type JobEventKind = records['JobEventKind'];
-
-/**
- * What a held job's failure states beside its error (`job:fail`): what it had
- * reached, and the failure's class when the worker knows it.
+ * What an attempt that failed states beside its error: what it had reached, and
+ * the failure's class when its holder knows it.
  */
 export type JobFailure = records['JobFailure'];
 
 /**
- * What a held job that stops on a cancellation states it had reached
- * (`job:cancel`): the units finished, and the furthest each unit begun got.
+ * What whoever gives a job back states they had reached: the units finished,
+ * and the furthest each unit begun got.
  */
 export type JobReached = records['JobReached'];
 
@@ -14277,6 +15005,13 @@ export type KbReadVerdict = records['KbReadVerdict'];
  * token is stored and has expired; `signed-out`, nothing is stored.
  */
 export type KbSessionStatus = records['KbSessionStatus'];
+
+/**
+ * What writing an annotation is handed: the annotation, and the job it is for,
+ * where it is for one. MarkCreateRequest is the message that is sent of it,
+ * with the job beside the annotation and not in it.
+ */
+export type MarkAnnotationRequest = records['MarkAnnotationRequest'];
 
 /**
  * Which looser search found a quoted selection, stated of a span whose
@@ -14308,8 +15043,10 @@ export type MediaUrl = records['MediaUrl'];
 export type OperationName = records['OperationName'];
 
 /**
- * A rectangle on a page of a PDF, in PDF points, from the page's bottom-left
- * corner with y increasing upward: what an RFC 3778 fragment selector names.
+ * A rectangle on a page of a PDF, in PDF points from the page's bottom-left
+ * corner, y increasing upward: what the value of a PDF's FragmentSelector
+ * names. RFC 3778, whose parameters that value has, measures from the top left
+ * corner instead.
  */
 export type PdfCoordinate = records['PdfCoordinate'];
 
@@ -14494,22 +15231,6 @@ export type Delivered<P> = {
 };
 
 /**
- * What a delegation reports as its job goes, told apart by `kind`,
- * JobEventKind's: the queue's naming of the job first, then its progress, each
- * failure the queue will try again, and each frame of the job's that was
- * refused, and last its completion. A failure the queue will not try again is
- * no event: the delegation ends with it, as an error (contract/JOBS.md). Each
- * operation that delegates completes with its own verb's completion, a C, a
- * branch of JobCompleteCommand.
- */
-export type JobEvent<C extends components['schemas']['JobCompleteCommand']> =
-  | JobEventCreated
-  | JobEventProgress
-  | JobEventFailed
-  | JobEventRefused
-  | JobEventComplete<C>;
-
-/**
  * A search pipeline's state: the results of the last query answered, and
  * whether a query is still on its way. What a result is, R, is the search's
  * source's.
@@ -14588,12 +15309,59 @@ export type JobsState = {
 };
 
 /**
+ * What uploading a resource's anchored text is handed: its bytes, a
+ * PageAnchoredText, and what the upload states of them. The transport states
+ * the rest of AnchoredTextFields, which is the same for every one: its `format`
+ * and its `rel`. AnchoredTextUpload is the multipart body the content transport
+ * sends of it.
+ */
+export type PutAnchoredTextRequest = {
+  /** The bytes, opened for each sending of the upload. */
+  file: ByteSource;
+  /**
+   * What this rendition was made with, each thing by its name, as the upload or
+   * command that gave its bytes states: their own word, which nothing checks.
+   * New bytes for a resource's display are a new rendition, so the display
+   * carries what they were made with, or nothing where nothing was stated. A
+   * rendition read from the graph, as a search's may be, does not carry it.
+   */
+  instrument?: components['schemas']['Instrument'][];
+  /**
+   * The job this text is made for: one that yields it, or the one that made the
+   * resource. Absent when it is added on its uploader's own account.
+   */
+  jobId?: components['schemas']['JobId'];
+  /**
+   * The attempt of that job in which this is written, which its sender holds.
+   * With `jobId`, and never without.
+   */
+  attempt?: components['schemas']['JobAttempt'];
+  /**
+   * The checksum of the bytes this text was read from: the display's, or those
+   * of a content it had before, as when it was given new content while the text
+   * was read. The upload is refused where the display never had them.
+   */
+  contentChecksum: string;
+  /**
+   * The checksum of the anchored text this one takes the place of, which is the
+   * one read from the same bytes. Absent where there is none. The upload is
+   * refused where those bytes have another by now.
+   */
+  replaces?: string;
+  /** IETF BCP 47 language tag (e.g., en, es-ES). */
+  language?: string;
+};
+
+/**
  * What uploading a resource is handed: its bytes, what the upload states of
  * them, and, for a clone, its token. Each member is as a caller holds it;
  * ResourceUpload is the multipart body the content transport sends of it.
  */
 export type PutBinaryRequest = {
-  /** Human-readable resource name */
+  /**
+   * What the resource is called, for people to read. Not empty, and at most
+   * 1024 code points.
+   */
   name: string;
   /**
    * The bytes of the resource's display, opened for each sending of the upload:
@@ -14609,7 +15377,7 @@ export type PutBinaryRequest = {
    * holds one there, by whatever name of the place, though the file be gone.
    */
   storageUri: string;
-  /** ISO 639-1 language code */
+  /** IETF BCP 47 language tag (e.g., en, es-ES). */
   language?: string;
   /**
    * Further files of the resource, beside the display: the multipart body's
@@ -14632,7 +15400,16 @@ export type PutBinaryRequest = {
    * `_userId`, which the gateway sets, nothing checks it.
    */
   instrument?: components['schemas']['Instrument'][];
+  /**
+   * The job this resource is made for. Absent when it is made on its uploader's
+   * own account.
+   */
   jobId?: components['schemas']['JobId'];
+  /**
+   * The attempt of that job in which this is written, which its sender holds.
+   * With `jobId`, and never without.
+   */
+  attempt?: components['schemas']['JobAttempt'];
   isDraft?: boolean;
   /**
    * A clone token from `yield:clone-token-requested`. With it, the resource is
@@ -14738,57 +15515,6 @@ export type ResourceRepresentationStream = {
   contentType: string;
 };
 
-/** The queue took the job. */
-export type JobEventCreated = {
-  kind: 'created';
-  data: components['schemas']['JobCreatedResultResponse'];
-};
-
-/** The job's progress. */
-export type JobEventProgress = {
-  kind: 'progress';
-  data: components['schemas']['JobProgress'];
-};
-
-/**
- * The job failed, and the queue will try it again: its job:fail, or the
- * dispatcher's job:conclude of the sweep, which is one, says `willRetry`. Any
- * other failure ends the delegation instead, as job.failed (contract/JOBS.md).
- */
-export type JobEventFailed = {
-  kind: 'failed';
-  data: components['schemas']['JobFailCommand'];
-};
-
-/**
- * A frame of the job's was refused: its channel, the member at fault, and why.
- */
-export type JobEventRefused = {
-  kind: 'refused';
-  data: JobEventRefusedData;
-};
-
-export type JobEventRefusedData = {
-  /** The channel the frame came on. */
-  channel: string;
-  /** The member at fault, named by its way from the frame. */
-  member: string;
-  /** Why it is at fault. */
-  reason: records['FrameRefusalReason'];
-};
-
-/** The job completed. */
-export type JobEventComplete<
-  C extends components['schemas']['JobCompleteCommand'],
-> = {
-  kind: 'complete';
-  /**
-   * The completion, a C: the delegating verb's own branch of
-   * JobCompleteCommand.
-   */
-  data: C;
-};
-
 /** No value yet. */
 export type CacheStatePending = {
   status: 'pending';
@@ -14809,12 +15535,31 @@ export type CacheStateFailed = {
 };
 
 /**
+ * Where the stack's documents are in the working tree: the launcher reads them,
+ * and the Archivist does not.
+ */
+export type ArchivistLayoutStack = {
+  /** The directory they are in. */
+  directory: string;
+  /** The KnowledgeBase document. */
+  knowledgeBase: string;
+  /** The KnowledgeIndex document. */
+  knowledgeIndex: string;
+  /** An Inference document, by its `metadata.name`. */
+  inference: string;
+};
+
+/**
  * Each kind of stream the record has, as definitions/tables/bus/registry.ml
  * says which kind an event is in: what a stream of it is called, and its
  * directory.
  */
 export type ArchivistLayoutStreams = {
-  /** A resource's stream. */
+  /**
+   * A resource's stream. Its directory also holds the resource's anchored
+   * texts, each named by the content it was read from, which is no event file's
+   * name.
+   */
   resource: ArchivistLayoutStreamsResource;
   /** The vocabulary's stream. There is one, so it is not sharded. */
   vocabulary: ArchivistLayoutStreamsVocabulary;
@@ -14828,7 +15573,10 @@ export type ArchivistLayoutStreams = {
   conversation: ArchivistLayoutStreamsConversation;
 };
 
-/** A resource's stream. */
+/**
+ * A resource's stream. Its directory also holds the resource's anchored texts,
+ * each named by the content it was read from, which is no event file's name.
+ */
 export type ArchivistLayoutStreamsResource = {
   /**
    * The stream's name: what follows the knowledge base's DID and a `/` in a
@@ -14836,8 +15584,8 @@ export type ArchivistLayoutStreamsResource = {
    */
   name: string;
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
@@ -14845,19 +15593,18 @@ export type ArchivistLayoutStreamsResource = {
 };
 
 /**
- * The tree the file is in: `root`, the working tree, `stateHome`, the state
- * directory, or `anchoredTextDir`, the anchored-text store.
+ * The tree the file is in: `root`, the working tree, or `stateHome`, the state
+ * directory.
  */
-export type ArchivistLayoutStreamsResourceTree =
-  'root' | 'stateHome' | 'anchoredTextDir';
+export type ArchivistLayoutStreamsResourceTree = 'root' | 'stateHome';
 
 /** The vocabulary's stream. There is one, so it is not sharded. */
 export type ArchivistLayoutStreamsVocabulary = {
   /** The stream's name, as a resource's is. */
   name: string;
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
@@ -14869,8 +15616,8 @@ export type ArchivistLayoutStreamsPrincipal = {
   /** The stream's name, as a resource's is. */
   name: string;
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
@@ -14886,8 +15633,8 @@ export type ArchivistLayoutStreamsConversation = {
   /** The stream's name, as a resource's is. */
   name: string;
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
@@ -14899,17 +15646,22 @@ export type ArchivistLayoutStreamsConversation = {
  * sender names one.
  */
 export type ArchivistLayoutChosenFiles = {
-  /** A message of a conversation. */
+  /** A message of a conversation, in the conversation's directory. */
   message: ArchivistLayoutChosenFilesMessage;
   /** A text given to a model: its instructions, or its tool definitions. */
   givenText: ArchivistLayoutChosenFilesGivenText;
+  /**
+   * The anchored text of one content of a resource, which has at most one: it
+   * is in the resource's directory, named by that content's checksum.
+   */
+  anchoredText: ArchivistLayoutChosenFilesAnchoredText;
 };
 
-/** A message of a conversation. */
+/** A message of a conversation, in the conversation's directory. */
 export type ArchivistLayoutChosenFilesMessage = {
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
@@ -14919,8 +15671,22 @@ export type ArchivistLayoutChosenFilesMessage = {
 /** A text given to a model: its instructions, or its tool definitions. */
 export type ArchivistLayoutChosenFilesGivenText = {
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
+   */
+  tree: ArchivistLayoutStreamsResourceTree;
+  /** Its path in its tree, `/`-separated. */
+  path: string;
+};
+
+/**
+ * The anchored text of one content of a resource, which has at most one: it is
+ * in the resource's directory, named by that content's checksum.
+ */
+export type ArchivistLayoutChosenFilesAnchoredText = {
+  /**
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
@@ -14946,8 +15712,8 @@ export type ArchivistLayoutEventFile = {
 /** A resource's view, in the state directory. */
 export type ArchivistLayoutView = {
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
@@ -14962,8 +15728,8 @@ export type ArchivistLayoutView = {
  */
 export type ArchivistLayoutProjections = {
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** The directory that holds them, in its tree, `/`-separated. */
@@ -14985,44 +15751,14 @@ export type ArchivistLayoutProjectionsFilesItem = {
  */
 export type ArchivistLayoutStorageUriIndex = {
   /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
+   * The tree the file is in: `root`, the working tree, or `stateHome`, the
+   * state directory.
    */
   tree: ArchivistLayoutStreamsResourceTree;
   /** Its path in its tree, `/`-separated. */
   path: string;
   /** The schema an entry is. */
   schema: unknown;
-};
-
-/**
- * An entry of the anchored-text store, keyed by the checksum of the content it
- * was extracted from.
- */
-export type ArchivistLayoutAnchoredTextEntry = {
-  /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
-  /** The schema an entry is. */
-  schema: unknown;
-};
-
-/**
- * The file holding the stamp the anchored-text store's entries are taken under:
- * the stamp, followed by a newline.
- */
-export type ArchivistLayoutAnchoredTextStamp = {
-  /**
-   * The tree the file is in: `root`, the working tree, `stateHome`, the state
-   * directory, or `anchoredTextDir`, the anchored-text store.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
 };
 
 export type ArchivistMessagesBootItem = {
@@ -15067,26 +15803,22 @@ export type ArchivistMessagesRefusalsItem = {
    * deliberate spec change. `message` remains the human-readable text and is
    * unaffected. Members: `peer-unavailable` — the channel this command was sent
    * on has no subscriber, i.e. the service that answers it has not connected
-   * yet. Transient by nature (a peer still starting), which is what
-   * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — what this command named is not here: a resource, or an
-   * annotation on one, that this knowledge base as the Archivist holds it does
-   * not have, or a job the queue has no record of. A verdict, not a symptom, so
-   * unlike `peer-unavailable` retrying is pointless. Of
-   * `browse:resource-requested` it is never the answer of a view that is
-   * missing or behind, so a consumer may act destructively on that one (the SDK
-   * deletes a restored tab). Absence is not denial: a future 'exists, but not
-   * for you' must travel as its own code, never as this one. `unauthorized` —
-   * that code: the caller is authenticated but not permitted to do what it
-   * asked. A verdict about the CALLER, not the resource, so retrying under the
-   * same credential cannot succeed and a consumer must never spin on it;
-   * emitted by `job:claim` for a caller whose token carries no worker role.
-   * `none-pending` — a declined claim, not an error: the queue holds no pending
-   * job of the requested types. Nothing went wrong; the one code a consumer
-   * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
-   * only. A `job:claim` refusal carrying neither `unauthorized` nor
-   * `none-pending` is unclassified — a malformed record or a missing injection
-   * — and a consumer treats it as 'log it, assume nothing'.
+   * yet, or it could not reach or write what it needs for an answer: the
+   * record, or its own store. Transient by nature, which is what distinguishes
+   * it from a refusal: retrying is the correct response. `not-found` — what
+   * this command named is not here: a resource, or an annotation on one, that
+   * this knowledge base as the Archivist holds it does not have, or a job the
+   * queue has no record of. A verdict, not a symptom, so unlike
+   * `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it
+   * is never the answer of a view that is missing or behind, so a consumer may
+   * act destructively on that one (the SDK deletes a restored tab). Absence is
+   * not denial: a future 'exists, but not for you' must travel as its own code,
+   * never as this one. `not-registered` — a `job:claim` for a worker that its
+   * account has not registered, or no longer. Registering again mends it.
+   * `none-pending` — a declined claim, not an error: the queue has no job that
+   * the worker takes. Nothing went wrong; the one code a consumer PARKS on,
+   * meaning 'nothing to do until a job is announced'. Emitted by `job:claim`
+   * only.
    */
   code?: CommandErrorCode;
   /** When it is written, and what fills each `{name}` of its text. */
@@ -15106,29 +15838,25 @@ export type ArchivistMessagesRefusalsItem = {
  * code is a mirror with no gate, and adding one should be a deliberate spec
  * change. `message` remains the human-readable text and is unaffected. Members:
  * `peer-unavailable` — the channel this command was sent on has no subscriber,
- * i.e. the service that answers it has not connected yet. Transient by nature
- * (a peer still starting), which is what distinguishes it from a refusal:
- * retrying is the correct response. `not-found` — what this command named is
- * not here: a resource, or an annotation on one, that this knowledge base as
- * the Archivist holds it does not have, or a job the queue has no record of. A
- * verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless.
- * Of `browse:resource-requested` it is never the answer of a view that is
- * missing or behind, so a consumer may act destructively on that one (the SDK
- * deletes a restored tab). Absence is not denial: a future 'exists, but not for
- * you' must travel as its own code, never as this one. `unauthorized` — that
- * code: the caller is authenticated but not permitted to do what it asked. A
- * verdict about the CALLER, not the resource, so retrying under the same
- * credential cannot succeed and a consumer must never spin on it; emitted by
- * `job:claim` for a caller whose token carries no worker role. `none-pending` —
- * a declined claim, not an error: the queue holds no pending job of the
- * requested types. Nothing went wrong; the one code a consumer PARKS on,
- * meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A
- * `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is
- * unclassified — a malformed record or a missing injection — and a consumer
- * treats it as 'log it, assume nothing'.
+ * i.e. the service that answers it has not connected yet, or it could not reach
+ * or write what it needs for an answer: the record, or its own store. Transient
+ * by nature, which is what distinguishes it from a refusal: retrying is the
+ * correct response. `not-found` — what this command named is not here: a
+ * resource, or an annotation on one, that this knowledge base as the Archivist
+ * holds it does not have, or a job the queue has no record of. A verdict, not a
+ * symptom, so unlike `peer-unavailable` retrying is pointless. Of
+ * `browse:resource-requested` it is never the answer of a view that is missing
+ * or behind, so a consumer may act destructively on that one (the SDK deletes a
+ * restored tab). Absence is not denial: a future 'exists, but not for you' must
+ * travel as its own code, never as this one. `not-registered` — a `job:claim`
+ * for a worker that its account has not registered, or no longer. Registering
+ * again mends it. `none-pending` — a declined claim, not an error: the queue
+ * has no job that the worker takes. Nothing went wrong; the one code a consumer
+ * PARKS on, meaning 'nothing to do until a job is announced'. Emitted by
+ * `job:claim` only.
  */
 export type CommandErrorCode =
-  'peer-unavailable' | 'not-found' | 'unauthorized' | 'none-pending';
+  'peer-unavailable' | 'not-found' | 'not-registered' | 'none-pending';
 
 /**
  * The refusal of every route of the HTTP surface but `/health`: a token that is
@@ -15224,10 +15952,10 @@ export type DispatcherMessagesRefusalsItem = {
   /** The situation's name. */
   name: string;
   /**
-   * The operation it refuses: a request of definitions/tables/bus/registry.ml's
+   * The operations it refuses: requests of definitions/tables/bus/registry.ml's
    * operations that the dispatcher answers.
    */
-  operation: string;
+  operations: string[];
   /**
    * Machine-readable failure class, for consumers that must BRANCH on why a
    * command failed rather than log it. Optional and deliberately sparse: absent
@@ -15237,26 +15965,22 @@ export type DispatcherMessagesRefusalsItem = {
    * deliberate spec change. `message` remains the human-readable text and is
    * unaffected. Members: `peer-unavailable` — the channel this command was sent
    * on has no subscriber, i.e. the service that answers it has not connected
-   * yet. Transient by nature (a peer still starting), which is what
-   * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — what this command named is not here: a resource, or an
-   * annotation on one, that this knowledge base as the Archivist holds it does
-   * not have, or a job the queue has no record of. A verdict, not a symptom, so
-   * unlike `peer-unavailable` retrying is pointless. Of
-   * `browse:resource-requested` it is never the answer of a view that is
-   * missing or behind, so a consumer may act destructively on that one (the SDK
-   * deletes a restored tab). Absence is not denial: a future 'exists, but not
-   * for you' must travel as its own code, never as this one. `unauthorized` —
-   * that code: the caller is authenticated but not permitted to do what it
-   * asked. A verdict about the CALLER, not the resource, so retrying under the
-   * same credential cannot succeed and a consumer must never spin on it;
-   * emitted by `job:claim` for a caller whose token carries no worker role.
-   * `none-pending` — a declined claim, not an error: the queue holds no pending
-   * job of the requested types. Nothing went wrong; the one code a consumer
-   * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
-   * only. A `job:claim` refusal carrying neither `unauthorized` nor
-   * `none-pending` is unclassified — a malformed record or a missing injection
-   * — and a consumer treats it as 'log it, assume nothing'.
+   * yet, or it could not reach or write what it needs for an answer: the
+   * record, or its own store. Transient by nature, which is what distinguishes
+   * it from a refusal: retrying is the correct response. `not-found` — what
+   * this command named is not here: a resource, or an annotation on one, that
+   * this knowledge base as the Archivist holds it does not have, or a job the
+   * queue has no record of. A verdict, not a symptom, so unlike
+   * `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it
+   * is never the answer of a view that is missing or behind, so a consumer may
+   * act destructively on that one (the SDK deletes a restored tab). Absence is
+   * not denial: a future 'exists, but not for you' must travel as its own code,
+   * never as this one. `not-registered` — a `job:claim` for a worker that its
+   * account has not registered, or no longer. Registering again mends it.
+   * `none-pending` — a declined claim, not an error: the queue has no job that
+   * the worker takes. Nothing went wrong; the one code a consumer PARKS on,
+   * meaning 'nothing to do until a job is announced'. Emitted by `job:claim`
+   * only.
    */
   code?: CommandErrorCode;
   /** When it is written, and what fills each `{name}` of its text. */
@@ -15552,8 +16276,10 @@ export type InferenceProviderKeysProvidersValueKey =
 
 export type JobsBudgetsBudgetsItem = {
   jobType: components['schemas']['JobType'];
+  /** What the job yields. On a `yield` job, and on no other. */
+  yields?: components['schemas']['JobYield'];
   /**
-   * How many times a failed attempt of a job of this type may be retried: its
+   * How many times a failed attempt of a job of this kind may be retried: its
    * record's `metadata.maxRetries`.
    */
   maxRetries: number;
@@ -15575,10 +16301,25 @@ export type JobsStorageStream = {
  */
 export type JobsStorageConsumer = {
   durableName: string;
+  /**
+   * How many messages the broker delivers before one of them is acknowledged.
+   * `-1` is any number.
+   */
+  maxAckPending: number;
 };
 
 /** The KV bucket that keeps one record per job, keyed by the job's id. */
 export type JobsStorageBucket = {
+  name: string;
+  /** The component schema each of the bucket's values is. */
+  record: string;
+};
+
+/**
+ * The KV bucket that keeps what each account said last of its workers, keyed by
+ * the SHA-256 of the account's DID.
+ */
+export type JobsStorageWorkers = {
   name: string;
   /** The component schema each of the bucket's values is. */
   record: string;
@@ -15943,22 +16684,116 @@ export type ServiceTelemetryTelemetryMetricsItemAttributesItemValuesItem =
 export type SmelterAppliedFollowsItem =
   'resource' | 'vocabulary' | 'principal' | 'conversation';
 
-export type SmelterMessagesRefusalsItem = {
-  /** The situation's name. */
+/**
+ * One rule: for each way to give its variables values that makes all of `where`
+ * so, `holds` must be so. Where it is not, the Steward asks for `make`.
+ */
+export type StewardRulesRulesItem = {
+  /** The rule's name, which each job it asks for carries as its `rule`. */
   name: string;
+  /** Which cases it is about: all of these are so. Their order says nothing. */
+  where: StewardRulesRulesItemWhereItem[];
+  /** What must be so in each case. */
+  holds: StewardRulesRulesItemHolds;
+  /** The job that makes it so, of the values the variables have. */
+  make: StewardRulesRulesItemMake;
+  /** Whom the job is for. */
+  for: StewardRulesRulesItemFor;
   /**
-   * The operation it refuses: a request of definitions/tables/bus/registry.ml's
-   * operations that the Smelter answers.
+   * When the same thing is asked for again, after a job for it failed for a
+   * passing reason.
    */
-  operation: string;
-  /** When it is written, and what fills each `{name}` of its text. */
-  situation: string;
-  /**
-   * The failure's `message`. A `{name}` in it is filled with what the row's
-   * `situation` names, and nothing else in it varies.
-   */
-  message: string;
+  retry: StewardRulesRulesItemRetry;
 };
+
+export type StewardRulesRulesItemWhereItem = {
+  /** Stated where the word must not be so. */
+  not?: true;
+  word: StewardRulesRulesItemWhereItemWord;
+  /** Its variables, in order. */
+  of: string[];
+};
+
+export type StewardRulesRulesItemWhereItemWord =
+  'resource' | 'archived' | 'content' | 'textual' | 'text';
+
+/** What must be so in each case. */
+export type StewardRulesRulesItemHolds = {
+  word: StewardRulesRulesItemHoldsWord;
+  /** Its variables, in order. */
+  of: string[];
+};
+
+export type StewardRulesRulesItemHoldsWord =
+  'resource' | 'archived' | 'content' | 'textual' | 'text';
+
+/** The job that makes it so, of the values the variables have. */
+export type StewardRulesRulesItemMake = {
+  jobType: components['schemas']['JobType'];
+  /** What the job yields. On a `yield` job, and on no other. */
+  yields?: components['schemas']['JobYield'];
+  /** Its variables, in order. */
+  of: string[];
+};
+
+/** Whom the job is for. */
+export type StewardRulesRulesItemFor = {
+  word: 'creator';
+  /** Its variables, in order. */
+  of: string[];
+};
+
+/**
+ * When the same thing is asked for again, after a job for it failed for a
+ * passing reason.
+ */
+export type StewardRulesRulesItemRetry = {
+  /**
+   * How many of its jobs may fail so. After the last, the thing is not asked
+   * for again.
+   */
+  count: number;
+  /** How long after each such failure. */
+  everyMs: number;
+};
+
+export type StewardWordsPredicatesItem = {
+  word: StewardWordsPredicatesItemWord;
+  /** What each of its variables stands for, in order. */
+  of: StewardWordsPredicatesItemOfItem[];
+  /** What it says, of the variables `r`, a resource, and `c`, a content. */
+  means: string;
+  /**
+   * The kind of job that makes it so, of the same variables. Absent where no
+   * job does: a rule cannot ask for it.
+   */
+  madeBy?: StewardWordsPredicatesItemMadeBy;
+};
+
+export type StewardWordsPredicatesItemWord =
+  'resource' | 'archived' | 'content' | 'textual' | 'text';
+
+export type StewardWordsPredicatesItemOfItem = 'resource' | 'content';
+
+/**
+ * The kind of job that makes it so, of the same variables. Absent where no job
+ * does: a rule cannot ask for it.
+ */
+export type StewardWordsPredicatesItemMadeBy = {
+  jobType: components['schemas']['JobType'];
+  /** What the job yields. On a `yield` job, and on no other. */
+  yields?: components['schemas']['JobYield'];
+};
+
+export type StewardWordsPeopleItem = {
+  word: 'creator';
+  /** What each of its variables stands for, in order. */
+  of: StewardWordsPeopleItemOfItem[];
+  /** What it says, of the variables `r`, a resource, and `c`, a content. */
+  means: string;
+};
+
+export type StewardWordsPeopleItemOfItem = 'resource' | 'content';
 
 /**
  * What the stream is of. `streams` in definitions/tables/archivist/layout.ml
@@ -15996,7 +16831,7 @@ export type WorkerGenerationChoicesStructuresItem = {
 
 /**
  * How an error names the job, by its type, as `{job}`: `{motivation}` is a mark
- * job's motivation.
+ * job's motivation, and `{yields}` what a yield job yields.
  */
 export type WorkerMessagesJob = {
   mark: string;
@@ -16279,35 +17114,29 @@ export type UploadProgressFinished = {
  * union.
  *
  * `not-yet` — the resource's media type has text that is derived by reading its
- * content, and the store holds no entry for this content: the Smelter has not
- * read it yet, or the entry was lost (a loss the Smelter's reconcile pass
- * re-derives). RETRY.
+ * content, and nobody has added a text read from the display's present bytes.
+ * RETRY.
  *
- * `no-map` — the resource's media type has no derived text, so no entry exists
- * and none will until the type is given a reader. Decided by the media type
- * alone, and answered at once. TERMINAL.
- *
- * `unknown` — no content identity to look up: the resource is not in the view
- * store, or its display carries no checksum. TERMINAL.
+ * `no-map` — the resource's media type has no derived text, or the resource has
+ * no display, or none with stored bytes. TERMINAL, until it has another
+ * display.
  */
-export type AnchoredTextAbsentKind = 'not-yet' | 'no-map' | 'unknown';
+export type AnchoredTextAbsentKind = 'not-yet' | 'no-map';
 
-/** One line of text: the words that share a page, a baseline and a height. */
-export type AnchoredTextExtractedEntryLinesItem = {
-  /** The page, counted from 1. */
-  p: number;
-  /**
-   * The line's vertical position in PDF points, from the bottom of the page.
-   */
-  y: number;
-  /** The line's height in PDF points. */
-  h: number;
-  /**
-   * Each word as `[x, width, start, end]`: its horizontal position and width in
-   * PDF points, and the offsets of its text in `text`, which are whole numbers
-   * of Unicode code points from the start of `text`.
-   */
-  words: number[][];
+/**
+ * What became of the text. `added`: the content has it. The rest say why
+ * nothing was added. `other-media-type`: the resource has no display, or one
+ * that is not of the job's `mediaType`. `already-there`: the content has an
+ * anchored text, and the job does not name it as the one to replace.
+ * `content-unrecorded`: the display's file holds bytes the record does not say
+ * it has, as when new content was saved there and is not recorded yet.
+ */
+export type AnchoredTextJobDoneAnchoredText =
+  'added' | 'other-media-type' | 'already-there' | 'content-unrecorded';
+
+export type AnchoredTextUploadValue = {
+  /** The bytes, as the part carries them. */
+  file: components['schemas']['Binary'];
 };
 
 /**
@@ -16348,12 +17177,14 @@ export type ArchivistConfigStaging = {
 
 /**
  * The engine each job is done with when software does it, keyed as a job
- * description is: by `jobType`, and for `mark` by motivation.
+ * description is: by `jobType`, for `mark` by motivation, and for `yield` by
+ * what is yielded.
  */
 export type ArchivistEnginesJobs = {
   /** The engine for `mark` jobs of each motivation. */
   mark?: ArchivistEnginesJobsMark;
-  yield?: components['schemas']['Engine'];
+  /** The engine for `yield` jobs of each thing a model yields. */
+  yield?: ArchivistEnginesJobsYield;
 };
 
 /** The engine for `mark` jobs of each motivation. */
@@ -16363,6 +17194,11 @@ export type ArchivistEnginesJobsMark = {
   assessing?: components['schemas']['Engine'];
   linking?: components['schemas']['Engine'];
   tagging?: components['schemas']['Engine'];
+};
+
+/** The engine for `yield` jobs of each thing a model yields. */
+export type ArchivistEnginesJobsYield = {
+  resource?: components['schemas']['Engine'];
 };
 
 /** The engine each Librarian actor that calls a model asks. */
@@ -16398,8 +17234,8 @@ export type BrowseEnginesResultResponse = {
 };
 
 export type BrowseProfilesResultResponse = {
-  /** Each profile, keyed by DID. */
-  profiles: { [key: string]: components['schemas']['Profile'] };
+  /** Each a person or a program, in the order of their DIDs' bytes. */
+  profiles: components['schemas']['Agent'][];
 };
 
 export type BrowseResourceResultResponse = {
@@ -16411,29 +17247,35 @@ export type BrowseResourceResultResponse = {
   lastSequence: number;
 };
 
-/** How the Browser runs. */
-export type BrowserSpec = {
-  image: components['schemas']['Image'];
-  resources: components['schemas']['Resources'];
-  /**
-   * The port the Browser is published on, on this machine's loopback: where a
-   * person opens it, and the origin the issuer's realm allows its sign-in from.
-   */
-  port: number;
-};
-
 export type BusEventMessageId =
   | components['schemas']['PersistedEventId']
   | components['schemas']['ReplyEventId']
   | components['schemas']['EphemeralEventId'];
 
 /**
+ * Where the gap stands in the resource's record. Stated with
+ * `no-last-event-id`, and with no other reason.
+ */
+export type BusResumeGapMetadata = {
+  /**
+   * The gap stands for every event up to this one, and those after it follow on
+   * the stream. The message's id carries it (PersistedEventId), so it is sent
+   * back as the scope's `lastEventId`. 0 when the gap stands before the first
+   * event.
+   */
+  sequenceNumber: number;
+};
+
+/**
+ * `no-last-event-id`: the entry carried no watermark.
  * `unparseable-last-event-id`: the watermark is not a PersistedEventId.
  * `scope-mismatch`: it names another scope. `retention-exceeded`: the record no
  * longer holds the events after it (what it still holds is replayed first).
- * `query-error`: the record could not be read.
+ * `query-error`: the record could not be read, for an entry with a watermark or
+ * with none.
  */
 export type BusResumeGapReason =
+  | 'no-last-event-id'
   | 'unparseable-last-event-id'
   | 'scope-mismatch'
   | 'retention-exceeded'
@@ -16448,7 +17290,8 @@ export type BusSubscribeRequestScopedItem = {
    * This scope's last-seen PersistedEventId. The gateway replays this scope's
    * persisted events after it — those on the entry's channels — before the live
    * tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot
-   * cover the gap.
+   * cover the gap. Absent for a scope the client has been given no such id on:
+   * the gateway then writes a `bus:resume-gap` whose id is one.
    */
   lastEventId?: string;
 };
@@ -16462,12 +17305,6 @@ export type ClientConnectionStatesStatesItem = {
    * state.
    */
   moves: components['schemas']['ConnectionState'][];
-};
-
-export type ClientDiscoveryAbsentReasonsItem = {
-  reason: components['schemas']['DiscoveryAbsentReason'];
-  /** What it is, in prose. */
-  docs: string;
 };
 
 export type ClientOptionDefaultsDefaultsItem = {
@@ -17081,12 +17918,12 @@ export type ConformanceDriverLineStalled = {
 
 /**
  * The params the worker hands out, as its verb's: a `mark` job's MarkJobParams,
- * a `yield` job's GenerationJobParams, without what the dispatcher adds
+ * a `yield` job's YieldJobParams, without what the dispatcher adds
  * (contract/WORKER-CONTRACT.md R3).
  */
 export type ConformanceHeldJobDescription =
   | components['schemas']['MarkJobParams']
-  | components['schemas']['GenerationJobParams'];
+  | components['schemas']['YieldJobParams'];
 
 /** One SDK's drivers. */
 export type ConformanceImplementationsSdksValue = {
@@ -17305,7 +18142,7 @@ export type ConformanceStepBackendBackend =
   | 'content'
   | 'description'
   | 'annotations'
-  | 'anchored-text'
+  | 'representation'
   | 'conversation'
   | 'conversation-run'
   | 'uploaded'
@@ -17544,21 +18381,13 @@ export type DispatcherConfigQueue = {
 };
 
 /**
- * The queue's clocks, in milliseconds. The launcher writes the values a
- * deployment runs with; a test harness shrinks them.
+ * The queue's clocks, in milliseconds. None of them is on how long a job is
+ * held. The launcher writes the values a deployment runs with; a test harness
+ * shrinks them.
  */
 export type DispatcherConfigTiming = {
-  /**
-   * How often the queue wakes workers again for its pending jobs and sweeps for
-   * dead workers. Waking them again is insurance against a lost wake-up, not
-   * dispatch.
-   */
-  tickMs: number;
-  /**
-   * How long a running job may go without progress, a checkpoint or a claim
-   * before its worker is presumed dead.
-   */
-  staleRunningMs: number;
+  /** How soon the Steward asks again for what it could not read or ask for. */
+  askAgainMs: number;
   /**
    * How long the broker waits, after this dispatcher stops renewing a job's
    * lease, before redelivering its message.
@@ -17572,7 +18401,7 @@ export type DispatcherConfigTiming = {
   retentionMs: number;
   /**
    * How often the jobs and records past `retentionMs` are announced as let go
-   * of, and deleted.
+   * of, and deleted, and how often the Steward looks at every resource.
    */
   retentionSweepMs: number;
   /**
@@ -17630,26 +18459,22 @@ export type ErrorsCodesBusRequestCodesItem = {
    * deliberate spec change. `message` remains the human-readable text and is
    * unaffected. Members: `peer-unavailable` — the channel this command was sent
    * on has no subscriber, i.e. the service that answers it has not connected
-   * yet. Transient by nature (a peer still starting), which is what
-   * distinguishes it from a refusal: retrying is the correct response.
-   * `not-found` — what this command named is not here: a resource, or an
-   * annotation on one, that this knowledge base as the Archivist holds it does
-   * not have, or a job the queue has no record of. A verdict, not a symptom, so
-   * unlike `peer-unavailable` retrying is pointless. Of
-   * `browse:resource-requested` it is never the answer of a view that is
-   * missing or behind, so a consumer may act destructively on that one (the SDK
-   * deletes a restored tab). Absence is not denial: a future 'exists, but not
-   * for you' must travel as its own code, never as this one. `unauthorized` —
-   * that code: the caller is authenticated but not permitted to do what it
-   * asked. A verdict about the CALLER, not the resource, so retrying under the
-   * same credential cannot succeed and a consumer must never spin on it;
-   * emitted by `job:claim` for a caller whose token carries no worker role.
-   * `none-pending` — a declined claim, not an error: the queue holds no pending
-   * job of the requested types. Nothing went wrong; the one code a consumer
-   * PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim`
-   * only. A `job:claim` refusal carrying neither `unauthorized` nor
-   * `none-pending` is unclassified — a malformed record or a missing injection
-   * — and a consumer treats it as 'log it, assume nothing'.
+   * yet, or it could not reach or write what it needs for an answer: the
+   * record, or its own store. Transient by nature, which is what distinguishes
+   * it from a refusal: retrying is the correct response. `not-found` — what
+   * this command named is not here: a resource, or an annotation on one, that
+   * this knowledge base as the Archivist holds it does not have, or a job the
+   * queue has no record of. A verdict, not a symptom, so unlike
+   * `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it
+   * is never the answer of a view that is missing or behind, so a consumer may
+   * act destructively on that one (the SDK deletes a restored tab). Absence is
+   * not denial: a future 'exists, but not for you' must travel as its own code,
+   * never as this one. `not-registered` — a `job:claim` for a worker that its
+   * account has not registered, or no longer. Registering again mends it.
+   * `none-pending` — a declined claim, not an error: the queue has no job that
+   * the worker takes. Nothing went wrong; the one code a consumer PARKS on,
+   * meaning 'nothing to do until a job is announced'. Emitted by `job:claim`
+   * only.
    */
   wire?: CommandErrorCode;
 };
@@ -18112,13 +18937,31 @@ export type IssuerSpecDatabaseExternal = {
  * server-side would be English everywhere.
  */
 export type JobDeclinedReason =
-  'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large' | 'empty';
+  | 'no-text-layer'
+  | 'encrypted'
+  | 'corrupt'
+  | 'too-large'
+  | 'language-not-taken'
+  | 'empty';
+
+/** The engine for `mark` jobs of each motivation. */
+export type JobEnginesMark = {
+  highlighting?: components['schemas']['Engine'];
+  commenting?: components['schemas']['Engine'];
+  assessing?: components['schemas']['Engine'];
+  linking?: components['schemas']['Engine'];
+  tagging?: components['schemas']['Engine'];
+};
+
+/** The engine for `yield` jobs of each thing a model yields. */
+export type JobEnginesYield = {
+  resource?: components['schemas']['Engine'];
+};
 
 /**
  * What the run is working on right now. `kind` is a CODE the client renders a
  * localized name for; `value` is KB data (an entity type, a tag category) shown
- * verbatim — the same split as `requestParams`. Absent on flows that iterate
- * nothing, such as generation.
+ * verbatim. Absent on flows that iterate nothing, such as generation.
  */
 export type JobProgressCurrent = {
   /**
@@ -18182,16 +19025,13 @@ export type JobProgressCompletedItemsItemUnderReported = {
   counted: number;
 };
 
-export type JobProgressRequestParamsItem = {
-  /** Which parameter this is. The client renders a localized name for it. */
-  label: JobProgressRequestParamsItemLabel;
-  /** The user's own input, shown verbatim. */
-  value: string;
+export type JobRegisterWorkersResultResponse = {
+  held: components['schemas']['JobHeld'][];
 };
 
-/** Which parameter this is. The client renders a localized name for it. */
-export type JobProgressRequestParamsItemLabel =
-  'entity-types' | 'instructions' | 'tone' | 'density';
+export type JobWorkersResultResponse = {
+  accounts: components['schemas']['JobWorkersOfAccount'][];
+};
 
 export type KnowledgeGraphNodesItem =
   | components['schemas']['GraphResourceNode']
@@ -18244,7 +19084,7 @@ export type KnowledgeIndexSpec = {
   embedding: KnowledgeIndexSpecEmbedding;
   /** The Librarian: it answers gathers and searches from the indexes. */
   librarian: KnowledgeIndexSpecLibrarian;
-  /** The Smelter: it writes the vectors and the anchored text. */
+  /** The Smelter: it writes the vectors. */
   smelter: KnowledgeIndexSpecSmelter;
   /** The Weaver: it writes the graph. */
   weaver: KnowledgeIndexSpecWeaver;
@@ -18364,15 +19204,10 @@ export type KnowledgeIndexSpecLibrarianSearch = {
   semanticFloor: number;
 };
 
-/** The Smelter: it writes the vectors and the anchored text. */
+/** The Smelter: it writes the vectors. */
 export type KnowledgeIndexSpecSmelter = {
   image: components['schemas']['Image'];
   resources: components['schemas']['Resources'];
-  /**
-   * How many PDFs it works on at once. A page of a scan held for OCR is large;
-   * one for each 2G of its memory is a reading of what fits.
-   */
-  pdfsAtOnce: number;
 };
 
 /** The Weaver: it writes the graph. */
@@ -18384,8 +19219,10 @@ export type KnowledgeIndexSpecWeaver = {
 /** The bound on a gather. */
 export type LibrarianConfigGather = {
   /**
-   * How long a gather around a resource waits for the Smelter's decision on it
-   * before answering without similar passages, in milliseconds.
+   * How long one request waits for the Smelter, in milliseconds: for the text
+   * of a resource whose text is derived, and, in a gather around a resource,
+   * for its decision on the resource, before the request is answered without
+   * the text or the similar passages.
    */
   settleTimeoutMs: number;
 };
@@ -18447,6 +19284,15 @@ export type LimitRefusalValue = {
  * it (cwd), or XYNOLOG_ROOT.
  */
 export type LocalRootCurrent = 'cwd' | 'xynolog-root';
+
+/**
+ * Whose file states its models. machine: this machine's WorkerPool document,
+ * which gives it the same models everywhere. knowledge-base: each knowledge
+ * base's own Inference document. The worker local does a knowledge base's jobs
+ * with the document its stack starts on, and any other with the document of its
+ * own name, where the stack starts on another.
+ */
+export type MachineWorkerDefinedBy = 'machine' | 'knowledge-base';
 
 /** What the commit persisted. */
 export type MarkCommitOkResponse = {
@@ -18663,6 +19509,24 @@ export type MediaTypesRegistryMediaTypesItem = {
   generatable: boolean;
 };
 
+/** Words that share a page, a baseline and a height. */
+export type PageAnchoredTextExtractedLinesItem = {
+  /** The page, counted from 1. */
+  p: number;
+  /**
+   * The words' vertical position in PDF points, from the bottom of the page.
+   */
+  y: number;
+  /** The words' height in PDF points. */
+  h: number;
+  /**
+   * Each word as `[x, width, start, end]`: its horizontal position and width in
+   * PDF points, and the offsets of its text in `text`, which are whole numbers
+   * of Unicode code points from the start of `text`.
+   */
+  words: number[][];
+};
+
 export type PrincipalsRolesRolesItem = {
   /** The role, as the token carries it. */
   role: string;
@@ -18734,6 +19598,12 @@ export type RepresentationRel =
   | 'optimized'
   | 'anchored-text'
   | 'other';
+
+export type RepresentationNotAcceptableValue = {
+  code: RepresentationNotAcceptableValueCode;
+};
+
+export type RepresentationNotAcceptableValueCode = 'not-yet' | 'no-such-type';
 
 export type RepresentationNotFoundValue = {
   code: RepresentationNotFoundValueCode;
@@ -18885,7 +19755,7 @@ export type SdkTelemetryTelemetryMetricsItemAttributesItemValuesItem =
   string | boolean;
 
 /**
- * term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill:
+ * term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill:
  * SIGKILL, so nothing it would settle on the way out is settled.
  */
 export type ServiceSignalParamsSignal = 'term' | 'kill';
@@ -18933,12 +19803,8 @@ export type SessionOauthScopes = {
 /** What it applies to: every knowledge base on this machine, or one. */
 export type SettingAppliesTo = 'machine' | 'knowledge-base';
 
-/**
- * Whose document: the Browser's, the worker's, the issuer's or the vector
- * store's.
- */
-export type SettingsPathParamsDocument =
-  'browser' | 'worker' | 'issuer' | 'vectors';
+/** Whose document: the worker's, the issuer's or the vector store's. */
+export type SettingsPathParamsDocument = 'worker' | 'issuer' | 'vectors';
 
 export type SettingsThemeChangedEventTheme = 'light' | 'dark' | 'system';
 
@@ -18994,7 +19860,8 @@ export type SmeltSettledReason =
   | 'no-text-layer'
   | 'encrypted'
   | 'corrupt'
-  | 'too-large';
+  | 'too-large'
+  | 'language-not-taken';
 
 /**
  * How far the latest reconcile has got: the pass's `summary` when it is done,
@@ -19269,17 +20136,39 @@ export type WorkerKnowledgeBaseConfigIdentity = {
  */
 export type WorkerKnowledgeBaseHealthState = 'starting' | 'working' | 'refused';
 
-/** How the worker runs. */
+/** How each worker runs, and the workers this machine provides. */
 export type WorkerPoolSpec = {
   logLevel: components['schemas']['LogLevel'];
-  /** The Worker. */
+  /** What each worker of this machine runs, whoever defines it. */
   worker: WorkerPoolSpecWorker;
+  /**
+   * The workers this machine provides, each with models of its own, the same at
+   * every knowledge base. Absent: there are only those the knowledge bases
+   * define. The launcher refuses a name stated twice here or defined by a
+   * knowledge base on this machine, an engine whose provider the worker states
+   * none of, and a worker with no engine.
+   */
+  workers?: WorkerPoolSpecWorkersItem[];
 };
 
-/** The Worker. */
+/** What each worker of this machine runs, whoever defines it. */
 export type WorkerPoolSpecWorker = {
   image: components['schemas']['Image'];
   resources: components['schemas']['Resources'];
+};
+
+/** A worker. */
+export type WorkerPoolSpecWorkersItem = {
+  /** What it is called. `local` is each knowledge base's own. */
+  name: components['schemas']['WorkerName'];
+  /** Each provider an engine names, and how it is reached. */
+  providers: Partial<
+    Record<
+      components['schemas']['InferenceProvider'],
+      components['schemas']['Provider']
+    >
+  >;
+  jobs: components['schemas']['JobEngines'];
 };
 
 /**
@@ -19301,22 +20190,31 @@ export type WorkloadStatusLedger = {
 };
 
 /**
- * Current Dispatcher depth and, when the worker has emitted counters, completed
- * and failed work since worker start. These are different measurements and time
- * windows.
+ * Current Dispatcher depth and, when a worker has emitted counters, the work
+ * completed and failed, summed over the workers of this machine. These are
+ * different measurements and time windows.
  */
 export type WorkloadStatusQueue = {
-  /** Jobs currently waiting for a worker. */
+  /** Jobs that nobody holds yet. */
   pending: number;
-  /** Jobs currently claimed by workers. */
+  /** Jobs that somebody holds, a worker or a person. */
   running: number;
-  /** Jobs completed since worker start. */
+  /** Jobs completed, by each worker since it started. */
   completed?: number;
-  /** Jobs finally failed since worker start. */
+  /** Jobs finally failed, by each worker since it started. */
   failed?: number;
 };
 
 export type YieldCreateCommandGeneratedFrom = {
   resourceId?: components['schemas']['ResourceId'];
   annotationId?: components['schemas']['AnnotationId'];
+};
+
+export type YieldJobFilterParams = {
+  yields: components['schemas']['JobYield'];
+  /**
+   * The type of file whose text is yielded. Stated where that is what is
+   * yielded, and nowhere else.
+   */
+  mediaType?: components['schemas']['DerivedTextMediaType'];
 };

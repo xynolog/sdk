@@ -1,8 +1,9 @@
 /**
  * An upload's multipart body, as the gateway's schemas name its members:
  * `ResourceUpload`'s for a new resource, `RepresentationUpload`'s for a file
- * added to one, `MessageUpload`'s for a message, and `GivenTextUpload`'s for a
- * text a model is given. It is the form's own bytes, encoded as the runtime's
+ * added to one, `AnchoredTextUpload`'s for a file's anchored text,
+ * `MessageUpload`'s for a message, and `GivenTextUpload`'s for a text a model
+ * is given. It is the form's own bytes, encoded as the runtime's
  * `FormData` encodes a form, around each file's. A file's bytes go between,
  * opened afresh for each sending, so the form is never sent without them.
  */
@@ -13,6 +14,7 @@ import {
   refuseNonFinite,
   uuidV4,
   type ByteSource,
+  type PutAnchoredTextRequest,
   type PutBinaryRequest,
   type PutGivenTextRequest,
   type PutMessageRequest,
@@ -26,6 +28,10 @@ type ResourceUploadField = keyof components['schemas']['ResourceUpload'];
 /** The members of an upload that adds a file to a resource. */
 type RepresentationUploadField =
   keyof components['schemas']['RepresentationUpload'];
+
+/** The members of an upload that adds a file's anchored text to its resource. */
+type AnchoredTextUploadField =
+  keyof components['schemas']['AnchoredTextUpload'];
 
 /** The members of an upload that makes a message. */
 type MessageUploadField = keyof components['schemas']['MessageUpload'];
@@ -58,6 +64,10 @@ type Members<Field extends string, Request> = {
 const asJson = (stated: object | undefined): string | undefined =>
   stated && JSON.stringify(stated, refuseNonFinite);
 
+/** A number a form carries as its text, where the upload states it. */
+const numbered = (stated: number | undefined): string | undefined =>
+  stated === undefined ? undefined : String(stated);
+
 /** What an upload states of a file beside the display, each member as text. */
 const REPRESENTATION_FIELDS: {
   readonly [field in RepresentationField]: (
@@ -79,6 +89,31 @@ const REPRESENTATION_FORM: Members<
   file: (request) => [representationPartOf(request)],
 };
 
+/** What every anchored text is, and every upload of one says. */
+export const ANCHORED_TEXT = {
+  format: 'application/vnd.xynolog.anchored-text+json',
+  rel: 'anchored-text',
+} as const satisfies Pick<
+  components['schemas']['AnchoredTextFields'],
+  'format' | 'rel'
+>;
+
+/** An anchored text's file is named by what it is: nobody names where it goes, and a `File`'s own name and type say nothing of it. */
+const ANCHORED_TEXT_FORM: Members<
+  AnchoredTextUploadField,
+  PutAnchoredTextRequest
+> = {
+  format: () => ANCHORED_TEXT.format,
+  rel: () => ANCHORED_TEXT.rel,
+  contentChecksum: (request) => request.contentChecksum,
+  replaces: (request) => request.replaces,
+  jobId: (request) => request.jobId,
+  attempt: (request) => numbered(request.attempt),
+  language: (request) => request.language || undefined,
+  instrument: (request) => asJson(request.instrument),
+  file: ({ file }) => [partOf(ANCHORED_TEXT.rel, ANCHORED_TEXT.format, file)],
+};
+
 const RESOURCE_FORM: Members<ResourceUploadField, PutBinaryRequest> = {
   name: (request) => request.name,
   format: (request) => request.format,
@@ -97,6 +132,7 @@ const RESOURCE_FORM: Members<ResourceUploadField, PutBinaryRequest> = {
   originatedFrom: (request) => asJson(request.originatedFrom),
   instrument: (request) => asJson(request.instrument),
   jobId: (request) => request.jobId || undefined,
+  attempt: (request) => numbered(request.attempt),
   cloneToken: (request) => request.cloneToken || undefined,
   archiveOriginal: (request) =>
     request.archiveOriginal === undefined
@@ -217,6 +253,11 @@ export const resourceFormOf = (request: PutBinaryRequest): UploadForm =>
 export const representationFormOf = (
   request: PutRepresentationRequest,
 ): UploadForm => formOf(REPRESENTATION_FORM, request);
+
+/** The multipart body of the upload that adds `request`'s anchored text to a resource. */
+export const anchoredTextFormOf = (
+  request: PutAnchoredTextRequest,
+): UploadForm => formOf(ANCHORED_TEXT_FORM, request);
 
 /** The multipart body of the upload that makes the message `request` states. */
 export const messageFormOf = (request: PutMessageRequest): UploadForm =>

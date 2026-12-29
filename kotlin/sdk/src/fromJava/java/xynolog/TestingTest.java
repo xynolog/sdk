@@ -150,9 +150,9 @@ final class TestingTest {
         assertEquals("text/plain", content.getBinaryStreamFuture(resource, null).get(10, SECONDS).getContentType());
         // What nobody stored is not found, never read as nothing.
         assertThrows(ExecutionException.class, () -> content.getBinaryFuture(new ResourceId("res-2"), null).get(10, SECONDS));
+        assertThrows(ExecutionException.class, () -> content.getAnchoredTextFuture(resource).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getResourceGraphFuture(resource).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getAnnotationsFuture(resource).get(10, SECONDS));
-        assertThrows(ExecutionException.class, () -> content.getAnchoredTextFuture(resource).get(10, SECONDS));
         ConversationId conversation = new ConversationId("c-1");
         assertThrows(ExecutionException.class, () -> content.getConversationFuture(conversation).get(10, SECONDS));
         assertThrows(ExecutionException.class, () -> content.getConversationRunFuture(conversation, new RunId("run-1")).get(10, SECONDS));

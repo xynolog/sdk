@@ -36,20 +36,20 @@ public struct GatewayRoute: Sendable {
   /// `getResourceRepresentation`.
   public static let getResourceRepresentation = GatewayRoute(
     method: "GET", path: "/resources/{id}", keyed: false)
+  /// `getResourceRepresentationAsLdJson`.
+  public static let getResourceRepresentationAsLdJson = GatewayRoute(
+    method: "GET", path: "/resources/{id}", keyed: false)
   /// `uploadRepresentation`.
   public static let uploadRepresentation = GatewayRoute(
     method: "POST", path: "/resources/{id}/representations", keyed: true)
-  /// `getResourceJsonLd`.
-  public static let getResourceJsonLd = GatewayRoute(
-    method: "GET", path: "/resources/{id}/jsonld", keyed: false)
   /// `getResourceAnnotations`.
   public static let getResourceAnnotations = GatewayRoute(
     method: "GET", path: "/resources/{id}/annotations", keyed: false)
-  /// `getResourceAnchoredText`.
-  public static let getResourceAnchoredText = GatewayRoute(
-    method: "GET", path: "/resources/{id}/anchored-text", keyed: false)
   /// `getResourceRepresentationWithMediaToken`.
   public static let getResourceRepresentationWithMediaToken = GatewayRoute(
+    method: "GET", path: "/api/resources/{id}", keyed: false)
+  /// `getResourceRepresentationWithMediaTokenAsLdJson`.
+  public static let getResourceRepresentationWithMediaTokenAsLdJson = GatewayRoute(
     method: "GET", path: "/api/resources/{id}", keyed: false)
   /// `getConversation`.
   public static let getConversation = GatewayRoute(
@@ -93,18 +93,9 @@ public struct ArchivistRoute: Sendable {
   /// `storeRepresentation`.
   public static let storeRepresentation = ArchivistRoute(
     method: "POST", path: "/resources/{id}/representations")
-  /// `getResourceJsonLd`.
-  public static let getResourceJsonLd = ArchivistRoute(
-    method: "GET", path: "/resources/{id}/jsonld")
   /// `getResourceAnnotations`.
   public static let getResourceAnnotations = ArchivistRoute(
     method: "GET", path: "/resources/{id}/annotations")
-  /// `getResourceAnchoredText`.
-  public static let getResourceAnchoredText = ArchivistRoute(
-    method: "GET", path: "/resources/{id}/anchored-text")
-  /// `putResourceAnchoredText`.
-  public static let putResourceAnchoredText = ArchivistRoute(
-    method: "PUT", path: "/resources/{id}/anchored-text")
   /// `getConversation`.
   public static let getConversation = ArchivistRoute(
     method: "GET", path: "/conversations/{conversationId}")
@@ -116,15 +107,6 @@ public struct ArchivistRoute: Sendable {
     method: "GET", path: "/conversations/{conversationId}/runs/{runId}")
   /// `storeGivenText`.
   public static let storeGivenText = ArchivistRoute(method: "POST", path: "/given-texts")
-  /// `listAnchoredTextEntries`.
-  public static let listAnchoredTextEntries = ArchivistRoute(
-    method: "GET", path: "/anchored-text/entries")
-  /// `getStoredResourceAnchoredText`.
-  public static let getStoredResourceAnchoredText = ArchivistRoute(
-    method: "GET", path: "/resources/{id}/anchored-text/stored")
-  /// `putAnchoredTextStamp`.
-  public static let putAnchoredTextStamp = ArchivistRoute(
-    method: "PUT", path: "/anchored-text/stamp")
   /// `connectSeconds`: How long the Archivist is given to take a connection.
   public static let connectSeconds = 5
   /// `readSeconds`: How long the Archivist is given for each part of an answer: for the answer to
@@ -150,12 +132,12 @@ public enum GatewayMedia {
   public static let uploadResourceSends = "multipart/form-data"
   public static let uploadResourceAnswers = "application/json"
   public static let getResourceRepresentationAnswers = "*/*"
+  public static let getResourceRepresentationAsLdJsonAnswers = "application/ld+json"
   public static let uploadRepresentationSends = "multipart/form-data"
   public static let uploadRepresentationAnswers = "application/json"
-  public static let getResourceJsonLdAnswers = "application/ld+json"
   public static let getResourceAnnotationsAnswers = "application/json"
-  public static let getResourceAnchoredTextAnswers = "application/json"
   public static let getResourceRepresentationWithMediaTokenAnswers = "*/*"
+  public static let getResourceRepresentationWithMediaTokenAsLdJsonAnswers = "application/ld+json"
   public static let getConversationAnswers = "application/json"
   public static let uploadMessageSends = "multipart/form-data"
   public static let uploadMessageAnswers = "application/json"
@@ -178,9 +160,10 @@ public enum GatewayResponseHeader {
   public static let acceptRanges = "Accept-Ranges"
   public static let cacheControl = "Cache-Control"
   public static let contentLength = "Content-Length"
+  public static let contentLocation = "Content-Location"
   public static let contentRange = "Content-Range"
-  public static let link = "Link"
   public static let retryAfter = "Retry-After"
+  public static let vary = "Vary"
   public static let wwwAuthenticate = "WWW-Authenticate"
 }
 
@@ -206,6 +189,7 @@ public enum ResourceUploadField: String, Sendable, CaseIterable {
   case originatedFrom
   case instrument
   case jobId
+  case attempt
   case isDraft
   case cloneToken
   case archiveOriginal
@@ -216,6 +200,19 @@ public enum RepresentationUploadField: String, Sendable, CaseIterable {
   case format
   case rel
   case storageUri
+  case language
+  case instrument
+  case file
+}
+
+/// A member of a `AnchoredTextUpload`, by the name it is sent under.
+public enum AnchoredTextUploadField: String, Sendable, CaseIterable {
+  case format
+  case rel
+  case contentChecksum
+  case replaces
+  case jobId
+  case attempt
   case language
   case instrument
   case file

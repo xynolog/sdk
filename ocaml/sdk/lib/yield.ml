@@ -1,29 +1,23 @@
 module B = Bus_registry
 module R = Records
 
-let stall_deadline_ms max_tokens =
-  let tokens =
-    Option.value max_tokens
-      ~default:Client_timing.generation_stall_assumed_tokens_count
-  in
-  max Client_timing.generation_stall_floor_ms
-    (Client_timing.generation_stall_per_token_ms * tokens)
+let delegate client ?asked_of params =
+  Delegation.follow client ?asked_of
+    (YieldJobDescription
+       {
+         job_type = Yield;
+         resource_id = None;
+         params = GenerationJobParams params;
+       })
 
-let delegate client ?stall_deadline_ms:stall
-    (params : R.Generation_job_params.t) ~on_report ~on_failure ~on_close () =
-  let command =
-    R.Job_create_command.YieldJobCreateCommand
-      { field_user_id = None; field_roles = None; job_type = Yield; params }
-  in
-  Delegation.start
-    (Client_core.delegation client)
-    ~command:(Delegation.command command)
-    ~stall_ms:
-      (Option.value stall ~default:(stall_deadline_ms params.max_tokens))
-    ~completion:Models.yield_job_complete_command
-    ~on_report:
-      (Delegation.reports R.Yield_job_complete_command.of_model on_report)
-    ~on_failure ~on_close ()
+let delegate_anchored_text client ?asked_of resource params =
+  Delegation.follow client ?asked_of
+    (YieldJobDescription
+       {
+         job_type = Yield;
+         resource_id = Some (Identifiers.Resource_id.to_string resource);
+         params = AnchoredTextJobParams params;
+       })
 
 let resource client request ~on_progress =
   Upload.make (fun () ->
@@ -37,6 +31,13 @@ let representation client resource request ~on_progress =
         R.Add_representation_response.of_model (fun () ->
           Http_wire.put_representation (Client_core.http client) resource
             request ~on_progress))
+
+let anchored_text client resource request ~on_progress =
+  Upload.make (fun () ->
+      Client_core.gateway Models.add_representation_response
+        R.Add_representation_response.of_model (fun () ->
+          Http_wire.put_anchored_text (Client_core.http client) resource request
+            ~on_progress))
 
 let message client conversation turn request ~on_progress =
   Upload.make (fun () ->
@@ -101,6 +102,7 @@ let create_from_token client (options : R.Create_from_token_options.t) =
              originated_from = None;
              instrument = options.instrument;
              job_id = None;
+             attempt = None;
              is_draft = None;
              clone_token = Some options.token;
              archive_original = options.archive_original;

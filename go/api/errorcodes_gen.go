@@ -19,8 +19,8 @@ const (
 	// does not list, which is read as none.
 	BusRequestErrorCodeRejected BusRequestErrorCode = "bus.rejected"
 	// The bus stopped before a reply came: its client was disposed, or its
-	// transport closed. A held job's commit fails so too, when the job is
-	// settled or its worker stops before the record has answered.
+	// transport closed. A held job's commit fails so too, when its attempt is
+	// over or its worker stops before the record has answered.
 	BusRequestErrorCodeClosed BusRequestErrorCode = "bus.closed"
 	// The peer says that what it was asked for is not there: a resource, or an
 	// annotation, its knowledge base does not have, or a job the queue has no
@@ -30,16 +30,16 @@ const (
 	// misconfiguration, caught before emitting. Not to be confused with
 	// `bus.peer-unavailable`, which is the opposite end.
 	BusRequestErrorCodeUnsubscribed BusRequestErrorCode = "bus.unsubscribed"
-	// The service that answers this channel is not connected. Transient by
-	// nature, a peer still starting, and therefore the one failure on this list
-	// worth retrying.
+	// The service that answers this channel is not connected, or could not reach
+	// or write what it needs for an answer. Transient by nature, and therefore
+	// the one failure on this list worth retrying.
 	BusRequestErrorCodePeerUnavailable BusRequestErrorCode = "bus.peer-unavailable"
-	// The peer says this caller may not do what it asked: authenticated, not
-	// permitted. Retrying under the same credential cannot succeed, so a
-	// consumer surfaces it and never spins on it.
-	BusRequestErrorCodeUnauthorized BusRequestErrorCode = "bus.unauthorized"
-	// The peer declined and nothing went wrong: a `job:claim` found no pending
-	// job of the requested types. The one member a consumer parks on.
+	// The dispatcher has no such worker of this account: a `job:claim` named one
+	// that the account's registration does not have. A client that registers its
+	// workers again is given jobs again.
+	BusRequestErrorCodeNotRegistered BusRequestErrorCode = "bus.not-registered"
+	// The peer declined and nothing went wrong: a `job:claim` found no job that
+	// the worker takes. The one member a consumer parks on.
 	BusRequestErrorCodeNonePending BusRequestErrorCode = "bus.none-pending"
 )
 
@@ -58,8 +58,8 @@ func BusRequestErrorCodeOfWire(code *CommandErrorCode) BusRequestErrorCode {
 		return BusRequestErrorCodeNotFound
 	case CommandErrorCodePeerUnavailable:
 		return BusRequestErrorCodePeerUnavailable
-	case CommandErrorCodeUnauthorized:
-		return BusRequestErrorCodeUnauthorized
+	case CommandErrorCodeNotRegistered:
+		return BusRequestErrorCodeNotRegistered
 	case CommandErrorCodeNonePending:
 		return BusRequestErrorCodeNonePending
 	default:
@@ -76,8 +76,8 @@ func (c BusRequestErrorCode) Wire() (code CommandErrorCode, ok bool) {
 		return CommandErrorCodeNotFound, true
 	case BusRequestErrorCodePeerUnavailable:
 		return CommandErrorCodePeerUnavailable, true
-	case BusRequestErrorCodeUnauthorized:
-		return CommandErrorCodeUnauthorized, true
+	case BusRequestErrorCodeNotRegistered:
+		return CommandErrorCodeNotRegistered, true
 	case BusRequestErrorCodeNonePending:
 		return CommandErrorCodeNonePending, true
 	default:
@@ -158,22 +158,17 @@ var LimitRefusalTransportCodes = []LimitRefusalTransportCode{
 	{Status: 429, Code: "refusal-rate", Transport: TransportErrorCodeUnauthorized},
 }
 
-// Why a job its client follows ended without a result. A failure the queue
-// will retry is not one of these: the job goes on, and its follower is told
-// of the setback and keeps following.
+// Why a job its client follows ended without a result. A failure after which
+// the job waits again is not one of these: the job goes on, and its follower
+// is told of the setback and keeps following.
 type JobErrorCode string
 
 const (
-	// The job failed and will not be tried again: the failure its worker
-	// reported, the one the dispatcher's `job:conclude` carries, or the one the
-	// job states as the queue holds it, announced or asked for.
+	// The job failed and is not tried again. The failure is the one the job
+	// states.
 	JobErrorCodeFailed JobErrorCode = "job.failed"
-	// The job was cancelled before it ended, as the dispatcher's `job:conclude`
-	// says, or the job as the queue holds it, announced or asked for.
+	// The job stopped before it was done, as somebody asked.
 	JobErrorCodeCancelled JobErrorCode = "job.cancelled"
-	// The job ran and said nothing for longer than its follower allows. The
-	// follower has asked for that job to be cancelled.
-	JobErrorCodeStalled JobErrorCode = "job.stalled"
 )
 
 // Why a session itself is unusable, or what its client keeps could not be
@@ -250,8 +245,10 @@ const (
 
 // Why no annotation was built of a span: the span is not the text's, or, for
 // a PDF, is nowhere on its pages, or the PDF's anchored text does not hold
-// together. definitions/tables/annotations/builder_cases.ml holds when each
-// is given.
+// together. The last is also why no text was found under a rectangle.
+// definitions/tables/annotations/builder_cases.ml holds when each is given,
+// and definitions/tables/annotations/text_under_cases.ml when that one is
+// given of a rectangle.
 type SpanRefusal string
 
 const (
@@ -273,8 +270,9 @@ const (
 	// An item of the PDF's anchored text is no stretch of that text: its offsets
 	// are not two whole numbers from 0, the second no less than the first,
 	// within the text. This one is said of the anchored text and not of the
-	// span: the items are what say where the text is on a page, and no span is
-	// built on an anchored text one of whose items cannot be.
+	// span: the items are what say where the text is on a page, and on an
+	// anchored text one of whose items cannot be, no span is built and no text
+	// is found under a rectangle.
 	SpanRefusalItemOutOfRange SpanRefusal = "item-out-of-range"
 )
 
@@ -300,6 +298,14 @@ const (
 	ControlErrorCodeInvalidValue ControlErrorCode = "control.invalid-value"
 	// The request names a setting the launcher does not keep.
 	ControlErrorCodeUnknownSetting ControlErrorCode = "control.unknown-setting"
+	// The request names a worker there is none of: on this machine, or, for
+	// identity.workers.revoke, among those the knowledge base lets in. Nothing
+	// was done.
+	ControlErrorCodeUnknownWorker ControlErrorCode = "control.unknown-worker"
+	// The request would call a worker by a name another has: on this machine, in
+	// a knowledge base's documents, or at the knowledge base's issuer. Nothing
+	// was done.
+	ControlErrorCodeWorkerNameTaken ControlErrorCode = "control.worker-name-taken"
 	// Several stacks could be meant and the request names none of them. The
 	// error's choices name each; nothing was done.
 	ControlErrorCodeTargetRequired ControlErrorCode = "control.target-required"
@@ -307,7 +313,8 @@ const (
 	// The error's choices name each by its path; nothing was done.
 	ControlErrorCodeTargetAmbiguous ControlErrorCode = "control.target-ambiguous"
 	// The root the request names is not a knowledge base's clone: no such
-	// directory, no .xynolog/ in it, or a project file the launcher refuses.
+	// directory, no knowledge base's folder in it, or a project file the
+	// launcher refuses.
 	ControlErrorCodeRootNotFound ControlErrorCode = "control.root-not-found"
 	// The root the request names is not in the registry.
 	ControlErrorCodeRootNotRegistered ControlErrorCode = "control.root-not-registered"
@@ -401,7 +408,7 @@ func (c ControlErrorCode) Rpc() ControlRpcCode {
 	switch c {
 	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion:
 		return ControlRpcCodeInvalidParams
-	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
+	case ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeUnknownWorker, ControlErrorCodeWorkerNameTaken, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeUnreadableState, ControlErrorCodeAlreadySignedIn, ControlErrorCodeSignInFailed, ControlErrorCodeCancelled, ControlErrorCodeFailed:
 		return ControlRpcCodeOperationFailed
 	default:
 		panic("a control code \"" + string(c) + "\" is none of ControlErrorCode's")
@@ -413,7 +420,7 @@ func (c ControlErrorCode) Rpc() ControlRpcCode {
 // code.
 func (c ControlErrorCode) Retryable() bool {
 	switch c {
-	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion, ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeAlreadySignedIn, ControlErrorCodeCancelled:
+	case ControlErrorCodeInvalidParams, ControlErrorCodeUnsupportedApiVersion, ControlErrorCodeInvalidRequest, ControlErrorCodeInvalidService, ControlErrorCodeInvalidValue, ControlErrorCodeUnknownSetting, ControlErrorCodeUnknownWorker, ControlErrorCodeWorkerNameTaken, ControlErrorCodeTargetRequired, ControlErrorCodeTargetAmbiguous, ControlErrorCodeRootNotFound, ControlErrorCodeRootNotRegistered, ControlErrorCodeRuntimeNotStartable, ControlErrorCodeInstanceInUse, ControlErrorCodeInstanceNotFound, ControlErrorCodeConfirmationRequired, ControlErrorCodeAlreadySignedIn, ControlErrorCodeCancelled:
 		return false
 	case ControlErrorCodeStackNotRecorded, ControlErrorCodeStackRecorded, ControlErrorCodeStartInProgress, ControlErrorCodeRuntimeUnavailable, ControlErrorCodeRuntimeNotRunning, ControlErrorCodeRuntimeNotAnswering, ControlErrorCodeImageMissing, ControlErrorCodeDependencyUnavailable, ControlErrorCodeUnreachable, ControlErrorCodeUnreadableState, ControlErrorCodeSignInFailed, ControlErrorCodeFailed:
 		return true
@@ -434,7 +441,7 @@ var CodeVocabularies = map[string][]string{
 		"bus.not-found",
 		"bus.unsubscribed",
 		"bus.peer-unavailable",
-		"bus.unauthorized",
+		"bus.not-registered",
 		"bus.none-pending",
 	},
 	"transport": {
@@ -451,7 +458,6 @@ var CodeVocabularies = map[string][]string{
 	"job": {
 		"job.failed",
 		"job.cancelled",
-		"job.stalled",
 	},
 	"session": {
 		"session.construct-failed",
@@ -491,6 +497,8 @@ var CodeVocabularies = map[string][]string{
 		"control.invalid-service",
 		"control.invalid-value",
 		"control.unknown-setting",
+		"control.unknown-worker",
+		"control.worker-name-taken",
 		"control.target-required",
 		"control.target-ambiguous",
 		"control.root-not-found",

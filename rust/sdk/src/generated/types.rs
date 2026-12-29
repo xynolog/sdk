@@ -75,7 +75,7 @@ pub struct AddRepresentationResponse {
 schema!(AddRepresentationResponse);
 held!(AddRepresentationResponse);
 
-/// What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: no upload adds one.
+/// What a file added to a resource is for, as Representation's `rel` says it. Never `display`: a resource has one, the file it was created with. Never `anchored-text`: AnchoredTextFields is what an upload states of one.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -308,16 +308,14 @@ held!(AnchoredText);
 
 /// There is no coordinate map to serve, and WHY — the distinction a bare null could not carry.
 ///
-/// One member covers all three absences because none carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
+/// One member covers both absences because neither carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct AnchoredTextAbsent {
     /// Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.
     ///
-    /// `not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.
+    /// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
     ///
-    /// `no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.
-    ///
-    /// `unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL.
+    /// `no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display.
     pub kind: AnchoredTextAbsentKind,
 }
 
@@ -326,11 +324,9 @@ held!(AnchoredTextAbsent);
 
 /// Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.
 ///
-/// `not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.
+/// `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
 ///
-/// `no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.
-///
-/// `unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL.
+/// `no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -339,8 +335,6 @@ pub enum AnchoredTextAbsentKind {
     NotYet,
     #[serde(rename = "no-map")]
     NoMap,
-    #[serde(rename = "unknown")]
-    Unknown,
 }
 
 impl AnchoredTextAbsentKind {
@@ -349,14 +343,13 @@ impl AnchoredTextAbsentKind {
         match self {
             AnchoredTextAbsentKind::NotYet => "not-yet",
             AnchoredTextAbsentKind::NoMap => "no-map",
-            AnchoredTextAbsentKind::Unknown => "unknown",
         }
     }
 }
 
-/// What a reader gets when it asks for a resource's coordinate map: the map, a stored decline, or a named absence.
+/// What a reader gets when it asks for a resource's coordinate map: the map, a decline, or a named absence.
 ///
-/// Distinct from `ExtractionOutcome` on purpose. That type is what the STORE holds and what an extractor RETURNS — neither of which can ever be 'not yet'. This is the read answer, which can, so widening ExtractionOutcome itself would have put an impossible state into the store's own type.
+/// Distinct from `ExtractionOutcome` on purpose. That type is what an extractor RETURNS, which can never be 'not yet'. This is the read answer, which can, so widening ExtractionOutcome itself would have put an impossible state into an extraction's own type.
 ///
 /// Flat, one discriminant: every member carries `kind`, rather than nesting an outcome inside a status envelope and giving the wire two `kind` fields at different depths.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
@@ -379,11 +372,11 @@ impl AnchoredTextAnswer {
                 (
                     "method",
                     &[
-                        Literal::Text("text-passthrough"),
                         Literal::Text("pdf-text-layer"),
                         Literal::Text("table"),
                         Literal::Text("form"),
                         Literal::Text("ocr"),
+                        Literal::Text("transcribed"),
                     ],
                 ),
                 (
@@ -414,6 +407,7 @@ impl AnchoredTextAnswer {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                     ],
                 ),
             ],
@@ -423,14 +417,7 @@ impl AnchoredTextAnswer {
             kind: Kind::Object,
             required: &["kind"],
             allowed: None,
-            fixed: &[(
-                "kind",
-                &[
-                    Literal::Text("not-yet"),
-                    Literal::Text("no-map"),
-                    Literal::Text("unknown"),
-                ],
-            )],
+            fixed: &[("kind", &[Literal::Text("not-yet"), Literal::Text("no-map")])],
             values: None,
         }],
     ];
@@ -448,232 +435,246 @@ member!(AnchoredTextAnswer::AnchoredTextAbsent(AnchoredTextAbsent));
 schema!(AnchoredTextAnswer);
 held!(AnchoredTextAnswer);
 
-/// The bytes were declined: no text is extracted from them.
+/// What an upload states of an anchored text it adds to a resource. It names no place: the Archivist chooses it. The text belongs to the content it was read from, which has at most one, so the one added takes the place of that content's. The resource shows the one of its display's present bytes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextDeclinedEntry {
-    /// The entry format.
-    pub v: AnchoredTextDeclinedEntryV,
-    /// The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated.
-    pub stamp: String,
-    /// Why extraction yielded nothing, by class.
-    pub declined: ExtractionDeclinedReason,
-}
-
-impl AnchoredTextDeclinedEntry {
-    /// The `AnchoredTextDeclinedEntry` that states these and nothing else.
-    pub fn new(stamp: impl Into<String>, declined: ExtractionDeclinedReason) -> Self {
-        Self {
-            v: AnchoredTextDeclinedEntryV,
-            stamp: stamp.into(),
-            declined,
-        }
-    }
-}
-
-schema!(AnchoredTextDeclinedEntry);
-held!(AnchoredTextDeclinedEntry);
-
-/// The entry format.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct AnchoredTextDeclinedEntryV;
-
-constant!(AnchoredTextDeclinedEntryV, u64, 3);
-
-/// The keys of the entries the anchored-text store holds under the stamp last stated: one checksum for each set of bytes whose text is stored, in no order.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextEntries {
-    pub checksums: Vec<String>,
-}
-
-schema!(AnchoredTextEntries);
-held!(AnchoredTextEntries);
-
-/// One entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under the store's directory, where the key is the SHA-256 of the bytes the text was extracted from, in hex. The Smelter derives it and stores it over the Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as compact JSON with `v` and `stamp` first, to a sibling temporary file renamed onto the path. The stamp the Smelter states (`AnchoredTextStamp`) is kept, followed by a newline, in the file `STAMP` at the store's root.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(untagged)]
-pub enum AnchoredTextEntry {
-    AnchoredTextExtractedEntry(AnchoredTextExtractedEntry),
-    AnchoredTextDeclinedEntry(AnchoredTextDeclinedEntry),
-}
-
-impl AnchoredTextEntry {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["v", "stamp", "text", "lines", "method"],
-            allowed: Some(&[
-                "v",
-                "stamp",
-                "text",
-                "lines",
-                "method",
-                "pdfClass",
-                "ocrConfidence",
-                "unreadPages",
-            ]),
-            fixed: &[
-                ("v", &[Literal::Integer(3)]),
-                (
-                    "method",
-                    &[
-                        Literal::Text("text-passthrough"),
-                        Literal::Text("pdf-text-layer"),
-                        Literal::Text("table"),
-                        Literal::Text("form"),
-                        Literal::Text("ocr"),
-                    ],
-                ),
-                (
-                    "pdfClass",
-                    &[
-                        Literal::Text("A"),
-                        Literal::Text("B"),
-                        Literal::Text("C"),
-                        Literal::Text("D"),
-                        Literal::Text("E"),
-                        Literal::Text("F"),
-                        Literal::Text("G"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["v", "stamp", "declined"],
-            allowed: Some(&["v", "stamp", "declined"]),
-            fixed: &[
-                ("v", &[Literal::Integer(3)]),
-                (
-                    "declined",
-                    &[
-                        Literal::Text("no-text-layer"),
-                        Literal::Text("encrypted"),
-                        Literal::Text("corrupt"),
-                        Literal::Text("too-large"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-    ];
-}
-
-union!(
-    AnchoredTextEntry,
-    AnchoredTextExtractedEntry,
-    AnchoredTextDeclinedEntry,
-);
-member!(AnchoredTextEntry::AnchoredTextExtractedEntry(
-    AnchoredTextExtractedEntry,
-));
-member!(AnchoredTextEntry::AnchoredTextDeclinedEntry(
-    AnchoredTextDeclinedEntry,
-));
-schema!(AnchoredTextEntry);
-held!(AnchoredTextEntry);
-
-/// The text extracted from the bytes, where each word is on the page, and how it was extracted.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextExtractedEntry {
-    /// The entry format.
-    pub v: AnchoredTextExtractedEntryV,
-    /// The stamp the entry was derived under: the PDF reader's and the OCR engine's. A reader takes the entry only when it equals the stamp the Smelter last stated.
-    pub stamp: String,
-    /// The extracted text.
-    pub text: String,
-    /// Where each word of `text` is, line by line, in reading order.
-    pub lines: Vec<AnchoredTextExtractedEntryLinesItem>,
-    /// How the text was extracted.
-    pub method: ExtractionMethod,
-    /// PDF classification, when the source was a PDF.
-    #[serde(rename = "pdfClass")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pdf_class: Option<PdfClass>,
-    /// How well the engine read the pixels, when any of this text came from OCR.
-    #[serde(rename = "ocrConfidence")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ocr_confidence: Option<OcrConfidence>,
-    /// 1-indexed pages this extraction could not read — present only for partially covered documents (class C).
-    #[serde(rename = "unreadPages")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unread_pages: Option<Vec<u64>>,
-}
-
-impl AnchoredTextExtractedEntry {
-    /// The `AnchoredTextExtractedEntry` that states these and nothing else.
-    pub fn new(
-        stamp: impl Into<String>,
-        text: impl Into<String>,
-        lines: Vec<AnchoredTextExtractedEntryLinesItem>,
-        method: ExtractionMethod,
-    ) -> Self {
-        Self {
-            v: AnchoredTextExtractedEntryV,
-            stamp: stamp.into(),
-            text: text.into(),
-            lines,
-            method,
-            pdf_class: None,
-            ocr_confidence: None,
-            unread_pages: None,
-        }
-    }
-}
-
-schema!(AnchoredTextExtractedEntry);
-held!(AnchoredTextExtractedEntry);
-
-/// One line of text: the words that share a page, a baseline and a height.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextExtractedEntryLinesItem {
-    /// The page, counted from 1.
-    pub p: u64,
-    /// The line's vertical position in PDF points, from the bottom of the page.
-    #[serde(serialize_with = "crate::json_number::write")]
-    pub y: f64,
-    /// The line's height in PDF points.
-    #[serde(serialize_with = "crate::json_number::write")]
-    pub h: f64,
-    /// Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`.
-    #[serde(serialize_with = "crate::json_number::write")]
-    pub words: Vec<Vec<f64>>,
-}
-
-/// The entry format.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct AnchoredTextExtractedEntryV;
-
-constant!(AnchoredTextExtractedEntryV, u64, 3);
-
-/// The stamp an anchored-text store's entries are taken under: which PDF reader and which OCR engine derived them. Its writer states it before it writes or lists an entry; an entry stored under another stamp is answered to no reader.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextStamp {
-    /// The stamp: no white space, since it is held in a file of one line.
-    pub stamp: String,
-}
-
-schema!(AnchoredTextStamp);
-held!(AnchoredTextStamp);
-
-/// A write of an anchored-text entry for the bytes of one resource: what the Smelter derived from them, and their checksum. The Archivist files the entry under the checksum, so every resource whose bytes those are has it, and refuses the write when the resource's display has other bytes.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct AnchoredTextWrite {
-    /// The SHA-256 of the bytes the text was derived from, as 64 lower-case hexadecimal digits: the key the entry is filed under.
+pub struct AnchoredTextFields {
+    /// The media type of an anchored text, which no upload gives a file of another `rel`. The bytes are a PageAnchoredText.
+    pub format: AnchoredTextFieldsFormat,
+    pub rel: AnchoredTextFieldsRel,
+    /// The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them.
     #[serde(rename = "contentChecksum")]
     pub content_checksum: String,
-    pub entry: AnchoredTextEntry,
+    /// The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
+    /// The job this text is made for: one that yields it, or the one that made the resource. The knowledge base takes it from the job's holder alone. Absent when the uploader adds it on their own account.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. In decimal digits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<String>,
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
 }
 
-schema!(AnchoredTextWrite);
-held!(AnchoredTextWrite);
+impl AnchoredTextFields {
+    /// The `AnchoredTextFields` that states these and nothing else.
+    pub fn new(content_checksum: impl Into<String>) -> Self {
+        Self {
+            format: AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson,
+            rel: AnchoredTextFieldsRel::AnchoredText,
+            content_checksum: content_checksum.into(),
+            replaces: None,
+            job_id: None,
+            attempt: None,
+            language: None,
+            instrument: None,
+        }
+    }
+}
+
+schema!(AnchoredTextFields);
+held!(AnchoredTextFields);
+
+/// The media type of an anchored text, which no upload gives a file of another `rel`. The bytes are a PageAnchoredText.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextFieldsFormat {
+    #[serde(rename = "application/vnd.xynolog.anchored-text+json")]
+    ApplicationVndXynologAnchoredTextPlusJson,
+}
+
+impl AnchoredTextFieldsFormat {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson => {
+                "application/vnd.xynolog.anchored-text+json"
+            }
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextFieldsRel {
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl AnchoredTextFieldsRel {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextFieldsRel::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+/// What a `yield` job that yields an anchored text reports, where it read a text or added nothing. Where the resource has no text to read, that is added as a decline, and the job reports JobDeclined.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnchoredTextJobDone {
+    /// What became of the text. `added`: the content has it. The rest say why nothing was added. `other-media-type`: the resource has no display, or one that is not of the job's `mediaType`. `already-there`: the content has an anchored text, and the job does not name it as the one to replace. `content-unrecorded`: the display's file holds bytes the record does not say it has, as when new content was saved there and is not recorded yet.
+    #[serde(rename = "anchoredText")]
+    pub anchored_text: AnchoredTextJobDoneAnchoredText,
+    /// The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.
+    #[serde(rename = "contentChecksum")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_checksum: Option<String>,
+}
+
+impl AnchoredTextJobDone {
+    /// The `AnchoredTextJobDone` that states these and nothing else.
+    pub fn new(anchored_text: AnchoredTextJobDoneAnchoredText) -> Self {
+        Self {
+            anchored_text,
+            content_checksum: None,
+        }
+    }
+}
+
+schema!(AnchoredTextJobDone);
+held!(AnchoredTextJobDone);
+
+/// What became of the text. `added`: the content has it. The rest say why nothing was added. `other-media-type`: the resource has no display, or one that is not of the job's `mediaType`. `already-there`: the content has an anchored text, and the job does not name it as the one to replace. `content-unrecorded`: the display's file holds bytes the record does not say it has, as when new content was saved there and is not recorded yet.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextJobDoneAnchoredText {
+    #[serde(rename = "added")]
+    Added,
+    #[serde(rename = "other-media-type")]
+    OtherMediaType,
+    #[serde(rename = "already-there")]
+    AlreadyThere,
+    #[serde(rename = "content-unrecorded")]
+    ContentUnrecorded,
+}
+
+impl AnchoredTextJobDoneAnchoredText {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextJobDoneAnchoredText::Added => "added",
+            AnchoredTextJobDoneAnchoredText::OtherMediaType => "other-media-type",
+            AnchoredTextJobDoneAnchoredText::AlreadyThere => "already-there",
+            AnchoredTextJobDoneAnchoredText::ContentUnrecorded => "content-unrecorded",
+        }
+    }
+}
+
+/// The parameters of a `yield` job that yields a resource's anchored text. The resource is the description's own `resourceId`. Whoever holds the job reads the bytes the resource's display has when it begins, and adds the text to the resource as theirs, or a decline that says why they have none.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnchoredTextJobParams {
+    pub yields: AnchoredTextJobParamsYields,
+    /// The media type of the resource's display, without its parameters and in lower case: of the file the text is read from, which a worker says it reads. Where the display is of another type, nothing is added.
+    #[serde(rename = "mediaType")]
+    pub media_type: DerivedTextMediaType,
+    /// The checksum of the anchored text this one is to take the place of. Where the bytes the display has by then have a text that is not named here, nothing is added. Where they have none, this says nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
+}
+
+impl AnchoredTextJobParams {
+    /// The `AnchoredTextJobParams` that states these and nothing else.
+    pub fn new(media_type: DerivedTextMediaType) -> Self {
+        Self {
+            yields: AnchoredTextJobParamsYields::AnchoredText,
+            media_type,
+            replaces: None,
+        }
+    }
+}
+
+schema!(AnchoredTextJobParams);
+held!(AnchoredTextJobParams);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AnchoredTextJobParamsYields {
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl AnchoredTextJobParamsYields {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AnchoredTextJobParamsYields::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+/// What a job made that makes a resource's anchored text.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnchoredTextMade {
+    /// The checksum of the text that was added for the job, or of the decline that says there is none, whatever became of it since.
+    #[serde(rename = "anchoredText")]
+    pub anchored_text: String,
+}
+
+schema!(AnchoredTextMade);
+held!(AnchoredTextMade);
+
+/// The multipart upload that adds an anchored text to a resource: the file, and its AnchoredTextFields. It is sent and forwarded as a RepresentationUpload is, and by the same routes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct AnchoredTextUpload {
+    /// The media type of an anchored text, which no upload gives a file of another `rel`. The bytes are a PageAnchoredText.
+    pub format: AnchoredTextFieldsFormat,
+    pub rel: AnchoredTextFieldsRel,
+    /// The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them.
+    #[serde(rename = "contentChecksum")]
+    pub content_checksum: String,
+    /// The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<String>,
+    /// The job this text is made for: one that yields it, or the one that made the resource. The knowledge base takes it from the job's holder alone. Absent when the uploader adds it on their own account.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. In decimal digits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<String>,
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// What this file was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that adds the file, as the uploader's own word, and the representation shows it. The display, and each other file, says its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
+    /// The bytes, as the part carries them.
+    pub file: Binary,
+}
+
+impl AnchoredTextUpload {
+    /// The `AnchoredTextUpload` that states these and nothing else.
+    pub fn new(content_checksum: impl Into<String>, file: Binary) -> Self {
+        Self {
+            format: AnchoredTextFieldsFormat::ApplicationVndXynologAnchoredTextPlusJson,
+            rel: AnchoredTextFieldsRel::AnchoredText,
+            content_checksum: content_checksum.into(),
+            replaces: None,
+            job_id: None,
+            attempt: None,
+            language: None,
+            instrument: None,
+            file,
+        }
+    }
+}
+
+schema!(AnchoredTextUpload);
+held!(AnchoredTextUpload);
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct Annotation {
@@ -689,7 +690,7 @@ pub struct Annotation {
     /// W3C Web Annotation body. Optional per the W3C spec — annotations whose motivation alone is meaningful (highlighting) legitimately omit it. Present values are either a single body or a non-empty array of bodies; there is no empty array.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<AnnotationBodies>,
-    /// Web Annotation creator — who requested the annotation. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused): the verified emitter of the write, or, when the write cites a job, the verified emitter of the job:create that produced it. A Person for human-requested work; a Software peer for autonomous-agent work.
+    /// Web Annotation creator — whom the annotation was made for. DERIVED by the knowledge base at write time, never accepted from an emitter (a payload carrying it is refused): the verified emitter of the write, or, when the write cites a job, whoever that job was for. A Person for human-requested work; a Software peer for autonomous-agent work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub creator: Option<Agent>,
     /// When the annotation was MADE — the authoring moment, carried from the event that created it. Not when a projection happened to write it: a store that rebuilds from the log must preserve this value, never restamp it.
@@ -744,6 +745,10 @@ pub struct AnnotationAddedPayload {
     #[serde(rename = "contentChecksum")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_checksum: Option<String>,
+    /// The job this annotation was added for, as the command that carried it cited it. Absent where it cited none.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
 }
 
 impl AnnotationAddedPayload {
@@ -752,6 +757,7 @@ impl AnnotationAddedPayload {
         Self {
             annotation,
             content_checksum: None,
+            job_id: None,
         }
     }
 }
@@ -1249,6 +1255,17 @@ impl AnnotationType {
     }
 }
 
+/// What a job made that annotates a resource.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnnotationsMade {
+    /// How many annotations were added for the job and are still there. One that was there already was not added for it, so a job asked for twice makes none the second time.
+    pub annotations: u64,
+}
+
+schema!(AnnotationsMade);
+held!(AnnotationsMade);
+
 /// The group and version of the control API. Every request's params state it; a launcher refuses a version it does not speak with control.unsupported-api-version, and names the ones it does.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -1270,7 +1287,7 @@ impl ApiVersion {
 schema!(ApiVersion);
 held!(ApiVersion);
 
-/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+/// Everything the Archivist reads at boot: nothing in it is defaulted by the Archivist. The launcher writes it for the Archivist it starts, from the knowledge base's stack documents, and the Archivist reads it from the path its `--config` flag names (its image passes `/etc/xynolog/archivist.json`). Started without `--config`, or with a path that names no file, the Archivist refuses to start and says which. No secret is a value here. What the knowledge base says of itself is not here either: its name, its `site.domain` and its `git.sync` are read from the committed project file of the tree at `root`. The Archivist's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistConfig {
@@ -1279,14 +1296,11 @@ pub struct ArchivistConfig {
     pub gateway_url: String,
     /// The issuer the Archivist's service account signs in at, and whose tokens it admits callers of its HTTP surface by.
     pub identity: ServiceIdentity,
-    /// The knowledge base's working tree: the directory holding `.xynolog/`. The event log, the content and the committed config are under it.
+    /// The knowledge base's working tree: the directory holding its folder (definitions/tables/archivist/layout.ml). The event log, the content and the committed config are under it.
     pub root: String,
     /// The state volume, this knowledge base's alone: the Archivist keeps the knowledge base's views and projections in it, at its top.
     #[serde(rename = "stateHome")]
     pub state_home: String,
-    /// The anchored-text store, which only the Archivist mounts: the Smelter stores each entry in it over HTTP, and the Archivist serves it.
-    #[serde(rename = "anchoredTextDir")]
-    pub anchored_text_dir: String,
     pub engines: ArchivistEngines,
     /// The port the Archivist's HTTP surface answers on, `/health` included.
     pub port: u16,
@@ -1334,7 +1348,7 @@ schema!(ArchivistDefaultEntityTypes);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistEngines {
-    /// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation.
+    /// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
     pub jobs: ArchivistEnginesJobs,
     /// The engine each Librarian actor that calls a model asks.
     pub actors: ArchivistEnginesActors,
@@ -1353,15 +1367,16 @@ pub struct ArchivistEnginesActors {
     pub matcher: Option<Engine>,
 }
 
-/// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, and for `mark` by motivation.
+/// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistEnginesJobs {
     /// The engine for `mark` jobs of each motivation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mark: Option<ArchivistEnginesJobsMark>,
+    /// The engine for `yield` jobs of each thing a model yields.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub r#yield: Option<Engine>,
+    pub r#yield: Option<ArchivistEnginesJobsYield>,
 }
 
 /// The engine for `mark` jobs of each motivation.
@@ -1378,6 +1393,14 @@ pub struct ArchivistEnginesJobsMark {
     pub linking: Option<Engine>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tagging: Option<Engine>,
+}
+
+/// The engine for `yield` jobs of each thing a model yields.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistEnginesJobsYield {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<Engine>,
 }
 
 /// A page of one stream's events from one sequence number, inclusive, in log order, and the sequence number of the stream's last event: the Archivist's answer to `GET /events/` and a stream's name.
@@ -1453,13 +1476,20 @@ impl ArchivistHealthStatus {
     }
 }
 
-/// definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk.
+/// definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, where each thing in it is, and where the Archivist keeps the record on disk.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayout {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
+    /// What a knowledge base's folder is called. It is at the top of the working tree.
+    pub folder: String,
+    /// The project file's path in the working tree, `/`-separated, as each path here is.
+    #[serde(rename = "projectFile")]
+    pub project_file: String,
+    /// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
+    pub stack: ArchivistLayoutStack,
     /// Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory.
     pub streams: ArchivistLayoutStreams,
     /// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
@@ -1478,64 +1508,49 @@ pub struct ArchivistLayout {
     /// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
     #[serde(rename = "storageUriIndex")]
     pub storage_uri_index: ArchivistLayoutStorageUriIndex,
-    /// An entry of the anchored-text store, keyed by the checksum of the content it was extracted from.
-    #[serde(rename = "anchoredTextEntry")]
-    pub anchored_text_entry: ArchivistLayoutAnchoredTextEntry,
-    /// The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline.
-    #[serde(rename = "anchoredTextStamp")]
-    pub anchored_text_stamp: ArchivistLayoutAnchoredTextStamp,
 }
 
 schema!(ArchivistLayout);
-
-/// An entry of the anchored-text store, keyed by the checksum of the content it was extracted from.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutAnchoredTextEntry {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-    /// The schema an entry is.
-    pub schema: serde_json::Value,
-}
-
-/// The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArchivistLayoutAnchoredTextStamp {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
-    pub tree: ArchivistLayoutStreamsResourceTree,
-    /// Its path in its tree, `/`-separated.
-    pub path: String,
-}
 
 /// Where the file of a resource is, when the Archivist chooses its place and no sender names one.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFiles {
-    /// A message of a conversation.
+    /// A message of a conversation, in the conversation's directory.
     pub message: ArchivistLayoutChosenFilesMessage,
     /// A text given to a model: its instructions, or its tool definitions.
     #[serde(rename = "givenText")]
     pub given_text: ArchivistLayoutChosenFilesGivenText,
+    /// The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
+    #[serde(rename = "anchoredText")]
+    pub anchored_text: ArchivistLayoutChosenFilesAnchoredText,
+}
+
+/// The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutChosenFilesAnchoredText {
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
+    pub tree: ArchivistLayoutStreamsResourceTree,
+    /// Its path in its tree, `/`-separated.
+    pub path: String,
 }
 
 /// A text given to a model: its instructions, or its tool definitions.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFilesGivenText {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
 }
 
-/// A message of a conversation.
+/// A message of a conversation, in the conversation's directory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutChosenFilesMessage {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1560,7 +1575,7 @@ pub struct ArchivistLayoutEventFile {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutProjections {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// The directory that holds them, in its tree, `/`-separated.
     pub path: String,
@@ -1577,11 +1592,27 @@ pub struct ArchivistLayoutProjectionsFilesItem {
     pub schema: serde_json::Value,
 }
 
+/// Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArchivistLayoutStack {
+    /// The directory they are in.
+    pub directory: String,
+    /// The KnowledgeBase document.
+    #[serde(rename = "knowledgeBase")]
+    pub knowledge_base: String,
+    /// The KnowledgeIndex document.
+    #[serde(rename = "knowledgeIndex")]
+    pub knowledge_index: String,
+    /// An Inference document, by its `metadata.name`.
+    pub inference: String,
+}
+
 /// An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStorageUriIndex {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1593,7 +1624,7 @@ pub struct ArchivistLayoutStorageUriIndex {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStreams {
-    /// A resource's stream.
+    /// A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
     pub resource: ArchivistLayoutStreamsResource,
     /// The vocabulary's stream. There is one, so it is not sharded.
     pub vocabulary: ArchivistLayoutStreamsVocabulary,
@@ -1609,7 +1640,7 @@ pub struct ArchivistLayoutStreams {
 pub struct ArchivistLayoutStreamsConversation {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1621,25 +1652,25 @@ pub struct ArchivistLayoutStreamsConversation {
 pub struct ArchivistLayoutStreamsPrincipal {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
 }
 
-/// A resource's stream.
+/// A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutStreamsResource {
     /// The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
 }
 
-/// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+/// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -1648,8 +1679,6 @@ pub enum ArchivistLayoutStreamsResourceTree {
     Root,
     #[serde(rename = "stateHome")]
     StateHome,
-    #[serde(rename = "anchoredTextDir")]
-    AnchoredTextDir,
 }
 
 impl ArchivistLayoutStreamsResourceTree {
@@ -1658,7 +1687,6 @@ impl ArchivistLayoutStreamsResourceTree {
         match self {
             ArchivistLayoutStreamsResourceTree::Root => "root",
             ArchivistLayoutStreamsResourceTree::StateHome => "stateHome",
-            ArchivistLayoutStreamsResourceTree::AnchoredTextDir => "anchoredTextDir",
         }
     }
 }
@@ -1669,7 +1697,7 @@ impl ArchivistLayoutStreamsResourceTree {
 pub struct ArchivistLayoutStreamsVocabulary {
     /// The stream's name, as a resource's is.
     pub name: String,
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1679,7 +1707,7 @@ pub struct ArchivistLayoutStreamsVocabulary {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchivistLayoutView {
-    /// The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store.
+    /// The tree the file is in: `root`, the working tree, or `stateHome`, the state directory.
     pub tree: ArchivistLayoutStreamsResourceTree,
     /// Its path in its tree, `/`-separated.
     pub path: String,
@@ -1807,7 +1835,7 @@ pub struct ArchivistMessagesRefusalsItem {
     pub name: String,
     /// The operations it refuses: requests of definitions/tables/bus/registry.ml's operations that the Archivist answers. `{channel}` in the message is the one refused.
     pub operations: Vec<String>,
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// When it is written, and what fills each `{name}` of its text.
@@ -1978,6 +2006,44 @@ impl AssessingJobParamsTone {
             AssessingJobParamsTone::Critical => "critical",
             AssessingJobParamsTone::Balanced => "balanced",
             AssessingJobParamsTone::Constructive => "constructive",
+        }
+    }
+}
+
+/// A `job:assigned` to append.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AssignedJobAppend {
+    pub r#type: AssignedJobAppendType,
+    pub payload: JobAssignedPayload,
+}
+
+impl AssignedJobAppend {
+    /// The `AssignedJobAppend` that states these and nothing else.
+    pub fn new(payload: JobAssignedPayload) -> Self {
+        Self {
+            r#type: AssignedJobAppendType::JobAssigned,
+            payload,
+        }
+    }
+}
+
+schema!(AssignedJobAppend);
+held!(AssignedJobAppend);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum AssignedJobAppendType {
+    #[serde(rename = "job:assigned")]
+    JobAssigned,
+}
+
+impl AssignedJobAppendType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            AssignedJobAppendType::JobAssigned => "job:assigned",
         }
     }
 }
@@ -2670,7 +2736,7 @@ held!(BrowseConversationsResult);
 /// The payload of `browse:directory-failed`: a CommandError that names the directory that could not be read.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseDirectoryFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -2769,7 +2835,7 @@ pub struct BrowseEnginesRequest {}
 schema!(BrowseEnginesRequest);
 held!(BrowseEnginesRequest);
 
-/// The knowledge base's engines: those its Inference document names, and the jobs it has each used for
+/// The knowledge base's engines: those its Inference document names.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseEnginesResult {
     pub response: BrowseEnginesResultResponse,
@@ -2944,18 +3010,19 @@ pub struct BrowsePanelToggleEvent {
 schema!(BrowsePanelToggleEvent);
 held!(BrowsePanelToggleEvent);
 
-/// Request for the profiles of some principals: the DIDs a reply mentions. Bounded by the question: a reader that has more asks in parts.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// Asks who some principals are, or who everybody is that the knowledge base knows by name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BrowseProfilesRequest {
-    /// The principals asked after.
-    pub dids: Vec<UserId>,
+    /// The principals asked after. A reader that has more asks in parts. Absent: everybody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dids: Option<Vec<UserId>>,
 }
 
 schema!(BrowseProfilesRequest);
 held!(BrowseProfilesRequest);
 
-/// The profiles of the principals asked after: each that has one, keyed by DID. A DID with no profile is absent, and is named by no one.
+/// The principals asked after, or everybody, each with the name the knowledge base knows them by. One it knows no name of is absent.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseProfilesResult {
     pub response: BrowseProfilesResultResponse,
@@ -2967,8 +3034,8 @@ held!(BrowseProfilesResult);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BrowseProfilesResultResponse {
-    /// Each profile, keyed by DID.
-    pub profiles: std::collections::BTreeMap<String, Profile>,
+    /// Each a person or a program, in the order of their DIDs' bytes.
+    pub profiles: Vec<Agent>,
 }
 
 /// Emitted when a resource is closed in the browse panel
@@ -2981,7 +3048,7 @@ pub struct BrowseResourceCloseEvent {
 schema!(BrowseResourceCloseEvent);
 held!(BrowseResourceCloseEvent);
 
-/// Domain intent to open a resource in the viewer: emitted locally by in-app link handlers and remotely by the launcher's tour verbs; the viewer translates it to host routing (nav:push), which never crosses the wire. Deliberately not named 'navigate' — that word and the nav:* prefix belong to the host-local framework layer.
+/// Domain intent to open a resource in the viewer: emitted locally by in-app link handlers and remotely by another participant or a script; the viewer translates it to host routing (nav:push), which never crosses the wire. Deliberately not named 'navigate' — that word and the nav:* prefix belong to the host-local framework layer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct BrowseResourceOpenEvent {
     #[serde(rename = "resourceId")]
@@ -3110,60 +3177,6 @@ pub struct BrowseTagSchemasResult {
 schema!(BrowseTagSchemasResult);
 held!(BrowseTagSchemasResult);
 
-/// The shared Browser: one viewer for every knowledge base the machine reaches. It belongs to no knowledge base, so its document is kept in the launcher's state home, in `stack/browser.yaml`, not in a knowledge base's repository.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct Browser {
-    #[serde(rename = "apiVersion")]
-    pub api_version: StackApiVersion,
-    pub kind: BrowserKind,
-    pub metadata: Metadata,
-    /// How the Browser runs.
-    pub spec: BrowserSpec,
-}
-
-impl Browser {
-    /// The `Browser` that states these and nothing else.
-    pub fn new(api_version: StackApiVersion, metadata: Metadata, spec: BrowserSpec) -> Self {
-        Self {
-            api_version,
-            kind: BrowserKind::Browser,
-            metadata,
-            spec,
-        }
-    }
-}
-
-schema!(Browser);
-held!(Browser);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum BrowserKind {
-    #[serde(rename = "Browser")]
-    Browser,
-}
-
-impl BrowserKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            BrowserKind::Browser => "Browser",
-        }
-    }
-}
-
-/// How the Browser runs.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct BrowserSpec {
-    pub image: Image,
-    pub resources: Resources,
-    /// The port the Browser is published on, on this machine's loopback: where a person opens it, and the origin the issuer's realm allows its sign-in from.
-    pub port: u16,
-}
-
 /// Result of publishing one event. `subscribers` is the number of observers attached to the target subject at dispatch — the GLOBAL subject for an unscoped emit, the scoped one when `scope` is set. Zero means the signal reached nobody: /bus/subscribe enforces no channel allowlist and the emit handler publishes unconditionally, so a client can emit a channel no participant subscribes to and otherwise receive a clean 202 with no way to tell. Deliberately NOT named `delivered`: this is the count at dispatch, and a subscriber may still drop the frame downstream, so the field is named after what the server can actually observe.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct BusEmitAccepted {
@@ -3180,7 +3193,7 @@ held!(BusEmitAccepted);
 pub struct BusEmitRequest {
     /// A channel of the bus registry.
     pub channel: String,
-    /// The channel's payload, validated against the schema its registry entry names. `_userId` and `_roles` are the gateway's to write: whatever a caller puts there is replaced.
+    /// The channel's payload, validated against the schema its registry entry names. `_userId` is the gateway's to write: whatever a caller puts there is replaced.
     pub payload: serde_json::Map<String, serde_json::Value>,
     /// The resource scope of a resource-bound broadcast. Publishers of those broadcasts only; a command or request never carries one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3404,27 +3417,54 @@ pub struct BusReplyBoundsRepliesValueValueNever {
     pub never: String,
 }
 
-/// The payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, so the client cannot trust that it has every persisted event of that scope and must refetch what it caches for it. Written by the gateway, never by a participant.
+/// The payload of `bus:resume-gap`: the client cannot trust that it has every persisted event of a scope and must refetch what it caches for it. Either the scope's `lastEventId` could not be honoured, or its entry carried none, and events may have been recorded after the client last asked and before the stream carried the scope. Written by the gateway, never by a participant.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusResumeGap {
-    /// The scope of the subscription entry whose watermark failed.
+    /// The scope of the subscription entry it is about.
     pub scope: ResourceId,
-    /// The watermark the entry carried.
+    /// The watermark the entry carried. Absent when it carried none.
     #[serde(rename = "lastSeenId")]
-    pub last_seen_id: String,
-    /// `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_seen_id: Option<String>,
+    /// Where the gap stands in the resource's record. Stated with `no-last-event-id`, and with no other reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<BusResumeGapMetadata>,
+    /// `no-last-event-id`: the entry carried no watermark. `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read, for an entry with a watermark or with none.
     pub reason: BusResumeGapReason,
+}
+
+impl BusResumeGap {
+    /// The `BusResumeGap` that states these and nothing else.
+    pub fn new(scope: ResourceId, reason: BusResumeGapReason) -> Self {
+        Self {
+            scope,
+            last_seen_id: None,
+            metadata: None,
+            reason,
+        }
+    }
 }
 
 schema!(BusResumeGap);
 held!(BusResumeGap);
 
-/// `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read.
+/// Where the gap stands in the resource's record. Stated with `no-last-event-id`, and with no other reason.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BusResumeGapMetadata {
+    /// The gap stands for every event up to this one, and those after it follow on the stream. The message's id carries it (PersistedEventId), so it is sent back as the scope's `lastEventId`. 0 when the gap stands before the first event.
+    #[serde(rename = "sequenceNumber")]
+    pub sequence_number: u64,
+}
+
+/// `no-last-event-id`: the entry carried no watermark. `unparseable-last-event-id`: the watermark is not a PersistedEventId. `scope-mismatch`: it names another scope. `retention-exceeded`: the record no longer holds the events after it (what it still holds is replayed first). `query-error`: the record could not be read, for an entry with a watermark or with none.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum BusResumeGapReason {
+    #[serde(rename = "no-last-event-id")]
+    NoLastEventId,
     #[serde(rename = "unparseable-last-event-id")]
     UnparseableLastEventId,
     #[serde(rename = "scope-mismatch")]
@@ -3439,6 +3479,7 @@ impl BusResumeGapReason {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
+            BusResumeGapReason::NoLastEventId => "no-last-event-id",
             BusResumeGapReason::UnparseableLastEventId => "unparseable-last-event-id",
             BusResumeGapReason::ScopeMismatch => "scope-mismatch",
             BusResumeGapReason::RetentionExceeded => "retention-exceeded",
@@ -3522,7 +3563,7 @@ pub struct BusSubscribeRequestScopedItem {
     pub scope: ResourceId,
     /// Channels to subscribe within this scope.
     pub channels: Vec<String>,
-    /// This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap.
+    /// This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap. Absent for a scope the client has been given no such id on: the gateway then writes a `bus:resume-gap` whose id is one.
     #[serde(rename = "lastEventId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_event_id: Option<String>,
@@ -3688,6 +3729,44 @@ impl PartialEq<&str> for CallId {
 schema!(CallId);
 held!(CallId);
 
+/// A `job:cancel-accepted` to append.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CancelAcceptedJobAppend {
+    pub r#type: CancelAcceptedJobAppendType,
+    pub payload: JobCancelAcceptedPayload,
+}
+
+impl CancelAcceptedJobAppend {
+    /// The `CancelAcceptedJobAppend` that states these and nothing else.
+    pub fn new(payload: JobCancelAcceptedPayload) -> Self {
+        Self {
+            r#type: CancelAcceptedJobAppendType::JobCancelAccepted,
+            payload,
+        }
+    }
+}
+
+schema!(CancelAcceptedJobAppend);
+held!(CancelAcceptedJobAppend);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum CancelAcceptedJobAppendType {
+    #[serde(rename = "job:cancel-accepted")]
+    JobCancelAccepted,
+}
+
+impl CancelAcceptedJobAppendType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            CancelAcceptedJobAppendType::JobCancelAccepted => "job:cancel-accepted",
+        }
+    }
+}
+
 /// The client gives up on one of its requests. The launcher answers that request with control.cancelled, unless it has answered it already; a cancellation of a request it does not know is ignored.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -3712,65 +3791,40 @@ impl Cancelled {
 schema!(Cancelled);
 held!(Cancelled);
 
-/// The dispatcher's word that it moved a job to `cancelled`: a pending one on a `job:cancel-requested` or a `job:cancel`, or a running one its worker stopped and confirmed with `job:cancel`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct CancelledJobConclusion {
-    /// The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: JobType,
-    /// The resource the job is about.
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    pub outcome: CancelledJobConclusionOutcome,
-    /// The DID of the principal whose `job:create` created the job.
-    pub requester: UserId,
-    /// The cancelled record's `cancelledBy`: the DID of the principal who asked for the cancellation. Absent when the record has none.
-    #[serde(rename = "cancelledBy")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cancelled_by: Option<UserId>,
+/// A `job:cancelled` to append.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CancelledJobAppend {
+    pub r#type: CancelledJobAppendType,
+    pub payload: JobCancelledPayload,
 }
 
-impl CancelledJobConclusion {
-    /// The `CancelledJobConclusion` that states these and nothing else.
-    pub fn new(
-        job_id: JobId,
-        job_type: JobType,
-        resource_id: ResourceId,
-        requester: UserId,
-    ) -> Self {
+impl CancelledJobAppend {
+    /// The `CancelledJobAppend` that states these and nothing else.
+    pub fn new(payload: JobCancelledPayload) -> Self {
         Self {
-            _user_id: None,
-            job_id,
-            job_type,
-            resource_id,
-            outcome: CancelledJobConclusionOutcome::Cancelled,
-            requester,
-            cancelled_by: None,
+            r#type: CancelledJobAppendType::JobCancelled,
+            payload,
         }
     }
 }
 
-schema!(CancelledJobConclusion);
-held!(CancelledJobConclusion);
+schema!(CancelledJobAppend);
+held!(CancelledJobAppend);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-pub enum CancelledJobConclusionOutcome {
-    #[serde(rename = "cancelled")]
-    Cancelled,
+pub enum CancelledJobAppendType {
+    #[serde(rename = "job:cancelled")]
+    JobCancelled,
 }
 
-impl CancelledJobConclusionOutcome {
+impl CancelledJobAppendType {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            CancelledJobConclusionOutcome::Cancelled => "cancelled",
+            CancelledJobAppendType::JobCancelled => "job:cancelled",
         }
     }
 }
@@ -3904,8 +3958,6 @@ pub enum ChannelName {
     MarkRequested,
     #[serde(rename = "mark:submit")]
     MarkSubmit,
-    #[serde(rename = "mark:delegate-timeout")]
-    MarkDelegateTimeout,
     #[serde(rename = "mark:create-error")]
     MarkCreateError,
     #[serde(rename = "mark:delete-error")]
@@ -4092,52 +4144,50 @@ pub enum ChannelName {
     BeckonFocus,
     #[serde(rename = "beckon:sparkle")]
     BeckonSparkle,
-    #[serde(rename = "job:started")]
-    JobStarted,
     #[serde(rename = "job:assigned")]
     JobAssigned,
+    #[serde(rename = "job:cancel-accepted")]
+    JobCancelAccepted,
+    #[serde(rename = "job:released")]
+    JobReleased,
     #[serde(rename = "job:completed")]
     JobCompleted,
     #[serde(rename = "job:failed")]
     JobFailed,
     #[serde(rename = "job:cancelled")]
     JobCancelled,
-    #[serde(rename = "job:start")]
-    JobStart,
-    #[serde(rename = "job:assign")]
-    JobAssign,
+    #[serde(rename = "job:append")]
+    JobAppend,
+    #[serde(rename = "job:append-ok")]
+    JobAppendOk,
+    #[serde(rename = "job:append-failed")]
+    JobAppendFailed,
     #[serde(rename = "job:report-progress")]
     JobReportProgress,
-    #[serde(rename = "job:complete")]
-    JobComplete,
-    #[serde(rename = "job:fail")]
-    JobFail,
     #[serde(rename = "job:checkpoint")]
     JobCheckpoint,
-    #[serde(rename = "job:queued")]
-    JobQueued,
-    #[serde(rename = "job:cancel-requested")]
-    JobCancelRequested,
-    #[serde(rename = "job:cancel")]
-    JobCancel,
-    #[serde(rename = "job:conclude")]
-    JobConclude,
     #[serde(rename = "job:announce")]
     JobAnnounce,
-    #[serde(rename = "job:limits-requested")]
-    JobLimitsRequested,
-    #[serde(rename = "job:limits-result")]
-    JobLimitsResult,
-    #[serde(rename = "job:limits-failed")]
-    JobLimitsFailed,
     #[serde(rename = "job:status-requested")]
     JobStatusRequested,
     #[serde(rename = "job:list-requested")]
     JobListRequested,
     #[serde(rename = "job:create")]
     JobCreate,
+    #[serde(rename = "job:ask")]
+    JobAsk,
+    #[serde(rename = "job:take")]
+    JobTake,
     #[serde(rename = "job:claim")]
     JobClaim,
+    #[serde(rename = "job:settle")]
+    JobSettle,
+    #[serde(rename = "job:cancel-requested")]
+    JobCancelRequested,
+    #[serde(rename = "job:register-workers")]
+    JobRegisterWorkers,
+    #[serde(rename = "job:workers-requested")]
+    JobWorkersRequested,
     #[serde(rename = "job:status-result")]
     JobStatusResult,
     #[serde(rename = "job:status-failed")]
@@ -4150,14 +4200,34 @@ pub enum ChannelName {
     JobCreated,
     #[serde(rename = "job:create-failed")]
     JobCreateFailed,
+    #[serde(rename = "job:ask-ok")]
+    JobAskOk,
+    #[serde(rename = "job:ask-failed")]
+    JobAskFailed,
+    #[serde(rename = "job:take-ok")]
+    JobTakeOk,
+    #[serde(rename = "job:take-failed")]
+    JobTakeFailed,
     #[serde(rename = "job:claimed")]
     JobClaimed,
     #[serde(rename = "job:claim-failed")]
     JobClaimFailed,
+    #[serde(rename = "job:settle-ok")]
+    JobSettleOk,
+    #[serde(rename = "job:settle-failed")]
+    JobSettleFailed,
     #[serde(rename = "job:cancel-ok")]
     JobCancelOk,
     #[serde(rename = "job:cancel-failed")]
     JobCancelFailed,
+    #[serde(rename = "job:register-workers-ok")]
+    JobRegisterWorkersOk,
+    #[serde(rename = "job:register-workers-failed")]
+    JobRegisterWorkersFailed,
+    #[serde(rename = "job:workers-result")]
+    JobWorkersResult,
+    #[serde(rename = "job:workers-failed")]
+    JobWorkersFailed,
     #[serde(rename = "conversation:run-started")]
     ConversationRunStarted,
     #[serde(rename = "conversation:tools-called")]
@@ -4200,12 +4270,6 @@ pub enum ChannelName {
     WeaveRebuildOk,
     #[serde(rename = "weave:rebuild-failed")]
     WeaveRebuildFailed,
-    #[serde(rename = "smelt:rebuild-anchors")]
-    SmeltRebuildAnchors,
-    #[serde(rename = "smelt:rebuild-anchors-ok")]
-    SmeltRebuildAnchorsOk,
-    #[serde(rename = "smelt:rebuild-anchors-failed")]
-    SmeltRebuildAnchorsFailed,
     #[serde(rename = "settings:theme-changed")]
     SettingsThemeChanged,
     #[serde(rename = "settings:line-numbers-toggled")]
@@ -4288,7 +4352,6 @@ impl ChannelName {
             ChannelName::MarkBodyUpdateFailed => "mark:body-update-failed",
             ChannelName::MarkRequested => "mark:requested",
             ChannelName::MarkSubmit => "mark:submit",
-            ChannelName::MarkDelegateTimeout => "mark:delegate-timeout",
             ChannelName::MarkCreateError => "mark:create-error",
             ChannelName::MarkDeleteError => "mark:delete-error",
             ChannelName::BindBodyError => "bind:body-error",
@@ -4382,39 +4445,48 @@ impl ChannelName {
             ChannelName::BeckonHover => "beckon:hover",
             ChannelName::BeckonFocus => "beckon:focus",
             ChannelName::BeckonSparkle => "beckon:sparkle",
-            ChannelName::JobStarted => "job:started",
             ChannelName::JobAssigned => "job:assigned",
+            ChannelName::JobCancelAccepted => "job:cancel-accepted",
+            ChannelName::JobReleased => "job:released",
             ChannelName::JobCompleted => "job:completed",
             ChannelName::JobFailed => "job:failed",
             ChannelName::JobCancelled => "job:cancelled",
-            ChannelName::JobStart => "job:start",
-            ChannelName::JobAssign => "job:assign",
+            ChannelName::JobAppend => "job:append",
+            ChannelName::JobAppendOk => "job:append-ok",
+            ChannelName::JobAppendFailed => "job:append-failed",
             ChannelName::JobReportProgress => "job:report-progress",
-            ChannelName::JobComplete => "job:complete",
-            ChannelName::JobFail => "job:fail",
             ChannelName::JobCheckpoint => "job:checkpoint",
-            ChannelName::JobQueued => "job:queued",
-            ChannelName::JobCancelRequested => "job:cancel-requested",
-            ChannelName::JobCancel => "job:cancel",
-            ChannelName::JobConclude => "job:conclude",
             ChannelName::JobAnnounce => "job:announce",
-            ChannelName::JobLimitsRequested => "job:limits-requested",
-            ChannelName::JobLimitsResult => "job:limits-result",
-            ChannelName::JobLimitsFailed => "job:limits-failed",
             ChannelName::JobStatusRequested => "job:status-requested",
             ChannelName::JobListRequested => "job:list-requested",
             ChannelName::JobCreate => "job:create",
+            ChannelName::JobAsk => "job:ask",
+            ChannelName::JobTake => "job:take",
             ChannelName::JobClaim => "job:claim",
+            ChannelName::JobSettle => "job:settle",
+            ChannelName::JobCancelRequested => "job:cancel-requested",
+            ChannelName::JobRegisterWorkers => "job:register-workers",
+            ChannelName::JobWorkersRequested => "job:workers-requested",
             ChannelName::JobStatusResult => "job:status-result",
             ChannelName::JobStatusFailed => "job:status-failed",
             ChannelName::JobListResult => "job:list-result",
             ChannelName::JobListFailed => "job:list-failed",
             ChannelName::JobCreated => "job:created",
             ChannelName::JobCreateFailed => "job:create-failed",
+            ChannelName::JobAskOk => "job:ask-ok",
+            ChannelName::JobAskFailed => "job:ask-failed",
+            ChannelName::JobTakeOk => "job:take-ok",
+            ChannelName::JobTakeFailed => "job:take-failed",
             ChannelName::JobClaimed => "job:claimed",
             ChannelName::JobClaimFailed => "job:claim-failed",
+            ChannelName::JobSettleOk => "job:settle-ok",
+            ChannelName::JobSettleFailed => "job:settle-failed",
             ChannelName::JobCancelOk => "job:cancel-ok",
             ChannelName::JobCancelFailed => "job:cancel-failed",
+            ChannelName::JobRegisterWorkersOk => "job:register-workers-ok",
+            ChannelName::JobRegisterWorkersFailed => "job:register-workers-failed",
+            ChannelName::JobWorkersResult => "job:workers-result",
+            ChannelName::JobWorkersFailed => "job:workers-failed",
             ChannelName::ConversationRunStarted => "conversation:run-started",
             ChannelName::ConversationToolsCalled => "conversation:tools-called",
             ChannelName::ConversationToolReturned => "conversation:tool-returned",
@@ -4436,9 +4508,6 @@ impl ChannelName {
             ChannelName::WeaveRebuild => "weave:rebuild",
             ChannelName::WeaveRebuildOk => "weave:rebuild-ok",
             ChannelName::WeaveRebuildFailed => "weave:rebuild-failed",
-            ChannelName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
-            ChannelName::SmeltRebuildAnchorsOk => "smelt:rebuild-anchors-ok",
-            ChannelName::SmeltRebuildAnchorsFailed => "smelt:rebuild-anchors-failed",
             ChannelName::SettingsThemeChanged => "settings:theme-changed",
             ChannelName::SettingsLineNumbersToggled => "settings:line-numbers-toggled",
             ChannelName::SettingsLocaleChanged => "settings:locale-changed",
@@ -4453,13 +4522,11 @@ impl ChannelName {
 schema!(ChannelName);
 held!(ChannelName);
 
-/// What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is definitions/tables/client/timing.ml's of the same name.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// How long a worker's claims wait for what they wait on. A wait left out is definitions/tables/client/timing.ml's of the same name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClaimOptions {
-    /// The jobs this claim takes. A job is handed over when it matches any one of them.
-    pub accepts: Vec<JobFilter>,
-    /// How long it waits for the answer to one claim, in milliseconds.
+    /// How long it waits for the dispatcher's answer to a claim, a registration or an end, in milliseconds.
     #[serde(rename = "jobClaimTimeoutMs")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_claim_timeout_ms: Option<u64>,
@@ -4481,24 +4548,10 @@ pub struct ClaimOptions {
     pub mark_commit_again_ms: Option<u64>,
 }
 
-impl ClaimOptions {
-    /// The `ClaimOptions` that states these and nothing else.
-    pub fn new(accepts: Vec<JobFilter>) -> Self {
-        Self {
-            accepts,
-            job_claim_timeout_ms: None,
-            held_job_stall_ms: None,
-            held_job_stall_check_ms: None,
-            mark_commit_timeout_ms: None,
-            mark_commit_again_ms: None,
-        }
-    }
-}
-
 schema!(ClaimOptions);
 held!(ClaimOptions);
 
-/// A claim refused for a reason other than that nothing is pending, which is no fault: what a worker's claims say on `refused` (contract/WORKER-CONTRACT.md § Claiming). `bus.unauthorized` means the credential cannot claim, and will not be able to later.
+/// A claim refused for a reason other than that nothing is pending, which is no fault: what a worker's claims say on `refused` (contract/WORKER-CONTRACT.md § Claiming). A `bus.not-registered` is none of these either: the client registers its workers again, and claims again.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClaimRefusal {
@@ -4533,28 +4586,6 @@ pub struct ClientConnectionStatesStatesItem {
     pub meaning: String,
     /// The states it can move to, in ConnectionState's order; none for a terminal state.
     pub moves: Vec<ConnectionState>,
-}
-
-/// definitions/tables/client/discovery_absent.ml: why a client that read a launcher's discovery document found no launcher.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ClientDiscoveryAbsent {
-    /// The rule the table states, in prose.
-    #[serde(rename = "$comment")]
-    pub _comment: String,
-    /// Each reason, in DiscoveryAbsentReason's order, and what it means.
-    pub reasons: Vec<ClientDiscoveryAbsentReasonsItem>,
-}
-
-schema!(ClientDiscoveryAbsent);
-held!(ClientDiscoveryAbsent);
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ClientDiscoveryAbsentReasonsItem {
-    pub reason: DiscoveryAbsentReason,
-    /// What it is, in prose.
-    pub docs: String,
 }
 
 /// definitions/tables/client/option_defaults.ml: what a public option of a Xynolog client is when its caller leaves it out, where the client, not the service, decides.
@@ -5621,10 +5652,10 @@ pub struct CodespaceRoot {
     pub codespace: String,
     /// Whether the registry (roots.json) records it.
     pub registered: bool,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
@@ -5686,7 +5717,7 @@ impl CodespaceRootPlacement {
 /// Error response for failed bus commands. Replaces native Error objects on the EventBus so payloads are serializable and OpenAPI-typed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct CommandError {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -5710,7 +5741,7 @@ impl CommandError {
 schema!(CommandError);
 held!(CommandError);
 
-/// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+/// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -5719,8 +5750,8 @@ pub enum CommandErrorCode {
     PeerUnavailable,
     #[serde(rename = "not-found")]
     NotFound,
-    #[serde(rename = "unauthorized")]
-    Unauthorized,
+    #[serde(rename = "not-registered")]
+    NotRegistered,
     #[serde(rename = "none-pending")]
     NonePending,
 }
@@ -5731,7 +5762,7 @@ impl CommandErrorCode {
         match self {
             CommandErrorCode::PeerUnavailable => "peer-unavailable",
             CommandErrorCode::NotFound => "not-found",
-            CommandErrorCode::Unauthorized => "unauthorized",
+            CommandErrorCode::NotRegistered => "not-registered",
             CommandErrorCode::NonePending => "none-pending",
         }
     }
@@ -5824,6 +5855,99 @@ impl CommentingJobParamsTone {
             CommentingJobParamsTone::Explanatory => "explanatory",
             CommentingJobParamsTone::Conversational => "conversational",
             CommentingJobParamsTone::Technical => "technical",
+        }
+    }
+}
+
+/// A `job:completed` to append.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompletedJobAppend {
+    pub r#type: CompletedJobAppendType,
+    pub payload: JobCompletedPayload,
+}
+
+impl CompletedJobAppend {
+    /// The `CompletedJobAppend` that states these and nothing else.
+    pub fn new(payload: JobCompletedPayload) -> Self {
+        Self {
+            r#type: CompletedJobAppendType::JobCompleted,
+            payload,
+        }
+    }
+}
+
+schema!(CompletedJobAppend);
+held!(CompletedJobAppend);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum CompletedJobAppendType {
+    #[serde(rename = "job:completed")]
+    JobCompleted,
+}
+
+impl CompletedJobAppendType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            CompletedJobAppendType::JobCompleted => "job:completed",
+        }
+    }
+}
+
+/// Its holder says that a job is done.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompletedJobSettleCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The sender's attempt, which this ends.
+    pub attempt: JobAttempt,
+    pub outcome: CompletedJobSettleCommandOutcome,
+    /// What the holder has to say of the work. A program states it, and a person need not. One of another kind of job than this one is refused. What was made is no part of it: the record says that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<JobResult>,
+}
+
+impl CompletedJobSettleCommand {
+    /// The `CompletedJobSettleCommand` that states these and nothing else.
+    pub fn new(job_id: JobId, attempt: JobAttempt) -> Self {
+        Self {
+            _user_id: None,
+            instrument: None,
+            job_id,
+            attempt,
+            outcome: CompletedJobSettleCommandOutcome::Completed,
+            result: None,
+        }
+    }
+}
+
+schema!(CompletedJobSettleCommand);
+held!(CompletedJobSettleCommand);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum CompletedJobSettleCommandOutcome {
+    #[serde(rename = "completed")]
+    Completed,
+}
+
+impl CompletedJobSettleCommandOutcome {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            CompletedJobSettleCommandOutcome::Completed => "completed",
         }
     }
 }
@@ -6559,6 +6683,8 @@ pub struct ConformanceHeldJob {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     pub params: JobParams,
+    /// The attempt in which the worker holds it. Everything it says or writes for the job names it.
+    pub attempt: JobAttempt,
     /// The units a worker has finished, merged across checkpoints and failures as a set.
     #[serde(rename = "completedUnits")]
     pub completed_units: Vec<String>,
@@ -6567,22 +6693,22 @@ pub struct ConformanceHeldJob {
     pub unit_cursors: std::collections::BTreeMap<String, UnitCursor>,
     #[serde(rename = "retryCount")]
     pub retry_count: u64,
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
-    /// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+    /// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
     pub description: ConformanceHeldJobDescription,
 }
 
 schema!(ConformanceHeldJob);
 held!(ConformanceHeldJob);
 
-/// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's GenerationJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
+/// The params the worker hands out, as its verb's: a `mark` job's MarkJobParams, a `yield` job's YieldJobParams, without what the dispatcher adds (contract/WORKER-CONTRACT.md R3).
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum ConformanceHeldJobDescription {
     MarkJobParams(MarkJobParams),
-    GenerationJobParams(GenerationJobParams),
+    YieldJobParams(YieldJobParams),
 }
 
 impl ConformanceHeldJobDescription {
@@ -6673,99 +6799,111 @@ impl ConformanceHeldJobDescription {
                 values: None,
             },
         ],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["title", "storageUri", "context"],
-            allowed: None,
-            fixed: &[(
-                "outputMediaType",
-                &[
-                    Literal::Text("text/plain"),
-                    Literal::Text("text/markdown"),
-                    Literal::Text("text/html"),
-                    Literal::Text("text/css"),
-                    Literal::Text("text/csv"),
-                    Literal::Text("text/xml"),
-                    Literal::Text("application/json"),
-                    Literal::Text("application/xml"),
-                    Literal::Text("application/yaml"),
-                    Literal::Text("application/x-yaml"),
-                    Literal::Text("application/pdf"),
-                    Literal::Text("application/msword"),
-                    Literal::Text(
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        &[
+            Signature {
+                kind: Kind::Object,
+                required: &["yields", "title", "storageUri", "context"],
+                allowed: None,
+                fixed: &[
+                    ("yields", &[Literal::Text("resource")]),
+                    (
+                        "outputMediaType",
+                        &[
+                            Literal::Text("text/plain"),
+                            Literal::Text("text/markdown"),
+                            Literal::Text("text/html"),
+                            Literal::Text("text/css"),
+                            Literal::Text("text/csv"),
+                            Literal::Text("text/xml"),
+                            Literal::Text("application/json"),
+                            Literal::Text("application/xml"),
+                            Literal::Text("application/yaml"),
+                            Literal::Text("application/x-yaml"),
+                            Literal::Text("application/pdf"),
+                            Literal::Text("application/msword"),
+                            Literal::Text(
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            ),
+                            Literal::Text("application/vnd.ms-excel"),
+                            Literal::Text(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            ),
+                            Literal::Text("application/vnd.ms-powerpoint"),
+                            Literal::Text(
+                                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                            ),
+                            Literal::Text("application/zip"),
+                            Literal::Text("application/gzip"),
+                            Literal::Text("application/x-tar"),
+                            Literal::Text("application/x-7z-compressed"),
+                            Literal::Text("application/octet-stream"),
+                            Literal::Text("application/wasm"),
+                            Literal::Text("image/png"),
+                            Literal::Text("image/jpeg"),
+                            Literal::Text("image/gif"),
+                            Literal::Text("image/webp"),
+                            Literal::Text("image/svg+xml"),
+                            Literal::Text("image/bmp"),
+                            Literal::Text("image/tiff"),
+                            Literal::Text("image/x-icon"),
+                            Literal::Text("application/vnd.apple.drawing"),
+                            Literal::Text("application/vnd.xynolog.anchored-text+json"),
+                            Literal::Text("video/mp4"),
+                            Literal::Text("video/mpeg"),
+                            Literal::Text("video/webm"),
+                            Literal::Text("video/ogg"),
+                            Literal::Text("video/quicktime"),
+                            Literal::Text("video/x-msvideo"),
+                            Literal::Text("audio/mpeg"),
+                            Literal::Text("audio/wav"),
+                            Literal::Text("audio/ogg"),
+                            Literal::Text("audio/webm"),
+                            Literal::Text("audio/aac"),
+                            Literal::Text("audio/flac"),
+                            Literal::Text("audio/mp4"),
+                            Literal::Text("text/javascript"),
+                            Literal::Text("application/javascript"),
+                            Literal::Text("text/x-typescript"),
+                            Literal::Text("application/typescript"),
+                            Literal::Text("text/x-python"),
+                            Literal::Text("text/x-java"),
+                            Literal::Text("text/x-c"),
+                            Literal::Text("text/x-c++"),
+                            Literal::Text("text/x-csharp"),
+                            Literal::Text("text/x-go"),
+                            Literal::Text("text/x-rust"),
+                            Literal::Text("text/x-ruby"),
+                            Literal::Text("text/x-php"),
+                            Literal::Text("text/x-swift"),
+                            Literal::Text("text/x-kotlin"),
+                            Literal::Text("text/x-shell"),
+                            Literal::Text("font/woff"),
+                            Literal::Text("font/woff2"),
+                            Literal::Text("font/ttf"),
+                            Literal::Text("font/otf"),
+                        ],
                     ),
-                    Literal::Text("application/vnd.ms-excel"),
-                    Literal::Text(
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    ),
-                    Literal::Text("application/vnd.ms-powerpoint"),
-                    Literal::Text(
-                        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                    ),
-                    Literal::Text("application/zip"),
-                    Literal::Text("application/gzip"),
-                    Literal::Text("application/x-tar"),
-                    Literal::Text("application/x-7z-compressed"),
-                    Literal::Text("application/octet-stream"),
-                    Literal::Text("application/wasm"),
-                    Literal::Text("image/png"),
-                    Literal::Text("image/jpeg"),
-                    Literal::Text("image/gif"),
-                    Literal::Text("image/webp"),
-                    Literal::Text("image/svg+xml"),
-                    Literal::Text("image/bmp"),
-                    Literal::Text("image/tiff"),
-                    Literal::Text("image/x-icon"),
-                    Literal::Text("application/vnd.apple.drawing"),
-                    Literal::Text("video/mp4"),
-                    Literal::Text("video/mpeg"),
-                    Literal::Text("video/webm"),
-                    Literal::Text("video/ogg"),
-                    Literal::Text("video/quicktime"),
-                    Literal::Text("video/x-msvideo"),
-                    Literal::Text("audio/mpeg"),
-                    Literal::Text("audio/wav"),
-                    Literal::Text("audio/ogg"),
-                    Literal::Text("audio/webm"),
-                    Literal::Text("audio/aac"),
-                    Literal::Text("audio/flac"),
-                    Literal::Text("audio/mp4"),
-                    Literal::Text("text/javascript"),
-                    Literal::Text("application/javascript"),
-                    Literal::Text("text/x-typescript"),
-                    Literal::Text("application/typescript"),
-                    Literal::Text("text/x-python"),
-                    Literal::Text("text/x-java"),
-                    Literal::Text("text/x-c"),
-                    Literal::Text("text/x-c++"),
-                    Literal::Text("text/x-csharp"),
-                    Literal::Text("text/x-go"),
-                    Literal::Text("text/x-rust"),
-                    Literal::Text("text/x-ruby"),
-                    Literal::Text("text/x-php"),
-                    Literal::Text("text/x-swift"),
-                    Literal::Text("text/x-kotlin"),
-                    Literal::Text("text/x-shell"),
-                    Literal::Text("font/woff"),
-                    Literal::Text("font/woff2"),
-                    Literal::Text("font/ttf"),
-                    Literal::Text("font/otf"),
                 ],
-            )],
-            values: None,
-        }],
+                values: None,
+            },
+            Signature {
+                kind: Kind::Object,
+                required: &["yields", "mediaType"],
+                allowed: Some(&["yields", "mediaType", "replaces"]),
+                fixed: &[
+                    ("yields", &[Literal::Text("anchored-text")]),
+                    ("mediaType", &[Literal::Text("application/pdf")]),
+                ],
+                values: None,
+            },
+        ],
     ];
 }
 
-union!(
-    ConformanceHeldJobDescription,
-    MarkJobParams,
-    GenerationJobParams,
-);
+union!(ConformanceHeldJobDescription, MarkJobParams, YieldJobParams);
 member!(ConformanceHeldJobDescription::MarkJobParams(MarkJobParams));
-member!(ConformanceHeldJobDescription::GenerationJobParams(
-    GenerationJobParams,
+member!(ConformanceHeldJobDescription::YieldJobParams(
+    YieldJobParams,
 ));
 
 /// A read over HTTP a live case expects the client to make: an operation of the gateway's API by its method and path, with the values its path and its query carry. The stand-in Archivist answers it from what the case seeded.
@@ -6776,6 +6914,9 @@ pub struct ConformanceHttpFetch {
     pub fetch: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub params: Option<serde_json::Value>,
+    /// The status it was answered: 200 where the case does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<u16>,
 }
 
 impl ConformanceHttpFetch {
@@ -6784,6 +6925,7 @@ impl ConformanceHttpFetch {
         Self {
             fetch: fetch.into(),
             params: None,
+            status: None,
         }
     }
 }
@@ -7027,7 +7169,7 @@ impl ConformanceStep {
                     Literal::Text("content"),
                     Literal::Text("description"),
                     Literal::Text("annotations"),
-                    Literal::Text("anchored-text"),
+                    Literal::Text("representation"),
                     Literal::Text("conversation"),
                     Literal::Text("conversation-run"),
                     Literal::Text("uploaded"),
@@ -7100,7 +7242,7 @@ impl ConformanceStep {
         &[Signature {
             kind: Kind::Object,
             required: &["fetch"],
-            allowed: Some(&["fetch", "params"]),
+            allowed: Some(&["fetch", "params", "status"]),
             fixed: &[],
             values: None,
         }],
@@ -7236,8 +7378,8 @@ pub enum ConformanceStepBackendBackend {
     Description,
     #[serde(rename = "annotations")]
     Annotations,
-    #[serde(rename = "anchored-text")]
-    AnchoredText,
+    #[serde(rename = "representation")]
+    Representation,
     #[serde(rename = "conversation")]
     Conversation,
     #[serde(rename = "conversation-run")]
@@ -7282,7 +7424,7 @@ impl ConformanceStepBackendBackend {
             ConformanceStepBackendBackend::Content => "content",
             ConformanceStepBackendBackend::Description => "description",
             ConformanceStepBackendBackend::Annotations => "annotations",
-            ConformanceStepBackendBackend::AnchoredText => "anchored-text",
+            ConformanceStepBackendBackend::Representation => "representation",
             ConformanceStepBackendBackend::Conversation => "conversation",
             ConformanceStepBackendBackend::ConversationRun => "conversation-run",
             ConformanceStepBackendBackend::Uploaded => "uploaded",
@@ -7457,7 +7599,7 @@ impl ConformanceStepFetchesFetchesItem {
         &[Signature {
             kind: Kind::Object,
             required: &["fetch"],
-            allowed: Some(&["fetch", "params"]),
+            allowed: Some(&["fetch", "params", "status"]),
             fixed: &[],
             values: None,
         }],
@@ -8662,6 +8804,7 @@ held!(CreateAnnotationRequest);
 #[serde(deny_unknown_fields)]
 pub struct CreateFromTokenOptions {
     pub token: String,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The clone's text, uploaded as its content.
     pub content: String,
@@ -8805,6 +8948,27 @@ impl<P> crate::required::Held for Delivered<P> {
     }
 }
 
+/// A media type whose text is derived: not its bytes decoded, but read from them and added to the resource as an anchored text. Each type whose `textSource` in definitions/tables/media_types/registry.ml is `derived`, and no other.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum DerivedTextMediaType {
+    #[serde(rename = "application/pdf")]
+    ApplicationPdf,
+}
+
+impl DerivedTextMediaType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            DerivedTextMediaType::ApplicationPdf => "application/pdf",
+        }
+    }
+}
+
+schema!(DerivedTextMediaType);
+held!(DerivedTextMediaType);
+
 /// What a device-authorization grant (RFC 8628) shows the person signing in: the code they enter, and where.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -8932,7 +9096,7 @@ member!(DirectoryEntry::DirEntry(DirEntry));
 schema!(DirectoryEntry);
 held!(DirectoryEntry);
 
-/// One knowledge base the Xynolog launcher manages on this machine, as published in the discovery document (see DiscoveryDocument). Endpoints and identity only — never credentials; login remains the consumer's per-KB business.
+/// One knowledge base the Xynolog launcher manages on this machine: the address it is reached at, and which it is. Endpoints and identity only — never credentials; login remains the consumer's per-KB business.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct DiscoveredKB {
     /// Hostname the KB is reachable on from this machine (always "localhost" — local stacks bind locally and codespace KBs arrive through a local port forward)
@@ -8944,13 +9108,13 @@ pub struct DiscoveredKB {
     /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     pub did: KbDid,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
-    /// The agent that owns this entry's lifecycle (the launcher writes "xynolog-launcher"). Consumers treat managed entries as authoritative for themselves — upsert on appearance, remove on disappearance — and never touch entries they did not write.
+    /// The agent that owns this entry's lifecycle (the launcher writes "xynolog-launcher").
     #[serde(rename = "managedBy")]
     pub managed_by: String,
 }
@@ -8979,321 +9143,6 @@ impl DiscoveredKB {
 schema!(DiscoveredKB);
 held!(DiscoveredKB);
 
-/// No launcher was found, and why.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryAbsent {
-    pub kind: DiscoveryAbsentKind,
-    /// Why.
-    pub reason: DiscoveryAbsentReason,
-    /// What was wrong, in words, when there is more to say.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub diagnostic: Option<String>,
-}
-
-impl DiscoveryAbsent {
-    /// The `DiscoveryAbsent` that states these and nothing else.
-    pub fn new(reason: DiscoveryAbsentReason) -> Self {
-        Self {
-            kind: DiscoveryAbsentKind::Absent,
-            reason,
-            diagnostic: None,
-        }
-    }
-}
-
-schema!(DiscoveryAbsent);
-held!(DiscoveryAbsent);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryAbsentKind {
-    #[serde(rename = "absent")]
-    Absent,
-}
-
-impl DiscoveryAbsentKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryAbsentKind::Absent => "absent",
-        }
-    }
-}
-
-/// Why a client that read a launcher's discovery document found no launcher: one of the reasons of definitions/tables/client/discovery_absent.ml, which says what each means.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryAbsentReason {
-    /// There is no document where it was looked for: no file, an HTTP status that is not success, or a page that is not JSON.
-    #[serde(rename = "not-found")]
-    NotFound,
-    /// There is a document, and it is not JSON.
-    #[serde(rename = "not-json")]
-    NotJson,
-    /// It is JSON, and not a discovery document: one entry that is not what the schema says makes the whole document invalid, since a partial reading would hide a running knowledge base without a trace.
-    #[serde(rename = "invalid")]
-    Invalid,
-    /// It is a discovery document of a version this client does not speak, and is not read in part.
-    #[serde(rename = "unsupported-version")]
-    UnsupportedVersion,
-    /// It could not be read at all: the file could not be opened or decoded, or the request got no answer by its deadline.
-    #[serde(rename = "unreadable")]
-    Unreadable,
-}
-
-impl DiscoveryAbsentReason {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryAbsentReason::NotFound => "not-found",
-            DiscoveryAbsentReason::NotJson => "not-json",
-            DiscoveryAbsentReason::Invalid => "invalid",
-            DiscoveryAbsentReason::UnsupportedVersion => "unsupported-version",
-            DiscoveryAbsentReason::Unreadable => "unreadable",
-        }
-    }
-}
-
-schema!(DiscoveryAbsentReason);
-held!(DiscoveryAbsentReason);
-
-/// How one poll's knowledge bases changed since the last state it gave.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryDiff {
-    /// The state the poll found.
-    pub state: DiscoveryState,
-    /// Each knowledge base the last state did not have.
-    pub added: Vec<DiscoveredKB>,
-    /// Each knowledge base the last state had at the same address, now otherwise.
-    pub updated: Vec<DiscoveredKB>,
-    /// Each knowledge base the last state had, and this one does not.
-    pub removed: Vec<DiscoveredKB>,
-    /// Each address, as host:port, that more than one of the state's knowledge bases is at. At most one of them is true: `added` and `removed` count each address once, and every one is in `state`.
-    pub duplicated: Vec<String>,
-}
-
-schema!(DiscoveryDiff);
-held!(DiscoveryDiff);
-
-/// The launcher's KB discovery document — the schema of \<stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) regenerates on every stack mutation and the Browser container mounts read-only at /discovery. NOT an API endpoint: a static document fetched same-origin by browsers (via the Browser's static server). An empty kbs list is meaningful ("the launcher manages nothing right now") and distinct from an absent file.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct DiscoveryDocument {
-    /// Document schema version. Consumers MUST check it and ignore documents they do not understand.
-    pub version: DiscoveryDocumentVersion,
-    /// Every KB the launcher currently manages, local and forwarded
-    pub kbs: Vec<DiscoveredKB>,
-}
-
-impl DiscoveryDocument {
-    /// The `DiscoveryDocument` that states these and nothing else.
-    pub fn new(kbs: Vec<DiscoveredKB>) -> Self {
-        Self {
-            version: DiscoveryDocumentVersion,
-            kbs,
-        }
-    }
-}
-
-schema!(DiscoveryDocument);
-held!(DiscoveryDocument);
-
-/// Document schema version. Consumers MUST check it and ignore documents they do not understand.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DiscoveryDocumentVersion;
-
-constant!(DiscoveryDocumentVersion, u64, 1);
-
-/// The knowledge bases a launcher manages: none is a launcher that manages nothing.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryManaged {
-    pub kind: DiscoveryManagedKind,
-    /// Each knowledge base, as the document lists it.
-    pub kbs: Vec<DiscoveredKB>,
-}
-
-impl DiscoveryManaged {
-    /// The `DiscoveryManaged` that states these and nothing else.
-    pub fn new(kbs: Vec<DiscoveredKB>) -> Self {
-        Self {
-            kind: DiscoveryManagedKind::Managed,
-            kbs,
-        }
-    }
-}
-
-schema!(DiscoveryManaged);
-held!(DiscoveryManaged);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryManagedKind {
-    #[serde(rename = "managed")]
-    Managed,
-}
-
-impl DiscoveryManagedKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryManagedKind::Managed => "managed",
-        }
-    }
-}
-
-/// What one read of a launcher's discovery document gave: a DiscoveryState's absent or managed, or that nothing changed since the last read. Told apart by `kind`, as DiscoveryState's are.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
-#[serde(untagged)]
-pub enum DiscoveryRead {
-    DiscoveryAbsent(DiscoveryAbsent),
-    DiscoveryManaged(DiscoveryManaged),
-    DiscoveryUnchanged(DiscoveryUnchanged),
-}
-
-impl DiscoveryRead {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "reason"],
-            allowed: Some(&["kind", "reason", "diagnostic"]),
-            fixed: &[
-                ("kind", &[Literal::Text("absent")]),
-                (
-                    "reason",
-                    &[
-                        Literal::Text("not-found"),
-                        Literal::Text("not-json"),
-                        Literal::Text("invalid"),
-                        Literal::Text("unsupported-version"),
-                        Literal::Text("unreadable"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "kbs"],
-            allowed: Some(&["kind", "kbs"]),
-            fixed: &[("kind", &[Literal::Text("managed")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind"],
-            allowed: Some(&["kind"]),
-            fixed: &[("kind", &[Literal::Text("unchanged")])],
-            values: None,
-        }],
-    ];
-}
-
-union!(
-    DiscoveryRead,
-    DiscoveryAbsent,
-    DiscoveryManaged,
-    DiscoveryUnchanged,
-);
-member!(DiscoveryRead::DiscoveryAbsent(DiscoveryAbsent));
-member!(DiscoveryRead::DiscoveryManaged(DiscoveryManaged));
-member!(DiscoveryRead::DiscoveryUnchanged(DiscoveryUnchanged));
-schema!(DiscoveryRead);
-held!(DiscoveryRead);
-
-/// What a launcher's discovery document says, told apart by `kind`: no launcher was found, or the knowledge bases one manages. A launcher that manages none is not an absent one.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
-#[serde(untagged)]
-pub enum DiscoveryState {
-    DiscoveryAbsent(DiscoveryAbsent),
-    DiscoveryManaged(DiscoveryManaged),
-}
-
-impl DiscoveryState {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "reason"],
-            allowed: Some(&["kind", "reason", "diagnostic"]),
-            fixed: &[
-                ("kind", &[Literal::Text("absent")]),
-                (
-                    "reason",
-                    &[
-                        Literal::Text("not-found"),
-                        Literal::Text("not-json"),
-                        Literal::Text("invalid"),
-                        Literal::Text("unsupported-version"),
-                        Literal::Text("unreadable"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["kind", "kbs"],
-            allowed: Some(&["kind", "kbs"]),
-            fixed: &[("kind", &[Literal::Text("managed")])],
-            values: None,
-        }],
-    ];
-}
-
-union!(DiscoveryState, DiscoveryAbsent, DiscoveryManaged);
-member!(DiscoveryState::DiscoveryAbsent(DiscoveryAbsent));
-member!(DiscoveryState::DiscoveryManaged(DiscoveryManaged));
-schema!(DiscoveryState);
-held!(DiscoveryState);
-
-/// Nothing changed since the last read of a launcher's discovery document.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct DiscoveryUnchanged {
-    pub kind: DiscoveryUnchangedKind,
-}
-
-impl Default for DiscoveryUnchanged {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl DiscoveryUnchanged {
-    /// The `DiscoveryUnchanged` that states what it must and nothing else.
-    pub fn new() -> Self {
-        Self {
-            kind: DiscoveryUnchangedKind::Unchanged,
-        }
-    }
-}
-
-schema!(DiscoveryUnchanged);
-held!(DiscoveryUnchanged);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum DiscoveryUnchangedKind {
-    #[serde(rename = "unchanged")]
-    Unchanged,
-}
-
-impl DiscoveryUnchangedKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            DiscoveryUnchangedKind::Unchanged => "unchanged",
-        }
-    }
-}
-
 /// Everything the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. The launcher writes it for the dispatcher it starts, from the knowledge base's stack documents, and the dispatcher reads it from the path its `--config` flag names (its image passes `/etc/xynolog/dispatcher.json`). Started without `--config`, or with a path that names no file, the dispatcher refuses to start and says which. Secrets are never values here: a field that needs one names the environment variable holding it. The dispatcher's other inputs are the environment variables definitions/tables/service_environment/variables.ml lists for it, and the ones this document names. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -9308,7 +9157,7 @@ pub struct DispatcherConfig {
     pub queue: DispatcherConfigQueue,
     /// The port the dispatcher answers `/health` on.
     pub port: u16,
-    /// The queue's clocks, in milliseconds. The launcher writes the values a deployment runs with; a test harness shrinks them.
+    /// The queue's clocks, in milliseconds. None of them is on how long a job is held. The launcher writes the values a deployment runs with; a test harness shrinks them.
     pub timing: DispatcherConfigTiming,
     #[serde(rename = "logLevel")]
     pub log_level: LogLevel,
@@ -9346,23 +9195,20 @@ impl DispatcherConfigQueue {
     }
 }
 
-/// The queue's clocks, in milliseconds. The launcher writes the values a deployment runs with; a test harness shrinks them.
+/// The queue's clocks, in milliseconds. None of them is on how long a job is held. The launcher writes the values a deployment runs with; a test harness shrinks them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DispatcherConfigTiming {
-    /// How often the queue wakes workers again for its pending jobs and sweeps for dead workers. Waking them again is insurance against a lost wake-up, not dispatch.
-    #[serde(rename = "tickMs")]
-    pub tick_ms: u64,
-    /// How long a running job may go without progress, a checkpoint or a claim before its worker is presumed dead.
-    #[serde(rename = "staleRunningMs")]
-    pub stale_running_ms: u64,
+    /// How soon the Steward asks again for what it could not read or ask for.
+    #[serde(rename = "askAgainMs")]
+    pub ask_again_ms: u64,
     /// How long the broker waits, after this dispatcher stops renewing a job's lease, before redelivering its message.
     #[serde(rename = "ackWaitMs")]
     pub ack_wait_ms: u64,
     /// How long the queue keeps a job once it has ended, and a job record that does not decode after its last write. Past it no list and no status gives the job.
     #[serde(rename = "retentionMs")]
     pub retention_ms: u64,
-    /// How often the jobs and records past `retentionMs` are announced as let go of, and deleted.
+    /// How often the jobs and records past `retentionMs` are announced as let go of, and deleted, and how often the Steward looks at every resource.
     #[serde(rename = "retentionSweepMs")]
     pub retention_sweep_ms: u64,
     /// The least time between two progress writes for one job. A report that comes sooner waits, in place of any that waits already, and is written when this has passed.
@@ -9445,7 +9291,7 @@ pub struct DispatcherMessages {
     pub _comment: String,
     /// Each refusal the dispatcher makes itself, on the operation's failure channel.
     pub refusals: Vec<DispatcherMessagesRefusalsItem>,
-    /// Each error the dispatcher writes into a job on its own, as a `job:fail` would.
+    /// Each error the dispatcher ends a job with in words of its own.
     pub errors: Vec<DispatcherMessagesErrorsItem>,
 }
 
@@ -9469,9 +9315,9 @@ pub struct DispatcherMessagesErrorsItem {
 pub struct DispatcherMessagesRefusalsItem {
     /// The situation's name.
     pub name: String,
-    /// The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the dispatcher answers.
-    pub operation: String,
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// The operations it refuses: requests of definitions/tables/bus/registry.ml's operations that the dispatcher answers.
+    pub operations: Vec<String>,
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// When it is written, and what fills each `{name}` of its text.
@@ -9484,13 +9330,13 @@ impl DispatcherMessagesRefusalsItem {
     /// The `DispatcherMessagesRefusalsItem` that states these and nothing else.
     pub fn new(
         name: impl Into<String>,
-        operation: impl Into<String>,
+        operations: Vec<String>,
         situation: impl Into<String>,
         message: impl Into<String>,
     ) -> Self {
         Self {
             name: name.into(),
-            operation: operation.into(),
+            operations,
             code: None,
             situation: situation.into(),
             message: message.into(),
@@ -9595,28 +9441,18 @@ pub struct EmptyObject {}
 #[serde(deny_unknown_fields)]
 pub struct Engine {
     pub provider: InferenceProvider,
-    /// The model identifier, as the provider names it.
+    /// The model identifier, as the provider names it: at most 256 code points.
     pub model: String,
 }
 
 schema!(Engine);
 held!(Engine);
 
-/// One of the knowledge base's engines: a provider and a model its Inference document names, and the jobs the document has it used for. An engine is not a principal: whichever worker claims a job does it, under its own account, and names on each write the engine it used, if any. Carries no inference limits: the services that hold the inference credentials report those (InferenceLimitsResult).
+/// One of the knowledge base's engines: a provider and a model its Inference document names. An engine is not a principal: whoever takes a job does it, under their own account, and names on each write the engine they used, if any. Who takes which jobs, and with what engine, the dispatcher says (`job:workers-requested`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EngineEntry {
     pub engine: Engine,
-    /// The jobs the knowledge base's Inference document has this engine used for, as a claim names them. Absent for an engine only Librarian actors ask.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub jobs: Option<Vec<JobFilter>>,
-}
-
-impl EngineEntry {
-    /// The `EngineEntry` that states these and nothing else.
-    pub fn new(engine: Engine) -> Self {
-        Self { engine, jobs: None }
-    }
 }
 
 schema!(EngineEntry);
@@ -9638,9 +9474,6 @@ held!(EngineLimits);
 #[serde(deny_unknown_fields)]
 pub struct EngineWithLimits {
     pub engine: Engine,
-    /// The jobs the knowledge base's Inference document has this engine used for, as a claim names them. Absent for an engine only Librarian actors ask.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub jobs: Option<Vec<JobFilter>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limits: Option<InferenceLimits>,
 }
@@ -9650,7 +9483,6 @@ impl EngineWithLimits {
     pub fn new(engine: Engine) -> Self {
         Self {
             engine,
-            jobs: None,
             limits: None,
         }
     }
@@ -9905,7 +9737,7 @@ pub struct ErrorsCodesBusRequestCodesItem {
     pub code: String,
     /// Its documentation, in prose: what a generated type or member says of it.
     pub docs: String,
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wire: Option<CommandErrorCode>,
 }
@@ -10099,7 +9931,7 @@ impl Expected {
 schema!(Expected);
 held!(Expected);
 
-/// A successful extraction: the anchored text plus its provenance. The 'extracted' member of ExtractionOutcome, the record the anchored-text store holds.
+/// A successful extraction: the anchored text plus its provenance. The 'extracted' member of ExtractionOutcome.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct ExtractedText {
     /// Reading-order text of the whole resource.
@@ -10213,6 +10045,8 @@ pub enum ExtractionDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl ExtractionDeclinedReason {
@@ -10223,6 +10057,7 @@ impl ExtractionDeclinedReason {
             ExtractionDeclinedReason::Encrypted => "encrypted",
             ExtractionDeclinedReason::Corrupt => "corrupt",
             ExtractionDeclinedReason::TooLarge => "too-large",
+            ExtractionDeclinedReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -10230,13 +10065,11 @@ impl ExtractionDeclinedReason {
 schema!(ExtractionDeclinedReason);
 held!(ExtractionDeclinedReason);
 
-/// How a text was extracted: a plain text taken as it is, a PDF's text layer read, a grid written as rows, a filled form's values read, or pixels read by OCR.
+/// How a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or by somebody who wrote it out or corrected it, a person or a model (`transcribed`).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum ExtractionMethod {
-    #[serde(rename = "text-passthrough")]
-    TextPassthrough,
     #[serde(rename = "pdf-text-layer")]
     PdfTextLayer,
     #[serde(rename = "table")]
@@ -10245,17 +10078,19 @@ pub enum ExtractionMethod {
     Form,
     #[serde(rename = "ocr")]
     Ocr,
+    #[serde(rename = "transcribed")]
+    Transcribed,
 }
 
 impl ExtractionMethod {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            ExtractionMethod::TextPassthrough => "text-passthrough",
             ExtractionMethod::PdfTextLayer => "pdf-text-layer",
             ExtractionMethod::Table => "table",
             ExtractionMethod::Form => "form",
             ExtractionMethod::Ocr => "ocr",
+            ExtractionMethod::Transcribed => "transcribed",
         }
     }
 }
@@ -10263,7 +10098,7 @@ impl ExtractionMethod {
 schema!(ExtractionMethod);
 held!(ExtractionMethod);
 
-/// The full outcome of text extraction for one representation — the record the anchored-text store holds and the wire serves. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence.
+/// The full outcome of text extraction for one representation. Discriminated on `kind`: 'extracted' — the anchored text with its provenance; 'declined' — a named decline. ocrConfidence is extraction quality for operators, deliberately not anchor confidence.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum ExtractionOutcome {
@@ -10283,11 +10118,11 @@ impl ExtractionOutcome {
                 (
                     "method",
                     &[
-                        Literal::Text("text-passthrough"),
                         Literal::Text("pdf-text-layer"),
                         Literal::Text("table"),
                         Literal::Text("form"),
                         Literal::Text("ocr"),
+                        Literal::Text("transcribed"),
                     ],
                 ),
                 (
@@ -10318,6 +10153,7 @@ impl ExtractionOutcome {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                     ],
                 ),
             ],
@@ -10332,83 +10168,112 @@ member!(ExtractionOutcome::ExtractionDeclined(ExtractionDeclined));
 schema!(ExtractionOutcome);
 held!(ExtractionOutcome);
 
-/// The dispatcher's word that the dead-worker sweep concluded a running job whose worker had gone silent, as a `job:fail` would have: it is retried when its budget allows, and failed otherwise.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct FailedJobConclusion {
-    /// The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: JobType,
-    /// The resource the job is about.
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    pub outcome: FailedJobConclusionOutcome,
-    /// The DID of the principal whose `job:create` created the job.
-    pub requester: UserId,
-    /// Which attempt the sweep concluded, 1-based: the job's `retryCount` before it, and one.
-    pub attempt: u64,
-    /// The sweep's error, the `presumed-dead` of definitions/tables/dispatcher/messages.ml.
-    pub error: String,
-    #[serde(rename = "failureClass")]
-    pub failure_class: FailureClass,
-    /// Whether the job was put back to `pending` to be tried again, by the predicate a `job:fail` is judged by.
-    #[serde(rename = "willRetry")]
-    pub will_retry: bool,
+/// A `job:failed` to append.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FailedJobAppend {
+    pub r#type: FailedJobAppendType,
+    pub payload: JobFailedPayload,
 }
 
-impl FailedJobConclusion {
-    /// The `FailedJobConclusion` that states these and nothing else.
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        job_id: JobId,
-        job_type: JobType,
-        resource_id: ResourceId,
-        requester: UserId,
-        attempt: u64,
-        error: impl Into<String>,
-        failure_class: FailureClass,
-        will_retry: bool,
-    ) -> Self {
+impl FailedJobAppend {
+    /// The `FailedJobAppend` that states these and nothing else.
+    pub fn new(payload: JobFailedPayload) -> Self {
         Self {
-            _user_id: None,
-            job_id,
-            job_type,
-            resource_id,
-            outcome: FailedJobConclusionOutcome::Failed,
-            requester,
-            attempt,
-            error: error.into(),
-            failure_class,
-            will_retry,
+            r#type: FailedJobAppendType::JobFailed,
+            payload,
         }
     }
 }
 
-schema!(FailedJobConclusion);
-held!(FailedJobConclusion);
+schema!(FailedJobAppend);
+held!(FailedJobAppend);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-pub enum FailedJobConclusionOutcome {
-    #[serde(rename = "failed")]
-    Failed,
+pub enum FailedJobAppendType {
+    #[serde(rename = "job:failed")]
+    JobFailed,
 }
 
-impl FailedJobConclusionOutcome {
+impl FailedJobAppendType {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            FailedJobConclusionOutcome::Failed => "failed",
+            FailedJobAppendType::JobFailed => "job:failed",
         }
     }
 }
 
-/// The class of a job's failure, stated by the worker, where the failure is still typed: at the gateway it is already text, and classing a failure by its text is what this exists to avoid. A job no worker concluded, because its worker stopped reporting, is classed by the dispatcher, as 'transient'. Each value is a claim. 'transient': nothing about the request was judged (the worker's own bound ran out, the provider said not now), so another attempt may succeed. 'deterministic': the same request cannot succeed on a second attempt. 'withheld': the model's provider had the request and withheld its answer, by a refusal or a content filter, and the same request is withheld again; nothing broke. A 'deterministic' or a 'withheld' failure is not retried, whatever retry budget is left. ABSENT means the failure was not classified, which is not the claim 'transient' makes; it is retried as a transient one is. Only a failure known to be deterministic or withheld is called so: calling a transient failure either one halves reliability, where the reverse costs one wasted attempt.
+/// Its holder says that they could not do a job. The dispatcher decides whether it is tried again.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FailedJobSettleCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The sender's attempt, which this ends.
+    pub attempt: JobAttempt,
+    pub outcome: FailedJobSettleCommandOutcome,
+    pub error: JobError,
+    #[serde(rename = "failureClass")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure_class: Option<FailureClass>,
+    /// The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.
+    #[serde(rename = "completedUnits")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completed_units: Option<Vec<String>>,
+    /// The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.
+    #[serde(rename = "unitCursors")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
+}
+
+impl FailedJobSettleCommand {
+    /// The `FailedJobSettleCommand` that states these and nothing else.
+    pub fn new(job_id: JobId, attempt: JobAttempt, error: JobError) -> Self {
+        Self {
+            _user_id: None,
+            instrument: None,
+            job_id,
+            attempt,
+            outcome: FailedJobSettleCommandOutcome::Failed,
+            error,
+            failure_class: None,
+            completed_units: None,
+            unit_cursors: None,
+        }
+    }
+}
+
+schema!(FailedJobSettleCommand);
+held!(FailedJobSettleCommand);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum FailedJobSettleCommandOutcome {
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+impl FailedJobSettleCommandOutcome {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            FailedJobSettleCommandOutcome::Failed => "failed",
+        }
+    }
+}
+
+/// The class of a job's failure, stated by its holder, where the failure is still typed: at the gateway it is already text, and classing a failure by its text is what this exists to avoid. Each value is a claim. 'transient': nothing about the request was judged (the worker's own bound ran out, the provider said not now), so another attempt may succeed. 'deterministic': the same request cannot succeed on a second attempt. 'withheld': the model's provider had the request and withheld its answer, by a refusal or a content filter, and the same request is withheld again; nothing broke. A 'deterministic' or a 'withheld' failure is not retried, whatever retry budget is left. ABSENT means the failure was not classified, which is not the claim 'transient' makes; it is retried as a transient one is. Only a failure known to be deterministic or withheld is called so: calling a transient failure either one halves reliability, where the reverse costs one wasted attempt.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -10581,7 +10446,7 @@ impl FollowerFollowingSweep {
     }
 }
 
-/// W3C Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 fragment, or of audio or video, named by a Media Fragments one. The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
+/// W3C Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's parameters `page` and `viewrect`, or of audio or video, named by a Media Fragments fragment. A `viewrect` here is measured from the page's bottom left corner, and not from the top left as in the RFC (contract/W3C-SELECTORS.md). The resource's media type says which of the two its value is read as, whether or not `conformsTo` does.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct FragmentSelector {
     pub r#type: FragmentSelectorType,
@@ -11233,7 +11098,7 @@ held!(GatherAnnotationRequest);
 /// The payload of `gather:failed`: a CommandError that names the annotation whose context could not be gathered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GatherFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -11317,7 +11182,7 @@ held!(GatherResourceComplete);
 /// The payload of `gather:resource-failed`: a CommandError that names the resource whose context could not be gathered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct GatherResourceFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -11705,10 +11570,12 @@ impl GatheredContextSemanticContext {
     }
 }
 
-/// The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
+/// The parameters of a `yield` job that yields a resource: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GenerationJobParams {
-    /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
+    /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
+    pub yields: GenerationJobRequestYields,
+    /// What the resource it makes is called. Not empty, and at most 1024 code points.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
@@ -11760,6 +11627,7 @@ impl GenerationJobParams {
         context: GatheredContext,
     ) -> Self {
         Self {
+            yields: GenerationJobRequestYields::Resource,
             title: title.into(),
             storage_uri: storage_uri.into(),
             prompt: None,
@@ -11780,10 +11648,12 @@ impl GenerationJobParams {
 schema!(GenerationJobParams);
 held!(GenerationJobParams);
 
-/// What a `yield` job is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what `job:queued` carries of the job's parameters.
+/// What a `yield` job that yields a resource is asked to make: every parameter of GenerationJobParams but its `context`, the input the resource is made from. It is what everybody is told of the job.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GenerationJobRequest {
-    /// Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is.
+    /// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
+    pub yields: GenerationJobRequestYields,
+    /// What the resource it makes is called. Not empty, and at most 1024 code points.
     pub title: String,
     /// Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made.
     #[serde(rename = "storageUri")]
@@ -11829,6 +11699,7 @@ impl GenerationJobRequest {
     /// The `GenerationJobRequest` that states these and nothing else.
     pub fn new(title: impl Into<String>, storage_uri: impl Into<String>) -> Self {
         Self {
+            yields: GenerationJobRequestYields::Resource,
             title: title.into(),
             storage_uri: storage_uri.into(),
             prompt: None,
@@ -11847,6 +11718,24 @@ impl GenerationJobRequest {
 
 schema!(GenerationJobRequest);
 held!(GenerationJobRequest);
+
+/// What the job yields: a resource. A job that yields a resource's anchored text takes other parameters.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum GenerationJobRequestYields {
+    #[serde(rename = "resource")]
+    Resource,
+}
+
+impl GenerationJobRequestYields {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            GenerationJobRequestYields::Resource => "resource",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetAnnotationHistoryResponse {
@@ -11944,6 +11833,7 @@ pub struct GetResourceByTokenResponse {
 schema!(GetResourceByTokenResponse);
 held!(GetResourceByTokenResponse);
 
+/// A resource's description, in JSON-LD: its descriptor, which lists its representations, and all its annotations.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct GetResourceResponse {
     pub resource: ResourceDescriptor,
@@ -12303,7 +12193,7 @@ pub struct HealthResponse {
 schema!(HealthResponse);
 held!(HealthResponse);
 
-/// The job a worker holds, as its claim hands it: read from the `JobRunning` that `job:claimed` carries, its metadata's id, type, units, cursors and retries, and its params with the resource they name. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
+/// The job a worker holds, as its claim hands it: read from the job that `job:claimed` carries, its attempt, its metadata's id, type, units, cursors and retries, and its params, with the resource they name and with the `context` that stands beside a job that yields a resource. A unit the job has not reached is no member of `completedUnits` and no key of `unitCursors`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeldJobRecord {
@@ -12314,6 +12204,8 @@ pub struct HeldJobRecord {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     pub params: JobParams,
+    /// The attempt in which the worker holds it. Everything it says or writes for the job names it.
+    pub attempt: JobAttempt,
     /// The units a worker has finished, merged across checkpoints and failures as a set.
     #[serde(rename = "completedUnits")]
     pub completed_units: Vec<String>,
@@ -12322,7 +12214,7 @@ pub struct HeldJobRecord {
     pub unit_cursors: std::collections::BTreeMap<String, UnitCursor>,
     #[serde(rename = "retryCount")]
     pub retry_count: u64,
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
 }
@@ -12429,7 +12321,7 @@ held!(HostPort);
 pub struct HttpEndpoint {
     /// Discriminant: the endpoint is a gateway reached over HTTP.
     pub kind: HttpEndpointKind,
-    /// The gateway's host, as a person or a discovery document gave it.
+    /// The gateway's host, as a person or the launcher gave it.
     pub host: String,
     /// The gateway's port.
     pub port: u16,
@@ -12653,6 +12545,94 @@ pub struct IdentityUsersListResult {
 schema!(IdentityUsersListResult);
 held!(IdentityUsersListResult);
 
+/// The account of a worker somebody else runs, in a knowledge base's launcher-managed identity realm. Its key is never included.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorker {
+    pub name: WorkerName,
+    /// The identity the account acts under in Xynolog.
+    pub identity: String,
+    /// Whether the identity provider currently allows this account to sign in.
+    pub enabled: bool,
+}
+
+schema!(IdentityWorker);
+held!(IdentityWorker);
+
+/// Let a worker somebody else runs in to one local knowledge base's launcher-managed Keycloak realm, by the public half of its key.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersGrantParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    pub target: LocalTarget,
+    /// What the worker is called at this knowledge base. A name this machine's own worker has there is refused.
+    pub name: WorkerName,
+    /// The public half of the worker's key, as xynolog worker key prints it on the machine that runs the worker: a JWK Set of one RSA key, or its PEM. A private key is refused, and nothing is registered.
+    pub key: String,
+}
+
+schema!(IdentityWorkersGrantParams);
+held!(IdentityWorkersGrantParams);
+
+/// The account the worker was let in by, and what whoever runs it needs to have it serve this knowledge base: xynolog worker kb add takes the last three. None of it is secret.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersGrantResult {
+    pub worker: IdentityWorker,
+    /// Whether the account is new. false: the name had one, which now holds this key, and the worker is the same one in the record.
+    pub created: bool,
+    pub did: KbDid,
+    /// The base URL the knowledge base's documents state for its gateway.
+    pub gateway: String,
+    /// The client the worker signs in as there.
+    #[serde(rename = "clientId")]
+    pub client_id: String,
+}
+
+schema!(IdentityWorkersGrantResult);
+held!(IdentityWorkersGrantResult);
+
+/// List the workers other people run that one local knowledge base's launcher-managed Keycloak realm lets in.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersListParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    pub target: LocalTarget,
+}
+
+schema!(IdentityWorkersListParams);
+held!(IdentityWorkersListParams);
+
+/// The workers other people run that the selected knowledge base lets in. This machine's own are workers.list's.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersListResult {
+    /// Their accounts, sorted by name.
+    pub workers: Vec<IdentityWorker>,
+}
+
+schema!(IdentityWorkersListResult);
+held!(IdentityWorkersListResult);
+
+/// Take back what identity.workers.grant gave.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IdentityWorkersRevokeParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    pub target: LocalTarget,
+    /// The worker, as this knowledge base calls it.
+    pub name: WorkerName,
+}
+
+schema!(IdentityWorkersRevokeParams);
+held!(IdentityWorkersRevokeParams);
+
 /// The container image a service runs, as a registry names it: `ghcr.io/xynolog/xynolog-gateway:26.12.0`.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
@@ -12776,7 +12756,7 @@ impl InferenceLimits {
 schema!(InferenceLimits);
 held!(InferenceLimits);
 
-/// Request for the inference limits of the engines one service holds a client for. Answered on job:limits-requested by the worker, and on gather:limits-requested and match:limits-requested by the librarian: each service that holds an inference credential reports for its own engines, so no other service needs one.
+/// Request for the inference limits of the engines the librarian holds a client for, on gather:limits-requested and match:limits-requested. Whoever runs a worker says the limits of its engine as it registers it (JobWorker).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 pub struct InferenceLimitsRequest {}
 
@@ -12897,15 +12877,15 @@ pub struct InferenceSpec {
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Instrument {
-    /// What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5).
+    /// What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points.
     pub name: String,
-    /// Who serves the thing, where somebody does (e.g. ollama, anthropic).
+    /// Who serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 code points.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provider: Option<String>,
-    /// Which version of the thing it was.
+    /// Which version of the thing it was. At most 256 code points.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
-    /// How the thing was set (e.g. temperature, maxTokens): names of the writer's choosing, each with a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is.
+    /// How the thing was set (e.g. temperature, maxTokens): at most 64 settings, by names of the writer's choosing of at most 64 code points, each a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settings: Option<std::collections::BTreeMap<String, InstrumentSettingsValue>>,
 }
@@ -13128,7 +13108,7 @@ impl JanusGraphConfigType {
     }
 }
 
-/// A job as the dispatcher holds it. Its `status` decides which timestamps and outcome fields it carries. It is what the queue stores, inside a JobRecord, what a claim returns (`job:claimed`, always `running`), and what a status and a list answer and an announcement tells (`job:status-result`, `job:list-result`, `job:announce`), a `yield` job's params there without their `context`.
+/// A job as the dispatcher holds it, and as everybody is given it: stored, answered, listed and announced alike, so that one `metadata.revision` is one job. Its `status` decides what else it says. What a job that yields a resource is to make it from, its `context`, is never in it: it stands beside the job where the queue stores it, in a JobRecord, and where whoever holds it is given it (`job:take-ok`, `job:claimed`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum Job {
@@ -13145,20 +13125,34 @@ impl Job {
         &[Signature {
             kind: Kind::Object,
             required: &["status", "metadata", "params"],
-            allowed: Some(&["status", "metadata", "params"]),
+            allowed: Some(&["status", "metadata", "params", "lastAttempt"]),
             fixed: &[("status", &[Literal::Text("pending")])],
             values: None,
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &["status", "metadata", "params", "startedAt", "progress"],
+            required: &[
+                "status",
+                "metadata",
+                "params",
+                "attempt",
+                "holder",
+                "startedAt",
+                "progress",
+                "heardAt",
+            ],
             allowed: Some(&[
                 "status",
                 "metadata",
                 "params",
+                "attempt",
+                "holder",
                 "startedAt",
                 "progress",
-                "cancelRequestedBy",
+                "heardAt",
+                "worker",
+                "cancelRequested",
+                "lastAttempt",
             ]),
             fixed: &[("status", &[Literal::Text("running")])],
             values: None,
@@ -13169,16 +13163,23 @@ impl Job {
                 "status",
                 "metadata",
                 "params",
+                "attempt",
+                "holder",
                 "startedAt",
+                "progress",
                 "completedAt",
-                "result",
             ],
             allowed: Some(&[
                 "status",
                 "metadata",
                 "params",
+                "attempt",
+                "holder",
                 "startedAt",
+                "progress",
                 "completedAt",
+                "cancelRequested",
+                "made",
                 "result",
             ]),
             fixed: &[("status", &[Literal::Text("complete")])],
@@ -13191,8 +13192,13 @@ impl Job {
                 "status",
                 "metadata",
                 "params",
+                "attempt",
+                "holder",
                 "startedAt",
+                "progress",
                 "completedAt",
+                "cancelRequested",
+                "made",
                 "error",
                 "failureClass",
             ]),
@@ -13211,14 +13217,24 @@ impl Job {
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &["status", "metadata", "params", "completedAt"],
+            required: &[
+                "status",
+                "metadata",
+                "params",
+                "completedAt",
+                "cancelRequested",
+            ],
             allowed: Some(&[
                 "status",
                 "metadata",
                 "params",
+                "attempt",
+                "holder",
                 "startedAt",
+                "progress",
                 "completedAt",
-                "cancelledBy",
+                "cancelRequested",
+                "made",
             ]),
             fixed: &[("status", &[Literal::Text("cancelled")])],
             values: None,
@@ -13242,7 +13258,7 @@ member!(Job::JobCancelled(JobCancelled));
 schema!(Job);
 held!(Job);
 
-/// How a job stands, which the dispatcher tells every client each time it has written a change of one: created, claimed, its progress recorded, asked to stop, put back to `pending`, or ended; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it.
+/// How a job stands, which the dispatcher tells every client each time it has written a change of one: asked for, taken, its progress recorded, asked to stop, waiting again, or ended; when a job that waits may be claimed that was passed over; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobAnnouncement {
     /// The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this.
@@ -13252,7 +13268,7 @@ pub struct JobAnnouncement {
     /// The job's id, its `metadata.id`.
     #[serde(rename = "jobId")]
     pub job_id: JobId,
-    /// The job as `job:status-result` gives it: a `yield` job's params are without their `context`. Absent: the queue has let go of the job, and has it no longer.
+    /// The job. Absent: the queue has let go of it, or never had one of this id, and has it no longer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job: Option<Job>,
 }
@@ -13271,120 +13287,321 @@ impl JobAnnouncement {
 schema!(JobAnnouncement);
 held!(JobAnnouncement);
 
-/// Bus command the dispatcher emits, under its own service identity, immediately after it accepts a job:claim — the correlated job:claimed reply is unchanged. The Stower persists it as job:assigned. It is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. A later write citing `jobId` is checked against the holder and its `creator` derived from the requester by reading the resource's own log, with nothing outside the record.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct JobAssignCommand {
+/// The dispatcher has the Archivist append one event of a job to the log of the job's resource, and is told how the job stands by that log. The event is appended only if the log has as many of the job's events as the dispatcher knew when it decided. Without an event it asks alone.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct JobAppendCommand {
     /// The dispatcher's service DID, injected by the /bus/emit gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: JobType,
-    /// The job's resource — for a generation, the source it generates from. The assignment is persisted on this resource's log.
+    /// The job's resource, whose log has the job's events: for a job that makes a resource, the one it is made from.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// DID of the claimant whose claim was accepted — the `_userId` the gateway stamped on the job:claim, restated by the dispatcher.
-    pub holder: UserId,
-    /// DID of the emitter of the job:create that produced this job — the `_userId` the gateway stamped on that create, restated by the dispatcher.
-    pub requester: UserId,
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// How many of the job's events the dispatcher knows of: those that this command appends, and the making of the job's resource, which counts as one.
+    pub after: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub event: Option<JobAppendEvent>,
 }
 
-impl JobAssignCommand {
-    /// The `JobAssignCommand` that states these and nothing else.
-    pub fn new(
-        job_id: JobId,
-        job_type: JobType,
-        resource_id: ResourceId,
-        holder: UserId,
-        requester: UserId,
-    ) -> Self {
+impl JobAppendCommand {
+    /// The `JobAppendCommand` that states these and nothing else.
+    pub fn new(resource_id: ResourceId, job_id: JobId, after: u64) -> Self {
         Self {
             _user_id: None,
-            job_id,
-            job_type,
             resource_id,
-            holder,
-            requester,
+            job_id,
+            after,
+            event: None,
         }
     }
 }
 
-schema!(JobAssignCommand);
-held!(JobAssignCommand);
+schema!(JobAppendCommand);
+held!(JobAppendCommand);
 
-/// Payload for job:assigned — the dispatcher's own record that it accepted a claim. Emitted by the dispatcher under its service identity after a successful job:claim (the correlated job:claimed reply is unchanged). This is the one fact only the dispatcher can vouch for: which holder took which job, and who requested it. The Stower persists it beside job:started so that a write citing `jobId` can be checked against the holder and its `creator` derived from the requester with no read outside the event log.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// One event of a job, as the dispatcher has the Archivist append it.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum JobAppendEvent {
+    AssignedJobAppend(AssignedJobAppend),
+    CancelAcceptedJobAppend(CancelAcceptedJobAppend),
+    ReleasedJobAppend(ReleasedJobAppend),
+    CompletedJobAppend(CompletedJobAppend),
+    FailedJobAppend(FailedJobAppend),
+    CancelledJobAppend(CancelledJobAppend),
+}
+
+impl JobAppendEvent {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["type", "payload"],
+            allowed: Some(&["type", "payload"]),
+            fixed: &[("type", &[Literal::Text("job:assigned")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["type", "payload"],
+            allowed: Some(&["type", "payload"]),
+            fixed: &[("type", &[Literal::Text("job:cancel-accepted")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["type", "payload"],
+            allowed: Some(&["type", "payload"]),
+            fixed: &[("type", &[Literal::Text("job:released")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["type", "payload"],
+            allowed: Some(&["type", "payload"]),
+            fixed: &[("type", &[Literal::Text("job:completed")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["type", "payload"],
+            allowed: Some(&["type", "payload"]),
+            fixed: &[("type", &[Literal::Text("job:failed")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["type", "payload"],
+            allowed: Some(&["type", "payload"]),
+            fixed: &[("type", &[Literal::Text("job:cancelled")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    JobAppendEvent,
+    AssignedJobAppend,
+    CancelAcceptedJobAppend,
+    ReleasedJobAppend,
+    CompletedJobAppend,
+    FailedJobAppend,
+    CancelledJobAppend,
+);
+member!(JobAppendEvent::AssignedJobAppend(AssignedJobAppend));
+member!(JobAppendEvent::CancelAcceptedJobAppend(
+    CancelAcceptedJobAppend,
+));
+member!(JobAppendEvent::ReleasedJobAppend(ReleasedJobAppend));
+member!(JobAppendEvent::CompletedJobAppend(CompletedJobAppend));
+member!(JobAppendEvent::FailedJobAppend(FailedJobAppend));
+member!(JobAppendEvent::CancelledJobAppend(CancelledJobAppend));
+schema!(JobAppendEvent);
+held!(JobAppendEvent);
+
+/// The Archivist's answer to `job:append`, matched to it by correlationId.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct JobAppendOk {
+    pub response: JobAppendOkResponse,
+}
+
+schema!(JobAppendOk);
+held!(JobAppendOk);
+
+/// How a job stands by the log of its resource, with the command's event appended if it was. Whoever asked works out from this whether it was, and what they did not know.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct JobAppendOkResponse {
+    /// How many of the job's events the log has now, the making of the job's resource counted as one.
+    pub count: u64,
+    /// The events of the job's last attempt, in the order of the log: its `job:assigned`, and what came after it. Of a job that nobody has taken, the one that says it was cancelled, if it was.
+    pub events: Vec<StoredEventResponse>,
+    /// What was made for the job so far. Absent when nothing was made of a job that makes a resource or a text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<JobMade>,
+}
+
+impl JobAppendOkResponse {
+    /// The `JobAppendOkResponse` that states these and nothing else.
+    pub fn new(count: u64, events: Vec<StoredEventResponse>) -> Self {
+        Self {
+            count,
+            events,
+            made: None,
+        }
+    }
+}
+
+schema!(JobAppendOkResponse);
+held!(JobAppendOkResponse);
+
+/// Have the queue hold a job that a rule asks for. Only a service may send it. The job is not the sender's: `requester` is whom it is for, and `rule` says that they did not ask for it. The sender gives the job its id, so an ask that is sent twice is one job: where the queue has a job of that id, however it stands, nothing is changed.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobAskCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// The id the job is to have, which its sender derives from what is asked for (definitions/tables/steward/id_cases.ml).
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
+    pub requester: UserId,
+    /// The rule that asks for the job.
+    pub rule: JobRule,
+    /// What is asked for.
+    pub job: JobDescription,
+}
+
+impl JobAskCommand {
+    /// The `JobAskCommand` that states these and nothing else.
+    pub fn new(job_id: JobId, requester: UserId, rule: JobRule, job: JobDescription) -> Self {
+        Self {
+            _user_id: None,
+            job_id,
+            requester,
+            rule,
+            job,
+        }
+    }
+}
+
+schema!(JobAskCommand);
+held!(JobAskCommand);
+
+/// Payload for job:assigned: somebody took the job, by its id or by a claim, and holds it from here until an event says that this attempt is over. A write that cites the job is taken from its holder alone, and is attributed to its requester, by this event.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobAssignedPayload {
     #[serde(rename = "jobId")]
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// The job's resource — for a generation, the source it generates from. Job events are scoped here.
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    /// DID of the emitter whose claim the dispatcher accepted. The bus stamped it on the job:claim as `_userId`; the dispatcher restates it here under its own identity.
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+    /// The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.
+    #[serde(rename = "annotationId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_id: Option<AnnotationId>,
+    /// What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// The attempt that begins here.
+    pub attempt: JobAttempt,
+    /// The DID of whoever took the job.
     pub holder: UserId,
-    /// DID of the emitter of the job:create that produced this job. The dispatcher restates the `_userId` the gateway stamped on that create.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     pub requester: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
+    /// The DID of the one principal the job was asked of by name. Absent, anybody could take it.
+    #[serde(rename = "askedOf")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asked_of: Option<UserId>,
+}
+
+impl JobAssignedPayload {
+    /// The `JobAssignedPayload` that states these and nothing else.
+    pub fn new(
+        job_id: JobId,
+        job_type: JobType,
+        attempt: JobAttempt,
+        holder: UserId,
+        requester: UserId,
+    ) -> Self {
+        Self {
+            job_id,
+            job_type,
+            yields: None,
+            annotation_id: None,
+            instrument: None,
+            attempt,
+            holder,
+            requester,
+            rule: None,
+            asked_of: None,
+        }
+    }
 }
 
 schema!(JobAssignedPayload);
 held!(JobAssignedPayload);
 
-/// A worker's settling of a running job it holds whose work it has stopped for a cancellation — the queue moves the job to cancelled/. Distinct from JobCancelRequest (the client→worker REQUEST to stop): this is the worker saying it did, so the running job is never yanked to cancelled/ out from under a live worker (the roach-motel race).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct JobCancelCommand {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
+/// One time that somebody took a job, counted from 1 by the dispatcher. It is open from when they took it until they gave the job back or said how it ended. A job that is taken again is in a new attempt, whoever takes it.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
+#[serde(transparent)]
+pub struct JobAttempt(pub u64);
+
+schema!(JobAttempt);
+held!(JobAttempt);
+
+/// Payload for job:cancel-accepted: somebody asked for a stop of a job that is held. Its holder still holds it, and says how the attempt ended. Nothing is tried again after this.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct JobCancelAcceptedPayload {
     #[serde(rename = "jobId")]
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// Annotation this job is attached to, when applicable. Lets the UI route cancellation feedback to a specific annotation.
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+    /// The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
-    /// The units the worker had finished when it stopped. Recorded on the cancelled job's metadata so the work already done stays visible.
-    #[serde(rename = "completedUnits")]
+    /// What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub completed_units: Option<Vec<String>>,
-    /// The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.
-    #[serde(rename = "unitCursors")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
+    pub instrument: Option<Vec<Instrument>>,
+    /// The attempt that was open.
+    pub attempt: JobAttempt,
+    /// The DID of whoever held the job.
+    pub holder: UserId,
+    /// The DID of whoever asked for the stop.
+    #[serde(rename = "cancelRequestedBy")]
+    pub cancel_requested_by: UserId,
 }
 
-impl JobCancelCommand {
-    /// The `JobCancelCommand` that states these and nothing else.
-    pub fn new(resource_id: ResourceId, job_id: JobId, job_type: JobType) -> Self {
+impl JobCancelAcceptedPayload {
+    /// The `JobCancelAcceptedPayload` that states these and nothing else.
+    pub fn new(
+        job_id: JobId,
+        job_type: JobType,
+        attempt: JobAttempt,
+        holder: UserId,
+        cancel_requested_by: UserId,
+    ) -> Self {
         Self {
-            _user_id: None,
-            resource_id,
             job_id,
             job_type,
+            yields: None,
             annotation_id: None,
-            completed_units: None,
-            unit_cursors: None,
+            instrument: None,
+            attempt,
+            holder,
+            cancel_requested_by,
         }
     }
 }
 
-schema!(JobCancelCommand);
-held!(JobCancelCommand);
+schema!(JobCancelAcceptedPayload);
+held!(JobCancelAcceptedPayload);
 
-/// Request to cancel one job, named by its id. A pending job is cancelled immediately by the dispatcher. A running job is cancelled only by the worker that holds it: the worker stops its work and settles the job with `job:cancel` (JobCancelCommand). The queue is never made to yank a running job out from under a live worker.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// Ask for one job to be stopped, by its id. One that waits is cancelled. One that is held stays with its holder, who is told of this and says how it ended.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobCancelRequest {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
     #[serde(rename = "jobId")]
     pub job_id: JobId,
 }
@@ -13394,6 +13611,7 @@ impl JobCancelRequest {
     pub fn new(job_id: JobId) -> Self {
         Self {
             _user_id: None,
+            instrument: None,
             job_id,
         }
     }
@@ -13402,46 +13620,64 @@ impl JobCancelRequest {
 schema!(JobCancelRequest);
 held!(JobCancelRequest);
 
-/// What a cancel did, in the `response` of `job:cancel-ok`: whether the queue acted on the job it named. A pending job is cancelled outright; a running one is left to its worker, so for it true means accepted, not stopped.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// The reply to a `job:cancel-requested`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobCancelResult {
-    /// True when the queue acted on the job; false when the job is unknown, is over, or left the state it was found in before the queue could act.
-    pub cancelled: bool,
+    pub response: JobReply,
 }
 
 schema!(JobCancelResult);
 held!(JobCancelResult);
 
-/// A job cancelled before it concluded.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// A job that stopped because somebody asked: before anybody took it, or once its holder let go of it. Who stopped is its `holder`, and who asked is in `cancelRequested`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobCancelled {
     pub status: JobCancelledStatus,
     pub metadata: JobMetadata,
     pub params: JobParams,
-    /// When its claim was made; absent when it was cancelled while pending.
+    /// Which it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<JobAttempt>,
+    /// The DID of whoever took the job.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holder: Option<UserId>,
+    /// When they took it, as an ISO 8601 timestamp.
     #[serde(rename = "startedAt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub started_at: Option<String>,
-    /// When it was cancelled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<JobStoredProgress>,
+    /// When it stopped, as an ISO 8601 timestamp.
     #[serde(rename = "completedAt")]
     pub completed_at: String,
-    /// The DID of the principal who asked for the cancellation: whoever sent the `job:cancel-requested` that cancelled it pending, or whose request its running record held. Absent when the queue has no record of who asked: the worker that stopped it is not named in their place.
-    #[serde(rename = "cancelledBy")]
+    #[serde(rename = "cancelRequested")]
+    pub cancel_requested: JobStopRequested,
+    /// What was made for the job, by the record. Absent when a job that makes a resource or a text made none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cancelled_by: Option<UserId>,
+    pub made: Option<JobMade>,
 }
 
 impl JobCancelled {
     /// The `JobCancelled` that states these and nothing else.
-    pub fn new(metadata: JobMetadata, params: JobParams, completed_at: impl Into<String>) -> Self {
+    pub fn new(
+        metadata: JobMetadata,
+        params: JobParams,
+        completed_at: impl Into<String>,
+        cancel_requested: JobStopRequested,
+    ) -> Self {
         Self {
             status: JobCancelledStatus::Cancelled,
             metadata,
             params,
+            attempt: None,
+            holder: None,
             started_at: None,
+            progress: None,
             completed_at: completed_at.into(),
-            cancelled_by: None,
+            cancel_requested,
+            made: None,
         }
     }
 }
@@ -13449,29 +13685,67 @@ impl JobCancelled {
 schema!(JobCancelled);
 held!(JobCancelled);
 
-/// Payload for the job:cancelled domain event: the dispatcher's `job:conclude` of a cancellation, recorded in the job's resource's stream.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// Payload for job:cancelled: the job stopped, because somebody asked. Its holder let go of it after that, or nobody held it and it ended at once, without `attempt` and `holder`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobCancelledPayload {
     #[serde(rename = "jobId")]
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// The DID of the principal whose `job:create` created the job.
-    pub requester: UserId,
-    /// The DID of the principal who asked for the cancellation. Absent when the `job:conclude` names nobody.
-    #[serde(rename = "cancelledBy")]
+    /// What the job yields. On a `yield` job, and on no other.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cancelled_by: Option<UserId>,
+    pub yields: Option<JobYield>,
+    /// The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.
+    #[serde(rename = "annotationId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_id: Option<AnnotationId>,
+    /// What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// The attempt that is over, if one was open.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<JobAttempt>,
+    /// The DID of whoever let go of the job.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holder: Option<UserId>,
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
+    pub requester: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
+    /// The DID of the one principal the job was asked of by name. Absent, anybody could take it.
+    #[serde(rename = "askedOf")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asked_of: Option<UserId>,
+    /// The DID of whoever asked for the stop.
+    #[serde(rename = "cancelRequestedBy")]
+    pub cancel_requested_by: UserId,
+    /// What was made for the job by then. The Archivist fills it in from the record, whatever the command said. Absent when a job that makes a resource or a text made none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<JobMade>,
 }
 
 impl JobCancelledPayload {
     /// The `JobCancelledPayload` that states these and nothing else.
-    pub fn new(job_id: JobId, job_type: JobType, requester: UserId) -> Self {
+    pub fn new(
+        job_id: JobId,
+        job_type: JobType,
+        requester: UserId,
+        cancel_requested_by: UserId,
+    ) -> Self {
         Self {
             job_id,
             job_type,
+            yields: None,
+            annotation_id: None,
+            instrument: None,
+            attempt: None,
+            holder: None,
             requester,
-            cancelled_by: None,
+            rule: None,
+            asked_of: None,
+            cancel_requested_by,
+            made: None,
         }
     }
 }
@@ -13500,10 +13774,10 @@ impl JobCancelledStatus {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobCheckpoint {
-    /// Entity-type units whose annotations have been fully emitted so far. Unioned into the running job's metadata checkpoint; a retry after recovery skips them.
+    /// The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.
     #[serde(rename = "completedUnits")]
     pub completed_units: Vec<String>,
-    /// The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.
+    /// The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.
     #[serde(rename = "unitCursors")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
@@ -13522,19 +13796,22 @@ impl JobCheckpoint {
 schema!(JobCheckpoint);
 held!(JobCheckpoint);
 
-/// Command to persist a running job's completed-unit checkpoint AT unit completion. Distinct from JobFailCommand's checkpoint, which lands only on a clean failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this durable, unthrottled write is what lets the janitor's stale-running recovery resume a dead worker's job rather than redo its finished units.
+/// The holder of a job says what of it is done for good, so that a later attempt goes on from there. It is taken from the holder alone, for the attempt that is open, and is not answered.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobCheckpointCommand {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
     #[serde(rename = "jobId")]
     pub job_id: JobId,
-    /// Entity-type units whose annotations have been fully emitted so far. Unioned into the running job's metadata checkpoint; a retry after recovery skips them.
+    /// The sender's attempt.
+    pub attempt: JobAttempt,
+    /// The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.
     #[serde(rename = "completedUnits")]
     pub completed_units: Vec<String>,
-    /// The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.
+    /// The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.
     #[serde(rename = "unitCursors")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
@@ -13542,10 +13819,11 @@ pub struct JobCheckpointCommand {
 
 impl JobCheckpointCommand {
     /// The `JobCheckpointCommand` that states these and nothing else.
-    pub fn new(job_id: JobId, completed_units: Vec<String>) -> Self {
+    pub fn new(job_id: JobId, attempt: JobAttempt, completed_units: Vec<String>) -> Self {
         Self {
             _user_id: None,
             job_id,
+            attempt,
             completed_units,
             unit_cursors: None,
         }
@@ -13555,27 +13833,28 @@ impl JobCheckpointCommand {
 schema!(JobCheckpointCommand);
 held!(JobCheckpointCommand);
 
-/// Claim the NEXT pending job that matches one of `accepts` (atomic: pending → running). A job:queued is a WAKE-UP, not a reservation: the claimed job may differ from the one it names, and two claims after one wake-up both succeed on different jobs instead of racing for one. job:claimed carries the claimed job; job:claim-failed reports that nothing matching is pending.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// One of the sender's workers asks for the next job it takes. What it takes is in the account's registration, and a worker that is not in it is given none. A worker that holds a job is given that one again.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobClaimCommand {
-    /// The jobs this claim takes. A job is handed over when it matches any one of them.
-    pub accepts: Vec<JobFilter>,
-    /// Authenticated claimant's DID, injected by the /bus/emit gateway. Clients do not set this. The dispatcher records it as the holder on job:assigned.
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
-    /// The claimant's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. The dispatcher authorizes the claim by capability — it admits the claim only when this carries the worker role — so a claimant that is not a worker for this knowledge base is refused before the queue is consulted.
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _roles: Option<Vec<String>>,
+    pub instrument: Option<Vec<Instrument>>,
+    /// The worker's id, as the account registered it.
+    pub worker: JobWorkerId,
 }
 
 impl JobClaimCommand {
     /// The `JobClaimCommand` that states these and nothing else.
-    pub fn new(accepts: Vec<JobFilter>) -> Self {
+    pub fn new(worker: JobWorkerId) -> Self {
         Self {
-            accepts,
             _user_id: None,
-            _roles: None,
+            instrument: None,
+            worker,
         }
     }
 }
@@ -13583,30 +13862,63 @@ impl JobClaimCommand {
 schema!(JobClaimCommand);
 held!(JobClaimCommand);
 
-/// The reply to a successful `job:claim`: the claimed job, now running under the claimant.
+/// The answer to a claim: a job, which the worker holds from now on.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobClaimReply {
+    pub job: JobRunning,
+    /// What a job that yields a resource is to make it from. On such a job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<GatheredContext>,
+}
+
+impl JobClaimReply {
+    /// The `JobClaimReply` that states these and nothing else.
+    pub fn new(job: JobRunning) -> Self {
+        Self { job, context: None }
+    }
+}
+
+schema!(JobClaimReply);
+held!(JobClaimReply);
+
+/// The reply to a `job:claim` that was given a job.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobClaimedResult {
-    pub response: JobRunning,
+    pub response: JobClaimReply,
 }
 
 schema!(JobClaimedResult);
 held!(JobClaimedResult);
 
-/// A job its worker completed.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// A job that is done, by its holder's word.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobComplete {
     pub status: JobCompleteStatus,
     pub metadata: JobMetadata,
     pub params: JobParams,
-    /// When the claim that completed it was made.
+    /// Which it is.
+    pub attempt: JobAttempt,
+    /// The DID of whoever took the job.
+    pub holder: UserId,
+    /// When they took it, as an ISO 8601 timestamp.
     #[serde(rename = "startedAt")]
     pub started_at: String,
-    /// When it completed.
+    pub progress: JobStoredProgress,
+    /// When it ended, as an ISO 8601 timestamp.
     #[serde(rename = "completedAt")]
     pub completed_at: String,
-    pub result: JobStoredResult,
+    #[serde(rename = "cancelRequested")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancel_requested: Option<JobStopRequested>,
+    /// What was made for the job, by the record. Absent when a job that makes a resource or a text made none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<JobMade>,
+    /// The holder's own account of the work. Absent when they gave none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<JobResult>,
 }
 
 impl JobComplete {
@@ -13614,65 +13926,30 @@ impl JobComplete {
     pub fn new(
         metadata: JobMetadata,
         params: JobParams,
+        attempt: JobAttempt,
+        holder: UserId,
         started_at: impl Into<String>,
+        progress: JobStoredProgress,
         completed_at: impl Into<String>,
-        result: JobStoredResult,
     ) -> Self {
         Self {
             status: JobCompleteStatus::Complete,
             metadata,
             params,
+            attempt,
+            holder,
             started_at: started_at.into(),
+            progress,
             completed_at: completed_at.into(),
-            result,
+            cancel_requested: None,
+            made: None,
+            result: None,
         }
     }
 }
 
 schema!(JobComplete);
 held!(JobComplete);
-
-/// A job's worker says the job is complete. The result it carries is its verb's: a `mark` job's counts or the resource a `yield` job made, or a decline from either. A completion whose result is the other verb's is refused where the command is admitted.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(untagged)]
-pub enum JobCompleteCommand {
-    MarkJobCompleteCommand(MarkJobCompleteCommand),
-    YieldJobCompleteCommand(YieldJobCompleteCommand),
-}
-
-impl JobCompleteCommand {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["resourceId", "jobId", "jobType"],
-            allowed: None,
-            fixed: &[("jobType", &[Literal::Text("mark")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["resourceId", "jobId", "jobType"],
-            allowed: None,
-            fixed: &[("jobType", &[Literal::Text("yield")])],
-            values: None,
-        }],
-    ];
-}
-
-union!(
-    JobCompleteCommand,
-    MarkJobCompleteCommand,
-    YieldJobCompleteCommand,
-);
-member!(JobCompleteCommand::MarkJobCompleteCommand(
-    MarkJobCompleteCommand,
-));
-member!(JobCompleteCommand::YieldJobCompleteCommand(
-    YieldJobCompleteCommand,
-));
-schema!(JobCompleteCommand);
-held!(JobCompleteCommand);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
@@ -13691,52 +13968,47 @@ impl JobCompleteStatus {
     }
 }
 
-/// Payload for job:completed domain event
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// Payload for job:completed: its holder said that the job is done.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobCompletedPayload {
     #[serde(rename = "jobId")]
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
+    /// What the job yields. On a `yield` job, and on no other.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<u64>,
-    /// Annotation this job was attached to, when applicable
+    pub yields: Option<JobYield>,
+    /// The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
-    #[serde(rename = "totalSteps")]
+    /// What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub total_steps: Option<u64>,
-    /// For detection: total entities found
-    #[serde(rename = "foundCount")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// The attempt that is over.
+    pub attempt: JobAttempt,
+    /// The DID of whoever did the job.
+    pub holder: UserId,
+    /// What was made for the job by then. The Archivist fills it in from the record, whatever the command said. Absent when a job that makes a resource or a text made none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub found_count: Option<u64>,
-    /// For generation: ID of generated resource
-    #[serde(rename = "resultResourceId")]
+    pub made: Option<JobMade>,
+    /// The holder's own account of the work, when they gave one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result_resource_id: Option<ResourceId>,
-    /// For generation: URI of annotation that triggered generation
-    #[serde(rename = "annotationUri")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub annotation_uri: Option<String>,
-    /// Full result object for extensibility
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result: Option<serde_json::Map<String, serde_json::Value>>,
+    pub result: Option<JobResult>,
 }
 
 impl JobCompletedPayload {
     /// The `JobCompletedPayload` that states these and nothing else.
-    pub fn new(job_id: JobId, job_type: JobType) -> Self {
+    pub fn new(job_id: JobId, job_type: JobType, attempt: JobAttempt, holder: UserId) -> Self {
         Self {
             job_id,
             job_type,
-            attempt: None,
+            yields: None,
             annotation_id: None,
-            total_steps: None,
-            found_count: None,
-            result_resource_id: None,
-            annotation_uri: None,
+            instrument: None,
+            attempt,
+            holder,
+            made: None,
             result: None,
         }
     }
@@ -13745,125 +14017,50 @@ impl JobCompletedPayload {
 schema!(JobCompletedPayload);
 held!(JobCompletedPayload);
 
-/// What the dispatcher says when it concludes a job itself, where no worker's `job:complete` or `job:fail` says so: a cancellation, or the dead-worker sweep's conclusion. It is emitted once the transition is written, reaches every client, and is recorded in the job's resource's stream, as `job:cancelled` or `job:failed`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
-#[serde(untagged)]
-pub enum JobConclusion {
-    CancelledJobConclusion(CancelledJobConclusion),
-    FailedJobConclusion(FailedJobConclusion),
-}
-
-impl JobConclusion {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["jobId", "jobType", "resourceId", "outcome", "requester"],
-            allowed: None,
-            fixed: &[
-                ("jobType", &[Literal::Text("mark"), Literal::Text("yield")]),
-                ("outcome", &[Literal::Text("cancelled")]),
-            ],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &[
-                "jobId",
-                "jobType",
-                "resourceId",
-                "outcome",
-                "requester",
-                "attempt",
-                "error",
-                "failureClass",
-                "willRetry",
-            ],
-            allowed: None,
-            fixed: &[
-                ("jobType", &[Literal::Text("mark"), Literal::Text("yield")]),
-                ("outcome", &[Literal::Text("failed")]),
-                (
-                    "failureClass",
-                    &[
-                        Literal::Text("transient"),
-                        Literal::Text("deterministic"),
-                        Literal::Text("withheld"),
-                    ],
-                ),
-            ],
-            values: None,
-        }],
-    ];
-}
-
-union!(JobConclusion, CancelledJobConclusion, FailedJobConclusion);
-member!(JobConclusion::CancelledJobConclusion(
-    CancelledJobConclusion,
-));
-member!(JobConclusion::FailedJobConclusion(FailedJobConclusion));
-schema!(JobConclusion);
-held!(JobConclusion);
-
-/// Create a job. A job description is its `jobType` and enough parameters to be well formed: a `mark` job names its resource and, in its parameters, its motivation; a `yield` job names its context.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(untagged)]
-pub enum JobCreateCommand {
-    MarkJobCreateCommand(MarkJobCreateCommand),
-    YieldJobCreateCommand(YieldJobCreateCommand),
+/// Ask for a job. It is for whoever sends this. Its id comes from them, the job's resource and `key`, so an ask that is sent twice is one job.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobCreateCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What tells this ask from every other of the same person for the same resource. Their client makes one for each ask, and sends the same one again when it has no answer.
+    pub key: String,
+    /// The DID of the one principal who may take the job: it was asked of them by name. Absent: anybody may.
+    #[serde(rename = "askedOf")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asked_of: Option<UserId>,
+    /// What is asked for.
+    pub job: JobDescription,
 }
 
 impl JobCreateCommand {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["jobType", "resourceId", "params"],
-            allowed: Some(&["_userId", "_roles", "jobType", "resourceId", "params"]),
-            fixed: &[("jobType", &[Literal::Text("mark")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["jobType", "params"],
-            allowed: Some(&["_userId", "_roles", "jobType", "params"]),
-            fixed: &[("jobType", &[Literal::Text("yield")])],
-            values: None,
-        }],
-    ];
+    /// The `JobCreateCommand` that states these and nothing else.
+    pub fn new(key: impl Into<String>, job: JobDescription) -> Self {
+        Self {
+            _user_id: None,
+            key: key.into(),
+            asked_of: None,
+            job,
+        }
+    }
 }
 
-union!(
-    JobCreateCommand,
-    MarkJobCreateCommand,
-    YieldJobCreateCommand,
-);
-member!(JobCreateCommand::MarkJobCreateCommand(MarkJobCreateCommand));
-member!(JobCreateCommand::YieldJobCreateCommand(
-    YieldJobCreateCommand,
-));
 schema!(JobCreateCommand);
 held!(JobCreateCommand);
 
-/// Result of a job:create command
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// The reply to a `job:create`, or to a `job:ask`: the job, which the queue has.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobCreatedResult {
-    pub response: JobCreatedResultResponse,
+    pub response: Job,
 }
 
 schema!(JobCreatedResult);
 held!(JobCreatedResult);
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct JobCreatedResultResponse {
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-}
-
-schema!(JobCreatedResultResponse);
-held!(JobCreatedResultResponse);
-
-/// Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job reports `job:fail`. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
+/// Result of a job that completed without doing its work because the resource could not be read. Distinct from a failure: nothing went wrong, there was simply no text to work with — an encrypted or damaged PDF, a scan whose text could not be recognized, or a document that yielded nothing. A job that was to add a resource's anchored text completes so when there is none to add, and the decline is added in its place. The reasons are the extraction vocabulary the Smelter reports on `smelt:settled`, MINUS `no-extractor`: a media type that can never yield text (a zip, an image) is a bad request rather than a decline, so a worker asked to detect over one throws and the job fails. Everything here is a resource-specific outcome — the same media type would have succeeded on a different document.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobDeclined {
@@ -13871,6 +14068,10 @@ pub struct JobDeclined {
     pub declined: JobDeclinedDeclined,
     /// Why the resource could not be read. A CODE, not a sentence: the client owns the wording, so a browser renders it in the user's language and the CLI renders English terminal copy from the same value. A prose `message` composed server-side would be English everywhere.
     pub reason: JobDeclinedReason,
+    /// The content this is about, on a job that was to add a resource's anchored text: the checksum of the bytes the job read, or, where it read none, of the display's by the record. Absent where the record has none to name, since the resource has no display or its file holds bytes the record does not say it has; and on any other job.
+    #[serde(rename = "contentChecksum")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_checksum: Option<String>,
 }
 
 impl JobDeclined {
@@ -13879,6 +14080,7 @@ impl JobDeclined {
         Self {
             declined: JobDeclinedDeclined,
             reason,
+            content_checksum: None,
         }
     }
 }
@@ -13905,6 +14107,8 @@ pub enum JobDeclinedReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
     #[serde(rename = "empty")]
     Empty,
 }
@@ -13917,174 +14121,124 @@ impl JobDeclinedReason {
             JobDeclinedReason::Encrypted => "encrypted",
             JobDeclinedReason::Corrupt => "corrupt",
             JobDeclinedReason::TooLarge => "too-large",
+            JobDeclinedReason::LanguageNotTaken => "language-not-taken",
             JobDeclinedReason::Empty => "empty",
         }
     }
 }
 
-/// What a delegation reports as its job goes, told apart by `kind`, JobEventKind's: the queue's naming of the job first, then its progress, each failure the queue will try again, and each frame of the job's that was refused, and last its completion. A failure the queue will not try again is no event: the delegation ends with it, as an error (contract/JOBS.md). Each operation that delegates completes with its own verb's completion, a C, a branch of JobCompleteCommand.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-#[serde(tag = "kind", deny_unknown_fields)]
-pub enum JobEvent<C> {
-    /// The queue took the job.
-    #[serde(rename = "created")]
-    Created { data: JobCreatedResultResponse },
-    /// The job's progress.
-    #[serde(rename = "progress")]
-    Progress { data: JobProgress },
-    /// The job failed, and the queue will try it again: its job:fail, or the dispatcher's job:conclude of the sweep, which is one, says `willRetry`. Any other failure ends the delegation instead, as job.failed (contract/JOBS.md).
-    #[serde(rename = "failed")]
-    Failed { data: JobFailCommand },
-    /// A frame of the job's was refused: its channel, the member at fault, and why.
-    #[serde(rename = "refused")]
-    Refused { data: JobEventRefusedData },
-    /// The job completed.
-    #[serde(rename = "complete")]
-    Complete {
-        /// The completion, a C: the delegating verb's own branch of JobCompleteCommand.
-        data: C,
-    },
+/// What a job is: its `jobType` and enough parameters to be well formed. A `mark` job names its resource and, in its parameters, its motivation. A `yield` job says what it yields, and names its context or its resource.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum JobDescription {
+    MarkJobDescription(MarkJobDescription),
+    YieldJobDescription(YieldJobDescription),
 }
 
-impl<C> crate::types::Schema for JobEvent<C> {
-    const NAME: &'static str = "JobEvent";
+impl JobDescription {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["jobType", "resourceId", "params"],
+            allowed: Some(&["jobType", "resourceId", "params"]),
+            fixed: &[("jobType", &[Literal::Text("mark")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["jobType", "params"],
+            allowed: Some(&["jobType", "resourceId", "params"]),
+            fixed: &[("jobType", &[Literal::Text("yield")])],
+            values: None,
+        }],
+    ];
 }
 
-impl<C> crate::required::Held for JobEvent<C> {
-    fn fault_in(value: &mut serde_json::Value) -> Option<Fault> {
-        crate::required::fault_of(crate::required::schema("JobEvent"), value)
-    }
-}
+union!(JobDescription, MarkJobDescription, YieldJobDescription);
+member!(JobDescription::MarkJobDescription(MarkJobDescription));
+member!(JobDescription::YieldJobDescription(YieldJobDescription));
+schema!(JobDescription);
+held!(JobDescription);
 
-/// What a delegation's event reports of its job (contract/JOBS.md): created, the queue's naming of the job; progress; failed, a failure the queue will try again; refused, a frame of the job's that was refused; or complete, its completion.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum JobEventKind {
-    #[serde(rename = "created")]
-    Created,
-    #[serde(rename = "progress")]
-    Progress,
-    #[serde(rename = "failed")]
-    Failed,
-    #[serde(rename = "refused")]
-    Refused,
-    #[serde(rename = "complete")]
-    Complete,
-}
-
-impl JobEventKind {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            JobEventKind::Created => "created",
-            JobEventKind::Progress => "progress",
-            JobEventKind::Failed => "failed",
-            JobEventKind::Refused => "refused",
-            JobEventKind::Complete => "complete",
-        }
-    }
-}
-
-schema!(JobEventKind);
-held!(JobEventKind);
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// The engine each job is done with when software does it, keyed as a job description is: by `jobType`, for `mark` by motivation, and for `yield` by what is yielded.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct JobEventRefusedData {
-    /// The channel the frame came on.
-    pub channel: String,
-    /// The member at fault, named by its way from the frame.
-    pub member: String,
-    /// Why it is at fault.
-    pub reason: FrameRefusalReason,
+pub struct JobEngines {
+    /// The engine for `mark` jobs of each motivation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<JobEnginesMark>,
+    /// The engine for `yield` jobs of each thing a model yields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#yield: Option<JobEnginesYield>,
 }
 
-/// Command to mark a job as failed
+schema!(JobEngines);
+held!(JobEngines);
+
+/// The engine for `mark` jobs of each motivation.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobEnginesMark {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlighting: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commenting: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assessing: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linking: Option<Engine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tagging: Option<Engine>,
+}
+
+/// The engine for `yield` jobs of each thing a model yields.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobEnginesYield {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<Engine>,
+}
+
+/// What went wrong with a job, in words, for whoever asked for it. A client that has more to say cuts it to this.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
+#[serde(transparent)]
+pub struct JobError(pub String);
+
+schema!(JobError);
+held!(JobError);
+
+/// A job that failed and is not tried again. One that nobody took is one whose resource the knowledge base does not have.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct JobFailCommand {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub instrument: Option<Vec<Instrument>>,
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: JobType,
-    /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<u64>,
-    /// Annotation this job is attached to, when applicable. Lets the UI route failure feedback (error toast, revert state) to a specific annotation.
-    #[serde(rename = "annotationId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub annotation_id: Option<AnnotationId>,
-    pub error: String,
-    /// Entity-type units whose annotations were fully emitted before this failure (checkpointed resume). The queue records them on the retried job's metadata; a retried claim skips them so completed work is neither redone nor duplicated.
-    #[serde(rename = "completedUnits")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub completed_units: Option<Vec<String>>,
-    /// The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.
-    #[serde(rename = "unitCursors")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
-    #[serde(rename = "failureClass")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub failure_class: Option<FailureClass>,
-    /// Whether the queue will re-queue this job for another attempt. Computed by the worker from the SAME rule the queue applies when it takes the failure (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher run) using the retry budget carried on the claimed record. FALSE (or absent) means this failure is TERMINAL: a client's job-watch stream ends here. TRUE means the work continues on a fresh attempt — the failure is an event, not the end, and a stream that terminated on it would report a recovering run as a failed one.
-    #[serde(rename = "willRetry")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub will_retry: Option<bool>,
-}
-
-impl JobFailCommand {
-    /// The `JobFailCommand` that states these and nothing else.
-    pub fn new(
-        resource_id: ResourceId,
-        job_id: JobId,
-        job_type: JobType,
-        error: impl Into<String>,
-    ) -> Self {
-        Self {
-            _user_id: None,
-            instrument: None,
-            resource_id,
-            job_id,
-            job_type,
-            attempt: None,
-            annotation_id: None,
-            error: error.into(),
-            completed_units: None,
-            unit_cursors: None,
-            failure_class: None,
-            will_retry: None,
-        }
-    }
-}
-
-schema!(JobFailCommand);
-held!(JobFailCommand);
-
-/// A job that failed and will not be retried.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobFailed {
     pub status: JobFailedStatus,
     pub metadata: JobMetadata,
     pub params: JobParams,
-    /// When the last claim was made; absent when it failed without one.
+    /// Which it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<JobAttempt>,
+    /// The DID of whoever took the job.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holder: Option<UserId>,
+    /// When they took it, as an ISO 8601 timestamp.
     #[serde(rename = "startedAt")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub started_at: Option<String>,
-    /// When it failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<JobStoredProgress>,
+    /// When it failed, as an ISO 8601 timestamp.
     #[serde(rename = "completedAt")]
     pub completed_at: String,
-    /// The failure's message.
-    pub error: String,
+    #[serde(rename = "cancelRequested")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancel_requested: Option<JobStopRequested>,
+    /// What was made for the job, by the record. Absent when a job that makes a resource or a text made none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<JobMade>,
+    pub error: JobError,
     #[serde(rename = "failureClass")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure_class: Option<FailureClass>,
@@ -14096,15 +14250,20 @@ impl JobFailed {
         metadata: JobMetadata,
         params: JobParams,
         completed_at: impl Into<String>,
-        error: impl Into<String>,
+        error: JobError,
     ) -> Self {
         Self {
             status: JobFailedStatus::Failed,
             metadata,
             params,
+            attempt: None,
+            holder: None,
             started_at: None,
+            progress: None,
             completed_at: completed_at.into(),
-            error: error.into(),
+            cancel_requested: None,
+            made: None,
+            error,
             failure_class: None,
         }
     }
@@ -14113,41 +14272,62 @@ impl JobFailed {
 schema!(JobFailed);
 held!(JobFailed);
 
-/// Payload for the job:failed domain event — a permanent fact of the resource, not operational state. It is recorded of a worker's `job:fail`, and of the dispatcher's `job:conclude` when the dead-worker sweep concluded the job. It carries the judgments the emitter COMPUTED, not just its message: at the log they are otherwise unrecoverable, the only remaining witness being a flattened English string.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+/// Payload for job:failed: an attempt ended without the work done, by its holder's word. The judgments are kept beside the words, since nobody can work them out of the words again.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobFailedPayload {
     #[serde(rename = "jobId")]
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
+    /// What the job yields. On a `yield` job, and on no other.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<u64>,
-    /// Annotation this job was attached to, when applicable
+    pub yields: Option<JobYield>,
+    /// The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
+    /// What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    /// The attempt that is over.
+    pub attempt: JobAttempt,
+    /// The DID of whoever held the job.
+    pub holder: UserId,
+    /// What went wrong, in words.
     pub error: String,
     #[serde(rename = "failureClass")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failure_class: Option<FailureClass>,
-    /// Whether the worker computed that the queue would re-queue this job (same predicate the queue applies, `willRetryAfter`), or, of the sweep, whether the dispatcher re-queued it. Absent means the worker stated nothing. Without it a reader of the log cannot tell a run recovering across several job:failed events from that many dead jobs.
+    /// Whether the job waits again, as the dispatcher decided. Without it a reader of the log cannot tell one job that is tried several times from several that failed.
     #[serde(rename = "willRetry")]
+    pub will_retry: bool,
+    /// What was made for the job by then. The Archivist fills it in from the record, whatever the command said. Absent when a job that makes a resource or a text made none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub will_retry: Option<bool>,
+    pub made: Option<JobMade>,
 }
 
 impl JobFailedPayload {
     /// The `JobFailedPayload` that states these and nothing else.
-    pub fn new(job_id: JobId, job_type: JobType, error: impl Into<String>) -> Self {
+    pub fn new(
+        job_id: JobId,
+        job_type: JobType,
+        attempt: JobAttempt,
+        holder: UserId,
+        error: impl Into<String>,
+        will_retry: bool,
+    ) -> Self {
         Self {
             job_id,
             job_type,
-            attempt: None,
+            yields: None,
             annotation_id: None,
+            instrument: None,
+            attempt,
+            holder,
             error: error.into(),
             failure_class: None,
-            will_retry: None,
+            will_retry,
+            made: None,
         }
     }
 }
@@ -14172,15 +14352,15 @@ impl JobFailedStatus {
     }
 }
 
-/// What a held job's failure states beside its error (`job:fail`): what it had reached, and the failure's class when the worker knows it.
+/// What an attempt that failed states beside its error: what it had reached, and the failure's class when its holder knows it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobFailure {
-    /// Entity-type units whose annotations were fully emitted before this failure (checkpointed resume). The queue records them on the retried job's metadata; a retried claim skips them so completed work is neither redone nor duplicated.
+    /// The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.
     #[serde(rename = "completedUnits")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completed_units: Option<Vec<String>>,
-    /// The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.
+    /// The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.
     #[serde(rename = "unitCursors")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
@@ -14212,8 +14392,8 @@ impl JobFilter {
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &["jobType"],
-            allowed: Some(&["jobType"]),
+            required: &["jobType", "params"],
+            allowed: Some(&["jobType", "params"]),
             fixed: &[("jobType", &[Literal::Text("yield")])],
             values: None,
         }],
@@ -14225,6 +14405,21 @@ member!(JobFilter::MarkJobFilter(MarkJobFilter));
 member!(JobFilter::YieldJobFilter(YieldJobFilter));
 schema!(JobFilter);
 held!(JobFilter);
+
+/// That a worker of an account holds a job, which it claimed.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobHeld {
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The worker that claimed it. One that its program does not know is of an earlier run of it.
+    pub worker: JobWorkerId,
+    /// The attempt in which it holds the job.
+    pub attempt: JobAttempt,
+}
+
+schema!(JobHeld);
+held!(JobHeld);
 
 /// A job's id. 1 to 128 of the letters `A`–`Z` and `a`–`z`, the digits, `_` and `-`. It is one segment of a URL and one name in a file system, and it is held to that wherever it enters: a gateway refuses a payload that carries anything else. How one is made is no part of the rule.
 #[derive(
@@ -14313,6 +14508,41 @@ impl PartialEq<&str> for JobId {
 schema!(JobId);
 held!(JobId);
 
+/// The last time a job was taken that is over: why the job waits again, or is being done again. It was given back, or it failed and is to be tried once more, and then `error` says why.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobLastAttempt {
+    /// Which it was.
+    pub attempt: JobAttempt,
+    /// The DID of whoever held the job in it.
+    pub holder: UserId,
+    /// When it ended, as an ISO 8601 timestamp.
+    #[serde(rename = "endedAt")]
+    pub ended_at: String,
+    /// What went wrong. Absent when the job was given back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<JobError>,
+    #[serde(rename = "failureClass")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure_class: Option<FailureClass>,
+}
+
+impl JobLastAttempt {
+    /// The `JobLastAttempt` that states these and nothing else.
+    pub fn new(attempt: JobAttempt, holder: UserId, ended_at: impl Into<String>) -> Self {
+        Self {
+            attempt,
+            holder,
+            ended_at: ended_at.into(),
+            error: None,
+            failure_class: None,
+        }
+    }
+}
+
+schema!(JobLastAttempt);
+held!(JobLastAttempt);
+
 /// Asks for one page of the jobs the queue has, oldest first: the open ones, and each that ended, for as long as the queue keeps it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -14381,23 +14611,73 @@ pub struct JobListResult {
 schema!(JobListResult);
 held!(JobListResult);
 
+/// What was made for a job, by the record and by nobody's word. It has no discriminant of its own: the job beside it says what it makes, and the three share no member.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum JobMade {
+    AnnotationsMade(AnnotationsMade),
+    ResourceMade(ResourceMade),
+    AnchoredTextMade(AnchoredTextMade),
+}
+
+impl JobMade {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["annotations"],
+            allowed: Some(&["annotations"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["resourceId", "resourceName"],
+            allowed: Some(&["resourceId", "resourceName"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["anchoredText"],
+            allowed: Some(&["anchoredText"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
+}
+
+union!(JobMade, AnnotationsMade, ResourceMade, AnchoredTextMade);
+member!(JobMade::AnnotationsMade(AnnotationsMade));
+member!(JobMade::ResourceMade(ResourceMade));
+member!(JobMade::AnchoredTextMade(AnchoredTextMade));
+schema!(JobMade);
+held!(JobMade);
+
 /// What the dispatcher records about a job beside its parameters. `completedUnits` and `unitCursors` appear once a worker has checkpointed. `retryCount` counts the times the queue has put the job back to pending after a failure it classes as transient.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobMetadata {
-    /// The job's id: `job-` followed by a version 4 UUID written as 32 lowercase hex digits, without dashes.
+    /// The job's id: `job-` followed by 32 lowercase hex digits, which are derived from what is asked for: by definitions/tables/jobs/id_cases.ml where somebody asked for the job, and by definitions/tables/steward/id_cases.ml where a `rule` did.
     pub id: JobId,
     pub r#type: JobType,
-    /// The DID of the principal whose `job:create` created the job.
+    /// The DID of whoever the job is for: the principal whose `job:create` created it, or, where a `rule` asked for it, whom that rule says it is for.
     #[serde(rename = "userId")]
     pub user_id: UserId,
+    /// The rule that asked for the job. Absent where somebody asked for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JobRule>,
+    /// The DID of the one principal who may take the job: it was asked of them by name. Absent: anybody may.
+    #[serde(rename = "askedOf")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asked_of: Option<UserId>,
     /// When the job was created, as an ISO 8601 timestamp.
     pub created: String,
     /// How many times the job has been written: 1 when it is created, and one more at every write after. Of two copies of a job, the one with the higher revision is the later, whichever arrived last.
     pub revision: u64,
     #[serde(rename = "retryCount")]
     pub retry_count: u64,
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
     /// The units a worker has finished, merged across checkpoints and failures as a set.
@@ -14425,6 +14705,8 @@ impl JobMetadata {
             id,
             r#type,
             user_id,
+            rule: None,
+            asked_of: None,
             created: created.into(),
             revision,
             retry_count,
@@ -14438,12 +14720,12 @@ impl JobMetadata {
 schema!(JobMetadata);
 held!(JobMetadata);
 
-/// A job's parameters as the Dispatcher holds them: the `params` of its `job:create`, and what the Dispatcher adds. It adds `resourceId`, the resource the job is about: a `mark` job's own, and for a `yield` job the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing the caller sent is changed or removed.
+/// A job's parameters, as everybody is told them: those of its JobDescription, but for the `context` a job makes a resource from, which its holder alone is given; and what the dispatcher adds. It adds `resourceId`, the resource the job is about: the one the description names, or, for a job that yields a resource, the one its context focuses on. For a `yield` job whose context focuses on an annotation it adds `annotationId`, that annotation's id. For a tagging job it adds `schema`, the tag schema its `schemaId` names, so that whoever holds the job needs no registry. Nothing else the asker sent is changed or removed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobParams {
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
-    /// The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every `mark` job.
+    /// The annotation a `yield` job's context focuses on: the reference the resource is generated for. Absent when the context focuses on a resource, and from every job that has no context.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
@@ -14470,13 +14752,17 @@ impl JobParams {
 schema!(JobParams);
 held!(JobParams);
 
-/// A job waiting for a worker to claim it.
+/// A job that waits for somebody to take it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobPending {
     pub status: JobPendingStatus,
     pub metadata: JobMetadata,
     pub params: JobParams,
+    /// Absent while nobody has taken the job before.
+    #[serde(rename = "lastAttempt")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_attempt: Option<JobLastAttempt>,
 }
 
 impl JobPending {
@@ -14486,6 +14772,7 @@ impl JobPending {
             status: JobPendingStatus::Pending,
             metadata,
             params,
+            last_attempt: None,
         }
     }
 }
@@ -14523,7 +14810,7 @@ pub struct JobPosition {
 schema!(JobPosition);
 held!(JobPosition);
 
-/// Progress report from a running job. The required field is `percentage`; `message` carries the coded phase and the rest are optional job-shape fields. This is the single progress shape for every job type — annotation workers and generation alike. Terminality is signalled on `job:complete` / `job:fail`, not here. A flow that iterates a user-chosen list (entity types for references, categories for tags) reports its position as one `current`/`processed`/`total` triple, the same shape for both, so a client never needs to know which flow it is drawing.
+/// Progress report from a running job. The required field is `percentage`; `message` carries the coded phase and the rest are optional job-shape fields. This is the single progress shape for every job type — annotation workers and generation alike. That the work is over is no progress: `job:settle` says that. A flow that iterates a user-chosen list (entity types for references, categories for tags) reports its position as one `current`/`processed`/`total` triple, the same shape for both, so a client never needs to know which flow it is drawing.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct JobProgress {
     /// Completion percentage (0-100)
@@ -14532,11 +14819,7 @@ pub struct JobProgress {
     /// What the job is doing right now, as a code plus typed params; the client renders the sentence. Optional: pure percentage heartbeats carry none, and consumers render nothing message-shaped when it is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<JobProgressMessage>,
-    /// Annotation this job is attached to, when applicable. Echoed inside JobProgress (in addition to the outer command envelope) so consumers that only see the inner progress object (e.g. what `yield.delegate` returns) can still route visual feedback to a specific annotation.
-    #[serde(rename = "annotationId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub annotation_id: Option<AnnotationId>,
-    /// What the run is working on right now. `kind` is a CODE the client renders a localized name for; `value` is KB data (an entity type, a tag category) shown verbatim — the same split as `requestParams`. Absent on flows that iterate nothing, such as generation.
+    /// What the run is working on right now. `kind` is a CODE the client renders a localized name for; `value` is KB data (an entity type, a tag category) shown verbatim. Absent on flows that iterate nothing, such as generation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current: Option<JobProgressCurrent>,
     /// Items completed so far, zero-based — the item in `current` is the one after these. Paired with `total`.
@@ -14561,10 +14844,6 @@ pub struct JobProgress {
     #[serde(rename = "completedItems")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completed_items: Option<Vec<JobProgressCompletedItemsItem>>,
-    /// Echoed job parameters for display in the progress UI. `label` is a CODE, not a sentence — the client owns the wording, same rule as the progress message. `value` is the user's own input (an entity-type list, their instructions) and is deliberately NOT translated: it is their words, not ours.
-    #[serde(rename = "requestParams")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub request_params: Option<Vec<JobProgressRequestParamsItem>>,
 }
 
 impl JobProgress {
@@ -14573,7 +14852,6 @@ impl JobProgress {
         Self {
             percentage,
             message: None,
-            annotation_id: None,
             current: None,
             processed: None,
             total: None,
@@ -14581,7 +14859,6 @@ impl JobProgress {
             entities_expected: None,
             entities_emitted: None,
             completed_items: None,
-            request_params: None,
         }
     }
 }
@@ -14712,7 +14989,7 @@ impl JobProgressCompleteCreatedCode {
     }
 }
 
-/// Generation's terminal success. Deliberately generic — the client already holds the title it typed, and the outcome (name + resource link) travels on job:complete, not on progress. `truncated` qualifies the completion: the same bit `YieldJobDone.truncated` carries, so the two surfaces cannot drift.
+/// That a generation is written. Which resource it is, the job says once it is complete. `truncated` is the same bit `YieldJobDone.truncated` carries.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobProgressCompleteGenerated {
     pub code: JobProgressCompleteGeneratedCode,
@@ -14909,7 +15186,7 @@ impl JobProgressCreatingTagAnnotationsCode {
     }
 }
 
-/// What the run is working on right now. `kind` is a CODE the client renders a localized name for; `value` is KB data (an entity type, a tag category) shown verbatim — the same split as `requestParams`. Absent on flows that iterate nothing, such as generation.
+/// What the run is working on right now. `kind` is a CODE the client renders a localized name for; `value` is KB data (an entity type, a tag category) shown verbatim. Absent on flows that iterate nothing, such as generation.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct JobProgressCurrent {
     /// What sort of thing `value` is. Adding a variant means adding client copy for it in every locale.
@@ -15060,7 +15337,7 @@ impl JobProgressLoadingCode {
     }
 }
 
-/// What a running job is doing right now, as a code plus typed params — never a prose sentence. The producer reports what happened; each client renders it in the user's language (react-ui from its translations, the Go launcher from its English map). One named schema per code, discriminated on `code`, so generated clients get typed variants and copy-map completeness is statically checkable. The vocabulary is every report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means adding a named variant here and copy in every client, gated by the locale-completeness check.
+/// What a running job is doing right now, as a code plus typed params — never a prose sentence. The producer reports what happened; each client renders it in the user's language (react-ui from its translations, the Go launcher from its English map). One named schema per code, discriminated on `code`, so generated clients get typed variants and copy-map completeness is statically checkable. The vocabulary is every report Xynolog's worker makes (contract/WORKER-SERVICE.md, D16 to D19, Y8 and W11); extending it means adding a named variant here and copy in every client, gated by the locale-completeness check.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobProgressMessage {
@@ -15208,84 +15485,15 @@ member!(JobProgressMessage::JobProgressCompleteCreated(
 schema!(JobProgressMessage);
 held!(JobProgressMessage);
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct JobProgressRequestParamsItem {
-    /// Which parameter this is. The client renders a localized name for it.
-    pub label: JobProgressRequestParamsItemLabel,
-    /// The user's own input, shown verbatim.
-    pub value: String,
-}
-
-/// Which parameter this is. The client renders a localized name for it.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum JobProgressRequestParamsItemLabel {
-    #[serde(rename = "entity-types")]
-    EntityTypes,
-    #[serde(rename = "instructions")]
-    Instructions,
-    #[serde(rename = "tone")]
-    Tone,
-    #[serde(rename = "density")]
-    Density,
-}
-
-impl JobProgressRequestParamsItemLabel {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            JobProgressRequestParamsItemLabel::EntityTypes => "entity-types",
-            JobProgressRequestParamsItemLabel::Instructions => "instructions",
-            JobProgressRequestParamsItemLabel::Tone => "tone",
-            JobProgressRequestParamsItemLabel::Density => "density",
-        }
-    }
-}
-
-/// What wakes workers for a pending job: sent when the job is created and again at each tick while it waits. It carries the job description less the job's input, so that a party deciding whether to claim reads here what its claim would be matched against. It is no offer of this job: a claim is answered with the next pending job it matches.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(untagged)]
-pub enum JobQueuedEvent {
-    MarkJobQueuedEvent(MarkJobQueuedEvent),
-    YieldJobQueuedEvent(YieldJobQueuedEvent),
-}
-
-impl JobQueuedEvent {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[Signature {
-            kind: Kind::Object,
-            required: &["jobId", "jobType", "resourceId", "userId", "params"],
-            allowed: None,
-            fixed: &[("jobType", &[Literal::Text("mark")])],
-            values: None,
-        }],
-        &[Signature {
-            kind: Kind::Object,
-            required: &["jobId", "jobType", "resourceId", "userId", "params"],
-            allowed: None,
-            fixed: &[("jobType", &[Literal::Text("yield")])],
-            values: None,
-        }],
-    ];
-}
-
-union!(JobQueuedEvent, MarkJobQueuedEvent, YieldJobQueuedEvent);
-member!(JobQueuedEvent::MarkJobQueuedEvent(MarkJobQueuedEvent));
-member!(JobQueuedEvent::YieldJobQueuedEvent(YieldJobQueuedEvent));
-schema!(JobQueuedEvent);
-held!(JobQueuedEvent);
-
-/// What a held job that stops on a cancellation states it had reached (`job:cancel`): the units finished, and the furthest each unit begun got.
+/// What whoever gives a job back states they had reached: the units finished, and the furthest each unit begun got.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobReached {
-    /// The units the worker had finished when it stopped. Recorded on the cancelled job's metadata so the work already done stays visible.
+    /// The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.
     #[serde(rename = "completedUnits")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completed_units: Option<Vec<String>>,
-    /// The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward.
+    /// The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.
     #[serde(rename = "unitCursors")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
@@ -15294,57 +15502,160 @@ pub struct JobReached {
 schema!(JobReached);
 held!(JobReached);
 
-/// One job as the queue stores it: the job, and when it last showed life. The dead-worker sweep reads `lastProgressAt`: a running job whose worker has reported nothing for the configured interval is presumed dead. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
+/// One job as the queue stores it: the job, and beside it what its holder alone is told and what the dispatcher knows of the record. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobRecord {
     pub job: Job,
-    /// When the job was created, claimed, checkpointed or last reported progress, as an ISO 8601 timestamp.
-    #[serde(rename = "lastProgressAt")]
-    pub last_progress_at: String,
+    /// What a job that yields a resource makes it from: the `context` of its `job:create`. On such a job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<GatheredContext>,
+    /// How many of the job's events the log of its resource had when the dispatcher was last told, the making of the job's resource counted as one.
+    pub events: u64,
+    /// What was made for the job, as the dispatcher was last told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<JobMade>,
+}
+
+impl JobRecord {
+    /// The `JobRecord` that states these and nothing else.
+    pub fn new(job: Job, events: u64) -> Self {
+        Self {
+            job,
+            context: None,
+            events,
+            made: None,
+        }
+    }
 }
 
 schema!(JobRecord);
 held!(JobRecord);
 
-/// Command to report progress on a job
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct JobReportProgressCommand {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
+/// An account says which workers it runs, all of them, in place of what it said last. It is answered with the jobs they hold.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobRegisterWorkersCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
+    /// The client that says it, by an id it makes when it begins. Its numbers count from there.
+    pub client: String,
+    /// Which of its client's registrations this is, counted from 1. One with a lower number than the last of that client changes nothing.
+    pub number: u64,
+    /// Every worker of the account. None: it runs none any more.
+    pub workers: Vec<JobWorker>,
+}
+
+impl JobRegisterWorkersCommand {
+    /// The `JobRegisterWorkersCommand` that states these and nothing else.
+    pub fn new(client: impl Into<String>, number: u64, workers: Vec<JobWorker>) -> Self {
+        Self {
+            _user_id: None,
+            client: client.into(),
+            number,
+            workers,
+        }
+    }
+}
+
+schema!(JobRegisterWorkersCommand);
+held!(JobRegisterWorkersCommand);
+
+/// The reply to `job:register-workers`: what the account's workers hold, whichever registration they claimed under. A job that the account took by its id is not among them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobRegisterWorkersResult {
+    pub response: JobRegisterWorkersResultResponse,
+}
+
+schema!(JobRegisterWorkersResult);
+held!(JobRegisterWorkersResult);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobRegisterWorkersResultResponse {
+    pub held: Vec<JobHeld>,
+}
+
+/// Payload for job:released: its holder gave the job back. It waits again, and no retry is spent.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct JobReleasedPayload {
     #[serde(rename = "jobId")]
     pub job_id: JobId,
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
+    /// What the job yields. On a `yield` job, and on no other.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<u64>,
-    /// Annotation this job is attached to, when applicable. Lets the UI attach progress visuals to a specific annotation (e.g. a reference whose generation is running).
+    pub yields: Option<JobYield>,
+    /// The annotation the job is about: that of a `yield` job whose context is focused on one. Absent for any other.
     #[serde(rename = "annotationId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotation_id: Option<AnnotationId>,
-    #[serde(serialize_with = "crate::json_number::write")]
-    pub percentage: f64,
+    /// What whoever sent the request this event records did that with, each thing by its name: their own word, which nothing checks. It stands here because the event's own `userId` is the dispatcher's. Absent when they said nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub progress: Option<JobProgress>,
+    pub instrument: Option<Vec<Instrument>>,
+    /// The attempt that is over.
+    pub attempt: JobAttempt,
+    /// The DID of whoever gave the job back.
+    pub holder: UserId,
+}
+
+impl JobReleasedPayload {
+    /// The `JobReleasedPayload` that states these and nothing else.
+    pub fn new(job_id: JobId, job_type: JobType, attempt: JobAttempt, holder: UserId) -> Self {
+        Self {
+            job_id,
+            job_type,
+            yields: None,
+            annotation_id: None,
+            instrument: None,
+            attempt,
+            holder,
+        }
+    }
+}
+
+schema!(JobReleasedPayload);
+held!(JobReleasedPayload);
+
+/// The answer to whoever ended their attempt at a job, or asked for a job to be stopped. Of an end, `accepted` says that the attempt is over as its holder said: done, failed or let go. Of a stop, that it is asked for, or that the job is cancelled.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobReply {
+    /// Whether what was asked is so now, by this request or already. If it is not, the job beside it says why.
+    pub accepted: bool,
+    /// The job as it stands.
+    pub job: Job,
+}
+
+schema!(JobReply);
+held!(JobReply);
+
+/// The holder of a job says how far they are. It is taken from the holder alone, for the attempt that is open, and is not answered.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobReportProgressCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The sender's attempt.
+    pub attempt: JobAttempt,
+    pub progress: JobProgress,
 }
 
 impl JobReportProgressCommand {
     /// The `JobReportProgressCommand` that states these and nothing else.
-    pub fn new(resource_id: ResourceId, job_id: JobId, job_type: JobType, percentage: f64) -> Self {
+    pub fn new(job_id: JobId, attempt: JobAttempt, progress: JobProgress) -> Self {
         Self {
             _user_id: None,
-            resource_id,
             job_id,
-            job_type,
-            attempt: None,
-            annotation_id: None,
-            percentage,
-            progress: None,
+            attempt,
+            progress,
         }
     }
 }
@@ -15352,12 +15663,13 @@ impl JobReportProgressCommand {
 schema!(JobReportProgressCommand);
 held!(JobReportProgressCommand);
 
-/// What a job reports when it concludes without failing: a `mark` job's counts, the resource a `yield` job made, or a decline from either. A result has no discriminant of its own: the job description beside it says which job it answers, and the three share no member, so each is told from the others by what it alone carries.
+/// What the holder of a job says of it once it is done: a `mark` job's counts, how a `yield` job's resource was written or what became of the anchored text it was to add, or a decline from any. A result has no discriminant of its own: the job says which it is, and the four share no member, so each is told from the others by what it alone carries. What was made is no part of it: the record says that (JobMade).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobResult {
     MarkJobDone(MarkJobDone),
     YieldJobDone(YieldJobDone),
+    AnchoredTextJobDone(AnchoredTextJobDone),
     JobDeclined(JobDeclined),
 }
 
@@ -15366,10 +15678,9 @@ impl JobResult {
     pub const MEMBERS: &'static [&'static [Signature]] = &[
         &[Signature {
             kind: Kind::Object,
-            required: &["found", "persisted"],
+            required: &["found"],
             allowed: Some(&[
                 "found",
-                "persisted",
                 "errors",
                 "byCategory",
                 "underReportedPieces",
@@ -15380,27 +15691,30 @@ impl JobResult {
         }],
         &[Signature {
             kind: Kind::Object,
-            required: &[
-                "resourceId",
-                "resourceName",
-                "truncated",
-                "citations",
-                "citationsDropped",
-            ],
-            allowed: Some(&[
-                "resourceId",
-                "resourceName",
-                "truncated",
-                "citations",
-                "citationsDropped",
-            ]),
+            required: &["truncated", "citations", "citationsDropped"],
+            allowed: Some(&["truncated", "citations", "citationsDropped"]),
             fixed: &[],
             values: None,
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["anchoredText"],
+            allowed: Some(&["anchoredText", "contentChecksum"]),
+            fixed: &[(
+                "anchoredText",
+                &[
+                    Literal::Text("added"),
+                    Literal::Text("other-media-type"),
+                    Literal::Text("already-there"),
+                    Literal::Text("content-unrecorded"),
+                ],
+            )],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["declined", "reason"],
-            allowed: Some(&["declined", "reason"]),
+            allowed: Some(&["declined", "reason", "contentChecksum"]),
             fixed: &[
                 ("declined", &[Literal::Boolean(true)]),
                 (
@@ -15410,6 +15724,7 @@ impl JobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),
@@ -15419,28 +15734,69 @@ impl JobResult {
     ];
 }
 
-union!(JobResult, MarkJobDone, YieldJobDone, JobDeclined);
+union!(
+    JobResult,
+    MarkJobDone,
+    YieldJobDone,
+    AnchoredTextJobDone,
+    JobDeclined,
+);
 member!(JobResult::MarkJobDone(MarkJobDone));
 member!(JobResult::YieldJobDone(YieldJobDone));
+member!(JobResult::AnchoredTextJobDone(AnchoredTextJobDone));
 member!(JobResult::JobDeclined(JobDeclined));
 schema!(JobResult);
 held!(JobResult);
 
-/// A job a worker has claimed and not yet concluded.
+/// A rule by which the Steward asks for jobs, by its name in definitions/tables/steward/rules.ml. `resource-text`: every resource that is not archived has its text.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobRule {
+    #[serde(rename = "resource-text")]
+    ResourceText,
+}
+
+impl JobRule {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobRule::ResourceText => "resource-text",
+        }
+    }
+}
+
+schema!(JobRule);
+held!(JobRule);
+
+/// A job that somebody holds. It is theirs until they say how it ended or give it back, however long that is.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobRunning {
     pub status: JobRunningStatus,
     pub metadata: JobMetadata,
     pub params: JobParams,
-    /// When the claim that holds it was made, as an ISO 8601 timestamp.
+    /// Which it is.
+    pub attempt: JobAttempt,
+    /// The DID of whoever took the job.
+    pub holder: UserId,
+    /// When they took it, as an ISO 8601 timestamp.
     #[serde(rename = "startedAt")]
     pub started_at: String,
     pub progress: JobStoredProgress,
-    /// The DID of the principal whose `job:cancel-requested` the dispatcher accepted for this job, the first such: its worker is asked to stop. Absent while no cancellation has been asked for.
-    #[serde(rename = "cancelRequestedBy")]
+    /// When the dispatcher last heard of the work from the holder: a report, a checkpoint, or their taking it. As an ISO 8601 timestamp. Nothing goes by it: it is for whoever looks at the job.
+    #[serde(rename = "heardAt")]
+    pub heard_at: String,
+    /// Which of the holder's workers claimed it. Absent when the holder took it by its id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cancel_requested_by: Option<UserId>,
+    pub worker: Option<JobWorkerId>,
+    #[serde(rename = "cancelRequested")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancel_requested: Option<JobStopRequested>,
+    /// Absent while nobody has taken the job before.
+    #[serde(rename = "lastAttempt")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_attempt: Option<JobLastAttempt>,
 }
 
 impl JobRunning {
@@ -15448,16 +15804,24 @@ impl JobRunning {
     pub fn new(
         metadata: JobMetadata,
         params: JobParams,
+        attempt: JobAttempt,
+        holder: UserId,
         started_at: impl Into<String>,
         progress: JobStoredProgress,
+        heard_at: impl Into<String>,
     ) -> Self {
         Self {
             status: JobRunningStatus::Running,
             metadata,
             params,
+            attempt,
+            holder,
             started_at: started_at.into(),
             progress,
-            cancel_requested_by: None,
+            heard_at: heard_at.into(),
+            worker: None,
+            cancel_requested: None,
+            last_attempt: None,
         }
     }
 }
@@ -15482,79 +15846,104 @@ impl JobRunningStatus {
     }
 }
 
-/// Command to start a job
+/// The holder of a job ends their attempt at it: it is done, it failed, or they give it back. It is taken from the holder alone, and for the attempt that is open.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum JobSettleCommand {
+    CompletedJobSettleCommand(CompletedJobSettleCommand),
+    FailedJobSettleCommand(FailedJobSettleCommand),
+    ReleasedJobSettleCommand(ReleasedJobSettleCommand),
+}
+
+impl JobSettleCommand {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["jobId", "attempt", "outcome"],
+            allowed: Some(&[
+                "_userId",
+                "instrument",
+                "jobId",
+                "attempt",
+                "outcome",
+                "result",
+            ]),
+            fixed: &[("outcome", &[Literal::Text("completed")])],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["jobId", "attempt", "outcome", "error"],
+            allowed: Some(&[
+                "_userId",
+                "instrument",
+                "jobId",
+                "attempt",
+                "outcome",
+                "error",
+                "failureClass",
+                "completedUnits",
+                "unitCursors",
+            ]),
+            fixed: &[
+                ("outcome", &[Literal::Text("failed")]),
+                (
+                    "failureClass",
+                    &[
+                        Literal::Text("transient"),
+                        Literal::Text("deterministic"),
+                        Literal::Text("withheld"),
+                    ],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["jobId", "attempt", "outcome"],
+            allowed: Some(&[
+                "_userId",
+                "instrument",
+                "jobId",
+                "attempt",
+                "outcome",
+                "completedUnits",
+                "unitCursors",
+            ]),
+            fixed: &[("outcome", &[Literal::Text("released")])],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    JobSettleCommand,
+    CompletedJobSettleCommand,
+    FailedJobSettleCommand,
+    ReleasedJobSettleCommand,
+);
+member!(JobSettleCommand::CompletedJobSettleCommand(
+    CompletedJobSettleCommand,
+));
+member!(JobSettleCommand::FailedJobSettleCommand(
+    FailedJobSettleCommand,
+));
+member!(JobSettleCommand::ReleasedJobSettleCommand(
+    ReleasedJobSettleCommand,
+));
+schema!(JobSettleCommand);
+held!(JobSettleCommand);
+
+/// The reply to a `job:settle`.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct JobStartCommand {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub instrument: Option<Vec<Instrument>>,
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: JobType,
-    /// Annotation this job is attached to, when applicable. Set for annotation-scoped jobs like generation (from a specific reference). Unset for resource-scoped jobs like bulk reference/tag/highlight detection.
-    #[serde(rename = "annotationId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub annotation_id: Option<AnnotationId>,
-    /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<u64>,
+#[serde(deny_unknown_fields)]
+pub struct JobSettleResult {
+    pub response: JobReply,
 }
 
-impl JobStartCommand {
-    /// The `JobStartCommand` that states these and nothing else.
-    pub fn new(resource_id: ResourceId, job_id: JobId, job_type: JobType) -> Self {
-        Self {
-            _user_id: None,
-            instrument: None,
-            resource_id,
-            job_id,
-            job_type,
-            annotation_id: None,
-            attempt: None,
-        }
-    }
-}
-
-schema!(JobStartCommand);
-held!(JobStartCommand);
-
-/// Payload for job:started domain event
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct JobStartedPayload {
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: JobType,
-    /// Annotation this job is attached to, when applicable
-    #[serde(rename = "annotationId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub annotation_id: Option<AnnotationId>,
-    #[serde(rename = "totalSteps")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub total_steps: Option<u64>,
-}
-
-impl JobStartedPayload {
-    /// The `JobStartedPayload` that states these and nothing else.
-    pub fn new(job_id: JobId, job_type: JobType) -> Self {
-        Self {
-            job_id,
-            job_type,
-            annotation_id: None,
-            total_steps: None,
-        }
-    }
-}
-
-schema!(JobStartedPayload);
-held!(JobStartedPayload);
+schema!(JobSettleResult);
+held!(JobSettleResult);
 
 /// Request to check the status of a job
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -15566,8 +15955,9 @@ pub struct JobStatusRequest {
 schema!(JobStatusRequest);
 held!(JobStatusRequest);
 
-/// The reply to `job:status-requested`: the job as the queue holds it, but that a `yield` job's params are given without their `context`.
+/// The reply to `job:status-requested`: the job as it stands.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobStatusResult {
     pub response: Job,
 }
@@ -15575,7 +15965,20 @@ pub struct JobStatusResult {
 schema!(JobStatusResult);
 held!(JobStatusResult);
 
-/// A running job's progress as the dispatcher stores it: the last JobProgress its worker reported with `job:report-progress`, or an empty object before the first report.
+/// That somebody asked for a job to be stopped. Of a job that is held it is a request: its holder ends it. The first that asked is kept.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobStopRequested {
+    /// The DID of whoever asked.
+    pub by: UserId,
+    /// When, as an ISO 8601 timestamp.
+    pub at: String,
+}
+
+schema!(JobStopRequested);
+held!(JobStopRequested);
+
+/// How far an attempt at a job got: the last JobProgress its holder reported, or an empty object where they reported none.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(untagged)]
 pub enum JobStoredProgress {
@@ -15608,87 +16011,81 @@ member!(JobStoredProgress::JobProgress(JobProgress));
 schema!(JobStoredProgress);
 held!(JobStoredProgress);
 
-/// A completed job's result as the dispatcher stores it: the result its worker reported with `job:complete`, or an empty object when it reported none.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
-#[serde(untagged)]
-pub enum JobStoredResult {
-    JobResult(JobResult),
-    Empty(EmptyObject),
+/// Take one job, by its id. It is the sender's from then on, for as long as they like. Taking a job that one holds gives it again.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobTakeCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The last attempt at the job that is over, as the sender knows the job: its `lastAttempt.attempt`, and 0 where it has none. A job that waits is given only while that is so, so that a copy of this that comes late takes nothing.
+    #[serde(rename = "lastAttempt")]
+    pub last_attempt: u64,
 }
 
-impl JobStoredResult {
-    /// What each of its members admits, in the order of its variants.
-    pub const MEMBERS: &'static [&'static [Signature]] = &[
-        &[
-            Signature {
-                kind: Kind::Object,
-                required: &["found", "persisted"],
-                allowed: Some(&[
-                    "found",
-                    "persisted",
-                    "errors",
-                    "byCategory",
-                    "underReportedPieces",
-                    "uncheckedPieces",
-                ]),
-                fixed: &[],
-                values: None,
-            },
-            Signature {
-                kind: Kind::Object,
-                required: &[
-                    "resourceId",
-                    "resourceName",
-                    "truncated",
-                    "citations",
-                    "citationsDropped",
-                ],
-                allowed: Some(&[
-                    "resourceId",
-                    "resourceName",
-                    "truncated",
-                    "citations",
-                    "citationsDropped",
-                ]),
-                fixed: &[],
-                values: None,
-            },
-            Signature {
-                kind: Kind::Object,
-                required: &["declined", "reason"],
-                allowed: Some(&["declined", "reason"]),
-                fixed: &[
-                    ("declined", &[Literal::Boolean(true)]),
-                    (
-                        "reason",
-                        &[
-                            Literal::Text("no-text-layer"),
-                            Literal::Text("encrypted"),
-                            Literal::Text("corrupt"),
-                            Literal::Text("too-large"),
-                            Literal::Text("empty"),
-                        ],
-                    ),
-                ],
-                values: None,
-            },
-        ],
-        &[Signature {
-            kind: Kind::Object,
-            required: &[],
-            allowed: Some(&[]),
-            fixed: &[],
-            values: None,
-        }],
-    ];
+impl JobTakeCommand {
+    /// The `JobTakeCommand` that states these and nothing else.
+    pub fn new(job_id: JobId, last_attempt: u64) -> Self {
+        Self {
+            _user_id: None,
+            instrument: None,
+            job_id,
+            last_attempt,
+        }
+    }
 }
 
-union!(JobStoredResult, JobResult, Empty);
-member!(JobStoredResult::JobResult(JobResult));
-schema!(JobStoredResult);
-held!(JobStoredResult);
+schema!(JobTakeCommand);
+held!(JobTakeCommand);
 
-/// What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation.
+/// The answer to whoever takes a job by its id. `accepted` says that they hold it. If they do not, the job says who does, whom it was asked of, or how it ended, and nothing stands beside it.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobTakeReply {
+    /// Whether what was asked is so now, by this request or already. If it is not, the job beside it says why.
+    pub accepted: bool,
+    /// The job as it stands.
+    pub job: Job,
+    /// What a job that yields a resource is to make it from. On such a job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<GatheredContext>,
+    /// What was made for the job so far, for a holder who takes it again. Absent when that is nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<JobMade>,
+}
+
+impl JobTakeReply {
+    /// The `JobTakeReply` that states these and nothing else.
+    pub fn new(accepted: bool, job: Job) -> Self {
+        Self {
+            accepted,
+            job,
+            context: None,
+            made: None,
+        }
+    }
+}
+
+schema!(JobTakeReply);
+held!(JobTakeReply);
+
+/// The reply to a `job:take`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobTakeResult {
+    pub response: JobTakeReply,
+}
+
+schema!(JobTakeResult);
+held!(JobTakeResult);
+
+/// What a job does, as the verb that asks for it: `mark` annotates a resource, `yield` makes one, or makes the anchored text of one. A job description is its `jobType` and the parameters that verb takes; a `mark` job's parameters state its motivation, and a `yield` job's what it yields.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -15712,14 +16109,133 @@ impl JobType {
 schema!(JobType);
 held!(JobType);
 
-/// definitions/tables/jobs/budgets.ml: the retry budget of each job type.
+/// One of the things an account runs that take jobs: what it takes, and what it does them with.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobWorker {
+    /// By which it claims. Absent: it takes no job now, as when its program has stopped, and what stands here is what it takes when it does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<JobWorkerId>,
+    /// The jobs it takes: each that matches any one of these.
+    pub accepts: Vec<JobFilter>,
+    /// The provider and the model it does them with. Absent for one that uses no model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine: Option<Engine>,
+    /// What that model takes and writes at most. Absent while its provider has not said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<InferenceLimits>,
+}
+
+impl JobWorker {
+    /// The `JobWorker` that states these and nothing else.
+    pub fn new(accepts: Vec<JobFilter>) -> Self {
+        Self {
+            id: None,
+            accepts,
+            engine: None,
+            limits: None,
+        }
+    }
+}
+
+schema!(JobWorker);
+held!(JobWorker);
+
+/// The id of one worker of an account, which its program makes when it starts, anew each time. A worker is its account and its id together.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
+#[serde(transparent)]
+pub struct JobWorkerId(pub String);
+
+schema!(JobWorkerId);
+held!(JobWorkerId);
+
+/// The workers one account runs, as it said last. It says what the account takes, and not that it is there now.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobWorkersOfAccount {
+    /// The account's DID, which holds what its workers claim.
+    pub account: UserId,
+    /// When it said so, as an ISO 8601 timestamp.
+    #[serde(rename = "registeredAt")]
+    pub registered_at: String,
+    pub workers: Vec<JobWorker>,
+}
+
+schema!(JobWorkersOfAccount);
+held!(JobWorkersOfAccount);
+
+/// What an account said last of its workers, as the queue stores it: with the client that said it and its number, by which a copy that comes late is told. Where the queue keeps these records is the job storage layout, definitions/tables/jobs/storage.ml.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobWorkersRecord {
+    pub said: JobWorkersOfAccount,
+    /// The client that says it, by an id it makes when it begins. Its numbers count from there.
+    pub client: String,
+    /// Which of its client's registrations this is, counted from 1. One with a lower number than the last of that client changes nothing.
+    pub number: u64,
+}
+
+schema!(JobWorkersRecord);
+held!(JobWorkersRecord);
+
+/// Asks who takes jobs here, and which.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobWorkersRequest {}
+
+schema!(JobWorkersRequest);
+held!(JobWorkersRequest);
+
+/// The reply to `job:workers-requested`: each account that has said what it takes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobWorkersResult {
+    pub response: JobWorkersResultResponse,
+}
+
+schema!(JobWorkersResult);
+held!(JobWorkersResult);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobWorkersResultResponse {
+    pub accounts: Vec<JobWorkersOfAccount>,
+}
+
+/// What a `yield` job yields. `resource`: a new resource, made from a gathered context. `anchored-text`: the text of a resource that is there, with the place of each word, which is added to it.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum JobYield {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "anchored-text")]
+    AnchoredText,
+}
+
+impl JobYield {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            JobYield::Resource => "resource",
+            JobYield::AnchoredText => "anchored-text",
+        }
+    }
+}
+
+schema!(JobYield);
+held!(JobYield);
+
+/// definitions/tables/jobs/budgets.ml: the retry budget of each kind of job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobsBudgets {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// One row for each job type.
+    /// One row for each kind of job.
     pub budgets: Vec<JobsBudgetsBudgetsItem>,
 }
 
@@ -15730,9 +16246,23 @@ schema!(JobsBudgets);
 pub struct JobsBudgetsBudgetsItem {
     #[serde(rename = "jobType")]
     pub job_type: JobType,
-    /// How many times a failed attempt of a job of this type may be retried: its record's `metadata.maxRetries`.
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+    /// How many times a failed attempt of a job of this kind may be retried: its record's `metadata.maxRetries`.
     #[serde(rename = "maxRetries")]
     pub max_retries: u64,
+}
+
+impl JobsBudgetsBudgetsItem {
+    /// The `JobsBudgetsBudgetsItem` that states these and nothing else.
+    pub fn new(job_type: JobType, max_retries: u64) -> Self {
+        Self {
+            job_type,
+            yields: None,
+            max_retries,
+        }
+    }
 }
 
 /// The jobs of a knowledge base, or of one of its resources, as a client that follows them all knows them: every job the queue has, the open ones and each that ended, for as long as the queue keeps it.
@@ -15770,6 +16300,8 @@ pub struct JobsStorage {
     pub consumer: JobsStorageConsumer,
     /// The KV bucket that keeps one record per job, keyed by the job's id.
     pub bucket: JobsStorageBucket,
+    /// The KV bucket that keeps what each account said last of its workers, keyed by the SHA-256 of the account's DID.
+    pub workers: JobsStorageWorkers,
 }
 
 schema!(JobsStorage);
@@ -15789,6 +16321,9 @@ pub struct JobsStorageBucket {
 pub struct JobsStorageConsumer {
     #[serde(rename = "durableName")]
     pub durable_name: String,
+    /// How many messages the broker delivers before one of them is acknowledged. `-1` is any number.
+    #[serde(rename = "maxAckPending")]
+    pub max_ack_pending: i64,
 }
 
 /// The work-queue stream every job is published into.
@@ -15801,14 +16336,23 @@ pub struct JobsStorageStream {
     pub subject_root: String,
 }
 
-/// What a knowledge base says about itself, answered by the Archivist from the committed .xynolog/config.yaml and the working tree it holds. The only source clients use for a knowledge base's name and domain.
+/// The KV bucket that keeps what each account said last of its workers, keyed by the SHA-256 of the account's DID.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobsStorageWorkers {
+    pub name: String,
+    /// The component schema each of the bucket's values is.
+    pub record: String,
+}
+
+/// What a knowledge base says about itself, answered by the Archivist from its committed project file and the working tree it holds. The only source clients use for a knowledge base's name and domain.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct KbDescription {
-    /// The committed project.name, or the knowledge base directory's name when it commits no .xynolog/config.yaml.
+    /// The committed project.name, or the knowledge base directory's name when it commits no project file.
     pub name: String,
-    /// The committed site.domain: the knowledge base's permanent identity. Its did is 'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this is, not which running copy: a local clone and a codespace of one repo report the same domain, so use it to verify what you connected to, never to select among copies. A knowledge base that commits no .xynolog/config.yaml declares none, and is refused with browse:kb-failed.
+    /// The committed site.domain: the knowledge base's permanent identity. Its did is 'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this is, not which running copy: a local clone and a codespace of one repo report the same domain, so use it to verify what you connected to, never to select among copies. A knowledge base that commits no project file declares none, and is refused with browse:kb-failed.
     pub domain: String,
-    /// The working tree's current git branch. Absent when the knowledge base does not sync git (`git.sync` in its committed .xynolog/config.yaml), and when its tree is not a git checkout.
+    /// The working tree's current git branch. Absent when the knowledge base does not sync git (`git.sync` in its committed project file), and when its tree is not a git checkout.
     #[serde(rename = "gitBranch")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub git_branch: Option<String>,
@@ -15952,7 +16496,7 @@ member!(KbEndpoint::LocalEndpoint(LocalEndpoint));
 schema!(KbEndpoint);
 held!(KbEndpoint);
 
-/// A knowledge base's committed identity (`project.name` and `site.domain` in its .xynolog/config.yaml), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
+/// A knowledge base's committed identity (`project.name` and `site.domain` in its project file), as a service's document names the knowledge base it serves. Its telemetry names it by its DID (`xynolog.kb`, definitions/tables/service_telemetry/telemetry.ml).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KbIdentity {
@@ -16314,10 +16858,10 @@ pub struct KnowledgeBaseStatus {
     /// owner/name GitHub slug — present for codespace placements, where the repo is the stack's identity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
@@ -16325,7 +16869,7 @@ pub struct KnowledgeBaseStatus {
     #[serde(rename = "identityError")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub identity_error: Option<String>,
-    /// The knowledge base as the discovery document publishes it, when it does.
+    /// The knowledge base at its address on this machine. Absent when no stack of it is recorded, when it has no identity, when a codespace's is not forwarded here, and when another stack holds the address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kb: Option<DiscoveredKB>,
     /// The runtime its record names.
@@ -16510,7 +17054,7 @@ pub struct KnowledgeGraphViews {
 schema!(KnowledgeGraphViews);
 held!(KnowledgeGraphViews);
 
-/// What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors and anchored text, and the Librarian that answers from them. Each can be rebuilt from the record.
+/// What a knowledge base's record is indexed into, and the services that keep and read the indexes: the Weaver's graph, the Smelter's vectors, and the Librarian that answers from them. Each can be rebuilt from the record.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KnowledgeIndex {
@@ -16571,7 +17115,7 @@ pub struct KnowledgeIndexSpec {
     pub embedding: KnowledgeIndexSpecEmbedding,
     /// The Librarian: it answers gathers and searches from the indexes.
     pub librarian: KnowledgeIndexSpecLibrarian,
-    /// The Smelter: it writes the vectors and the anchored text.
+    /// The Smelter: it writes the vectors.
     pub smelter: KnowledgeIndexSpecSmelter,
     /// The Weaver: it writes the graph.
     pub weaver: KnowledgeIndexSpecWeaver,
@@ -16692,15 +17236,12 @@ pub struct KnowledgeIndexSpecLibrarianSearch {
     pub semantic_floor: f64,
 }
 
-/// The Smelter: it writes the vectors and the anchored text.
+/// The Smelter: it writes the vectors.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KnowledgeIndexSpecSmelter {
     pub image: Image,
     pub resources: Resources,
-    /// How many PDFs it works on at once. A page of a scan held for OCR is large; one for each 2G of its memory is a reading of what fits.
-    #[serde(rename = "pdfsAtOnce")]
-    pub pdfs_at_once: u64,
 }
 
 /// The vector store the Smelter writes and the Librarian reads: the one the launcher runs for the knowledge bases on a machine, at `shared`; one of the knowledge base's own the launcher runs, from `image` with `resources`; or somebody else's, at `external`. Exactly one of the three.
@@ -16831,7 +17372,7 @@ held!(LibrarianConfig);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LibrarianConfigGather {
-    /// How long a gather around a resource waits for the Smelter's decision on it before answering without similar passages, in milliseconds.
+    /// How long one request waits for the Smelter, in milliseconds: for the text of a resource whose text is derived, and, in a gather around a resource, for its decision on the resource, before the request is answered without the text or the similar passages.
     #[serde(rename = "settleTimeoutMs")]
     pub settle_timeout_ms: u64,
 }
@@ -17325,10 +17866,10 @@ pub struct LocalRoot {
     #[serde(rename = "lastUsed")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_used: Option<String>,
-    /// The KB's did:web identifier, from its committed .xynolog/config.yaml — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique within a document: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are published. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
+    /// The KB's did:web identifier, from its committed project file — "did:web:" + its site.domain, verbatim. REQUIRED: a KB that declares no domain has no identity to publish, and the launcher refuses to start it rather than inventing or defaulting one. NOT unique on a machine: a did names the knowledge base, not a running copy of it, so a local clone and a codespace of the same repo legitimately share one and both are listed. host:port is the unique field (at most one entry per address), so consumers look up by ADDRESS and use the did to VERIFY that the copy they reached is the KB they meant — an address alone cannot say which KB is which, and an identity alone cannot say which copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub did: Option<KbDid>,
-    /// Human-readable site name from the KB's .xynolog/config.yaml (site.siteName), for display
+    /// Human-readable site name from the KB's project file (site.siteName), for display
     #[serde(rename = "siteName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub site_name: Option<String>,
@@ -17512,6 +18053,9 @@ pub struct LogRecord {
     pub request_id: RequestId,
     /// The role whose container wrote the line.
     pub service: ServiceRole,
+    /// For the role worker: which of the machine's workers wrote the line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// Which of the container's streams the line was on.
     pub stream: OutputStream,
     /// The line, without its newline.
@@ -17519,6 +18063,26 @@ pub struct LogRecord {
     /// When the launcher read the line, in RFC 3339 with its fraction: a container's own lines carry the time it wrote them, if any.
     #[serde(rename = "receivedAt")]
     pub received_at: String,
+}
+
+impl LogRecord {
+    /// The `LogRecord` that states these and nothing else.
+    pub fn new(
+        request_id: RequestId,
+        service: ServiceRole,
+        stream: OutputStream,
+        line: impl Into<String>,
+        received_at: impl Into<String>,
+    ) -> Self {
+        Self {
+            request_id,
+            service,
+            worker: None,
+            stream,
+            line: line.into(),
+            received_at: received_at.into(),
+        }
+    }
 }
 
 schema!(LogRecord);
@@ -17540,6 +18104,9 @@ pub struct LogsFollowParams {
     /// Just this service's container, as --service names it. Absent: each Xynolog service the stack runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service: Option<String>,
+    /// Just this one worker, as --worker names it. Refused beside service, whose worker is every worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
 }
 
 impl LogsFollowParams {
@@ -17550,6 +18117,7 @@ impl LogsFollowParams {
             target: None,
             runtime: None,
             service: None,
+            worker: None,
         }
     }
 }
@@ -17567,6 +18135,43 @@ pub struct LogsFollowResult {
 
 schema!(LogsFollowResult);
 held!(LogsFollowResult);
+
+/// One worker this machine can run, and the knowledge bases here it can serve. Whether it runs is its service's, in status.snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MachineWorker {
+    pub name: WorkerName,
+    /// Whose file states its models. machine: this machine's WorkerPool document, which gives it the same models everywhere. knowledge-base: each knowledge base's own Inference document. The worker local does a knowledge base's jobs with the document its stack starts on, and any other with the document of its own name, where the stack starts on another.
+    #[serde(rename = "definedBy")]
+    pub defined_by: MachineWorkerDefinedBy,
+    /// Each knowledge base it serves or can be switched on for. Empty: there is none.
+    #[serde(rename = "knowledgeBases")]
+    pub knowledge_bases: Vec<WorkerKnowledgeBase>,
+}
+
+schema!(MachineWorker);
+held!(MachineWorker);
+
+/// Whose file states its models. machine: this machine's WorkerPool document, which gives it the same models everywhere. knowledge-base: each knowledge base's own Inference document. The worker local does a knowledge base's jobs with the document its stack starts on, and any other with the document of its own name, where the stack starts on another.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum MachineWorkerDefinedBy {
+    #[serde(rename = "machine")]
+    Machine,
+    #[serde(rename = "knowledge-base")]
+    KnowledgeBase,
+}
+
+impl MachineWorkerDefinedBy {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            MachineWorkerDefinedBy::Machine => "machine",
+            MachineWorkerDefinedBy::KnowledgeBase => "knowledge-base",
+        }
+    }
+}
 
 /// What a resource was made as, when it was made for a conversation: a `message` of one, or a text a model was given, its `instructions` or its `tool-definitions`. It is the Archivist's word, written when the resource is made, and names no conversation: which one points to the resource is in the conversation's own log.
 #[derive(
@@ -17594,6 +18199,40 @@ impl MadeAs {
 
 schema!(MadeAs);
 held!(MadeAs);
+
+/// What writing an annotation is handed: the annotation, and the job it is for, where it is for one. MarkCreateRequest is the message that is sent of it, with the job beside the annotation and not in it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MarkAnnotationRequest {
+    pub motivation: Motivation,
+    pub target: AnnotationTarget,
+    /// Optional body. Omit for annotations whose motivation alone is meaningful (highlighting) or whose user-supplied content is empty. Shape matches Annotation.body.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<AnnotationBodies>,
+    /// The job this annotation is written for. Absent when it is written on its writer's own account.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<JobAttempt>,
+}
+
+impl MarkAnnotationRequest {
+    /// The `MarkAnnotationRequest` that states these and nothing else.
+    pub fn new(motivation: Motivation, target: AnnotationTarget) -> Self {
+        Self {
+            motivation,
+            target,
+            body: None,
+            job_id: None,
+            attempt: None,
+        }
+    }
+}
+
+schema!(MarkAnnotationRequest);
+held!(MarkAnnotationRequest);
 
 /// Bus command to archive a resource.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -17630,16 +18269,16 @@ pub struct MarkCommitCommand {
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
-    /// The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this batch fulfils in `jobId`; the Stower refuses the batch otherwise.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _roles: Option<Vec<String>>,
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
-    /// The job this batch fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested these annotations from the cited job's own events — the emitter never says who the work was for.
+    /// The job this batch is written for. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for these annotations. Absent when the sender writes on their own account.
     #[serde(rename = "jobId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<JobAttempt>,
     /// Resource every annotation in this batch targets.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
@@ -17652,9 +18291,9 @@ impl MarkCommitCommand {
     pub fn new(resource_id: ResourceId, annotations: Vec<Annotation>) -> Self {
         Self {
             _user_id: None,
-            _roles: None,
             instrument: None,
             job_id: None,
+            attempt: None,
             resource_id,
             annotations,
         }
@@ -17712,6 +18351,13 @@ pub struct MarkCreateRequest {
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
+    /// The job this annotation is written for. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the sender writes on their own account.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<JobAttempt>,
 }
 
 impl MarkCreateRequest {
@@ -17721,24 +18367,14 @@ impl MarkCreateRequest {
             resource_id,
             request,
             instrument: None,
+            job_id: None,
+            attempt: None,
         }
     }
 }
 
 schema!(MarkCreateRequest);
 held!(MarkCreateRequest);
-
-/// The payload of `mark:delegate-timeout`, a client-local signal: a delegated job went silent past its deadline, with no progress, no completion and no `job:fail`. A real job failure arrives as `job:fail` and never produces this.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-pub struct MarkDelegateTimeoutEvent {
-    /// The resource the job was delegated for.
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    pub motivation: Motivation,
-}
-
-schema!(MarkDelegateTimeoutEvent);
-held!(MarkDelegateTimeoutEvent);
 
 /// Bus command to delete an annotation.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
@@ -17789,124 +18425,55 @@ pub struct MarkDeleteOkResponse {
     pub annotation_id: AnnotationId,
 }
 
-/// A `mark` job's worker says the job is complete, with what a `mark` job reports.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct MarkJobCompleteCommand {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub instrument: Option<Vec<Instrument>>,
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: MarkJobCompleteCommandJobType,
-    /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result: Option<MarkJobResult>,
-}
-
-impl MarkJobCompleteCommand {
-    /// The `MarkJobCompleteCommand` that states these and nothing else.
-    pub fn new(resource_id: ResourceId, job_id: JobId) -> Self {
-        Self {
-            _user_id: None,
-            instrument: None,
-            resource_id,
-            job_id,
-            job_type: MarkJobCompleteCommandJobType::Mark,
-            attempt: None,
-            result: None,
-        }
-    }
-}
-
-schema!(MarkJobCompleteCommand);
-held!(MarkJobCompleteCommand);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum MarkJobCompleteCommandJobType {
-    #[serde(rename = "mark")]
-    Mark,
-}
-
-impl MarkJobCompleteCommandJobType {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            MarkJobCompleteCommandJobType::Mark => "mark",
-        }
-    }
-}
-
-/// Create a `mark` job: annotate one resource for one motivation.
+/// A `mark` job: annotate one resource for one motivation.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct MarkJobCreateCommand {
-    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    /// The emitter's roles, injected by the gateway when it has any. Clients do not set this.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _roles: Option<Vec<String>>,
+pub struct MarkJobDescription {
     #[serde(rename = "jobType")]
-    pub job_type: MarkJobCreateCommandJobType,
+    pub job_type: MarkJobDescriptionJobType,
     /// The resource to annotate.
     #[serde(rename = "resourceId")]
     pub resource_id: ResourceId,
     pub params: MarkJobParams,
 }
 
-impl MarkJobCreateCommand {
-    /// The `MarkJobCreateCommand` that states these and nothing else.
+impl MarkJobDescription {
+    /// The `MarkJobDescription` that states these and nothing else.
     pub fn new(resource_id: ResourceId, params: MarkJobParams) -> Self {
         Self {
-            _user_id: None,
-            _roles: None,
-            job_type: MarkJobCreateCommandJobType::Mark,
+            job_type: MarkJobDescriptionJobType::Mark,
             resource_id,
             params,
         }
     }
 }
 
-schema!(MarkJobCreateCommand);
-held!(MarkJobCreateCommand);
+schema!(MarkJobDescription);
+held!(MarkJobDescription);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-pub enum MarkJobCreateCommandJobType {
+pub enum MarkJobDescriptionJobType {
     #[serde(rename = "mark")]
     Mark,
 }
 
-impl MarkJobCreateCommandJobType {
+impl MarkJobDescriptionJobType {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            MarkJobCreateCommandJobType::Mark => "mark",
+            MarkJobDescriptionJobType::Mark => "mark",
         }
     }
 }
 
-/// What a `mark` job reports when it has done its work, whatever its motivation.
+/// What a `mark` job reports when it has done its work, whatever its motivation. How many annotations were made is no part of it: the record says that.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkJobDone {
     /// How many annotations were proposed, before any was checked against the text.
     pub found: u64,
-    /// What the log holds: the annotations committed, after the ones that could not be anchored were dropped and repeats were collapsed.
-    pub persisted: u64,
     /// How many of the proposed could not be anchored in the text. Absent means none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub errors: Option<u64>,
@@ -17926,10 +18493,9 @@ pub struct MarkJobDone {
 
 impl MarkJobDone {
     /// The `MarkJobDone` that states these and nothing else.
-    pub fn new(found: u64, persisted: u64) -> Self {
+    pub fn new(found: u64) -> Self {
         Self {
             found,
-            persisted,
             errors: None,
             by_category: None,
             under_reported_pieces: None,
@@ -18116,61 +18682,7 @@ member!(MarkJobParams::TaggingJobParams(TaggingJobParams));
 schema!(MarkJobParams);
 held!(MarkJobParams);
 
-/// What wakes workers for a pending `mark` job: its parameters as it was created.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct MarkJobQueuedEvent {
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: MarkJobQueuedEventJobType,
-    /// The resource the job is about.
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    /// The DID of the principal whose `job:create` created the job.
-    #[serde(rename = "userId")]
-    pub user_id: UserId,
-    pub params: MarkJobParams,
-}
-
-impl MarkJobQueuedEvent {
-    /// The `MarkJobQueuedEvent` that states these and nothing else.
-    pub fn new(
-        job_id: JobId,
-        resource_id: ResourceId,
-        user_id: UserId,
-        params: MarkJobParams,
-    ) -> Self {
-        Self {
-            job_id,
-            job_type: MarkJobQueuedEventJobType::Mark,
-            resource_id,
-            user_id,
-            params,
-        }
-    }
-}
-
-schema!(MarkJobQueuedEvent);
-held!(MarkJobQueuedEvent);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum MarkJobQueuedEventJobType {
-    #[serde(rename = "mark")]
-    Mark,
-}
-
-impl MarkJobQueuedEventJobType {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            MarkJobQueuedEventJobType::Mark => "mark",
-        }
-    }
-}
-
-/// What a `mark` job reports when it concludes without failing: its counts, or a decline. Neither names its kind: a decline is the one with `declined`.
+/// What the holder of a `mark` job says of it once it is done: its counts, or a decline. Neither names its kind: a decline is the one with `declined`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum MarkJobResult {
@@ -18183,10 +18695,9 @@ impl MarkJobResult {
     pub const MEMBERS: &'static [&'static [Signature]] = &[
         &[Signature {
             kind: Kind::Object,
-            required: &["found", "persisted"],
+            required: &["found"],
             allowed: Some(&[
                 "found",
-                "persisted",
                 "errors",
                 "byCategory",
                 "underReportedPieces",
@@ -18198,7 +18709,7 @@ impl MarkJobResult {
         &[Signature {
             kind: Kind::Object,
             required: &["declined", "reason"],
-            allowed: Some(&["declined", "reason"]),
+            allowed: Some(&["declined", "reason", "contentChecksum"]),
             fixed: &[
                 ("declined", &[Literal::Boolean(true)]),
                 (
@@ -18208,6 +18719,7 @@ impl MarkJobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),
@@ -18506,7 +19018,7 @@ held!(MatchResourcesResult);
 /// The payload of `match:search-failed`: a CommandError that names the reference whose candidates could not be searched for.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct MatchSearchFailed {
-    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet. Transient by nature (a peer still starting), which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `unauthorized` — that code: the caller is authenticated but not permitted to do what it asked. A verdict about the CALLER, not the resource, so retrying under the same credential cannot succeed and a consumer must never spin on it; emitted by `job:claim` for a caller whose token carries no worker role. `none-pending` — a declined claim, not an error: the queue holds no pending job of the requested types. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor `none-pending` is unclassified — a malformed record or a missing injection — and a consumer treats it as 'log it, assume nothing'.
+    /// Machine-readable failure class, for consumers that must BRANCH on why a command failed rather than log it. Optional and deliberately sparse: absent means 'no class declared', and every existing failure stays that way. An enum rather than a free string so the vocabulary has an owner — an unconstrained code is a mirror with no gate, and adding one should be a deliberate spec change. `message` remains the human-readable text and is unaffected. Members: `peer-unavailable` — the channel this command was sent on has no subscriber, i.e. the service that answers it has not connected yet, or it could not reach or write what it needs for an answer: the record, or its own store. Transient by nature, which is what distinguishes it from a refusal: retrying is the correct response. `not-found` — what this command named is not here: a resource, or an annotation on one, that this knowledge base as the Archivist holds it does not have, or a job the queue has no record of. A verdict, not a symptom, so unlike `peer-unavailable` retrying is pointless. Of `browse:resource-requested` it is never the answer of a view that is missing or behind, so a consumer may act destructively on that one (the SDK deletes a restored tab). Absence is not denial: a future 'exists, but not for you' must travel as its own code, never as this one. `not-registered` — a `job:claim` for a worker that its account has not registered, or no longer. Registering again mends it. `none-pending` — a declined claim, not an error: the queue has no job that the worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning 'nothing to do until a job is announced'. Emitted by `job:claim` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<CommandErrorCode>,
     /// Human-readable error message
@@ -19645,16 +20157,26 @@ pub enum OperationName {
     GatherLimitsRequested,
     #[serde(rename = "job:create")]
     JobCreate,
+    #[serde(rename = "job:ask")]
+    JobAsk,
     #[serde(rename = "job:status-requested")]
     JobStatusRequested,
     #[serde(rename = "job:list-requested")]
     JobListRequested,
-    #[serde(rename = "job:limits-requested")]
-    JobLimitsRequested,
-    #[serde(rename = "job:cancel-requested")]
-    JobCancelRequested,
+    #[serde(rename = "job:take")]
+    JobTake,
     #[serde(rename = "job:claim")]
     JobClaim,
+    #[serde(rename = "job:settle")]
+    JobSettle,
+    #[serde(rename = "job:cancel-requested")]
+    JobCancelRequested,
+    #[serde(rename = "job:register-workers")]
+    JobRegisterWorkers,
+    #[serde(rename = "job:workers-requested")]
+    JobWorkersRequested,
+    #[serde(rename = "job:append")]
+    JobAppend,
     #[serde(rename = "conversation:start-run")]
     ConversationStartRun,
     #[serde(rename = "conversation:call-tools")]
@@ -19685,8 +20207,6 @@ pub enum OperationName {
     MatchLimitsRequested,
     #[serde(rename = "weave:rebuild")]
     WeaveRebuild,
-    #[serde(rename = "smelt:rebuild-anchors")]
-    SmeltRebuildAnchors,
     #[serde(rename = "yield:create")]
     YieldCreate,
     #[serde(rename = "yield:clone-persist")]
@@ -19730,11 +20250,16 @@ impl OperationName {
             OperationName::GatherReferencedByRequested => "gather:referenced-by-requested",
             OperationName::GatherLimitsRequested => "gather:limits-requested",
             OperationName::JobCreate => "job:create",
+            OperationName::JobAsk => "job:ask",
             OperationName::JobStatusRequested => "job:status-requested",
             OperationName::JobListRequested => "job:list-requested",
-            OperationName::JobLimitsRequested => "job:limits-requested",
-            OperationName::JobCancelRequested => "job:cancel-requested",
+            OperationName::JobTake => "job:take",
             OperationName::JobClaim => "job:claim",
+            OperationName::JobSettle => "job:settle",
+            OperationName::JobCancelRequested => "job:cancel-requested",
+            OperationName::JobRegisterWorkers => "job:register-workers",
+            OperationName::JobWorkersRequested => "job:workers-requested",
+            OperationName::JobAppend => "job:append",
             OperationName::ConversationStartRun => "conversation:start-run",
             OperationName::ConversationCallTools => "conversation:call-tools",
             OperationName::ConversationReturnTool => "conversation:return-tool",
@@ -19750,7 +20275,6 @@ impl OperationName {
             OperationName::MatchResourcesRequested => "match:resources-requested",
             OperationName::MatchLimitsRequested => "match:limits-requested",
             OperationName::WeaveRebuild => "weave:rebuild",
-            OperationName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
             OperationName::YieldCreate => "yield:create",
             OperationName::YieldClonePersist => "yield:clone-persist",
             OperationName::YieldUpdate => "yield:update",
@@ -19816,7 +20340,161 @@ impl OutputStream {
 schema!(OutputStream);
 held!(OutputStream);
 
-/// The class a PDF is sorted into, which decides how its text is read. definitions/tables/smelter/extraction_cases.ml states what each class is.
+/// What the bytes of an anchored text are, as JSON, where its words have places on pages: the text with each word's place, the words packed in lines, or a decline naming why there is no text. definitions/tables/text/unpack_cases.ml states the ExtractionOutcome each unpacks to, and what is refused that no schema can state.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum PageAnchoredText {
+    PageAnchoredTextExtracted(PageAnchoredTextExtracted),
+    PageAnchoredTextDeclined(PageAnchoredTextDeclined),
+}
+
+impl PageAnchoredText {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["text", "lines", "method"],
+            allowed: Some(&[
+                "text",
+                "lines",
+                "method",
+                "pdfClass",
+                "ocrConfidence",
+                "unreadPages",
+            ]),
+            fixed: &[
+                (
+                    "method",
+                    &[
+                        Literal::Text("pdf-text-layer"),
+                        Literal::Text("table"),
+                        Literal::Text("form"),
+                        Literal::Text("ocr"),
+                        Literal::Text("transcribed"),
+                    ],
+                ),
+                (
+                    "pdfClass",
+                    &[
+                        Literal::Text("A"),
+                        Literal::Text("B"),
+                        Literal::Text("C"),
+                        Literal::Text("D"),
+                        Literal::Text("E"),
+                        Literal::Text("F"),
+                        Literal::Text("G"),
+                    ],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["declined"],
+            allowed: Some(&["declined"]),
+            fixed: &[(
+                "declined",
+                &[
+                    Literal::Text("no-text-layer"),
+                    Literal::Text("encrypted"),
+                    Literal::Text("corrupt"),
+                    Literal::Text("too-large"),
+                    Literal::Text("language-not-taken"),
+                ],
+            )],
+            values: None,
+        }],
+    ];
+}
+
+union!(
+    PageAnchoredText,
+    PageAnchoredTextExtracted,
+    PageAnchoredTextDeclined,
+);
+member!(PageAnchoredText::PageAnchoredTextExtracted(
+    PageAnchoredTextExtracted,
+));
+member!(PageAnchoredText::PageAnchoredTextDeclined(
+    PageAnchoredTextDeclined,
+));
+schema!(PageAnchoredText);
+held!(PageAnchoredText);
+
+/// A decline: the content was read, and gave no text.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageAnchoredTextDeclined {
+    /// Why extraction yielded nothing, by class.
+    pub declined: ExtractionDeclinedReason,
+}
+
+schema!(PageAnchoredTextDeclined);
+held!(PageAnchoredTextDeclined);
+
+/// A text, where each of its words is on the pages, and how the text was read.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageAnchoredTextExtracted {
+    /// Reading-order text of the whole resource.
+    pub text: String,
+    /// Where each word of `text` is, line by line. The words of a line are packed under what they share, and a line's place in the list says nothing of its place in the text.
+    pub lines: Vec<PageAnchoredTextExtractedLinesItem>,
+    /// How the text was extracted.
+    pub method: ExtractionMethod,
+    /// PDF classification, when the source was a PDF.
+    #[serde(rename = "pdfClass")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf_class: Option<PdfClass>,
+    /// How well the engine read the pixels, when any of this text came from OCR.
+    #[serde(rename = "ocrConfidence")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ocr_confidence: Option<OcrConfidence>,
+    /// 1-indexed pages this extraction could not read — present only for partially covered documents (class C).
+    #[serde(rename = "unreadPages")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unread_pages: Option<Vec<u64>>,
+}
+
+impl PageAnchoredTextExtracted {
+    /// The `PageAnchoredTextExtracted` that states these and nothing else.
+    pub fn new(
+        text: impl Into<String>,
+        lines: Vec<PageAnchoredTextExtractedLinesItem>,
+        method: ExtractionMethod,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            lines,
+            method,
+            pdf_class: None,
+            ocr_confidence: None,
+            unread_pages: None,
+        }
+    }
+}
+
+schema!(PageAnchoredTextExtracted);
+held!(PageAnchoredTextExtracted);
+
+/// Words that share a page, a baseline and a height.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageAnchoredTextExtractedLinesItem {
+    /// The page, counted from 1.
+    pub p: u64,
+    /// The words' vertical position in PDF points, from the bottom of the page.
+    #[serde(serialize_with = "crate::json_number::write")]
+    pub y: f64,
+    /// The words' height in PDF points.
+    #[serde(serialize_with = "crate::json_number::write")]
+    pub h: f64,
+    /// Each word as `[x, width, start, end]`: its horizontal position and width in PDF points, and the offsets of its text in `text`, which are whole numbers of Unicode code points from the start of `text`.
+    #[serde(serialize_with = "crate::json_number::write")]
+    pub words: Vec<Vec<f64>>,
+}
+
+/// The class a PDF is sorted into, which decides how its text is read. definitions/tables/worker/extraction_cases.ml states what each class is.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -19855,16 +20533,16 @@ impl PdfClass {
 schema!(PdfClass);
 held!(PdfClass);
 
-/// A rectangle on a page of a PDF, in PDF points, from the page's bottom-left corner with y increasing upward: what an RFC 3778 fragment selector names.
+/// A rectangle on a page of a PDF, in PDF points from the page's bottom-left corner, y increasing upward: what the value of a PDF's FragmentSelector names. RFC 3778, whose parameters that value has, measures from the top left corner instead.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PdfCoordinate {
     /// The page the rectangle is on.
     pub page: u64,
-    /// The rectangle's x.
+    /// The rectangle's left edge.
     #[serde(serialize_with = "crate::json_number::write")]
     pub x: f64,
-    /// The rectangle's y.
+    /// The rectangle's bottom edge.
     #[serde(serialize_with = "crate::json_number::write")]
     pub y: f64,
     /// The rectangle's width.
@@ -20009,7 +20687,7 @@ pub struct PermissionDenied {
 schema!(PermissionDenied);
 held!(PermissionDenied);
 
-/// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
+/// `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription, or of the `bus:resume-gap` that stands for every event up to that one. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
 )]
@@ -20256,7 +20934,7 @@ impl ProgressKind {
     }
 }
 
-/// A knowledge base's committed `.xynolog/config.yaml`: its name, whether its changes are staged in git, and its permanent identity. A deployment's documents never restate any of it.
+/// A knowledge base's committed project file, `projectFile` of definitions/tables/archivist/layout.ml: its name, whether its changes are staged in git, and its permanent identity. A deployment's documents never restate any of it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectConfig {
@@ -20311,7 +20989,7 @@ pub struct ProjectConfigSite {
     pub site_name: String,
 }
 
-/// OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server this knowledge base trusts, served at /.well-known/oauth-protected-resource so a client — the Browser, an MCP client — learns where to send a user to sign in without configuration. A 401 from any protected route points here in its WWW-Authenticate challenge.
+/// OAuth 2.0 Protected Resource Metadata (RFC 9728): which authorization server this knowledge base trusts, served at /.well-known/oauth-protected-resource so a client — a desktop app, an MCP client — learns where to send a user to sign in without configuration. A 401 from any protected route points here in its WWW-Authenticate challenge.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProtectedResourceMetadata {
@@ -20378,10 +21056,44 @@ pub struct Provider {
 schema!(Provider);
 held!(Provider);
 
+/// What uploading a resource's anchored text is handed: its bytes, a PageAnchoredText, and what the upload states of them. The transport states the rest of AnchoredTextFields, which is the same for every one: its `format` and its `rel`. AnchoredTextUpload is the multipart body the content transport sends of it.
+#[derive(Debug, Clone)]
+pub struct PutAnchoredTextRequest {
+    /// The bytes, opened for each sending of the upload.
+    pub file: ByteSource,
+    /// What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it.
+    pub instrument: Option<Vec<Instrument>>,
+    /// The job this text is made for: one that yields it, or the one that made the resource. Absent when it is added on its uploader's own account.
+    pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
+    pub attempt: Option<JobAttempt>,
+    /// The checksum of the bytes this text was read from: the display's, or those of a content it had before, as when it was given new content while the text was read. The upload is refused where the display never had them.
+    pub content_checksum: String,
+    /// The checksum of the anchored text this one takes the place of, which is the one read from the same bytes. Absent where there is none. The upload is refused where those bytes have another by now.
+    pub replaces: Option<String>,
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
+    pub language: Option<String>,
+}
+
+impl PutAnchoredTextRequest {
+    /// The `PutAnchoredTextRequest` that states these and nothing else.
+    pub fn new(file: ByteSource, content_checksum: impl Into<String>) -> Self {
+        Self {
+            file,
+            instrument: None,
+            job_id: None,
+            attempt: None,
+            content_checksum: content_checksum.into(),
+            replaces: None,
+            language: None,
+        }
+    }
+}
+
 /// What uploading a resource is handed: its bytes, what the upload states of them, and, for a clone, its token. Each member is as a caller holds it; ResourceUpload is the multipart body the content transport sends of it.
 #[derive(Debug, Clone)]
 pub struct PutBinaryRequest {
-    /// Human-readable resource name
+    /// What the resource is called, for people to read. Not empty, and at most 1024 code points.
     pub name: String,
     /// The bytes of the resource's display, opened for each sending of the upload: the multipart body's `file` part each time.
     pub file: ByteSource,
@@ -20389,7 +21101,7 @@ pub struct PutBinaryRequest {
     pub format: String,
     /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     pub storage_uri: String,
-    /// ISO 639-1 language code
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
     pub language: Option<String>,
     /// Further files of the resource, beside the display: the multipart body's `representation` parts and its `representationFields`.
     pub representations: Option<Vec<PutRepresentationRequest>>,
@@ -20401,7 +21113,10 @@ pub struct PutBinaryRequest {
     pub originated_from: Option<ResourceOrigin>,
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     pub instrument: Option<Vec<Instrument>>,
+    /// The job this resource is made for. Absent when it is made on its uploader's own account.
     pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
+    pub attempt: Option<JobAttempt>,
     pub is_draft: Option<bool>,
     /// A clone token from `yield:clone-token-requested`. With it, the resource is created as a clone of the token's source, inheriting its entity types; `language`, `entityTypes`, `originatedFrom`, `sourceAnnotationId`, `sourceResourceId` and `generationPrompt` are then not read. `instrument` is: it says what the clone was made with.
     pub clone_token: Option<String>,
@@ -20430,6 +21145,7 @@ impl PutBinaryRequest {
             originated_from: None,
             instrument: None,
             job_id: None,
+            attempt: None,
             is_draft: None,
             clone_token: None,
             archive_original: None,
@@ -20887,6 +21603,105 @@ pub struct ReferencedByFilters {
 schema!(ReferencedByFilters);
 held!(ReferencedByFilters);
 
+/// A `job:released` to append.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReleasedJobAppend {
+    pub r#type: ReleasedJobAppendType,
+    pub payload: JobReleasedPayload,
+}
+
+impl ReleasedJobAppend {
+    /// The `ReleasedJobAppend` that states these and nothing else.
+    pub fn new(payload: JobReleasedPayload) -> Self {
+        Self {
+            r#type: ReleasedJobAppendType::JobReleased,
+            payload,
+        }
+    }
+}
+
+schema!(ReleasedJobAppend);
+held!(ReleasedJobAppend);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ReleasedJobAppendType {
+    #[serde(rename = "job:released")]
+    JobReleased,
+}
+
+impl ReleasedJobAppendType {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ReleasedJobAppendType::JobReleased => "job:released",
+        }
+    }
+}
+
+/// Its holder lets go of a job. It waits for somebody again, and has spent no retry. If a stop was asked for, it is cancelled.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReleasedJobSettleCommand {
+    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
+    #[serde(rename = "_userId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub _user_id: Option<UserId>,
+    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<Vec<Instrument>>,
+    #[serde(rename = "jobId")]
+    pub job_id: JobId,
+    /// The sender's attempt, which this ends.
+    pub attempt: JobAttempt,
+    pub outcome: ReleasedJobSettleCommandOutcome,
+    /// The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has.
+    #[serde(rename = "completedUnits")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completed_units: Option<Vec<String>>,
+    /// The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward.
+    #[serde(rename = "unitCursors")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit_cursors: Option<std::collections::BTreeMap<String, UnitCursor>>,
+}
+
+impl ReleasedJobSettleCommand {
+    /// The `ReleasedJobSettleCommand` that states these and nothing else.
+    pub fn new(job_id: JobId, attempt: JobAttempt) -> Self {
+        Self {
+            _user_id: None,
+            instrument: None,
+            job_id,
+            attempt,
+            outcome: ReleasedJobSettleCommandOutcome::Released,
+            completed_units: None,
+            unit_cursors: None,
+        }
+    }
+}
+
+schema!(ReleasedJobSettleCommand);
+held!(ReleasedJobSettleCommand);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum ReleasedJobSettleCommandOutcome {
+    #[serde(rename = "released")]
+    Released,
+}
+
+impl ReleasedJobSettleCommandOutcome {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            ReleasedJobSettleCommandOutcome::Released => "released",
+        }
+    }
+}
+
 /// `e-<channel>:<correlationId>` — the id of a frame that carries a correlationId. Deterministic: the same reply has the same id on every connection, so a copy arriving on two connections (a reconnect overlap, or a replay of a retained reply) dedups. Never a resumption watermark.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
@@ -20953,6 +21768,13 @@ pub struct Representation {
     /// What this rendition is for. `display`: what a reader shows and annotations attach to, the resource's content; a resource has one. `source`: what the display was made from, in the form it is edited in (a drawing beside its picture, Markdown beside its PDF). `thumbnail`, `preview`, `optimized`: the display made smaller or quicker to show. `anchored-text`: the content's words and where each is. `other`: none of these. Where a rendition came from is not said here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rel: Option<RepresentationRel>,
+    /// The checksum of the content an anchored text was read from, as its upload states. A resource shows the text of its display's present bytes alone. An event that adds one may be of a text read from content the resource had before: where this is not the display's `checksum`, the text is not what the display says. No other rendition has it.
+    #[serde(rename = "contentChecksum")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_checksum: Option<String>,
+    /// Who added this rendition to the resource: the verified sender of the upload, a person or software alike. Never accepted from an uploader. The display has none: the resource's `generator` made it. A rendition read from the graph, as a search's may be, does not carry it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generator: Option<Agent>,
     /// What this rendition was made with, each thing by its name, as the upload or command that gave its bytes states: their own word, which nothing checks. New bytes for a resource's display are a new rendition, so the display carries what they were made with, or nothing where nothing was stated. A rendition read from the graph, as a search's may be, does not carry it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
@@ -20982,6 +21804,8 @@ impl Representation {
             conforms_to: None,
             tags: None,
             rel: None,
+            content_checksum: None,
+            generator: None,
             instrument: None,
             rest: serde_json::Map::new(),
         }
@@ -20995,6 +21819,20 @@ held!(Representation);
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct RepresentationAddedPayload {
     pub representation: Representation,
+    /// The job an anchored text was added for, as its upload cited it. Absent where it cited none, and for any other file.
+    #[serde(rename = "jobId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<JobId>,
+}
+
+impl RepresentationAddedPayload {
+    /// The `RepresentationAddedPayload` that states these and nothing else.
+    pub fn new(representation: Representation) -> Self {
+        Self {
+            representation,
+            job_id: None,
+        }
+    }
 }
 
 schema!(RepresentationAddedPayload);
@@ -21037,7 +21875,61 @@ impl RepresentationFields {
 schema!(RepresentationFields);
 held!(RepresentationFields);
 
-/// The Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
+/// The 406 of a read of a resource's bytes: an ErrorResponse whose `code` says why none of the resource's representations is of a media type the read's `Accept` allows, and so whether to come back.
+///
+/// `not-yet` — an anchored text would do, the resource's display is of a type whose text is derived by reading it, and nobody has added a text read from its present bytes. The same read is answered once somebody has.
+///
+/// `no-such-type` — the resource has nothing the read allows, and no text to wait for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+pub struct RepresentationNotAcceptable {
+    /// What went wrong, in a sentence.
+    pub error: String,
+    /// A machine-readable class, when the route defines one.
+    pub code: RepresentationNotAcceptableCode,
+    /// What the caller can do about it, when there is something to say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub details: Option<serde_json::Value>,
+}
+
+impl RepresentationNotAcceptable {
+    /// The `RepresentationNotAcceptable` that states these and nothing else.
+    pub fn new(error: impl Into<String>, code: RepresentationNotAcceptableCode) -> Self {
+        Self {
+            error: error.into(),
+            code,
+            hint: None,
+            details: None,
+        }
+    }
+}
+
+schema!(RepresentationNotAcceptable);
+held!(RepresentationNotAcceptable);
+
+/// A machine-readable class, when the route defines one.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum RepresentationNotAcceptableCode {
+    #[serde(rename = "not-yet")]
+    NotYet,
+    #[serde(rename = "no-such-type")]
+    NoSuchType,
+}
+
+impl RepresentationNotAcceptableCode {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            RepresentationNotAcceptableCode::NotYet => "not-yet",
+            RepresentationNotAcceptableCode::NoSuchType => "no-such-type",
+        }
+    }
+}
+
+/// The 404 of a read of a resource's bytes: an ErrorResponse whose `code` says which half of the lookup failed — `resource` when the record holds no such resource, `representation` when it holds the resource but not its bytes, or no representation with the checksum asked for. Each reader answers the two differently.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct RepresentationNotFound {
     /// What went wrong, in a sentence.
@@ -21882,6 +22774,21 @@ impl PartialEq<&str> for ResourceId {
 schema!(ResourceId);
 held!(ResourceId);
 
+/// What a job made that makes a resource.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceMade {
+    /// The resource.
+    #[serde(rename = "resourceId")]
+    pub resource_id: ResourceId,
+    /// What it is called.
+    #[serde(rename = "resourceName")]
+    pub resource_name: String,
+}
+
+schema!(ResourceMade);
+held!(ResourceMade);
+
 /// Payload for yield:moved domain event
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ResourceMovedPayload {
@@ -21984,7 +22891,7 @@ held!(ResourceUpdatedPayload);
 /// The multipart upload that creates a resource. A client sends it to the gateway's `POST /resources`; the gateway forwards it untouched to the Archivist's `POST /resources`, which stores the bytes and records the resource. One body, two hops. Who made the resource and who asked for it are never sent: the knowledge base derives `generator`, `creator` and `wasAttributedTo` from the verified uploader and the cited job.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct ResourceUpload {
-    /// Human-readable resource name
+    /// What the resource is called, for people to read. Not empty, and at most 1024 code points.
     pub name: String,
     /// The bytes, as the part carries them: the resource's display.
     pub file: Binary,
@@ -22000,7 +22907,7 @@ pub struct ResourceUpload {
     /// Where the content lives (file://... for local). Required — the client names the location; the server does not derive one. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone.
     #[serde(rename = "storageUri")]
     pub storage_uri: String,
-    /// ISO 639-1 language code
+    /// IETF BCP 47 language tag (e.g., en, es-ES).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     /// JSON-stringified array of entity type names
@@ -22026,10 +22933,13 @@ pub struct ResourceUpload {
     /// What the content was made with, when the uploader says: a JSON-stringified array of Instrument, never empty. The knowledge base records it on the event that creates the resource, as the uploader's own word. Each file of `representation` states its own in `representationFields`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<String>,
-    /// The job this resource fulfils, when a worker is creating it. Forwarded onto yield:create; the knowledge base derives who requested the resource from the cited job's own events, and refuses a worker-role create that cites none. Absent for a person's own upload.
+    /// The job this resource is made for, of which it is the one resource. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the uploader makes it on their own account.
     #[serde(rename = "jobId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without. In decimal digits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<String>,
     /// 'true' or 'false' — whether the resource is a draft
     #[serde(rename = "isDraft")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -22067,6 +22977,7 @@ impl ResourceUpload {
             originated_from: None,
             instrument: None,
             job_id: None,
+            attempt: None,
             is_draft: None,
             clone_token: None,
             archive_original: None,
@@ -22842,10 +23753,12 @@ pub enum ScopedChannelName {
     MarkArchived,
     #[serde(rename = "mark:unarchived")]
     MarkUnarchived,
-    #[serde(rename = "job:started")]
-    JobStarted,
     #[serde(rename = "job:assigned")]
     JobAssigned,
+    #[serde(rename = "job:cancel-accepted")]
+    JobCancelAccepted,
+    #[serde(rename = "job:released")]
+    JobReleased,
     #[serde(rename = "job:completed")]
     JobCompleted,
     #[serde(rename = "job:failed")]
@@ -22867,8 +23780,9 @@ impl ScopedChannelName {
             ScopedChannelName::MarkEntityTagRemoved => "mark:entity-tag-removed",
             ScopedChannelName::MarkArchived => "mark:archived",
             ScopedChannelName::MarkUnarchived => "mark:unarchived",
-            ScopedChannelName::JobStarted => "job:started",
             ScopedChannelName::JobAssigned => "job:assigned",
+            ScopedChannelName::JobCancelAccepted => "job:cancel-accepted",
+            ScopedChannelName::JobReleased => "job:released",
             ScopedChannelName::JobCompleted => "job:completed",
             ScopedChannelName::JobFailed => "job:failed",
             ScopedChannelName::JobCancelled => "job:cancelled",
@@ -23492,7 +24406,7 @@ impl ServiceEnvironmentVariablesVariablesItemReadBy {
     }
 }
 
-/// A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers where people and agents work on it, the providers of its models, and the telemetry that watches them all.
+/// A group of services, as xynolog status reports them and --group names them: a knowledge base's record and its index, the issuer that signs its accounts in, the knowledge workers that do its jobs, the providers of its models, and the telemetry that watches them all.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -23618,8 +24532,6 @@ pub enum ServiceRole {
     Identity,
     #[serde(rename = "identity-store")]
     IdentityStore,
-    #[serde(rename = "browser")]
-    Browser,
     #[serde(rename = "worker")]
     Worker,
     #[serde(rename = "inference")]
@@ -23649,7 +24561,6 @@ impl ServiceRole {
             ServiceRole::Vectors => "vectors",
             ServiceRole::Identity => "identity",
             ServiceRole::IdentityStore => "identity-store",
-            ServiceRole::Browser => "browser",
             ServiceRole::Worker => "worker",
             ServiceRole::Inference => "inference",
             ServiceRole::Embedding => "embedding",
@@ -23756,7 +24667,7 @@ pub struct ServiceSignalParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runtime: Option<Runtime>,
     pub instance: RunInstance,
-    /// term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
+    /// term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
     pub signal: ServiceSignalParamsSignal,
 }
 
@@ -23781,7 +24692,7 @@ impl ServiceSignalParams {
 schema!(ServiceSignalParams);
 held!(ServiceSignalParams);
 
-/// term: SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
+/// term: SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: SIGKILL, so nothing it would settle on the way out is settled.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
@@ -23857,6 +24768,9 @@ held!(ServiceStarted);
 pub struct ServiceStatus {
     /// The service, as xynolog status names it.
     pub role: ServiceRole,
+    /// For the role worker: which of the machine's workers, each of which is a service of its own here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// The group it belongs to: its role's, as definitions/tables/control/service_groups.ml states it.
     pub group: ServiceGroup,
     /// The product its driver names (Neo4j, Keycloak), when its record names a driver.
@@ -23882,7 +24796,7 @@ pub struct ServiceStatus {
     /// The endpoint the launcher asks its health of: an http URL, or tcp://host:port.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub probe: Option<String>,
-    /// The page a person opens: the Browser, the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person.
+    /// The page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and Prometheus, the collector's metrics readout. Present only when the service answers. The collector's OTLP receiver is never one. It carries no secret: a page that asks for a password or a key asks the person.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
     /// For the issuer the knowledge base signs in at, when it is the machine's: its realm there.
@@ -23904,6 +24818,7 @@ impl ServiceStatus {
     ) -> Self {
         Self {
             role,
+            worker: None,
             group,
             product: None,
             runs_on: None,
@@ -24827,20 +25742,18 @@ pub struct SettingsPathParams {
     /// The version of the control API the request is written to.
     #[serde(rename = "apiVersion")]
     pub api_version: ApiVersion,
-    /// Whose document: the Browser's, the worker's, the issuer's or the vector store's.
+    /// Whose document: the worker's, the issuer's or the vector store's.
     pub document: SettingsPathParamsDocument,
 }
 
 schema!(SettingsPathParams);
 held!(SettingsPathParams);
 
-/// Whose document: the Browser's, the worker's, the issuer's or the vector store's.
+/// Whose document: the worker's, the issuer's or the vector store's.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
 pub enum SettingsPathParamsDocument {
-    #[serde(rename = "browser")]
-    Browser,
     #[serde(rename = "worker")]
     Worker,
     #[serde(rename = "issuer")]
@@ -24853,7 +25766,6 @@ impl SettingsPathParamsDocument {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            SettingsPathParamsDocument::Browser => "browser",
             SettingsPathParamsDocument::Worker => "worker",
             SettingsPathParamsDocument::Issuer => "issuer",
             SettingsPathParamsDocument::Vectors => "vectors",
@@ -25131,22 +26043,6 @@ impl SignedIn {
 schema!(SignedIn);
 held!(SignedIn);
 
-/// Bus command to rebuild anchored-text artifacts by re-running extraction — every geometry-capable resource when resourceId is absent, one resource when present. Served by the Smelter, serialized (each unit can be a multi-second OCR pass), and never destructive: nothing is deleted first, stale entries are simply overwritten. Re-anchoring makes zero embedding calls — the vectors are already correct; only the derived map is re-made. Partial completion replies failed, with counts: a rebuild that quietly skipped resources would present exactly like a document with no text.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
-pub struct SmeltRebuildAnchorsCommand {
-    /// When present, re-anchor only this resource; otherwise every geometry-capable resource in the catalog.
-    #[serde(rename = "resourceId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub resource_id: Option<ResourceId>,
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-}
-
-schema!(SmeltRebuildAnchorsCommand);
-held!(SmeltRebuildAnchorsCommand);
-
 /// The payload of `smelt:settled`: the Smelter's decision for one resource's content, keyed by the checksum of the bytes it inspected. `indexed`: the content is in the vector index. `skipped`: it declined, and `reason` says why.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub struct SmeltSettled {
@@ -25218,6 +26114,8 @@ pub enum SmeltSettledReason {
     Corrupt,
     #[serde(rename = "too-large")]
     TooLarge,
+    #[serde(rename = "language-not-taken")]
+    LanguageNotTaken,
 }
 
 impl SmeltSettledReason {
@@ -25230,6 +26128,7 @@ impl SmeltSettledReason {
             SmeltSettledReason::Encrypted => "encrypted",
             SmeltSettledReason::Corrupt => "corrupt",
             SmeltSettledReason::TooLarge => "too-large",
+            SmeltSettledReason::LanguageNotTaken => "language-not-taken",
         }
     }
 }
@@ -25300,14 +26199,11 @@ pub struct SmelterConfig {
     pub gateway_url: String,
     /// The issuer the Smelter's service account signs in at.
     pub identity: ServiceIdentity,
-    /// Where the Archivist listens. The Smelter reads a resource's bytes from it, and keeps the anchored-text store there, as its service account.
+    /// Where the Archivist listens. The Smelter reads a resource's bytes from it, as its service account.
     pub archivist: ServiceAddress,
     pub embedding: EmbeddingConfig,
     pub vectors: VectorsConfig,
     pub chunking: SmelterChunking,
-    /// How many PDFs the Smelter works on at once. Each one under way holds its bytes, a page of a scan in pixels beside the OCR process reading it, and its text and vectors, so whoever starts a Smelter sizes this with the memory it gives it. Every other resource is indexed beside them.
-    #[serde(rename = "pdfsAtOnce")]
-    pub pdfs_at_once: u64,
     #[serde(rename = "cursorsPath")]
     pub cursors_path: CursorsPath,
     /// The port the Smelter answers `/health` on.
@@ -25461,15 +26357,13 @@ impl SmelterHealthStatus {
     }
 }
 
-/// definitions/tables/smelter/messages.ml: the words of the Smelter's refusals, and of the messages it logs that a reader relies on.
+/// definitions/tables/smelter/messages.ml: the words of the messages the Smelter logs that a reader relies on.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SmelterMessages {
     /// The rule the table states, in prose.
     #[serde(rename = "$comment")]
     pub _comment: String,
-    /// Each refusal of an operation, on the operation's failure channel.
-    pub refusals: Vec<SmelterMessagesRefusalsItem>,
     /// Each message the Smelter logs that a reader of its output relies on.
     pub logged: Vec<SmelterMessagesLoggedItem>,
 }
@@ -25492,19 +26386,6 @@ pub struct SmelterMessagesLoggedItem {
     pub carries: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct SmelterMessagesRefusalsItem {
-    /// The situation's name.
-    pub name: String,
-    /// The operation it refuses: a request of definitions/tables/bus/registry.ml's operations that the Smelter answers.
-    pub operation: String,
-    /// When it is written, and what fills each `{name}` of its text.
-    pub situation: String,
-    /// The failure's `message`. A `{name}` in it is filled with what the row's `situation` names, and nothing else in it varies.
-    pub message: String,
-}
-
 /// What a Smelter's reconcile came to (SMELTER.md § Reconcile), as its health reports a pass that is done (SmelterHealth's `reconcile.summary`). The first four add up to how many resources it set out to index, less any whose indexing was no longer wanted when its turn came.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
@@ -25524,9 +26405,6 @@ pub struct SmelterReconcileSummary {
     /// How many resources it planned to rewrite the entity types of.
     #[serde(rename = "resourcesRestamped")]
     pub resources_restamped: u64,
-    /// How many resources it planned to derive the anchored text of again.
-    #[serde(rename = "resourcesReanchored")]
-    pub resources_reanchored: u64,
     /// How many resources it planned to take out of the index.
     #[serde(rename = "resourceVectorsDeleted")]
     pub resource_vectors_deleted: u64,
@@ -25539,7 +26417,7 @@ pub struct SmelterReconcileSummary {
     /// How many annotations it planned to take out of the index.
     #[serde(rename = "annotationVectorsDeleted")]
     pub annotation_vectors_deleted: u64,
-    /// How many resources of the catalog have text.
+    /// How many resources of the catalog are of a media type that has text.
     #[serde(rename = "resourcesEligible")]
     pub resources_eligible: u64,
     /// How many resources have points when it ends.
@@ -25851,6 +26729,9 @@ pub struct StackStartParams {
     /// Just this one group of services, as --group names it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<ServiceGroup>,
+    /// Just this one worker, as --worker names it. Refused beside service or group, whose worker is every worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// For a codespace target: which of the repository's codespaces, as --codespace names it.
     #[serde(rename = "codespaceName")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -25889,6 +26770,7 @@ impl StackStartParams {
             config: None,
             service: None,
             group: None,
+            worker: None,
             codespace_name: None,
             machine: None,
             idle_timeout: None,
@@ -25973,6 +26855,9 @@ pub struct StackStopParams {
     /// Just this one group of services, as --group names it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<ServiceGroup>,
+    /// Just this one worker, as --worker names it. Refused beside service or group, whose worker is every worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worker: Option<WorkerName>,
     /// For a codespace target: destroy the codespace, state and all, and forget its record. The command line's --delete. Refused without deleteConfirmed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delete: Option<bool>,
@@ -25995,6 +26880,7 @@ impl StackStopParams {
             runtime: None,
             service: None,
             group: None,
+            worker: None,
             delete: None,
             delete_confirmed: None,
             dry_run: None,
@@ -26116,6 +27002,390 @@ pub struct StatusSnapshotResult {
 
 schema!(StatusSnapshotResult);
 held!(StatusSnapshotResult);
+
+/// definitions/tables/steward/followed.ml: the events of the record that have the Steward look at a resource.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardFollowed {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub events: Vec<String>,
+}
+
+schema!(StewardFollowed);
+
+/// definitions/tables/steward/rules.ml: the rules by which the Steward asks for jobs.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRules {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    pub rules: Vec<StewardRulesRulesItem>,
+    /// After how many of a rule's jobs in a row have failed for a passing reason, of whatever things, the rule pauses.
+    #[serde(rename = "pauseAfterCount")]
+    pub pause_after_count: u64,
+}
+
+schema!(StewardRules);
+
+/// One rule: for each way to give its variables values that makes all of `where` so, `holds` must be so. Where it is not, the Steward asks for `make`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItem {
+    /// The rule's name, which each job it asks for carries as its `rule`.
+    pub name: String,
+    /// Which cases it is about: all of these are so. Their order says nothing.
+    pub r#where: Vec<StewardRulesRulesItemWhereItem>,
+    /// What must be so in each case.
+    pub holds: StewardRulesRulesItemHolds,
+    /// The job that makes it so, of the values the variables have.
+    pub make: StewardRulesRulesItemMake,
+    /// Whom the job is for.
+    pub r#for: StewardRulesRulesItemFor,
+    /// When the same thing is asked for again, after a job for it failed for a passing reason.
+    pub retry: StewardRulesRulesItemRetry,
+}
+
+/// Whom the job is for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemFor {
+    pub word: StewardRulesRulesItemForWord,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+impl StewardRulesRulesItemFor {
+    /// The `StewardRulesRulesItemFor` that states these and nothing else.
+    pub fn new(of: Vec<String>) -> Self {
+        Self {
+            word: StewardRulesRulesItemForWord::Creator,
+            of,
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRulesRulesItemForWord {
+    #[serde(rename = "creator")]
+    Creator,
+}
+
+impl StewardRulesRulesItemForWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRulesRulesItemForWord::Creator => "creator",
+        }
+    }
+}
+
+/// What must be so in each case.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemHolds {
+    pub word: StewardRulesRulesItemHoldsWord,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRulesRulesItemHoldsWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "textual")]
+    Textual,
+    #[serde(rename = "text")]
+    Text,
+}
+
+impl StewardRulesRulesItemHoldsWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRulesRulesItemHoldsWord::Resource => "resource",
+            StewardRulesRulesItemHoldsWord::Archived => "archived",
+            StewardRulesRulesItemHoldsWord::Content => "content",
+            StewardRulesRulesItemHoldsWord::Textual => "textual",
+            StewardRulesRulesItemHoldsWord::Text => "text",
+        }
+    }
+}
+
+/// The job that makes it so, of the values the variables have.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemMake {
+    #[serde(rename = "jobType")]
+    pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+impl StewardRulesRulesItemMake {
+    /// The `StewardRulesRulesItemMake` that states these and nothing else.
+    pub fn new(job_type: JobType, of: Vec<String>) -> Self {
+        Self {
+            job_type,
+            yields: None,
+            of,
+        }
+    }
+}
+
+/// When the same thing is asked for again, after a job for it failed for a passing reason.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemRetry {
+    /// How many of its jobs may fail so. After the last, the thing is not asked for again.
+    pub count: u64,
+    /// How long after each such failure.
+    #[serde(rename = "everyMs")]
+    pub every_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardRulesRulesItemWhereItem {
+    /// Stated where the word must not be so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not: Option<StewardRulesRulesItemWhereItemNot>,
+    pub word: StewardRulesRulesItemWhereItemWord,
+    /// Its variables, in order.
+    pub of: Vec<String>,
+}
+
+impl StewardRulesRulesItemWhereItem {
+    /// The `StewardRulesRulesItemWhereItem` that states these and nothing else.
+    pub fn new(word: StewardRulesRulesItemWhereItemWord, of: Vec<String>) -> Self {
+        Self {
+            not: None,
+            word,
+            of,
+        }
+    }
+}
+
+/// Stated where the word must not be so.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StewardRulesRulesItemWhereItemNot;
+
+constant!(StewardRulesRulesItemWhereItemNot, bool, true);
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardRulesRulesItemWhereItemWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "textual")]
+    Textual,
+    #[serde(rename = "text")]
+    Text,
+}
+
+impl StewardRulesRulesItemWhereItemWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardRulesRulesItemWhereItemWord::Resource => "resource",
+            StewardRulesRulesItemWhereItemWord::Archived => "archived",
+            StewardRulesRulesItemWhereItemWord::Content => "content",
+            StewardRulesRulesItemWhereItemWord::Textual => "textual",
+            StewardRulesRulesItemWhereItemWord::Text => "text",
+        }
+    }
+}
+
+/// definitions/tables/steward/words.ml: the words a rule of the Steward's may use, and what each says.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWords {
+    /// The rule the table states, in prose.
+    #[serde(rename = "$comment")]
+    pub _comment: String,
+    /// What may be said of a resource, and be so or not.
+    pub predicates: Vec<StewardWordsPredicatesItem>,
+    /// Who may be named by what they are to a resource.
+    pub people: Vec<StewardWordsPeopleItem>,
+}
+
+schema!(StewardWords);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsPeopleItem {
+    pub word: StewardWordsPeopleItemWord,
+    /// What each of its variables stands for, in order.
+    pub of: Vec<StewardWordsPeopleItemOfItem>,
+    /// What it says, of the variables `r`, a resource, and `c`, a content.
+    pub means: String,
+}
+
+impl StewardWordsPeopleItem {
+    /// The `StewardWordsPeopleItem` that states these and nothing else.
+    pub fn new(of: Vec<StewardWordsPeopleItemOfItem>, means: impl Into<String>) -> Self {
+        Self {
+            word: StewardWordsPeopleItemWord::Creator,
+            of,
+            means: means.into(),
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPeopleItemOfItem {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "content")]
+    Content,
+}
+
+impl StewardWordsPeopleItemOfItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPeopleItemOfItem::Resource => "resource",
+            StewardWordsPeopleItemOfItem::Content => "content",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPeopleItemWord {
+    #[serde(rename = "creator")]
+    Creator,
+}
+
+impl StewardWordsPeopleItemWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPeopleItemWord::Creator => "creator",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsPredicatesItem {
+    pub word: StewardWordsPredicatesItemWord,
+    /// What each of its variables stands for, in order.
+    pub of: Vec<StewardWordsPredicatesItemOfItem>,
+    /// What it says, of the variables `r`, a resource, and `c`, a content.
+    pub means: String,
+    /// The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
+    #[serde(rename = "madeBy")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made_by: Option<StewardWordsPredicatesItemMadeBy>,
+}
+
+impl StewardWordsPredicatesItem {
+    /// The `StewardWordsPredicatesItem` that states these and nothing else.
+    pub fn new(
+        word: StewardWordsPredicatesItemWord,
+        of: Vec<StewardWordsPredicatesItemOfItem>,
+        means: impl Into<String>,
+    ) -> Self {
+        Self {
+            word,
+            of,
+            means: means.into(),
+            made_by: None,
+        }
+    }
+}
+
+/// The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StewardWordsPredicatesItemMadeBy {
+    #[serde(rename = "jobType")]
+    pub job_type: JobType,
+    /// What the job yields. On a `yield` job, and on no other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yields: Option<JobYield>,
+}
+
+impl StewardWordsPredicatesItemMadeBy {
+    /// The `StewardWordsPredicatesItemMadeBy` that states these and nothing else.
+    pub fn new(job_type: JobType) -> Self {
+        Self {
+            job_type,
+            yields: None,
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPredicatesItemOfItem {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "content")]
+    Content,
+}
+
+impl StewardWordsPredicatesItemOfItem {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPredicatesItemOfItem::Resource => "resource",
+            StewardWordsPredicatesItemOfItem::Content => "content",
+        }
+    }
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum StewardWordsPredicatesItemWord {
+    #[serde(rename = "resource")]
+    Resource,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "content")]
+    Content,
+    #[serde(rename = "textual")]
+    Textual,
+    #[serde(rename = "text")]
+    Text,
+}
+
+impl StewardWordsPredicatesItemWord {
+    /// The value as the wire spells it.
+    pub const fn as_str(&self) -> &'static str {
+        match self {
+            StewardWordsPredicatesItemWord::Resource => "resource",
+            StewardWordsPredicatesItemWord::Archived => "archived",
+            StewardWordsPredicatesItemWord::Content => "content",
+            StewardWordsPredicatesItemWord::Textual => "textual",
+            StewardWordsPredicatesItemWord::Text => "text",
+        }
+    }
+}
 
 /// One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -26298,6 +27568,8 @@ pub enum SupportedMediaType {
     ImageXIcon,
     #[serde(rename = "application/vnd.apple.drawing")]
     ApplicationVndAppleDrawing,
+    #[serde(rename = "application/vnd.xynolog.anchored-text+json")]
+    ApplicationVndXynologAnchoredTextPlusJson,
     #[serde(rename = "video/mp4")]
     VideoMp4,
     #[serde(rename = "video/mpeg")]
@@ -26402,6 +27674,7 @@ impl SupportedMediaType {
             SupportedMediaType::ImageTiff => "image/tiff",
             SupportedMediaType::ImageXIcon => "image/x-icon",
             SupportedMediaType::ApplicationVndAppleDrawing => "application/vnd.apple.drawing",
+            SupportedMediaType::ApplicationVndXynologAnchoredTextPlusJson => "application/vnd.xynolog.anchored-text+json",
             SupportedMediaType::VideoMp4 => "video/mp4",
             SupportedMediaType::VideoMpeg => "video/mpeg",
             SupportedMediaType::VideoWebm => "video/webm",
@@ -27475,8 +28748,6 @@ pub enum UnscopedChannelName {
     MarkRequested,
     #[serde(rename = "mark:submit")]
     MarkSubmit,
-    #[serde(rename = "mark:delegate-timeout")]
-    MarkDelegateTimeout,
     #[serde(rename = "mark:create-error")]
     MarkCreateError,
     #[serde(rename = "mark:delete-error")]
@@ -27663,42 +28934,38 @@ pub enum UnscopedChannelName {
     BeckonFocus,
     #[serde(rename = "beckon:sparkle")]
     BeckonSparkle,
-    #[serde(rename = "job:start")]
-    JobStart,
-    #[serde(rename = "job:assign")]
-    JobAssign,
+    #[serde(rename = "job:append")]
+    JobAppend,
+    #[serde(rename = "job:append-ok")]
+    JobAppendOk,
+    #[serde(rename = "job:append-failed")]
+    JobAppendFailed,
     #[serde(rename = "job:report-progress")]
     JobReportProgress,
-    #[serde(rename = "job:complete")]
-    JobComplete,
-    #[serde(rename = "job:fail")]
-    JobFail,
     #[serde(rename = "job:checkpoint")]
     JobCheckpoint,
-    #[serde(rename = "job:queued")]
-    JobQueued,
-    #[serde(rename = "job:cancel-requested")]
-    JobCancelRequested,
-    #[serde(rename = "job:cancel")]
-    JobCancel,
-    #[serde(rename = "job:conclude")]
-    JobConclude,
     #[serde(rename = "job:announce")]
     JobAnnounce,
-    #[serde(rename = "job:limits-requested")]
-    JobLimitsRequested,
-    #[serde(rename = "job:limits-result")]
-    JobLimitsResult,
-    #[serde(rename = "job:limits-failed")]
-    JobLimitsFailed,
     #[serde(rename = "job:status-requested")]
     JobStatusRequested,
     #[serde(rename = "job:list-requested")]
     JobListRequested,
     #[serde(rename = "job:create")]
     JobCreate,
+    #[serde(rename = "job:ask")]
+    JobAsk,
+    #[serde(rename = "job:take")]
+    JobTake,
     #[serde(rename = "job:claim")]
     JobClaim,
+    #[serde(rename = "job:settle")]
+    JobSettle,
+    #[serde(rename = "job:cancel-requested")]
+    JobCancelRequested,
+    #[serde(rename = "job:register-workers")]
+    JobRegisterWorkers,
+    #[serde(rename = "job:workers-requested")]
+    JobWorkersRequested,
     #[serde(rename = "job:status-result")]
     JobStatusResult,
     #[serde(rename = "job:status-failed")]
@@ -27711,14 +28978,34 @@ pub enum UnscopedChannelName {
     JobCreated,
     #[serde(rename = "job:create-failed")]
     JobCreateFailed,
+    #[serde(rename = "job:ask-ok")]
+    JobAskOk,
+    #[serde(rename = "job:ask-failed")]
+    JobAskFailed,
+    #[serde(rename = "job:take-ok")]
+    JobTakeOk,
+    #[serde(rename = "job:take-failed")]
+    JobTakeFailed,
     #[serde(rename = "job:claimed")]
     JobClaimed,
     #[serde(rename = "job:claim-failed")]
     JobClaimFailed,
+    #[serde(rename = "job:settle-ok")]
+    JobSettleOk,
+    #[serde(rename = "job:settle-failed")]
+    JobSettleFailed,
     #[serde(rename = "job:cancel-ok")]
     JobCancelOk,
     #[serde(rename = "job:cancel-failed")]
     JobCancelFailed,
+    #[serde(rename = "job:register-workers-ok")]
+    JobRegisterWorkersOk,
+    #[serde(rename = "job:register-workers-failed")]
+    JobRegisterWorkersFailed,
+    #[serde(rename = "job:workers-result")]
+    JobWorkersResult,
+    #[serde(rename = "job:workers-failed")]
+    JobWorkersFailed,
     #[serde(rename = "conversation:run-started")]
     ConversationRunStarted,
     #[serde(rename = "conversation:tools-called")]
@@ -27761,12 +29048,6 @@ pub enum UnscopedChannelName {
     WeaveRebuildOk,
     #[serde(rename = "weave:rebuild-failed")]
     WeaveRebuildFailed,
-    #[serde(rename = "smelt:rebuild-anchors")]
-    SmeltRebuildAnchors,
-    #[serde(rename = "smelt:rebuild-anchors-ok")]
-    SmeltRebuildAnchorsOk,
-    #[serde(rename = "smelt:rebuild-anchors-failed")]
-    SmeltRebuildAnchorsFailed,
     #[serde(rename = "settings:theme-changed")]
     SettingsThemeChanged,
     #[serde(rename = "settings:line-numbers-toggled")]
@@ -27840,7 +29121,6 @@ impl UnscopedChannelName {
             UnscopedChannelName::MarkBodyUpdateFailed => "mark:body-update-failed",
             UnscopedChannelName::MarkRequested => "mark:requested",
             UnscopedChannelName::MarkSubmit => "mark:submit",
-            UnscopedChannelName::MarkDelegateTimeout => "mark:delegate-timeout",
             UnscopedChannelName::MarkCreateError => "mark:create-error",
             UnscopedChannelName::MarkDeleteError => "mark:delete-error",
             UnscopedChannelName::BindBodyError => "bind:body-error",
@@ -27940,34 +29220,42 @@ impl UnscopedChannelName {
             UnscopedChannelName::BeckonHover => "beckon:hover",
             UnscopedChannelName::BeckonFocus => "beckon:focus",
             UnscopedChannelName::BeckonSparkle => "beckon:sparkle",
-            UnscopedChannelName::JobStart => "job:start",
-            UnscopedChannelName::JobAssign => "job:assign",
+            UnscopedChannelName::JobAppend => "job:append",
+            UnscopedChannelName::JobAppendOk => "job:append-ok",
+            UnscopedChannelName::JobAppendFailed => "job:append-failed",
             UnscopedChannelName::JobReportProgress => "job:report-progress",
-            UnscopedChannelName::JobComplete => "job:complete",
-            UnscopedChannelName::JobFail => "job:fail",
             UnscopedChannelName::JobCheckpoint => "job:checkpoint",
-            UnscopedChannelName::JobQueued => "job:queued",
-            UnscopedChannelName::JobCancelRequested => "job:cancel-requested",
-            UnscopedChannelName::JobCancel => "job:cancel",
-            UnscopedChannelName::JobConclude => "job:conclude",
             UnscopedChannelName::JobAnnounce => "job:announce",
-            UnscopedChannelName::JobLimitsRequested => "job:limits-requested",
-            UnscopedChannelName::JobLimitsResult => "job:limits-result",
-            UnscopedChannelName::JobLimitsFailed => "job:limits-failed",
             UnscopedChannelName::JobStatusRequested => "job:status-requested",
             UnscopedChannelName::JobListRequested => "job:list-requested",
             UnscopedChannelName::JobCreate => "job:create",
+            UnscopedChannelName::JobAsk => "job:ask",
+            UnscopedChannelName::JobTake => "job:take",
             UnscopedChannelName::JobClaim => "job:claim",
+            UnscopedChannelName::JobSettle => "job:settle",
+            UnscopedChannelName::JobCancelRequested => "job:cancel-requested",
+            UnscopedChannelName::JobRegisterWorkers => "job:register-workers",
+            UnscopedChannelName::JobWorkersRequested => "job:workers-requested",
             UnscopedChannelName::JobStatusResult => "job:status-result",
             UnscopedChannelName::JobStatusFailed => "job:status-failed",
             UnscopedChannelName::JobListResult => "job:list-result",
             UnscopedChannelName::JobListFailed => "job:list-failed",
             UnscopedChannelName::JobCreated => "job:created",
             UnscopedChannelName::JobCreateFailed => "job:create-failed",
+            UnscopedChannelName::JobAskOk => "job:ask-ok",
+            UnscopedChannelName::JobAskFailed => "job:ask-failed",
+            UnscopedChannelName::JobTakeOk => "job:take-ok",
+            UnscopedChannelName::JobTakeFailed => "job:take-failed",
             UnscopedChannelName::JobClaimed => "job:claimed",
             UnscopedChannelName::JobClaimFailed => "job:claim-failed",
+            UnscopedChannelName::JobSettleOk => "job:settle-ok",
+            UnscopedChannelName::JobSettleFailed => "job:settle-failed",
             UnscopedChannelName::JobCancelOk => "job:cancel-ok",
             UnscopedChannelName::JobCancelFailed => "job:cancel-failed",
+            UnscopedChannelName::JobRegisterWorkersOk => "job:register-workers-ok",
+            UnscopedChannelName::JobRegisterWorkersFailed => "job:register-workers-failed",
+            UnscopedChannelName::JobWorkersResult => "job:workers-result",
+            UnscopedChannelName::JobWorkersFailed => "job:workers-failed",
             UnscopedChannelName::ConversationRunStarted => "conversation:run-started",
             UnscopedChannelName::ConversationToolsCalled => "conversation:tools-called",
             UnscopedChannelName::ConversationToolReturned => "conversation:tool-returned",
@@ -27989,9 +29277,6 @@ impl UnscopedChannelName {
             UnscopedChannelName::WeaveRebuild => "weave:rebuild",
             UnscopedChannelName::WeaveRebuildOk => "weave:rebuild-ok",
             UnscopedChannelName::WeaveRebuildFailed => "weave:rebuild-failed",
-            UnscopedChannelName::SmeltRebuildAnchors => "smelt:rebuild-anchors",
-            UnscopedChannelName::SmeltRebuildAnchorsOk => "smelt:rebuild-anchors-ok",
-            UnscopedChannelName::SmeltRebuildAnchorsFailed => "smelt:rebuild-anchors-failed",
             UnscopedChannelName::SettingsThemeChanged => "settings:theme-changed",
             UnscopedChannelName::SettingsLineNumbersToggled => "settings:line-numbers-toggled",
             UnscopedChannelName::SettingsLocaleChanged => "settings:locale-changed",
@@ -28734,7 +30019,7 @@ pub struct WorkerAnswerFormatsFormatsItem {
     pub element: serde_json::Value,
 }
 
-/// Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes it for the machine's worker, from the knowledge bases on that worker's list: each local knowledge base as its start places it, from its stack documents, and each added by `xynolog worker kb add`, offered the engines of the local one it was added from. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
+/// Everything a worker reads at boot: nothing in it is defaulted by the worker. The launcher writes one for each worker of the machine, from the knowledge bases that worker is switched on for: each local one as its start places it, from its stack documents, and each added by `xynolog worker kb add`. The models are the worker's own where the machine defines it, and the knowledge base's where that does. The worker reads it from the path its `--config` flag names (its image passes `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the same document: this schema is the contract, and a worker needs no launcher. Started without `--config`, or with a path that names no file, the worker refuses to start and says which. No secret is a value here: a provider's key is named by the environment variable that holds it, and the key the worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an RSA private key; each knowledge base names the client that holds its public half there. A document that is not this schema's is refused at boot, by its first fault (definitions/tables/service_environment/boot_refusals.ml's `invalid`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerConfig {
@@ -28755,34 +30040,45 @@ pub struct WorkerConfig {
 schema!(WorkerConfig);
 held!(WorkerConfig);
 
-/// One engine a worker runs: which it is, the jobs the worker claims to do with it, and where its provider is reached.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct WorkerEngineConfig {
-    pub engine: Engine,
-    /// The jobs the worker claims to do with this engine, as a claim names them (`job:claim`'s `accepts`): it claims with these filters and no other.
-    pub jobs: Vec<JobFilter>,
-    /// The address the provider's API is reached at.
-    #[serde(rename = "baseUrl")]
-    pub base_url: String,
-    /// The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.
-    #[serde(rename = "apiKeyEnv")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub api_key_env: Option<String>,
+/// One engine a worker runs: a model, or the programs that read files for their text. The two share no member: an entry that states `reads` is one that reads files, and any other has a model.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
+#[serde(untagged)]
+pub enum WorkerEngineConfig {
+    WorkerModelEngineConfig(WorkerModelEngineConfig),
+    WorkerReaderEngineConfig(WorkerReaderEngineConfig),
 }
 
 impl WorkerEngineConfig {
-    /// The `WorkerEngineConfig` that states these and nothing else.
-    pub fn new(engine: Engine, jobs: Vec<JobFilter>, base_url: impl Into<String>) -> Self {
-        Self {
-            engine,
-            jobs,
-            base_url: base_url.into(),
-            api_key_env: None,
-        }
-    }
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["engine", "jobs", "baseUrl"],
+            allowed: Some(&["engine", "jobs", "baseUrl", "apiKeyEnv"]),
+            fixed: &[],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["reads"],
+            allowed: Some(&["reads"]),
+            fixed: &[],
+            values: None,
+        }],
+    ];
 }
 
+union!(
+    WorkerEngineConfig,
+    WorkerModelEngineConfig,
+    WorkerReaderEngineConfig,
+);
+member!(WorkerEngineConfig::WorkerModelEngineConfig(
+    WorkerModelEngineConfig,
+));
+member!(WorkerEngineConfig::WorkerReaderEngineConfig(
+    WorkerReaderEngineConfig,
+));
 schema!(WorkerEngineConfig);
 held!(WorkerEngineConfig);
 
@@ -28790,13 +30086,15 @@ held!(WorkerEngineConfig);
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerEngineHealth {
-    pub engine: Engine,
-    /// The jobs it claims, as its claims state them.
+    /// The provider and model. Absent for one that reads files for their text, which has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine: Option<Engine>,
+    /// The jobs it takes, as it is listed with them where it claims.
     pub jobs: Vec<JobFilter>,
-    /// When a `job:queued` last reached it, or null.
+    /// When it last heard of a job that waits, one it takes or not, or null.
     #[serde(rename = "lastQueuedEventAt")]
     pub last_queued_event_at: Option<String>,
-    /// When it was last handed a job, or null. A claim answered with none pending is not one.
+    /// When it was last given a job, or null. A claim answered with none pending is not one.
     #[serde(rename = "lastClaimAt")]
     pub last_claim_at: Option<String>,
     /// When a job it held last settled, or null.
@@ -28810,6 +30108,30 @@ pub struct WorkerEngineHealth {
     /// How many jobs it has completed since the service started.
     #[serde(rename = "jobsCompleted")]
     pub jobs_completed: u64,
+}
+
+impl WorkerEngineHealth {
+    /// The `WorkerEngineHealth` that states these and nothing else.
+    pub fn new(
+        jobs: Vec<JobFilter>,
+        last_queued_event_at: Option<String>,
+        last_claim_at: Option<String>,
+        last_finished_at: Option<String>,
+        last_activity_at: Option<String>,
+        active_job: Option<WorkerActiveJob>,
+        jobs_completed: u64,
+    ) -> Self {
+        Self {
+            engine: None,
+            jobs,
+            last_queued_event_at,
+            last_claim_at,
+            last_finished_at,
+            last_activity_at,
+            active_job,
+            jobs_completed,
+        }
+    }
 }
 
 schema!(WorkerEngineHealth);
@@ -28894,6 +30216,35 @@ impl WorkerHealthStatus {
         }
     }
 }
+
+/// What one worker of this machine is to one knowledge base: whether it is switched on there, and the models it does the jobs with.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerKnowledgeBase {
+    pub did: KbDid,
+    /// Its clone on this machine. Absent for a knowledge base somebody else runs, which xynolog worker kb add put on the worker's list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root: Option<String>,
+    /// Whether the worker is switched on there. Where it is not, its account there is locked, so it signs in to nothing and reads nothing; at an issuer somebody else runs, that is theirs to do. For a knowledge base that has never started, it is what its first start will do: local, and each worker this machine provides whose every provider the knowledge base's own document names, are on.
+    pub on: bool,
+    /// The model it does each job with there, of the jobs a model does. It claims none of those that is absent here.
+    pub jobs: JobEngines,
+}
+
+impl WorkerKnowledgeBase {
+    /// The `WorkerKnowledgeBase` that states these and nothing else.
+    pub fn new(did: KbDid, on: bool, jobs: JobEngines) -> Self {
+        Self {
+            did,
+            root: None,
+            on,
+            jobs,
+        }
+    }
+}
+
+schema!(WorkerKnowledgeBase);
+held!(WorkerKnowledgeBase);
 
 /// One knowledge base a worker does jobs for: which it is, where its gateway is, the account the worker signs in as there, and the engines it offers it. The worker signs in, confirms the knowledge base and claims at each knowledge base apart from every other.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
@@ -28988,9 +30339,9 @@ pub struct WorkerMessages {
     pub _comment: String,
     /// Each refusal to start, written in definitions/tables/service_environment/boot_refusals.ml's `line`.
     pub boot: Vec<WorkerMessagesBootItem>,
-    /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
+    /// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
     pub job: WorkerMessagesJob,
-    /// Each error a job is failed with that is the worker's own: the `error` of its `job:fail`.
+    /// Each error a job is failed with that is the worker's own: the `error` of its `job:settle`.
     pub errors: Vec<WorkerMessagesErrorsItem>,
     /// Each refusal of the factory that makes an engine's client, which a service's refusal to start carries as its `{refused}`.
     pub factory: Vec<WorkerMessagesFactoryItem>,
@@ -29094,7 +30445,7 @@ pub struct WorkerMessagesFactoryItem {
     pub refused: String,
 }
 
-/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation.
+/// How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerMessagesJob {
@@ -29135,7 +30486,48 @@ pub struct WorkerMessagesWaitsItem {
     pub said: String,
 }
 
-/// The shared worker that does knowledge bases' jobs: its image, its memory and its log level. They are shared, not any knowledge base's, so its document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's jobs are done when its Inference document gives a job an engine. A worker needs only the Gateway, and an issuer's token with the worker's role.
+/// An engine a worker runs that has a model: which it is, the jobs the worker claims to do with it, and where its provider is reached.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerModelEngineConfig {
+    pub engine: Engine,
+    /// The jobs the worker claims to do with this engine, as a claim names them (`job:claim`'s `accepts`): it claims with these filters and no other. None is for an anchored text, which the worker refuses at boot (definitions/tables/worker/messages.ml's `text-by-a-model`).
+    pub jobs: Vec<JobFilter>,
+    /// The address the provider's API is reached at.
+    #[serde(rename = "baseUrl")]
+    pub base_url: String,
+    /// The environment variable holding the provider's API key, for a provider that takes one (definitions/tables/inference/provider_keys.ml): required for one that always does.
+    #[serde(rename = "apiKeyEnv")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key_env: Option<String>,
+}
+
+impl WorkerModelEngineConfig {
+    /// The `WorkerModelEngineConfig` that states these and nothing else.
+    pub fn new(engine: Engine, jobs: Vec<JobFilter>, base_url: impl Into<String>) -> Self {
+        Self {
+            engine,
+            jobs,
+            base_url: base_url.into(),
+            api_key_env: None,
+        }
+    }
+}
+
+schema!(WorkerModelEngineConfig);
+held!(WorkerModelEngineConfig);
+
+/// What a worker is called: one to forty lower-case letters, digits and inner hyphens. It names one worker of a machine, its container there, and its account at each knowledge base it serves, whose issuer calls it by this name.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
+#[serde(transparent)]
+pub struct WorkerName(pub String);
+
+schema!(WorkerName);
+held!(WorkerName);
+
+/// The workers that do knowledge bases' jobs on one machine: how each runs, and those the machine itself provides. They are shared, not any knowledge base's, so their document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's Inference documents define the others: `local`, which does its jobs with the one its stack starts on, and one for each other document that gives a job an engine and whose name a worker can have, called by that name. Each worker is a process and an account of its own, and serves the knowledge bases it is switched on for. A worker needs only the Gateway, and an account of its own at each knowledge base's issuer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerPool {
@@ -29143,7 +30535,7 @@ pub struct WorkerPool {
     pub api_version: StackApiVersion,
     pub kind: WorkerPoolKind,
     pub metadata: Metadata,
-    /// How the worker runs.
+    /// How each worker runs, and the workers this machine provides.
     pub spec: WorkerPoolSpec,
 }
 
@@ -29179,17 +30571,31 @@ impl WorkerPoolKind {
     }
 }
 
-/// How the worker runs.
+/// How each worker runs, and the workers this machine provides.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerPoolSpec {
     #[serde(rename = "logLevel")]
     pub log_level: LogLevel,
-    /// The Worker.
+    /// What each worker of this machine runs, whoever defines it.
     pub worker: WorkerPoolSpecWorker,
+    /// The workers this machine provides, each with models of its own, the same at every knowledge base. Absent: there are only those the knowledge bases define. The launcher refuses a name stated twice here or defined by a knowledge base on this machine, an engine whose provider the worker states none of, and a worker with no engine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workers: Option<Vec<WorkerPoolSpecWorkersItem>>,
 }
 
-/// The Worker.
+impl WorkerPoolSpec {
+    /// The `WorkerPoolSpec` that states these and nothing else.
+    pub fn new(log_level: LogLevel, worker: WorkerPoolSpecWorker) -> Self {
+        Self {
+            log_level,
+            worker,
+            workers: None,
+        }
+    }
+}
+
+/// What each worker of this machine runs, whoever defines it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerPoolSpecWorker {
@@ -29197,14 +30603,36 @@ pub struct WorkerPoolSpecWorker {
     pub resources: Resources,
 }
 
+/// A worker.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerPoolSpecWorkersItem {
+    /// What it is called. `local` is each knowledge base's own.
+    pub name: WorkerName,
+    /// Each provider an engine names, and how it is reached.
+    pub providers: std::collections::BTreeMap<InferenceProvider, Provider>,
+    pub jobs: JobEngines,
+}
+
+/// An engine a worker runs that reads files for their text, with the programs its image carries. It has no model, and so no provider, address or key (`contract/WORKER-SERVICE.md` § Giving a resource its text).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerReaderEngineConfig {
+    /// The types of file it reads. The worker claims, for each, the jobs that yield the anchored text of a file of that type, and with this engine no other job.
+    pub reads: Vec<DerivedTextMediaType>,
+}
+
+schema!(WorkerReaderEngineConfig);
+held!(WorkerReaderEngineConfig);
+
 /// What a worker can say of itself at any moment (contract/WORKER-CONTRACT.md V1): what a worker's claims hand it as `vitals`, and what the worker service answers of each engine beside the engine and its jobs (definitions/schemas/worker/worker_engine_health.ml).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerVitals {
-    /// When a `job:queued` last reached it, or null.
+    /// When it last heard of a job that waits, one it takes or not, or null.
     #[serde(rename = "lastQueuedEventAt")]
     pub last_queued_event_at: Option<String>,
-    /// When it was last handed a job, or null. A claim answered with none pending is not one.
+    /// When it was last given a job, or null. A claim answered with none pending is not one.
     #[serde(rename = "lastClaimAt")]
     pub last_claim_at: Option<String>,
     /// When a job it held last settled, or null.
@@ -29223,14 +30651,116 @@ pub struct WorkerVitals {
 schema!(WorkerVitals);
 held!(WorkerVitals);
 
-/// A knowledge base's operational readings from Collector metrics. Request-tracking occupancy and queue depth are current gauges; completed and failed are worker counters since that worker process started. Missing readings are unknown, never zero.
+/// workers.add's params: a worker's name, and the models it is given. The launcher writes both into this machine's WorkerPool document, where a person can change them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersAddParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// What the new worker is called. A name that a worker of this machine has, or one a knowledge base here defines, is refused.
+    pub name: WorkerName,
+    /// The provider of its models.
+    pub inference: RootsInitParamsInference,
+    /// The model it does each job with. Absent: the one roots.init binds for the provider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+}
+
+impl WorkersAddParams {
+    /// The `WorkersAddParams` that states these and nothing else.
+    pub fn new(
+        api_version: ApiVersion,
+        name: WorkerName,
+        inference: RootsInitParamsInference,
+    ) -> Self {
+        Self {
+            api_version,
+            name,
+            inference,
+            model: None,
+        }
+    }
+}
+
+schema!(WorkersAddParams);
+held!(WorkersAddParams);
+
+/// workers.give's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersGiveParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// The worker to switch on.
+    pub name: WorkerName,
+    pub target: LocalTarget,
+}
+
+schema!(WorkersGiveParams);
+held!(WorkersGiveParams);
+
+/// workers.list's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersListParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+}
+
+schema!(WorkersListParams);
+held!(WorkersListParams);
+
+/// The workers this machine can run: those its WorkerPool document states, and those the knowledge bases registered here define.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersListResult {
+    /// Each worker once: local first, then the others by name.
+    pub workers: Vec<MachineWorker>,
+}
+
+schema!(WorkersListResult);
+held!(WorkersListResult);
+
+/// workers.remove's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersRemoveParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// The worker to remove: one this machine's document states. One a knowledge base defines is switched off with workers.withdraw.
+    pub name: WorkerName,
+}
+
+schema!(WorkersRemoveParams);
+held!(WorkersRemoveParams);
+
+/// workers.withdraw's params.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkersWithdrawParams {
+    /// The version of the control API the request is written to.
+    #[serde(rename = "apiVersion")]
+    pub api_version: ApiVersion,
+    /// The worker to switch off.
+    pub name: WorkerName,
+    pub target: LocalTarget,
+}
+
+schema!(WorkersWithdrawParams);
+held!(WorkersWithdrawParams);
+
+/// A knowledge base's operational readings from Collector metrics. Request-tracking occupancy and queue depth are current gauges; completed and failed are the workers' counters, each since its own process started. Missing readings are unknown, never zero.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkloadStatus {
     /// The Gateway's request tracking: correlation IDs it currently holds so replies can be routed to the app client that sent each request, and the tracking capacity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ledger: Option<WorkloadStatusLedger>,
-    /// Current Dispatcher depth and, when the worker has emitted counters, completed and failed work since worker start. These are different measurements and time windows.
+    /// Current Dispatcher depth and, when a worker has emitted counters, the work completed and failed, summed over the workers of this machine. These are different measurements and time windows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue: Option<WorkloadStatusQueue>,
 }
@@ -29248,18 +30778,18 @@ pub struct WorkloadStatusLedger {
     pub capacity: u64,
 }
 
-/// Current Dispatcher depth and, when the worker has emitted counters, completed and failed work since worker start. These are different measurements and time windows.
+/// Current Dispatcher depth and, when a worker has emitted counters, the work completed and failed, summed over the workers of this machine. These are different measurements and time windows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkloadStatusQueue {
-    /// Jobs currently waiting for a worker.
+    /// Jobs that nobody holds yet.
     pub pending: u64,
-    /// Jobs currently claimed by workers.
+    /// Jobs that somebody holds, a worker or a person.
     pub running: u64,
-    /// Jobs completed since worker start.
+    /// Jobs completed, by each worker since it started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completed: Option<u64>,
-    /// Jobs finally failed since worker start.
+    /// Jobs finally failed, by each worker since it started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failed: Option<u64>,
 }
@@ -29332,6 +30862,7 @@ pub struct YieldCloneCreateCommand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
     pub token: String,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported.
     #[serde(rename = "storageUri")]
@@ -29398,6 +30929,7 @@ pub struct YieldClonePersistCommand {
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
+    /// What the copy is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The caller's instruction for WHERE the bytes are: a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. The stored location lives on the clone's display, the one home of a storage URI.
     #[serde(rename = "storageUri")]
@@ -29482,16 +31014,17 @@ pub struct YieldCreateCommand {
     #[serde(rename = "_userId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub _user_id: Option<UserId>,
-    /// The emitter's capabilities (the token's `roles`), injected by the /bus/emit gateway. Clients do not set this. An emitter carrying the worker role must cite the job this resource fulfils in `jobId`; the Stower refuses the create otherwise.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _roles: Option<Vec<String>>,
     /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instrument: Option<Vec<Instrument>>,
-    /// The job this resource fulfils. Required when the emitter carries the worker role; absent for self-initiated work (a person, or an agent acting on its own). The knowledge base derives who requested this resource from the cited job's own events — the emitter never says who the work was for.
+    /// The job this resource is made for, of which it is the one resource. The knowledge base takes it from the job's holder alone, and records whoever the job is for as who asked for it. Absent when the sender makes it on their own account.
     #[serde(rename = "jobId")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_id: Option<JobId>,
+    /// The attempt of that job in which this is written, which its sender holds. With `jobId`, and never without.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<JobAttempt>,
+    /// What the resource is called. Not empty, and at most 1024 code points.
     pub name: String,
     /// The caller's instruction for WHERE the bytes are — not a copy of the stored fact. The stored location lives on the resource's display (`Representation.storageUri`), which is its single home; this field is the message that puts it there. It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported (e.g. file://docs/overview.md).
     #[serde(rename = "storageUri")]
@@ -29532,9 +31065,9 @@ impl YieldCreateCommand {
     ) -> Self {
         Self {
             _user_id: None,
-            _roles: None,
             instrument: None,
             job_id: None,
+            attempt: None,
             name: name.into(),
             storage_uri: storage_uri.into(),
             content_checksum: content_checksum.into(),
@@ -29573,127 +31106,54 @@ pub struct YieldCreateOk {
 schema!(YieldCreateOk);
 held!(YieldCreateOk);
 
-/// A `yield` job's worker says the job is complete, with what a `yield` job reports.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct YieldJobCompleteCommand {
-    /// Authenticated user's DID, injected by the /bus/emit gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    /// What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub instrument: Option<Vec<Instrument>>,
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: YieldJobCompleteCommandJobType,
-    /// Which attempt produced this event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a failed job silently, so an operator reading progress or a terminal record has no other way to tell a re-run from a first run — and provider spend, already counted in xynolog_inference_tokens_total, cannot be attributed to a repeated document without it. Stated rather than inferred from absence, because 'attempt 1' is a fact the emitter always knows.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<u64>,
-    /// The annotation the job's context was focused on, when it was focused on one. Lets a client route the completion to that annotation.
-    #[serde(rename = "annotationId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub annotation_id: Option<AnnotationId>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub result: Option<YieldJobResult>,
-}
-
-impl YieldJobCompleteCommand {
-    /// The `YieldJobCompleteCommand` that states these and nothing else.
-    pub fn new(resource_id: ResourceId, job_id: JobId) -> Self {
-        Self {
-            _user_id: None,
-            instrument: None,
-            resource_id,
-            job_id,
-            job_type: YieldJobCompleteCommandJobType::Yield,
-            attempt: None,
-            annotation_id: None,
-            result: None,
-        }
-    }
-}
-
-schema!(YieldJobCompleteCommand);
-held!(YieldJobCompleteCommand);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum YieldJobCompleteCommandJobType {
-    #[serde(rename = "yield")]
-    Yield,
-}
-
-impl YieldJobCompleteCommandJobType {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            YieldJobCompleteCommandJobType::Yield => "yield",
-        }
-    }
-}
-
-/// Create a `yield` job: make a resource from a gathered context. It names no resource of its own: the job is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
+/// A `yield` job, which makes what its `params` say it `yields`. One that yields an anchored text names the resource whose text it is, in `resourceId`. One that yields a resource names none: it is about the resource its context focuses on, which the Dispatcher reads from `params.context.focus`.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct YieldJobCreateCommand {
-    /// The emitter's verified DID, injected by the gateway. Clients do not set this.
-    #[serde(rename = "_userId")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _user_id: Option<UserId>,
-    /// The emitter's roles, injected by the gateway when it has any. Clients do not set this.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub _roles: Option<Vec<String>>,
+pub struct YieldJobDescription {
     #[serde(rename = "jobType")]
-    pub job_type: YieldJobCreateCommandJobType,
-    pub params: GenerationJobParams,
+    pub job_type: YieldJobDescriptionJobType,
+    /// The resource whose anchored text is yielded. On a job that yields one, and on no other.
+    #[serde(rename = "resourceId")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_id: Option<ResourceId>,
+    pub params: YieldJobParams,
 }
 
-impl YieldJobCreateCommand {
-    /// The `YieldJobCreateCommand` that states these and nothing else.
-    pub fn new(params: GenerationJobParams) -> Self {
+impl YieldJobDescription {
+    /// The `YieldJobDescription` that states these and nothing else.
+    pub fn new(params: YieldJobParams) -> Self {
         Self {
-            _user_id: None,
-            _roles: None,
-            job_type: YieldJobCreateCommandJobType::Yield,
+            job_type: YieldJobDescriptionJobType::Yield,
+            resource_id: None,
             params,
         }
     }
 }
 
-schema!(YieldJobCreateCommand);
-held!(YieldJobCreateCommand);
+schema!(YieldJobDescription);
+held!(YieldJobDescription);
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
 )]
-pub enum YieldJobCreateCommandJobType {
+pub enum YieldJobDescriptionJobType {
     #[serde(rename = "yield")]
     Yield,
 }
 
-impl YieldJobCreateCommandJobType {
+impl YieldJobDescriptionJobType {
     /// The value as the wire spells it.
     pub const fn as_str(&self) -> &'static str {
         match self {
-            YieldJobCreateCommandJobType::Yield => "yield",
+            YieldJobDescriptionJobType::Yield => "yield",
         }
     }
 }
 
-/// What a `yield` job reports when it has made its resource. The worker creates the resource first (the create round trip returns its id), then emits job:complete carrying it, so resourceId is always present on the wire.
+/// What a `yield` job that yields a resource reports when it has made it. Which resource that is, is no part of it: the record says that.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct YieldJobDone {
-    /// ID of the generated resource, obtained by the worker from the create round-trip before job:complete is emitted
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    /// Name of the generated resource
-    #[serde(rename = "resourceName")]
-    pub resource_name: String,
     /// True when the work stopped at its length limit: the resource is cut off, not complete. Required, because whoever made it always knows: software that a model wrote it for, by the provider's stopReason ('max_tokens' → true).
     pub truncated: bool,
     /// The citations made: the annotations committed on the generated resource, each linking a claim to what it cites. 0 when the job did not ask for `cite`.
@@ -29706,25 +31166,21 @@ pub struct YieldJobDone {
 schema!(YieldJobDone);
 held!(YieldJobDone);
 
-/// `yield` jobs.
+/// `yield` jobs that yield one thing: a resource, or the anchored text of a file of one media type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct YieldJobFilter {
     #[serde(rename = "jobType")]
     pub job_type: YieldJobFilterJobType,
-}
-
-impl Default for YieldJobFilter {
-    fn default() -> Self {
-        Self::new()
-    }
+    pub params: YieldJobFilterParams,
 }
 
 impl YieldJobFilter {
-    /// The `YieldJobFilter` that states what it must and nothing else.
-    pub fn new() -> Self {
+    /// The `YieldJobFilter` that states these and nothing else.
+    pub fn new(params: YieldJobFilterParams) -> Self {
         Self {
             job_type: YieldJobFilterJobType::Yield,
+            params,
         }
     }
 }
@@ -29749,65 +31205,266 @@ impl YieldJobFilterJobType {
     }
 }
 
-/// What wakes workers for a pending `yield` job: what it is asked to make, without its `context`.
-#[derive(Debug, Clone, PartialEq, serde::Deserialize, serde::Serialize)]
-pub struct YieldJobQueuedEvent {
-    #[serde(rename = "jobId")]
-    pub job_id: JobId,
-    #[serde(rename = "jobType")]
-    pub job_type: YieldJobQueuedEventJobType,
-    /// The resource the job is about.
-    #[serde(rename = "resourceId")]
-    pub resource_id: ResourceId,
-    /// The DID of the principal whose `job:create` created the job.
-    #[serde(rename = "userId")]
-    pub user_id: UserId,
-    pub params: GenerationJobRequest,
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct YieldJobFilterParams {
+    pub yields: JobYield,
+    /// The type of file whose text is yielded. Stated where that is what is yielded, and nowhere else.
+    #[serde(rename = "mediaType")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<DerivedTextMediaType>,
 }
 
-impl YieldJobQueuedEvent {
-    /// The `YieldJobQueuedEvent` that states these and nothing else.
-    pub fn new(
-        job_id: JobId,
-        resource_id: ResourceId,
-        user_id: UserId,
-        params: GenerationJobRequest,
-    ) -> Self {
+impl YieldJobFilterParams {
+    /// The `YieldJobFilterParams` that states these and nothing else.
+    pub fn new(yields: JobYield) -> Self {
         Self {
-            job_id,
-            job_type: YieldJobQueuedEventJobType::Yield,
-            resource_id,
-            user_id,
-            params,
+            yields,
+            media_type: None,
         }
     }
 }
 
-schema!(YieldJobQueuedEvent);
-held!(YieldJobQueuedEvent);
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize, serde::Serialize,
-)]
-pub enum YieldJobQueuedEventJobType {
-    #[serde(rename = "yield")]
-    Yield,
+/// The parameters of a `yield` job, told apart by what it `yields`.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum YieldJobParams {
+    GenerationJobParams(GenerationJobParams),
+    AnchoredTextJobParams(AnchoredTextJobParams),
 }
 
-impl YieldJobQueuedEventJobType {
-    /// The value as the wire spells it.
-    pub const fn as_str(&self) -> &'static str {
-        match self {
-            YieldJobQueuedEventJobType::Yield => "yield",
-        }
-    }
+impl YieldJobParams {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "title", "storageUri", "context"],
+            allowed: None,
+            fixed: &[
+                ("yields", &[Literal::Text("resource")]),
+                (
+                    "outputMediaType",
+                    &[
+                        Literal::Text("text/plain"),
+                        Literal::Text("text/markdown"),
+                        Literal::Text("text/html"),
+                        Literal::Text("text/css"),
+                        Literal::Text("text/csv"),
+                        Literal::Text("text/xml"),
+                        Literal::Text("application/json"),
+                        Literal::Text("application/xml"),
+                        Literal::Text("application/yaml"),
+                        Literal::Text("application/x-yaml"),
+                        Literal::Text("application/pdf"),
+                        Literal::Text("application/msword"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        ),
+                        Literal::Text("application/vnd.ms-excel"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        ),
+                        Literal::Text("application/vnd.ms-powerpoint"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                        ),
+                        Literal::Text("application/zip"),
+                        Literal::Text("application/gzip"),
+                        Literal::Text("application/x-tar"),
+                        Literal::Text("application/x-7z-compressed"),
+                        Literal::Text("application/octet-stream"),
+                        Literal::Text("application/wasm"),
+                        Literal::Text("image/png"),
+                        Literal::Text("image/jpeg"),
+                        Literal::Text("image/gif"),
+                        Literal::Text("image/webp"),
+                        Literal::Text("image/svg+xml"),
+                        Literal::Text("image/bmp"),
+                        Literal::Text("image/tiff"),
+                        Literal::Text("image/x-icon"),
+                        Literal::Text("application/vnd.apple.drawing"),
+                        Literal::Text("application/vnd.xynolog.anchored-text+json"),
+                        Literal::Text("video/mp4"),
+                        Literal::Text("video/mpeg"),
+                        Literal::Text("video/webm"),
+                        Literal::Text("video/ogg"),
+                        Literal::Text("video/quicktime"),
+                        Literal::Text("video/x-msvideo"),
+                        Literal::Text("audio/mpeg"),
+                        Literal::Text("audio/wav"),
+                        Literal::Text("audio/ogg"),
+                        Literal::Text("audio/webm"),
+                        Literal::Text("audio/aac"),
+                        Literal::Text("audio/flac"),
+                        Literal::Text("audio/mp4"),
+                        Literal::Text("text/javascript"),
+                        Literal::Text("application/javascript"),
+                        Literal::Text("text/x-typescript"),
+                        Literal::Text("application/typescript"),
+                        Literal::Text("text/x-python"),
+                        Literal::Text("text/x-java"),
+                        Literal::Text("text/x-c"),
+                        Literal::Text("text/x-c++"),
+                        Literal::Text("text/x-csharp"),
+                        Literal::Text("text/x-go"),
+                        Literal::Text("text/x-rust"),
+                        Literal::Text("text/x-ruby"),
+                        Literal::Text("text/x-php"),
+                        Literal::Text("text/x-swift"),
+                        Literal::Text("text/x-kotlin"),
+                        Literal::Text("text/x-shell"),
+                        Literal::Text("font/woff"),
+                        Literal::Text("font/woff2"),
+                        Literal::Text("font/ttf"),
+                        Literal::Text("font/otf"),
+                    ],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "mediaType"],
+            allowed: Some(&["yields", "mediaType", "replaces"]),
+            fixed: &[
+                ("yields", &[Literal::Text("anchored-text")]),
+                ("mediaType", &[Literal::Text("application/pdf")]),
+            ],
+            values: None,
+        }],
+    ];
 }
 
-/// What a `yield` job reports when it concludes without failing: the resource it made, or a decline. Neither names its kind: a decline is the one with `declined`.
+union!(YieldJobParams, GenerationJobParams, AnchoredTextJobParams);
+member!(YieldJobParams::GenerationJobParams(GenerationJobParams));
+member!(YieldJobParams::AnchoredTextJobParams(AnchoredTextJobParams));
+schema!(YieldJobParams);
+held!(YieldJobParams);
+
+/// What a `yield` job is asked to make, as everybody is told it, told apart by what it `yields`: all of its parameters but the `context` a resource is made from.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(untagged)]
+pub enum YieldJobRequest {
+    GenerationJobRequest(GenerationJobRequest),
+    AnchoredTextJobParams(AnchoredTextJobParams),
+}
+
+impl YieldJobRequest {
+    /// What each of its members admits, in the order of its variants.
+    pub const MEMBERS: &'static [&'static [Signature]] = &[
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "title", "storageUri"],
+            allowed: None,
+            fixed: &[
+                ("yields", &[Literal::Text("resource")]),
+                (
+                    "outputMediaType",
+                    &[
+                        Literal::Text("text/plain"),
+                        Literal::Text("text/markdown"),
+                        Literal::Text("text/html"),
+                        Literal::Text("text/css"),
+                        Literal::Text("text/csv"),
+                        Literal::Text("text/xml"),
+                        Literal::Text("application/json"),
+                        Literal::Text("application/xml"),
+                        Literal::Text("application/yaml"),
+                        Literal::Text("application/x-yaml"),
+                        Literal::Text("application/pdf"),
+                        Literal::Text("application/msword"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        ),
+                        Literal::Text("application/vnd.ms-excel"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        ),
+                        Literal::Text("application/vnd.ms-powerpoint"),
+                        Literal::Text(
+                            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                        ),
+                        Literal::Text("application/zip"),
+                        Literal::Text("application/gzip"),
+                        Literal::Text("application/x-tar"),
+                        Literal::Text("application/x-7z-compressed"),
+                        Literal::Text("application/octet-stream"),
+                        Literal::Text("application/wasm"),
+                        Literal::Text("image/png"),
+                        Literal::Text("image/jpeg"),
+                        Literal::Text("image/gif"),
+                        Literal::Text("image/webp"),
+                        Literal::Text("image/svg+xml"),
+                        Literal::Text("image/bmp"),
+                        Literal::Text("image/tiff"),
+                        Literal::Text("image/x-icon"),
+                        Literal::Text("application/vnd.apple.drawing"),
+                        Literal::Text("application/vnd.xynolog.anchored-text+json"),
+                        Literal::Text("video/mp4"),
+                        Literal::Text("video/mpeg"),
+                        Literal::Text("video/webm"),
+                        Literal::Text("video/ogg"),
+                        Literal::Text("video/quicktime"),
+                        Literal::Text("video/x-msvideo"),
+                        Literal::Text("audio/mpeg"),
+                        Literal::Text("audio/wav"),
+                        Literal::Text("audio/ogg"),
+                        Literal::Text("audio/webm"),
+                        Literal::Text("audio/aac"),
+                        Literal::Text("audio/flac"),
+                        Literal::Text("audio/mp4"),
+                        Literal::Text("text/javascript"),
+                        Literal::Text("application/javascript"),
+                        Literal::Text("text/x-typescript"),
+                        Literal::Text("application/typescript"),
+                        Literal::Text("text/x-python"),
+                        Literal::Text("text/x-java"),
+                        Literal::Text("text/x-c"),
+                        Literal::Text("text/x-c++"),
+                        Literal::Text("text/x-csharp"),
+                        Literal::Text("text/x-go"),
+                        Literal::Text("text/x-rust"),
+                        Literal::Text("text/x-ruby"),
+                        Literal::Text("text/x-php"),
+                        Literal::Text("text/x-swift"),
+                        Literal::Text("text/x-kotlin"),
+                        Literal::Text("text/x-shell"),
+                        Literal::Text("font/woff"),
+                        Literal::Text("font/woff2"),
+                        Literal::Text("font/ttf"),
+                        Literal::Text("font/otf"),
+                    ],
+                ),
+            ],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
+            required: &["yields", "mediaType"],
+            allowed: Some(&["yields", "mediaType", "replaces"]),
+            fixed: &[
+                ("yields", &[Literal::Text("anchored-text")]),
+                ("mediaType", &[Literal::Text("application/pdf")]),
+            ],
+            values: None,
+        }],
+    ];
+}
+
+union!(YieldJobRequest, GenerationJobRequest, AnchoredTextJobParams);
+member!(YieldJobRequest::GenerationJobRequest(GenerationJobRequest));
+member!(YieldJobRequest::AnchoredTextJobParams(
+    AnchoredTextJobParams,
+));
+schema!(YieldJobRequest);
+held!(YieldJobRequest);
+
+/// What the holder of a `yield` job says of it once it is done: how its resource was written, what became of the anchored text it was to add, or a decline. None names its kind: each is told by what it alone carries, a decline by `declined`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(untagged)]
 pub enum YieldJobResult {
     YieldJobDone(YieldJobDone),
+    AnchoredTextJobDone(AnchoredTextJobDone),
     JobDeclined(JobDeclined),
 }
 
@@ -29816,27 +31473,30 @@ impl YieldJobResult {
     pub const MEMBERS: &'static [&'static [Signature]] = &[
         &[Signature {
             kind: Kind::Object,
-            required: &[
-                "resourceId",
-                "resourceName",
-                "truncated",
-                "citations",
-                "citationsDropped",
-            ],
-            allowed: Some(&[
-                "resourceId",
-                "resourceName",
-                "truncated",
-                "citations",
-                "citationsDropped",
-            ]),
+            required: &["truncated", "citations", "citationsDropped"],
+            allowed: Some(&["truncated", "citations", "citationsDropped"]),
             fixed: &[],
             values: None,
         }],
         &[Signature {
             kind: Kind::Object,
+            required: &["anchoredText"],
+            allowed: Some(&["anchoredText", "contentChecksum"]),
+            fixed: &[(
+                "anchoredText",
+                &[
+                    Literal::Text("added"),
+                    Literal::Text("other-media-type"),
+                    Literal::Text("already-there"),
+                    Literal::Text("content-unrecorded"),
+                ],
+            )],
+            values: None,
+        }],
+        &[Signature {
+            kind: Kind::Object,
             required: &["declined", "reason"],
-            allowed: Some(&["declined", "reason"]),
+            allowed: Some(&["declined", "reason", "contentChecksum"]),
             fixed: &[
                 ("declined", &[Literal::Boolean(true)]),
                 (
@@ -29846,6 +31506,7 @@ impl YieldJobResult {
                         Literal::Text("encrypted"),
                         Literal::Text("corrupt"),
                         Literal::Text("too-large"),
+                        Literal::Text("language-not-taken"),
                         Literal::Text("empty"),
                     ],
                 ),
@@ -29855,8 +31516,14 @@ impl YieldJobResult {
     ];
 }
 
-union!(YieldJobResult, YieldJobDone, JobDeclined);
+union!(
+    YieldJobResult,
+    YieldJobDone,
+    AnchoredTextJobDone,
+    JobDeclined,
+);
 member!(YieldJobResult::YieldJobDone(YieldJobDone));
+member!(YieldJobResult::AnchoredTextJobDone(AnchoredTextJobDone));
 member!(YieldJobResult::JobDeclined(JobDeclined));
 schema!(YieldJobResult);
 held!(YieldJobResult);

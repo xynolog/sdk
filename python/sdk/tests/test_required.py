@@ -11,6 +11,7 @@ from xynolog.types import (
     BrowseProfilesRequest,
     BusPingMessage,
     ConformanceStep,
+    Engine,
     Fault,
     GatherAnnotationOptions,
     GatheredContext,
@@ -135,7 +136,7 @@ def test_what_is_no_shape_of_the_protocol_is_refused() -> None:
 def test_a_closed_object_carries_no_member_it_does_not_name() -> None:
     assert fault_of(BrowseProfilesRequest, {"dids": ["did:web:example.org"], "more": 1}) == malformed("more")
     assert fault_of(BrowseProfilesRequest, {"dids": [], "more": 1}) == malformed("dids")
-    assert fault_of(BrowseProfilesRequest, {"more": 1}) == Fault(member="dids", reason="lacks")
+    assert fault_of(Engine, {"provider": "ollama", "more": 1}) == Fault(member="model", reason="lacks")
     assert fault_of(BrowseProfilesRequest, {"dids": ["did:web:example.org"], "\U0001f600": 1, "｡": 1}) == malformed("｡")
 
 

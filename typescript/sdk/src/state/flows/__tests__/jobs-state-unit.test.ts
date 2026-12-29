@@ -9,8 +9,8 @@ import { createTestClient } from '../../../testing';
 import { createJobsStateUnit, type JobsStateUnit } from '../jobs-state-unit';
 
 describe('JobsStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
-    assertStateUnitAxioms<JobsStateUnit>({
+  it('satisfies the StateUnit axioms', async () => {
+    await assertStateUnitAxioms<JobsStateUnit>({
       setup: () => {
         const { client } = createTestClient({ timing: DEFAULT_CLIENT_TIMING });
         return {

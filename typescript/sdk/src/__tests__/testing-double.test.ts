@@ -10,6 +10,9 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
+  archivistMessagesHttpRepresentationTextNotDerived,
+  archivistMessagesHttpRepresentationTextOfOtherContent,
+  archivistMessagesHttpRepresentationTextReplaced,
   BusRequestError,
   DEFAULT_CLIENT_TIMING,
   DEFAULT_TRANSPORT_TIMING,
@@ -22,7 +25,9 @@ import {
   turnId,
   type ByteSource,
   type GivenTextKind,
+  type IContentTransport,
   type IGatewayOperations,
+  type PutAnchoredTextRequest,
   type PutBinaryRequest,
   type PutMessageRequest,
   type PutRepresentationRequest,
@@ -33,11 +38,38 @@ import {
   inMemoryContent,
   stubGateway,
 } from '../testing';
+import { checksumOf } from '../checksum';
 import { mockConversation, mockConversationRun } from './fixtures/conversation';
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+/** Two anchored texts, each a decline that says why there is no text. */
+const NO_TEXT = '{"declined":"no-text-layer"}';
+const LOCKED = '{"declined":"encrypted"}';
+
+/** The upload of `packed` as the anchored text of what `contentChecksum` names. */
+const textOf = (
+  packed: string,
+  contentChecksum: string,
+): PutAnchoredTextRequest => ({
+  file: byteSourceOf(bytes(packed)),
+  contentChecksum,
+});
+
+/** A PDF put into `content`, and its display's checksum. */
+async function paperIn(content: IContentTransport) {
+  const { resourceId: stored } = await content.putBinary({
+    name: 'A paper',
+    file: byteSourceOf(bytes('the paper')),
+    format: 'application/pdf',
+    storageUri: 'file://paper.pdf',
+  });
+  return { resourceId: stored, display: checksumOf(bytes('the paper')) };
+}
 
 describe('createTestClient', () => {
   it('acceptance: entityTypes() through B14 exhaustion surfaces the B15 `failed` state on the real cache', async () => {
@@ -112,15 +144,47 @@ describe('createTestClient', () => {
     client.dispose();
   });
 
-  it('refuses a read of an anchored text no test gave it, and asks nothing of the bus', async () => {
-    const { client, transport } = createTestClient({
+  it('holds an anchored text a test put there as one of its files', async () => {
+    const content = inMemoryContent();
+    const { client } = createTestClient({
       timing: DEFAULT_CLIENT_TIMING,
+      content,
+    });
+    const { resourceId: stored, display } = await paperIn(content);
+    const { representation: added } = await client.yield.anchoredText(stored, {
+      ...textOf(NO_TEXT, display),
+      language: 'en',
+      instrument: [{ name: 'a reader' }],
     });
 
-    await expect(
-      client.browse.resourceAnchoredText(resourceId('res-1')),
-    ).rejects.toThrow('no anchored text for res-1');
-    // A read of content: the double's content transport is asked, not the bus.
+    // Nobody names where it is kept, so nothing says so.
+    expect(added).toEqual({
+      mediaType: 'application/vnd.xynolog.anchored-text+json',
+      rel: 'anchored-text',
+      contentChecksum: display,
+      language: 'en',
+      instrument: [{ name: 'a reader' }],
+      checksum: checksumOf(bytes(NO_TEXT)),
+      byteSize: NO_TEXT.length,
+    });
+    expect(content.representations(stored).slice(1)).toEqual([added]);
+
+    client.dispose();
+  });
+
+  it('gives the anchored text a test seeded, in one read of the content', async () => {
+    const content = inMemoryContent();
+    const { client, transport } = createTestClient({
+      timing: DEFAULT_CLIENT_TIMING,
+      content,
+    });
+    const read = resourceId('res-1');
+    await expect(client.browse.resourceAnchoredText(read)).rejects.toThrow(
+      expect.objectContaining({ code: 'not-found' }),
+    );
+    const answer = { kind: 'declined', declined: 'no-text-layer' } as const;
+    content.seedAnchoredText(read, answer);
+    expect(await client.browse.resourceAnchoredText(read)).toEqual(answer);
     expect(transport.requestLog).toHaveLength(0);
 
     client.dispose();
@@ -303,8 +367,6 @@ describe('inMemoryContent', () => {
     expect(tally).toEqual({ opened: 1, released: 1 });
   });
 
-  const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-
   /** The SHA-256 of `picture` and of `strokes`, as `shasum -a 256` gives them. */
   const PICTURE_SHA256 =
     '2cea274d0bedc39ec4ab6ba9e59ec889e3ed6fb56a1cf088a64d9b383378dc97';
@@ -469,6 +531,95 @@ describe('inMemoryContent', () => {
     ).toBe('file://a.drawing');
   });
 
+  it('puts an anchored text in the place of the one it names, and of no other file', async () => {
+    const content = inMemoryContent();
+    const { resourceId: stored, display } = await paperIn(content);
+    // A file of the text's own bytes is no reason to write over that file.
+    const { representation: outline } = await content.putRepresentation(
+      stored,
+      { ...DRAWING, file: byteSourceOf(bytes(LOCKED)) },
+    );
+    const { representation: first } = await content.putAnchoredText(
+      stored,
+      textOf(NO_TEXT, display),
+    );
+
+    for (const names of [{}, { replaces: 'a text that was never there' }]) {
+      await expect(
+        content.putAnchoredText(stored, {
+          ...textOf(LOCKED, display),
+          ...names,
+        }),
+      ).rejects.toMatchObject({
+        code: 'conflict',
+        message: archivistMessagesHttpRepresentationTextReplaced({
+          checksum: first.checksum!,
+        }),
+        details: { status: 409 },
+      });
+      // One sent again is there already, whatever it names.
+      expect(
+        await content.putAnchoredText(stored, {
+          ...textOf(NO_TEXT, display),
+          ...names,
+        }),
+      ).toEqual({ representation: first });
+    }
+
+    const { representation: second } = await content.putAnchoredText(stored, {
+      ...textOf(LOCKED, display),
+      replaces: first.checksum!,
+    });
+    expect(content.representations(stored).slice(1)).toEqual([outline, second]);
+    await expect(
+      content.getBinary(stored, { checksum: first.checksum! }),
+    ).rejects.toMatchObject({ code: 'not-found' });
+  });
+
+  it('refuses an anchored text its resource is not to have, as a knowledge base does, and stores nothing of it', async () => {
+    const content = inMemoryContent();
+    const { resourceId: stored, display } = await paperIn(content);
+    const { resourceId: picture } = await content.putBinary(
+      upload(byteSourceOf(bytes('picture'))),
+    );
+    const never = checksumOf(bytes('never'));
+
+    for (const [of, text, status, message] of [
+      [
+        stored,
+        textOf('no text', display),
+        400,
+        'The file is not an anchored text: it is no JSON',
+      ],
+      [
+        picture,
+        textOf(NO_TEXT, never),
+        400,
+        archivistMessagesHttpRepresentationTextNotDerived({
+          type: 'image/png',
+        }),
+      ],
+      [
+        stored,
+        textOf(NO_TEXT, never),
+        400,
+        archivistMessagesHttpRepresentationTextOfOtherContent(),
+      ],
+      [
+        stored,
+        { ...textOf(NO_TEXT, display), replaces: never },
+        409,
+        archivistMessagesHttpRepresentationTextReplaced({ checksum: 'none' }),
+      ],
+    ] as const) {
+      await expect(content.putAnchoredText(of, text)).rejects.toMatchObject({
+        message,
+        details: { status },
+      });
+      expect(content.representations(of)).toHaveLength(1);
+    }
+  });
+
   it('holds the message of a turn as one resource, however often it is sent, and that of another turn as another', async () => {
     const content = inMemoryContent();
     const talk = conversationId('c-1');
@@ -565,8 +716,13 @@ describe('inMemoryContent', () => {
       () => content.getBinary(stored, { checksum: 'c0ffee' }),
       () => content.getBinaryStream(unknown),
       () => content.putRepresentation(unknown, { ...DRAWING, file: source }),
+      () => content.getResourceGraph(stored),
       () => content.getAnnotations(stored),
-      () => content.getAnchoredText(stored),
+      () =>
+        content.putAnchoredText(unknown, {
+          file: source,
+          contentChecksum: 'c0ffee',
+        }),
       () => content.getConversation(conversationId('c-1')),
       () => content.getConversationRun(conversationId('c-1'), runId('run-1')),
     ]) {

@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect, useEffectEvent } from 'react';
 import { useTranslations } from '../../../contexts/TranslationContext';
-import type { JobId, ResourceId, JobProgress, Motivation } from '@xynolog/core';
+import type { Job, ResourceId, Motivation } from '@xynolog/core';
 import type {
   RouteBuilder,
   LinkComponentProps,
 } from '../../../contexts/RoutingContext';
 import type {
+  DelegationFailure,
   MarkStateUnit,
   PendingAnnotation,
   XynologSession,
@@ -17,6 +18,7 @@ import {
   type Annotator,
   type AnnotatorKey,
 } from '../../../lib/annotation-registry';
+import { motivationOf } from '../../../lib/job-standing';
 import { StatisticsPanel } from './StatisticsPanel';
 import { HighlightPanel } from './HighlightPanel';
 import { ReferencesPanel } from './ReferencesPanel';
@@ -70,19 +72,16 @@ interface UnifiedAnnotationsPanelProps {
   // Mode
   annotateMode?: boolean;
 
-  // Delegated annotation state (per motivation)
+  /** The motivation of the job that is under way (`mark.delegatingMotivation$`): from when it is asked for, before the queue has it, until it is over. */
   delegatingMotivation?: Motivation | null;
-  progress?: JobProgress | null;
   /**
-   * The motivation the progress is of (`mark.progressMotivation$`): the panel
-   * it goes to. It outlasts `delegatingMotivation`, which is null once the job
-   * has ended, so the ended display stays where the run was until dismissed.
+   * The delegated job (`mark.job$`). It goes to the panel of the motivation it
+   * is of, and only there: while it goes on, and once ended, until it is
+   * dismissed.
    */
-  progressMotivation?: Motivation | null;
-  /** The id of the delegated job (`mark.jobId$`); it goes where the progress goes. */
-  jobId?: JobId | null;
-  /** The delegated job ended cancelled (`mark.failure$`); it goes where the progress goes. */
-  cancelled?: boolean;
+  job?: Job | null;
+  /** Why the job is followed no further (`mark.failure$`); it goes where the job goes. */
+  failure?: DelegationFailure | null;
 
   // Unified pending annotation (for creating new annotations)
   pendingAnnotation: PendingAnnotation | null;
@@ -296,15 +295,11 @@ export function UnifiedAnnotationsPanel(props: UnifiedAnnotationsPanelProps) {
           if (!annotator) return null;
 
           const annotations = grouped[activeTab] || [];
-          const isDelegating =
-            props.delegatingMotivation === annotator.motivation;
-          // The progress goes to the panel of the motivation it is of, and
-          // only there: running, and once ended, until it is dismissed.
-          const showsProgress =
-            props.progressMotivation === annotator.motivation;
-          const progress = showsProgress ? (props.progress ?? null) : null;
-          const jobId = isDelegating ? (props.jobId ?? null) : null;
-          const cancelled = showsProgress && props.cancelled === true;
+          const job =
+            props.job && motivationOf(props.job) === annotator.motivation
+              ? props.job
+              : null;
+          const failure = job ? (props.failure ?? null) : null;
 
           // Common props for all annotation panels
           const commonProps = {
@@ -313,10 +308,8 @@ export function UnifiedAnnotationsPanel(props: UnifiedAnnotationsPanelProps) {
             resourceId: props.resourceId,
             annotations,
             pendingAnnotation: props.pendingAnnotation,
-            isDelegating,
-            progress,
-            jobId,
-            cancelled,
+            job,
+            failure,
             annotateMode: props.annotateMode,
             locale: props.locale,
             sourceLanguage: props.sourceLanguage,
@@ -339,10 +332,8 @@ export function UnifiedAnnotationsPanel(props: UnifiedAnnotationsPanelProps) {
                 resourceId={commonProps.resourceId}
                 annotations={commonProps.annotations}
                 pendingAnnotation={commonProps.pendingAnnotation}
-                isDelegating={commonProps.isDelegating}
-                progress={commonProps.progress}
-                jobId={commonProps.jobId}
-                cancelled={commonProps.cancelled}
+                job={commonProps.job}
+                failure={commonProps.failure}
                 annotateMode={commonProps.annotateMode}
                 scrollToAnnotationId={commonProps.scrollToAnnotationId}
                 onScrollCompleted={commonProps.onScrollCompleted}
@@ -372,7 +363,14 @@ export function UnifiedAnnotationsPanel(props: UnifiedAnnotationsPanelProps) {
           }
 
           if (activeTab === 'tag') {
-            return <TaggingPanel {...commonProps} />;
+            return (
+              <TaggingPanel
+                {...commonProps}
+                isDelegating={
+                  props.delegatingMotivation === annotator.motivation
+                }
+              />
+            );
           }
 
           return null;

@@ -4,8 +4,11 @@ namespace Xynolog.Tests;
 internal sealed class StateCaseClock(DateTimeOffset start) : TimeProvider
 {
     private readonly object gate = new();
+    // How many timers may wake one after another with no time passing.
+    private const int MostAtOnce = 100_000;
     private readonly List<Timer> timers = [];
     private long now;
+    private int atOnce;
 
     public override DateTimeOffset GetUtcNow() => start.AddTicks(GetTimestamp());
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
@@ -25,13 +28,20 @@ internal sealed class StateCaseClock(DateTimeOffset start) : TimeProvider
         {
             due = timers.Where(timer => timer.At <= target).MinBy(timer => timer.At);
             if (due is null) { now = target; return false; }
-            now = due.At;
+            // One that was skipped wakes late, and time does not go back for it.
+            var at = Math.Max(now, due.At);
+            atOnce = at == now ? atOnce + 1 : 0;
+            if (atOnce == MostAtOnce) throw new InvalidOperationException($"{MostAtOnce} timers have woken at {at} ticks: the time goes round without getting anywhere.");
+            now = at;
             if (due.Period <= TimeSpan.Zero) timers.Remove(due);
             else due.At += due.Period.Ticks;
         }
         due.Fire();
         return true;
     }
+
+    /// <summary>Has the time be <paramref name="at"/> with nothing woken on the way, as on a machine that slept.</summary>
+    internal void Skip(long at) { lock (gate) now = at; }
 
     private sealed class Timer(StateCaseClock clock, TimerCallback callback, object? state) : ITimer
     {

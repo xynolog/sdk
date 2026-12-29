@@ -7,8 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record YieldJobDone
 {
-    [global::Xynolog.Serialization.Wire("resourceId")] public required global::Xynolog.Identifiers.ResourceId ResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("resourceName")] public required string ResourceName { get; init; }
     [global::Xynolog.Serialization.Wire("truncated")] public required bool Truncated { get; init; }
     [global::Xynolog.Serialization.Wire("citations")] public required long Citations { get; init; }
     [global::Xynolog.Serialization.Wire("citationsDropped")] public required long CitationsDropped { get; init; }

@@ -13,7 +13,8 @@
    claims a [ClaimsObservable], and an events row a read-only property named
    <method>$, an [Observable] of each event or a refusal. Every parameter is
    taken as its schema's type, an object a caller may leave out whole as its
-   record, and one a caller need not give is optional. *)
+   record, a thing the caller made as the SDK's type of it, and one a caller
+   need not give is optional. *)
 
 module M = Methods
 module S = Tables.Client_surface
@@ -50,8 +51,15 @@ let wrappers =
     ("DelegationObservable", "../awaitable");
     ("UploadObservable", "../awaitable");
     ("ClaimsObservable", "../claims");
+    ("Worker", "../claims");
     ("Observable", "rxjs");
   ]
+
+(* The SDK's type of a thing its caller hands a method. *)
+let handed =
+  Methods.handed_type ~sdk:"TypeScript" (function
+    | "worker" -> Some "Worker"
+    | _ -> None)
 
 let rec names_in (t : T.type_) =
   match t with
@@ -107,7 +115,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Signal, _ -> T_name "void"
     | Cache, _ -> T_generic ("CacheObservable", [ returned m ])
     | Stream, _ -> T_generic ("StreamObservable", [ returned m ])
-    | Delegation, _ -> T_generic ("DelegationObservable", [ returned m ])
+    | Delegation, _ -> T_name "DelegationObservable"
     | Upload, _ -> T_generic ("UploadObservable", [ returned m ])
     | Claims, _ -> T_name "ClaimsObservable"
     | Events, _ ->
@@ -119,6 +127,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
       match p.taken with
       | Value v -> held ~what v
       | Spread { owner; _ } -> names.named owner
+      | Handed { handed = thing; _ } -> T_name (handed thing)
       | Callback { calls; returns } ->
           T_function
             ( [ T.fn_param "value" (held ~what calls) ],

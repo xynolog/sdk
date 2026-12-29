@@ -4,10 +4,11 @@
 #nullable enable
 namespace Xynolog.Types;
 
-[global::Xynolog.Serialization.WireUnion(typeof(JobCreateCommand.MarkJobCreateCommand), typeof(JobCreateCommand.YieldJobCreateCommand))]
-public closed record JobCreateCommand
+[global::Xynolog.Serialization.WireObject]
+public sealed record JobCreateCommand
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["jobType", "resourceId", "params"], ["_userId", "_roles", "jobType", "resourceId", "params"], [new("jobType", [new global::Xynolog.Serialization.Literal.Text("mark")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["jobType", "params"], ["_userId", "_roles", "jobType", "params"], [new("jobType", [new global::Xynolog.Serialization.Literal.Text("yield")])], null)]];
-    public sealed record MarkJobCreateCommand(global::Xynolog.Types.MarkJobCreateCommand Value) : JobCreateCommand;
-    public sealed record YieldJobCreateCommand(global::Xynolog.Types.YieldJobCreateCommand Value) : JobCreateCommand;
+    [global::Xynolog.Serialization.Wire("_userId")] public global::Xynolog.Identifiers.UserId? UserId { get; init; }
+    [global::Xynolog.Serialization.Wire("key")] public required string Key { get; init; }
+    [global::Xynolog.Serialization.Wire("askedOf")] public global::Xynolog.Identifiers.UserId? AskedOf { get; init; }
+    [global::Xynolog.Serialization.Wire("job")] public required global::Xynolog.Types.JobDescription Job { get; init; }
 }
