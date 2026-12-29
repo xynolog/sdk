@@ -136,6 +136,11 @@
  (libraries unread_gateway xynolog served_body eio.mock mtime yojson alcotest))
 
 (test
+ (name delivery_order_behavior)
+ (modules delivery_order_behavior)
+ (libraries unread_gateway xynolog recorded_tracer eio.mock yojson opentelemetry alcotest))
+
+(test
  (name frame_behavior)
  (modules frame_behavior)
  (libraries unread_gateway xynolog eio.mock yojson alcotest))

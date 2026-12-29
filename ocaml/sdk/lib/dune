@@ -32,6 +32,7 @@
   worker_record
   roster
   delegated
+  deliveries
   client_record
   state_task
   queued_job
