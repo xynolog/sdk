@@ -6,6 +6,16 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.6
 
+### Fixed
+
+- A client's own bus is given a reply before the request that awaits it has it,
+  by `HttpTransport` and by `FaultyTransport`. What a program published as soon
+  as its request was answered could be heard before the reply.
+- Closing a transport tells every request that waits that no reply comes, and
+  ends every listener's frames. With two or more waiting, or listening on two
+  or more channels, it could throw a `ConcurrentModificationException` and leave
+  the rest waiting.
+
 ## 0.8.5
 
 ### Added

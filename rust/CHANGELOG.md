@@ -6,6 +6,20 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.6
 
+### Changed
+
+- **Breaking:** a `FrameHub` gives each frame to the client's own buses, to its
+  channel's readers and to the request that awaits it: `FrameHub::new` takes
+  the `ReplyRouter`, `FrameHub::bridge_into` takes a bus, and
+  `ReplyRouter::route` and `FrameHub`'s `Default` are gone. A transport of a
+  program's own gives what it receives to its hub alone.
+
+### Fixed
+
+- A client's own bus is given a reply before the request that awaits it has it,
+  by `HttpTransport` and by `FaultyTransport`. What a program published as soon
+  as its request was answered could be heard before the reply.
+
 ## 0.8.5
 
 ### Added
