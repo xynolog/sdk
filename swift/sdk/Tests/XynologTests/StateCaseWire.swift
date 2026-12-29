@@ -31,8 +31,8 @@ final class StateCaseWire: Sendable {
   /// Replies to the `nth` request sent on `channel`, which its caller has settled the case to let
   /// be sent.
   func reply(
-    to channel: String, nth: Int, on reply: String, payload: [String: JSONValue], bus: EventBus
-  ) async throws {
+    to channel: String, nth: Int, on reply: String, payload: [String: JSONValue]
+  ) throws {
     let descriptor = try requiredOperation(channel)
     let result: Result<[String: JSONValue], any Error>
     if reply == descriptor.failure {
@@ -46,16 +46,10 @@ final class StateCaseWire: Sendable {
     guard let request = script.withLock({ $0.waiting[channel]?.dropFirst(nth).first }) else {
       throw ShapeFailure.shape("No request \(nth) was sent on \(channel)")
     }
-    let correlation = stateCaseCorrelation(channel, nth)
-    let frames = bus.listen([reply])
-    defer { frames.dispose() }
     transport.deliver(
-      .frame(ReceivedFrame(channel: reply, correlationId: correlation, payload: payload)))
-    // Model a wire that delivers the frame before resuming the request waiter.
-    try await withinTestDeadline {
-      for try await frame in frames where frame.correlationId == correlation { return }
-      throw CancellationError()
-    }
+      .frame(
+        ReceivedFrame(
+          channel: reply, correlationId: stateCaseCorrelation(channel, nth), payload: payload)))
     request.resolve(result)
   }
 

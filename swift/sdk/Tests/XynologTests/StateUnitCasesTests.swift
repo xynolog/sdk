@@ -147,9 +147,8 @@ private final class StateCase {
         try frame(on: step.deliver, correlationId: step.correlationId, payload: step.payload))
     case .answer(let step):
       await settle()
-      try await wire.reply(
-        to: step.answer, nth: step.nth, on: step.reply, payload: step.payload.object,
-        bus: client.bus)
+      try wire.reply(
+        to: step.answer, nth: step.nth, on: step.reply, payload: step.payload.object)
     case .invoke(let step):
       try subject(step.of).invoke(step.invoke, args: step.args)
     case .expect(let step):

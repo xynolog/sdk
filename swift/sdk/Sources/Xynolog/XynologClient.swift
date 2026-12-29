@@ -46,6 +46,7 @@ public final class XynologClient: Sendable {
     self.transport = transport
     let bus = EventBus()
     self.bus = bus
+    transport.bridgeInto(bus)
     let wire = Bus(transport, timing: timing, clock: clock)
     self.wire = wire
     let content = content ?? (transport as? any ContentTransport)
@@ -80,14 +81,13 @@ public final class XynologClient: Sendable {
       do {
         for try await carried in source {
           if Task.isCancelled { break }
-          bus.receive(carried)
           await live.receive(carried)
           if case .frame(let frame) = carried, let id = frame.eventId, let scope = frame.scope {
             keeping?.heard(id, in: scope)
           }
         }
       } catch {
-        // The transport's failures are its public error channel; bridge teardown is silent.
+        // The transport's failures are its public error channel; the end of its frames is silent.
       }
     }
     life.keep(task, id: id)

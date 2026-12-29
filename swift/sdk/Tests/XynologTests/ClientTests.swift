@@ -20,6 +20,34 @@ import XynologTesting
   #expect(try await iterator.next() == nil)
 }
 
+/// The client's own tasks are held throughout, so that what its bus was given is what its transport
+/// gave it before the request was answered.
+@Test func aClientsBusHearsAScriptedReplyBeforeWhatIsSaidOnceTheRequestIsAnswered() async throws {
+  let (asked, said) = (Operations.jobCreate, Channels.beckonHover)
+  let held = HeldExecutor()
+  defer { held.release() }
+  let transport = ScriptedTransport(channels: bridgedChannels)
+  let client = try await Spawning.$executor.withValue(held) {
+    try await XynologClient(transport: transport, timing: ClientTiming())
+  }
+  defer { client.dispose() }
+  let heard = client.bus.listen([asked.result.name, said.name])
+  transport.queue(asked.request.name, reply: [:])
+  _ = try await transport.request(
+    operation: asked.request.name, payload: [:], trace: nil, enqueued: nil)
+  try client.bus.emit(said, BeckonHoverEvent(annotationId: nil))
+  held.release()
+  let order = try await withinTestDeadline {
+    var order: [String] = []
+    for try await carried in heard {
+      order.append(carried.channel)
+      if order.count == 2 { break }
+    }
+    return order
+  }
+  #expect(order == [asked.result.name, said.name])
+}
+
 struct Call: Equatable, Sendable {
   let via: String
   let name: String
@@ -91,6 +119,7 @@ final class ProbeTransport: Transport, GatewayOperations, Sendable {
     storage.withLock { $0.onFrames }?()
     return source
   }
+  func bridgeInto(_ bus: EventBus) { hub.onEach { bus.receive($0) } }
   func tellFailures(to listener: @escaping @Sendable (TransportError) -> Void) {
     failureEvents.onEach(listener)
   }

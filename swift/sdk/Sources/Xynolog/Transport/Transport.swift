@@ -5,6 +5,11 @@ public protocol Transport: Sendable {
   /// What this transport delivers on `channels`: each frame, or a frame's refusal in its place. An
   /// empty channel list listens to everything it delivers.
   func frames(_ channels: [String]) async throws -> Events<Carried>
+  /// Publishes on `bus`, its client's own, what this transport delivers from now until it is
+  /// disposed: each frame, or a frame's refusal in its place, by `EventBus.receive(_:)` and within
+  /// the delivery. A request's reply is published before the request is answered, so what a program
+  /// says on the bus once it has its answer is heard after the reply.
+  func bridgeInto(_ bus: EventBus)
   func subscribeToResource(_ resource: ResourceId) async -> ResourceHold
   /// Sends one frame on `channel`, in the trace `trace` names, or in none.
   func emit(

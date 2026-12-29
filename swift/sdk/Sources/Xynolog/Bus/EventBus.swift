@@ -49,7 +49,9 @@ public final class EventBus: Sendable {
     }
     for listener in listeners { listener.yield(carried) }
   }
-  func receive(_ carried: Carried) { dispatch.withLock { _ in publish(carried) } }
+  /// Publishes what a transport delivers, a frame or a frame's refusal in its place, as it came:
+  /// what a transport bridged into this bus (`Transport.bridgeInto(_:)`) does with each.
+  public func receive(_ carried: Carried) { dispatch.withLock { _ in publish(carried) } }
   public func dispose() {
     dispatch.withLock { _ in
       let listeners = state.withLock { state in
