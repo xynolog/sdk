@@ -1395,7 +1395,7 @@ log keeps) is written as `[withheld]`.
 | `servicetables` | Every table the services keep to, each a value of `api`'s type of its own schema (`ArchivistLayout`, `JobsBudgets`, `BusReplyBounds`, `WorkerAnswerFormats`, …) | the services' tables in [`protocol/definitions/tables`](https://github.com/xynolog/protocol/tree/main/definitions/tables), through `api` |
 | `bus` | The bus's channels, each typed by its payload, its request and reply operations, and the channels a transport delivers | [`protocol/definitions/tables/bus/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/registry.ml) |
 | `state` | The state units a client's bus moves | hand-written |
-| `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.5/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.5/codegen/lib/unicode_case) |
+| `annotations` | Reading an annotation, building one of a span or of a resource, and `Reconcile`; and the generated table of Unicode's Cased and Case_Ignorable properties (`unicodecase_gen.go`), which decide whether a capital sigma ends a word | hand-written; Unicode's [`DerivedCoreProperties.txt`](https://github.com/xynolog/sdk/blob/v0.8.6/codegen/ucd/DerivedCoreProperties.txt), by [`codegen/lib/unicode_case`](https://github.com/xynolog/sdk/tree/v0.8.6/codegen/lib/unicode_case) |
 | `registry` | Several knowledge bases: `XynologBrowser`, its storage and its keys, `HttpSessionFactory`, and a person's sign-in landing on the knowledge base that answered | hand-written |
 | `xynologtest` | What a consumer's tests are built on: `NewTestClient`, a real client over `FaultyTransport`, `InMemoryContent` and `StubGateway`; `NewTestSession`; `ScriptedSessions` and `SharedStorage`, for a registry; `AssertStateUnitAxioms`; and the liveness axioms | hand-written |
 | `mediatypes` | The media types a knowledge base admits, and `ForExtension` | [`protocol/definitions/tables/media_types/registry.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/registry.ml) |
@@ -1408,7 +1408,7 @@ differs from what the spec generates.
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE).
 
 Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).
 
@@ -1427,10 +1427,10 @@ Working on the SDK itself is in [CONTRIBUTING.md](https://github.com/xynolog/sdk
 [conformance]: https://github.com/xynolog/protocol/blob/main/conformance/sdk/README.md
 [worker-contract]: https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md
 [worker-conformance]: https://github.com/xynolog/protocol/blob/main/conformance/worker/README.md
-[sdk-typescript]: https://github.com/xynolog/sdk/blob/v0.8.5/typescript/sdk/README.md
-[sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.5/rust/sdk/README.md
-[sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.5/python/sdk/README.md
-[sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.5/kotlin/sdk/README.md
+[sdk-typescript]: https://github.com/xynolog/sdk/blob/v0.8.6/typescript/sdk/README.md
+[sdk-rust]: https://github.com/xynolog/sdk/blob/v0.8.6/rust/sdk/README.md
+[sdk-python]: https://github.com/xynolog/sdk/blob/v0.8.6/python/sdk/README.md
+[sdk-kotlin]: https://github.com/xynolog/sdk/blob/v0.8.6/kotlin/sdk/README.md
 [launcher]: https://github.com/xynolog/cli/blob/main/README.md
 [surface]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/surface.ml
 [refresh]: https://github.com/xynolog/protocol/blob/main/definitions/tables/client/refresh.ml

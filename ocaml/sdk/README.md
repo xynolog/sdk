@@ -106,7 +106,7 @@ A program that holds such a file already unpacks it itself, with `Resources.unpa
 
 ## Conversations
 
-A conversation is turns, each a message and the turn it comes after, so two turns after one are two branches. A message is a resource, which people and software annotate and refer to as any other. The caller makes the ids: a conversation begins with its first turn, and a message sent again under one turn's id is that turn. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.5/ocaml/sdk/examples/conversation.ml) keeps a question and a model's answer to it.
+A conversation is turns, each a message and the turn it comes after, so two turns after one are two branches. A message is a resource, which people and software annotate and refer to as any other. The caller makes the ids: a conversation begins with its first turn, and a message sent again under one turn's id is that turn. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.6/ocaml/sdk/examples/conversation.ml) keeps a question and a model's answer to it.
 
 A run is one time a model is asked. `Client.Conversation.start_run` records what it is given and shown before it is asked, `Client.Conversation.call_tools` each tool it calls before that is run, and `Client.Conversation.return_tool` what came of the call. The turn that has its answer ends the run, and `Client.Conversation.end_run` ends one that has none. A call's arguments are a `Records.Tool_arguments.t`, any JSON a tool takes, sent as it is. `Client.Yield.given_text` keeps a text a model is given, its instructions or the definitions of its tools. `Client.Yield.turn` adds a turn whose message the knowledge base has already, and `Client.Mark.name_conversation` names the conversation.
 
@@ -114,7 +114,7 @@ A run is one time a model is asked. `Client.Conversation.start_run` records what
 
 ## Live queries
 
-Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`, typed by the value it holds. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.5/ocaml/sdk/examples/builder.ml) reads and watches a resource.
+Get a query from `Client.Browse`, `Client.Match`, or `Client.Gather`, typed by the value it holds. Use `Client.fresh` for a fresh answer, or `Client.observe` for state updates until you release the observation. The [checked example](https://github.com/xynolog/sdk/blob/v0.8.6/ocaml/sdk/examples/builder.ml) reads and watches a resource.
 
 For a durable cache, pass a `Storage_persister.persistence` to `Client.connect`: the storage, the knowledge base's id, and the key of the person signed in (`Storage_persister.person_key` of the did the gateway answers for their token). The client keeps each query `Kept_queries` names as a document of its own, under the keys every SDK uses, so a client of another SDK over the same storage reads what it wrote. Each stored value is held to its schema before it is read, and an entry that does not hold is skipped. The client debounces its writes, and writes where its stream was only after the queries' documents, while no kept query is fetching. A write the storage refuses stays owed, and the client says it on `Client.errors` as `session.save-refused`.
 
