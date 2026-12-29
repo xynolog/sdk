@@ -6,6 +6,11 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.6
 
+### Changed
+
+- The comments of `GENERATABLE_MEDIA_TYPES` and of `ResourceViewer`'s toolbar
+  props no longer name the Browser, which is gone.
+
 ## 0.8.5
 
 ### Added

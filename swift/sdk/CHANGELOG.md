@@ -6,6 +6,19 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.6
 
+### Changed
+
+- **Breaking:** a `Transport` has `bridgeInto(_:)`, by which a client hands it
+  its own bus. A transport of a program's own gives the bus each frame it
+  delivers, and each refusal, by `EventBus.receive(_:)`, which is now public,
+  and a request's reply before it answers the request.
+
+### Fixed
+
+- A client's own bus is given a reply before the request that awaits it has it,
+  over `HttpTransport` and over `ScriptedTransport`. What a program published
+  as soon as its request was answered could be heard before the reply.
+
 ## 0.8.5
 
 ### Added

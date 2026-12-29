@@ -110,6 +110,7 @@ private final class Answering: Transport {
   init(_ events: Events<Carried>) { self.events = events }
   var emitted: [[String?]] { kept.withLock { $0 } }
   func frames(_ channels: [String]) async throws -> Events<Carried> { events }
+  func bridgeInto(_ bus: EventBus) {}
   func subscribeToResource(_ resource: ResourceId) async -> ResourceHold { ResourceHold {} }
   func emit(
     channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,

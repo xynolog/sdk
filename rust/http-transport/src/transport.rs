@@ -210,13 +210,13 @@ pub(crate) struct Shared {
     /// failure reported before anyone has asked to hear failures is kept for
     /// the first who does; `None` once closed.
     pub failures: Mutex<Option<FailureStream>>,
-    pub bridges: Mutex<Vec<Arc<EventBus>>>,
 }
 
 impl Shared {
     /// What a transport's requests are made with. No stream is opened by
     /// this: `HttpTransport::new` starts the task that holds one.
     pub fn new(config: HttpTransportConfig) -> Shared {
+        let router = ReplyRouter::new();
         Shared {
             base_url: config.base_url.trim_end_matches('/').to_owned(),
             http: config.http,
@@ -226,10 +226,9 @@ impl Shared {
             global: config.channels,
             timing: config.timing,
             random: config.random,
-            hub: FrameHub::new(),
-            router: ReplyRouter::new(),
+            hub: FrameHub::new(router.clone()),
+            router,
             failures: Mutex::new(Some(FailureStream::new())),
-            bridges: Mutex::new(Vec::new()),
         }
     }
 
@@ -931,7 +930,7 @@ impl Transport for HttpTransport {
     }
 
     fn bridge_into(&self, bus: Arc<EventBus>) {
-        locked(&self.inner.shared.bridges).push(bus);
+        self.inner.shared.hub.bridge_into(bus);
     }
 
     fn close(&self) -> BoxFuture<'_, ()> {

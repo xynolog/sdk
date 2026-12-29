@@ -7,6 +7,8 @@ public actor HttpTransport: Transport, GatewayOperations {
   public nonisolated let state = Watched<ConnectionState>(.initial)
   nonisolated let lifetime = Lifetime()
   nonisolated let failureEvents = Broadcast<TransportError>(keepingForFirst: true)
+  /// The client's own buses, each given what the stream carries as it is delivered.
+  nonisolated let bridged = Broadcast<Carried>()
   let http: HTTPClient
   let timing: TransportTiming
   nonisolated let clock: any Clock<Duration>
@@ -68,9 +70,11 @@ public actor HttpTransport: Transport, GatewayOperations {
     self.seen = SeenEventIDs(capacity: timing.seenEventIdsCount)
     let state = self.state
     let failures = failureEvents
+    let bridged = self.bridged
     lifetime.onEnd {
       state.finish(with: .closed)
       failures.finish()
+      bridged.finish()
     }
     spawn { [weak self] in await self?.start() }
   }
@@ -80,6 +84,7 @@ public actor HttpTransport: Transport, GatewayOperations {
   public nonisolated func tellFailures(
     to listener: @escaping @Sendable (TransportError) -> Void
   ) { failureEvents.onEach(listener) }
+  public nonisolated func bridgeInto(_ bus: EventBus) { bridged.onEach { bus.receive($0) } }
 
   public func frames(_ channels: [String]) throws -> Events<Carried> {
     for channel in channels
@@ -289,21 +294,11 @@ public actor HttpTransport: Transport, GatewayOperations {
     switch lineOf(event.data) {
     case .allowed(let wire):
       deliver(wire, id: event.id, lingering: superseded.contains(connection))
-    case .refused(let refusal): refuse(refusal)
+    case .refused(let refusal): told(.refused(refusal))
     case .unaddressed(let fault):
       failureEvents.yield(
         TransportError(.error, "the stream carried what is not a frame: \(fault.said)"))
     }
-  }
-  /// Tell a refused frame to the request awaiting the reply it names, on its channel, which fails
-  /// with it, and to its channel's readers. Its id is remembered, and it moves no watermark.
-  private func refuse(_ refusal: FrameRefusal) {
-    if let correlation = refusal.correlationId {
-      replied(
-        correlation, on: refusal.channel,
-        with: .failure(TransportError(.error, notTheFrames(refusal))))
-    }
-    told(.refused(refusal))
   }
   /// Settles the request awaiting a reply under `correlation` on `channel`, if one is. The attempt
   /// its emit is making goes on to its end, and is the last; an emit that is making none ends now.
@@ -321,11 +316,22 @@ public actor HttpTransport: Transport, GatewayOperations {
     }
     waiter.complete(reply)
   }
+  /// Tells `carried` to the client's own buses, to its channel's readers, and then to the request
+  /// awaiting the reply it is, which a refusal fails. So what a program says on its client's bus,
+  /// once its request is answered, is heard after the reply.
   private func told(_ carried: Carried) {
+    bridged.yield(carried)
     for listener in listeners.values
     where listener.channels.isEmpty || listener.channels.contains(carried.channel) {
       listener.hub.yield(carried)
     }
+    guard let correlation = carried.correlationId else { return }
+    let reply: Result<ReceivedFrame, any Error> =
+      switch carried {
+      case .frame(let frame): .success(frame)
+      case .refused(let refusal): .failure(TransportError(.error, notTheFrames(refusal)))
+      }
+    replied(correlation, on: carried.channel, with: reply)
   }
   /// `lingering` is whether the connection that delivered it is one a handoff retired.
   private func deliver(_ allowed: BusFrame, id eventId: String?, lingering: Bool) {
@@ -347,9 +353,6 @@ public actor HttpTransport: Transport, GatewayOperations {
         correlationID: frame.correlationId, traceparent: frame.trace?.traceparent)
       // What closing a retired connection at once would have lost.
       if lingering { BusLog.linger(channel: frame.channel) }
-      if let correlation = frame.correlationId {
-        replied(correlation, on: frame.channel, with: .success(frame))
-      }
       told(.frame(frame))
     }
   }

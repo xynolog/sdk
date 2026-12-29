@@ -67,8 +67,17 @@ import java.io.IOException
 import kotlin.random.Random
 import kotlin.time.TimeSource
 
-/** The frames, and frames' refusals, of every channel anybody listens to, a broadcast per channel, and the buses each is bridged into. */
-internal class FrameHub {
+/**
+ * The frames, and frames' refusals, of every channel anybody listens to, a
+ * broadcast per channel, the buses each is bridged into, and the requests that
+ * await a reply, which `router` holds. What a transport delivers goes through
+ * one.
+ *
+ * A reply is given to the buses and the listeners first, and then to the
+ * request that awaits it. So what a request's caller says on its client's bus,
+ * once it is answered, is heard after the reply it was answered with.
+ */
+internal class FrameHub(private val router: ReplyRouter) {
     private val channels = mutableMapOf<String, Broadcast<Carried>>()
     private val bridged = mutableListOf<FrameSink>()
     private var closed = false
@@ -85,19 +94,23 @@ internal class FrameHub {
         return broadcast.listen()
     }
 
-    /** Deliver `carried`: to its channel's listeners as it came, and into every bridged bus on no scope, with `place`, where the stream was in its scope once it is delivered, when it is a recorded event's frame. */
+    /** Deliver `carried`: into every bridged bus on no scope, with `place`, where the stream was in its scope once it is delivered, when it is a recorded event's frame; to its channel's listeners as it came; and then to the request that awaits it. */
     fun deliver(carried: Carried, place: Place?) {
         val (buses, broadcast) = synchronized(this) { bridged.toList() to channels[carried.channel] }
         // A client's bus keeps its scopes for what the client's own parts say to each other.
         for (bus in buses) bus.deliver(unscoped(carried, place))
         broadcast?.deliver(carried)
+        router.route(carried)
     }
 
-    @Synchronized
+    /** End every listener's events, and every later one's. A listener told of its end may listen again at once. */
     fun close() {
-        closed = true
-        channels.values.forEach { it.close() }
-        bridged.clear()
+        val ending = synchronized(this) {
+            closed = true
+            bridged.clear()
+            channels.values.toList()
+        }
+        ending.forEach { it.close() }
     }
 }
 
@@ -405,9 +418,7 @@ internal class Stream(
         val read = when (val line = lineOf(data)) {
             is Line.Allowed -> line.frame
             is Line.Refused -> {
-                val refused = Refused(line.refusal)
-                router.route(refused)
-                hub.deliver(refused, null)
+                hub.deliver(Refused(line.refusal), null)
                 return
             }
             is Line.Unaddressed -> {
@@ -429,7 +440,6 @@ internal class Stream(
         BusLog.line(ServiceTelemetryLogLinesBusOpsItem.RECV, channel, payload, scope, correlationId, frame.trace)
         // What closing a retired connection at once would have lost.
         if (conn in superseded) BusLog.linger(channel)
-        router.route(frame)
         // A scope's position is the last recorded event delivered on it: only an id `lastEventIds` holds in that scope is one.
         // It is kept across the client's lives only once the client's refresher has taken the event, which the place
         // delivered with the frame lets it note.

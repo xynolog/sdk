@@ -523,7 +523,9 @@ order they slept.
 `XynologClient.fromHttp(baseUrl:httpClient:token:clientTiming:transportTiming:)`
 constructs the HTTP client surface. `XynologClient(transport:gateway:content:timing:)`
 takes another `Transport`, with
-`auth` and `system` present only when a `GatewayOperations` is supplied. Browse
+`auth` and `system` present only when a `GatewayOperations` is supplied. The client hands the
+transport its own bus with `bridgeInto(_:)`, and the transport publishes there what it delivers, by
+`EventBus.receive(_:)`: a request's reply before the request is answered. Browse
 content and annotation list reads and Yield uploads use the supplied `ContentTransport` or the
 client transport itself when it conforms. An upload's bytes are a `ByteSource`: `.held(url)`, a file
 at a file URL, which each sending opens, reads from its first byte, and closes, its length the

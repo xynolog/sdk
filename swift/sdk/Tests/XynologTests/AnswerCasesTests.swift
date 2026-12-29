@@ -29,6 +29,7 @@ private final class Kept: Transport {
   func frames(_ channels: [String]) async throws -> Events<Carried> {
     throw TransportError(.error, "an answer reads no frames")
   }
+  func bridgeInto(_ bus: EventBus) {}
   func subscribeToResource(_ resource: ResourceId) async -> ResourceHold { ResourceHold {} }
   func emit(
     channel: String, payload: [String: JSONValue], scope: ResourceId?, correlationId: String?,

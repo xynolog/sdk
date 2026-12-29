@@ -101,7 +101,7 @@ async function pickMode(container: HTMLElement, option: 'Browse' | 'Annotate') {
   });
 }
 
-describe('useToolbarPrefs — the policy layer (Browser parity)', () => {
+describe('useToolbarPrefs — the policy layer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();

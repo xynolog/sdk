@@ -249,33 +249,55 @@ impl FailureStream {
 /// delivered in their place.
 pub(crate) type Broadcast = broadcast::Sender<Result<Frame, FrameRefusal>>;
 
-/// The frames of every channel anybody listens to, a broadcast per channel:
-/// a reader of one channel falls behind only on that channel's traffic. What
-/// a transport delivers goes through one of these.
-pub struct FrameHub {
-    /// `None` once closed.
-    channels: Mutex<Option<HashMap<String, Broadcast>>>,
+/// Who a hub delivers to: the client's own buses, and each channel's readers.
+struct Readers {
+    buses: Vec<Arc<EventBus>>,
+    channels: HashMap<String, Broadcast>,
 }
 
-impl Default for FrameHub {
-    fn default() -> FrameHub {
-        FrameHub {
-            channels: Mutex::new(Some(HashMap::new())),
-        }
-    }
+/// The frames of every channel anybody listens to, a broadcast per channel:
+/// a reader of one channel falls behind only on that channel's traffic; the
+/// buses each frame is published into; and the requests that await a reply.
+/// What a transport delivers goes through one of these.
+///
+/// A reply is given to the buses and the readers first, and then to the
+/// request that awaits it. So what a request's caller publishes on its
+/// client's bus, once it is answered, is heard after the reply it was
+/// answered with.
+pub struct FrameHub {
+    router: Arc<ReplyRouter>,
+    /// `None` once closed.
+    readers: Mutex<Option<Readers>>,
 }
 
 impl FrameHub {
-    pub fn new() -> FrameHub {
-        FrameHub::default()
+    /// A hub nobody reads yet, which hands `router` the replies its requests
+    /// await.
+    pub fn new(router: Arc<ReplyRouter>) -> FrameHub {
+        FrameHub {
+            router,
+            readers: Mutex::new(Some(Readers {
+                buses: Vec::new(),
+                channels: HashMap::new(),
+            })),
+        }
+    }
+
+    /// Publish into `bus` every frame delivered from now on, and every
+    /// refusal. A closed hub publishes nothing.
+    pub fn bridge_into(&self, bus: Arc<EventBus>) {
+        if let Some(readers) = locked(&self.readers).as_mut() {
+            readers.buses.push(bus);
+        }
     }
 
     /// The frames delivered on `channel` from now on. Of a closed hub, a
     /// stream that has ended.
     pub fn frames(&self, channel: &str) -> Frames {
-        match locked(&self.channels).as_mut() {
-            Some(channels) => Events::new(
-                channels
+        match locked(&self.readers).as_mut() {
+            Some(readers) => Events::new(
+                readers
+                    .channels
                     .entry(channel.to_owned())
                     .or_insert_with(|| broadcast::channel(STREAM_BACKLOG).0)
                     .subscribe(),
@@ -284,31 +306,62 @@ impl FrameHub {
         }
     }
 
-    /// Deliver a frame, or the refusal of one, to its channel's readers; how
-    /// many there were.
+    /// Deliver a frame, or the refusal of one: to the buses, to its channel's
+    /// readers, and then to the request that awaits it. How many readers its
+    /// channel had.
     pub fn deliver(&self, carried: Result<Frame, FrameRefusal>) -> usize {
-        let channel = match &carried {
-            Ok(frame) => &frame.bus_frame.channel,
-            Err(refusal) => &refusal.channel,
+        let heard = match locked(&self.readers).as_mut() {
+            Some(readers) => readers.give(&carried),
+            None => return 0,
         };
-        let mut channels = locked(&self.channels);
-        let Some(channels) = channels.as_mut() else {
-            return 0;
-        };
-        let Some(sender) = channels.get(channel) else {
-            return 0;
-        };
-        if sender.receiver_count() == 0 {
-            channels.remove(channel);
-            return 0;
-        }
-        sender.send(carried).unwrap_or(0)
+        self.router.route(carried);
+        heard
     }
 
     /// End every stream taken from this hub, and every one taken later.
     pub fn close(&self) {
-        *locked(&self.channels) = None;
+        *locked(&self.readers) = None;
     }
+}
+
+impl Readers {
+    fn give(&mut self, carried: &Result<Frame, FrameRefusal>) -> usize {
+        for bus in &self.buses {
+            publish(bus, carried);
+        }
+        let channel = match carried {
+            Ok(frame) => &frame.bus_frame.channel,
+            Err(refusal) => &refusal.channel,
+        };
+        let Some(sender) = self.channels.get(channel) else {
+            return 0;
+        };
+        if sender.receiver_count() == 0 {
+            self.channels.remove(channel);
+            return 0;
+        }
+        sender.send(carried.clone()).unwrap_or(0)
+    }
+}
+
+/// Publish into a client's own bus what its transport delivers: globally, a
+/// frame in the trace it is delivered in and with where on the stream it was
+/// delivered. Its client notes the place once it has taken the frame in
+/// (`crate::resume`).
+fn publish(bus: &EventBus, carried: &Result<Frame, FrameRefusal>) {
+    match carried {
+        Ok(frame) => bus.emit_frame(Frame {
+            bus_frame: BusFrame {
+                scope: None,
+                ..frame.bus_frame.clone()
+            },
+            ..frame.clone()
+        }),
+        Err(refusal) => bus.emit_refusal(FrameRefusal {
+            scope: None,
+            ..refusal.clone()
+        }),
+    };
 }
 
 // ── Replies ─────────────────────────────────────────────────────────────
@@ -358,8 +411,8 @@ impl ReplyRouter {
     /// Hand a frame, or the refusal of one, to the request that awaits it,
     /// if one does: the one its correlation id names, on a channel of its
     /// reply's.
-    pub fn route(&self, carried: Result<&Frame, &FrameRefusal>) {
-        let (correlation_id, channel) = match carried {
+    fn route(&self, carried: Result<Frame, FrameRefusal>) {
+        let (correlation_id, channel) = match &carried {
             Ok(frame) => (&frame.bus_frame.correlation_id, &frame.bus_frame.channel),
             Err(refusal) => (&refusal.correlation_id, &refusal.channel),
         };
@@ -375,9 +428,7 @@ impl ReplyRouter {
             .is_some_and(|a| a.channels.contains(channel))
             && let Some(request) = awaited.remove(correlation_id)
         {
-            let _ = request
-                .reply
-                .send(carried.cloned().map_err(FrameRefusal::clone));
+            let _ = request.reply.send(carried);
         }
     }
 
@@ -781,7 +832,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_reader_of_one_channel_is_not_lagged_by_another() {
-        let hub = FrameHub::new();
+        let hub = FrameHub::new(ReplyRouter::new());
         let mut quiet = hub.frames("quiet");
         let _busy = hub.frames("busy");
         for _ in 0..(STREAM_BACKLOG * 3) {
@@ -793,7 +844,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_reader_that_fell_behind_is_told_how_far() {
-        let hub = FrameHub::new();
+        let hub = FrameHub::new(ReplyRouter::new());
         let mut frames = hub.frames("busy");
         for _ in 0..(STREAM_BACKLOG + 5) {
             hub.deliver(Ok(frame("busy", None)));
@@ -804,7 +855,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_closed_hub_ends_every_stream() {
-        let hub = FrameHub::new();
+        let hub = FrameHub::new(ReplyRouter::new());
         let mut before = hub.frames("a");
         hub.close();
         assert_eq!(before.next().await, None);
@@ -819,8 +870,8 @@ mod tests {
         assert_eq!(router.awaited(), ["cid-1", "cid-2"]);
 
         // The same id on a channel that is not its reply's settles nothing.
-        router.route(Ok(&frame("progress", Some("cid-1"))));
-        router.route(Ok(&frame("result", Some("cid-1"))));
+        router.route(Ok(frame("progress", Some("cid-1"))));
+        router.route(Ok(frame("result", Some("cid-1"))));
         assert_eq!(mine.frame().await, Some(Ok(frame("result", Some("cid-1")))));
         assert_eq!(router.awaited(), ["cid-2"]);
 
@@ -846,11 +897,11 @@ mod tests {
         let mut mine = router.track("cid-1", &["result", "failure"]);
         let _theirs = router.track("cid-2", &["result", "failure"]);
 
-        router.route(Err(&refusal("result", None)));
-        router.route(Err(&refusal("progress", Some("cid-1"))));
+        router.route(Err(refusal("result", None)));
+        router.route(Err(refusal("progress", Some("cid-1"))));
         assert_eq!(router.awaited(), ["cid-1", "cid-2"]);
 
-        router.route(Err(&refusal("result", Some("cid-1"))));
+        router.route(Err(refusal("result", Some("cid-1"))));
         assert_eq!(
             mine.frame().await,
             Some(Err(refusal("result", Some("cid-1"))))

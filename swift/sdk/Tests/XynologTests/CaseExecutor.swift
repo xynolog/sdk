@@ -84,6 +84,31 @@ final class CaseExecutor: TaskExecutor {
   }
 }
 
+/// Keeps each job made ready on it until it is released, and runs none before: a client made while
+/// it is bound (`Spawning.$executor`) has tasks of its own that go no further until then.
+final class HeldExecutor: TaskExecutor {
+  /// The jobs it keeps, in the order they were made ready; none once it is released.
+  private let kept = Mutex<[UnownedJob]?>([])
+
+  func enqueue(_ job: consuming ExecutorJob) {
+    let job = UnownedJob(job)
+    let keeps = kept.withLock { kept in
+      kept?.append(job)
+      return kept != nil
+    }
+    if !keeps { globalConcurrentExecutor.enqueue(ExecutorJob(job)) }
+  }
+
+  /// Lets what it keeps run, and what is made ready on it from now on.
+  func release() {
+    let ready = kept.withLock { kept in
+      defer { kept = nil }
+      return kept ?? []
+    }
+    for job in ready { globalConcurrentExecutor.enqueue(ExecutorJob(job)) }
+  }
+}
+
 /// Runs `test` on a thread of its own, so that its executor's settle sees everything it made ready. A
 /// test that waits for a time nobody moves its clock to fails at its deadline.
 func onOneThread<Value: Sendable>(

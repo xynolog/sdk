@@ -148,6 +148,8 @@ public final class ScriptedTransport: Transport {
     return Events(stream, stop: { continuation.finish() })
   }
 
+  public func bridgeInto(_ bus: EventBus) { events.onEach { bus.receive($0) } }
+
   public func subscribeToResource(_ resource: ResourceId) async -> ResourceHold {
     subscription.hold(resource)
   }

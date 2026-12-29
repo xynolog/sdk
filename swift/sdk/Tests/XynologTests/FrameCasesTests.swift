@@ -293,6 +293,34 @@ private func awaitingReply(_ transport: HttpTransport) async throws -> (
   return (request, correlation)
 }
 
+/// The client's own tasks are held throughout, so that what its bus was given is what its transport
+/// gave it before the request was answered.
+@Test func aClientsBusHearsAReplyOrItsRefusalBeforeWhatIsSaidOnceTheRequestIsAnswered()
+  async throws
+{
+  let (failed, said) = (Channels.browseResourceFailed, Channels.beckonHover)
+  try await carrying { transport in
+    let held = HeldExecutor()
+    defer { held.release() }
+    let client = try await Spawning.$executor.withValue(held) {
+      try await XynologClient(transport: transport, timing: ClientTiming())
+    }
+    defer { client.dispose() }
+    let heard = client.bus.listen([failed.name, said.name])
+    for payload in [#"{"message": "No such resource"}"#, "7"] {
+      let (request, id) = try await awaitingReply(transport)
+      await transport.carryForTest(
+        #"{"channel": "\#(failed.name)", "correlationId": "\#(id)", "payload": \#(payload)}"#,
+        id: id)
+      await #expect(throws: (any Error).self) { try await request.value }
+      try client.bus.emit(said, BeckonHoverEvent(annotationId: nil))
+    }
+    held.release()
+    let order = try await first(4, of: heard).map(\.channel)
+    #expect(order == [failed.name, said.name, failed.name, said.name])
+  }
+}
+
 @Test func theTableHasAFrameOfEachKind() throws {
   let cases = try frameCases()
   let refused = try refusedCases(cases)
