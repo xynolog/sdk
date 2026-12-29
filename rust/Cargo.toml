@@ -16,7 +16,7 @@ members = [
 # CI's `sdk_version.py check` fails any of them that carries another. A
 # build packages its copy at that build's version.
 [workspace.package]
-version = "0.8.5"
+version = "0.8.6"
 repository = "https://github.com/xynolog/sdk"
 # The oldest Rust that builds the crates, which is the highest rust-version
 # of any crate Cargo.lock holds. rust-toolchain.toml is the Rust this
@@ -26,12 +26,12 @@ rust-version = "1.89"
 # Every crate a member uses, by version, once: a member names the ones it uses
 # with `.workspace = true` and adds the features it needs.
 [workspace.dependencies]
-xynolog = { path = "sdk", version = "0.8.5" }
+xynolog = { path = "sdk", version = "0.8.6" }
 xynolog-http-transport = { path = "http-transport" }
 # Tests alone take it. Named by path with no version, it is left out of the
 # manifest a published crate carries.
 xynolog-protocol-data = { path = "protocol-data" }
-xynolog-telemetry = { path = "telemetry", version = "0.8.5" }
+xynolog-telemetry = { path = "telemetry", version = "0.8.6" }
 axum = { version = "0.8.9", default-features = false }
 base64 = "0.23.1"
 bytes = "1.12.1"
