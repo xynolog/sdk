@@ -5,8 +5,8 @@
  * ReferencesPanel rendered with a fake session prop and NO XynologProvider /
  * routing contexts (Link/routes are props; translations come from the English
  * TranslationProvider the test mounts): lists a reference annotation, and an
- * entry click reaches session.client.browse.click — the same interaction the
- * Browser gets, no session provider anywhere.
+ * entry click reaches session.client.browse.click, with no session provider
+ * anywhere.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';

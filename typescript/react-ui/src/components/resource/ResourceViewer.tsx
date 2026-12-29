@@ -92,7 +92,7 @@ interface Props {
    * instance renders it and reports intents via the callback — it never
    * self-mutates, never persists, never listens to other instances. Omit for a
    * plain uncontrolled default (false / 'detail' / 'linking' / 'rectangle').
-   * Hosts wanting the shared+persisted Browser UX compose `useToolbarPrefs()`.
+   * Hosts wanting them shared and persisted compose `useToolbarPrefs()`.
    */
   annotateMode?: boolean;
   onAnnotateModeChange?: (mode: boolean) => void;
@@ -218,7 +218,7 @@ function ResourceViewerBody({
 
   // Toolbar preferences: controlled (prop supplied) or a plain uncontrolled
   // default. Preferences are state, not events — no localStorage and no
-  // preference bus channels here; hosts wanting the shared+persisted Browser UX
+  // preference bus channels here; hosts wanting them shared and persisted
   // compose useToolbarPrefs() (the policy layer) and pass the values down.
   const [internalAnnotateMode, setInternalAnnotateMode] = useState(false);
   const annotateMode = annotateModeProp ?? internalAnnotateMode;

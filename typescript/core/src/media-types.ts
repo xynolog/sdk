@@ -198,8 +198,7 @@ const REGISTRY_KEYS = Object.keys(MEDIA_TYPES) as SupportedMediaType[];
 export const AUTHORABLE_MEDIA_TYPES: readonly SupportedMediaType[] =
   REGISTRY_KEYS.filter((type) => MEDIA_TYPES[type].authorable);
 
-/** Types the generation worker can produce as a yield artifact — what the
- *  Browser offers as a generation's `outputMediaType` reads this, not a local
- *  table. */
+/** Types the generation worker can produce as a yield artifact — what an app
+ *  offers as a generation's `outputMediaType` reads this, not a local table. */
 export const GENERATABLE_MEDIA_TYPES: readonly SupportedMediaType[] =
   REGISTRY_KEYS.filter((type) => MEDIA_TYPES[type].generatable);
