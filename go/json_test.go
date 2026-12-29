@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -25,10 +26,11 @@ func sameJSON(t *testing.T, got, want string) bool {
 	return reflect.DeepEqual(readJSON[any](t, got), readJSON[any](t, want))
 }
 
-// eventually waits, two seconds at most, for seen.
+// eventually waits, two seconds of the bubble's clock at most, for seen.
 func eventually(t *testing.T, what string, seen func() bool) {
 	t.Helper()
 	for range 400 {
+		synctest.Wait()
 		if seen() {
 			return
 		}
@@ -37,6 +39,9 @@ func eventually(t *testing.T, what string, seen func() bool) {
 	t.Fatalf("%s did not happen", what)
 }
 
-// settledFor is long enough for what a test waits not to happen. In a
-// synctest bubble it ends once every goroutine of the bubble is blocked.
-func settledFor() { time.Sleep(50 * time.Millisecond) }
+// settledFor is long enough, on the bubble's clock, for what a test waits not
+// to happen, and ends once every goroutine of the bubble is blocked.
+func settledFor() {
+	time.Sleep(50 * time.Millisecond)
+	synctest.Wait()
+}

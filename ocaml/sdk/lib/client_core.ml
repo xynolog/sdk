@@ -16,7 +16,8 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
   in
   let live = ref None in
   let listeners = ref [] in
-  let deliver frame =
+  let deliveries = Deliveries.make ~sw in
+  let tell frame =
     (match Wire_stream.normalized frame with
     | Error (Wire_stream.Not_a_frame _ as refused) ->
         report
@@ -45,8 +46,9 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
       (Http_wire.subscribe http)
   in
   let on_event frame =
-    Option.iter (fun cache -> Client_query.on_frame cache frame) !live;
-    deliver frame
+    Deliveries.stream deliveries (fun () ->
+        Option.iter (fun cache -> Client_query.on_frame cache frame) !live;
+        tell frame)
   in
   let bus =
     Subscription.start ~timing:transport_timing ?telemetry ~sw ~clock ~client_id
@@ -151,7 +153,8 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
     flush_cache;
     keep;
     session;
-    on_event = deliver;
+    deliveries;
+    tell;
     listeners;
     said;
   }
@@ -190,29 +193,32 @@ let close t =
           Subscription.close t.links.bus))
     t.flush_cache
 
-let await_closed t = Subscription.await_closed t.links.bus
+let await_closed t =
+  Subscription.await_closed t.links.bus;
+  Deliveries.await_told t.deliveries
 
 let ask t operation payload =
   Result.map fst (Links.request t.links operation payload)
 
 let publish t ?correlation_id channel payload =
   if Subscription.state t.links.bus <> Enums.Connection_state.Closed then
-    t.on_event
-      (Ok
-         (Wire_stream.Frame
+    let frame =
+      Wire_stream.Frame
+        {
+          id = None;
+          route =
             {
-              id = None;
-              route =
-                {
-                  channel = Bus_registry.name channel;
-                  scope = None;
-                  correlation_id;
-                };
-              trace = None;
-              channel;
-              source = Yojson.Safe.from_string (Bus_registry.encode payload);
-              payload = Ok payload;
-            }))
+              channel = Bus_registry.name channel;
+              scope = None;
+              correlation_id;
+            };
+          trace = None;
+          channel;
+          source = Yojson.Safe.from_string (Bus_registry.encode payload);
+          payload = Ok payload;
+        }
+    in
+    Deliveries.publish t.deliveries t.links.bus (fun () -> t.tell (Ok frame))
 
 let signal t ?scope channel payload = ignore (emit t ?scope channel payload)
 

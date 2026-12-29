@@ -360,57 +360,60 @@ func (f forgetsSlowly) Forget(ctx context.Context) error {
 // it ended, whichever refusal was answered first. A host that finds it ready
 // holding no token, with nothing said, is left to guess why.
 func TestASessionEndedAsItStartsHasSaidWhyByTheTimeItIsReady(t *testing.T) {
-	invalidGrant := fromTheIssuer(t, http.StatusBadRequest)
-	kept := forgetsSlowly{MemorySignIn: &xynolog.MemorySignIn{}, let: make(chan struct{})}
-	refused := keptUnexpired(t, kept)
-	token := xynolog.NewVariable("")
-	session, heard, closed := started(t, testClient(), xynolog.SessionConfig{
-		Kb: api.KbTarget{Id: kb}, Token: token, Kept: kept,
-		Refresh: func(context.Context, string) (string, error) { return "", invalidGrant },
-		// The gateway takes a moment to refuse the start's ask, and refuses
-		// it at once when the token goes meanwhile.
-		Validate: func(ctx context.Context, _ string) (api.UserResponse, error) {
-			moment, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
-			defer cancel()
-			for held := range token.Reading().Changes(moment) {
-				if held == "" {
-					break
+	synctest.Test(t, func(t *testing.T) {
+		invalidGrant := fromTheIssuer(t, http.StatusBadRequest)
+		kept := forgetsSlowly{MemorySignIn: &xynolog.MemorySignIn{}, let: make(chan struct{})}
+		refused := keptUnexpired(t, kept)
+		token := xynolog.NewVariable("")
+		session, heard, closed := started(t, testClient(), xynolog.SessionConfig{
+			Kb: api.KbTarget{Id: kb}, Token: token, Kept: kept,
+			Refresh: func(context.Context, string) (string, error) { return "", invalidGrant },
+			// The gateway takes a moment to refuse the start's ask, and refuses
+			// it at once when the token goes meanwhile.
+			Validate: func(ctx context.Context, _ string) (api.UserResponse, error) {
+				moment, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+				defer cancel()
+				for held := range token.Reading().Changes(moment) {
+					if held == "" {
+						break
+					}
 				}
-			}
-			return api.UserResponse{}, refusedAtTheGateway
-		},
-		Timing: xynolog.DefaultTransportTiming(),
+				return api.UserResponse{}, refusedAtTheGateway
+			},
+			Timing: xynolog.DefaultTransportTiming(),
+		})
+		answered := make(chan struct{})
+		go func() {
+			defer close(answered)
+			session.Refresh(context.Background(), refused)
+		}()
+
+		ready, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := session.Ready(ready); err != nil {
+			t.Fatalf("the session was not ready: %v", err)
+		}
+		// What it said by the time it was ready is on its stream already. The
+		// forget is held until after this read, so a session that says why only
+		// once it has forgotten has not said it yet.
+		synctest.Wait()
+		saidByReady := ownErrors(heard.sofar())
+		close(kept.let)
+		<-answered
+
+		if !slices.Equal(codes(saidByReady), []string{string(api.SessionErrorCodeRefreshExhausted)}) {
+			t.Fatalf("by the time it was ready the session had said %v on its errors stream, want %s", saidByReady, api.SessionErrorCodeRefreshExhausted)
+		}
+		if !strings.Contains(saidByReady[0].Message, "invalid_grant") {
+			t.Errorf("the session said %q, not why the issuer refused", saidByReady[0].Message)
+		}
+		if token.Value() != "" {
+			t.Error("a session that ended still holds a token")
+		}
+		if more := codes(ownErrors(heard.rest(t, closed))); len(more) != 0 {
+			t.Errorf("the session said %v after it said why it ended, want nothing more", more)
+		}
 	})
-	answered := make(chan struct{})
-	go func() {
-		defer close(answered)
-		session.Refresh(context.Background(), refused)
-	}()
-
-	ready, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := session.Ready(ready); err != nil {
-		t.Fatalf("the session was not ready: %v", err)
-	}
-	// What it said by the time it was ready is on its stream already. The
-	// forget is held until after this read, so a session that says why only
-	// once it has forgotten says it a moment after the read has given up.
-	saidByReady := sessionError(heard.next(200 * time.Millisecond))
-	close(kept.let)
-	<-answered
-
-	if saidByReady == nil || saidByReady.Code != api.SessionErrorCodeRefreshExhausted {
-		t.Fatalf("by the time it was ready the session had said %v on its errors stream, want %s", saidByReady, api.SessionErrorCodeRefreshExhausted)
-	}
-	if !strings.Contains(saidByReady.Message, "invalid_grant") {
-		t.Errorf("the session said %q, not why the issuer refused", saidByReady.Message)
-	}
-	if token.Value() != "" {
-		t.Error("a session that ended still holds a token")
-	}
-	if more := codes(ownErrors(heard.rest(t, closed))); len(more) != 0 {
-		t.Errorf("the session said %v after it said why it ended, want nothing more", more)
-	}
 }
 
 // The start is answering its refusal, at an issuer that takes a moment to
@@ -418,62 +421,65 @@ func TestASessionEndedAsItStartsHasSaidWhyByTheTimeItIsReady(t *testing.T) {
 // start's answer, which ended the session and said why, and costs the issuer
 // no second renewal.
 func TestARefusalMetWhileTheStartAnswersOneIsAnsweredByIt(t *testing.T) {
-	invalidGrant := fromTheIssuer(t, http.StatusBadRequest)
-	kept := &xynolog.MemorySignIn{}
-	refused := keptUnexpired(t, kept)
-	token := xynolog.NewVariable("")
-	renewing := make(chan struct{})
-	var mu sync.Mutex
-	grants := 0
-	session, heard, closed := started(t, testClient(), xynolog.SessionConfig{
-		Kb: api.KbTarget{Id: kb}, Token: token, Kept: kept,
-		// Nothing kept is nothing to renew, and no grant is sent, as
-		// Issuer.RenewKept sends none.
-		Refresh: func(ctx context.Context, _ string) (string, error) {
-			if _, held, _ := kept.Held(ctx); !held {
-				return "", nil
-			}
-			mu.Lock()
-			grants++
-			first := grants == 1
-			mu.Unlock()
-			if first {
-				close(renewing)
-				time.Sleep(300 * time.Millisecond)
-			}
-			return "", invalidGrant
-		},
-		Validate: func(context.Context, string) (api.UserResponse, error) {
-			return api.UserResponse{}, refusedAtTheGateway
-		},
-		Timing: xynolog.DefaultTransportTiming(),
+	synctest.Test(t, func(t *testing.T) {
+		invalidGrant := fromTheIssuer(t, http.StatusBadRequest)
+		kept := &xynolog.MemorySignIn{}
+		refused := keptUnexpired(t, kept)
+		token := xynolog.NewVariable("")
+		renewing := make(chan struct{})
+		var mu sync.Mutex
+		grants := 0
+		session, heard, closed := started(t, testClient(), xynolog.SessionConfig{
+			Kb: api.KbTarget{Id: kb}, Token: token, Kept: kept,
+			// Nothing kept is nothing to renew, and no grant is sent, as
+			// Issuer.RenewKept sends none.
+			Refresh: func(ctx context.Context, _ string) (string, error) {
+				if _, held, _ := kept.Held(ctx); !held {
+					return "", nil
+				}
+				mu.Lock()
+				grants++
+				first := grants == 1
+				mu.Unlock()
+				if first {
+					close(renewing)
+					time.Sleep(300 * time.Millisecond)
+				}
+				return "", invalidGrant
+			},
+			Validate: func(context.Context, string) (api.UserResponse, error) {
+				return api.UserResponse{}, refusedAtTheGateway
+			},
+			Timing: xynolog.DefaultTransportTiming(),
+		})
+		select {
+		case <-renewing:
+		case <-time.After(5 * time.Second):
+			t.Fatal("the start never renewed the refused token")
+		}
+
+		given, ok := session.Refresh(context.Background(), refused)
+		synctest.Wait()
+		saidByAnswer := codes(ownErrors(heard.sofar()))
+		ready, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := session.Ready(ready); err != nil {
+			t.Fatalf("the session was not ready: %v", err)
+		}
+
+		if ok || given != "" {
+			t.Error("the stream was given a token by a session that ended")
+		}
+		if !slices.Equal(saidByAnswer, []string{string(api.SessionErrorCodeRefreshExhausted)}) {
+			t.Errorf("by the time the stream's refusal was answered the session had said %v on its errors stream, want %s", saidByAnswer, api.SessionErrorCodeRefreshExhausted)
+		}
+		more := ownErrors(heard.rest(t, closed))
+		mu.Lock()
+		defer mu.Unlock()
+		if grants != 1 || len(more) != 0 {
+			t.Errorf("two refusals met together cost %d renewals and said %v besides the first failure, want one renewal and nothing more", grants, codes(more))
+		}
 	})
-	select {
-	case <-renewing:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the start never renewed the refused token")
-	}
-
-	given, ok := session.Refresh(context.Background(), refused)
-	saidByAnswer := sessionError(heard.next(200 * time.Millisecond))
-	ready, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := session.Ready(ready); err != nil {
-		t.Fatalf("the session was not ready: %v", err)
-	}
-
-	if ok || given != "" {
-		t.Error("the stream was given a token by a session that ended")
-	}
-	if saidByAnswer == nil || saidByAnswer.Code != api.SessionErrorCodeRefreshExhausted {
-		t.Errorf("by the time the stream's refusal was answered the session had said %v on its errors stream, want %s", saidByAnswer, api.SessionErrorCodeRefreshExhausted)
-	}
-	more := ownErrors(heard.rest(t, closed))
-	mu.Lock()
-	defer mu.Unlock()
-	if grants != 1 || len(more) != 0 {
-		t.Errorf("two refusals met together cost %d renewals and said %v besides the first failure, want one renewal and nothing more", grants, codes(more))
-	}
 }
 
 // Two requests are refused the session's token, and the second asks for

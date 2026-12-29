@@ -13,7 +13,8 @@ type t = {
           yet: each query not yet asked begins from what was kept, and each
           scope the stream holds no place in from its kept place. *)
   session : Session.t;
-  on_event : (Wire_stream.frame, Wire_stream.refusal) result -> unit;
+  deliveries : Deliveries.t;
+  tell : (Wire_stream.frame, Wire_stream.refusal) result -> unit;
   said : said Kept_for_first_reader.t;
   listeners :
     ((Wire_stream.frame, Wire_stream.refusal) result -> unit) ref list ref;

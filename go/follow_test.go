@@ -68,13 +68,15 @@ func requestsOn(transport *xynologtest.FaultyTransport, channel bus.Channel) []x
 	return on
 }
 
-// waitUntil waits, limit at most, for done.
+// waitUntil waits, limit of the bubble's clock at most, for done.
 func waitUntil(t *testing.T, what string, limit time.Duration, done func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(limit); !done(); time.Sleep(5 * time.Millisecond) {
+	synctest.Wait()
+	for deadline := time.Now().Add(limit); !done(); synctest.Wait() {
 		if time.Now().After(deadline) {
 			t.Fatalf("%s did not happen within %s", what, limit)
 		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }
 

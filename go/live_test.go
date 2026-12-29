@@ -283,14 +283,15 @@ func (w *liveWorld) askedSince(m askedMark) map[string]int {
 	return asked
 }
 
-// asksCome waits for what has been asked since m to be want, and then a while
-// for anything more.
+// asksCome waits, on the bubble's clock, for what has been asked since m to be
+// want, and then a while for anything more.
 func (w *liveWorld) asksCome(t *testing.T, m askedMark, want map[string]int) {
 	t.Helper()
 	for deadline := time.Now().Add(2 * time.Second); !maps.Equal(w.askedSince(m), want) && time.Now().Before(deadline); {
 		time.Sleep(5 * time.Millisecond)
 	}
 	time.Sleep(settling)
+	synctest.Wait()
 	if got := w.askedSince(m); !maps.Equal(got, want) {
 		t.Fatalf("asked %v, want %v", got, want)
 	}
@@ -682,70 +683,76 @@ func TestWatchingAQueryOfAResourceHoldsItsScopeUntilTheWatcherLeaves(t *testing.
 }
 
 func TestAWatcherThatLeavesEarlyIsNotLeftHoldingAnything(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	res1 := resourceOf(t, "res-1")
-	query := w.client.Browse.Resource(res1)
-	outer := watch(t, query)
-	outer.now(t)
-	for range query.States(context.Background()) {
-		if holds := w.transport.Holds(res1); holds != 2 {
-			t.Fatalf("two watchers hold the scope %d times", holds)
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		res1 := resourceOf(t, "res-1")
+		query := w.client.Browse.Resource(res1)
+		outer := watch(t, query)
+		outer.now(t)
+		for range query.States(context.Background()) {
+			if holds := w.transport.Holds(res1); holds != 2 {
+				t.Fatalf("two watchers hold the scope %d times", holds)
+			}
+			break
 		}
-		break
-	}
-	if holds := w.transport.Holds(res1); holds != 1 {
-		t.Fatalf("a watcher that left early still holds: the scope is held %d times", holds)
-	}
-	outer.close()
-	if holds := w.transport.Holds(res1); holds != 0 {
-		t.Fatalf("the scope is held %d times after its watchers left", holds)
-	}
+		if holds := w.transport.Holds(res1); holds != 1 {
+			t.Fatalf("a watcher that left early still holds: the scope is held %d times", holds)
+		}
+		outer.close()
+		if holds := w.transport.Holds(res1); holds != 0 {
+			t.Fatalf("the scope is held %d times after its watchers left", holds)
+		}
+	})
 }
 
 func TestAReadGivesWhatTheServiceAnswersNowAndEveryWatcherIsGivenItToo(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	channel := bus.BrowseResourceRequested.Request().Channel()
-	w.transport.QueueReply(channel, resourceAnswer("first"), resourceAnswer("second"))
-	res1 := resourceOf(t, "res-1")
-	live := watch(t, w.client.Browse.Resource(res1))
-	if first := valueIn[api.ResourceDescriptor](t, untilReady(t, live)); first.Name != "first" {
-		t.Fatalf("the watcher was shown %q, want first", first.Name)
-	}
-	// A read asks, whatever is held.
-	read, err := w.client.Browse.Resource(res1).Fresh(context.Background())
-	if err != nil || read.Name != "second" {
-		t.Fatalf("the read gave %q, %v", read.Name, err)
-	}
-	if second := valueIn[api.ResourceDescriptor](t, live.now(t)); second.Name != "second" {
-		t.Fatalf("the watcher was shown %q, want second", second.Name)
-	}
-	// And fails with the failure it meets, which no watcher is shown: the value stays.
-	w.refuse(channel)
-	var refused *xynolog.BusRequestError
-	if _, err := w.client.Browse.Resource(res1).Fresh(context.Background()); !errors.As(err, &refused) {
-		t.Fatalf("the read failed with %v, want the service's refusal", err)
-	}
-	live.nothingMore(t)
-	if asked := len(requestsOn(w.transport, channel)); asked != 3 {
-		t.Fatalf("asked %d times, want 3", asked)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		channel := bus.BrowseResourceRequested.Request().Channel()
+		w.transport.QueueReply(channel, resourceAnswer("first"), resourceAnswer("second"))
+		res1 := resourceOf(t, "res-1")
+		live := watch(t, w.client.Browse.Resource(res1))
+		if first := valueIn[api.ResourceDescriptor](t, untilReady(t, live)); first.Name != "first" {
+			t.Fatalf("the watcher was shown %q, want first", first.Name)
+		}
+		// A read asks, whatever is held.
+		read, err := w.client.Browse.Resource(res1).Fresh(context.Background())
+		if err != nil || read.Name != "second" {
+			t.Fatalf("the read gave %q, %v", read.Name, err)
+		}
+		if second := valueIn[api.ResourceDescriptor](t, live.now(t)); second.Name != "second" {
+			t.Fatalf("the watcher was shown %q, want second", second.Name)
+		}
+		// And fails with the failure it meets, which no watcher is shown: the value stays.
+		w.refuse(channel)
+		var refused *xynolog.BusRequestError
+		if _, err := w.client.Browse.Resource(res1).Fresh(context.Background()); !errors.As(err, &refused) {
+			t.Fatalf("the read failed with %v, want the service's refusal", err)
+		}
+		live.nothingMore(t)
+		if asked := len(requestsOn(w.transport, channel)); asked != 3 {
+			t.Fatalf("asked %d times, want 3", asked)
+		}
+	})
 }
 
 func TestInvalidatingAQueryAsksAgainAndShowsItsValueMeanwhile(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	live := watch(t, w.client.Browse.EntityTypes())
-	if types := valueIn[[]string](t, untilReady(t, live)); !slices.Equal(types, []string{"Person"}) {
-		t.Fatalf("the watcher was shown %v", types)
-	}
-	channel := bus.BrowseEntityTypesRequested.Request().Channel()
-	w.transport.QueueReply(channel, json.RawMessage(`{"entityTypes":["Person","Place"]}`))
-	w.client.Browse.EntityTypes().Invalidate()
-	if types := valueIn[[]string](t, live.now(t)); !slices.Equal(types, []string{"Person", "Place"}) {
-		t.Fatalf("the watcher was shown %v", types)
-	}
-	if asked := len(requestsOn(w.transport, channel)); asked != 2 {
-		t.Fatalf("asked %d times, want 2", asked)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		live := watch(t, w.client.Browse.EntityTypes())
+		if types := valueIn[[]string](t, untilReady(t, live)); !slices.Equal(types, []string{"Person"}) {
+			t.Fatalf("the watcher was shown %v", types)
+		}
+		channel := bus.BrowseEntityTypesRequested.Request().Channel()
+		w.transport.QueueReply(channel, json.RawMessage(`{"entityTypes":["Person","Place"]}`))
+		w.client.Browse.EntityTypes().Invalidate()
+		if types := valueIn[[]string](t, live.now(t)); !slices.Equal(types, []string{"Person", "Place"}) {
+			t.Fatalf("the watcher was shown %v", types)
+		}
+		if asked := len(requestsOn(w.transport, channel)); asked != 2 {
+			t.Fatalf("asked %d times, want 2", asked)
+		}
+	})
 }
 
 func TestAResourcesAnnotationsAreTheListAndAListOrASearchIsOneQueryPerSetOfFilters(t *testing.T) {
@@ -813,81 +820,85 @@ func limitsOf(engines api.EnginesWithLimits) []string {
 }
 
 func TestTheEnginesAreShownAsTheirRequestIsAnsweredAndEachHoldersLimitsAsItReportsThem(t *testing.T) {
-	gemma := `{"provider":"ollama","model":"gemma2:27b"}`
-	claude := `{"provider":"anthropic","model":"claude-opus-5-5"}`
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
-	live := watch(t, w.client.Browse.Engines())
-	isPending(t, live.now(t))
-	// The engines are asked for, and each key holder. The holders are asked as the engines' request is sent, so which reaches the transport first is not stated.
-	once := map[string]int{}
-	for _, channel := range asks[xynolog.CacheQueryEngines] {
-		once[channel] = 1
-	}
-	w.asksCome(t, askedMark{}, once)
-	byChannel := map[bus.Channel]xynologtest.RequestLogEntry{}
-	for _, request := range w.transport.RequestLog() {
-		byChannel[request.Channel] = request
-	}
-	engines := byChannel[bus.BrowseEnginesRequested.Request().Channel()]
-	gather := byChannel[bus.GatherLimitsRequested.Request().Channel()]
-	match := byChannel[bus.MatchLimitsRequested.Request().Channel()]
+	synctest.Test(t, func(t *testing.T) {
+		gemma := `{"provider":"ollama","model":"gemma2:27b"}`
+		claude := `{"provider":"anthropic","model":"claude-opus-5-5"}`
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
+		live := watch(t, w.client.Browse.Engines())
+		isPending(t, live.now(t))
+		// The engines are asked for, and each key holder. The holders are asked as the engines' request is sent, so which reaches the transport first is not stated.
+		once := map[string]int{}
+		for _, channel := range asks[xynolog.CacheQueryEngines] {
+			once[channel] = 1
+		}
+		w.asksCome(t, askedMark{}, once)
+		byChannel := map[bus.Channel]xynologtest.RequestLogEntry{}
+		for _, request := range w.transport.RequestLog() {
+			byChannel[request.Channel] = request
+		}
+		engines := byChannel[bus.BrowseEnginesRequested.Request().Channel()]
+		gather := byChannel[bus.GatherLimitsRequested.Request().Channel()]
+		match := byChannel[bus.MatchLimitsRequested.Request().Channel()]
 
-	// A holder that answers before the engines have nothing to be shown on yet.
-	answerRequest(w.transport, gather, `{"limits":[{"engine":`+gemma+`,"limits":{"contextTokens":8192,"maxOutputTokens":1}}]}`)
-	live.nothingMore(t)
+		// A holder that answers before the engines have nothing to be shown on yet.
+		answerRequest(w.transport, gather, `{"limits":[{"engine":`+gemma+`,"limits":{"contextTokens":8192,"maxOutputTokens":1}}]}`)
+		live.nothingMore(t)
 
-	// The engines are shown when their request is answered, with what has been reported so far: they wait for no holder.
-	answerRequest(w.transport, engines, `{"engines":[{"engine":`+gemma+`},{"engine":`+claude+`}]}`)
-	shown := valueIn[api.EnginesWithLimits](t, live.now(t))
-	if names, limits := namesOf(t, shown), limitsOf(shown); !slices.Equal(names, []string{"ollama gemma2:27b", "anthropic claude-opus-5-5"}) || !slices.Equal(limits, []string{"8192", "none"}) {
-		t.Fatalf("shown %v with limits %v", names, limits)
-	}
+		// The engines are shown when their request is answered, with what has been reported so far: they wait for no holder.
+		answerRequest(w.transport, engines, `{"engines":[{"engine":`+gemma+`},{"engine":`+claude+`}]}`)
+		shown := valueIn[api.EnginesWithLimits](t, live.now(t))
+		if names, limits := namesOf(t, shown), limitsOf(shown); !slices.Equal(names, []string{"ollama gemma2:27b", "anthropic claude-opus-5-5"}) || !slices.Equal(limits, []string{"8192", "none"}) {
+			t.Fatalf("shown %v with limits %v", names, limits)
+		}
 
-	// A holder that reports later delays only its own engines' limits.
-	answerRequest(w.transport, match, `{"limits":[{"engine":`+claude+`,"limits":{"contextTokens":9,"maxOutputTokens":1}}]}`)
-	if limits := limitsOf(valueIn[api.EnginesWithLimits](t, live.now(t))); !slices.Equal(limits, []string{"8192", "9"}) {
-		t.Fatalf("shown limits %v", limits)
-	}
+		// A holder that reports later delays only its own engines' limits.
+		answerRequest(w.transport, match, `{"limits":[{"engine":`+claude+`,"limits":{"contextTokens":9,"maxOutputTokens":1}}]}`)
+		if limits := limitsOf(valueIn[api.EnginesWithLimits](t, live.now(t))); !slices.Equal(limits, []string{"8192", "9"}) {
+			t.Fatalf("shown limits %v", limits)
+		}
 
-	// Asking again asks for the engines and every holder again, and shows what there is meanwhile.
-	again := w.mark()
-	w.client.Browse.Engines().Invalidate()
-	w.asksCome(t, again, once)
-	live.nothingMore(t)
-	reasked := map[bus.Channel]xynologtest.RequestLogEntry{}
-	for _, request := range w.transport.RequestLog()[again.requests:] {
-		reasked[request.Channel] = request
-	}
+		// Asking again asks for the engines and every holder again, and shows what there is meanwhile.
+		again := w.mark()
+		w.client.Browse.Engines().Invalidate()
+		w.asksCome(t, again, once)
+		live.nothingMore(t)
+		reasked := map[bus.Channel]xynologtest.RequestLogEntry{}
+		for _, request := range w.transport.RequestLog()[again.requests:] {
+			reasked[request.Channel] = request
+		}
 
-	// A holder that fails reports none: its engines have no limits, and nothing is failed.
-	refuseRequest(w.transport, reasked[match.Channel])
-	if limits := limitsOf(valueIn[api.EnginesWithLimits](t, live.now(t))); !slices.Equal(limits, []string{"8192", "none"}) {
-		t.Fatalf("shown limits %v", limits)
-	}
-	w.asksCome(t, again, once)
+		// A holder that fails reports none: its engines have no limits, and nothing is failed.
+		refuseRequest(w.transport, reasked[match.Channel])
+		if limits := limitsOf(valueIn[api.EnginesWithLimits](t, live.now(t))); !slices.Equal(limits, []string{"8192", "none"}) {
+			t.Fatalf("shown limits %v", limits)
+		}
+		w.asksCome(t, again, once)
 
-	answerRequest(w.transport, reasked[engines.Channel], `{"engines":[{"engine":`+claude+`}]}`)
-	shown = valueIn[api.EnginesWithLimits](t, live.now(t))
-	if names, limits := namesOf(t, shown), limitsOf(shown); !slices.Equal(names, []string{"anthropic claude-opus-5-5"}) || !slices.Equal(limits, []string{"none"}) {
-		t.Fatalf("shown %v with limits %v", names, limits)
-	}
+		answerRequest(w.transport, reasked[engines.Channel], `{"engines":[{"engine":`+claude+`}]}`)
+		shown = valueIn[api.EnginesWithLimits](t, live.now(t))
+		if names, limits := namesOf(t, shown), limitsOf(shown); !slices.Equal(names, []string{"anthropic claude-opus-5-5"}) || !slices.Equal(limits, []string{"none"}) {
+			t.Fatalf("shown %v with limits %v", names, limits)
+		}
+	})
 }
 
 func TestEnginesThatFailAreAFailedStateWhateverTheirHoldersReportAndAReadOfThemFails(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	engines := bus.BrowseEnginesRequested.Request().Channel()
-	w.refuse(engines)
-	if _, err := w.client.Browse.Engines().Fresh(context.Background()); err == nil || codeOf(err) != string(api.BusRequestErrorCodeRejected) {
-		t.Fatalf("the read failed with %v, want the engines' refusal", err)
-	}
-	live := watch(t, w.client.Browse.Engines())
-	if failed := failureIn[api.EnginesWithLimits](t, untilFailed(t, live)); codeOf(failed) != string(api.BusRequestErrorCodeRejected) {
-		t.Fatalf("the engines failed with %v, want their refusal", failed)
-	}
-	live.close()
-	// A closed client's engines are nobody's to watch.
-	w.client.Close()
-	watch(t, w.client.Browse.Engines()).ended(t)
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		engines := bus.BrowseEnginesRequested.Request().Channel()
+		w.refuse(engines)
+		if _, err := w.client.Browse.Engines().Fresh(context.Background()); err == nil || codeOf(err) != string(api.BusRequestErrorCodeRejected) {
+			t.Fatalf("the read failed with %v, want the engines' refusal", err)
+		}
+		live := watch(t, w.client.Browse.Engines())
+		if failed := failureIn[api.EnginesWithLimits](t, untilFailed(t, live)); codeOf(failed) != string(api.BusRequestErrorCodeRejected) {
+			t.Fatalf("the engines failed with %v, want their refusal", failed)
+		}
+		live.close()
+		// A closed client's engines are nobody's to watch.
+		w.client.Close()
+		watch(t, w.client.Browse.Engines()).ended(t)
+	})
 }
 
 // keptForAlice is the key of the person a live world's client keeps its
@@ -1018,26 +1029,28 @@ func TestAClientKeepsItsSmallQueriesAndTheNextClientShowsThemAtOnceAndAsksForThe
 }
 
 func TestAClientThatKeepsNothingIsAlwaysSettled(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	read := make(chan error, 1)
-	go func() {
-		_, err := w.client.Browse.Resource(resourceOf(t, "res-1")).Fresh(context.Background())
-		read <- err
-	}()
-	if !w.client.PersistenceSettled() {
-		t.Fatal("a client that keeps nothing is not settled while it reads")
-	}
-	select {
-	case err := <-read:
-		if err != nil {
-			t.Fatal(err)
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		read := make(chan error, 1)
+		go func() {
+			_, err := w.client.Browse.Resource(resourceOf(t, "res-1")).Fresh(context.Background())
+			read <- err
+		}()
+		if !w.client.PersistenceSettled() {
+			t.Fatal("a client that keeps nothing is not settled while it reads")
 		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("the read did not end")
-	}
-	if !w.client.PersistenceSettled() {
-		t.Fatal("a client that keeps nothing is not settled")
-	}
+		select {
+		case err := <-read:
+			if err != nil {
+				t.Fatal(err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("the read did not end")
+		}
+		if !w.client.PersistenceSettled() {
+			t.Fatal("a client that keeps nothing is not settled")
+		}
+	})
 }
 
 func TestAClientIsSettledUnlessAQueryItKeepsIsBeingFetchedOrIsOwedToStorage(t *testing.T) {
@@ -1047,16 +1060,18 @@ func TestAClientIsSettledUnlessAQueryItKeepsIsBeingFetchedOrIsOwedToStorage(t *t
 	}
 	for _, query := range xynolog.CacheQueries {
 		t.Run(string(query), func(t *testing.T) {
-			w := newLiveWorld(t, liveSetup{window: time.Millisecond, persistence: &xynolog.CachePersistence{Storage: xynolog.NewMemoryStorage(), KbID: "kb", PersonKey: keptForAlice}, silent: true})
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			reading := eachQuery(t, w.client)[query]
-			go func() { _ = reading.read(ctx) }()
-			waitUntil(t, "the read asked", 2*time.Second, func() bool { return w.askedSince(askedMark{})[asks[query][0]] > 0 })
-			// Fetching what it keeps, it is not at rest; fetching what it does not keep, it is.
-			if settled, want := w.client.PersistenceSettled(), !slices.Contains(xynolog.PersistedCacheQueries, query); settled != want {
-				t.Fatalf("settled is %v while %s is fetched, want %v", settled, query, want)
-			}
+			synctest.Test(t, func(t *testing.T) {
+				w := newLiveWorld(t, liveSetup{window: time.Millisecond, persistence: &xynolog.CachePersistence{Storage: xynolog.NewMemoryStorage(), KbID: "kb", PersonKey: keptForAlice}, silent: true})
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				reading := eachQuery(t, w.client)[query]
+				go func() { _ = reading.read(ctx) }()
+				waitUntil(t, "the read asked", 2*time.Second, func() bool { return w.askedSince(askedMark{})[asks[query][0]] > 0 })
+				// Fetching what it keeps, it is not at rest; fetching what it does not keep, it is.
+				if settled, want := w.client.PersistenceSettled(), !slices.Contains(xynolog.PersistedCacheQueries, query); settled != want {
+					t.Fatalf("settled is %v while %s is fetched, want %v", settled, query, want)
+				}
+			})
 		})
 	}
 }

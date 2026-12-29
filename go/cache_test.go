@@ -1188,7 +1188,9 @@ func (s *stalledRefusal) Save(entries map[string]int) error {
 
 // A save the persister refuses while the cache's Close waits for it stays
 // owed, and Close makes it (B17): Close does not return while a save is being
-// made, and reads what is owed once it has been answered.
+// made, and reads what is owed once it has been answered. On the real clock:
+// Close waits for the save on a mutex, which a synctest bubble does not count
+// as blocked, so its clock would stand still.
 func TestB17ASaveRefusedWhileCloseWaitsForItIsMadeByClose(t *testing.T) {
 	persister := &stalledRefusal{began: make(chan struct{}), release: make(chan struct{})}
 	service := &answering{}
@@ -1211,7 +1213,7 @@ func TestB17ASaveRefusedWhileCloseWaitsForItIsMadeByClose(t *testing.T) {
 		c.Close()
 		close(closed)
 	}()
-	settledFor()
+	time.Sleep(50 * time.Millisecond)
 	select {
 	case <-closed:
 		t.Fatal("Close returned while a save was being made")

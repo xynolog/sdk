@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 
 	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/protocoldata"
@@ -449,20 +450,22 @@ func (s *refusingFirst) Update(key string, change func(stored string, has bool) 
 func TestARefusedWriteStaysOwedAsTheCaseTableSays(t *testing.T) {
 	for _, c := range readCacheCases(t).refusedWrites {
 		t.Run(c.name, func(t *testing.T) {
-			cacheIn := keptCacheFor(t, c.query)
-			key := CacheKey(casesKb, casesPerson, c.query)
-			storage := &refusingFirst{MemoryStorage: NewMemoryStorage(), key: key}
-			v := casesLive(storage)
-			cache := cacheIn(v)
-			for _, entry := range c.held {
-				cache.hold(t, entry.key, entry.value)
-			}
-			// The save owed once the values stop changing is made, and refused.
-			eventually(t, "the storage refused the save", storage.refused.Load)
-			eventually(t, "the cache owes its save after the refusal", func() bool { return !v.persistenceSettled() })
-			// Disposing makes the save owed, and the storage takes it.
-			v.dispose()
-			writtenAsStated(t, storage, key, c.written, c.entries)
+			synctest.Test(t, func(t *testing.T) {
+				cacheIn := keptCacheFor(t, c.query)
+				key := CacheKey(casesKb, casesPerson, c.query)
+				storage := &refusingFirst{MemoryStorage: NewMemoryStorage(), key: key}
+				v := casesLive(storage)
+				cache := cacheIn(v)
+				for _, entry := range c.held {
+					cache.hold(t, entry.key, entry.value)
+				}
+				// The save owed once the values stop changing is made, and refused.
+				eventually(t, "the storage refused the save", storage.refused.Load)
+				eventually(t, "the cache owes its save after the refusal", func() bool { return !v.persistenceSettled() })
+				// Disposing makes the save owed, and the storage takes it.
+				v.dispose()
+				writtenAsStated(t, storage, key, c.written, c.entries)
+			})
 		})
 	}
 }

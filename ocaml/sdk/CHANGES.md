@@ -6,6 +6,22 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.6
 
+### Fixed
+
+- A client's listeners are told what a delivery led to after the delivery. What
+  a program published once its request was answered could be told before the
+  reply, when an earlier listener of the reply waited; and what a listener
+  published was always told before the later listeners had been told what it was
+  published for: `beckon:sparkle` before its `beckon:hover`. What is published
+  while the listeners are being told of something else is told after it, in its
+  turn, and publishing it returns at once. What a listener of it raises no
+  longer reaches whoever published it: it ends the client's switch, as it does
+  at an event of the stream, or, where a signal's listener published it, is
+  raised to that signal's publisher. A listener that waits for what it has itself
+  published to be heard now waits for good, since that is told after it: at an
+  event of the stream until the client is closed, and at a signal its publisher
+  tells until the publisher's fiber is cancelled.
+
 ## 0.8.5
 
 ### Added

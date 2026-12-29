@@ -100,6 +100,14 @@ val publish :
   'a Bus_registry.channel ->
   'a Bus_registry.decoded ->
   unit
+(** Tells the client's own listeners, and sends nothing. It returns once they
+    were told, and raises what a listener raises. While they are being told of
+    something else, what is published, by one of them or by whoever a reply
+    answered, is told after it, in its turn: publishing it returns at once, and
+    what a listener of it raises ends the client's switch, as it does at an
+    event of the stream. What the listeners of a signal publish is told, and
+    raised, in that signal's own [publish], unless something else is to be told
+    before it. *)
 
 val signal :
   t ->
@@ -211,6 +219,11 @@ val gateway :
 val on_frame :
   t -> ((Wire_stream.frame, Wire_stream.refusal) result -> unit) -> unsubscribe
 (** Registers a listener for every event of the stream, the refused among them,
-    each given once. Listeners are called one after another, so one that waits
-    holds up the others and every later event, until it returns or the client is
-    closed, which cancels it. *)
+    each given once, and for everything published ({!publish}). Listeners are
+    called one after another, so one that waits holds up the others and what is
+    published meanwhile, and at an event of the stream every later event too. A
+    listener must not wait for what it has itself published to be heard: that is
+    told after it. Closing the client cancels a listener that waits, unless its
+    publisher is telling it ({!publish}): that one waits in the publisher's
+    fiber. A request is answered before the listeners of its reply are called.
+*)
