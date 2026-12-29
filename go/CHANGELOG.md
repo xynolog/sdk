@@ -6,6 +6,16 @@ the coming release's, and gathers its changes as they land.
 
 ## 0.8.6
 
+### Changed
+
+- Seventeen more tests that waited for set times on the wall clock, which a
+  loaded host could outlast, run on testing/synctest's clock: of live queries,
+  the cache and its refreshes, the client's surface, a session's start, a
+  refused reply and a transport that carries nothing. The waits they share
+  panic outside a bubble. The test of a cache closed during a save stays on the
+  wall clock: `Close` waits for the save on a mutex, which a bubble does not
+  count as blocked.
+
 ## 0.8.5
 
 ### Added

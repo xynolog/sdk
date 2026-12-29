@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	xynolog "github.com/xynolog/sdk/go"
@@ -716,31 +717,31 @@ func (w *surfaceWorld) over() {
 	w.calls.Wait()
 }
 
-// eventually waits, a second at most, for seen to give something.
-func eventually[T any](t *testing.T, what string, seen func() (T, bool)) T {
+// onceSettled is what seen gives once the bubble has settled, which is to be
+// something.
+func onceSettled[T any](t *testing.T, what string, seen func() (T, bool)) T {
 	t.Helper()
-	for range 200 {
-		if found, ok := seen(); ok {
-			return found
-		}
-		time.Sleep(5 * time.Millisecond)
+	synctest.Wait()
+	found, ok := seen()
+	if !ok {
+		t.Fatalf("%s did not happen", what)
 	}
-	t.Fatalf("%s did not happen", what)
-	panic("unreachable")
+	return found
 }
 
-// within is what next gives, a second at most.
-func within[T any](t *testing.T, what string, next func() T) T {
+// came is what next gives, by when the bubble has settled.
+func came[T any](t *testing.T, what string, next func() T) T {
 	t.Helper()
 	got := make(chan T, 1)
 	go func() { got <- next() }()
-	select {
-	case value := <-got:
-		return value
-	case <-time.After(time.Second):
-		t.Fatalf("%s did not happen", what)
-		panic("unreachable")
-	}
+	return onceSettled(t, what, func() (value T, ok bool) {
+		select {
+		case value = <-got:
+			return value, true
+		default:
+			return value, false
+		}
+	})
 }
 
 // step is what a row's call goes through: the kind, and what it names.
@@ -784,7 +785,7 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 	t.Helper()
 	switch kind {
 	case "request":
-		sent := eventually(t, why+": a request on "+named, func() (xynologtest.RequestLogEntry, bool) {
+		sent := onceSettled(t, why+": a request on "+named, func() (xynologtest.RequestLogEntry, bool) {
 			requests := w.transport.RequestLog()
 			if len(requests) > at {
 				return requests[at], true
@@ -799,7 +800,7 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, *sent.Scope)
 		}
 	case "emit":
-		sent := eventually(t, why+": a frame on "+named, func() (xynolog.Frame, bool) {
+		sent := onceSettled(t, why+": a frame on "+named, func() (xynolog.Frame, bool) {
 			emits := w.signals()
 			if len(emits) > at {
 				return emits[at], true
@@ -814,7 +815,7 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 			t.Fatalf("%s: it is sent globally, and went on %s's scope", why, *sent.Scope)
 		}
 	case "content":
-		made := eventually(t, why+": a call of the content transport", func() (xynologtest.ContentCall, bool) {
+		made := onceSettled(t, why+": a call of the content transport", func() (xynologtest.ContentCall, bool) {
 			calls := w.content.Calls()
 			if len(calls) > at {
 				return calls[at], true
@@ -894,7 +895,7 @@ func heldTo(t *testing.T, w *surfaceWorld, kind, named string, at int, sends any
 			t.Fatalf("%s: what it was given\n got: %v\nwant: %v", why, normal(t, given), sends)
 		}
 	case "gateway":
-		made := eventually(t, why+": a call of the gateway", func() (xynologtest.GatewayCall, bool) {
+		made := onceSettled(t, why+": a call of the gateway", func() (xynologtest.GatewayCall, bool) {
 			calls := w.gateway.Calls()
 			if len(calls) > at {
 				return calls[at], true
@@ -958,11 +959,13 @@ func TestAnEmptyInstrumentIsSentAsItIsGiven(t *testing.T) {
 		given++
 		stated["instrument"], sends["instrument"] = json.RawMessage(`[]`), json.RawMessage(`[]`)
 		t.Run(rc.name, func(t *testing.T) {
-			w := newSurfaceWorld(nil)
-			defer w.over()
-			w.start(func(ctx context.Context) { calls[rc.name](ctx, w.client, args{t: t, method: rc.name, given: stated}) })
-			kind, channel := step(t, rc.row.Via)
-			heldTo(t, w, kind, channel, 0, normal(t, sends), rc.name)
+			synctest.Test(t, func(t *testing.T) {
+				w := newSurfaceWorld(nil)
+				defer w.over()
+				w.start(func(ctx context.Context) { calls[rc.name](ctx, w.client, args{t: t, method: rc.name, given: stated}) })
+				kind, channel := step(t, rc.row.Via)
+				heldTo(t, w, kind, channel, 0, normal(t, sends), rc.name)
+			})
 		})
 	}
 	if given == 0 {
@@ -979,109 +982,112 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 		}
 		t.Run(rc.name+" ("+why+")", func(t *testing.T) {
 			t.Parallel()
-			why := rc.name + " (" + why + ")"
-			kind, channel := step(t, rc.row.Via)
-			var given map[string]json.RawMessage
-			if err := json.Unmarshal(rc.c.Args, &given); err != nil {
-				t.Fatalf("%s: the args %s are no object: %v", why, rc.c.Args, err)
-			}
-			for name, raw := range given {
-				given[name] = resolved(t, table.Fixtures, raw)
-			}
-			a := args{t: t, method: rc.name, given: given}
-			var sends any
-			if err := json.Unmarshal(resolved(t, table.Fixtures, rc.c.Sends), &sends); err != nil {
-				t.Fatal(err)
-			}
-
-			var answers xynologtest.MakeResponse
-			// A case that states no answers has none scripted.
-			if rc.c.Answers != nil {
-				// A case that answers null is answered with a reply that carries no response.
-				var response json.RawMessage
-				if string(rc.c.Answers) != "null" {
-					response = resolved(t, table.Fixtures, rc.c.Answers)
+			synctest.Test(t, func(t *testing.T) {
+				why := rc.name + " (" + why + ")"
+				kind, channel := step(t, rc.row.Via)
+				var given map[string]json.RawMessage
+				if err := json.Unmarshal(rc.c.Args, &given); err != nil {
+					t.Fatalf("%s: the args %s are no object: %v", why, rc.c.Args, err)
 				}
-				answers = func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
-					if operation != bus.Channel(channel) {
-						return xynologtest.RefuseUnscriptedOperation(operation, payload)
-					}
-					return response, nil
+				for name, raw := range given {
+					given[name] = resolved(t, table.Fixtures, raw)
 				}
-			}
-			w := newSurfaceWorld(answers)
-			defer w.over()
-
-			switch kind {
-			case "local":
-				run, ok := calls[rc.name]
-				if !ok {
-					t.Fatalf("this runner has no call of %s", rc.name)
-				}
-				published := w.client.Bus.FramesOn(context.Background(), bus.Channel(channel), nil)
-				w.start(func(ctx context.Context) { run(ctx, w.client, a) })
-				frame := within(t, why+": a frame published on "+channel, func() xynolog.Frame {
-					for frame := range published {
-						return frame
-					}
-					return xynolog.Frame{}
-				})
-				if !reflect.DeepEqual(normal(t, frame.Payload), sends) {
-					t.Fatalf("%s: what was published\n got: %v\nwant: %v", why, normal(t, frame.Payload), sends)
-				}
-				if !reflect.DeepEqual(frame.CorrelationId, rc.c.CorrelationId) {
-					t.Fatalf("%s: the key on its envelope is %s, the case says %s", why, keyOf(frame.CorrelationId), keyOf(rc.c.CorrelationId))
-				}
-				time.Sleep(20 * time.Millisecond)
-				if sent := w.transport.Emitted(); len(sent) > 0 {
-					t.Fatalf("%s: a signal never reaches the wire, and %d frames did", why, len(sent))
-				}
-			case "observes":
-				hear, ok := events[rc.name]
-				if !ok {
-					t.Fatalf("this runner has no reading of %s", rc.name)
-				}
-				next := hear(w.client)
-				payload, err := json.Marshal(sends)
-				if err != nil {
+				a := args{t: t, method: rc.name, given: given}
+				var sends any
+				if err := json.Unmarshal(resolved(t, table.Fixtures, rc.c.Sends), &sends); err != nil {
 					t.Fatal(err)
 				}
-				w.client.Bus.Deliver(xynolog.Frame{Channel: bus.Channel(channel), Payload: payload})
-				type heard struct {
-					payload any
-					err     error
-				}
-				got := within(t, why+": an event of "+channel, func() heard {
-					payload, err := next()
-					return heard{payload, err}
-				})
-				if got.err != nil {
-					t.Fatalf("%s: %v", why, got.err)
-				}
-				if !reflect.DeepEqual(normal(t, got.payload), sends) {
-					t.Fatalf("%s: what was heard\n got: %v\nwant: %v", why, normal(t, got.payload), sends)
-				}
-			default:
-				run, ok := calls[rc.name]
-				if !ok {
-					t.Fatalf("this runner has no call of %s", rc.name)
-				}
-				w.start(func(ctx context.Context) { run(ctx, w.client, a) })
-				made := map[string]int{}
-				heldTo(t, w, kind, channel, made[kind], sends, why)
-				made[kind]++
-				if rc.c.Then != nil {
-					for _, further := range *rc.c.Then {
-						furtherKind, furtherNamed, stated := furtherStep(t, further)
-						var furtherSends any
-						if err := json.Unmarshal(resolved(t, table.Fixtures, stated), &furtherSends); err != nil {
-							t.Fatal(err)
+
+				var answers xynologtest.MakeResponse
+				// A case that states no answers has none scripted.
+				if rc.c.Answers != nil {
+					// A case that answers null is answered with a reply that carries no response.
+					var response json.RawMessage
+					if string(rc.c.Answers) != "null" {
+						response = resolved(t, table.Fixtures, rc.c.Answers)
+					}
+					answers = func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
+						if operation != bus.Channel(channel) {
+							return xynologtest.RefuseUnscriptedOperation(operation, payload)
 						}
-						heldTo(t, w, furtherKind, furtherNamed, made[furtherKind], furtherSends, why)
-						made[furtherKind]++
+						return response, nil
 					}
 				}
-			}
+				w := newSurfaceWorld(answers)
+				defer w.over()
+
+				switch kind {
+				case "local":
+					run, ok := calls[rc.name]
+					if !ok {
+						t.Fatalf("this runner has no call of %s", rc.name)
+					}
+					published := w.client.Bus.FramesOn(context.Background(), bus.Channel(channel), nil)
+					w.start(func(ctx context.Context) { run(ctx, w.client, a) })
+					frame := came(t, why+": a frame published on "+channel, func() xynolog.Frame {
+						for frame := range published {
+							return frame
+						}
+						return xynolog.Frame{}
+					})
+					if !reflect.DeepEqual(normal(t, frame.Payload), sends) {
+						t.Fatalf("%s: what was published\n got: %v\nwant: %v", why, normal(t, frame.Payload), sends)
+					}
+					if !reflect.DeepEqual(frame.CorrelationId, rc.c.CorrelationId) {
+						t.Fatalf("%s: the key on its envelope is %s, the case says %s", why, keyOf(frame.CorrelationId), keyOf(rc.c.CorrelationId))
+					}
+					time.Sleep(time.Minute)
+					synctest.Wait()
+					if sent := w.transport.Emitted(); len(sent) > 0 {
+						t.Fatalf("%s: a signal never reaches the wire, and %d frames did", why, len(sent))
+					}
+				case "observes":
+					hear, ok := events[rc.name]
+					if !ok {
+						t.Fatalf("this runner has no reading of %s", rc.name)
+					}
+					next := hear(w.client)
+					payload, err := json.Marshal(sends)
+					if err != nil {
+						t.Fatal(err)
+					}
+					w.client.Bus.Deliver(xynolog.Frame{Channel: bus.Channel(channel), Payload: payload})
+					type heard struct {
+						payload any
+						err     error
+					}
+					got := came(t, why+": an event of "+channel, func() heard {
+						payload, err := next()
+						return heard{payload, err}
+					})
+					if got.err != nil {
+						t.Fatalf("%s: %v", why, got.err)
+					}
+					if !reflect.DeepEqual(normal(t, got.payload), sends) {
+						t.Fatalf("%s: what was heard\n got: %v\nwant: %v", why, normal(t, got.payload), sends)
+					}
+				default:
+					run, ok := calls[rc.name]
+					if !ok {
+						t.Fatalf("this runner has no call of %s", rc.name)
+					}
+					w.start(func(ctx context.Context) { run(ctx, w.client, a) })
+					made := map[string]int{}
+					heldTo(t, w, kind, channel, made[kind], sends, why)
+					made[kind]++
+					if rc.c.Then != nil {
+						for _, further := range *rc.c.Then {
+							furtherKind, furtherNamed, stated := furtherStep(t, further)
+							var furtherSends any
+							if err := json.Unmarshal(resolved(t, table.Fixtures, stated), &furtherSends); err != nil {
+								t.Fatal(err)
+							}
+							heldTo(t, w, furtherKind, furtherNamed, made[furtherKind], furtherSends, why)
+							made[furtherKind]++
+						}
+					}
+				}
+			})
 		})
 	}
 }
@@ -1090,22 +1096,24 @@ func TestAMethodDoesWhatItsRowSays(t *testing.T) {
 // sent, and an integer has no fraction. The table's comparison reads every
 // number as a double, so this one is of the text.
 func TestAToolCallsArgumentsReachTheWireAsTheyAre(t *testing.T) {
-	w := newSurfaceWorld(nil)
-	defer w.over()
-	const arguments = `"arguments":{"exact":false,"limit":5,"query":"the river","types":["Place"],"within":{"shelf":null}}`
-	a := args{t: t, method: "conversation.callTools", given: map[string]json.RawMessage{
-		"conversationId": json.RawMessage(`"c-1"`), "runId": json.RawMessage(`"run-1"`),
-		"calls": json.RawMessage(`[{"callId":"call-1","tool":"match_search",` + arguments + `}]`),
-	}}
-	w.start(func(ctx context.Context) { calls["conversation.callTools"](ctx, w.client, a) })
-	sent := eventually(t, "the calls recorded", func() (xynologtest.RequestLogEntry, bool) {
-		requests := w.transport.RequestLog()
-		if len(requests) == 0 {
-			return xynologtest.RequestLogEntry{}, false
+	synctest.Test(t, func(t *testing.T) {
+		w := newSurfaceWorld(nil)
+		defer w.over()
+		const arguments = `"arguments":{"exact":false,"limit":5,"query":"the river","types":["Place"],"within":{"shelf":null}}`
+		a := args{t: t, method: "conversation.callTools", given: map[string]json.RawMessage{
+			"conversationId": json.RawMessage(`"c-1"`), "runId": json.RawMessage(`"run-1"`),
+			"calls": json.RawMessage(`[{"callId":"call-1","tool":"match_search",` + arguments + `}]`),
+		}}
+		w.start(func(ctx context.Context) { calls["conversation.callTools"](ctx, w.client, a) })
+		sent := onceSettled(t, "the calls recorded", func() (xynologtest.RequestLogEntry, bool) {
+			requests := w.transport.RequestLog()
+			if len(requests) == 0 {
+				return xynologtest.RequestLogEntry{}, false
+			}
+			return requests[0], true
+		})
+		if !strings.Contains(string(sent.Payload), arguments) {
+			t.Errorf("what was sent is\n%s, want it to hold\n%s", sent.Payload, arguments)
 		}
-		return requests[0], true
 	})
-	if !strings.Contains(string(sent.Payload), arguments) {
-		t.Errorf("what was sent is\n%s, want it to hold\n%s", sent.Payload, arguments)
-	}
 }

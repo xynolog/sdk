@@ -350,24 +350,26 @@ func TestB20AnEventAsksAgainOnlyForWhatTheCacheHolds(t *testing.T) {
 }
 
 func TestB20AKeyThatIsFailedOrBeingFetchedIsHeld(t *testing.T) {
-	w := newLiveWorld(t, liveSetup{window: time.Millisecond})
-	events := bus.BrowseEventsRequested.Request().Channel()
-	w.refuse(events)
-	res1 := resourceOf(t, "res-1")
-	failing := watch(t, w.client.Browse.Events(res1))
-	untilFailed(t, failing)
-	w.asksCome(t, askedMark{}, map[string]int{string(events): 2})
-	w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-1", "ann-1"))
-	// Asked again, and once more when that failed.
-	untilFailed(t, failing)
-	w.asksCome(t, askedMark{}, map[string]int{string(events): 4})
+	synctest.Test(t, func(t *testing.T) {
+		w := newLiveWorld(t, liveSetup{window: time.Millisecond})
+		events := bus.BrowseEventsRequested.Request().Channel()
+		w.refuse(events)
+		res1 := resourceOf(t, "res-1")
+		failing := watch(t, w.client.Browse.Events(res1))
+		untilFailed(t, failing)
+		w.asksCome(t, askedMark{}, map[string]int{string(events): 2})
+		w.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-1", "ann-1"))
+		// Asked again, and once more when that failed.
+		untilFailed(t, failing)
+		w.asksCome(t, askedMark{}, map[string]int{string(events): 4})
 
-	// One whose first request nobody has answered.
-	unanswered := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
-	isPending(t, watch(t, unanswered.client.Browse.Events(res1)).now(t))
-	unanswered.asksCome(t, askedMark{}, map[string]int{string(events): 1})
-	unanswered.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-1", "ann-1"))
-	unanswered.asksCome(t, askedMark{}, map[string]int{string(events): 2})
+		// One whose first request nobody has answered.
+		unanswered := newLiveWorld(t, liveSetup{window: time.Millisecond, silent: true})
+		isPending(t, watch(t, unanswered.client.Browse.Events(res1)).now(t))
+		unanswered.asksCome(t, askedMark{}, map[string]int{string(events): 1})
+		unanswered.transport.Deliver(eventOf(t, xynolog.CacheRefreshMarkAdded, "", "res-1", "ann-1"))
+		unanswered.asksCome(t, askedMark{}, map[string]int{string(events): 2})
+	})
 }
 
 func TestAnEventThatCannotBeReadAsksAgainForEverythingHeld(t *testing.T) {
@@ -397,24 +399,26 @@ func TestAnEventThatCannotBeReadAsksAgainForEverythingHeld(t *testing.T) {
 		}, map[string]int{}},
 	} {
 		t.Run(each.name, func(t *testing.T) {
-			w := newLiveWorld(t, liveSetup{window: time.Second})
-			for _, query := range everything(t, w.client) {
-				untilReady(t, watchStates(t, query.query))
-			}
-			w.everyHolderAsked(t)
-			annotation := watch(t, w.client.Browse.Annotation(resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")))
-			untilReady(t, annotation)
-			m := w.mark()
-			each.frame(t, w)
-			w.asksCome(t, m, each.asks)
-			// A row that asks again for the annotation gives it its value again; any other gives it nothing.
-			if slices.ContainsFunc(asks[xynolog.CacheQueryAnnotation], func(channel string) bool { return each.asks[channel] > 0 }) {
-				if annotation.now(t).Discriminator() == string(api.CacheStatusFailed) {
-					t.Fatal("an event that names no annotation removed one")
+			synctest.Test(t, func(t *testing.T) {
+				w := newLiveWorld(t, liveSetup{window: time.Second})
+				for _, query := range everything(t, w.client) {
+					untilReady(t, watchStates(t, query.query))
 				}
-			} else {
-				annotation.nothingMore(t)
-			}
+				w.everyHolderAsked(t)
+				annotation := watch(t, w.client.Browse.Annotation(resourceOf(t, "res-1"), annotationIdOf(t, "ann-1")))
+				untilReady(t, annotation)
+				m := w.mark()
+				each.frame(t, w)
+				w.asksCome(t, m, each.asks)
+				// A row that asks again for the annotation gives it its value again; any other gives it nothing.
+				if slices.ContainsFunc(asks[xynolog.CacheQueryAnnotation], func(channel string) bool { return each.asks[channel] > 0 }) {
+					if annotation.now(t).Discriminator() == string(api.CacheStatusFailed) {
+						t.Fatal("an event that names no annotation removed one")
+					}
+				} else {
+					annotation.nothingMore(t)
+				}
+			})
 		})
 	}
 }

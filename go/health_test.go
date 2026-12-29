@@ -14,6 +14,7 @@ import (
 	"slices"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/xynolog/sdk/go/api"
@@ -79,29 +80,31 @@ func TestASuccessWithABodyThatDoesNotReadIsAlive(t *testing.T) {
 // A transport that carries nothing opens no stream, token or not: asking who
 // a token is, or how the gateway is, makes no request of the bus.
 func TestATransportThatCarriesNothingOpensNoStream(t *testing.T) {
-	var subscribed atomic.Int32
-	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/bus/subscribe":
-			subscribed.Add(1)
-			w.WriteHeader(http.StatusOK)
-		case "/api/users/me":
-			writeJSON(w, http.StatusOK, map[string]any{"did": "did:web:example.org:users:alice", "email": "a@example.com", "domain": "example.org", "name": nil, "image": nil})
-		default:
-			http.NotFound(w, r)
+	synctest.Test(t, func(t *testing.T) {
+		var subscribed atomic.Int32
+		gateway := httptest.NewTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/bus/subscribe":
+				subscribed.Add(1)
+				w.WriteHeader(http.StatusOK)
+			case "/api/users/me":
+				writeJSON(w, http.StatusOK, map[string]any{"did": "did:web:example.org:users:alice", "email": "a@example.com", "domain": "example.org", "name": nil, "image": nil})
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		asker := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL, Token: NewVariable(signedToken(1)), HTTP: gateway.Client(), Timing: quickTiming()})
+		user, err := asker.GetCurrentUser(context.Background())
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		asker.Close()
+		if err != nil || user.Email == nil || *user.Email != "a@example.com" {
+			t.Fatalf("asked who the token is: %v", err)
 		}
-	}))
-	defer gateway.Close()
-	asker := NewHTTPTransport(HTTPTransportConfig{BaseURL: gateway.URL, Token: NewVariable(signedToken(1)), HTTP: &http.Client{}, Timing: quickTiming()})
-	user, err := asker.GetCurrentUser(context.Background())
-	time.Sleep(100 * time.Millisecond)
-	asker.Close()
-	if err != nil || user.Email == nil || *user.Email != "a@example.com" {
-		t.Fatalf("asked who the token is: %v", err)
-	}
-	if n := subscribed.Load(); n != 0 {
-		t.Errorf("a transport with no channel opened %d stream(s)", n)
-	}
+		if n := subscribed.Load(); n != 0 {
+			t.Errorf("a transport with no channel opened %d stream(s)", n)
+		}
+	})
 }
 
 // An address that opens one file is made of the token the gateway mints for

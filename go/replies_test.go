@@ -14,7 +14,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
@@ -196,43 +196,45 @@ func TestAnAnswerWithAFaultIsRefusedNamingIt(t *testing.T) {
 // reply whose payload is not its channel's, in the words a frame's refusal
 // is said in. A refusal that carries no correlation id reaches no request.
 func TestARequestIsToldAtOnceOfAReplyItsTransportRefused(t *testing.T) {
-	// The reply the gateway answers with is lost on its way, and the refusals are delivered by hand.
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.ReplyChannelsFor(bus.BrowseResourceRequested.Request().Channel()), Schedule: []xynologtest.FaultAction{xynologtest.DropReply{}}})
-	defer transport.Close()
-	transport.QueueReply(bus.BrowseResourceRequested.Request().Channel(), json.RawMessage(`{"resource":`+aResource+`,"lastSequence":1}`))
-	resource, err := api.ParseResourceId("res-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	asked := make(chan error, 1)
-	go func() {
-		_, err := xynolog.Request(context.Background(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource})
-		asked <- err
-	}()
-	deadline := time.Now().Add(time.Second)
-	for len(transport.PendingReplies()) == 0 {
-		if time.Now().After(deadline) {
+	synctest.Test(t, func(t *testing.T) {
+		// The reply the gateway answers with is lost on its way, and the refusals are delivered by hand.
+		transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: bus.ReplyChannelsFor(bus.BrowseResourceRequested.Request().Channel()), Schedule: []xynologtest.FaultAction{xynologtest.DropReply{}}})
+		defer transport.Close()
+		transport.QueueReply(bus.BrowseResourceRequested.Request().Channel(), json.RawMessage(`{"resource":`+aResource+`,"lastSequence":1}`))
+		resource, err := api.ParseResourceId("res-1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		asked := make(chan error, 1)
+		go func() {
+			_, err := xynolog.Request(t.Context(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.BrowseResourceRequested, api.BrowseResourceRequest{ResourceId: resource})
+			asked <- err
+		}()
+		synctest.Wait()
+		pending := transport.PendingReplies()
+		if len(pending) == 0 {
 			t.Fatal("the request awaits no reply")
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	awaited := transport.PendingReplies()[0]
-	result := bus.BrowseResourceRequested.Result().Channel()
+		awaited := pending[0]
+		result := bus.BrowseResourceRequested.Result().Channel()
 
-	transport.DeliverRefusal(&api.FrameRefusal{Channel: string(result), Member: "correlationId", Reason: api.FrameRefusalReasonMalformed})
-	select {
-	case err := <-asked:
-		t.Fatalf("a refusal that carries no correlation id ended the request: %v", err)
-	case <-time.After(50 * time.Millisecond):
-	}
+		transport.DeliverRefusal(&api.FrameRefusal{Channel: string(result), Member: "correlationId", Reason: api.FrameRefusalReasonMalformed})
+		synctest.Wait()
+		select {
+		case err := <-asked:
+			t.Fatalf("a refusal that carries no correlation id ended the request: %v", err)
+		default:
+		}
 
-	transport.DeliverRefusal(&api.FrameRefusal{Channel: string(result), Member: "addedByALaterGateway", Reason: api.FrameRefusalReasonMalformed, CorrelationId: &awaited})
-	select {
-	case err := <-asked:
-		refusedAs(t, "a reply its transport refused", err, "a frame on browse:resource-result is not that channel's: its `addedByALaterGateway` is malformed")
-	case <-time.After(5 * time.Second):
-		t.Fatal("the request was not told of the reply its transport refused")
-	}
+		transport.DeliverRefusal(&api.FrameRefusal{Channel: string(result), Member: "addedByALaterGateway", Reason: api.FrameRefusalReasonMalformed, CorrelationId: &awaited})
+		synctest.Wait()
+		select {
+		case err := <-asked:
+			refusedAs(t, "a reply its transport refused", err, "a frame on browse:resource-result is not that channel's: its `addedByALaterGateway` is malformed")
+		default:
+			t.Fatal("the request was not told of the reply its transport refused")
+		}
+	})
 }
 
 // emitFailing is a transport whose every emit fails with err, an error of
