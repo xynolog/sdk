@@ -44,6 +44,36 @@ let check label expected actual =
     (json (normalize expected))
     (json (normalize actual))
 
+(* Every value the client was found to have made for itself, in any case: no two
+   cases, nor two names of one, are given the same. *)
+let ever_made = Hashtbl.create 16
+
+(* [stated] with each [{"$fresh": name}] in it replaced by the value [sent] has
+   in its place, held to be one. [made] is what each name of the case at hand
+   stands for: a name stands for one value wherever it is in its case. *)
+let rec read_in made stated sent =
+  match (stated, sent) with
+  | `Assoc [ ("$fresh", `String name) ], `String value when value <> "" ->
+      if not (Hashtbl.mem made name) then (
+        if Hashtbl.mem ever_made value then
+          Alcotest.failf "the %s %s was made before" name value;
+        Hashtbl.add ever_made value ();
+        Hashtbl.add made name value);
+      `String (Hashtbl.find made name)
+  | `Assoc [ ("$fresh", `String name) ], sent ->
+      Alcotest.failf "no %s was made: %s" name (json sent)
+  | `Assoc fields, `Assoc sent ->
+      `Assoc
+        (List.map
+           (fun (name, value) ->
+             ( name,
+               read_in made value
+                 (Option.value (List.assoc_opt name sent) ~default:`Null) ))
+           fields)
+  | `List values, `List sent when List.compare_lengths values sent = 0 ->
+      `List (List.map2 (read_in made) values sent)
+  | stated, _ -> stated
+
 let await_open client =
   let bus = C.subscription client in
   let rec wait = function
@@ -87,6 +117,8 @@ let seen : Surface.item_via -> seen = function
 let file_part operation sends =
   match operation with
   | "putMessage" -> (string "name" sends, string "format" sends)
+  | "putAnchoredText" ->
+      ("anchored-text", "application/vnd.xynolog.anchored-text+json")
   | "putGivenText" -> (string "madeAs" sends, "text/plain")
   | _ -> ("upload", "application/octet-stream")
 
@@ -140,6 +172,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
       ~monotonic:(Eio_mock.Clock.Mono.make ())
       ~jitter:(Random.State.make [| 1 |])
   in
+  let made = Hashtbl.create 2 in
   let serial = ref 0 in
   let key () =
     incr serial;
@@ -194,8 +227,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
             let (B.Operation operation) = operation in
             let reply = B.result operation in
             let answer =
-              match B.payload reply with
-              | B.Empty | B.Void -> `Assoc []
+              match (B.facts reply).shape with
+              | Empty | Void -> `Assoc []
               | _ -> `Assoc [ ("response", answer) ]
             in
             frame (B.name reply) key answer
@@ -242,6 +275,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     get (Identifiers.Annotation_id.of_string (J.to_string v))
   in
   let job_id v = get (Identifiers.Job_id.of_string (J.to_string v)) in
+  let user_id v = get (Identifiers.User_id.of_string (J.to_string v)) in
   let conversation () =
     get (Identifiers.Conversation_id.of_string (string "conversationId" args))
   in
@@ -259,6 +293,13 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
   in
   let input descriptor of_model =
     read descriptor of_model (field "input" args)
+  in
+  let asked_of = given "askedOf" user_id in
+  let job () = read Models.job Records.Job.of_model (field "job" args) in
+  let held () =
+    match job () with
+    | JobRunning job -> job
+    | _ -> failwith "only a job that runs is ended"
   in
   let written to_json value =
     Yojson.Safe.from_string (Yojson.Raw.to_string (to_json value))
@@ -352,6 +393,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
                          (J.to_string v))))
              ())
     | "browse.kb" -> ignore (C.Browse.kb client)
+    | "browse.profiles" ->
+        ignore (C.Browse.profiles client ?dids:(given "dids" strings) ())
     | "browse.click" ->
         C.Browse.click client
           ?anchor_rect:
@@ -363,8 +406,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "mark.annotation" ->
         ignore
           (C.Mark.annotation client ?instrument
-             (input Models.create_annotation_request
-                Records.Create_annotation_request.of_model))
+             (get
+                (Records.Mark_annotation_request.of_json (field "input" args))))
     | "mark.delete" ->
         ignore (C.Mark.delete client ?instrument (resource ()) (annotation ()))
     | "mark.archive" -> ignore (C.Mark.archive client ?instrument (resource ()))
@@ -465,6 +508,11 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         uploaded
           (C.Yield.representation client (resource ())
              (Upload_request.representation_of_json data ~file:(file data)))
+    | "yield.anchoredText" ->
+        let data = field "data" args in
+        uploaded
+          (C.Yield.anchored_text client (resource ())
+             (Upload_request.anchored_text_of_json data ~file:(file data)))
     | "yield.message" ->
         let data = field "data" args in
         uploaded
@@ -483,10 +531,17 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
              (Upload_request.given_text_of_json data ~file:(file data)))
     | "yield.delegate" ->
         let _release =
-          C.Yield.delegate client
-            ?stall_deadline_ms:(given "stallDeadlineMs" J.to_int)
+          C.Yield.delegate client ?asked_of
             (read Models.generation_job_params
                Records.Generation_job_params.of_model (field "params" args))
+            ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
+        in
+        ()
+    | "yield.delegateAnchoredText" ->
+        let _release =
+          C.Yield.delegate_anchored_text client ?asked_of (resource ())
+            (read Models.anchored_text_job_params
+               Records.Anchored_text_job_params.of_model (field "params" args))
             ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
         in
         ()
@@ -502,7 +557,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "yield.clone" -> C.Yield.clone client
     | "mark.delegate" ->
         let _release =
-          C.Mark.delegate client (resource ())
+          C.Mark.delegate client ?asked_of (resource ())
             (read Models.mark_job_params Records.Mark_job_params.of_model
                (field "params" args))
             ~on_report:ignore ~on_failure:ignore ~on_close:ignore ()
@@ -521,44 +576,55 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     | "beckon.hover" ->
         C.Beckon.hover client (given "annotationId" annotation_id)
     | "beckon.sparkle" -> C.Beckon.sparkle client (annotation ())
-    | "job.queued" | "job.progress" | "job.complete" | "job.fail"
-    | "job.conclude" | "job.announce" ->
-        let channel = Option.get observed in
+    | "job.announce" ->
         let _release =
-          match name with
-          | "job.queued" ->
-              C.Job.queued client
-                (notify channel Records.Job_queued_event.to_json)
-          | "job.progress" ->
-              C.Job.progress client
-                (notify channel Records.Job_report_progress_command.to_json)
-          | "job.complete" ->
-              C.Job.complete client
-                (notify channel Records.Job_complete_command.to_json)
-          | "job.fail" ->
-              C.Job.fail client
-                (notify channel Records.Job_fail_command.to_json)
-          | "job.conclude" ->
-              C.Job.conclude client
-                (notify channel Records.Job_conclusion.to_json)
-          | _ ->
-              C.Job.announce client
-                (notify channel Records.Job_announcement.to_json)
+          C.Job.announce client
+            (notify (Option.get observed) Records.Job_announcement.to_json)
         in
         await_open client;
-        frame channel None sends
+        frame (Option.get observed) None sends
     | "job.status" -> ignore (C.Job.status client (job_id (field "jobId" args)))
     | "job.list" ->
         ignore
           (C.Job.list client
              (read Models.job_list_request Records.Job_list_request.of_model
                 (field "page" args)))
-    | "job.cancel" -> ignore (C.Job.cancel client (job_id (field "jobId" args)))
-    | "job.claim" ->
+    | "job.create" ->
         ignore
-          (Claims.next
-             (C.Job.claim client
-                (get (Records.Claim_options.of_json (field "options" args)))))
+          (C.Job.create client ?asked_of
+             (read Models.job_description Records.Job_description.of_model
+                (field "job" args)))
+    | "job.take" -> ignore (C.Job.take client ?instrument (job ()))
+    | "job.complete" ->
+        ignore
+          (C.Job.complete client
+             ?result:
+               (given "result"
+                  (read Models.job_result Records.Job_result.of_model))
+             ?instrument (held ()))
+    | "job.release" ->
+        ignore
+          (C.Job.release client
+             ?reached:
+               (given "reached" (fun v -> get (Records.Job_reached.of_json v)))
+             ?instrument (held ()))
+    | "job.cancel" ->
+        ignore (C.Job.cancel client ?instrument (job_id (field "jobId" args)))
+    | "job.workers" -> ignore (C.Job.workers client)
+    | "job.claim" ->
+        let worker = field "worker" args in
+        let claims =
+          C.Job.claim client
+            (Worker.make
+               ?engine:
+                 (Option.map
+                    (read Models.engine Records.Engine.of_model)
+                    (member "engine" (fields worker)))
+               (List.map
+                  (read Models.job_filter Records.Job_filter.of_model)
+                  (J.to_list (field "accepts" worker))))
+        in
+        ignore (Claims.next ~sw claims)
     | "conversation.startRun" ->
         ignore
           (C.Conversation.start_run client
@@ -610,7 +676,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
                   Alcotest.(check (option string))
                     "correlation id" (Some key') key)
                 correlation;
-              check "payload" sends payload
+              check "payload" (read_in made sends payload) payload
           | _ -> failwith "expected a bus operation"
         in
         matching ()
@@ -622,11 +688,11 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
         let expected =
           match operation with
           | "getAnnotations" -> ("GET", "/resources/" ^ id ^ "/annotations")
-          | "getResourceGraph" -> ("GET", "/resources/" ^ id ^ "/jsonld")
-          | "getAnchoredText" -> ("GET", "/resources/" ^ id ^ "/anchored-text")
-          | "getBinary" | "getBinaryStream" -> ("GET", "/resources/" ^ id)
+          | "getResourceGraph" -> ("GET", "/resources/" ^ id)
+          | "getBinary" | "getBinaryStream" | "getAnchoredText" ->
+              ("GET", "/resources/" ^ id)
           | "putBinary" -> ("POST", "/resources")
-          | "putRepresentation" ->
+          | "putRepresentation" | "putAnchoredText" ->
               ("POST", "/resources/" ^ id ^ "/representations")
           | "putMessage" ->
               ("PUT", conversation () ^ "/turns/" ^ string "turnId" sends)
@@ -655,8 +721,8 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
             match operation with
             | "getMediaUrl" ->
                 check "HTTP payload" sends (Yojson.Safe.from_string body)
-            | "putBinary" | "putRepresentation" | "putMessage" | "putGivenText"
-              ->
+            | "putBinary" | "putRepresentation" | "putAnchoredText"
+            | "putMessage" | "putGivenText" ->
                 check_form operation body sends
             | _ -> ())
         | _ -> failwith "expected an HTTP request")
@@ -665,7 +731,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
     expect ~seen:(seen via) sends;
     (if name = "browse.engines" then
        let limits =
-         List.init 3 (fun _ ->
+         List.init 2 (fun _ ->
              match Eio.Stream.take stream with
              | Bus (channel, _, payload) ->
                  check "limits payload" (`Assoc []) payload;
@@ -675,11 +741,7 @@ let tests ~name ~(via : Surface.item_via) ~(row : Surface.cases_item) =
        in
        Alcotest.(check (list string))
          "all limits follow metadata"
-         [
-           "gather:limits-requested";
-           "job:limits-requested";
-           "match:limits-requested";
-         ]
+         [ "gather:limits-requested"; "match:limits-requested" ]
          limits);
 
     List.iter

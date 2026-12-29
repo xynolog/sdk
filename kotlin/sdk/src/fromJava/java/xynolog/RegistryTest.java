@@ -17,8 +17,6 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 import org.junit.jupiter.api.Test;
-import xynolog.discovery.DiscoveryKt;
-import xynolog.discovery.DiscoveryTransport;
 import xynolog.http.AuthorizationKt;
 import xynolog.http.HttpSessionFactory;
 import xynolog.identifiers.KbDid;
@@ -35,9 +33,6 @@ import xynolog.storage.SessionStorage;
 import xynolog.testing.ScriptedSessions;
 import xynolog.testing.SharedStorage;
 import xynolog.types.AccessToken;
-import xynolog.types.DiscoveryAbsent;
-import xynolog.types.DiscoveryAbsentReason;
-import xynolog.types.DiscoveryManaged;
 import xynolog.types.KbReadVerdictNoVerdict;
 import xynolog.types.KbSessionStatus;
 import xynolog.types.KnowledgeBase;
@@ -50,10 +45,10 @@ import xynolog.types.TabCheckGone;
 import xynolog.types.TabCheckReady;
 
 /**
- * The registry of knowledge bases, discovery and a redirect sign-in as a Java
+ * The registry of knowledge bases and a redirect sign-in as a Java
  * program calls them: a registry held and read, what may be nothing read as
  * an Optional, what closing it throws, what it keeps, what is open, the
- * session's signals, a launcher's document, and the challenge a sign-in sends.
+ * session's signals, and the challenge a sign-in sends.
  */
 final class RegistryTest {
     /** The first thing `publisher` gives. */
@@ -187,16 +182,6 @@ final class RegistryTest {
             signals.acknowledgeSessionEnded();
             assertNull(signals.getSessionEnded().getValue());
         }
-    }
-
-    @Test
-    void aLaunchersDocumentIsReadFromJava() throws Exception {
-        assertEquals(DiscoveryManaged.builder(List.of()).build(), DiscoveryKt.parseDiscoveryDocument("{\"version\":1,\"kbs\":[]}"));
-        DiscoveryAbsent absent = assertInstanceOf(DiscoveryAbsent.class, DiscoveryKt.parseDiscoveryDocument("not json"));
-        assertEquals(DiscoveryAbsentReason.NotJson, absent.getReason());
-        assertEquals(DiscoveryAbsent.builder(DiscoveryAbsentReason.NotFound).build(), DiscoveryAbsent.builder(DiscoveryAbsentReason.NotFound).diagnostic(null).build());
-        DiscoveryTransport text = DiscoveryKt.textDiscovery(() -> "{\"version\":1,\"kbs\":[]}");
-        assertEquals(DiscoveryManaged.builder(List.of()).build(), text.readFuture().get(10, SECONDS));
     }
 
     @Test

@@ -47,8 +47,8 @@ const keysOn = (anns: Annotation[], page: number): string[] =>
   rectsForPage(anns, page).map((r) => `${r.annId}:${r.selectorIndex}`);
 
 describe('rectsForPage (multi-rect partition)', () => {
-  it('completeness: every FragmentSelector renders exactly once across all pages', () => {
-    fc.assert(
+  it('completeness: every FragmentSelector renders exactly once across all pages', async () => {
+    await fc.assert(
       fc.property(docArb, (doc) => {
         const anns = build(doc);
         const total = doc.reduce((n, sels) => n + sels.length, 0);
@@ -60,8 +60,8 @@ describe('rectsForPage (multi-rect partition)', () => {
     );
   });
 
-  it('page-locality: every rect on page p came from a selector with page === p', () => {
-    fc.assert(
+  it('page-locality: every rect on page p came from a selector with page === p', async () => {
+    await fc.assert(
       fc.property(docArb, fc.integer({ min: 1, max: PAGES }), (doc, p) => {
         for (const r of rectsForPage(build(doc), p))
           expect(r.coord.page).toBe(p);
@@ -69,8 +69,8 @@ describe('rectsForPage (multi-rect partition)', () => {
     );
   });
 
-  it('key uniqueness: `${annId}:${selectorIndex}` is pairwise unique on any page', () => {
-    fc.assert(
+  it('key uniqueness: `${annId}:${selectorIndex}` is pairwise unique on any page', async () => {
+    await fc.assert(
       fc.property(docArb, fc.integer({ min: 1, max: PAGES }), (doc, p) => {
         const keys = keysOn(build(doc), p);
         expect(new Set(keys).size).toBe(keys.length);
@@ -78,8 +78,8 @@ describe('rectsForPage (multi-rect partition)', () => {
     );
   });
 
-  it('order independence: reversing the annotation list preserves the rendered set per page', () => {
-    fc.assert(
+  it('order independence: reversing the annotation list preserves the rendered set per page', async () => {
+    await fc.assert(
       fc.property(docArb, fc.integer({ min: 1, max: PAGES }), (doc, p) => {
         const anns = build(doc);
         expect([...keysOn([...anns].reverse(), p)].sort()).toEqual(

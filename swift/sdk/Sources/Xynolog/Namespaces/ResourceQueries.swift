@@ -24,7 +24,7 @@ final class ReportedLimits: Sendable {
         let limits = reports.first {
           $0.engine.provider == entry.engine.provider && $0.engine.model == entry.engine.model
         }?.limits
-        return EngineWithLimits(engine: entry.engine, jobs: entry.jobs, limits: limits)
+        return EngineWithLimits(engine: entry.engine, limits: limits)
       })
   }
 }

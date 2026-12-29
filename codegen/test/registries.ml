@@ -534,7 +534,7 @@ let mark_motivations =
                 ())));
   ]
 
-let command
+let description
     ?(params = Author.schema ~ref_:(Fixture.r "./MarkJobParams.json") ())
     ?(job_type = [ "mark" ]) name =
   schema
@@ -551,13 +551,13 @@ let command
          ]
        ~required:[ "jobType"; "params" ] ())
 
-let create_schemas
-    ?(create =
+let description_schemas
+    ?(job =
       Author.schema
         ~one_of:
           [
-            Author.schema ~ref_:(Fixture.r "./MarkJobCreateCommand.json") ();
-            Author.schema ~ref_:(Fixture.r "./YieldJobCreateCommand.json") ();
+            Author.schema ~ref_:(Fixture.r "./MarkJobDescription.json") ();
+            Author.schema ~ref_:(Fixture.r "./YieldJobDescription.json") ();
           ]
         ~discriminator:
           {
@@ -565,17 +565,17 @@ let create_schemas
             mapping =
               Some
                 [
-                  ("mark", "./MarkJobCreateCommand.json");
-                  ("yield", "./YieldJobCreateCommand.json");
+                  ("mark", "./MarkJobDescription.json");
+                  ("yield", "./YieldJobDescription.json");
                 ];
           }
-        ()) ?(mark = command "MarkJobCreateCommand") () =
+        ()) ?(mark = description "MarkJobDescription") () =
   [
-    schema "components/schemas/JobCreateCommand.json" create;
+    schema "components/schemas/JobDescription.json" job;
     mark;
-    command ~job_type:[ "yield" ]
+    description ~job_type:[ "yield" ]
       ~params:(Author.schema ~ref_:(Fixture.r "./GenerationJobParams.json") ())
-      "YieldJobCreateCommand";
+      "YieldJobDescription";
   ]
 
 let params_of ?(job_types = [ "mark"; "yield" ]) schemas =
@@ -588,7 +588,7 @@ let params_schemas =
           "params"
           [ ("yield", "GenerationJobParams"); ("mark", "MarkJobParams") ]
           (match
-             params_of ~job_types:[ "yield"; "mark" ] (create_schemas ())
+             params_of ~job_types:[ "yield"; "mark" ] (description_schemas ())
            with
           | Ok params -> params
           | Error errors ->
@@ -598,38 +598,39 @@ let params_schemas =
         refuses "/oneOf" "no branch for the job type assess"
           (params_of
              ~job_types:[ "mark"; "yield"; "assess" ]
-             (create_schemas ()));
+             (description_schemas ()));
         refuses "/oneOf" "a branch for yield, no job type"
-          (params_of ~job_types:[ "mark" ] (create_schemas ())));
+          (params_of ~job_types:[ "mark" ] (description_schemas ())));
     case "a branch whose params are stated in place" (fun () ->
         refuses "/oneOf/0" "params are a component"
           (params_of
-             (create_schemas
+             (description_schemas
                 ~mark:
-                  (command
+                  (description
                      ~params:(Author.schema ~type_:[ Object ] ())
-                     "MarkJobCreateCommand")
+                     "MarkJobDescription")
                 ())));
     case "a branch of more than one job type" (fun () ->
         refuses "/oneOf/0" "one word"
           (params_of
-             (create_schemas
+             (description_schemas
                 ~mark:
-                  (command ~job_type:[ "mark"; "yield" ] "MarkJobCreateCommand")
+                  (description ~job_type:[ "mark"; "yield" ]
+                     "MarkJobDescription")
                 ())));
     case "a mapping that names another branch for a word" (fun () ->
         refuses "/oneOf/0" "mapped to it"
           (params_of
-             (create_schemas
-                ~create:
+             (description_schemas
+                ~job:
                   (Author.schema
                      ~one_of:
                        [
                          Author.schema
-                           ~ref_:(Fixture.r "./MarkJobCreateCommand.json")
+                           ~ref_:(Fixture.r "./MarkJobDescription.json")
                            ();
                          Author.schema
-                           ~ref_:(Fixture.r "./YieldJobCreateCommand.json")
+                           ~ref_:(Fixture.r "./YieldJobDescription.json")
                            ();
                        ]
                      ~discriminator:
@@ -638,8 +639,8 @@ let params_schemas =
                          mapping =
                            Some
                              [
-                               ("mark", "./YieldJobCreateCommand.json");
-                               ("yield", "./YieldJobCreateCommand.json");
+                               ("mark", "./YieldJobDescription.json");
+                               ("yield", "./YieldJobDescription.json");
                              ];
                        }
                      ())
@@ -647,20 +648,20 @@ let params_schemas =
     case "branches told apart by another property" (fun () ->
         refuses "" "told apart by a mapping of its jobType"
           (params_of
-             (create_schemas
-                ~create:
+             (description_schemas
+                ~job:
                   (Author.schema
                      ~one_of:
                        [
                          Author.schema
-                           ~ref_:(Fixture.r "./MarkJobCreateCommand.json")
+                           ~ref_:(Fixture.r "./MarkJobDescription.json")
                            ();
                        ]
                      ~discriminator:
                        {
                          Schema.property_name = "kind";
                          mapping =
-                           Some [ ("mark", "./MarkJobCreateCommand.json") ];
+                           Some [ ("mark", "./MarkJobDescription.json") ];
                        }
                      ())
                 ())));

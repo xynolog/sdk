@@ -36,12 +36,19 @@ let package = Package(
     .target(
       name: "XynologTesting", dependencies: ["Xynolog"],
       swiftSettings: [.treatAllWarnings(as: .error)]),
+    // The tests' reader of Protocol's printed tree. No product names it, so the package a release
+    // publishes holds none of it; the SDK's artifact bundle carries it as a package of its own
+    // (swift/scripts/distribution.sh).
+    .target(
+      name: "XynologProtocolData", dependencies: ["Xynolog"], path: "Tests/XynologProtocolData",
+      swiftSettings: [.treatAllWarnings(as: .error)]),
     .testTarget(
       name: "XynologTests",
       dependencies: [
         .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "CryptoExtras", package: "swift-crypto"),
         "Xynolog",
+        "XynologProtocolData",
         "XynologTesting",
         .product(name: "AsyncHTTPClient", package: "async-http-client"),
         .product(name: "NIOPosix", package: "swift-nio"),

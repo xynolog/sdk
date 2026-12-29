@@ -53,13 +53,13 @@ let unsent_item_of_json : Yojson.Safe.t -> (unsent_item, Fault.t) Stdlib.result
 type command_error_code =
   | Peer_unavailable
   | Not_found
-  | Unauthorized
+  | Not_registered
   | None_pending
 
 let command_error_code_value = function
   | (Peer_unavailable : command_error_code) -> "peer-unavailable"
   | (Not_found : command_error_code) -> "not-found"
-  | (Unauthorized : command_error_code) -> "unauthorized"
+  | (Not_registered : command_error_code) -> "not-registered"
   | (None_pending : command_error_code) -> "none-pending"
 
 let command_error_code_json v = `String (command_error_code_value v)
@@ -67,7 +67,7 @@ let command_error_code_json v = `String (command_error_code_value v)
 let command_error_code_of_value = function
   | "peer-unavailable" -> Some (Peer_unavailable : command_error_code)
   | "not-found" -> Some (Not_found : command_error_code)
-  | "unauthorized" -> Some (Unauthorized : command_error_code)
+  | "not-registered" -> Some (Not_registered : command_error_code)
   | "none-pending" -> Some (None_pending : command_error_code)
   | _ -> None
 
@@ -388,21 +388,21 @@ let table : t =
          ({
             name = "no-project-file";
             situation =
-              "The working tree commits no `.xynolog/config.yaml`, so it \
-               declares no `site.domain` (step 3).";
+              "The working tree commits no project file, so it declares no \
+               `site.domain` (step 3).";
             refusal =
-              "The knowledge base commits no .xynolog/config.yaml, so declares \
-               no site.domain: it is the identity this knowledge base acts \
-               under, and the audience it accepts tokens for";
+              "The knowledge base commits no .xyno/config.yaml, so declares no \
+               site.domain: it is the identity this knowledge base acts under, \
+               and the audience it accepts tokens for";
           }
            : boot_item);
          ({
             name = "misplaced-events";
             situation =
               "The tree holds an event file, one named as `eventFile` in \
-               definitions/tables/archivist/layout.ml says, somewhere under \
-               `.xynolog/` where no stream is (step 3): `{root}` is the \
-               document's `root`, and `{file}` the file's path from it, \
+               definitions/tables/archivist/layout.ml says, somewhere in the \
+               knowledge base's folder where no stream is (step 3): `{root}` \
+               is the document's `root`, and `{file}` the file's path from it, \
                `/`-separated. Of several, any one is named.";
             refusal =
               "The knowledge base at {root} holds events where no log is kept, \
@@ -475,19 +475,22 @@ let table : t =
      refusals =
        [
          ({
-            name = "uncited-worker";
-            operations = [ "yield:create"; "mark:commit" ];
+            name = "job-half-cited";
+            operations =
+              [ "yield:create"; "mark:commit"; "mark:create-request" ];
             code = None;
             situation =
-              "A sender holding the worker role whose command cites no `jobId`.";
+              "A command that has one of `jobId` and `attempt` and not the \
+               other.";
             message =
-              "{channel} refused: a worker-role emitter must cite the job it \
-               fulfils in `jobId`";
+              "{channel} refused: a write for a job names both `jobId` and \
+               `attempt`";
           }
            : refusals_item);
          ({
             name = "unassigned-job";
-            operations = [ "yield:create"; "mark:commit" ];
+            operations =
+              [ "yield:create"; "mark:commit"; "mark:create-request" ];
             code = None;
             situation =
               "A command citing a job that the log of the resource it is \
@@ -502,16 +505,70 @@ let table : t =
            : refusals_item);
          ({
             name = "not-the-holder";
-            operations = [ "yield:create"; "mark:commit" ];
+            operations =
+              [ "yield:create"; "mark:commit"; "mark:create-request" ];
             code = None;
             situation =
-              "A command citing a job whose recorded holder is not its sender: \
-               `{jobId}` is the cited job, `{holder}` the assignment's \
-               `holder` or the sender of the `yield:created` the job made, and \
-               `{writer}` the command's sender.";
+              "A command citing a job that its sender was not the last to \
+               take: `{jobId}` is the cited job, `{holder}` the `holder` of \
+               its last `job:assigned`, and `{writer}` the command's sender.";
             message =
               "{channel} refused: job {jobId}'s recorded holder is {holder}, \
                not the writer {writer}";
+          }
+           : refusals_item);
+         ({
+            name = "attempt-not-open";
+            operations =
+              [ "yield:create"; "mark:commit"; "mark:create-request" ];
+            code = None;
+            situation =
+              "A command citing an attempt of its sender's that is not the \
+               job's last, or is over: `{attempt}` is the attempt, and \
+               `{jobId}` the cited job.";
+            message =
+              "{channel} refused: attempt {attempt} of job {jobId} is not open";
+          }
+           : refusals_item);
+         ({
+            name = "job-not-for-this";
+            operations =
+              [ "yield:create"; "mark:commit"; "mark:create-request" ];
+            code = None;
+            situation =
+              "A command that writes what the cited job is not for \
+               (ARCHIVIST.md \194\167 What a job is for): `{jobId}` is the \
+               cited job, and `{resourceId}` the resource the command writes \
+               on, or, for `yield:create`, names in `generatedFrom`.";
+            message =
+              "{channel} refused: job {jobId} does not ask for this of \
+               {resourceId}";
+          }
+           : refusals_item);
+         ({
+            name = "job-made-another";
+            operations = [ "yield:create" ];
+            code = None;
+            situation =
+              "A command citing a job that has made its resource, and that \
+               would record another than the one there: `{jobId}` is the cited \
+               job, and `{resourceId}` the resource it made.";
+            message =
+              "{channel} refused: job {jobId} has made {resourceId}, from \
+               other fields or other content";
+          }
+           : refusals_item);
+         ({
+            name = "annotation-elsewhere";
+            operations = [ "mark:commit"; "mark:create-request" ];
+            code = None;
+            situation =
+              "An annotation whose target is not the resource the command \
+               names: `{source}` is the target's, and `{resourceId}` the \
+               command's.";
+            message =
+              "{channel} refused: an annotation is recorded on the resource it \
+               targets, {source}, and not on {resourceId}";
           }
            : refusals_item);
          ({
@@ -667,12 +724,22 @@ let table : t =
                 "browse:resource-requested";
                 "browse:events-requested";
                 "mark:create-request";
+                "mark:commit";
+                "mark:delete";
+                "mark:archive";
+                "mark:unarchive";
+                "mark:update-entity-types";
+                "bind:update-body";
+                "job:append";
+                "yield:create";
               ];
             code = Some (Not_found : command_error_code);
             situation =
-              "A resource with no events; and, for `mark:create-request`, a \
-               target whose resource the Archivist holds no view of, or whose \
-               view holds no display, so names no media type to annotate.";
+              "A resource with no events; for `mark:create-request`, also one \
+               whose view holds no display, so names no media type to \
+               annotate; and for `yield:create`, one whose annotation \
+               `generatedFrom` names, which the new resource would be linked \
+               from.";
             message = "Resource not found";
           }
            : refusals_item);
@@ -1052,7 +1119,8 @@ let table : t =
             status = 404;
             code = Some "representation";
             situation =
-              "A view with no display, or one with no storage URI: `{id}` is \
+              "A view with no display, or one with no storage URI, and a read \
+               whose `Accept` does not name `application/ld+json`: `{id}` is \
                the path's id.";
             error = "Resource representation not found: no storageUri for {id}";
           }
@@ -1073,6 +1141,36 @@ let table : t =
           }
            : http_item);
          ({
+            name = "content-text-not-yet";
+            method_ = (Get : method_);
+            route = "/resources/{id}/content";
+            status = 406;
+            code = Some "not-yet";
+            situation =
+              "A read with no `checksum` whose `Accept` allows an anchored \
+               text and nothing the resource has, where the text of its \
+               display's type is derived and none has been read from its \
+               present bytes: `{id}` is the path's id.";
+            error =
+              "Not acceptable: no anchored text of {id} has been read from its \
+               present content";
+          }
+           : http_item);
+         ({
+            name = "content-no-such-type";
+            method_ = (Get : method_);
+            route = "/resources/{id}/content";
+            status = 406;
+            code = Some "no-such-type";
+            situation =
+              "Any other read with no `checksum` whose `Accept` allows nothing \
+               the resource has: `{id}` is the path's id.";
+            error =
+              "Not acceptable: {id} holds no representation of a media type \
+               that Accept allows";
+          }
+           : http_item);
+         ({
             name = "content-range-not-satisfiable";
             method_ = (Get : method_);
             route = "/resources/{id}/content";
@@ -1087,16 +1185,6 @@ let table : t =
           }
            : http_item);
          ({
-            name = "jsonld-not-found";
-            method_ = (Get : method_);
-            route = "/resources/{id}/jsonld";
-            status = 404;
-            code = None;
-            situation = "A resource with no events.";
-            error = "Resource not found";
-          }
-           : http_item);
-         ({
             name = "annotations-not-found";
             method_ = (Get : method_);
             route = "/resources/{id}/annotations";
@@ -1104,60 +1192,6 @@ let table : t =
             code = None;
             situation = "No view of the resource, or an id that is not one.";
             error = "Resource not found";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-read-failed";
-            method_ = (Get : method_);
-            route = "/resources/{id}/anchored-text";
-            status = 500;
-            code = None;
-            situation = "A read of the store that failed.";
-            error = "anchored-text read failed";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-not-a-write";
-            method_ = (Put : method_);
-            route = "/resources/{id}/anchored-text";
-            status = 400;
-            code = None;
-            situation =
-              "A body that is not an AnchoredTextWrite: `{why}` is why, which \
-               varies.";
-            error = "The body is no AnchoredTextWrite: {why}";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-write-not-found";
-            method_ = (Put : method_);
-            route = "/resources/{id}/anchored-text";
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-stored-not-found";
-            method_ = (Get : method_);
-            route = "/resources/{id}/anchored-text/stored";
-            status = 404;
-            code = None;
-            situation = "No view of the resource, or an id that is not one.";
-            error = "Resource not found";
-          }
-           : http_item);
-         ({
-            name = "anchored-text-no-entry";
-            method_ = (Get : method_);
-            route = "/resources/{id}/anchored-text/stored";
-            status = 404;
-            code = None;
-            situation =
-              "No entry stored for the resource's content under the stamp \
-               stated.";
-            error = "No entry is stored for this content";
           }
            : http_item);
          ({
@@ -1210,6 +1244,61 @@ let table : t =
           }
            : http_item);
          ({
+            name = "upload-source-not-found";
+            method_ = (Post : method_);
+            route = "/resources";
+            status = 404;
+            code = None;
+            situation =
+              "An upload that names an annotation it was made for, on a \
+               resource with no events.";
+            error = "Resource not found";
+          }
+           : http_item);
+         ({
+            name = "upload-job-not-held";
+            method_ = (Post : method_);
+            route = "/resources";
+            status = 412;
+            code = None;
+            situation =
+              "An upload for a job in an attempt that its sender does not hold \
+               or that is over: `{refusal}` is the refusal's message, as \
+               `refusals` states it of `yield:create` for `unassigned-job`, \
+               `not-the-holder` or `attempt-not-open`.";
+            error = "{refusal}";
+          }
+           : http_item);
+         ({
+            name = "upload-job-not-for-this";
+            method_ = (Post : method_);
+            route = "/resources";
+            status = 400;
+            code = None;
+            situation =
+              "An upload that cites a job by one of `jobId` and `attempt`, \
+               cites one and names no resource it was made from, or is not \
+               what the job is for: `{refusal}` is the refusal's message, as \
+               `refusals` states it of `yield:create` for `job-half-cited`, \
+               `sourceless-create` or `job-not-for-this`.";
+            error = "{refusal}";
+          }
+           : http_item);
+         ({
+            name = "upload-job-made-another";
+            method_ = (Post : method_);
+            route = "/resources";
+            status = 422;
+            code = None;
+            situation =
+              "An upload for a job that has made its resource, from other \
+               fields or other bytes of the display: `{refusal}` is the \
+               refusal's message, as `refusals` states it of `yield:create` \
+               for `job-made-another`.";
+            error = "{refusal}";
+          }
+           : http_item);
+         ({
             name = "upload-refused";
             method_ = (Post : method_);
             route = "/resources";
@@ -1217,10 +1306,11 @@ let table : t =
             code = None;
             situation =
               "Bytes that could not be stored, the display's or a further \
-               file's, or a record that is refused: `{refusal}` says why. For \
-               a file that could not be stored it has the file's `storageUri`, \
-               and for a refused resource it is as `refusals` states it for \
-               `yield:create`, or `yield:clone-create` with a clone token.";
+               file's, or a record that could not be written or is refused, a \
+               further file's or a link's among them: `{refusal}` says why. \
+               For a file that could not be stored it has the file's \
+               `storageUri`, and for a refused copy it is as `refusals` states \
+               it for `yield:clone-create`.";
             error = "{refusal}";
           }
            : http_item);
@@ -1256,6 +1346,123 @@ let table : t =
               "A `format` whose media type is not one Xynolog knows: `{type}` \
                is the media type.";
             error = "Unsupported media type: {type}";
+          }
+           : http_item);
+         ({
+            name = "representation-not-an-anchored-text";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text whose bytes do not unpack, as \
+               definitions/tables/text/unpack_cases.ml says: `{why}` is why, \
+               which varies.";
+            error = "The file is not an anchored text: {why}";
+          }
+           : http_item);
+         ({
+            name = "representation-text-half-cited";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text whose upload has one of `jobId` and `attempt` \
+               and not the other.";
+            error = "A text for a job names both `jobId` and `attempt`";
+          }
+           : http_item);
+         ({
+            name = "representation-text-unassigned";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 412;
+            code = None;
+            situation =
+              "An anchored text citing a job that the resource's log holds no \
+               `job:assigned` of, and that did not make the resource: \
+               `{jobId}` is the cited job, and `{resourceId}` the resource.";
+            error =
+              "The log of {resourceId} holds no assignment of job {jobId}, and \
+               the job did not make it";
+          }
+           : http_item);
+         ({
+            name = "representation-text-not-the-holder";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 412;
+            code = None;
+            situation =
+              "An anchored text citing a job that its sender was not the last \
+               to take: `{jobId}` is the cited job, `{holder}` the `holder` of \
+               its last `job:assigned`, and `{writer}` the upload's sender.";
+            error = "Job {jobId}'s recorded holder is {holder}, not {writer}";
+          }
+           : http_item);
+         ({
+            name = "representation-text-attempt-not-open";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 412;
+            code = None;
+            situation =
+              "An anchored text citing an attempt of its sender's that is not \
+               the job's last, or is over: `{attempt}` is the attempt, and \
+               `{jobId}` the cited job.";
+            error = "Attempt {attempt} of job {jobId} is not open";
+          }
+           : http_item);
+         ({
+            name = "representation-text-of-another-job";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text citing a job that is not for the text of this \
+               resource (ARCHIVIST.md \194\167 What a job is for): `{jobId}` \
+               is the cited job, and `{resourceId}` the resource.";
+            error = "Job {jobId} does not ask for the text of {resourceId}";
+          }
+           : http_item);
+         ({
+            name = "representation-text-not-derived";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text for a resource whose display has none: \
+               `{type}` is the display's media type, or `no display`.";
+            error = "This resource's text is not derived: {type}";
+          }
+           : http_item);
+         ({
+            name = "representation-text-of-other-content";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "An anchored text whose `contentChecksum` is that of no content \
+               the resource's log has given its display.";
+            error = "This text was read from content the resource never had";
+          }
+           : http_item);
+         ({
+            name = "representation-text-replaced";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 409;
+            code = None;
+            situation =
+              "An anchored text whose `replaces` is not the checksum of the \
+               one its content has, or that has none where its content has \
+               one: `{checksum}` is the checksum of the one that content has, \
+               or `none`.";
+            error = "This content has another anchored text: {checksum}";
           }
            : http_item);
          ({
@@ -1467,6 +1674,19 @@ let table : t =
           }
            : http_item);
          ({
+            name = "upload-anchored-text-type";
+            method_ = (Post : method_);
+            route = "/resources";
+            status = 400;
+            code = None;
+            situation =
+              "The display, or a further, file whose `format` is the media \
+               type of an anchored text, and which is not added as one: \
+               `{type}` is the media type.";
+            error = "This media type is an anchored text's: {type}";
+          }
+           : http_item);
+         ({
             name = "upload-place-invalid";
             method_ = (Post : method_);
             route = "/resources";
@@ -1508,6 +1728,31 @@ let table : t =
                an empty file is that no resource holds, and the bytes sent are \
                not empty. `{uri}` is the URI.";
             error = "An empty file is at this storage URI: {uri}";
+          }
+           : http_item);
+         ({
+            name = "representation-anchored-text-type";
+            method_ = (Post : method_);
+            route = "/resources/{id}/representations";
+            status = 400;
+            code = None;
+            situation =
+              "A file whose `format` is the media type of an anchored text, \
+               and which is not added as one: `{type}` is the media type.";
+            error = "This media type is an anchored text's: {type}";
+          }
+           : http_item);
+         ({
+            name = "message-anchored-text-type";
+            method_ = (Put : method_);
+            route = "/conversations/{conversationId}/turns/{turnId}";
+            status = 400;
+            code = None;
+            situation =
+              "A message's file whose `format` is the media type of an \
+               anchored text, and which is not added as one: `{type}` is the \
+               media type.";
+            error = "This media type is an anchored text's: {type}";
           }
            : http_item);
          ({
@@ -1566,16 +1811,6 @@ let table : t =
           }
            : logged_item);
          ({
-            name = "generated-not-linked";
-            level = (Warn : log_level);
-            situation =
-              "A generated resource recorded, whose link from the annotation \
-               it was generated for could not be recorded.";
-            message = "A generated resource was not linked from its annotation";
-            fields = [];
-          }
-           : logged_item);
-         ({
             name = "directory-not-flushed";
             level = (Warn : log_level);
             situation =
@@ -1588,16 +1823,6 @@ let table : t =
                files made shortly before it, new resources and their history \
                among them";
             fields = [ ("directory", "{directory}") ];
-          }
-           : logged_item);
-         ({
-            name = "completion-of-another-verb";
-            level = (Warn : log_level);
-            situation =
-              "A `job:complete` whose `jobType` is not the one the stream \
-               records for the job, which is not recorded.";
-            message = "job:complete of another verb than the job's";
-            fields = [];
           }
            : logged_item);
        ];

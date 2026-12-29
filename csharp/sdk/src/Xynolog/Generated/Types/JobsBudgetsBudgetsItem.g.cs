@@ -8,5 +8,6 @@ namespace Xynolog.Types;
 public sealed record JobsBudgetsBudgetsItem
 {
     [global::Xynolog.Serialization.Wire("jobType")] public required global::Xynolog.Types.JobType JobType { get; init; }
+    [global::Xynolog.Serialization.Wire("yields")] public global::Xynolog.Types.JobYield? Yields { get; init; }
     [global::Xynolog.Serialization.Wire("maxRetries")] public required long MaxRetries { get; init; }
 }

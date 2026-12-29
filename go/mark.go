@@ -8,7 +8,6 @@ package xynolog
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
@@ -21,9 +20,16 @@ type markNamespace struct {
 }
 
 // Annotation creates an annotation on the resource its target names.
-// instrument goes beside the annotation, never in it.
-func (n *markNamespace) Annotation(ctx context.Context, input api.CreateAnnotationRequest, instrument *[]api.Instrument) (api.MarkCreateOkResponse, error) {
-	created, err := Request(ctx, n.links.wire, bus.MarkCreateRequest, api.MarkCreateRequest{ResourceId: input.Target.Source, Request: input, Instrument: instrument})
+// instrument goes beside the annotation, never in it, and so does the job it
+// is for, where it is for one.
+func (n *markNamespace) Annotation(ctx context.Context, input api.MarkAnnotationRequest, instrument *[]api.Instrument) (api.MarkCreateOkResponse, error) {
+	created, err := Request(ctx, n.links.wire, bus.MarkCreateRequest, api.MarkCreateRequest{
+		ResourceId: input.Target.Source,
+		Request:    api.CreateAnnotationRequest{Motivation: input.Motivation, Target: input.Target, Body: input.Body},
+		Instrument: instrument,
+		JobId:      input.JobId,
+		Attempt:    input.Attempt,
+	})
 	return created.Response, err
 }
 
@@ -58,16 +64,12 @@ func (n *markNamespace) NameConversation(ctx context.Context, conversationID api
 	return err
 }
 
-// Delegate delegates the annotating of a resource, as a mark job: its
-// progress, any attempt that will be tried again, and its completion. params
-// is the job's parameters, one shape for each motivation, and its motivation
-// says which.
-func (n *markNamespace) Delegate(resourceID api.ResourceId, params api.MarkJobParams) *Delegation[api.MarkJobCompleteCommand] {
-	var create api.JobCreateCommand
-	if err := create.From(api.MarkJobCreateCommand{JobType: api.MarkJobCreateCommandJobTypeMark, ResourceId: resourceID, Params: params}); err != nil {
-		return refused[api.MarkJobCompleteCommand](n.links, transportErrorWithoutResponse(fmt.Sprintf("a mark job whose parameters do not encode: %v", err), api.TransportErrorCodeError))
-	}
-	return follow[api.MarkJobCompleteCommand](n.links, create, api.JobTypeMark, nil)
+// Delegate delegates the annotating of a resource, as a mark job: the job at
+// each change, as it ended last. params is the job's parameters, one shape for
+// each motivation, and its motivation says which. askedOf is whom alone it is
+// asked of, by name; nil for whoever takes it.
+func (n *markNamespace) Delegate(resourceID api.ResourceId, params api.MarkJobParams, askedOf *api.UserId) *Delegation {
+	return follow(n.links, api.MarkJobDescription{ResourceId: resourceID, Params: params}, askedOf)
 }
 
 // Request signals that a new annotation is wanted on source.

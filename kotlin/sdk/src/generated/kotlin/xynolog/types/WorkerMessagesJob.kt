@@ -6,7 +6,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation. */
+/** How an error names the job, by its type, as `{job}`: `{motivation}` is a mark job's motivation, and `{yields}` what a yield job yields. */
 @Generated
 @Serializable
 public data class WorkerMessagesJob(

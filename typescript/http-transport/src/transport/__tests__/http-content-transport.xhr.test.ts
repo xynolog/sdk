@@ -14,6 +14,7 @@ import util from 'node:util';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   BRIDGED_CHANNELS,
+  JobAttempt,
   REQUEST_RETRY_PAUSE_MS,
   TransportError,
   baseUrl,
@@ -227,10 +228,11 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     expect(FakeXHR.instances[0]!.sendCalls).toEqual([]);
   });
 
-  test('sends the cited job as a form field, beside the other provenance fields', async () => {
+  test('sends the cited job and its attempt as form fields, beside the other provenance fields', async () => {
     // The form names a fixed list of fields (upload-form.ts), so a new one is
-    // dropped silently unless it is named there. `jobId` is how a worker's create
-    // reaches the gateway route that forwards it onto yield:create.
+    // dropped silently unless it is named there. `jobId` and `attempt` are how a
+    // worker's create reaches the gateway route that forwards them onto
+    // yield:create.
     const { content } = makeTransportAndContent();
 
     const promise = content.putBinary(
@@ -241,12 +243,14 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
         storageUri: 'file://gen.md',
         sourceResourceId: resourceId('res-source'),
         jobId: jobId('job-42'),
+        attempt: JobAttempt(3),
       },
       { onProgress: vi.fn() },
     );
 
     const sent = await formOf(FakeXHR.instances[0]!);
     expect(sent.get('jobId')).toBe('job-42');
+    expect(sent.get('attempt')).toBe('3');
     expect(sent.get('sourceResourceId')).toBe('res-source');
 
     FakeXHR.instances[0]!.fireSuccess(201, { resourceId: 'new-res-2' });

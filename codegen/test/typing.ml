@@ -10,7 +10,6 @@ let union members = Author.schema ~one_of:members ()
 let typed schemas =
   let typing =
     Typing.make (definitions schemas) ~roots:[ "U" ] ~identifiers:[]
-      ~value_docs:[]
   in
   ignore (typing.find "U");
   ""
@@ -30,7 +29,6 @@ let check what expected actual = Alcotest.(check bool) what expected actual
 let apart_by_pattern_only schemas =
   let typing =
     Typing.make (definitions schemas) ~roots:[ "U" ] ~identifiers:[]
-      ~value_docs:[]
   in
   match (typing.find "U").form with
   | Typing.Union u -> Typing.apart_by_pattern_only u
@@ -38,10 +36,7 @@ let apart_by_pattern_only schemas =
 
 (* [name]'s declaration among [schemas], rooted on it. *)
 let declared name schemas =
-  (Typing.make (definitions schemas) ~roots:[ name ] ~identifiers:[]
-     ~value_docs:[])
-    .find
-    name
+  (Typing.make (definitions schemas) ~roots:[ name ] ~identifiers:[]).find name
 
 let parameters (ps : Typing.parameter list) =
   List.map (fun (p : Typing.parameter) -> (p.name, p.bound)) ps
@@ -179,6 +174,69 @@ let generics =
                       ~properties:[ ("r", Author.schema ~type_:[ String ] ()) ]
                       ~type_parameters:[ "T" ] () );
                 ]);
+           ""));
+  ]
+
+(* A union told by [kind], whose first member's is one of the texts another
+   schema lists. *)
+let told =
+  let member properties =
+    Author.schema ~type_:[ Object ] ~properties ~required:[ "kind" ] ()
+  in
+  [
+    ( "U",
+      Author.schema
+        ~one_of:
+          [
+            Author.schema ~ref_:(Fixture.r "File.json") ();
+            Author.schema ~ref_:(Fixture.r "Text.json") ();
+          ]
+        ~discriminator:{ Schema.property_name = "kind"; mapping = None }
+        () );
+    ( "File",
+      member [ ("kind", Author.schema ~ref_:(Fixture.r "FileKind.json") ()) ] );
+    ( "FileKind",
+      Author.schema ~type_:[ String ]
+        ~enum:[ String_literal "source"; String_literal "copy" ]
+        () );
+    ( "Text",
+      member
+        [
+          ( "kind",
+            Author.schema ~type_:[ String ] ~enum:[ String_literal "text" ] ()
+          );
+        ] );
+  ]
+
+let unions =
+  [
+    case "a tag's values are read where another schema lists them" (fun () ->
+        match (declared "U" told).form with
+        | Union { tag = Some { property; values }; _ } ->
+            Alcotest.(check string) "property" "kind" property;
+            Alcotest.(check (list (list string)))
+              "values"
+              [ [ "source"; "copy" ]; [ "text" ] ]
+              values
+        | _ -> Alcotest.fail "U is no union told by a tag");
+    case "a union beside members of its own is refused"
+      (refused
+         "Both: a union beside members of its own, which no type of it would \
+          have" (fun () ->
+           ignore
+             (declared "Both"
+                (( "Both",
+                   Author.schema
+                     ~all_of:
+                       [
+                         Author.schema ~ref_:(Fixture.r "U.json") ();
+                         Author.schema ~type_:[ Object ]
+                           ~properties:
+                             [ ("file", Author.schema ~type_:[ String ] ()) ]
+                           ();
+                       ]
+                     () )
+                :: told));
            ""));
   ]
 
@@ -385,7 +443,7 @@ let cases =
                      ~type_:[ Object; Array; String; Number; Boolean; Null ]
                      ~items:itself ~additional_properties:itself () );
                ])
-            ~roots:[ "U" ] ~identifiers:[] ~value_docs:[]
+            ~roots:[ "U" ] ~identifiers:[]
         in
         check "is a type of its own" true
           ((typing.find "U").form = Typing.Alias Any);
@@ -405,7 +463,7 @@ let cases =
       (fun () ->
         let typing schemas =
           Typing.make (definitions schemas) ~roots:(List.map fst schemas)
-            ~identifiers:[] ~value_docs:[]
+            ~identifiers:[]
         in
         let text = Author.schema ~type_:[ String ] () in
         let joined =
@@ -431,7 +489,7 @@ let cases =
            let typing schema =
              Typing.make
                (definitions [ ("Text", schema) ])
-               ~roots:[ "Text" ] ~identifiers:[] ~value_docs:[]
+               ~roots:[ "Text" ] ~identifiers:[]
            in
            ignore
              (Typing.joined
@@ -542,7 +600,7 @@ let cases =
         in
         let typing =
           Typing.make (definitions schemas) ~roots:(List.map fst schemas)
-            ~identifiers:[] ~value_docs:[]
+            ~identifiers:[]
         in
         Alcotest.(check (list string))
           "holders"
@@ -555,5 +613,8 @@ let cases =
 let () =
   Alcotest.run "typing"
     [
-      ("typing", cases); ("generics", generics); ("compositions", compositions);
+      ("typing", cases);
+      ("generics", generics);
+      ("unions", unions);
+      ("compositions", compositions);
     ]

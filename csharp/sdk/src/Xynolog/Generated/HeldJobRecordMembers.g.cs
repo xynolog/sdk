@@ -10,12 +10,14 @@ public partial interface IHeldJob
     public global::Xynolog.Types.JobType JobType { get; }
     public global::Xynolog.Identifiers.ResourceId ResourceId { get; }
     public global::Xynolog.Types.JobParams Params { get; }
+    /// <summary>The attempt in which the worker holds it. Everything it says or writes for the job names it.</summary>
+    public global::Xynolog.Types.JobAttempt Attempt { get; }
     /// <summary>The units a worker has finished, merged across checkpoints and failures as a set.</summary>
     public global::System.Collections.Generic.IReadOnlyList<string> CompletedUnits { get; }
     /// <summary>The furthest each unit begun got, keyed by unit, with what it had counted there. A finished unit keeps its cursor: where it ended, and its final counts.</summary>
     public global::System.Collections.Generic.IReadOnlyDictionary<string, global::Xynolog.Types.UnitCursor> UnitCursors { get; }
     public long RetryCount { get; }
-    /// <summary>How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.</summary>
+    /// <summary>How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.</summary>
     public long MaxRetries { get; }
 }
 
@@ -29,6 +31,8 @@ public abstract partial class HeldJob
     public global::Xynolog.Identifiers.ResourceId ResourceId => Record.ResourceId;
     /// <inheritdoc/>
     public global::Xynolog.Types.JobParams Params => Record.Params;
+    /// <inheritdoc/>
+    public global::Xynolog.Types.JobAttempt Attempt => Record.Attempt;
     /// <inheritdoc/>
     public global::System.Collections.Generic.IReadOnlyList<string> CompletedUnits => Record.CompletedUnits;
     /// <inheritdoc/>

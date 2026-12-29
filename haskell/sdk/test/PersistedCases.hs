@@ -179,6 +179,7 @@ forgottenByTheRegistry fixtures table jo row = do
           ( Content.ContentTransport
               (\_ _ -> unexpected)
               (\_ _ _ -> unexpected)
+              (\_ _ _ -> unexpected)
               (\_ _ _ _ -> unexpected)
               (\_ _ -> unexpected)
               (\_ _ -> unexpected)

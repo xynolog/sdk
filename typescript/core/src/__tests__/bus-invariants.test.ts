@@ -3,8 +3,8 @@
  *
  * A bus channel carries several independent properties, each declared in a
  * different place:
- *   - emittable  — non-null `CHANNEL_SCHEMAS` entry → `EmittableChannel`
- *                  (validated by the `/bus/emit` gateway).        bus-protocol.ts
+ *   - emittable  — whom `CHANNEL_FACTS`' `mayEmit` names (the gateway refuses
+ *                  an emit from anyone else).               bus-classification.ts
  *   - bridged    — transports subscribe to it over SSE → `BridgedChannel`.
  *                                                                 bridged-channels.ts
  *   - persisted  — logged to the event store, replayable → `PersistedEventType`.
@@ -18,9 +18,10 @@
  *   - a channel in *both* BRIDGED and the scoped set → double delivery.
  *
  * Each declared list is guarded at compile time by a `satisfies` clause —
- * `readonly EventName[]` (BRIDGED_BROADCASTS, RESOURCE_SCOPED_CHANNELS),
+ * `readonly EventName[]` (BRIDGED_CHANNELS, BRIDGED_BROADCASTS,
+ * RESOURCE_SCOPED_CHANNELS),
  * `readonly PersistedEventType[]` (PERSISTED_EVENT_TYPES),
- * `Record<EventName, …>` (CHANNEL_SCHEMAS) — so a typo'd or stale channel name
+ * `Record<EventName, …>` (CHANNEL_FACTS) — so a typo'd or stale channel name
  * is a build error. This file pins the remaining invariants the type system
  * can't express: array shape (no duplicates) and cross-list set relations.
  *
@@ -32,27 +33,27 @@
  * `mark:update-body` is a command with no reply pair, and its failure reaches
  * only a client whose manifest names it), so a name-based scan would give
  * false positives. "Is a remote reply" is data in
- * `BUS_OPERATIONS`, which the bridged set derives from.
+ * `BUS_OPERATIONS`, whose replies are each a `BridgedChannel`.
  */
 
 import { describe, it, expect, inject } from 'vitest';
-import { CHANNEL_ATTRS } from '../bus-classification';
-import { BRIDGED_CHANNELS } from '../bridging';
+import { CHANNEL_FACTS } from '../bus-classification';
+import { BRIDGED_CHANNELS } from '../bridged-channels';
 import { BUS_OPERATIONS } from '../bus-operations';
 import { PERSISTED_EVENT_TYPES } from '../persisted-events';
 import * as protocolData from '@xynolog/protocol-data';
 
 /**
- * `BRIDGED_CHANNELS` is DERIVED from `BUS_OPERATIONS` (every op's
- * result/failure) plus `BRIDGED_BROADCASTS`. This frozen snapshot is the set
- * it must equal: if an operation is ever missed or mistyped, the derived set
+ * `BRIDGED_CHANNELS` is generated: every operation's result and failure, and
+ * every broadcast. This frozen snapshot is the set
+ * it must equal: if an operation is ever missed or mistyped, the generated set
  * diverges from this snapshot and the test goes red — so no reply channel can
  * silently drop. Edit this snapshot ONLY for a deliberate, reviewed change to
  * the bridged set.
  *
- * `job:queued` is deliberately absent: its audience is `declared`, so it
- * reaches only a client whose manifest names it — a worker
- * (`JOB_CLAIM_CHANNELS` in @xynolog/sdk).
+ * A channel whose audience is `declared` is deliberately absent: it reaches
+ * only a client whose manifest names it, such as `job:report-progress`, which
+ * the dispatcher alone hears.
  */
 const FROZEN_BRIDGED = [
   'browse:resources-result',
@@ -109,8 +110,6 @@ const FROZEN_BRIDGED = [
   'match:limits-failed',
   'weave:rebuild-ok',
   'weave:rebuild-failed',
-  'smelt:rebuild-anchors-ok',
-  'smelt:rebuild-anchors-failed',
   'gather:complete',
   'gather:failed',
   'gather:resource-complete',
@@ -123,24 +122,30 @@ const FROZEN_BRIDGED = [
   'gather:limits-failed',
   'bind:body-updated',
   'bind:body-update-failed',
-  'job:report-progress',
-  'job:complete',
-  'job:fail',
-  'job:conclude',
   'job:announce',
   'smelt:settled',
   'job:status-result',
   'job:status-failed',
-  'job:limits-result',
-  'job:limits-failed',
   'job:list-result',
   'job:list-failed',
+  'job:append-ok',
+  'job:append-failed',
+  'job:ask-ok',
+  'job:ask-failed',
   'job:created',
   'job:create-failed',
+  'job:take-ok',
+  'job:take-failed',
   'job:claimed',
   'job:claim-failed',
+  'job:settle-ok',
+  'job:settle-failed',
   'job:cancel-ok',
   'job:cancel-failed',
+  'job:register-workers-ok',
+  'job:register-workers-failed',
+  'job:workers-result',
+  'job:workers-failed',
   'yield:create-ok',
   'yield:create-failed',
   'yield:clone-persist-ok',
@@ -179,8 +184,8 @@ const FROZEN_BRIDGED = [
   'beckon:focus',
   'beckon:sparkle',
   'bus:resume-gap',
-  // The guided tour's imperative — domain intent, bridged so a launcher emit
-  // reaches every watching Browser (nav:* is framework routing and stays
+  // The guided tour's imperative — domain intent, bridged so a guide's emit
+  // reaches every viewer watching (nav:* is framework routing and stays
   // host-local).
   'browse:resource-open',
   // The guided tour's REPORT — the viewer announces arrival (by cue, link,
@@ -220,7 +225,7 @@ describe('bus channel-classification invariants', () => {
     });
   });
 
-  it('the derived BRIDGED_CHANNELS equals the frozen registry snapshot', () => {
+  it('the generated BRIDGED_CHANNELS equals the frozen registry snapshot', () => {
     expect(new Set(BRIDGED_CHANNELS)).toEqual(new Set(FROZEN_BRIDGED));
     // guard against an accidental duplicate inflating the array length without
     // changing the set (the no-dup test below also covers this, belt-and-braces)
@@ -295,7 +300,7 @@ describe('bus channel-classification invariants', () => {
 describe('browse is retrieval, never discovery', () => {
   it('no browse channel asks what refers to a resource', () => {
     expect(
-      Object.keys(CHANNEL_ATTRS).filter((channel) =>
+      Object.keys(CHANNEL_FACTS).filter((channel) =>
         channel.startsWith('browse:referenced-by'),
       ),
     ).toEqual([]);

@@ -16,7 +16,7 @@ public data class BusSubscribeRequestScopedItem(
     public val scope: ResourceId,
     /** Channels to subscribe within this scope. */
     public val channels: kotlin.collections.List<String>,
-    /** This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap. */
+    /** This scope's last-seen PersistedEventId. The gateway replays this scope's persisted events after it — those on the entry's channels — before the live tail, and writes a scoped `bus:resume-gap` (BusResumeGap) when it cannot cover the gap. Absent for a scope the client has been given no such id on: the gateway then writes a `bus:resume-gap` whose id is one. */
     public val lastEventId: String? = null,
 ) {
     /** How Java makes a `BusSubscribeRequestScopedItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

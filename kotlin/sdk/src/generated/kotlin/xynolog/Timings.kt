@@ -22,26 +22,22 @@ internal object Timings {
     const val SAVE_DEBOUNCE_MS: Long = 50
     const val MAX_STORED_BYTES_COUNT: Long = 2097152
     const val ERRORS_KEPT_FOR_FIRST_READER_COUNT: Long = 100
-    const val GENERATION_STALL_FLOOR_MS: Long = 120000
-    const val GENERATION_STALL_PER_TOKEN_MS: Long = 75
-    const val GENERATION_STALL_ASSUMED_TOKENS_COUNT: Long = 500
-    const val DELEGATE_SILENCE_MS: Long = 180000
+    const val GENERATION_TOKENS_COUNT: Long = 500
     const val JOB_CLAIM_TIMEOUT_MS: Long = 10000
     const val HELD_JOB_STALL_MS: Long = 900000
     const val HELD_JOB_STALL_CHECK_MS: Long = 60000
     const val MARK_COMMIT_TIMEOUT_MS: Long = 60000
     const val MARK_COMMIT_AGAIN_MS: Long = 5000
-    const val GENERATED_TEXT_ASKS_COUNT: Long = 8
     const val PDF_COMPILE_TIMEOUT_MS: Long = 30000
+    const val READER_TIMEOUT_MS: Long = 180000
     const val INFERENCE_TIMEOUT_MS: Long = 600000
     const val INFERENCE_HEARTBEAT_MS: Long = 15000
-    const val ANCHORED_TEXT_REASK_MS: Long = 5000
     const val HOVER_DELAY_MS: Long = 150
     const val SEARCH_DEBOUNCE_MS: Long = 250
-    const val DISCOVERY_INTERVAL_MS: Long = 5000
     const val CHECKS_AT_ONCE_COUNT: Long = 4
     const val INFERENCE_LIMITS_TIMEOUT_MS: Long = 1500
     const val INFERENCE_SCHEMA_TIMEOUT_MS: Long = 1500
+    const val MAX_GENERATED_BYTES_COUNT: Long = 209715200
 }
 
 /** What a caller may set of the timing a client keeps: each member is the entry of protocol/specs/src/client/timing.json that its name says, and has the table's value unless the caller states another. */
@@ -51,7 +47,7 @@ public data class ClientTiming @JvmOverloads constructor(
     public val busRequestTimeoutMs: Long = 30000,
     /** How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event. */
     public val invalidationWindowMs: Long = 1000,
-    /** How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job). */
+    /** How long a client waits before it asks the queue again, after a request that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, one that follows every job for the list of them, and one that takes jobs to claim, to say who works there or to end an attempt. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job, contract/WORKER-CONTRACT.md). */
     public val jobAskAgainMs: Long = 5000,
 )
 
@@ -60,7 +56,7 @@ public data class ClientTiming @JvmOverloads constructor(
 public data class TransportTiming @JvmOverloads constructor(
     /** The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it. */
     public val emitRetry: RetryBudget = RetryBudget(attempts = 4, initialDelayMs = 1000, maxDelayMs = 4000),
-    /** The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, a request to the issuer (its discovery, a grant, a revocation), and a read of a launcher's discovery document. Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold. */
+    /** The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description, and a request to the issuer (its discovery, a grant, a revocation). Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. The gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold. */
     public val httpRequestTimeoutMs: Long = 30000,
     /** How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send. */
     public val streamOpenTimeoutMs: Long = 30000,

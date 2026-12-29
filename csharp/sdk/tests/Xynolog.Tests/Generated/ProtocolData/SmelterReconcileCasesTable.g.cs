@@ -10,6 +10,7 @@ public sealed record SmelterReconcileCasesResourcesItem
     [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
     [global::Xynolog.Serialization.Wire("checksum")] public string? Checksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public string? MediaType { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public required global::System.Collections.Generic.IReadOnlyList<string> EntityTypes { get; init; }
 }
 
@@ -19,6 +20,7 @@ public sealed record SmelterReconcileCasesDeclinedItem
     [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
     [global::Xynolog.Serialization.Wire("checksum")] public required string Checksum { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public required string MediaType { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredTextChecksum")] public string? AnchoredTextChecksum { get; init; }
 }
 
 [global::Xynolog.Serialization.WireObject]
@@ -37,6 +39,13 @@ public sealed record SmelterReconcileCasesIndex
 }
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record SmelterReconcileCasesAnchoredText
+{
+    [global::Xynolog.Serialization.Wire("checksum")] public required string Checksum { get; init; }
+    [global::Xynolog.Serialization.Wire("contentChecksum")] public required string ContentChecksum { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record SmelterReconcileCasesItemAnnotationsItem
 {
     [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
@@ -50,6 +59,7 @@ public sealed record SmelterReconcileCasesCatalogItem
     [global::Xynolog.Serialization.Wire("id")] public required string Id { get; init; }
     [global::Xynolog.Serialization.Wire("mediaType")] public string? MediaType { get; init; }
     [global::Xynolog.Serialization.Wire("checksum")] public string? Checksum { get; init; }
+    [global::Xynolog.Serialization.Wire("anchoredText")] public global::Xynolog.Tests.SmelterReconcileCasesAnchoredText? AnchoredText { get; init; }
     [global::Xynolog.Serialization.Wire("entityTypes")] public required global::System.Collections.Generic.IReadOnlyList<string> EntityTypes { get; init; }
     [global::Xynolog.Serialization.Wire("annotations")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.SmelterReconcileCasesItemAnnotationsItem> Annotations { get; init; }
 }
@@ -65,13 +75,6 @@ public sealed record SmelterReconcileCasesEmbed
 public sealed record SmelterReconcileCasesRestamp
 {
     [global::Xynolog.Serialization.Wire("kind")] public string Kind => "restamp";
-    [global::Xynolog.Serialization.Wire("resource")] public required string Resource { get; init; }
-}
-
-[global::Xynolog.Serialization.WireObject]
-public sealed record SmelterReconcileCasesReanchor
-{
-    [global::Xynolog.Serialization.Wire("kind")] public string Kind => "reanchor";
     [global::Xynolog.Serialization.Wire("resource")] public required string Resource { get; init; }
 }
 
@@ -105,13 +108,12 @@ public sealed record SmelterReconcileCasesRestampAnnotation
     [global::Xynolog.Serialization.Wire("resource")] public required string Resource { get; init; }
 }
 
-[global::Xynolog.Serialization.WireUnion(typeof(SmelterReconcileCasesWorkItem.Embed), typeof(SmelterReconcileCasesWorkItem.Restamp), typeof(SmelterReconcileCasesWorkItem.Reanchor), typeof(SmelterReconcileCasesWorkItem.Purge), typeof(SmelterReconcileCasesWorkItem.EmbedAnnotation), typeof(SmelterReconcileCasesWorkItem.PurgeAnnotation), typeof(SmelterReconcileCasesWorkItem.RestampAnnotation))]
+[global::Xynolog.Serialization.WireUnion(typeof(SmelterReconcileCasesWorkItem.Embed), typeof(SmelterReconcileCasesWorkItem.Restamp), typeof(SmelterReconcileCasesWorkItem.Purge), typeof(SmelterReconcileCasesWorkItem.EmbedAnnotation), typeof(SmelterReconcileCasesWorkItem.PurgeAnnotation), typeof(SmelterReconcileCasesWorkItem.RestampAnnotation))]
 public closed record SmelterReconcileCasesWorkItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["kind", "resource"], ["kind", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("embed")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resource"], ["kind", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("restamp")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resource"], ["kind", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("reanchor")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resource"], ["kind", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("purge")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "annotation", "resource"], ["kind", "annotation", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("embed-annotation")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "annotation"], ["kind", "annotation"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("purge-annotation")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "annotation", "resource"], ["kind", "annotation", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("restamp-annotation")])], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["kind", "resource"], ["kind", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("embed")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resource"], ["kind", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("restamp")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "resource"], ["kind", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("purge")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "annotation", "resource"], ["kind", "annotation", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("embed-annotation")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "annotation"], ["kind", "annotation"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("purge-annotation")])], null)], [new(global::Xynolog.Serialization.Kind.Object, ["kind", "annotation", "resource"], ["kind", "annotation", "resource"], [new("kind", [new global::Xynolog.Serialization.Literal.Text("restamp-annotation")])], null)]];
     public sealed record Embed(global::Xynolog.Tests.SmelterReconcileCasesEmbed Value) : SmelterReconcileCasesWorkItem;
     public sealed record Restamp(global::Xynolog.Tests.SmelterReconcileCasesRestamp Value) : SmelterReconcileCasesWorkItem;
-    public sealed record Reanchor(global::Xynolog.Tests.SmelterReconcileCasesReanchor Value) : SmelterReconcileCasesWorkItem;
     public sealed record Purge(global::Xynolog.Tests.SmelterReconcileCasesPurge Value) : SmelterReconcileCasesWorkItem;
     public sealed record EmbedAnnotation(global::Xynolog.Tests.SmelterReconcileCasesEmbedAnnotation Value) : SmelterReconcileCasesWorkItem;
     public sealed record PurgeAnnotation(global::Xynolog.Tests.SmelterReconcileCasesPurgeAnnotation Value) : SmelterReconcileCasesWorkItem;
@@ -123,7 +125,6 @@ public sealed record SmelterReconcileCasesCasesItem
 {
     [global::Xynolog.Serialization.Wire("why")] public required string Why { get; init; }
     [global::Xynolog.Serialization.Wire("index")] public required global::Xynolog.Tests.SmelterReconcileCasesIndex Index { get; init; }
-    [global::Xynolog.Serialization.Wire("anchored")] public required global::System.Collections.Generic.IReadOnlyList<string> Anchored { get; init; }
     [global::Xynolog.Serialization.Wire("catalog")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.SmelterReconcileCasesCatalogItem> Catalog { get; init; }
     [global::Xynolog.Serialization.Wire("work")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Tests.SmelterReconcileCasesWorkItem> Work { get; init; }
 }

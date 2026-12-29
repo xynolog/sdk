@@ -23,9 +23,10 @@ private fun same(one: JsonElement, other: JsonElement): Boolean = when (one) {
  * Whether `job` matches `filter`: every field the filter states equals the
  * job's at the same path, and what it leaves out is not compared. So the
  * comparison knows no field by name. Both are as the wire carries them: a
- * filter as a claim states it, a job's description as it is announced or
+ * filter as a worker states it, a job's description as it is announced or
  * held, with its `jobType` and its `params`. The dispatcher asks it to choose
- * a claim's next job, and a worker asks it of an announcement before it
- * claims; protocol/specs/src/jobs/filter-cases.json is the table both answer alike.
+ * the next job of a worker that claims, and a worker asks it of an announcement
+ * before it claims; protocol/specs/src/jobs/filter-cases.json is the table both
+ * answer alike.
  */
 public fun jobMatchesFilter(filter: JsonObject, job: JsonObject): Boolean = states(filter, job)

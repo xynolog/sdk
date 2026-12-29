@@ -70,28 +70,10 @@ pub const STORE_REPRESENTATION: ArchivistRoute = ArchivistRoute {
     path: "/resources/{id}/representations",
 };
 
-/// `getResourceJsonLd`.
-pub const GET_RESOURCE_JSON_LD: ArchivistRoute = ArchivistRoute {
-    method: ArchivistMethod::Get,
-    path: "/resources/{id}/jsonld",
-};
-
 /// `getResourceAnnotations`.
 pub const GET_RESOURCE_ANNOTATIONS: ArchivistRoute = ArchivistRoute {
     method: ArchivistMethod::Get,
     path: "/resources/{id}/annotations",
-};
-
-/// `getResourceAnchoredText`.
-pub const GET_RESOURCE_ANCHORED_TEXT: ArchivistRoute = ArchivistRoute {
-    method: ArchivistMethod::Get,
-    path: "/resources/{id}/anchored-text",
-};
-
-/// `putResourceAnchoredText`.
-pub const PUT_RESOURCE_ANCHORED_TEXT: ArchivistRoute = ArchivistRoute {
-    method: ArchivistMethod::Put,
-    path: "/resources/{id}/anchored-text",
 };
 
 /// `getConversation`.
@@ -116,24 +98,6 @@ pub const GET_CONVERSATION_RUN: ArchivistRoute = ArchivistRoute {
 pub const STORE_GIVEN_TEXT: ArchivistRoute = ArchivistRoute {
     method: ArchivistMethod::Post,
     path: "/given-texts",
-};
-
-/// `listAnchoredTextEntries`.
-pub const LIST_ANCHORED_TEXT_ENTRIES: ArchivistRoute = ArchivistRoute {
-    method: ArchivistMethod::Get,
-    path: "/anchored-text/entries",
-};
-
-/// `getStoredResourceAnchoredText`.
-pub const GET_STORED_RESOURCE_ANCHORED_TEXT: ArchivistRoute = ArchivistRoute {
-    method: ArchivistMethod::Get,
-    path: "/resources/{id}/anchored-text/stored",
-};
-
-/// `putAnchoredTextStamp`.
-pub const PUT_ANCHORED_TEXT_STAMP: ArchivistRoute = ArchivistRoute {
-    method: ArchivistMethod::Put,
-    path: "/anchored-text/stamp",
 };
 
 /// `connectSeconds`: How long the Archivist is given to take a connection.

@@ -57,14 +57,12 @@ public final class XynologClient: Sendable {
       wire: wire, bus: bus, lifetime: lifetime, content: content, live: live)
     gather = GatherNamespace(wire: wire, lifetime: lifetime, live: live)
     match = MatchNamespace(wire: wire, bus: bus, lifetime: lifetime, live: live)
-    yield = YieldNamespace(
-      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
-      clock: clock, content: content)
-    mark = MarkNamespace(
-      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
-      clock: clock)
+    let following = Following(
+      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing, clock: clock)
+    yield = YieldNamespace(wire: wire, bus: bus, following: following, content: content)
+    mark = MarkNamespace(wire: wire, bus: bus, following: following)
     job = JobNamespace(
-      wire: wire, bus: bus, transport: transport, lifetime: lifetime, clock: clock)
+      wire: wire, bus: bus, roster: Roster(transport: transport, timing: timing, clock: clock))
     conversation = ConversationNamespace(wire: wire)
     frame = FrameNamespace(wire: wire)
     bind = BindNamespace(wire: wire, bus: bus)

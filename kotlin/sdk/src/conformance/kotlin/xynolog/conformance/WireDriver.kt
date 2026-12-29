@@ -26,7 +26,6 @@ import xynolog.http.HttpTransport
 import xynolog.http.TokenRefresher
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ConversationId
-import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
@@ -45,6 +44,7 @@ import xynolog.types.ConformanceDriverLineState
 import xynolog.types.ConnectionState
 import xynolog.types.CreateResourceResponse
 import xynolog.types.GivenTextKind
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -84,8 +84,8 @@ private class Client(val token: MutableStateFlow<String?>, val transport: HttpTr
 private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
     override val operations = setOf(
         "open", "close", "set-token", "listen", "subscribe-resource", "release-resource", "emit", "request", "abandon",
-        "put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "get", "get-stream",
-        "graph", "annotations", "anchored-text",
+        "put", "upload", "upload-unsized", "upload-held", "resize-held", "put-representation", "put-anchored-text", "get", "get-stream",
+        "graph", "annotations",
         "put-message", "put-given-text", "conversation", "conversation-run",
         "health", "status", "current-user", "media-url", "protected-resource-metadata", "sync",
     )
@@ -142,10 +142,10 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             Files.write(file, decoded(args))
         }
         "put-representation" -> answered(current().content.putRepresentation(resource(args.text("resource"), "resource"), further(args)).await())
+        "put-anchored-text" -> putAnchoredText(args)
         "get", "get-stream" -> get(args, op == "get-stream")
         "graph" -> answered(current().content.getResourceGraph(resource(args.text("resource"), "resource")))
         "annotations" -> answered(current().content.getAnnotations(resource(args.text("resource"), "resource")))
-        "anchored-text" -> answered(current().content.getAnchoredText(resource(args.text("resource"), "resource")))
         "put-message" -> putMessage(args)
         "put-given-text" -> putGivenText(args)
         "conversation" -> answered(current().content.getConversation(conversation(args)))
@@ -274,6 +274,20 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
         )
     }
 
+    /** An upload of `args`' bytes as the anchored text of what a resource shows, or showed. */
+    private suspend fun putAnchoredText(args: JsonObject): JsonElement {
+        val request = PutAnchoredTextRequest(
+            file = byteSourceOf(decoded(args)),
+            contentChecksum = args.text("contentChecksum"),
+            replaces = args.optionalText("replaces"),
+            jobId = args["jobId"]?.let(Stated::jobId),
+            attempt = args["attempt"]?.let(Stated::attempt),
+            language = args.optionalText("language"),
+            instrument = args["instrument"]?.let(Stated::instrument),
+        )
+        return answered(current().content.putAnchoredText(resource(args.text("resource"), "resource"), request).await())
+    }
+
     /** An upload of `args`' bytes, as the source `source` makes of them, and of the further files `args` states. */
     private suspend fun put(id: Long, args: JsonObject, reporting: Boolean, source: (ByteArray) -> ByteSource): JsonElement {
         val request = PutBinaryRequest(
@@ -289,7 +303,8 @@ private class WireDriver(private val abandon: (Long) -> Boolean) : Driver {
             generationPrompt = args.optionalText("generationPrompt"),
             originatedFrom = args["originatedFrom"]?.let(Stated::origin),
             instrument = args["instrument"]?.let(Stated::instrument),
-            jobId = args.optionalText("jobId")?.let { JobId.parse(it) ?: throw Misuse("jobId: $it is not a job's id") },
+            jobId = args["jobId"]?.let(Stated::jobId),
+            attempt = args["attempt"]?.let(Stated::attempt),
             isDraft = if ("isDraft" in args) (args["isDraft"] as? JsonPrimitive)?.booleanOrNull ?: throw Misuse("isDraft must be a boolean") else null,
         )
         val upload = current().content.putBinary(request)

@@ -9,7 +9,7 @@ import {
   resourceContextFor,
   annotationContextFor,
 } from '../../../__tests__/fixtures/gathered-context';
-import { TransportError } from '@xynolog/core';
+import { TransportError, userId } from '@xynolog/core';
 import { assertStateUnitAxioms } from '@xynolog/core/testing/axioms';
 
 // The job's resource is derived FROM the focus — the state unit passes the
@@ -33,16 +33,18 @@ describe('createYieldStateUnit', () => {
   });
 
   // The unit's arguments ARE `yield.delegate`'s, so every parameter the job
-  // takes, and the stall deadline, reach it untouched — no per-field
+  // takes, and whom it is asked of, reach it untouched — no per-field
   // restatement to fall behind.
 
-  it('forwards outputMediaType — every other parameter, and the stall deadline — untouched', () => {
+  it('forwards outputMediaType — every other parameter, and whom the job is asked of — untouched', () => {
+    const bob = userId('did:web:kb.example.org:users:bob');
     const delegateFn = vi.fn(() => new Observable(() => {}));
     tc = withYield(delegateFn);
     const stateUnit = createYieldStateUnit(tc.client, 'en');
 
     stateUnit.generate(
       {
+        yields: 'resource',
         title: 'Test',
         storageUri: 'store://t',
         outputMediaType: 'application/pdf',
@@ -50,7 +52,7 @@ describe('createYieldStateUnit', () => {
         task: 'summary',
         context: CTX_RES,
       },
-      90_000,
+      bob,
     );
 
     expect(delegateFn).toHaveBeenCalledWith(
@@ -60,7 +62,7 @@ describe('createYieldStateUnit', () => {
         task: 'summary',
         context: CTX_RES,
       }),
-      90_000,
+      bob,
     );
     stateUnit.dispose();
   });
@@ -71,6 +73,7 @@ describe('createYieldStateUnit', () => {
     const stateUnit = createYieldStateUnit(tc.client, 'en');
 
     stateUnit.generate({
+      yields: 'resource',
       title: 'Test',
       storageUri: 'store://t',
       context: CTX_RES,
@@ -84,13 +87,13 @@ describe('createYieldStateUnit', () => {
 });
 
 describe('YieldStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
+  it('satisfies the StateUnit axioms', async () => {
     const opts = { title: 'T', storageUri: 'file://x' };
     // Gateway stub errors synchronously: drive()'s error path runs (no throw) and
     // the unit holds no timer, so none leaks across runs.
     const stub = () =>
       new Observable((s) => s.error(new TransportError('axiom-stub', 'error')));
-    assertStateUnitAxioms<YieldStateUnit>({
+    await assertStateUnitAxioms<YieldStateUnit>({
       setup: () => {
         const tc = makeTestClient({ yield: { delegate: vi.fn(stub) } });
         return {
@@ -98,16 +101,11 @@ describe('YieldStateUnit — StateUnit axioms', () => {
           teardown: () => tc.bus.destroy(),
         };
       },
-      surfaces: (u) => [
-        u.isGenerating$,
-        u.progress$,
-        u.outcome$,
-        u.failure$,
-        u.jobId$,
-      ],
+      surfaces: (u) => [u.isGenerating$, u.job$, u.failure$],
       invocations: (u) => [
-        () => u.generate({ ...opts, context: CTX_ANN }),
-        () => u.generate({ ...opts, context: CTX_RES }),
+        () => u.generate({ yields: 'resource', ...opts, context: CTX_ANN }),
+        () => u.generate({ yields: 'resource', ...opts, context: CTX_RES }),
+        () => u.dismissJob(),
       ],
       numRuns: 15,
     });

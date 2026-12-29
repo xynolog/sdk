@@ -30,7 +30,7 @@ func readFirstResource(
 // README examples begin
 func generate(
   from resource: ResourceId, using client: XynologClient
-) async throws -> YieldJobCompleteCommand {
+) async throws -> JobComplete {
   let context = try await client.gather.resource(resource)
   let run = try client.yield.delegate(
     GenerationJobParams(title: "Summary", storageUri: "file://summary.md", context: context))

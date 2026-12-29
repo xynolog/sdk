@@ -15,15 +15,21 @@ from xynolog.cache import Cache
 from xynolog.cached import Cached, Keyed, Source, itself, shown
 from xynolog.channels import BROWSE_CLICK, BROWSE_RESOURCE_OPEN, BROWSE_RESOURCE_VIEWED
 from xynolog.errors import XynologError
-from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, RunId, UserId
 from xynolog.model import stated
 from xynolog.namespaces.links import Links
 from xynolog.namespaces.live import LIMITS_HOLDERS, ConversationsAsked, Live
-from xynolog.operations import BROWSE_ANNOTATION_HISTORY_REQUESTED, BROWSE_DIRECTORY_REQUESTED, BROWSE_KB_REQUESTED
+from xynolog.operations import (
+    BROWSE_ANNOTATION_HISTORY_REQUESTED,
+    BROWSE_DIRECTORY_REQUESTED,
+    BROWSE_KB_REQUESTED,
+    BROWSE_PROFILES_REQUESTED,
+)
 from xynolog.resources import decode_representation
 from xynolog.stored import WHOLE_KEY
 from xynolog.transport import ContentTransport, ResourceHold
 from xynolog.types import (
+    Agent,
     AnchoredTextAnswer,
     AnchorRect,
     Annotation,
@@ -35,6 +41,7 @@ from xynolog.types import (
     BrowseDirectoryRequestSort,
     BrowseDirectoryResultResponse,
     BrowseKbRequest,
+    BrowseProfilesRequest,
     BrowseResourceOpenEvent,
     BrowseResourcesRequest,
     BrowseResourceViewedEvent,
@@ -64,9 +71,7 @@ __all__ = ["BrowseNamespace"]
 def _joined(engines: list[EngineEntry], reported: list[EngineLimits]) -> EnginesWithLimits:
     """The engines with each reported engine's limits on its entries."""
     by_engine = {each.engine: each.limits for each in reversed(reported)}
-    return EnginesWithLimits(
-        [stated(EngineWithLimits(engine=entry.engine, jobs=entry.jobs, limits=by_engine.get(entry.engine))) for entry in engines]
-    )
+    return EnginesWithLimits([stated(EngineWithLimits(engine=entry.engine, limits=by_engine.get(entry.engine))) for entry in engines])
 
 
 def _listed(answer: GetAnnotationsResponse) -> list[Annotation]:
@@ -289,7 +294,19 @@ class BrowseNamespace:
         return await self._content.get_resource_graph(resource_id)
 
     async def resource_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
-        """A resource's anchored text: the text of its content with where each run is on a page, a stored decline, or why there is none."""
+        """A resource's anchored text: the one read from its display's present bytes.
+
+        That is the text with the place of each word, or a decline that says
+        why it has none. Where nobody has added one yet, or the resource can
+        have none, the answer says that.
+
+        It is one of the resource's files, and this is one request for it, by
+        its media type: which file that is, the knowledge base says.
+
+        It never waits for a text. Whoever wants to know when one is there
+        reads again as the resource's `yield:representation-added` and
+        `yield:updated` arrive.
+        """
         return await self._content.get_anchored_text(resource_id)
 
     async def resource_representation(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
@@ -315,6 +332,14 @@ class BrowseNamespace:
             path=BROWSE_FILES_DIR_PATH if dir_path is None else dir_path, sort=BROWSE_FILES_SORT if sort is None else sort
         )
         return (await self._links.request(BROWSE_DIRECTORY_REQUESTED, request)).response
+
+    async def profiles(self, dids: Sequence[UserId] | None = None) -> list[Agent]:
+        """Everybody the knowledge base knows by name, or those of `dids`.
+
+        It is whom a job can be asked of, and who somebody is that a job or an event names.
+        """
+        request = BrowseProfilesRequest(dids=None if dids is None else list(dids))
+        return (await self._links.request(BROWSE_PROFILES_REQUESTED, request)).response.profiles
 
     async def kb(self) -> KbDescription:
         """What the knowledge base says of itself: its name and domain, and its working tree's branch.

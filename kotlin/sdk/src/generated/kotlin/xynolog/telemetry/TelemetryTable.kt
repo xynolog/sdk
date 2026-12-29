@@ -23,7 +23,7 @@ internal object TelemetryTable {
     val CONTENT_PUT: SpanRow = SpanRow("content.put", SpanKind.CLIENT)
 
     /**
-     * A read of a resource's bytes.
+     * A read of a resource's bytes, or of its anchored text, which is one of its files.
      */
     val CONTENT_GET: SpanRow = SpanRow("content.get", SpanKind.CLIENT)
 
@@ -31,11 +31,6 @@ internal object TelemetryTable {
      * A read of a resource's description.
      */
     val CONTENT_GET_GRAPH: SpanRow = SpanRow("content.get_graph", SpanKind.CLIENT)
-
-    /**
-     * A read of a resource's anchored text.
-     */
-    val CONTENT_GET_ANCHORED_TEXT: SpanRow = SpanRow("content.get_anchored_text", SpanKind.CLIENT)
 
     /**
      * A read of a resource's annotations.

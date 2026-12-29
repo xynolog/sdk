@@ -144,10 +144,11 @@ def test_there_is_a_builder_here_for_each_the_table_names_and_no_other() -> None
         assert builder is getattr(annotations, as_python_spells(name))
 
 
-def test_the_module_offers_its_readers_its_builders_and_the_types_the_builders_take_and_give() -> None:
+def test_the_module_offers_the_functions_the_tables_name_and_the_types_the_builders_take_and_give() -> None:
     readers = xynolog_protocol_data.annotations_reader_cases(PROTOCOL).readers
+    of_a_pdf_s_rectangle = xynolog_protocol_data.annotations_pdf_fragment_cases(PROTOCOL).functions
     functions = {name for name in annotations.__all__ if inspect.isfunction(getattr(annotations, name))}
-    assert functions == {as_python_spells(name) for name in [*readers, *TABLE.builders]}
+    assert functions == {as_python_spells(name) for name in [*readers, *TABLE.builders, *of_a_pdf_s_rectangle]}
     assert set(annotations.__all__) - functions == {
         "AnchorMethod",
         "MatchQuality",

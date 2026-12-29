@@ -6,12 +6,22 @@ package servicetexts
 
 import "fmt"
 
+// ArchivistLayoutStackInference fills
+// protocol/specs/src/archivist/layout.json, /stack/inference. Where the
+// stack's documents are in the working tree: the launcher reads them, and the
+// Archivist does not. An Inference document, by its `metadata.name`.
+func ArchivistLayoutStackInference(inferenceName string) string {
+	return ".xyno/stack/inference/" + inferenceName + ".yaml"
+}
+
 // ArchivistLayoutStreamsResourceName fills
 // protocol/specs/src/archivist/layout.json, /streams/resource/name. Each kind
 // of stream the record has, as definitions/tables/bus/registry.ml says which
 // kind an event is in: what a stream of it is called, and its directory. A
-// resource's stream. The stream's name: what follows the knowledge base's DID
-// and a `/` in a link to what it is of.
+// resource's stream. Its directory also holds the resource's anchored texts,
+// each named by the content it was read from, which is no event file's name.
+// The stream's name: what follows the knowledge base's DID and a `/` in a
+// link to what it is of.
 func ArchivistLayoutStreamsResourceName(resourceId string) string {
 	return "resources/" + resourceId
 }
@@ -20,9 +30,11 @@ func ArchivistLayoutStreamsResourceName(resourceId string) string {
 // protocol/specs/src/archivist/layout.json, /streams/resource/path. Each kind
 // of stream the record has, as definitions/tables/bus/registry.ml says which
 // kind an event is in: what a stream of it is called, and its directory. A
-// resource's stream. Its path in its tree, `/`-separated.
+// resource's stream. Its directory also holds the resource's anchored texts,
+// each named by the content it was read from, which is no event file's name.
+// Its path in its tree, `/`-separated.
 func ArchivistLayoutStreamsResourcePath(shard string, resourceId string) string {
-	return ".xynolog/events/" + shard + "/" + resourceId
+	return ".xyno/resources/" + shard + "/" + resourceId
 }
 
 // ArchivistLayoutStreamsPrincipalName fills
@@ -42,7 +54,7 @@ func ArchivistLayoutStreamsPrincipalName(principalDid string) string {
 // directory. A person's stream, or an agent's. Its path in its tree,
 // `/`-separated.
 func ArchivistLayoutStreamsPrincipalPath(shard string, didHash string) string {
-	return ".xynolog/principals/" + shard + "/" + didHash
+	return ".xyno/principals/" + shard + "/" + didHash
 }
 
 // ArchivistLayoutStreamsConversationName fills
@@ -64,16 +76,16 @@ func ArchivistLayoutStreamsConversationName(conversationId string) string {
 // the conversation's messages, each named by its resource's id, which is no
 // event file's name. Its path in its tree, `/`-separated.
 func ArchivistLayoutStreamsConversationPath(shard string, conversationId string) string {
-	return ".xynolog/conversations/" + shard + "/" + conversationId
+	return ".xyno/conversations/" + shard + "/" + conversationId
 }
 
 // ArchivistLayoutChosenFilesMessagePath fills
 // protocol/specs/src/archivist/layout.json, /chosenFiles/message/path. Where
 // the file of a resource is, when the Archivist chooses its place and no
-// sender names one. A message of a conversation. Its path in its tree,
-// `/`-separated.
+// sender names one. A message of a conversation, in the conversation's
+// directory. Its path in its tree, `/`-separated.
 func ArchivistLayoutChosenFilesMessagePath(shard string, conversationId string, resourceId string) string {
-	return ".xynolog/conversations/" + shard + "/" + conversationId + "/" + resourceId
+	return ".xyno/conversations/" + shard + "/" + conversationId + "/" + resourceId
 }
 
 // ArchivistLayoutChosenFilesGivenTextPath fills
@@ -82,7 +94,17 @@ func ArchivistLayoutChosenFilesMessagePath(shard string, conversationId string, 
 // no sender names one. A text given to a model: its instructions, or its tool
 // definitions. Its path in its tree, `/`-separated.
 func ArchivistLayoutChosenFilesGivenTextPath(contentChecksum string) string {
-	return ".xynolog/conversations/given/" + contentChecksum
+	return ".xyno/conversations/given/" + contentChecksum
+}
+
+// ArchivistLayoutChosenFilesAnchoredTextPath fills
+// protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
+// Where the file of a resource is, when the Archivist chooses its place and
+// no sender names one. The anchored text of one content of a resource, which
+// has at most one: it is in the resource's directory, named by that content's
+// checksum. Its path in its tree, `/`-separated.
+func ArchivistLayoutChosenFilesAnchoredTextPath(shard string, resourceId string, contentChecksum string) string {
+	return ".xyno/resources/" + shard + "/" + resourceId + "/" + contentChecksum + ".json"
 }
 
 // ArchivistLayoutEventFileName fills
@@ -108,29 +130,20 @@ func ArchivistLayoutStorageUriIndexPath(shard string, uriHash string) string {
 	return "projections/storage-uri/" + shard + "/" + uriHash + ".json"
 }
 
-// ArchivistLayoutAnchoredTextEntryPath fills
-// protocol/specs/src/archivist/layout.json, /anchoredTextEntry/path. An entry
-// of the anchored-text store, keyed by the checksum of the content it was
-// extracted from. Its path in its tree, `/`-separated.
-func ArchivistLayoutAnchoredTextEntryPath(shard string, contentChecksum string) string {
-	return shard + "/" + contentChecksum + ".json"
-}
-
 // ArchivistMessagesBootNoProjectFile fills
 // protocol/specs/src/archivist/messages.json, /boot/0/refusal. The working
-// tree commits no `.xynolog/config.yaml`, so it declares no `site.domain`
-// (step 3).
+// tree commits no project file, so it declares no `site.domain` (step 3).
 func ArchivistMessagesBootNoProjectFile() string {
-	return "The knowledge base commits no .xynolog/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
+	return "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for"
 }
 
 // ArchivistMessagesBootMisplacedEvents fills
 // protocol/specs/src/archivist/messages.json, /boot/1/refusal. The tree holds
 // an event file, one named as `eventFile` in
-// definitions/tables/archivist/layout.ml says, somewhere under `.xynolog/`
-// where no stream is (step 3): `{root}` is the document's `root`, and
-// `{file}` the file's path from it, `/`-separated. Of several, any one is
-// named.
+// definitions/tables/archivist/layout.ml says, somewhere in the knowledge
+// base's folder where no stream is (step 3): `{root}` is the document's
+// `root`, and `{file}` the file's path from it, `/`-separated. Of several,
+// any one is named.
 func ArchivistMessagesBootMisplacedEvents(root string, file string) string {
 	return "The knowledge base at " + root + " holds events where no log is kept, in " + file + ". Nothing was changed. Move that log to its place, or delete it, and start again."
 }
@@ -180,11 +193,11 @@ func ArchivistMessagesUnsentNotSent(why string) string {
 	return "The answer could not be sent: " + why
 }
 
-// ArchivistMessagesRefusalsUncitedWorker fills
-// protocol/specs/src/archivist/messages.json, /refusals/0/message. A sender
-// holding the worker role whose command cites no `jobId`.
-func ArchivistMessagesRefusalsUncitedWorker(channel string) string {
-	return channel + " refused: a worker-role emitter must cite the job it fulfils in `jobId`"
+// ArchivistMessagesRefusalsJobHalfCited fills
+// protocol/specs/src/archivist/messages.json, /refusals/0/message. A command
+// that has one of `jobId` and `attempt` and not the other.
+func ArchivistMessagesRefusalsJobHalfCited(channel string) string {
+	return channel + " refused: a write for a job names both `jobId` and `attempt`"
 }
 
 // ArchivistMessagesRefusalsUnassignedJob fills
@@ -198,22 +211,56 @@ func ArchivistMessagesRefusalsUnassignedJob(channel string, jobId string, resour
 
 // ArchivistMessagesRefusalsNotTheHolder fills
 // protocol/specs/src/archivist/messages.json, /refusals/2/message. A command
-// citing a job whose recorded holder is not its sender: `{jobId}` is the
-// cited job, `{holder}` the assignment's `holder` or the sender of the
-// `yield:created` the job made, and `{writer}` the command's sender.
+// citing a job that its sender was not the last to take: `{jobId}` is the
+// cited job, `{holder}` the `holder` of its last `job:assigned`, and
+// `{writer}` the command's sender.
 func ArchivistMessagesRefusalsNotTheHolder(channel string, jobId string, holder string, writer string) string {
 	return channel + " refused: job " + jobId + "'s recorded holder is " + holder + ", not the writer " + writer
 }
 
+// ArchivistMessagesRefusalsAttemptNotOpen fills
+// protocol/specs/src/archivist/messages.json, /refusals/3/message. A command
+// citing an attempt of its sender's that is not the job's last, or is over:
+// `{attempt}` is the attempt, and `{jobId}` the cited job.
+func ArchivistMessagesRefusalsAttemptNotOpen(channel string, attempt string, jobId string) string {
+	return channel + " refused: attempt " + attempt + " of job " + jobId + " is not open"
+}
+
+// ArchivistMessagesRefusalsJobNotForThis fills
+// protocol/specs/src/archivist/messages.json, /refusals/4/message. A command
+// that writes what the cited job is not for (ARCHIVIST.md § What a job is
+// for): `{jobId}` is the cited job, and `{resourceId}` the resource the
+// command writes on, or, for `yield:create`, names in `generatedFrom`.
+func ArchivistMessagesRefusalsJobNotForThis(channel string, jobId string, resourceId string) string {
+	return channel + " refused: job " + jobId + " does not ask for this of " + resourceId
+}
+
+// ArchivistMessagesRefusalsJobMadeAnother fills
+// protocol/specs/src/archivist/messages.json, /refusals/5/message. A command
+// citing a job that has made its resource, and that would record another than
+// the one there: `{jobId}` is the cited job, and `{resourceId}` the resource
+// it made.
+func ArchivistMessagesRefusalsJobMadeAnother(channel string, jobId string, resourceId string) string {
+	return channel + " refused: job " + jobId + " has made " + resourceId + ", from other fields or other content"
+}
+
+// ArchivistMessagesRefusalsAnnotationElsewhere fills
+// protocol/specs/src/archivist/messages.json, /refusals/6/message. An
+// annotation whose target is not the resource the command names: `{source}`
+// is the target's, and `{resourceId}` the command's.
+func ArchivistMessagesRefusalsAnnotationElsewhere(channel string, source string, resourceId string) string {
+	return channel + " refused: an annotation is recorded on the resource it targets, " + source + ", and not on " + resourceId
+}
+
 // ArchivistMessagesRefusalsSourcelessCreate fills
-// protocol/specs/src/archivist/messages.json, /refusals/3/message. A
+// protocol/specs/src/archivist/messages.json, /refusals/7/message. A
 // `yield:create` that cites a job and names no `generatedFrom.resourceId`.
 func ArchivistMessagesRefusalsSourcelessCreate() string {
 	return "yield:create refused: a create citing a job must name the source resource its job was assigned on (generatedFrom.resourceId)"
 }
 
 // ArchivistMessagesRefusalsAnnotationWithProvenance fills
-// protocol/specs/src/archivist/messages.json, /refusals/4/message. An
+// protocol/specs/src/archivist/messages.json, /refusals/8/message. An
 // annotation that arrives with a member the knowledge base sets: `{member}`
 // is the first it has of `creator`, `generator`, `wasAttributedTo`,
 // `instrument`, in that order, and `{annotationId}` is its `id`. What it was
@@ -223,7 +270,7 @@ func ArchivistMessagesRefusalsAnnotationWithProvenance(channel string, member st
 }
 
 // ArchivistMessagesRefusalsNotAnnotatable fills
-// protocol/specs/src/archivist/messages.json, /refusals/5/message. A target
+// protocol/specs/src/archivist/messages.json, /refusals/9/message. A target
 // whose resource's content cannot be annotated: `{mediaType}` is its media
 // type.
 func ArchivistMessagesRefusalsNotAnnotatable(mediaType string) string {
@@ -231,7 +278,7 @@ func ArchivistMessagesRefusalsNotAnnotatable(mediaType string) string {
 }
 
 // ArchivistMessagesRefusalsUpdateNotTheDisplay fills
-// protocol/specs/src/archivist/messages.json, /refusals/6/message. New
+// protocol/specs/src/archivist/messages.json, /refusals/10/message. New
 // content at a place the resource's display is not at, or for a resource the
 // record holds no display of: `{uri}` is the URI.
 func ArchivistMessagesRefusalsUpdateNotTheDisplay(uri string) string {
@@ -239,14 +286,14 @@ func ArchivistMessagesRefusalsUpdateNotTheDisplay(uri string) string {
 }
 
 // ArchivistMessagesRefusalsStorageUriScheme fills
-// protocol/specs/src/archivist/messages.json, /refusals/7/message. A storage
+// protocol/specs/src/archivist/messages.json, /refusals/11/message. A storage
 // URI that does not begin `file://`: `{uri}` is the URI.
 func ArchivistMessagesRefusalsStorageUriScheme(uri string) string {
 	return "Invalid storage URI (must start with file://): " + uri
 }
 
 // ArchivistMessagesRefusalsStorageUriOutside fills
-// protocol/specs/src/archivist/messages.json, /refusals/8/message. A storage
+// protocol/specs/src/archivist/messages.json, /refusals/12/message. A storage
 // URI that begins `file://` and either names the working tree's root or has a
 // `..` part: `{uri}` is the URI.
 func ArchivistMessagesRefusalsStorageUriOutside(uri string) string {
@@ -254,7 +301,7 @@ func ArchivistMessagesRefusalsStorageUriOutside(uri string) string {
 }
 
 // ArchivistMessagesRefusalsStorageUriHidden fills
-// protocol/specs/src/archivist/messages.json, /refusals/9/message. A storage
+// protocol/specs/src/archivist/messages.json, /refusals/13/message. A storage
 // URI that is neither `storage-uri-scheme`'s nor `storage-uri-outside`'s and
 // has a part that begins `.`, what prints nothing passed over, and is not `.`
 // alone: the event log, the project file and git's own files are in such
@@ -264,7 +311,7 @@ func ArchivistMessagesRefusalsStorageUriHidden(uri string) string {
 }
 
 // ArchivistMessagesRefusalsStorageUriTaken fills
-// protocol/specs/src/archivist/messages.json, /refusals/10/message. A new
+// protocol/specs/src/archivist/messages.json, /refusals/14/message. A new
 // resource at a place a resource holds, by whatever name of the place, though
 // that resource be archived or its file be gone: `{uri}` is the URI the
 // command names.
@@ -273,7 +320,7 @@ func ArchivistMessagesRefusalsStorageUriTaken(uri string) string {
 }
 
 // ArchivistMessagesRefusalsChecksumMismatch fills
-// protocol/specs/src/archivist/messages.json, /refusals/11/message. Content
+// protocol/specs/src/archivist/messages.json, /refusals/15/message. Content
 // registered whose file is not the checksum expected: `{uri}` is the URI,
 // `{expected}` the first 8 characters of the checksum expected, and
 // `{actual}` the first 8 of the file's.
@@ -282,7 +329,7 @@ func ArchivistMessagesRefusalsChecksumMismatch(uri string, expected string, actu
 }
 
 // ArchivistMessagesRefusalsEntityTypeNotRegistered fills
-// protocol/specs/src/archivist/messages.json, /refusals/12/message. Types to
+// protocol/specs/src/archivist/messages.json, /refusals/16/message. Types to
 // add that are not in the vocabulary: `{types}` is each that is not, in the
 // order the command names them, joined by `, `.
 func ArchivistMessagesRefusalsEntityTypeNotRegistered(types string) string {
@@ -290,16 +337,17 @@ func ArchivistMessagesRefusalsEntityTypeNotRegistered(types string) string {
 }
 
 // ArchivistMessagesRefusalsResourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/13/message. A
-// resource with no events; and, for `mark:create-request`, a target whose
-// resource the Archivist holds no view of, or whose view holds no display, so
-// names no media type to annotate.
+// protocol/specs/src/archivist/messages.json, /refusals/17/message. A
+// resource with no events; for `mark:create-request`, also one whose view
+// holds no display, so names no media type to annotate; and for
+// `yield:create`, one whose annotation `generatedFrom` names, which the new
+// resource would be linked from.
 func ArchivistMessagesRefusalsResourceNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesRefusalsAnnotatedResourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/14/message. An
+// protocol/specs/src/archivist/messages.json, /refusals/18/message. An
 // annotation asked for on a resource the Archivist holds no view of:
 // `{resourceId}` is the resource's id.
 func ArchivistMessagesRefusalsAnnotatedResourceNotFound(resourceId string) string {
@@ -307,77 +355,77 @@ func ArchivistMessagesRefusalsAnnotatedResourceNotFound(resourceId string) strin
 }
 
 // ArchivistMessagesRefusalsAnnotationNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/15/message. An
+// protocol/specs/src/archivist/messages.json, /refusals/19/message. An
 // annotation the resource's view does not hold.
 func ArchivistMessagesRefusalsAnnotationNotFound() string {
 	return "Annotation not found"
 }
 
 // ArchivistMessagesRefusalsPathEscapes fills
-// protocol/specs/src/archivist/messages.json, /refusals/16/message. A path
+// protocol/specs/src/archivist/messages.json, /refusals/20/message. A path
 // outside the working tree.
 func ArchivistMessagesRefusalsPathEscapes() string {
 	return "path escapes project root"
 }
 
 // ArchivistMessagesRefusalsPathNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/17/message. A path of
+// protocol/specs/src/archivist/messages.json, /refusals/21/message. A path of
 // the working tree that is not there.
 func ArchivistMessagesRefusalsPathNotFound() string {
 	return "path not found"
 }
 
 // ArchivistMessagesRefusalsCloneSourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/18/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/22/message. A token
 // asked for a resource with no view.
 func ArchivistMessagesRefusalsCloneSourceNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesRefusalsCloneContentNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/19/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/23/message. A token
 // asked for a resource whose content is not in the working tree.
 func ArchivistMessagesRefusalsCloneContentNotFound() string {
 	return "Resource content not found"
 }
 
 // ArchivistMessagesRefusalsInvalidToken fills
-// protocol/specs/src/archivist/messages.json, /refusals/20/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/24/message. A token
 // the Archivist did not issue, or has forgotten or spent.
 func ArchivistMessagesRefusalsInvalidToken() string {
 	return "Invalid or expired token"
 }
 
 // ArchivistMessagesRefusalsTokenExpired fills
-// protocol/specs/src/archivist/messages.json, /refusals/21/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/25/message. A token
 // issued more than fifteen minutes before.
 func ArchivistMessagesRefusalsTokenExpired() string {
 	return "Token expired"
 }
 
 // ArchivistMessagesRefusalsTokenSourceNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/22/message. A token
+// protocol/specs/src/archivist/messages.json, /refusals/26/message. A token
 // whose resource is no longer held.
 func ArchivistMessagesRefusalsTokenSourceNotFound() string {
 	return "Source resource not found"
 }
 
 // ArchivistMessagesRefusalsConversationNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/23/message. A
+// protocol/specs/src/archivist/messages.json, /refusals/27/message. A
 // conversation that has no turn: only a turn begins one.
 func ArchivistMessagesRefusalsConversationNotFound() string {
 	return "Conversation not found"
 }
 
 // ArchivistMessagesRefusalsRunNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/24/message. A run the
+// protocol/specs/src/archivist/messages.json, /refusals/28/message. A run the
 // conversation does not have: `{runId}` is the run.
 func ArchivistMessagesRefusalsRunNotFound(runId string) string {
 	return "Run " + runId + " is not in the conversation"
 }
 
 // ArchivistMessagesRefusalsTurnNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/25/message. A turn to
+// protocol/specs/src/archivist/messages.json, /refusals/29/message. A turn to
 // come after, to answer or to show from that the conversation does not have:
 // `{turnId}` is the turn. A conversation that has no turn yet has none to
 // come after.
@@ -386,14 +434,14 @@ func ArchivistMessagesRefusalsTurnNotFound(turnId string) string {
 }
 
 // ArchivistMessagesRefusalsMessageNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/26/message. A turn
+// protocol/specs/src/archivist/messages.json, /refusals/30/message. A turn
 // whose message is a resource with no view.
 func ArchivistMessagesRefusalsMessageNotFound() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesRefusalsIdTaken fills
-// protocol/specs/src/archivist/messages.json, /refusals/27/message. An id the
+// protocol/specs/src/archivist/messages.json, /refusals/31/message. An id the
 // conversation has for something else, or for what another principal sent:
 // `{kind}` is `turn`, `run` or `call`, and `{id}` the id. For
 // `conversation:return-tool` it is a call that has another result. For
@@ -405,7 +453,7 @@ func ArchivistMessagesRefusalsIdTaken(kind string, id string) string {
 }
 
 // ArchivistMessagesRefusalsRunOver fills
-// protocol/specs/src/archivist/messages.json, /refusals/28/message. A run
+// protocol/specs/src/archivist/messages.json, /refusals/32/message. A run
 // that is over, by its turn or by its end, and whose ending is not this
 // command: `{runId}` is the run.
 func ArchivistMessagesRefusalsRunOver(runId string) string {
@@ -413,7 +461,7 @@ func ArchivistMessagesRefusalsRunOver(runId string) string {
 }
 
 // ArchivistMessagesRefusalsAnswerElsewhere fills
-// protocol/specs/src/archivist/messages.json, /refusals/29/message. A turn
+// protocol/specs/src/archivist/messages.json, /refusals/33/message. A turn
 // made by a run that does not come after the turn the run answers, next or
 // further on: `{turnId}` is the turn the run answers, and `{runId}` the run.
 func ArchivistMessagesRefusalsAnswerElsewhere(turnId string, runId string) string {
@@ -421,7 +469,7 @@ func ArchivistMessagesRefusalsAnswerElsewhere(turnId string, runId string) strin
 }
 
 // ArchivistMessagesRefusalsShownElsewhere fills
-// protocol/specs/src/archivist/messages.json, /refusals/30/message. A turn to
+// protocol/specs/src/archivist/messages.json, /refusals/34/message. A turn to
 // show from that is not the turn the run answers, nor on the way back from
 // it: `{turnId}` is the turn to show from, and `{answersTurnId}` the one the
 // run answers.
@@ -430,7 +478,7 @@ func ArchivistMessagesRefusalsShownElsewhere(turnId string, answersTurnId string
 }
 
 // ArchivistMessagesRefusalsNotAGivenText fills
-// protocol/specs/src/archivist/messages.json, /refusals/31/message. A text
+// protocol/specs/src/archivist/messages.json, /refusals/35/message. A text
 // the model is given by a resource that is not there, or was made as neither
 // instructions nor tool definitions: `{resourceId}` is the resource.
 func ArchivistMessagesRefusalsNotAGivenText(resourceId string) string {
@@ -438,7 +486,7 @@ func ArchivistMessagesRefusalsNotAGivenText(resourceId string) string {
 }
 
 // ArchivistMessagesRefusalsCallNotFound fills
-// protocol/specs/src/archivist/messages.json, /refusals/32/message. A result
+// protocol/specs/src/archivist/messages.json, /refusals/36/message. A result
 // of a call the run did not make: `{callId}` is the call, and `{runId}` the
 // run.
 func ArchivistMessagesRefusalsCallNotFound(runId string, callId string) string {
@@ -446,7 +494,7 @@ func ArchivistMessagesRefusalsCallNotFound(runId string, callId string) string {
 }
 
 // ArchivistMessagesRefusalsContentFixed fills
-// protocol/specs/src/archivist/messages.json, /refusals/33/message. New
+// protocol/specs/src/archivist/messages.json, /refusals/37/message. New
 // content for a resource made for a conversation: `{resourceId}` is the
 // resource, and `{madeAs}` what it was made as.
 func ArchivistMessagesRefusalsContentFixed(resourceId string, madeAs string) string {
@@ -535,7 +583,8 @@ func ArchivistMessagesHttpContentNoResource(id string) string {
 
 // ArchivistMessagesHttpContentNoRepresentation fills
 // protocol/specs/src/archivist/messages.json, /http/11/error. A view with no
-// display, or one with no storage URI: `{id}` is the path's id.
+// display, or one with no storage URI, and a read whose `Accept` does not
+// name `application/ld+json`: `{id}` is the path's id.
 func ArchivistMessagesHttpContentNoRepresentation(id string) string {
 	return "Resource representation not found: no storageUri for " + id
 }
@@ -548,79 +597,54 @@ func ArchivistMessagesHttpContentNoChecksum(id string, checksum string) string {
 	return "Resource representation not found: " + id + " holds none with checksum " + checksum
 }
 
+// ArchivistMessagesHttpContentTextNotYet fills
+// protocol/specs/src/archivist/messages.json, /http/13/error. A read with no
+// `checksum` whose `Accept` allows an anchored text and nothing the resource
+// has, where the text of its display's type is derived and none has been read
+// from its present bytes: `{id}` is the path's id.
+func ArchivistMessagesHttpContentTextNotYet(id string) string {
+	return "Not acceptable: no anchored text of " + id + " has been read from its present content"
+}
+
+// ArchivistMessagesHttpContentNoSuchType fills
+// protocol/specs/src/archivist/messages.json, /http/14/error. Any other read
+// with no `checksum` whose `Accept` allows nothing the resource has: `{id}`
+// is the path's id.
+func ArchivistMessagesHttpContentNoSuchType(id string) string {
+	return "Not acceptable: " + id + " holds no representation of a media type that Accept allows"
+}
+
 // ArchivistMessagesHttpContentRangeNotSatisfiable fills
-// protocol/specs/src/archivist/messages.json, /http/13/error. A `Range` that
+// protocol/specs/src/archivist/messages.json, /http/15/error. A `Range` that
 // is answered 416 by contract/TRANSPORT-HTTP.md § A range of a resource's
 // bytes: `{length}` is how many bytes the representation holds.
 func ArchivistMessagesHttpContentRangeNotSatisfiable(length string) string {
 	return "Range not satisfiable: the representation holds " + length + " bytes"
 }
 
-// ArchivistMessagesHttpJsonldNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/14/error. A resource with
-// no events.
-func ArchivistMessagesHttpJsonldNotFound() string {
-	return "Resource not found"
-}
-
 // ArchivistMessagesHttpAnnotationsNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/15/error. No view of the
+// protocol/specs/src/archivist/messages.json, /http/16/error. No view of the
 // resource, or an id that is not one.
 func ArchivistMessagesHttpAnnotationsNotFound() string {
 	return "Resource not found"
 }
 
-// ArchivistMessagesHttpAnchoredTextReadFailed fills
-// protocol/specs/src/archivist/messages.json, /http/16/error. A read of the
-// store that failed.
-func ArchivistMessagesHttpAnchoredTextReadFailed() string {
-	return "anchored-text read failed"
-}
-
-// ArchivistMessagesHttpAnchoredTextNotAWrite fills
-// protocol/specs/src/archivist/messages.json, /http/17/error. A body that is
-// not an AnchoredTextWrite: `{why}` is why, which varies.
-func ArchivistMessagesHttpAnchoredTextNotAWrite(why string) string {
-	return "The body is no AnchoredTextWrite: " + why
-}
-
-// ArchivistMessagesHttpAnchoredTextWriteNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/18/error. No view of the
-// resource, or an id that is not one.
-func ArchivistMessagesHttpAnchoredTextWriteNotFound() string {
-	return "Resource not found"
-}
-
-// ArchivistMessagesHttpAnchoredTextStoredNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/19/error. No view of the
-// resource, or an id that is not one.
-func ArchivistMessagesHttpAnchoredTextStoredNotFound() string {
-	return "Resource not found"
-}
-
-// ArchivistMessagesHttpAnchoredTextNoEntry fills
-// protocol/specs/src/archivist/messages.json, /http/20/error. No entry stored
-// for the resource's content under the stamp stated.
-func ArchivistMessagesHttpAnchoredTextNoEntry() string {
-	return "No entry is stored for this content"
-}
-
 // ArchivistMessagesHttpUploadUnattributed fills
-// protocol/specs/src/archivist/messages.json, /http/21/error. An upload
+// protocol/specs/src/archivist/messages.json, /http/17/error. An upload
 // without `Xynolog-Principal`.
 func ArchivistMessagesHttpUploadUnattributed() string {
 	return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 // ArchivistMessagesHttpUploadNotMultipart fills
-// protocol/specs/src/archivist/messages.json, /http/22/error. A body that is
+// protocol/specs/src/archivist/messages.json, /http/18/error. A body that is
 // not `multipart/form-data`.
 func ArchivistMessagesHttpUploadNotMultipart() string {
 	return "The body is not multipart/form-data"
 }
 
 // ArchivistMessagesHttpUploadUnsupportedMedia fills
-// protocol/specs/src/archivist/messages.json, /http/23/error. A `format`, the
+// protocol/specs/src/archivist/messages.json, /http/19/error. A `format`, the
 // display's or a further file's, whose media type is not one Xynolog knows:
 // `{type}` is the media type.
 func ArchivistMessagesHttpUploadUnsupportedMedia(type_ string) string {
@@ -628,7 +652,7 @@ func ArchivistMessagesHttpUploadUnsupportedMedia(type_ string) string {
 }
 
 // ArchivistMessagesHttpUploadKeyReused fills
-// protocol/specs/src/archivist/messages.json, /http/24/error. An
+// protocol/specs/src/archivist/messages.json, /http/20/error. An
 // `Idempotency-Key` whose resource was recorded from other fields or other
 // bytes of the display, a copy's key sent with no clone token, or a new
 // resource's sent with one.
@@ -636,12 +660,49 @@ func ArchivistMessagesHttpUploadKeyReused() string {
 	return "This Idempotency-Key names a resource recorded from other fields or other bytes"
 }
 
+// ArchivistMessagesHttpUploadSourceNotFound fills
+// protocol/specs/src/archivist/messages.json, /http/21/error. An upload that
+// names an annotation it was made for, on a resource with no events.
+func ArchivistMessagesHttpUploadSourceNotFound() string {
+	return "Resource not found"
+}
+
+// ArchivistMessagesHttpUploadJobNotHeld fills
+// protocol/specs/src/archivist/messages.json, /http/22/error. An upload for a
+// job in an attempt that its sender does not hold or that is over:
+// `{refusal}` is the refusal's message, as `refusals` states it of
+// `yield:create` for `unassigned-job`, `not-the-holder` or
+// `attempt-not-open`.
+func ArchivistMessagesHttpUploadJobNotHeld(refusal string) string {
+	return refusal
+}
+
+// ArchivistMessagesHttpUploadJobNotForThis fills
+// protocol/specs/src/archivist/messages.json, /http/23/error. An upload that
+// cites a job by one of `jobId` and `attempt`, cites one and names no
+// resource it was made from, or is not what the job is for: `{refusal}` is
+// the refusal's message, as `refusals` states it of `yield:create` for
+// `job-half-cited`, `sourceless-create` or `job-not-for-this`.
+func ArchivistMessagesHttpUploadJobNotForThis(refusal string) string {
+	return refusal
+}
+
+// ArchivistMessagesHttpUploadJobMadeAnother fills
+// protocol/specs/src/archivist/messages.json, /http/24/error. An upload for a
+// job that has made its resource, from other fields or other bytes of the
+// display: `{refusal}` is the refusal's message, as `refusals` states it of
+// `yield:create` for `job-made-another`.
+func ArchivistMessagesHttpUploadJobMadeAnother(refusal string) string {
+	return refusal
+}
+
 // ArchivistMessagesHttpUploadRefused fills
 // protocol/specs/src/archivist/messages.json, /http/25/error. Bytes that
-// could not be stored, the display's or a further file's, or a record that is
-// refused: `{refusal}` says why. For a file that could not be stored it has
-// the file's `storageUri`, and for a refused resource it is as `refusals`
-// states it for `yield:create`, or `yield:clone-create` with a clone token.
+// could not be stored, the display's or a further file's, or a record that
+// could not be written or is refused, a further file's or a link's among
+// them: `{refusal}` says why. For a file that could not be stored it has the
+// file's `storageUri`, and for a refused copy it is as `refusals` states it
+// for `yield:clone-create`.
 func ArchivistMessagesHttpUploadRefused(refusal string) string {
 	return refusal
 }
@@ -667,15 +728,90 @@ func ArchivistMessagesHttpRepresentationUnsupportedMedia(type_ string) string {
 	return "Unsupported media type: " + type_
 }
 
+// ArchivistMessagesHttpRepresentationNotAnAnchoredText fills
+// protocol/specs/src/archivist/messages.json, /http/29/error. An anchored
+// text whose bytes do not unpack, as definitions/tables/text/unpack_cases.ml
+// says: `{why}` is why, which varies.
+func ArchivistMessagesHttpRepresentationNotAnAnchoredText(why string) string {
+	return "The file is not an anchored text: " + why
+}
+
+// ArchivistMessagesHttpRepresentationTextHalfCited fills
+// protocol/specs/src/archivist/messages.json, /http/30/error. An anchored
+// text whose upload has one of `jobId` and `attempt` and not the other.
+func ArchivistMessagesHttpRepresentationTextHalfCited() string {
+	return "A text for a job names both `jobId` and `attempt`"
+}
+
+// ArchivistMessagesHttpRepresentationTextUnassigned fills
+// protocol/specs/src/archivist/messages.json, /http/31/error. An anchored
+// text citing a job that the resource's log holds no `job:assigned` of, and
+// that did not make the resource: `{jobId}` is the cited job, and
+// `{resourceId}` the resource.
+func ArchivistMessagesHttpRepresentationTextUnassigned(resourceId string, jobId string) string {
+	return "The log of " + resourceId + " holds no assignment of job " + jobId + ", and the job did not make it"
+}
+
+// ArchivistMessagesHttpRepresentationTextNotTheHolder fills
+// protocol/specs/src/archivist/messages.json, /http/32/error. An anchored
+// text citing a job that its sender was not the last to take: `{jobId}` is
+// the cited job, `{holder}` the `holder` of its last `job:assigned`, and
+// `{writer}` the upload's sender.
+func ArchivistMessagesHttpRepresentationTextNotTheHolder(jobId string, holder string, writer string) string {
+	return "Job " + jobId + "'s recorded holder is " + holder + ", not " + writer
+}
+
+// ArchivistMessagesHttpRepresentationTextAttemptNotOpen fills
+// protocol/specs/src/archivist/messages.json, /http/33/error. An anchored
+// text citing an attempt of its sender's that is not the job's last, or is
+// over: `{attempt}` is the attempt, and `{jobId}` the cited job.
+func ArchivistMessagesHttpRepresentationTextAttemptNotOpen(attempt string, jobId string) string {
+	return "Attempt " + attempt + " of job " + jobId + " is not open"
+}
+
+// ArchivistMessagesHttpRepresentationTextOfAnotherJob fills
+// protocol/specs/src/archivist/messages.json, /http/34/error. An anchored
+// text citing a job that is not for the text of this resource (ARCHIVIST.md §
+// What a job is for): `{jobId}` is the cited job, and `{resourceId}` the
+// resource.
+func ArchivistMessagesHttpRepresentationTextOfAnotherJob(jobId string, resourceId string) string {
+	return "Job " + jobId + " does not ask for the text of " + resourceId
+}
+
+// ArchivistMessagesHttpRepresentationTextNotDerived fills
+// protocol/specs/src/archivist/messages.json, /http/35/error. An anchored
+// text for a resource whose display has none: `{type}` is the display's media
+// type, or `no display`.
+func ArchivistMessagesHttpRepresentationTextNotDerived(type_ string) string {
+	return "This resource's text is not derived: " + type_
+}
+
+// ArchivistMessagesHttpRepresentationTextOfOtherContent fills
+// protocol/specs/src/archivist/messages.json, /http/36/error. An anchored
+// text whose `contentChecksum` is that of no content the resource's log has
+// given its display.
+func ArchivistMessagesHttpRepresentationTextOfOtherContent() string {
+	return "This text was read from content the resource never had"
+}
+
+// ArchivistMessagesHttpRepresentationTextReplaced fills
+// protocol/specs/src/archivist/messages.json, /http/37/error. An anchored
+// text whose `replaces` is not the checksum of the one its content has, or
+// that has none where its content has one: `{checksum}` is the checksum of
+// the one that content has, or `none`.
+func ArchivistMessagesHttpRepresentationTextReplaced(checksum string) string {
+	return "This content has another anchored text: " + checksum
+}
+
 // ArchivistMessagesHttpRepresentationNoResource fills
-// protocol/specs/src/archivist/messages.json, /http/29/error. No view of the
+// protocol/specs/src/archivist/messages.json, /http/38/error. No view of the
 // resource, or an id that is not one.
 func ArchivistMessagesHttpRepresentationNoResource() string {
 	return "Resource not found"
 }
 
 // ArchivistMessagesHttpRepresentationRefused fills
-// protocol/specs/src/archivist/messages.json, /http/30/error. Bytes that
+// protocol/specs/src/archivist/messages.json, /http/39/error. Bytes that
 // could not be stored, or a record that is refused: `{refusal}` says why, and
 // has the `storageUri` of a file that could not be stored.
 func ArchivistMessagesHttpRepresentationRefused(refusal string) string {
@@ -683,14 +819,14 @@ func ArchivistMessagesHttpRepresentationRefused(refusal string) string {
 }
 
 // ArchivistMessagesHttpMessageUnattributed fills
-// protocol/specs/src/archivist/messages.json, /http/31/error. A message
+// protocol/specs/src/archivist/messages.json, /http/40/error. A message
 // without `Xynolog-Principal`.
 func ArchivistMessagesHttpMessageUnattributed() string {
 	return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 // ArchivistMessagesHttpMessageNotAnId fills
-// protocol/specs/src/archivist/messages.json, /http/32/error. An id of the
+// protocol/specs/src/archivist/messages.json, /http/41/error. An id of the
 // path that is not one: `{name}` is the path's parameter, `conversationId` or
 // `turnId`.
 func ArchivistMessagesHttpMessageNotAnId(name string) string {
@@ -698,21 +834,21 @@ func ArchivistMessagesHttpMessageNotAnId(name string) string {
 }
 
 // ArchivistMessagesHttpMessageNotMultipart fills
-// protocol/specs/src/archivist/messages.json, /http/33/error. A body that is
+// protocol/specs/src/archivist/messages.json, /http/42/error. A body that is
 // not `multipart/form-data`.
 func ArchivistMessagesHttpMessageNotMultipart() string {
 	return "The body is not multipart/form-data"
 }
 
 // ArchivistMessagesHttpMessageUnsupportedMedia fills
-// protocol/specs/src/archivist/messages.json, /http/34/error. A `format`
+// protocol/specs/src/archivist/messages.json, /http/43/error. A `format`
 // whose media type is not one Xynolog knows: `{type}` is the media type.
 func ArchivistMessagesHttpMessageUnsupportedMedia(type_ string) string {
 	return "Unsupported media type: " + type_
 }
 
 // ArchivistMessagesHttpMessageMisplaced fills
-// protocol/specs/src/archivist/messages.json, /http/35/error. A turn the
+// protocol/specs/src/archivist/messages.json, /http/44/error. A turn the
 // conversation cannot take: `{refusal}` is as `refusals` states it for
 // `yield:add-turn`, where that is `turn-not-found`, `run-not-found`,
 // `run-over` or `answer-elsewhere`.
@@ -721,7 +857,7 @@ func ArchivistMessagesHttpMessageMisplaced(refusal string) string {
 }
 
 // ArchivistMessagesHttpMessageAnother fills
-// protocol/specs/src/archivist/messages.json, /http/36/error. A turn the
+// protocol/specs/src/archivist/messages.json, /http/45/error. A turn the
 // conversation has, sent by another principal, with other fields or with
 // other bytes: `{turnId}` is the turn. What was sent with the same two ids
 // and recorded without its turn is held to the same.
@@ -730,77 +866,85 @@ func ArchivistMessagesHttpMessageAnother(turnId string) string {
 }
 
 // ArchivistMessagesHttpMessageRefused fills
-// protocol/specs/src/archivist/messages.json, /http/37/error. Bytes that
+// protocol/specs/src/archivist/messages.json, /http/46/error. Bytes that
 // could not be stored, or a record that is refused: `{refusal}` says why.
 func ArchivistMessagesHttpMessageRefused(refusal string) string {
 	return refusal
 }
 
 // ArchivistMessagesHttpGivenUnattributed fills
-// protocol/specs/src/archivist/messages.json, /http/38/error. A text without
+// protocol/specs/src/archivist/messages.json, /http/47/error. A text without
 // `Xynolog-Principal`.
 func ArchivistMessagesHttpGivenUnattributed() string {
 	return "Xynolog-Principal is required: the record attributes every resource to someone"
 }
 
 // ArchivistMessagesHttpGivenNotMultipart fills
-// protocol/specs/src/archivist/messages.json, /http/39/error. A body that is
+// protocol/specs/src/archivist/messages.json, /http/48/error. A body that is
 // not `multipart/form-data`.
 func ArchivistMessagesHttpGivenNotMultipart() string {
 	return "The body is not multipart/form-data"
 }
 
 // ArchivistMessagesHttpGivenNoText fills
-// protocol/specs/src/archivist/messages.json, /http/40/error. A text that is
+// protocol/specs/src/archivist/messages.json, /http/49/error. A text that is
 // empty or not UTF-8.
 func ArchivistMessagesHttpGivenNoText() string {
 	return "The text is empty, or is not UTF-8"
 }
 
 // ArchivistMessagesHttpGivenNotJson fills
-// protocol/specs/src/archivist/messages.json, /http/41/error. Tool
+// protocol/specs/src/archivist/messages.json, /http/50/error. Tool
 // definitions that are not JSON.
 func ArchivistMessagesHttpGivenNotJson() string {
 	return "The tool definitions are not JSON"
 }
 
 // ArchivistMessagesHttpGivenMadeOtherwise fills
-// protocol/specs/src/archivist/messages.json, /http/42/error. A text the
+// protocol/specs/src/archivist/messages.json, /http/51/error. A text the
 // record holds as the other kind: `{madeAs}` is what it was made as.
 func ArchivistMessagesHttpGivenMadeOtherwise(madeAs string) string {
 	return "This text is recorded as another kind: " + madeAs
 }
 
 // ArchivistMessagesHttpGivenRefused fills
-// protocol/specs/src/archivist/messages.json, /http/43/error. A text that
+// protocol/specs/src/archivist/messages.json, /http/52/error. A text that
 // could not be stored, or a record that is refused: `{refusal}` says why.
 func ArchivistMessagesHttpGivenRefused(refusal string) string {
 	return refusal
 }
 
 // ArchivistMessagesHttpConversationReadNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/44/error. A conversation
+// protocol/specs/src/archivist/messages.json, /http/53/error. A conversation
 // that has no turn, or an id that is not one.
 func ArchivistMessagesHttpConversationReadNotFound() string {
 	return "Conversation not found"
 }
 
 // ArchivistMessagesHttpRunReadNoConversation fills
-// protocol/specs/src/archivist/messages.json, /http/45/error. A conversation
+// protocol/specs/src/archivist/messages.json, /http/54/error. A conversation
 // that has no turn, or an id that is not one.
 func ArchivistMessagesHttpRunReadNoConversation() string {
 	return "Conversation not found"
 }
 
 // ArchivistMessagesHttpRunReadNotFound fills
-// protocol/specs/src/archivist/messages.json, /http/46/error. A run the
+// protocol/specs/src/archivist/messages.json, /http/55/error. A run the
 // conversation does not have, or an id that is not one.
 func ArchivistMessagesHttpRunReadNotFound() string {
 	return "Run not found"
 }
 
+// ArchivistMessagesHttpUploadAnchoredTextType fills
+// protocol/specs/src/archivist/messages.json, /http/56/error. The display, or
+// a further, file whose `format` is the media type of an anchored text, and
+// which is not added as one: `{type}` is the media type.
+func ArchivistMessagesHttpUploadAnchoredTextType(type_ string) string {
+	return "This media type is an anchored text's: " + type_
+}
+
 // ArchivistMessagesHttpUploadPlaceInvalid fills
-// protocol/specs/src/archivist/messages.json, /http/47/error. The display's,
+// protocol/specs/src/archivist/messages.json, /http/57/error. The display's,
 // or a `representation` part's, `storageUri` that names no place an upload
 // may: `{refusal}` is the refusal's message, as `refusals` states it for
 // `storage-uri-scheme`, `storage-uri-outside` or `storage-uri-hidden`.
@@ -809,7 +953,7 @@ func ArchivistMessagesHttpUploadPlaceInvalid(refusal string) string {
 }
 
 // ArchivistMessagesHttpUploadPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/48/error. The display's,
+// protocol/specs/src/archivist/messages.json, /http/58/error. The display's,
 // or a `representation` part's, `storageUri` where another file is, by
 // whatever name of the place: the storage-uri index has an entry for it, or
 // the working tree has something there that is neither a file of these bytes
@@ -821,15 +965,31 @@ func ArchivistMessagesHttpUploadPlaceTaken(uri string) string {
 }
 
 // ArchivistMessagesHttpUploadPlaceEmpty fills
-// protocol/specs/src/archivist/messages.json, /http/49/error. The display's,
+// protocol/specs/src/archivist/messages.json, /http/59/error. The display's,
 // or a `representation` part's, `storageUri` where an empty file is that no
 // resource holds, and the bytes sent are not empty. `{uri}` is the URI.
 func ArchivistMessagesHttpUploadPlaceEmpty(uri string) string {
 	return "An empty file is at this storage URI: " + uri
 }
 
+// ArchivistMessagesHttpRepresentationAnchoredTextType fills
+// protocol/specs/src/archivist/messages.json, /http/60/error. A file whose
+// `format` is the media type of an anchored text, and which is not added as
+// one: `{type}` is the media type.
+func ArchivistMessagesHttpRepresentationAnchoredTextType(type_ string) string {
+	return "This media type is an anchored text's: " + type_
+}
+
+// ArchivistMessagesHttpMessageAnchoredTextType fills
+// protocol/specs/src/archivist/messages.json, /http/61/error. A message's
+// file whose `format` is the media type of an anchored text, and which is not
+// added as one: `{type}` is the media type.
+func ArchivistMessagesHttpMessageAnchoredTextType(type_ string) string {
+	return "This media type is an anchored text's: " + type_
+}
+
 // ArchivistMessagesHttpRepresentationPlaceInvalid fills
-// protocol/specs/src/archivist/messages.json, /http/50/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/62/error. A `storageUri`
 // that names no place an upload may: `{refusal}` is the refusal's message, as
 // `refusals` states it for `storage-uri-scheme`, `storage-uri-outside` or
 // `storage-uri-hidden`.
@@ -838,7 +998,7 @@ func ArchivistMessagesHttpRepresentationPlaceInvalid(refusal string) string {
 }
 
 // ArchivistMessagesHttpRepresentationPlaceTaken fills
-// protocol/specs/src/archivist/messages.json, /http/51/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/63/error. A `storageUri`
 // where another file is, by whatever name of the place: the storage-uri index
 // has an entry for it, or the working tree has something there that is
 // neither a file of these bytes nor an empty one, or a file or a link to
@@ -848,7 +1008,7 @@ func ArchivistMessagesHttpRepresentationPlaceTaken(uri string) string {
 }
 
 // ArchivistMessagesHttpRepresentationPlaceEmpty fills
-// protocol/specs/src/archivist/messages.json, /http/52/error. A `storageUri`
+// protocol/specs/src/archivist/messages.json, /http/64/error. A `storageUri`
 // where an empty file is that no resource holds, and the bytes sent are not
 // empty. `{uri}` is the URI.
 func ArchivistMessagesHttpRepresentationPlaceEmpty(uri string) string {
@@ -864,7 +1024,7 @@ func ArchivistMessagesLoggedNotAnEventFieldsWhat(path string, line string) strin
 }
 
 // ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory fills
-// protocol/specs/src/archivist/messages.json, /logged/2/fields/directory. The
+// protocol/specs/src/archivist/messages.json, /logged/1/fields/directory. The
 // first directory in the life of the process that the storage under it cannot
 // flush, as the system says with `EINVAL`: `{directory}` is its path. The
 // Archivist flushes the root when it starts, so each start on such storage
@@ -873,13 +1033,14 @@ func ArchivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory string)
 	return directory
 }
 
-// DispatcherMessagesRefusalsCreateWithoutUser fills
-// protocol/specs/src/dispatcher/messages.json, /refusals/0/message. A
-// `job:create` with no `_userId` (check 1). The gateway stamps `_userId` on
-// every frame it accepts, so only a frame that reached the bus around it is
-// refused so.
-func DispatcherMessagesRefusalsCreateWithoutUser() string {
-	return "_userId is required (injected by bus gateway)"
+// DispatcherMessagesRefusalsWithoutUser fills
+// protocol/specs/src/dispatcher/messages.json, /refusals/0/message. A request
+// with no `_userId`, refused before anything else is looked at: each of these
+// says who asks. The gateway stamps `_userId` on every frame it accepts, so
+// only a frame that reached the bus around it is refused so. `{operation}` is
+// the request's channel.
+func DispatcherMessagesRefusalsWithoutUser(operation string) string {
+	return operation + " missing _userId (gateway injection)"
 }
 
 // DispatcherMessagesRefusalsEntityTypeNotRegistered fills
@@ -901,71 +1062,68 @@ func DispatcherMessagesRefusalsTagSchemaNotRegistered(schemaId string) string {
 
 // DispatcherMessagesRefusalsYieldParameter fills
 // protocol/specs/src/dispatcher/messages.json, /refusals/3/message. A `yield`
-// job given parameters GenerationJobParams does not name (check 4):
-// `{params}` is each, in the order the job gives them, joined by `, `.
+// job that yields a resource, given parameters GenerationJobParams does not
+// name (check 4): `{params}` is each, in the order the job gives them, joined
+// by `, `.
 func DispatcherMessagesRefusalsYieldParameter(params string) string {
 	return "a yield job takes no parameter " + params
 }
 
-// DispatcherMessagesRefusalsNotAWorker fills
-// protocol/specs/src/dispatcher/messages.json, /refusals/4/message. A
-// `job:claim` whose `_roles` does not hold the worker role, checked before
-// the queue is consulted.
-func DispatcherMessagesRefusalsNotAWorker() string {
-	return "job:claim refused: the caller is not a worker for this knowledge base"
+// DispatcherMessagesRefusalsJobTooLarge fills
+// protocol/specs/src/dispatcher/messages.json, /refusals/4/message. A job
+// that no message could carry to its holder, with its `context` and with all
+// it can gain by its end (check 6). And a `job:settle` that says a job is
+// completed, with a result that the job has no room for.
+func DispatcherMessagesRefusalsJobTooLarge() string {
+	return "The job is too large to be told of"
 }
 
 // DispatcherMessagesRefusalsNonePending fills
 // protocol/specs/src/dispatcher/messages.json, /refusals/5/message. A
-// `job:claim` from a worker that no pending job matches: a decline, not an
-// error.
+// `job:claim` for a worker that takes none of the jobs that wait: a decline,
+// not an error.
 func DispatcherMessagesRefusalsNonePending() string {
 	return "No pending job matches the claim"
 }
 
-// DispatcherMessagesRefusalsClaimWithoutUser fills
+// DispatcherMessagesRefusalsNotRegistered fills
 // protocol/specs/src/dispatcher/messages.json, /refusals/6/message. A
-// `job:claim` from a worker with no `_userId`, checked after the transition,
-// which leaves the job `running`. The gateway stamps `_userId` on every frame
-// it accepts, so only a frame that reached the bus around it is refused so.
-func DispatcherMessagesRefusalsClaimWithoutUser() string {
-	return "job:claim missing _userId (gateway injection)"
-}
-
-// DispatcherMessagesRefusalsCancelWithoutUser fills
-// protocol/specs/src/dispatcher/messages.json, /refusals/7/message. A
-// `job:cancel-requested` with no `_userId`, checked before the queue is
-// consulted: a request to cancel names who asks. The gateway stamps `_userId`
-// on every frame it accepts, so only a frame that reached the bus around it
-// is refused so.
-func DispatcherMessagesRefusalsCancelWithoutUser() string {
-	return "job:cancel-requested missing _userId (gateway injection)"
+// `job:claim` for a worker that its account has not registered, or no longer.
+func DispatcherMessagesRefusalsNotRegistered() string {
+	return "The worker is not registered"
 }
 
 // DispatcherMessagesRefusalsJobNotFound fills
-// protocol/specs/src/dispatcher/messages.json, /refusals/8/message. A
-// `job:status-requested` naming a job the queue holds no record of, never
-// created or deleted by retention, or one it keeps no longer and has yet to
-// delete.
+// protocol/specs/src/dispatcher/messages.json, /refusals/7/message. A request
+// naming a job the queue holds no record of, never created or let go of, or
+// one it keeps no longer and has yet to delete.
 func DispatcherMessagesRefusalsJobNotFound() string {
 	return "Job not found"
 }
 
-// DispatcherMessagesRefusalsListNotSent fills
-// protocol/specs/src/dispatcher/messages.json, /refusals/9/message. A page of
-// a `job:list-requested` that could not be sent, once the transport gives up:
-// `{why}` is why.
-func DispatcherMessagesRefusalsListNotSent(why string) string {
-	return "The page could not be sent: " + why
+// DispatcherMessagesRefusalsResultOfAnother fills
+// protocol/specs/src/dispatcher/messages.json, /refusals/8/message. A
+// `job:settle` that says a job is completed, with the result of another kind
+// of job than it is.
+func DispatcherMessagesRefusalsResultOfAnother() string {
+	return "The result is another kind of job's"
 }
 
-// DispatcherMessagesErrorsPresumedDead fills
-// protocol/specs/src/dispatcher/messages.json, /errors/0/error. The
-// dead-worker sweep's, for a running job with no write for `staleRunningMs`:
-// `{minutes}` is `staleRunningMs` divided by 60000, as the shortest decimal
-// that reads back as that number, with no `.0` when it is whole.
-func DispatcherMessagesErrorsPresumedDead(minutes string) string {
-	return "worker presumed dead — no progress within " + minutes + " minutes"
+// DispatcherMessagesRefusalsNoAnswerInTime fills
+// protocol/specs/src/dispatcher/messages.json, /refusals/9/message. The
+// Archivist did not answer in time, or the queue's own store did not: `{who}`
+// is `Archivist` or `queue's store`. Where the Archivist answers that it
+// cannot write, the refusal has this code and the Archivist's words.
+func DispatcherMessagesRefusalsNoAnswerInTime(who string) string {
+	return "The " + who + " did not answer in time"
+}
+
+// DispatcherMessagesRefusalsListNotSent fills
+// protocol/specs/src/dispatcher/messages.json, /refusals/10/message. A page
+// of a `job:list-requested` that could not be sent, once the transport gives
+// up: `{why}` is why.
+func DispatcherMessagesRefusalsListNotSent(why string) string {
+	return "The page could not be sent: " + why
 }
 
 // GatewayMediaTokenClaimsIss fills
@@ -1555,8 +1713,7 @@ func LibrarianMessagesLoggedGraphBehindFieldsLastSequence(lastSequence string) s
 // LibrarianMessagesLoggedIndexUnsettledFieldsResourceId fills
 // protocol/specs/src/librarian/messages.json, /logged/16/fields/resourceId. A
 // gather of a resource whose bytes the Smelter decided nothing of within the
-// settle bound (LIBRARIAN.md § The two waits): `{resourceId}` is the
-// resource.
+// settle bound (LIBRARIAN.md § The waits): `{resourceId}` is the resource.
 func LibrarianMessagesLoggedIndexUnsettledFieldsResourceId(resourceId string) string {
 	return resourceId
 }
@@ -1724,15 +1881,6 @@ func ServiceTelemetryMessagesLoggedConfirmedFieldsDid(did string) string {
 // name.
 func ServiceTelemetryTelemetryResourceServiceName(service string) string {
 	return "xynolog-" + service
-}
-
-// SmelterMessagesRefusalsRebuildIncomplete fills
-// protocol/specs/src/smelter/messages.json, /refusals/0/message. A rebuild of
-// anchored text that could not do every resource it set out to (SMELTER.md §
-// Rebuild): `{failed}` is how many it could not do, and `{total}` how many it
-// set out to do, each in decimal digits.
-func SmelterMessagesRefusalsRebuildIncomplete(failed string, total string) string {
-	return failed + " of " + total + " resources failed to re-anchor: see the Smelter's log"
 }
 
 // SmelterMessagesLoggedNotIndexedFieldsResourceId fills
@@ -1998,15 +2146,36 @@ func WorkerMessagesBootDomainTwice(later string, earlier string) string {
 	return "knowledgeBases[" + later + "].domain is the domain of knowledgeBases[" + earlier + "]: a worker serves a knowledge base once"
 }
 
+// WorkerMessagesBootTextByAModel fills
+// protocol/specs/src/worker/messages.json, /boot/12/refusal. An engine with a
+// model whose `jobs` name one that yields an anchored text: `{knowledgeBase}`
+// is the index of its knowledge base in `knowledgeBases`, `{engine}` its
+// index in that one's `engines`, and `{filter}` that of the first such filter
+// in its `jobs`, each in decimal digits.
+func WorkerMessagesBootTextByAModel(knowledgeBase string, engine string, filter string) string {
+	return "knowledgeBases[" + knowledgeBase + "].engines[" + engine + "].jobs[" + filter + "] is for an anchored text, which is read from a file and not asked of a model: an engine that `reads` that type of file gives it"
+}
+
+// WorkerMessagesBootReaderUnready fills
+// protocol/specs/src/worker/messages.json, /boot/13/refusal. An engine that
+// reads files, where a process the service opens them in cannot be started,
+// or its program does not say its version: `{knowledgeBase}` is the index of
+// its knowledge base in `knowledgeBases`, and `{engine}` its index in that
+// one's `engines`, each in decimal digits, `{program}` the program's name,
+// and `{why}` the system's reason, which varies.
+func WorkerMessagesBootReaderUnready(knowledgeBase string, engine string, program string, why string) string {
+	return "knowledgeBases[" + knowledgeBase + "].engines[" + engine + "] reads files with " + program + ", which cannot be run: " + why
+}
+
 // WorkerMessagesBootNoneAdmits fills protocol/specs/src/worker/messages.json,
-// /boot/12/refusal. Every knowledge base refused the service before any was
+// /boot/14/refusal. Every knowledge base refused the service before any was
 // confirmed.
 func WorkerMessagesBootNoneAdmits() string {
 	return "No knowledge base admits this worker: each of its knowledgeBases refused it"
 }
 
 // WorkerMessagesBootCannotListen fills
-// protocol/specs/src/worker/messages.json, /boot/13/refusal. The service
+// protocol/specs/src/worker/messages.json, /boot/15/refusal. The service
 // cannot listen on its `port`: `{port}` is the port, in decimal digits, and
 // `{why}` the system's reason, which varies.
 func WorkerMessagesBootCannotListen(port string, why string) string {
@@ -2015,9 +2184,18 @@ func WorkerMessagesBootCannotListen(port string, why string) string {
 
 // WorkerMessagesJobMark fills protocol/specs/src/worker/messages.json,
 // /job/mark. How an error names the job, by its type, as `{job}`:
-// `{motivation}` is a mark job's motivation.
+// `{motivation}` is a mark job's motivation, and `{yields}` what a yield job
+// yields.
 func WorkerMessagesJobMark(motivation string) string {
 	return "mark (" + motivation + ")"
+}
+
+// WorkerMessagesJobYield fills protocol/specs/src/worker/messages.json,
+// /job/yield. How an error names the job, by its type, as `{job}`:
+// `{motivation}` is a mark job's motivation, and `{yields}` what a yield job
+// yields.
+func WorkerMessagesJobYield(yields string) string {
+	return "yield (" + yields + ")"
 }
 
 // WorkerMessagesErrorsUnextractable fills
@@ -2028,39 +2206,93 @@ func WorkerMessagesErrorsUnextractable(job string, resourceId string, mediaType 
 	return "Cannot run " + job + " on resource " + resourceId + ": media type '" + mediaType + "' has no extractable text to analyze"
 }
 
-// WorkerMessagesErrorsNotSettled fills
-// protocol/specs/src/worker/messages.json, /errors/1/error. A job on a
-// resource whose anchored text the Smelter has not yet settled:
-// `{resourceId}` is the resource.
-func WorkerMessagesErrorsNotSettled(resourceId string) string {
-	return "Anchored text not yet derived for resource " + resourceId + " — Smelter has not settled; retrying"
+// WorkerMessagesErrorsTextNotYet fills
+// protocol/specs/src/worker/messages.json, /errors/1/error. A mark job on a
+// resource whose text is derived, and that has no text read from its
+// display's bytes: `{resourceId}` is the resource.
+func WorkerMessagesErrorsTextNotYet(job string, resourceId string) string {
+	return "Cannot run " + job + " on resource " + resourceId + ": it has no anchored text yet"
 }
 
-// WorkerMessagesErrorsAnchoredDeclined fills
-// protocol/specs/src/worker/messages.json, /errors/2/error. A job on a
-// resource the anchored-text consult declines: `{resourceId}` is the
-// resource, and `{declined}` what the consult answered, `no-map` or
-// `unknown`.
-func WorkerMessagesErrorsAnchoredDeclined(job string, resourceId string, declined string) string {
-	return "Cannot run " + job + " on resource " + resourceId + ": anchored-text consult returned '" + declined + "'"
+// WorkerMessagesErrorsTextNotMade fills
+// protocol/specs/src/worker/messages.json, /errors/2/error. Such a job, where
+// the job for that text that ended last has failed (WORKER-SERVICE.md N4):
+// `{resourceId}` is the resource, and `{why}` that job's `error`.
+func WorkerMessagesErrorsTextNotMade(job string, resourceId string, why string) string {
+	return "Cannot run " + job + " on resource " + resourceId + ": its text could not be made: " + why
+}
+
+// WorkerMessagesErrorsJobStalled fills
+// protocol/specs/src/worker/messages.json, /errors/3/error. A job a worker
+// held that showed no activity for `heldJobStallMs` of
+// definitions/tables/client/timing.ml (WORKER-SERVICE.md R3): `{minutes}` is
+// that, in minutes, in decimal digits.
+func WorkerMessagesErrorsJobStalled(minutes string) string {
+	return "The job stalled: nothing was heard of it for " + minutes + " minutes"
+}
+
+// WorkerMessagesErrorsBaseInTrouble fills
+// protocol/specs/src/worker/messages.json, /errors/4/error. A job a worker
+// held when its work at the knowledge base ended for any other trouble
+// (WORKER-SERVICE.md R3): `{why}` is what the trouble was.
+func WorkerMessagesErrorsBaseInTrouble(why string) string {
+	return "The worker had to start again while it did the job: " + why
+}
+
+// WorkerMessagesErrorsDisplayChanged fills
+// protocol/specs/src/worker/messages.json, /errors/5/error. A mark job on a
+// resource whose text is derived by the description the job read, and that
+// has no derived text (`no-map`) by the time the job asks for it:
+// `{resourceId}` is the resource.
+func WorkerMessagesErrorsDisplayChanged(job string, resourceId string) string {
+	return "Cannot run " + job + " on resource " + resourceId + ": its content was replaced while the job was reading it"
+}
+
+// WorkerMessagesErrorsReaderUnstarted fills
+// protocol/specs/src/worker/messages.json, /errors/6/error. A job for a
+// resource's anchored text, where a process that reads the file cannot be
+// started (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}`
+// the program's name, and `{why}` the system's reason, which varies.
+func WorkerMessagesErrorsReaderUnstarted(job string, resourceId string, program string, why string) string {
+	return "Cannot run " + job + " on resource " + resourceId + ": " + program + " could not be started: " + why
+}
+
+// WorkerMessagesErrorsReaderEndedAgain fills
+// protocol/specs/src/worker/messages.json, /errors/7/error. A job for a
+// resource's anchored text, where a process that reads the file ended before
+// its answer was whole, or was ended, and so did the one started after it
+// (WORKER-SERVICE.md W6): `{resourceId}` is the resource, `{program}` the
+// program's name, and `{why}` how the second ended, which varies.
+func WorkerMessagesErrorsReaderEndedAgain(job string, resourceId string, program string, why string) string {
+	return "Cannot run " + job + " on resource " + resourceId + ": " + program + " ended twice before its answer was whole: " + why
+}
+
+// WorkerMessagesErrorsDocumentOverdue fills
+// protocol/specs/src/worker/messages.json, /errors/8/error. A job for a
+// resource's anchored text, where the document was not read to its end in the
+// time it has, which goes by its pages and by the size of its images
+// (WORKER-SERVICE.md W6): `{resourceId}` is the resource, and `{pages}` how
+// many pages it has, in decimal digits.
+func WorkerMessagesErrorsDocumentOverdue(job string, resourceId string, pages string) string {
+	return "Cannot run " + job + " on resource " + resourceId + ": it was not read to its end in the time that its " + pages + " pages have"
 }
 
 // WorkerMessagesErrorsNotServed fills
-// protocol/specs/src/worker/messages.json, /errors/3/error. A job of a
-// motivation the engine that took it does not serve.
+// protocol/specs/src/worker/messages.json, /errors/9/error. A job the filters
+// of the engine that took it do not take.
 func WorkerMessagesErrorsNotServed(job string) string {
 	return "Worker not configured for job: " + job
 }
 
 // WorkerMessagesErrorsNoProcessor fills
-// protocol/specs/src/worker/messages.json, /errors/4/error. A tagging job
+// protocol/specs/src/worker/messages.json, /errors/10/error. A tagging job
 // handed over without the schema it names.
 func WorkerMessagesErrorsNoProcessor(job string) string {
 	return "No processor for job: " + job
 }
 
 // WorkerMessagesErrorsWindowTooSmall fills
-// protocol/specs/src/worker/messages.json, /errors/5/error. A model whose
+// protocol/specs/src/worker/messages.json, /errors/11/error. A model whose
 // window leaves a piece 64 tokens or fewer: `{contextTokens}` is the window,
 // `{scaffoldTokens}` the tokens of the prompt without its piece, and
 // `{inputBudget}` what is left, each in decimal digits.
@@ -2069,7 +2301,7 @@ func WorkerMessagesErrorsWindowTooSmall(contextTokens string, scaffoldTokens str
 }
 
 // WorkerMessagesErrorsRefused fills protocol/specs/src/worker/messages.json,
-// /errors/6/error. A generation the provider refused: `{called}` is the
+// /errors/12/error. A generation the provider refused: `{called}` is the
 // provider's `called` in definitions/tables/inference/provider_keys.ml,
 // `{status}` the refusal's status, in decimal digits, and `{message}` the
 // words of its body's `error.message`, or the body as it was sent where it is
@@ -2079,8 +2311,8 @@ func WorkerMessagesErrorsRefused(called string, status string, message string) s
 }
 
 // WorkerMessagesErrorsGenerationUnanswered fills
-// protocol/specs/src/worker/messages.json, /errors/7/error. A generation that
-// ended with no status and no whole answer, on every asking it was given
+// protocol/specs/src/worker/messages.json, /errors/13/error. A generation
+// that ended with no status and no whole answer, on every asking it was given
 // (WORKER-SERVICE.md F10): its connection was not made, or ended first, as
 // one that ends part of the way through a stream does, or with no message in
 // it, or it held an event that is not JSON. `{model}` is the model, and
@@ -2091,7 +2323,7 @@ func WorkerMessagesErrorsGenerationUnanswered(model string, called string) strin
 }
 
 // WorkerMessagesErrorsGenerationFailed fills
-// protocol/specs/src/worker/messages.json, /errors/8/error. A generation the
+// protocol/specs/src/worker/messages.json, /errors/14/error. A generation the
 // provider says failed, for a reason that withholds nothing
 // (WORKER-SERVICE.md F15): an OpenAI answer with a `status` of `failed`, or
 // an `error` event in the stream an Anthropic answer is. `{called}` is the
@@ -2104,7 +2336,7 @@ func WorkerMessagesErrorsGenerationFailed(called string, code string, why string
 }
 
 // WorkerMessagesErrorsUnreadable fills
-// protocol/specs/src/worker/messages.json, /errors/9/error. An answer that
+// protocol/specs/src/worker/messages.json, /errors/15/error. An answer that
 // cannot be read: `{detail}` is one of `details`, and `{stopReason}` why the
 // model stopped: `end_turn` where it finished, `max_tokens` where it was cut
 // off, the provider's own word for any other reason, and `unknown` where the
@@ -2114,7 +2346,7 @@ func WorkerMessagesErrorsUnreadable(detail string, stopReason string) string {
 }
 
 // WorkerMessagesErrorsWaitStated fills
-// protocol/specs/src/worker/messages.json, /errors/10/error. A refusal whose
+// protocol/specs/src/worker/messages.json, /errors/16/error. A refusal whose
 // stated wait is over 120 seconds: `{failure}` is the refusal's error,
 // `refused` or `limits-refused`, and `{said}` one of `waits`.
 func WorkerMessagesErrorsWaitStated(failure string, said string) string {
@@ -2122,7 +2354,7 @@ func WorkerMessagesErrorsWaitStated(failure string, said string) string {
 }
 
 // WorkerMessagesErrorsWithheld fills protocol/specs/src/worker/messages.json,
-// /errors/11/error. An answer the provider withheld (WORKER-SERVICE.md F12):
+// /errors/17/error. An answer the provider withheld (WORKER-SERVICE.md F12):
 // `{reason}` is the provider's word for why, and `{why}` is made of
 // `stopDetails`' parts, each where its situation holds. The word is `refusal`
 // of an Anthropic answer whose `stop_reason` is that, and of an OpenAI answer
@@ -2137,7 +2369,7 @@ func WorkerMessagesErrorsWithheld(reason string, why string) string {
 }
 
 // WorkerMessagesErrorsNoStructuredOutputs fills
-// protocol/specs/src/worker/messages.json, /errors/12/error. A mark job on an
+// protocol/specs/src/worker/messages.json, /errors/18/error. A mark job on an
 // Anthropic model the Models API does not report strict structured outputs
 // for: `{model}` is the model.
 func WorkerMessagesErrorsNoStructuredOutputs(model string) string {
@@ -2145,7 +2377,7 @@ func WorkerMessagesErrorsNoStructuredOutputs(model string) string {
 }
 
 // WorkerMessagesErrorsCatalogueNoStructuredOutputs fills
-// protocol/specs/src/worker/messages.json, /errors/13/error. A generation of
+// protocol/specs/src/worker/messages.json, /errors/19/error. A generation of
 // an array of objects on a Google, an OpenAI or a Together engine whose model
 // the model catalogue does not say holds a reply to a schema, whether it says
 // that it does not or says nothing of it: `{model}` is the model.
@@ -2154,7 +2386,7 @@ func WorkerMessagesErrorsCatalogueNoStructuredOutputs(model string) string {
 }
 
 // WorkerMessagesErrorsLimitsRefused fills
-// protocol/specs/src/worker/messages.json, /errors/14/error. A request that
+// protocol/specs/src/worker/messages.json, /errors/20/error. A request that
 // learns a model's limits refused: `{model}` is the model, `{source}` what
 // was asked, `said`'s row for the provider, `{status}` the status, in decimal
 // digits, and `{message}` what `refused` fills its `{message}` with.
@@ -2163,7 +2395,7 @@ func WorkerMessagesErrorsLimitsRefused(model string, source string, status strin
 }
 
 // WorkerMessagesErrorsLimitsUnanswered fills
-// protocol/specs/src/worker/messages.json, /errors/15/error. A request that
+// protocol/specs/src/worker/messages.json, /errors/21/error. A request that
 // learns a model's limits that ended with no status and no whole answer, on
 // every asking it was given: `{model}` is the model, and `{source}` what was
 // asked, `said`'s row for the provider.
@@ -2172,7 +2404,7 @@ func WorkerMessagesErrorsLimitsUnanswered(model string, source string) string {
 }
 
 // WorkerMessagesErrorsLimitsUnstated fills
-// protocol/specs/src/worker/messages.json, /errors/16/error. A request that
+// protocol/specs/src/worker/messages.json, /errors/22/error. A request that
 // learns a model's limits answered without them: `{model}` is the model, and
 // `{source}` what was asked, `said`'s row for the provider. An Ollama's
 // `/api/show` states no context length (WORKER-SERVICE.md M2). Anthropic's
@@ -2185,7 +2417,7 @@ func WorkerMessagesErrorsLimitsUnstated(model string, source string) string {
 }
 
 // WorkerMessagesErrorsUnsupportedOutput fills
-// protocol/specs/src/worker/messages.json, /errors/17/error. A yield job for
+// protocol/specs/src/worker/messages.json, /errors/23/error. A yield job for
 // a media type the worker does not generate: `{mediaType}` is the job's
 // `outputMediaType`, and `{generatable}` each media type
 // definitions/tables/media_types/registry.ml says is generatable, in its
@@ -2195,7 +2427,7 @@ func WorkerMessagesErrorsUnsupportedOutput(mediaType string, generatable string)
 }
 
 // WorkerMessagesErrorsOverWindow fills
-// protocol/specs/src/worker/messages.json, /errors/18/error. A generation on
+// protocol/specs/src/worker/messages.json, /errors/24/error. A generation on
 // an Ollama engine whose prompt and length are together over its model's
 // window, in tokens as WORKER-SERVICE.md D3 counts them, refused before it is
 // asked: a yield job's (Y2), and any other the engine's driver is asked for,
@@ -2207,25 +2439,26 @@ func WorkerMessagesErrorsOverWindow(promptTokens string, maxTokens string, model
 }
 
 // WorkerMessagesErrorsPdfCutOff fills
-// protocol/specs/src/worker/messages.json, /errors/19/error. A yield job to
+// protocol/specs/src/worker/messages.json, /errors/25/error. A yield job to
 // PDF whose model was cut off in a source that does not compile (Y12):
 // `{maxTokens}` is the tokens asked for, in decimal digits, and `{said}` what
-// the compiler said, which varies, or `said`'s `compile-timed-out`.
+// the compiler said, which varies, or `said`'s `compile-timed-out` or
+// `compile-outgrew`.
 func WorkerMessagesErrorsPdfCutOff(maxTokens string, said string) string {
 	return "Generation stopped at the maxTokens ceiling (" + maxTokens + " tokens) and the cut-off Typst source does not compile — repair cannot help; raise maxTokens. Compile error: " + said
 }
 
 // WorkerMessagesErrorsPdfUncompiled fills
-// protocol/specs/src/worker/messages.json, /errors/20/error. A yield job to
+// protocol/specs/src/worker/messages.json, /errors/26/error. A yield job to
 // PDF whose source did not compile, and neither did either repair of it
 // (Y12): `{said}` is what the compiler said of the last, which varies, or
-// `said`'s `compile-timed-out`.
+// `said`'s `compile-timed-out` or `compile-outgrew`.
 func WorkerMessagesErrorsPdfUncompiled(said string) string {
 	return "Typst compilation failed after 2 repair attempts: " + said
 }
 
 // WorkerMessagesErrorsOutputTooLarge fills
-// protocol/specs/src/worker/messages.json, /errors/21/error. A yield job that
+// protocol/specs/src/worker/messages.json, /errors/27/error. A yield job that
 // made a document of more than 209715200 bytes (Y14): `{bytes}` is how many
 // it is, in decimal digits.
 func WorkerMessagesErrorsOutputTooLarge(bytes string) string {
@@ -2386,11 +2619,22 @@ func WorkerMessagesSaidLimitsFromTogether() string {
 
 // WorkerMessagesSaidCompileTimedOut fills
 // protocol/specs/src/worker/messages.json, /said/4/said. A PDF's source whose
-// compile was ended (Y19), in the place of what the compiler says of one it
-// refuses, wherever that is said: `{seconds}` is `pdfCompileTimeoutMs` in
-// definitions/tables/client/timing.ml, in seconds, in decimal digits.
+// compile was ended for its time (Y19), in the place of what the compiler
+// says of one it refuses, wherever that is said: `{seconds}` is
+// `pdfCompileTimeoutMs` in definitions/tables/client/timing.ml, in seconds,
+// in decimal digits.
 func WorkerMessagesSaidCompileTimedOut(seconds string) string {
 	return "error: the source was still compiling after " + seconds + " seconds and was stopped. Look for a loop that runs too long"
+}
+
+// WorkerMessagesSaidCompileOutgrew fills
+// protocol/specs/src/worker/messages.json, /said/5/said. A PDF's source whose
+// compile was ended for the memory it took or for how much it wrote, or that
+// ended by itself before it had said whether the source compiles (Y19), in
+// the place of what the compiler says of one it refuses, wherever that is
+// said.
+func WorkerMessagesSaidCompileOutgrew() string {
+	return "error: compiling the source took more memory, or wrote more, than a compile may, and it was stopped. Look for a loop that builds too much"
 }
 
 // WorkerMessagesStopDetailsCategory fills
@@ -3002,7 +3246,7 @@ func WorkerMessagesLoggedUnreadableFieldsStopReason(stopReason string) string {
 
 // WorkerMessagesLoggedLimitsUnlearnedFieldsEngine fills
 // protocol/specs/src/worker/messages.json, /logged/23/fields/engine. An
-// engine left out of a limits answer because its limits could not be learned
+// engine whose limits could not be learned, and are not stated
 // (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits): `{provider}` is its provider
 // and `{model}` its model. `reason` is the failure's words.
 func WorkerMessagesLoggedLimitsUnlearnedFieldsEngine(provider string, model string) string {
@@ -3012,10 +3256,9 @@ func WorkerMessagesLoggedLimitsUnlearnedFieldsEngine(provider string, model stri
 // WorkerMessagesLoggedLimitsLateFieldsEngine fills
 // protocol/specs/src/worker/messages.json, /logged/24/fields/engine. An
 // engine left out of a limits answer because its limits were not learned in
-// time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its
-// provider and `{model}` its model, and `{budgetMs}` is
-// `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in
-// decimal digits.
+// time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}`
+// its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of
+// definitions/tables/client/timing.ml, in decimal digits.
 func WorkerMessagesLoggedLimitsLateFieldsEngine(provider string, model string) string {
 	return provider + " " + model
 }
@@ -3023,10 +3266,9 @@ func WorkerMessagesLoggedLimitsLateFieldsEngine(provider string, model string) s
 // WorkerMessagesLoggedLimitsLateFieldsBudgetMs fills
 // protocol/specs/src/worker/messages.json, /logged/24/fields/budgetMs. An
 // engine left out of a limits answer because its limits were not learned in
-// time (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits): `{provider}` is its
-// provider and `{model}` its model, and `{budgetMs}` is
-// `inferenceLimitsTimeoutMs` of definitions/tables/client/timing.ml, in
-// decimal digits.
+// time (LIBRARIAN.md § Limits): `{provider}` is its provider and `{model}`
+// its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of
+// definitions/tables/client/timing.ml, in decimal digits.
 func WorkerMessagesLoggedLimitsLateFieldsBudgetMs(budgetMs string) string {
 	return budgetMs
 }
@@ -3034,9 +3276,9 @@ func WorkerMessagesLoggedLimitsLateFieldsBudgetMs(budgetMs string) string {
 // WorkerMessagesLoggedLimitsMissedFieldsMissed fills
 // protocol/specs/src/worker/messages.json, /logged/25/fields/missed. Requests
 // a service never read, because it fell behind the stream that carries them,
-// where it answers limits (WORKER-SERVICE.md M3, LIBRARIAN.md § Limits):
-// `{missed}` is how many, in decimal digits. Which they were is not known, so
-// none is answered, and each asker's own wait ends its request.
+// where it answers limits (LIBRARIAN.md § Limits): `{missed}` is how many, in
+// decimal digits. Which they were is not known, so none is answered, and each
+// asker's own wait ends its request.
 func WorkerMessagesLoggedLimitsMissedFieldsMissed(missed string) string {
 	return missed
 }
@@ -3044,9 +3286,8 @@ func WorkerMessagesLoggedLimitsMissedFieldsMissed(missed string) string {
 // WorkerMessagesLoggedLimitsUnsentFieldsOperation fills
 // protocol/specs/src/worker/messages.json, /logged/26/fields/operation. A
 // limits answer the bus did not take, after which the service goes on
-// answering: `{operation}` is the request's channel, `job:limits-requested`,
-// `match:limits-requested` or `gather:limits-requested`. `error` is the
-// failure's words.
+// answering: `{operation}` is the request's channel, `match:limits-requested`
+// or `gather:limits-requested`. `error` is the failure's words.
 func WorkerMessagesLoggedLimitsUnsentFieldsOperation(operation string) string {
 	return operation
 }
@@ -3084,8 +3325,8 @@ func WorkerMessagesLoggedCitationUnlandedFieldsCitedResourceId(citedResourceId s
 // job made whose text is not to be had, so that none of its citations is made
 // (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
 // `{citations}` how many there were, in decimal digits. `reason` says why:
-// the answer's `declined`, or its `kind` where it states none, or the
-// failure's words where the asking failed.
+// the decline's, or `other-content`, or the failure's words where the text
+// could not be made, added or read.
 func WorkerMessagesLoggedPdfTextAbsentFieldsJobId(jobId string) string {
 	return jobId
 }
@@ -3095,8 +3336,8 @@ func WorkerMessagesLoggedPdfTextAbsentFieldsJobId(jobId string) string {
 // PDF the job made whose text is not to be had, so that none of its citations
 // is made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
 // `{citations}` how many there were, in decimal digits. `reason` says why:
-// the answer's `declined`, or its `kind` where it states none, or the
-// failure's words where the asking failed.
+// the decline's, or `other-content`, or the failure's words where the text
+// could not be made, added or read.
 func WorkerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId string) string {
 	return resourceId
 }
@@ -3106,14 +3347,44 @@ func WorkerMessagesLoggedPdfTextAbsentFieldsResourceId(resourceId string) string
 // the job made whose text is not to be had, so that none of its citations is
 // made (Y15): `{jobId}` is the job, `{resourceId}` the PDF's resource, and
 // `{citations}` how many there were, in decimal digits. `reason` says why:
-// the answer's `declined`, or its `kind` where it states none, or the
-// failure's words where the asking failed.
+// the decline's, or `other-content`, or the failure's words where the text
+// could not be made, added or read.
 func WorkerMessagesLoggedPdfTextAbsentFieldsCitations(citations string) string {
 	return citations
 }
 
+// WorkerMessagesLoggedReaderEndedFieldsProgram fills
+// protocol/specs/src/worker/messages.json, /logged/31/fields/program. A
+// process that reads a file for its text ended before its answer was whole,
+// or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is
+// its program's name, `{jobId}` the job, and `{resourceId}` the resource.
+// `error` is how it ended.
+func WorkerMessagesLoggedReaderEndedFieldsProgram(program string) string {
+	return program
+}
+
+// WorkerMessagesLoggedReaderEndedFieldsJobId fills
+// protocol/specs/src/worker/messages.json, /logged/31/fields/jobId. A process
+// that reads a file for its text ended before its answer was whole, or was
+// ended, and is started again (WORKER-SERVICE.md W6): `{program}` is its
+// program's name, `{jobId}` the job, and `{resourceId}` the resource. `error`
+// is how it ended.
+func WorkerMessagesLoggedReaderEndedFieldsJobId(jobId string) string {
+	return jobId
+}
+
+// WorkerMessagesLoggedReaderEndedFieldsResourceId fills
+// protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId. A
+// process that reads a file for its text ended before its answer was whole,
+// or was ended, and is started again (WORKER-SERVICE.md W6): `{program}` is
+// its program's name, `{jobId}` the job, and `{resourceId}` the resource.
+// `error` is how it ended.
+func WorkerMessagesLoggedReaderEndedFieldsResourceId(resourceId string) string {
+	return resourceId
+}
+
 // WorkerMessagesLoggedCitationUnfoundFieldsJobId fills
-// protocol/specs/src/worker/messages.json, /logged/31/fields/jobId. A
+// protocol/specs/src/worker/messages.json, /logged/32/fields/jobId. A
 // citation whose claim is not in the PDF's text where the compiler says it
 // ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
 // `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
@@ -3124,7 +3395,7 @@ func WorkerMessagesLoggedCitationUnfoundFieldsJobId(jobId string) string {
 }
 
 // WorkerMessagesLoggedCitationUnfoundFieldsResourceId fills
-// protocol/specs/src/worker/messages.json, /logged/31/fields/resourceId. A
+// protocol/specs/src/worker/messages.json, /logged/32/fields/resourceId. A
 // citation whose claim is not in the PDF's text where the compiler says it
 // ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
 // `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
@@ -3135,7 +3406,7 @@ func WorkerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId string) stri
 }
 
 // WorkerMessagesLoggedCitationUnfoundFieldsCitedResourceId fills
-// protocol/specs/src/worker/messages.json, /logged/31/fields/citedResourceId.
+// protocol/specs/src/worker/messages.json, /logged/32/fields/citedResourceId.
 // A citation whose claim is not in the PDF's text where the compiler says it
 // ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
 // `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
@@ -3146,7 +3417,7 @@ func WorkerMessagesLoggedCitationUnfoundFieldsCitedResourceId(citedResourceId st
 }
 
 // WorkerMessagesLoggedCitationUnfoundFieldsLandedPage fills
-// protocol/specs/src/worker/messages.json, /logged/31/fields/landedPage. A
+// protocol/specs/src/worker/messages.json, /logged/32/fields/landedPage. A
 // citation whose claim is not in the PDF's text where the compiler says it
 // ended (Y16): `{jobId}` is the job, `{resourceId}` the PDF's resource,
 // `{citedResourceId}` the resource it cites, and `{landedPage}` the page the
@@ -3157,25 +3428,25 @@ func WorkerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage string) stri
 }
 
 // WorkerMessagesLoggedClaimDeclinedFieldsDomain fills
-// protocol/specs/src/worker/messages.json, /logged/32/fields/domain. A claim
-// refused for any reason but `unauthorized`, after which the engine claims
-// again at its next idle moment (P3): `{domain}` is the knowledge base's
-// domain. `code` is the refusal's code as the SDK says it, or null where the
-// refusal was the worker's own, and `refusal` what it said.
+// protocol/specs/src/worker/messages.json, /logged/33/fields/domain. A claim,
+// or a list of the workers, refused for any reason but `none-pending` (P3):
+// `{domain}` is the knowledge base's domain. `code` is the refusal's code as
+// the SDK says it, or null where the refusal was the worker's own, and
+// `refusal` what it said.
 func WorkerMessagesLoggedClaimDeclinedFieldsDomain(domain string) string {
 	return domain
 }
 
 // WorkerMessagesLoggedCancelRequestedFieldsJobId fills
-// protocol/specs/src/worker/messages.json, /logged/33/fields/jobId. A
-// cancellation that names the job an engine holds, as it arrives (Q4):
+// protocol/specs/src/worker/messages.json, /logged/34/fields/jobId. A stop
+// asked for of the job an engine holds, as the engine hears of it (Q4):
 // `{jobId}` is the job.
 func WorkerMessagesLoggedCancelRequestedFieldsJobId(jobId string) string {
 	return jobId
 }
 
 // WorkerMessagesLoggedJobFailedFieldsJobId fills
-// protocol/specs/src/worker/messages.json, /logged/34/fields/jobId. What
+// protocol/specs/src/worker/messages.json, /logged/35/fields/jobId. What
 // stopped a job's work, or the settling of it (F1): `{jobId}` is the job.
 // `error` is the failure's words, and `failureClass` its class, or null where
 // it has none.
@@ -3184,15 +3455,15 @@ func WorkerMessagesLoggedJobFailedFieldsJobId(jobId string) string {
 }
 
 // WorkerMessagesLoggedFailureUnsentFieldsJobId fills
-// protocol/specs/src/worker/messages.json, /logged/35/fields/jobId. A
-// `job:fail` the bus did not take (F1): `{jobId}` is the job. `error` is why,
-// in words.
+// protocol/specs/src/worker/messages.json, /logged/36/fields/jobId. An end of
+// a job that the dispatcher did not take, or that nobody answered while the
+// client was open (F1): `{jobId}` is the job. `error` is why, in words.
 func WorkerMessagesLoggedFailureUnsentFieldsJobId(jobId string) string {
 	return jobId
 }
 
 // WorkerMessagesLoggedGenerationOutOfTimeFieldsProvider fills
-// protocol/specs/src/worker/messages.json, /logged/36/fields/provider. A
+// protocol/specs/src/worker/messages.json, /logged/37/fields/provider. A
 // generation ended because it was not answered in its time (F9): `{provider}`
 // is the engine's provider, `{model}` its model, and `{boundMs}`
 // `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
@@ -3202,7 +3473,7 @@ func WorkerMessagesLoggedGenerationOutOfTimeFieldsProvider(provider string) stri
 }
 
 // WorkerMessagesLoggedGenerationOutOfTimeFieldsModel fills
-// protocol/specs/src/worker/messages.json, /logged/36/fields/model. A
+// protocol/specs/src/worker/messages.json, /logged/37/fields/model. A
 // generation ended because it was not answered in its time (F9): `{provider}`
 // is the engine's provider, `{model}` its model, and `{boundMs}`
 // `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
@@ -3212,7 +3483,7 @@ func WorkerMessagesLoggedGenerationOutOfTimeFieldsModel(model string) string {
 }
 
 // WorkerMessagesLoggedGenerationOutOfTimeFieldsLabel fills
-// protocol/specs/src/worker/messages.json, /logged/36/fields/label. A
+// protocol/specs/src/worker/messages.json, /logged/37/fields/label. A
 // generation ended because it was not answered in its time (F9): `{provider}`
 // is the engine's provider, `{model}` its model, and `{boundMs}`
 // `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
@@ -3222,7 +3493,7 @@ func WorkerMessagesLoggedGenerationOutOfTimeFieldsLabel(provider string, model s
 }
 
 // WorkerMessagesLoggedGenerationOutOfTimeFieldsBoundMs fills
-// protocol/specs/src/worker/messages.json, /logged/36/fields/boundMs. A
+// protocol/specs/src/worker/messages.json, /logged/37/fields/boundMs. A
 // generation ended because it was not answered in its time (F9): `{provider}`
 // is the engine's provider, `{model}` its model, and `{boundMs}`
 // `inferenceTimeoutMs` in definitions/tables/client/timing.ml, in decimal
@@ -3232,7 +3503,7 @@ func WorkerMessagesLoggedGenerationOutOfTimeFieldsBoundMs(boundMs string) string
 }
 
 // WorkerMessagesLoggedPieceHalvedFieldsDepth fills
-// protocol/specs/src/worker/messages.json, /logged/37/fields/depth. A piece
+// protocol/specs/src/worker/messages.json, /logged/38/fields/depth. A piece
 // that is asked about again in halves (F6, F7): `{depth}` is how many
 // halvings make a half, `1` for a half of a piece of the text, `{pieceChars}`
 // the piece's length in code points, and `{size}` the size its halves are cut
@@ -3242,7 +3513,7 @@ func WorkerMessagesLoggedPieceHalvedFieldsDepth(depth string) string {
 }
 
 // WorkerMessagesLoggedPieceHalvedFieldsPieceChars fills
-// protocol/specs/src/worker/messages.json, /logged/37/fields/pieceChars. A
+// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars. A
 // piece that is asked about again in halves (F6, F7): `{depth}` is how many
 // halvings make a half, `1` for a half of a piece of the text, `{pieceChars}`
 // the piece's length in code points, and `{size}` the size its halves are cut
@@ -3253,7 +3524,7 @@ func WorkerMessagesLoggedPieceHalvedFieldsPieceChars(pieceChars string) string {
 
 // WorkerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens fills
 // protocol/specs/src/worker/messages.json,
-// /logged/37/fields/nextChunkSizeTokens. A piece that is asked about again in
+// /logged/38/fields/nextChunkSizeTokens. A piece that is asked about again in
 // halves (F6, F7): `{depth}` is how many halvings make a half, `1` for a half
 // of a piece of the text, `{pieceChars}` the piece's length in code points,
 // and `{size}` the size its halves are cut at, in tokens, each in decimal
@@ -3263,7 +3534,7 @@ func WorkerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens(size string) strin
 }
 
 // WorkerMessagesLoggedPieceAskedAgainFieldsPieceChars fills
-// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceChars. A
+// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars. A
 // piece that cannot be cut smaller, whose answer was cut off and which is
 // asked about once more (F5): `{pieceChars}` is its length in code points,
 // and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is
@@ -3273,7 +3544,7 @@ func WorkerMessagesLoggedPieceAskedAgainFieldsPieceChars(pieceChars string) stri
 }
 
 // WorkerMessagesLoggedPieceAskedAgainFieldsPieceTokens fills
-// protocol/specs/src/worker/messages.json, /logged/38/fields/pieceTokens. A
+// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens. A
 // piece that cannot be cut smaller, whose answer was cut off and which is
 // asked about once more (F5): `{pieceChars}` is its length in code points,
 // and `{pieceTokens}` its tokens (D3), each in decimal digits. `error` is
@@ -3283,7 +3554,7 @@ func WorkerMessagesLoggedPieceAskedAgainFieldsPieceTokens(pieceTokens string) st
 }
 
 // WorkerMessagesLoggedPieceKeptFieldsPieceChars fills
-// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceChars. A
+// protocol/specs/src/worker/messages.json, /logged/40/fields/pieceChars. A
 // piece that cannot be cut smaller, whose extraction is taken to have missed
 // mentions and is kept all the same (K5): `{pieceChars}` is its length in
 // code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many
@@ -3294,7 +3565,7 @@ func WorkerMessagesLoggedPieceKeptFieldsPieceChars(pieceChars string) string {
 }
 
 // WorkerMessagesLoggedPieceKeptFieldsPieceTokens fills
-// protocol/specs/src/worker/messages.json, /logged/39/fields/pieceTokens. A
+// protocol/specs/src/worker/messages.json, /logged/40/fields/pieceTokens. A
 // piece that cannot be cut smaller, whose extraction is taken to have missed
 // mentions and is kept all the same (K5): `{pieceChars}` is its length in
 // code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many
@@ -3305,7 +3576,7 @@ func WorkerMessagesLoggedPieceKeptFieldsPieceTokens(pieceTokens string) string {
 }
 
 // WorkerMessagesLoggedPieceKeptFieldsSalvaged fills
-// protocol/specs/src/worker/messages.json, /logged/39/fields/salvaged. A
+// protocol/specs/src/worker/messages.json, /logged/40/fields/salvaged. A
 // piece that cannot be cut smaller, whose extraction is taken to have missed
 // mentions and is kept all the same (K5): `{pieceChars}` is its length in
 // code points, `{pieceTokens}` its tokens (D3), and `{mentions}` how many
@@ -3316,7 +3587,7 @@ func WorkerMessagesLoggedPieceKeptFieldsSalvaged(mentions string) string {
 }
 
 // WorkerMessagesLoggedExtractionAskedFieldsEntityTypes fills
-// protocol/specs/src/worker/messages.json, /logged/40/fields/entityTypes. An
+// protocol/specs/src/worker/messages.json, /logged/41/fields/entityTypes. An
 // entity type of a linking job, before its first piece is asked about (K4):
 // `{entityType}` is the type, `{textLength}` the text's length in code
 // points, `{size}` the size its pieces open at, `{ceiling}` the most that
@@ -3327,7 +3598,7 @@ func WorkerMessagesLoggedExtractionAskedFieldsEntityTypes(entityType string) str
 }
 
 // WorkerMessagesLoggedExtractionAskedFieldsChars fills
-// protocol/specs/src/worker/messages.json, /logged/40/fields/chars. An entity
+// protocol/specs/src/worker/messages.json, /logged/41/fields/chars. An entity
 // type of a linking job, before its first piece is asked about (K4):
 // `{entityType}` is the type, `{textLength}` the text's length in code
 // points, `{size}` the size its pieces open at, `{ceiling}` the most that
@@ -3339,7 +3610,7 @@ func WorkerMessagesLoggedExtractionAskedFieldsChars(textLength string) string {
 
 // WorkerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens fills
 // protocol/specs/src/worker/messages.json,
-// /logged/40/fields/openingChunkSizeTokens. An entity type of a linking job,
+// /logged/41/fields/openingChunkSizeTokens. An entity type of a linking job,
 // before its first piece is asked about (K4): `{entityType}` is the type,
 // `{textLength}` the text's length in code points, `{size}` the size its
 // pieces open at, `{ceiling}` the most that size may become (D7), and
@@ -3351,7 +3622,7 @@ func WorkerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(size string
 
 // WorkerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens fills
 // protocol/specs/src/worker/messages.json,
-// /logged/40/fields/ceilingChunkSizeTokens. An entity type of a linking job,
+// /logged/41/fields/ceilingChunkSizeTokens. An entity type of a linking job,
 // before its first piece is asked about (K4): `{entityType}` is the type,
 // `{textLength}` the text's length in code points, `{size}` the size its
 // pieces open at, `{ceiling}` the most that size may become (D7), and
@@ -3362,7 +3633,7 @@ func WorkerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(ceiling str
 }
 
 // WorkerMessagesLoggedExtractionAskedFieldsOutputBudget fills
-// protocol/specs/src/worker/messages.json, /logged/40/fields/outputBudget. An
+// protocol/specs/src/worker/messages.json, /logged/41/fields/outputBudget. An
 // entity type of a linking job, before its first piece is asked about (K4):
 // `{entityType}` is the type, `{textLength}` the text's length in code
 // points, `{size}` the size its pieces open at, `{ceiling}` the most that
@@ -3373,7 +3644,7 @@ func WorkerMessagesLoggedExtractionAskedFieldsOutputBudget(output string) string
 }
 
 // WorkerMessagesLoggedExtractionAnsweredFieldsAt fills
-// protocol/specs/src/worker/messages.json, /logged/41/fields/at. An
+// protocol/specs/src/worker/messages.json, /logged/42/fields/at. An
 // extraction's answer, whatever is then made of it (K4): `{at}` is where its
 // piece of the text starts, `{textLength}` the text's length, `{size}` the
 // size the piece was cut at, in tokens, `{pieceChars}` the length of what was
@@ -3385,7 +3656,7 @@ func WorkerMessagesLoggedExtractionAnsweredFieldsAt(at string) string {
 }
 
 // WorkerMessagesLoggedExtractionAnsweredFieldsTotalChars fills
-// protocol/specs/src/worker/messages.json, /logged/41/fields/totalChars. An
+// protocol/specs/src/worker/messages.json, /logged/42/fields/totalChars. An
 // extraction's answer, whatever is then made of it (K4): `{at}` is where its
 // piece of the text starts, `{textLength}` the text's length, `{size}` the
 // size the piece was cut at, in tokens, `{pieceChars}` the length of what was
@@ -3397,7 +3668,7 @@ func WorkerMessagesLoggedExtractionAnsweredFieldsTotalChars(textLength string) s
 }
 
 // WorkerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens fills
-// protocol/specs/src/worker/messages.json, /logged/41/fields/chunkSizeTokens.
+// protocol/specs/src/worker/messages.json, /logged/42/fields/chunkSizeTokens.
 // An extraction's answer, whatever is then made of it (K4): `{at}` is where
 // its piece of the text starts, `{textLength}` the text's length, `{size}`
 // the size the piece was cut at, in tokens, `{pieceChars}` the length of what
@@ -3409,7 +3680,7 @@ func WorkerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens(size string) st
 }
 
 // WorkerMessagesLoggedExtractionAnsweredFieldsPieceChars fills
-// protocol/specs/src/worker/messages.json, /logged/41/fields/pieceChars. An
+// protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars. An
 // extraction's answer, whatever is then made of it (K4): `{at}` is where its
 // piece of the text starts, `{textLength}` the text's length, `{size}` the
 // size the piece was cut at, in tokens, `{pieceChars}` the length of what was
@@ -3421,7 +3692,7 @@ func WorkerMessagesLoggedExtractionAnsweredFieldsPieceChars(pieceChars string) s
 }
 
 // WorkerMessagesLoggedExtractionAnsweredFieldsItems fills
-// protocol/specs/src/worker/messages.json, /logged/41/fields/items. An
+// protocol/specs/src/worker/messages.json, /logged/42/fields/items. An
 // extraction's answer, whatever is then made of it (K4): `{at}` is where its
 // piece of the text starts, `{textLength}` the text's length, `{size}` the
 // size the piece was cut at, in tokens, `{pieceChars}` the length of what was
@@ -3433,7 +3704,7 @@ func WorkerMessagesLoggedExtractionAnsweredFieldsItems(items string) string {
 }
 
 // WorkerMessagesLoggedCountFailedFieldsPieceChars fills
-// protocol/specs/src/worker/messages.json, /logged/42/fields/pieceChars. A
+// protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars. A
 // count that failed, and so checked nothing (K6): `{pieceChars}` is the
 // length of its piece in code points, in decimal digits. `error` is why, in
 // words.
@@ -3442,7 +3713,7 @@ func WorkerMessagesLoggedCountFailedFieldsPieceChars(pieceChars string) string {
 }
 
 // WorkerMessagesLoggedCountUnansweredFieldsPieceChars fills
-// protocol/specs/src/worker/messages.json, /logged/43/fields/pieceChars. A
+// protocol/specs/src/worker/messages.json, /logged/44/fields/pieceChars. A
 // count whose answer answers no count, and so checked nothing (K6):
 // `{pieceChars}` is the length of its piece in code points, and `{elements}`
 // how many elements the answer holds, each in decimal digits, and
@@ -3452,7 +3723,7 @@ func WorkerMessagesLoggedCountUnansweredFieldsPieceChars(pieceChars string) stri
 }
 
 // WorkerMessagesLoggedCountUnansweredFieldsStopReason fills
-// protocol/specs/src/worker/messages.json, /logged/43/fields/stopReason. A
+// protocol/specs/src/worker/messages.json, /logged/44/fields/stopReason. A
 // count whose answer answers no count, and so checked nothing (K6):
 // `{pieceChars}` is the length of its piece in code points, and `{elements}`
 // how many elements the answer holds, each in decimal digits, and
@@ -3462,7 +3733,7 @@ func WorkerMessagesLoggedCountUnansweredFieldsStopReason(stopReason string) stri
 }
 
 // WorkerMessagesLoggedCountUnansweredFieldsElements fills
-// protocol/specs/src/worker/messages.json, /logged/43/fields/elements. A
+// protocol/specs/src/worker/messages.json, /logged/44/fields/elements. A
 // count whose answer answers no count, and so checked nothing (K6):
 // `{pieceChars}` is the length of its piece in code points, and `{elements}`
 // how many elements the answer holds, each in decimal digits, and
@@ -3472,7 +3743,7 @@ func WorkerMessagesLoggedCountUnansweredFieldsElements(elements string) string {
 }
 
 // WorkerMessagesLoggedProposalsReadFieldsMotivation fills
-// protocol/specs/src/worker/messages.json, /logged/44/fields/motivation. A
+// protocol/specs/src/worker/messages.json, /logged/45/fields/motivation. A
 // commenting or a tagging job's answer, read (D8): `{motivation}` is the
 // job's motivation, `{proposals}` how many of the answer's elements are
 // proposals, and `{elements}` how many it holds, each number in decimal
@@ -3482,7 +3753,7 @@ func WorkerMessagesLoggedProposalsReadFieldsMotivation(motivation string) string
 }
 
 // WorkerMessagesLoggedProposalsReadFieldsProposals fills
-// protocol/specs/src/worker/messages.json, /logged/44/fields/proposals. A
+// protocol/specs/src/worker/messages.json, /logged/45/fields/proposals. A
 // commenting or a tagging job's answer, read (D8): `{motivation}` is the
 // job's motivation, `{proposals}` how many of the answer's elements are
 // proposals, and `{elements}` how many it holds, each number in decimal
@@ -3492,7 +3763,7 @@ func WorkerMessagesLoggedProposalsReadFieldsProposals(proposals string) string {
 }
 
 // WorkerMessagesLoggedProposalsReadFieldsElements fills
-// protocol/specs/src/worker/messages.json, /logged/44/fields/elements. A
+// protocol/specs/src/worker/messages.json, /logged/45/fields/elements. A
 // commenting or a tagging job's answer, read (D8): `{motivation}` is the
 // job's motivation, `{proposals}` how many of the answer's elements are
 // proposals, and `{elements}` how many it holds, each number in decimal
@@ -3502,7 +3773,7 @@ func WorkerMessagesLoggedProposalsReadFieldsElements(elements string) string {
 }
 
 // WorkerMessagesLoggedMentionOfAnotherTypeFieldsText fills
-// protocol/specs/src/worker/messages.json, /logged/46/fields/text. A mention
+// protocol/specs/src/worker/messages.json, /logged/47/fields/text. A mention
 // of another entity type than the one asked for (K4): `{exact}` is its text
 // as the model quoted it, and `{entityType}` the type the model gave it.
 func WorkerMessagesLoggedMentionOfAnotherTypeFieldsText(exact string) string {
@@ -3510,7 +3781,7 @@ func WorkerMessagesLoggedMentionOfAnotherTypeFieldsText(exact string) string {
 }
 
 // WorkerMessagesLoggedMentionOfAnotherTypeFieldsEntityType fills
-// protocol/specs/src/worker/messages.json, /logged/46/fields/entityType. A
+// protocol/specs/src/worker/messages.json, /logged/47/fields/entityType. A
 // mention of another entity type than the one asked for (K4): `{exact}` is
 // its text as the model quoted it, and `{entityType}` the type the model gave
 // it.
@@ -3519,7 +3790,7 @@ func WorkerMessagesLoggedMentionOfAnotherTypeFieldsEntityType(entityType string)
 }
 
 // WorkerMessagesLoggedMentionUnfoundFieldsText fills
-// protocol/specs/src/worker/messages.json, /logged/47/fields/text. A mention
+// protocol/specs/src/worker/messages.json, /logged/48/fields/text. A mention
 // whose text is nowhere in the resource (D8): `{exact}` is its text as the
 // model quoted it, and `{entityType}` its type.
 func WorkerMessagesLoggedMentionUnfoundFieldsText(exact string) string {
@@ -3527,7 +3798,7 @@ func WorkerMessagesLoggedMentionUnfoundFieldsText(exact string) string {
 }
 
 // WorkerMessagesLoggedMentionUnfoundFieldsEntityType fills
-// protocol/specs/src/worker/messages.json, /logged/47/fields/entityType. A
+// protocol/specs/src/worker/messages.json, /logged/48/fields/entityType. A
 // mention whose text is nowhere in the resource (D8): `{exact}` is its text
 // as the model quoted it, and `{entityType}` its type.
 func WorkerMessagesLoggedMentionUnfoundFieldsEntityType(entityType string) string {
@@ -3535,7 +3806,7 @@ func WorkerMessagesLoggedMentionUnfoundFieldsEntityType(entityType string) strin
 }
 
 // WorkerMessagesLoggedProposalUnfoundFieldsMotivation fills
-// protocol/specs/src/worker/messages.json, /logged/48/fields/motivation. A
+// protocol/specs/src/worker/messages.json, /logged/49/fields/motivation. A
 // proposal of a highlighting, a commenting or an assessing job whose text is
 // nowhere in the resource (D8): `{motivation}` is the job's motivation, and
 // `{exact}` the text as the model quoted it.
@@ -3544,7 +3815,7 @@ func WorkerMessagesLoggedProposalUnfoundFieldsMotivation(motivation string) stri
 }
 
 // WorkerMessagesLoggedProposalUnfoundFieldsText fills
-// protocol/specs/src/worker/messages.json, /logged/48/fields/text. A proposal
+// protocol/specs/src/worker/messages.json, /logged/49/fields/text. A proposal
 // of a highlighting, a commenting or an assessing job whose text is nowhere
 // in the resource (D8): `{motivation}` is the job's motivation, and `{exact}`
 // the text as the model quoted it.
@@ -3553,7 +3824,7 @@ func WorkerMessagesLoggedProposalUnfoundFieldsText(exact string) string {
 }
 
 // WorkerMessagesLoggedTagUnfoundFieldsMotivation fills
-// protocol/specs/src/worker/messages.json, /logged/49/fields/motivation. A
+// protocol/specs/src/worker/messages.json, /logged/50/fields/motivation. A
 // proposal of a tagging job whose text is nowhere in the resource (D8):
 // `{category}` is the category asked for, and `{exact}` the text as the model
 // quoted it.
@@ -3562,7 +3833,7 @@ func WorkerMessagesLoggedTagUnfoundFieldsMotivation() string {
 }
 
 // WorkerMessagesLoggedTagUnfoundFieldsCategory fills
-// protocol/specs/src/worker/messages.json, /logged/49/fields/category. A
+// protocol/specs/src/worker/messages.json, /logged/50/fields/category. A
 // proposal of a tagging job whose text is nowhere in the resource (D8):
 // `{category}` is the category asked for, and `{exact}` the text as the model
 // quoted it.
@@ -3571,7 +3842,7 @@ func WorkerMessagesLoggedTagUnfoundFieldsCategory(category string) string {
 }
 
 // WorkerMessagesLoggedTagUnfoundFieldsText fills
-// protocol/specs/src/worker/messages.json, /logged/49/fields/text. A proposal
+// protocol/specs/src/worker/messages.json, /logged/50/fields/text. A proposal
 // of a tagging job whose text is nowhere in the resource (D8): `{category}`
 // is the category asked for, and `{exact}` the text as the model quoted it.
 func WorkerMessagesLoggedTagUnfoundFieldsText(exact string) string {
@@ -3579,7 +3850,7 @@ func WorkerMessagesLoggedTagUnfoundFieldsText(exact string) string {
 }
 
 // WorkerMessagesLoggedAnchoredInDoubtFieldsLabel fills
-// protocol/specs/src/worker/messages.json, /logged/50/fields/label. A span
+// protocol/specs/src/worker/messages.json, /logged/51/fields/label. A span
 // whose place may not be the one the model meant (D8): `{label}` is what it
 // is, as `xynolog.detection.anchors` counts it under `detection.label`
 // (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as
@@ -3591,7 +3862,7 @@ func WorkerMessagesLoggedAnchoredInDoubtFieldsLabel(label string) string {
 }
 
 // WorkerMessagesLoggedAnchoredInDoubtFieldsText fills
-// protocol/specs/src/worker/messages.json, /logged/50/fields/text. A span
+// protocol/specs/src/worker/messages.json, /logged/51/fields/text. A span
 // whose place may not be the one the model meant (D8): `{label}` is what it
 // is, as `xynolog.detection.anchors` counts it under `detection.label`
 // (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as
@@ -3603,7 +3874,7 @@ func WorkerMessagesLoggedAnchoredInDoubtFieldsText(exact string) string {
 }
 
 // WorkerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod fills
-// protocol/specs/src/worker/messages.json, /logged/50/fields/anchorMethod. A
+// protocol/specs/src/worker/messages.json, /logged/51/fields/anchorMethod. A
 // span whose place may not be the one the model meant (D8): `{label}` is what
 // it is, as `xynolog.detection.anchors` counts it under `detection.label`
 // (definitions/tables/service_telemetry/telemetry.ml), `{exact}` its text as
@@ -3615,7 +3886,7 @@ func WorkerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(anchorMethod string) 
 }
 
 // WorkerMessagesLoggedTaskUnknownFieldsTask fills
-// protocol/specs/src/worker/messages.json, /logged/51/fields/task. A yield
+// protocol/specs/src/worker/messages.json, /logged/52/fields/task. A yield
 // job whose `task` is none of the `tasks` of
 // definitions/tables/worker/generation_choices.ml, and is the instruction its
 // prompt gives, as it is written (Y2): `{task}` is the task.
@@ -3624,7 +3895,7 @@ func WorkerMessagesLoggedTaskUnknownFieldsTask(task string) string {
 }
 
 // WorkerMessagesLoggedStructureUnknownFieldsStructure fills
-// protocol/specs/src/worker/messages.json, /logged/52/fields/structure. A
+// protocol/specs/src/worker/messages.json, /logged/53/fields/structure. A
 // yield job whose `structure` is not empty and none of the `structures` of
 // definitions/tables/worker/generation_choices.ml, and is what its prompt
 // asks the document to be organized as, as it is written (Y2): `{structure}`
@@ -3634,7 +3905,7 @@ func WorkerMessagesLoggedStructureUnknownFieldsStructure(structure string) strin
 }
 
 // WorkerMessagesLoggedCitationUnshownFieldsResourceId fills
-// protocol/specs/src/worker/messages.json, /logged/53/fields/resourceId. A
+// protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId. A
 // citation of a resource the context did not show (Y4): `{resourceId}` is the
 // id the model wrote.
 func WorkerMessagesLoggedCitationUnshownFieldsResourceId(resourceId string) string {
@@ -3642,7 +3913,7 @@ func WorkerMessagesLoggedCitationUnshownFieldsResourceId(resourceId string) stri
 }
 
 // WorkerMessagesLoggedCitationAnnotationUnshownFieldsResourceId fills
-// protocol/specs/src/worker/messages.json, /logged/54/fields/resourceId. A
+// protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId. A
 // citation of a resource the context showed, by an annotation it did not
 // (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's
 // id as the model wrote it.
@@ -3651,7 +3922,7 @@ func WorkerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(resourceId st
 }
 
 // WorkerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId fills
-// protocol/specs/src/worker/messages.json, /logged/54/fields/annotationId. A
+// protocol/specs/src/worker/messages.json, /logged/55/fields/annotationId. A
 // citation of a resource the context showed, by an annotation it did not
 // (Y4): `{resourceId}` is the resource, and `{annotationId}` the annotation's
 // id as the model wrote it.
@@ -3660,7 +3931,7 @@ func WorkerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(annotationI
 }
 
 // WorkerMessagesLoggedCitationUnnamedFieldsResourceId fills
-// protocol/specs/src/worker/messages.json, /logged/55/fields/resourceId. A
+// protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId. A
 // mark without a claim whose source the context named only by its id (Y4):
 // `{resourceId}` is the source.
 func WorkerMessagesLoggedCitationUnnamedFieldsResourceId(resourceId string) string {
@@ -3668,7 +3939,7 @@ func WorkerMessagesLoggedCitationUnnamedFieldsResourceId(resourceId string) stri
 }
 
 // WorkerMessagesLoggedCitationRepeatedFieldsResourceId fills
-// protocol/specs/src/worker/messages.json, /logged/56/fields/resourceId. A
+// protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId. A
 // citation that comes to the annotation another of the document's citations
 // made, as where a claim names one source twice (Y7): `{resourceId}` is the
 // resource it cites.
@@ -3677,7 +3948,7 @@ func WorkerMessagesLoggedCitationRepeatedFieldsResourceId(resourceId string) str
 }
 
 // WorkerMessagesLoggedCitationPassageUnreadFieldsResourceId fills
-// protocol/specs/src/worker/messages.json, /logged/57/fields/resourceId. A
+// protocol/specs/src/worker/messages.json, /logged/58/fields/resourceId. A
 // citation of an annotation that was not to be read when the citations were
 // made, so that its body names the cited resource alone (Y7): `{resourceId}`
 // is the resource, and `{annotationId}` the annotation. `reason` is the
@@ -3687,7 +3958,7 @@ func WorkerMessagesLoggedCitationPassageUnreadFieldsResourceId(resourceId string
 }
 
 // WorkerMessagesLoggedCitationPassageUnreadFieldsAnnotationId fills
-// protocol/specs/src/worker/messages.json, /logged/57/fields/annotationId. A
+// protocol/specs/src/worker/messages.json, /logged/58/fields/annotationId. A
 // citation of an annotation that was not to be read when the citations were
 // made, so that its body names the cited resource alone (Y7): `{resourceId}`
 // is the resource, and `{annotationId}` the annotation. `reason` is the
@@ -3697,7 +3968,7 @@ func WorkerMessagesLoggedCitationPassageUnreadFieldsAnnotationId(annotationId st
 }
 
 // WorkerMessagesLoggedExtensionOfAnotherFormatFieldsJobId fills
-// protocol/specs/src/worker/messages.json, /logged/58/fields/jobId. A
+// protocol/specs/src/worker/messages.json, /logged/59/fields/jobId. A
 // document whose `storageUri` does not end in its media type's `extension`
 // (definitions/tables/media_types/registry.ml), in capital letters or small
 // (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
@@ -3707,7 +3978,7 @@ func WorkerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(jobId string) strin
 }
 
 // WorkerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri fills
-// protocol/specs/src/worker/messages.json, /logged/58/fields/storageUri. A
+// protocol/specs/src/worker/messages.json, /logged/59/fields/storageUri. A
 // document whose `storageUri` does not end in its media type's `extension`
 // (definitions/tables/media_types/registry.ml), in capital letters or small
 // (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
@@ -3717,7 +3988,7 @@ func WorkerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(storageUri str
 }
 
 // WorkerMessagesLoggedExtensionOfAnotherFormatFieldsFormat fills
-// protocol/specs/src/worker/messages.json, /logged/58/fields/format. A
+// protocol/specs/src/worker/messages.json, /logged/59/fields/format. A
 // document whose `storageUri` does not end in its media type's `extension`
 // (definitions/tables/media_types/registry.ml), in capital letters or small
 // (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`
@@ -3728,7 +3999,7 @@ func WorkerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(mediaType string) 
 
 // WorkerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension fills
 // protocol/specs/src/worker/messages.json,
-// /logged/58/fields/expectedExtension. A document whose `storageUri` does not
+// /logged/59/fields/expectedExtension. A document whose `storageUri` does not
 // end in its media type's `extension`
 // (definitions/tables/media_types/registry.ml), in capital letters or small
 // (Y5): `{jobId}` is the job, `{storageUri}` its `storageUri`, `{mediaType}`

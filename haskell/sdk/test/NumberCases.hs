@@ -69,15 +69,13 @@ pastTheGreatestDouble = do
         JobProgress
           { jobProgressPercentage = 1e400,
             jobProgressMessage = Nothing,
-            jobProgressAnnotationId = Nothing,
             jobProgressCurrent = Nothing,
             jobProgressProcessed = Nothing,
             jobProgressTotal = Nothing,
             jobProgressEntitiesFound = Nothing,
             jobProgressEntitiesExpected = Nothing,
             jobProgressEntitiesEmitted = Nothing,
-            jobProgressCompletedItems = Nothing,
-            jobProgressRequestParams = Nothing
+            jobProgressCompletedItems = Nothing
           }
     )
   forM_ ["1e400", "-1e400", "1e1000000000", "1.7976931348623159e308"] $ \number ->

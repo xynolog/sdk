@@ -11,6 +11,7 @@ import React, {
 import { delegateProgressTranslations } from '../../../lib/delegate-progress-copy';
 import { useTranslations } from '../../../contexts/TranslationContext';
 import type {
+  DelegationFailure,
   MarkStateUnit,
   PendingAnnotation,
   XynologSession,
@@ -21,15 +22,16 @@ import type {
   LinkComponentProps,
 } from '../../../contexts/RoutingContext';
 import { markJobControls } from '../../../lib/delegated-job-controls';
+import { reportedProgress } from '../../../lib/job-standing';
 import { DelegateShell } from './DelegateShell';
 import { ItemFoundLog } from '../../ItemFoundLog';
 import { ReferenceEntry } from './ReferenceEntry';
 import type {
   components,
+  Job,
   JobId,
   ResourceId,
   Selector,
-  JobProgress,
 } from '@xynolog/core';
 import { getTextPositionSelector, getTargetSelector } from '@xynolog/core';
 import { PanelHeader } from './PanelHeader';
@@ -69,19 +71,14 @@ interface Props {
   resourceId: ResourceId;
   // Generic panel props
   annotations?: Annotation[];
-  isDelegating: boolean;
-  progress: JobProgress | null;
   /**
-   * The id of the delegated job (`mark.jobId$`): what the cancel control
-   * names. Null until the queue has answered the job's creation and once the
-   * job is over, and then there is no control.
+   * The delegated job, as the queue has it and then as it ended (`mark.job$`):
+   * its display takes the form's place. Null before the queue has the job, and
+   * once it is dismissed.
    */
-  jobId: JobId | null;
-  /**
-   * The delegated job ended cancelled (`mark.failure$` holds a
-   * `JobCancelledError`): its display stays, in its cancelled form.
-   */
-  cancelled: boolean;
+  job: Job | null;
+  /** Why the job is followed no further (`mark.failure$`): it failed, it was cancelled, or a request about it did not go through. */
+  failure: DelegationFailure | null;
   annotateMode?: boolean;
   Link: React.ComponentType<LinkComponentProps>;
   routes: RouteBuilder;
@@ -131,10 +128,8 @@ export function ReferencesPanel({
   onOpenResource,
   resourceId,
   annotations = [],
-  isDelegating,
-  progress,
-  jobId,
-  cancelled,
+  job,
+  failure,
   annotateMode = true,
   Link,
   routes,
@@ -285,28 +280,18 @@ export function ReferencesPanel({
     });
   };
 
-  // Track whether we've already saved the log for the current detection run
-  // This prevents infinite loops from repeated state updates
-  const hasSavedLogRef = useRef(false);
+  // The job whose log is saved: a job's log is saved once, when it has ended.
+  const savedLogOf = useRef<JobId | null>(null);
 
-  // Save detection log when detection completes
-  // Only depends on isDelegating boolean to avoid infinite loops from array reference changes
-  // Trade-off: If completedItems changes while isDelegating stays false, we won't update
-  // This is acceptable because in practice, completedItems only changes when annotation finishes
   useEffect(() => {
-    // When annotation starts, reset the flag
-    if (isDelegating) {
-      hasSavedLogRef.current = false;
-      return;
-    }
-
-    // When annotation is complete and we haven't saved yet, save the log
-    if (!hasSavedLogRef.current && progress?.completedItems) {
-      hasSavedLogRef.current = true;
-      setLastDetectionLog(progress.completedItems);
-      setSelectedEntityTypes([]);
-    }
-  }, [isDelegating, progress?.completedItems]); // Both dependencies needed to annotation completion
+    if (!job || job.status === 'pending' || job.status === 'running') return;
+    if (savedLogOf.current === job.metadata.id) return;
+    const found = reportedProgress(job)?.completedItems;
+    if (!found) return;
+    savedLogOf.current = job.metadata.id;
+    setLastDetectionLog(found);
+    setSelectedEntityTypes([]);
+  }, [job]);
 
   const togglePendingEntityType = (type: string) => {
     setPendingEntityTypes((prev) =>
@@ -428,10 +413,10 @@ export function ReferencesPanel({
           <DelegateShell
             delegateType="reference"
             title={t('annotateReferences')}
-            isDelegating={isDelegating}
-            progress={progress}
-            cancelled={cancelled}
-            controls={markJobControls(session, mark, jobId)}
+            session={session}
+            job={job}
+            failure={failure}
+            controls={markJobControls(session, mark, job)}
             progressProps={{
               translations: delegateProgressTranslations(ta, {
                 found: (count: number) => t('found', { count }),

@@ -117,7 +117,7 @@ func TestAWrappedResponseIsHeldToItsSchemaFromTheResponse(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = xynolog.Request(context.Background(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.JobCancelRequested, api.JobCancelRequest{JobId: job})
-	refusedAs(t, "an empty response", err, "a payload on job:cancel-ok is not that channel's: it has no `response.cancelled`")
+	refusedAs(t, "an empty response", err, "a payload on job:cancel-ok is not that channel's: it has no `response.accepted`")
 	transport.QueueReply(bus.JobCancelRequested.Request().Channel(), nil)
 	_, err = xynolog.Request(context.Background(), xynolog.NewWire(transport, xynolog.DefaultClientTiming()), bus.JobCancelRequested, api.JobCancelRequest{JobId: job})
 	refusedAs(t, "no response", err, "a payload on job:cancel-ok is not that channel's: it has no `response`")

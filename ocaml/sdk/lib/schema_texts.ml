@@ -63,15 +63,17 @@ let gateway_openapi =
    within its resource scope. One connection holds any number of scopes up to \
    the cap.\\n\\n**Messages** are BusStreamMessage: `bus-event` messages \
    carrying a BusFrame, and `ping` heartbeats. Each `data:` is one \
-   line.\\n\\n**Order.** For each scoped entry that carries a `lastEventId`, \
-   in the order the entries were sent: that scope's persisted events after the \
-   watermark, on the entry's channels, in sequence order \226\128\148 or a \
+   line.\\n\\n**Order.** For each scoped entry, in the order the entries were \
+   sent. One that carries a `lastEventId`: that scope's persisted events after \
+   the watermark, on the entry's channels, in sequence order \226\128\148 or a \
    scoped `bus:resume-gap` when the watermark cannot be honoured (for \
-   `retention-exceeded`, the gap and then what the record still holds). Then \
-   every retained reply named by `pendingReplies`. Then the live frames that \
-   arrived meanwhile, less any persisted event the replay already delivered. \
-   Then the live tail. An entry without a watermark is a fresh subscription: \
-   no replay and no gap.\\n\\n**Delivery.** A frame on a correlated channel (a \
+   `retention-exceeded`, the gap and then what the record still holds). One \
+   that carries none: a `bus:resume-gap` for `no-last-event-id`, which stands \
+   at the resource's last event, or just before the first live event that has \
+   already arrived for the scope. Then every retained reply named by \
+   `pendingReplies`. Then the live frames that arrived meanwhile, less any \
+   persisted event that the replay already delivered or the gap stands for. \
+   Then the live tail.\\n\\n**Delivery.** A frame on a correlated channel (a \
    registry operation's result or failure) reaches only connections whose \
    `clientId` and principal emitted the request it answers; every other frame \
    reaches every connection subscribed to its channel (and scope). Delivery is \
@@ -81,13 +83,13 @@ let gateway_openapi =
    principal's DID>, connectionId}`.\\n\\n**Bounds.** A connection that has \
    `x-xynolog-limits.pendingWriteBytes` of frames written but not yet taken by \
    the client, or that receives more than `replayBufferEvents` live frames \
-   while its replay runs, is closed; the client reconnects with its watermarks \
-   and \
+   before its catch-up ends, is closed; the client reconnects with its \
+   watermarks and \
    `pendingReplies`.\",\"tags\":[\"Bus\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/BusSubscribeRequest\"}}}},\"responses\":{\"200\":{\"description\":\"The \
    stream\",\"content\":{\"text/event-stream\":{\"schema\":{\"$ref\":\"#/components/schemas/BusStreamMessage\"}}}},\"400\":{\"description\":\"The \
    body is not JSON or does not match BusSubscribeRequest, or two scoped \
    entries name the same \
-   scope.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/AtCapacity\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":1048576,\"heartbeatSeconds\":15,\"replyRetentionSeconds\":60,\"pendingWriteBytes\":16777216,\"replayBufferEvents\":1000,\"streamsPerPrincipal\":{\"baseline\":64,\"roles\":{\"xynolog-service\":\"unlimited\",\"xynolog-worker\":\"unlimited\"}},\"streamLeaseSeconds\":30}}},\"/bus/emit\":{\"post\":{\"operationId\":\"emitOnBus\",\"summary\":\"Emit \
+   scope.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/AtCapacity\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":1048576,\"heartbeatSeconds\":15,\"replyRetentionSeconds\":60,\"pendingWriteBytes\":16777216,\"replayBufferEvents\":1000,\"streamsPerPrincipal\":{\"baseline\":64,\"roles\":{\"xynolog-service\":\"unlimited\"}},\"streamLeaseSeconds\":30}}},\"/bus/emit\":{\"post\":{\"operationId\":\"emitOnBus\",\"summary\":\"Emit \
    an event on the bus\",\"description\":\"Publishes one frame. The channel \
    must be one the bus registry declares, and the payload must match the \
    schema its entry names.\\n\\n**Who may emit.** The registry's `mayEmit` \
@@ -98,37 +100,37 @@ let gateway_openapi =
    channel nobody emits is refused 400, and one by a principal without the \
    channel's role 403, before its payload is read. Whether a request is then \
    granted is the service's that answers it.\\n\\n**Identity.** The verified \
-   holder's DID is written to the payload as `_userId` and the token's roles \
-   as `_roles`, replacing anything the caller put there. `_userId` is the only \
-   identity fact an event carries: who requested a piece of work is derived by \
-   the knowledge base from the job a write cites.\\n\\n**Profile.** When the \
-   channel is one whose registry `effect` writes, and the holder's token \
-   carries `name`, a person's or an agent's, the gateway also publishes \
-   `principal:profile` `{_userId, name}`. Nobody else may emit it: what a \
-   principal is called is its issuer's to say.\\n\\n**A key.** Every emit \
-   carries an `Idempotency-Key`: the client's name for it, a new one for each \
-   emit and the same on every attempt at it. A key is its principal's: another \
-   principal's key of the same text is another key. Once an emit has an \
-   outcome another attempt would get again (an acceptance, or a refusal other \
-   than 401, 403, 429 and 503), the gateway holds its key for \
-   `x-xynolog-limits.idempotencySeconds`, on every replica, and an emit with \
-   that key is not carried out again. With the body the key was first sent \
-   with, it is answered as the first was, status and body; with another body, \
-   it is refused 422. One that arrives while the first is still being carried \
-   out waits for it, then is answered the same way; a first attempt that has \
-   not settled within `emitTimeoutMs` (definitions/tables/client/timing.ml) is \
-   taken as never carried out. A refusal another attempt may not get holds \
-   nothing, so the attempt after it is carried out afresh.\\n\\n**Claims.** On \
-   a registry operation's request carrying a `correlationId`, the emit claims \
-   that id for (`clientId`, principal) before it is published, so the reply \
-   reaches only that client (see `POST /bus/subscribe`). A live id cannot be \
-   claimed twice (409); a repeat of the request that claimed it is answered by \
-   its key before it reaches its claim, so a 409 is another request reusing a \
-   live id. A claim whose request then cannot be published is let go with the \
-   503, so the attempt after it may claim the id again. A client may have as \
-   many unanswered requests as `BusSubscribeRequest.pendingReplies` may name \
-   (its `maxItems`); one more is refused with 429 until a reply arrives or a \
-   claim expires after `x-xynolog-limits.claimSeconds`.\\n\\n**An unanswerable \
+   holder's DID is written to the payload as `_userId`, replacing anything the \
+   caller put there. It is the only identity fact an event carries: who \
+   requested a piece of work is derived by the knowledge base from the job a \
+   write cites.\\n\\n**Profile.** When the channel is one whose registry \
+   `effect` writes, and the holder's token carries `name`, a person's or an \
+   agent's, the gateway also publishes `principal:profile` `{_userId, name}`. \
+   Nobody else may emit it: what a principal is called is its issuer's to \
+   say.\\n\\n**A key.** Every emit carries an `Idempotency-Key`: the client's \
+   name for it, a new one for each emit and the same on every attempt at it. A \
+   key is its principal's: another principal's key of the same text is another \
+   key. Once an emit has an outcome another attempt would get again (an \
+   acceptance, or a refusal other than 401, 403, 429 and 503), the gateway \
+   holds its key for `x-xynolog-limits.idempotencySeconds`, on every replica, \
+   and an emit with that key is not carried out again. With the body the key \
+   was first sent with, it is answered as the first was, status and body; with \
+   another body, it is refused 422. One that arrives while the first is still \
+   being carried out waits for it, then is answered the same way; a first \
+   attempt that has not settled within `emitTimeoutMs` \
+   (definitions/tables/client/timing.ml) is taken as never carried out. A \
+   refusal another attempt may not get holds nothing, so the attempt after it \
+   is carried out afresh.\\n\\n**Claims.** On a registry operation's request \
+   carrying a `correlationId`, the emit claims that id for (`clientId`, \
+   principal) before it is published, so the reply reaches only that client \
+   (see `POST /bus/subscribe`). A live id cannot be claimed twice (409); a \
+   repeat of the request that claimed it is answered by its key before it \
+   reaches its claim, so a 409 is another request reusing a live id. A claim \
+   whose request then cannot be published is let go with the 503, so the \
+   attempt after it may claim the id again. A client may have as many \
+   unanswered requests as `BusSubscribeRequest.pendingReplies` may name (its \
+   `maxItems`); one more is refused with 429 until a reply arrives or a claim \
+   expires after `x-xynolog-limits.claimSeconds`.\\n\\n**An unanswerable \
    request.** When a registry operation's request with a `correlationId` \
    reaches no subscriber, the gateway publishes the operation's failure \
    channel itself, with the request's own fields, `code: \
@@ -171,7 +173,7 @@ let gateway_openapi =
    accepted: a frame handed to a disconnected broker client is discarded when \
    it reconnects. Retry once the broker is back; the emit's key makes the \
    retry \
-   safe.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxBodyBytes\":4194304,\"claimSeconds\":900,\"idempotencySeconds\":600,\"emitsPerPrincipal\":{\"baseline\":{\"perSecond\":100,\"burst\":500},\"roles\":{\"xynolog-service\":\"unlimited\",\"xynolog-worker\":\"unlimited\"}}}}},\"/resources\":{\"post\":{\"operationId\":\"uploadResource\",\"summary\":\"Create \
+   safe.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"x-xynolog-limits\":{\"maxBodyBytes\":4194304,\"claimSeconds\":900,\"idempotencySeconds\":600,\"emitsPerPrincipal\":{\"baseline\":{\"perSecond\":100,\"burst\":500},\"roles\":{\"xynolog-service\":\"unlimited\"}}}}},\"/resources\":{\"post\":{\"operationId\":\"uploadResource\",\"summary\":\"Create \
    a resource\",\"description\":\"Upload a representation's bytes with its \
    metadata, as multipart/form-data. The gateway forwards the upload untouched \
    to the Archivist, which holds the knowledge base's tree: it stores the \
@@ -195,8 +197,11 @@ let gateway_openapi =
    resource's id, once each further file it carries that the resource does not \
    hold is added; with others, it is refused 422. One that arrives while the \
    first is still being recorded waits for it. A key is its uploader's: \
-   another principal's key of the same text is another key.\\n\\nBytes travel \
-   on this HTTP request, never on the \
+   another principal's key of the same text is another key.\\n\\n**A job.** An \
+   upload made for a job names it, as `jobId`, with the `attempt` of it that \
+   the caller holds, and the resource the job is made from. A job makes one \
+   resource, which a second upload for it is answered with as one sent again \
+   under a key is.\\n\\nBytes travel on this HTTP request, never on the \
    bus.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    uploader's own name for this upload: a new one for each upload, and the \
    same on every attempt at it, whether its credential was renewed or not. The \
@@ -210,42 +215,52 @@ let gateway_openapi =
    upload may; `entityTypes`, `instrument` or `originatedFrom` is not what it \
    must be; `representationFields` is not, does not describe each \
    `representation` part, or gives one a bad `instrument` or a place no file \
-   may be added at; or the upload carries no `Idempotency-Key`, or one that is \
-   not 1 to 255 characters. The message names what is \
-   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"409\":{\"description\":\"The \
+   may be added at; the upload names one of `jobId` and `attempt` without the \
+   other, a job and no resource it was made from, or a job that is not for it; \
+   or the upload carries no `Idempotency-Key`, or one that is not 1 to 255 \
+   characters. The message names what is \
+   wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
+   upload names an annotation it was made for, on a resource that the record \
+   does not hold. Nothing is stored or recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
    upload's `storageUri`, or a `representation` part's, is where another file \
    is, where a resource holds one that is gone, or where another of this \
    upload is to be. Nothing is stored or recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"412\":{\"description\":\"The \
+   upload is for a job in an attempt that the caller does not hold, or that is \
+   over. Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
    `Idempotency-Key` names an upload the Archivist recorded with other fields \
-   or other bytes of the display: a key used for two different uploads. \
-   Nothing is stored or recorded. \
+   or other bytes of the display: a key used for two different uploads, or a \
+   job that has made its resource. Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
    knowledge base could not store a file of the upload, or record the resource \
    or a further file; the message says why. A resource recorded without a \
    further file gets it when the upload is sent again under its key, unless \
    the file's place is taken by \
    then.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentation\",\"summary\":\"Get \
-   a resource's stored representation (the pipe)\",\"description\":\"Returns \
-   the bytes of the resource's display, verbatim, with the stored media type \
-   in Content-Type (`application/octet-stream` when the stored metadata \
-   carries none). A resource may hold other representations: its description \
-   lists each with its `rel`, its media type and its `checksum`, and \
-   `checksum` here asks for one. The client chooses; the Accept header is \
-   never read, and there is no content negotiation and no transcoding: the \
-   bytes are the stored file's, which hashes to the representation's \
-   registered checksum unless somebody has changed it since. A `Range` asks \
-   for one range of them (contract/TRANSPORT-HTTP.md \194\167 A range of a \
-   resource's bytes).\\n\\nThe resource's JSON-LD description (descriptor + \
-   annotations) lives at GET /resources/{id}/jsonld; every content response \
-   advertises it via a `Link: rel=\\\"describedby\\\"` header.\\n\\nThe \
-   reader's own cache may go on answering with the bytes it holds after the \
-   resource is given new content. A reader that must have the new bytes names \
-   their \
+   a resource's stored representation (the pipe), or its \
+   description\",\"description\":\"Returns the bytes of one of the resource's \
+   representations, verbatim, with the stored media type in Content-Type \
+   (`application/octet-stream` when the stored metadata carries none). A \
+   resource's description lists each with its `rel`, its media type and its \
+   `checksum`. `checksum` here names the one to answer. With none named, the \
+   read's `Accept` says which (contract/TRANSPORT-HTTP.md \194\167 Which \
+   representation is answered): the display, unless it prefers the media type \
+   of another. Nothing is transcoded: the bytes are the stored file's, which \
+   hashes to the representation's registered checksum unless somebody has \
+   changed it since. A `Range` asks for one range of them (\194\167 A range of \
+   a resource's bytes).\\n\\nA read whose `Accept` names `application/ld+json` \
+   is given the resource's description in JSON-LD, unless a representation \
+   weighs more: its descriptor and all its annotations. A read that only \
+   allows that type among others, by `application/*` or `*/*`, never \
+   is.\\n\\nA read that names no `checksum` is of the resource as it is now, \
+   and no cache answers it unasked. A reader that must have the same bytes \
+   again names their \
    `checksum`.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
-   description gives it. Absent, the display. One that is no representation's, \
-   or no checksum, names \
+   description gives it, whatever the read's `Accept`. Absent, the one its \
+   `Accept` prefers. One that is no representation's, or no checksum, names \
    none.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
    for one range of the bytes in place of the whole (RFC 9110 \194\167 14.2): \
    `bytes=<first>-<last>`, `bytes=<first>-` for every byte from `<first>` on, \
@@ -258,45 +273,68 @@ let gateway_openapi =
    match, and the whole is \
    answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
-   Content-Type (`application/octet-stream` when none is \
-   recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
-   rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
-   where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
+   Content-Type (`application/octet-stream` when none is recorded); or the \
+   resource's description, which is in `application/ld+json` as no \
+   representation is.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a \
+   read that names a `checksum`, `private, max-age=31536000, immutable`: the \
    reader's own cache may keep the bytes for a year and not ask for them \
-   again. `private`: no shared cache may keep them, since it answers other \
-   people too, and would give them the bytes once the credential has expired, \
-   or with no credential at \
-   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
-   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
-   range of these bytes may be asked \
-   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   again. Of one that names none, `private, no-cache`: it asks each time, \
+   since the resource may be given new content, a representation the read's \
+   `Accept` prefers, or an annotation that its description tells of. \
+   `private`: no shared cache may keep them, since it answers other people \
+   too, and would give them the bytes once the credential has expired, or with \
+   no credential at \
+   all.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
+   max-age=31536000, immutable\",\"private, \
+   no-cache\"]}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
+   which of the resource's representations this is. Read as an address, it is \
+   this route's own with that `checksum`, which answers these bytes whatever \
+   its `Accept`. The description carries \
+   none.\",\"required\":false,\"schema\":{\"type\":\"string\",\"pattern\":\"^\\\\?checksum=[0-9a-f]{64}$\"}},\"Vary\":{\"description\":\"There \
+   when the read names no `checksum`: its `Accept` says what it is given, so a \
+   cache does not give the answer to a read with \
+   another.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"Accept\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked for. The description carries \
+   none.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
    many bytes this answer \
-   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"206\":{\"description\":\"Of \
-   those bytes, the ones `Range` asks for: as many as there are, and no \
-   others.\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
-   rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
-   where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
-   reader's own cache may keep the bytes for a year and not ask for them \
-   again. `private`: no shared cache may keep them, since it answers other \
-   people too, and would give them the bytes once the credential has expired, \
-   or with no credential at \
-   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
-   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   carries.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}},\"application/ld+json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetResourceResponse\"}}}},\"206\":{\"description\":\"Of \
+   a stored representation's bytes, the ones `Range` asks for: as many as \
+   there are, and no \
+   others.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a read that \
+   names a `checksum`, `private, max-age=31536000, immutable`: the reader's \
+   own cache may keep the bytes for a year and not ask for them again. Of one \
+   that names none, `private, no-cache`: it asks each time, since the resource \
+   may be given new content, a representation the read's `Accept` prefers, or \
+   an annotation that its description tells of. `private`: no shared cache may \
+   keep them, since it answers other people too, and would give them the bytes \
+   once the credential has expired, or with no credential at \
+   all.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
+   max-age=31536000, immutable\",\"private, \
+   no-cache\"]}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
+   which of the resource's representations this is. Read as an address, it is \
+   this route's own with that `checksum`, which answers these bytes whatever \
+   its \
+   `Accept`.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^\\\\?checksum=[0-9a-f]{64}$\"}},\"Vary\":{\"description\":\"There \
+   when the read names no `checksum`: its `Accept` says what it is given, so a \
+   cache does not give the answer to a read with \
+   another.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"Accept\"]}},\"Accept-Ranges\":{\"description\":\"A \
    range of these bytes may be asked \
-   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   for.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
    many bytes this answer \
-   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
+   carries.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
    <from>-<to>/<length>`: the first byte sent and the last, counted from 0, \
    and how many the representation \
-   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
-   [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
-   not found` when the knowledge base has no such resource, or the path's \
-   `{id}` is not a `ResourceId` and so names none; `Resource representation \
-   not found` when it has the resource but not its bytes, or no representation \
-   with that \
-   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"uploadRepresentation\",\"summary\":\"Add \
+   holds.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`code` \
+   says which is missing. `resource`: the knowledge base has no such resource, \
+   or the path's `{id}` is not a `ResourceId` and so names none. \
+   `representation`: it has the resource but not its bytes, and the read's \
+   `Accept` does not name the description's type, or no representation with \
+   that \
+   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotFound\"}}}},\"406\":{\"description\":\"The \
+   read names no `checksum`, and the resource has no representation of a media \
+   type its `Accept` allows. `code` says whether to come back for \
+   one.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotAcceptable\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"uploadRepresentation\",\"summary\":\"Add \
    a representation to a resource\",\"description\":\"Upload one more file of \
    a resource, beside its display, as multipart/form-data: the drawing a \
    picture was made from, the Markdown behind a PDF. The gateway forwards the \
@@ -305,49 +343,54 @@ let gateway_openapi =
    resource may add to one. The representation comes back with 202, as the \
    resource now holds it. What follows from it settles afterwards, announced \
    by `yield:representation-added` on the bus.\\n\\nA resource's display is \
-   the file it was created with, so an added file's `rel` is never `display`. \
-   It is never `anchored-text` either: no upload adds one.\\n\\n**A repeat.** \
-   A resource holds the same bytes once. An upload of bytes the resource holds \
-   stores and records nothing, and is answered with the representation that \
-   holds them, so an upload may be sent again without being recorded \
-   twice.\\n\\nBytes travel on this HTTP request, never on the \
+   the file it was created with, so an added file's `rel` is never \
+   `display`.\\n\\n**An anchored text** (`rel` `anchored-text`) is the \
+   display's text with the place of each word, where the display's media type \
+   is one whose text is derived. Its upload states AnchoredTextFields. It \
+   names no place, since the Archivist chooses it, and says what bytes it was \
+   read from. Those have at most one: a newer one takes the place of the one \
+   its `replaces` names. One made for a job names it, as `jobId`, and the \
+   `attempt` of it that the caller holds. The resource shows the one of its \
+   display's present bytes. One read from bytes the display had before is kept \
+   as theirs, and answered so, and the resource shows it if they come \
+   back.\\n\\n**A repeat.** A resource holds the same bytes once. An upload of \
+   bytes the resource holds stores and records nothing, and is answered with \
+   the representation that holds them, so an upload may be sent again without \
+   being recorded twice. An anchored text is a repeat where the one of its \
+   content has the same bytes and was stated the same, by the same \
+   caller.\\n\\nBytes travel on this HTTP request, never on the \
    bus.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    uploader's own name for this upload, as for `POST /resources`: a new one \
    for each upload, and the same on every attempt at it. A repeat is told by \
    its bytes (above), not by its \
-   key.\",\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":255}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationUpload\"}}}},\"responses\":{\"202\":{\"description\":\"The \
+   key.\",\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":255}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/RepresentationUpload\"},{\"$ref\":\"#/components/schemas/AnchoredTextUpload\"}],\"discriminator\":{\"propertyName\":\"rel\",\"mapping\":{\"source\":\"#/components/schemas/RepresentationUpload\",\"thumbnail\":\"#/components/schemas/RepresentationUpload\",\"preview\":\"#/components/schemas/RepresentationUpload\",\"optimized\":\"#/components/schemas/RepresentationUpload\",\"other\":\"#/components/schemas/RepresentationUpload\",\"anchored-text\":\"#/components/schemas/AnchoredTextUpload\"}}}}}},\"responses\":{\"202\":{\"description\":\"The \
    resource holds the file: added by this upload, or held before \
    it.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AddRepresentationResponse\"}}}},\"400\":{\"description\":\"The \
-   upload is not multipart/form-data, or not a RepresentationUpload (a field \
-   it requires is missing, or one is not what it must be, `rel` `display` \
-   among them); `instrument` is not what it must be; the format's base media \
-   type is not a SupportedMediaType; `storageUri` names no place a file may be \
-   added at; or the upload carries no `Idempotency-Key`, or one that is not 1 \
-   to 255 characters. The message names what is \
+   upload is not multipart/form-data, or not what its `rel` says it is, a \
+   RepresentationUpload or an AnchoredTextUpload (a field it requires is \
+   missing, or one is not what it must be, `rel` `display` among them); \
+   `instrument` is not what it must be; the format's base media type is not a \
+   SupportedMediaType; `storageUri` names no place a file may be added at; an \
+   anchored text does not unpack, names a `storageUri`, is for a display whose \
+   text is not derived, was read from bytes the display never had, names one \
+   of `jobId` and `attempt` without the other, or names a job that is not for \
+   the text of this resource; or the upload carries no `Idempotency-Key`, or \
+   one that is not 1 to 255 characters. The message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
    not found`: the knowledge base has no such resource, or the path's `{id}` \
    is not a `ResourceId` and so names \
    none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
    file is at `storageUri`, of this resource, of another or of none, or a \
-   resource holds one there that is gone. An addition replaces no file. \
-   Nothing is stored or recorded. \
+   resource holds one there that is gone. An addition replaces no file. Or the \
+   bytes an anchored text was read from have another than the one it \
+   `replaces`. Nothing is stored or recorded. \
+   Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"412\":{\"description\":\"The \
+   anchored text is for a job in an attempt that the caller does not hold, or \
+   that is over. Nothing is stored or recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"description\":\"The \
    knowledge base could not store or record the representation; the message \
    says \
-   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"Get \
-   a resource's JSON-LD description\",\"description\":\"The linked-data \
-   description of the resource: its descriptor, all its annotations, and the \
-   annotations on other resources that reference it \226\128\148 the \
-   Archivist's answer, proxied. This is where the `Link: \
-   rel=\\\"describedby\\\"` header of every content response \
-   points.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
-   resource's JSON-LD \
-   description\",\"headers\":{\"Cache-Control\":{\"description\":\"Annotations \
-   and references change, so a cache must \
-   revalidate.\",\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/ld+json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetResourceResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
-   knowledge base has no such resource, or the path's `{id}` is not a \
-   `ResourceId` and so names \
-   none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/annotations\":{\"get\":{\"operationId\":\"getResourceAnnotations\",\"summary\":\"Get \
+   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/annotations\":{\"get\":{\"operationId\":\"getResourceAnnotations\",\"summary\":\"Get \
    a resource's annotations\",\"description\":\"Every annotation on the \
    resource, with people named, and how many there are: the Archivist's \
    answer, passed through as it arrives. This is a read of content, so it is \
@@ -357,43 +400,27 @@ let gateway_openapi =
    resource's \
    annotations\",\"headers\":{\"Cache-Control\":{\"description\":\"Annotations \
    change, so a cache must \
-   revalidate.\",\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetAnnotationsResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
+   revalidate.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetAnnotationsResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
    knowledge base has no such resource, or the path's `{id}` is not a \
    `ResourceId` and so names \
-   none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/resources/{id}/anchored-text\":{\"get\":{\"operationId\":\"getResourceAnchoredText\",\"summary\":\"Get \
-   a resource's anchored text\",\"description\":\"The text extracted from the \
-   resource's content, with where each run of it is on a page: the Archivist's \
-   answer, passed through as it arrives. It is always one of the members of \
-   `AnchoredTextAnswer`, and `kind` says which: the text (`extracted`), a \
-   stored decline (`declined`), or why there is none (`not-yet`, `no-map`, \
-   `unknown`). An absence is an answer and not an error: `not-yet` says to ask \
-   again, and the other two do not.\\n\\nThis is a read of content, so it is \
-   here and not on the bus: an anchored text is as large as its document, and \
-   bytes do not ride the \
-   bus.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
-   anchored text, a stored decline, or why there is \
-   none.\",\"headers\":{\"Cache-Control\":{\"description\":\"An answer of \
-   `not-yet` becomes the text once the Smelter has read the content, so a \
-   cache must \
-   revalidate.\",\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AnchoredTextAnswer\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
-   path's `{id}` is not a `ResourceId` and so names no resource. A resource \
-   the knowledge base does not hold is not a 404 here: it is answered \
-   `unknown`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/api/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentationWithMediaToken\",\"summary\":\"Get \
+   none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/api/resources/{id}\":{\"get\":{\"operationId\":\"getResourceRepresentationWithMediaToken\",\"summary\":\"Get \
    a resource's stored representation (browser-friendly \
    alias)\",\"description\":\"Identical pipe to GET /resources/{id} \
-   \226\128\148 verbatim bytes, of the display or of the representation \
-   `checksum` names, whole or a range of them, stored media type in \
-   Content-Type, Accept never read. Exists only as the auth affordance for \
-   `<img>`, media players, PDF.js and download links, which are given an \
-   address and nothing else: the `?token=` media token rides along \
+   \226\128\148 verbatim bytes, of the representation `checksum` names or, \
+   with none named, of the one the read's `Accept` prefers, whole or a range \
+   of them, stored media type in Content-Type. Exists only as the auth \
+   affordance for `<img>`, media players, PDF.js and download links, which are \
+   given an address and nothing else: the `?token=` media token rides along \
    automatically. A read with a media token names the token's own `checksum`, \
    and is refused 401 when it names another or none, whatever bearer token \
-   comes beside \
-   it.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
+   comes beside it. So the `Accept` a browser sends for an `<img>` or a player \
+   never changes which file the address opens, and no such address opens the \
+   resource's \
+   description.\",\"tags\":[\"Resources\"],\"security\":[{\"bearerAuth\":[]},{\"mediaToken\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
-   description gives it. Absent, the display. One that is no representation's, \
-   or no checksum, names none. With a media token, the `checksum` the token \
-   was asked \
+   description gives it, whatever the read's `Accept`. Absent, the one its \
+   `Accept` prefers. One that is no representation's, or no checksum, names \
+   none. With a media token, the `checksum` the token was asked \
    for.\",\"schema\":{\"type\":\"string\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
    for one range of the bytes in place of the whole (RFC 9110 \194\167 14.2): \
    `bytes=<first>-<last>`, `bytes=<first>-` for every byte from `<first>` on, \
@@ -406,45 +433,68 @@ let gateway_openapi =
    match, and the whole is \
    answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
    stored representation's bytes, verbatim, with the stored media type as \
-   Content-Type (`application/octet-stream` when none is \
-   recorded).\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
-   rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
-   where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
+   Content-Type (`application/octet-stream` when none is recorded); or the \
+   resource's description, which is in `application/ld+json` as no \
+   representation is.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a \
+   read that names a `checksum`, `private, max-age=31536000, immutable`: the \
    reader's own cache may keep the bytes for a year and not ask for them \
-   again. `private`: no shared cache may keep them, since it answers other \
-   people too, and would give them the bytes once the credential has expired, \
-   or with no credential at \
-   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
-   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
-   range of these bytes may be asked \
-   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   again. Of one that names none, `private, no-cache`: it asks each time, \
+   since the resource may be given new content, a representation the read's \
+   `Accept` prefers, or an annotation that its description tells of. \
+   `private`: no shared cache may keep them, since it answers other people \
+   too, and would give them the bytes once the credential has expired, or with \
+   no credential at \
+   all.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
+   max-age=31536000, immutable\",\"private, \
+   no-cache\"]}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
+   which of the resource's representations this is. Read as an address, it is \
+   this route's own with that `checksum`, which answers these bytes whatever \
+   its `Accept`. The description carries \
+   none.\",\"required\":false,\"schema\":{\"type\":\"string\",\"pattern\":\"^\\\\?checksum=[0-9a-f]{64}$\"}},\"Vary\":{\"description\":\"There \
+   when the read names no `checksum`: its `Accept` says what it is given, so a \
+   cache does not give the answer to a read with \
+   another.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"Accept\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked for. The description carries \
+   none.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
    many bytes this answer \
-   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"206\":{\"description\":\"Of \
-   those bytes, the ones `Range` asks for: as many as there are, and no \
-   others.\",\"headers\":{\"Link\":{\"description\":\"`</resources/{id}/jsonld>; \
-   rel=\\\"describedby\\\"; type=\\\"application/ld+json\\\"` \226\128\148 \
-   where the resource's JSON-LD description \
-   is.\",\"schema\":{\"type\":\"string\"}},\"Cache-Control\":{\"description\":\"The \
-   reader's own cache may keep the bytes for a year and not ask for them \
-   again. `private`: no shared cache may keep them, since it answers other \
-   people too, and would give them the bytes once the credential has expired, \
-   or with no credential at \
-   all.\",\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
-   max-age=31536000, immutable\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   carries.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}},\"application/ld+json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetResourceResponse\"}}}},\"206\":{\"description\":\"Of \
+   a stored representation's bytes, the ones `Range` asks for: as many as \
+   there are, and no \
+   others.\",\"headers\":{\"Cache-Control\":{\"description\":\"Of a read that \
+   names a `checksum`, `private, max-age=31536000, immutable`: the reader's \
+   own cache may keep the bytes for a year and not ask for them again. Of one \
+   that names none, `private, no-cache`: it asks each time, since the resource \
+   may be given new content, a representation the read's `Accept` prefers, or \
+   an annotation that its description tells of. `private`: no shared cache may \
+   keep them, since it answers other people too, and would give them the bytes \
+   once the credential has expired, or with no credential at \
+   all.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"private, \
+   max-age=31536000, immutable\",\"private, \
+   no-cache\"]}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
+   which of the resource's representations this is. Read as an address, it is \
+   this route's own with that `checksum`, which answers these bytes whatever \
+   its \
+   `Accept`.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^\\\\?checksum=[0-9a-f]{64}$\"}},\"Vary\":{\"description\":\"There \
+   when the read names no `checksum`: its `Accept` says what it is given, so a \
+   cache does not give the answer to a read with \
+   another.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"Accept\"]}},\"Accept-Ranges\":{\"description\":\"A \
    range of these bytes may be asked \
-   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   for.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
    many bytes this answer \
-   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
+   carries.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
    <from>-<to>/<length>`: the first byte sent and the last, counted from 0, \
    and how many the representation \
-   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
-   [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`Resource \
-   not found` when the knowledge base has no such resource, or the path's \
-   `{id}` is not a `ResourceId` and so names none; `Resource representation \
-   not found` when it has the resource but not its bytes, or no representation \
-   with that \
-   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/conversations/{conversationId}\":{\"get\":{\"operationId\":\"getConversation\",\"summary\":\"Get \
+   holds.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"`code` \
+   says which is missing. `resource`: the knowledge base has no such resource, \
+   or the path's `{id}` is not a `ResourceId` and so names none. \
+   `representation`: it has the resource but not its bytes, and the read's \
+   `Accept` does not name the description's type, or no representation with \
+   that \
+   `checksum`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotFound\"}}}},\"406\":{\"description\":\"The \
+   read names no `checksum`, and the resource has no representation of a media \
+   type its `Accept` allows. `code` says whether to come back for \
+   one.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotAcceptable\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/conversations/{conversationId}\":{\"get\":{\"operationId\":\"getConversation\",\"summary\":\"Get \
    a conversation\",\"description\":\"A conversation's turns, and the runs of \
    a model over it with how each stands, with people named: the Archivist's \
    answer, passed through as it arrives. It holds no message's words, which \
@@ -454,7 +504,7 @@ let gateway_openapi =
    bus.\",\"tags\":[\"Conversations\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
    conversation\",\"headers\":{\"Cache-Control\":{\"description\":\"A \
    conversation grows, so a cache must \
-   revalidate.\",\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Conversation\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
+   revalidate.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Conversation\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
    knowledge base has no such conversation, or the path's `{conversationId}` \
    is not a `ConversationId` and so names \
    none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/conversations/{conversationId}/turns/{turnId}\":{\"put\":{\"operationId\":\"uploadMessage\",\"summary\":\"Add \
@@ -508,7 +558,7 @@ let gateway_openapi =
    bus.\",\"tags\":[\"Conversations\"],\"security\":[{\"bearerAuth\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"runId\",\"in\":\"path\",\"required\":true,\"schema\":{\"$ref\":\"#/components/schemas/RunId\"}},{\"$ref\":\"#/components/parameters/Traceparent\"},{\"$ref\":\"#/components/parameters/Tracestate\"}],\"responses\":{\"200\":{\"description\":\"The \
    run\",\"headers\":{\"Cache-Control\":{\"description\":\"A run grows until \
    it ends, so a cache must \
-   revalidate.\",\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ConversationRunDetail\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
+   revalidate.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"no-cache\"]}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ConversationRunDetail\"}}}},\"401\":{\"$ref\":\"#/components/responses/Unauthorized\"},\"404\":{\"description\":\"The \
    knowledge base has no such conversation, or it has no such run; or an id of \
    the path is not what its kind of id is, and so names \
    nothing.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"429\":{\"$ref\":\"#/components/responses/TooManyRequests\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"},\"503\":{\"$ref\":\"#/components/responses/ServiceUnavailable\"}}}},\"/given-texts\":{\"post\":{\"operationId\":\"uploadGivenText\",\"summary\":\"Keep \
@@ -549,7 +599,7 @@ let gateway_openapi =
    number of seconds to wait before trying \
    again.\",\"headers\":{\"Retry-After\":{\"description\":\"Seconds to wait \
    before trying \
-   again.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/LimitRefusal\"}}}},\"InternalError\":{\"description\":\"The \
+   again.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/LimitRefusal\"}}}},\"InternalError\":{\"description\":\"The \
    service failed in a way no other status describes. The body is an \
    ErrorResponse like every other \
    error.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"PayloadTooLarge\":{\"description\":\"The \
@@ -561,7 +611,7 @@ let gateway_openapi =
    asks for: one that begins at `<length>` or later, or the last 0 \
    bytes.\",\"headers\":{\"Content-Range\":{\"description\":\"`bytes \
    */<length>`: how many bytes the representation \
-   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   holds.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
    \\\\*/[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"ServiceUnavailable\":{\"description\":\"The \
    Archivist, which holds the knowledge base's record and bytes, could not be \
    reached or refused the \
@@ -574,7 +624,7 @@ let gateway_openapi =
    does not wait, it renews and sends \
    again.\",\"headers\":{\"Retry-After\":{\"description\":\"Seconds to wait \
    before trying \
-   again.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/LimitRefusal\"}}}},\"Unauthorized\":{\"description\":\"No \
+   again.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/LimitRefusal\"}}}},\"Unauthorized\":{\"description\":\"No \
    credential, or one the gateway does not accept (see the `bearerAuth` \
    scheme). The challenge names where to learn which issuer to sign in at: \
    `Bearer \
@@ -586,7 +636,7 @@ let gateway_openapi =
    header to send; a refused credential is not told why it was \
    refused.\",\"headers\":{\"WWW-Authenticate\":{\"description\":\"`Bearer \
    [error=\\\"invalid_token\\\", \
-   ]resource_metadata=\\\"<origin>/.well-known/oauth-protected-resource\\\"`\",\"schema\":{\"type\":\"string\",\"pattern\":\"^Bearer \
+   ]resource_metadata=\\\"<origin>/.well-known/oauth-protected-resource\\\"`\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^Bearer \
    (error=\\\"invalid_token\\\", \
    )?resource_metadata=\\\"[^\\\"]+/\\\\.well-known/oauth-protected-resource\\\"$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"AddRepresentationResponse\":{\"description\":\"The \
    representation an upload added, as the resource now holds it. Bytes the \
@@ -595,7 +645,7 @@ let gateway_openapi =
    upload's.\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"AddedRepresentationRole\":{\"description\":\"What \
    a file added to a resource is for, as Representation's `rel` says it. Never \
    `display`: a resource has one, the file it was created with. Never \
-   `anchored-text`: no upload adds \
+   `anchored-text`: AnchoredTextFields is what an upload states of \
    one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Who \
    did something, or asked for it: a Web Annotation / W3C PROV Agent, \
    identified by its DID and nothing else. Discriminated by @type: Person or \
@@ -654,31 +704,99 @@ let gateway_openapi =
    runs indexing `text`, roughly one per \
    word.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/PdfTextItem\"}}},\"required\":[\"text\",\"items\"]},\"AnchoredTextAbsent\":{\"description\":\"There \
    is no coordinate map to serve, and WHY \226\128\148 the distinction a bare \
-   null could not carry.\\n\\nOne member covers all three absences because \
-   none carries a payload; `kind` alone is the fact. Retryability is legible \
-   from the name, deliberately: a caller must not need a lookup table to \
-   decide whether to come \
+   null could not carry.\\n\\nOne member covers both absences because neither \
+   carries a payload; `kind` alone is the fact. Retryability is legible from \
+   the name, deliberately: a caller must not need a lookup table to decide \
+   whether to come \
    back.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant, \
    sharing the `kind` field with the ExtractedText/ExtractionDeclined members \
    so the whole answer is one flat union.\\n\\n`not-yet` \226\128\148 the \
    resource's media type has text that is derived by reading its content, and \
-   the store holds no entry for this content: the Smelter has not read it yet, \
-   or the entry was lost (a loss the Smelter's reconcile pass re-derives). \
+   nobody has added a text read from the display's present bytes. \
    RETRY.\\n\\n`no-map` \226\128\148 the resource's media type has no derived \
-   text, so no entry exists and none will until the type is given a reader. \
-   Decided by the media type alone, and answered at once. \
-   TERMINAL.\\n\\n`unknown` \226\128\148 no content identity to look up: the \
-   resource is not in the view store, or its display carries no checksum. \
-   TERMINAL.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\",\"unknown\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
+   text, or the resource has no display, or none with stored bytes. TERMINAL, \
+   until it has another \
+   display.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
    a reader gets when it asks for a resource's coordinate map: the map, a \
-   stored decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` \
-   on purpose. That type is what the STORE holds and what an extractor RETURNS \
-   \226\128\148 neither of which can ever be 'not yet'. This is the read \
-   answer, which can, so widening ExtractionOutcome itself would have put an \
-   impossible state into the store's own type.\\n\\nFlat, one discriminant: \
-   every member carries `kind`, rather than nesting an outcome inside a status \
-   envelope and giving the wire two `kind` fields at different \
-   depths.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ExtractedText\"},{\"$ref\":\"#/components/schemas/ExtractionDeclined\"},{\"$ref\":\"#/components/schemas/AnchoredTextAbsent\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/components/schemas/ExtractedText\",\"declined\":\"#/components/schemas/ExtractionDeclined\",\"not-yet\":\"#/components/schemas/AnchoredTextAbsent\",\"no-map\":\"#/components/schemas/AnchoredTextAbsent\",\"unknown\":\"#/components/schemas/AnchoredTextAbsent\"}}},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
+   decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` on \
+   purpose. That type is what an extractor RETURNS, which can never be 'not \
+   yet'. This is the read answer, which can, so widening ExtractionOutcome \
+   itself would have put an impossible state into an extraction's own \
+   type.\\n\\nFlat, one discriminant: every member carries `kind`, rather than \
+   nesting an outcome inside a status envelope and giving the wire two `kind` \
+   fields at different \
+   depths.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ExtractedText\"},{\"$ref\":\"#/components/schemas/ExtractionDeclined\"},{\"$ref\":\"#/components/schemas/AnchoredTextAbsent\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/components/schemas/ExtractedText\",\"declined\":\"#/components/schemas/ExtractionDeclined\",\"not-yet\":\"#/components/schemas/AnchoredTextAbsent\",\"no-map\":\"#/components/schemas/AnchoredTextAbsent\"}}},\"AnchoredTextFields\":{\"description\":\"What \
+   an upload states of an anchored text it adds to a resource. It names no \
+   place: the Archivist chooses it. The text belongs to the content it was \
+   read from, which has at most one, so the one added takes the place of that \
+   content's. The resource shows the one of its display's present \
+   bytes.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"The \
+   media type of an anchored text, which no upload gives a file of another \
+   `rel`. The bytes are a \
+   PageAnchoredText.\",\"type\":\"string\",\"enum\":[\"application/vnd.xynolog.anchored-text+json\"]},\"rel\":{\"type\":\"string\",\"enum\":[\"anchored-text\"]},\"contentChecksum\":{\"description\":\"The \
+   checksum of the bytes this text was read from: the display's, or those of a \
+   content it had before, as when it was given new content while the text was \
+   read. The upload is refused where the display never had \
+   them.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"replaces\":{\"description\":\"The \
+   checksum of the anchored text this one takes the place of, which is the one \
+   read from the same bytes. Absent where there is none. The upload is refused \
+   where those bytes have another by \
+   now.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job this text is made for: one that yields it, or the one that made the \
+   resource. The knowledge base takes it from the job's holder alone. Absent \
+   when the uploader adds it on their own \
+   account.\"},\"attempt\":{\"description\":\"The attempt of that job in which \
+   this is written, which its sender holds. With `jobId`, and never without. \
+   In decimal \
+   digits.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]{0,15}$\"},\"language\":{\"description\":\"IETF \
+   BCP 47 language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"instrument\":{\"description\":\"What this \
+   file was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   adds the file, as the uploader's own word, and the representation shows it. \
+   The display, and each other file, says its \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"contentChecksum\"],\"not\":{\"required\":[\"storageUri\"]}},\"AnchoredTextJobDone\":{\"description\":\"What \
+   a `yield` job that yields an anchored text reports, where it read a text or \
+   added nothing. Where the resource has no text to read, that is added as a \
+   decline, and the job reports \
+   JobDeclined.\",\"type\":\"object\",\"properties\":{\"anchoredText\":{\"description\":\"What \
+   became of the text. `added`: the content has it. The rest say why nothing \
+   was added. `other-media-type`: the resource has no display, or one that is \
+   not of the job's `mediaType`. `already-there`: the content has an anchored \
+   text, and the job does not name it as the one to replace. \
+   `content-unrecorded`: the display's file holds bytes the record does not \
+   say it has, as when new content was saved there and is not recorded \
+   yet.\",\"type\":\"string\",\"enum\":[\"added\",\"other-media-type\",\"already-there\",\"content-unrecorded\"]},\"contentChecksum\":{\"description\":\"The \
+   content this is about, on a job that was to add a resource's anchored text: \
+   the checksum of the bytes the job read, or, where it read none, of the \
+   display's by the record. Absent where the record has none to name, since \
+   the resource has no display or its file holds bytes the record does not say \
+   it has; and on any other \
+   job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"anchoredText\"],\"additionalProperties\":false},\"AnchoredTextJobParams\":{\"description\":\"The \
+   parameters of a `yield` job that yields a resource's anchored text. The \
+   resource is the description's own `resourceId`. Whoever holds the job reads \
+   the bytes the resource's display has when it begins, and adds the text to \
+   the resource as theirs, or a decline that says why they have \
+   none.\",\"type\":\"object\",\"properties\":{\"yields\":{\"type\":\"string\",\"enum\":[\"anchored-text\"]},\"mediaType\":{\"$ref\":\"#/components/schemas/DerivedTextMediaType\",\"description\":\"The \
+   media type of the resource's display, without its parameters and in lower \
+   case: of the file the text is read from, which a worker says it reads. \
+   Where the display is of another type, nothing is \
+   added.\"},\"replaces\":{\"description\":\"The checksum of the anchored text \
+   this one is to take the place of. Where the bytes the display has by then \
+   have a text that is not named here, nothing is added. Where they have none, \
+   this says \
+   nothing.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"yields\",\"mediaType\"],\"additionalProperties\":false},\"AnchoredTextMade\":{\"description\":\"What \
+   a job made that makes a resource's anchored \
+   text.\",\"type\":\"object\",\"properties\":{\"anchoredText\":{\"description\":\"The \
+   checksum of the text that was added for the job, or of the decline that \
+   says there is none, whatever became of it \
+   since.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"anchoredText\"],\"additionalProperties\":false},\"AnchoredTextUpload\":{\"description\":\"The \
+   multipart upload that adds an anchored text to a resource: the file, and \
+   its AnchoredTextFields. It is sent and forwarded as a RepresentationUpload \
+   is, and by the same \
+   routes.\",\"allOf\":[{\"$ref\":\"#/components/schemas/AnchoredTextFields\"},{\"type\":\"object\",\"properties\":{\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   bytes, as the part carries \
+   them.\"}},\"required\":[\"file\"]}]},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
    Web Annotation JSON-LD \
    context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
    Annotation \
@@ -691,11 +809,11 @@ let gateway_openapi =
    Present values are either a single body or a non-empty array of bodies; \
    there is no empty \
    array.\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Web \
-   Annotation creator \226\128\148 who requested the annotation. DERIVED by \
-   the knowledge base at write time, never accepted from an emitter (a payload \
-   carrying it is refused): the verified emitter of the write, or, when the \
-   write cites a job, the verified emitter of the job:create that produced it. \
-   A Person for human-requested work; a Software peer for autonomous-agent \
+   Annotation creator \226\128\148 whom the annotation was made for. DERIVED \
+   by the knowledge base at write time, never accepted from an emitter (a \
+   payload carrying it is refused): the verified emitter of the write, or, \
+   when the write cites a job, whoever that job was for. A Person for \
+   human-requested work; a Software peer for autonomous-agent \
    work.\"},\"created\":{\"description\":\"When the annotation was MADE \
    \226\128\148 the authoring moment, carried from the event that created it. \
    Not when a projection happened to write it: a store that rebuilds from the \
@@ -718,11 +836,14 @@ let gateway_openapi =
    knowledge base from the event that made the annotation: a write states it \
    beside the annotation, and one that carries it here is refused. Xynolog's \
    own member: the Web Annotation model has none for \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
    for mark:added domain \
    event\",\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/components/schemas/Annotation\"},\"contentChecksum\":{\"description\":\"SHA-256 \
    of resource content at annotation \
-   time\",\"type\":\"string\"}},\"required\":[\"annotation\"]},\"AnnotationBodies\":{\"description\":\"What \
+   time\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job this annotation was added for, as the command that carried it cited it. \
+   Absent where it cited \
+   none.\"}},\"required\":[\"annotation\"]},\"AnnotationBodies\":{\"description\":\"What \
    an annotation's `body` holds: one body, or a non-empty list of them. There \
    is no empty list: an annotation with nothing to say has no \
    `body`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AnnotationBody\"},{\"description\":\"Non-empty \
@@ -766,17 +887,26 @@ let gateway_openapi =
    id of the resource being \
    annotated\"},\"selector\":{\"$ref\":\"#/components/schemas/AnnotationSelector\",\"description\":\"Optional \
    selector to identify a specific segment of the source \
-   resource\"}},\"required\":[\"source\"]},\"ArchivistEngines\":{\"description\":\"The \
+   resource\"}},\"required\":[\"source\"]},\"AnnotationsMade\":{\"description\":\"What \
+   a job made that annotates a \
+   resource.\",\"type\":\"object\",\"properties\":{\"annotations\":{\"description\":\"How \
+   many annotations were added for the job and are still there. One that was \
+   there already was not added for it, so a job asked for twice makes none the \
+   second \
+   time.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"annotations\"],\"additionalProperties\":false},\"ArchivistEngines\":{\"description\":\"The \
    engine for each job and each Librarian actor, behind `browse:engines`: a \
    provider and a model, and no credential. It is the knowledge base's \
    Inference document's `engines` as they stand, with no fallback, so a job or \
    an actor absent here has no \
    engine.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
    engine each job is done with when software does it, keyed as a job \
-   description is: by `jobType`, and for `mark` by \
-   motivation.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
+   description is: by `jobType`, for `mark` by motivation, and for `yield` by \
+   what is \
+   yielded.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
    engine for `mark` jobs of each \
-   motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"#/components/schemas/Engine\"},\"commenting\":{\"$ref\":\"#/components/schemas/Engine\"},\"assessing\":{\"$ref\":\"#/components/schemas/Engine\"},\"linking\":{\"$ref\":\"#/components/schemas/Engine\"},\"tagging\":{\"$ref\":\"#/components/schemas/Engine\"}},\"additionalProperties\":false},\"yield\":{\"$ref\":\"#/components/schemas/Engine\"}},\"additionalProperties\":false},\"actors\":{\"description\":\"The \
+   motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"#/components/schemas/Engine\"},\"commenting\":{\"$ref\":\"#/components/schemas/Engine\"},\"assessing\":{\"$ref\":\"#/components/schemas/Engine\"},\"linking\":{\"$ref\":\"#/components/schemas/Engine\"},\"tagging\":{\"$ref\":\"#/components/schemas/Engine\"}},\"additionalProperties\":false},\"yield\":{\"description\":\"The \
+   engine for `yield` jobs of each thing a model \
+   yields.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/Engine\"}},\"additionalProperties\":false}},\"additionalProperties\":false},\"actors\":{\"description\":\"The \
    engine each Librarian actor that calls a model \
    asks.\",\"type\":\"object\",\"properties\":{\"gatherer\":{\"$ref\":\"#/components/schemas/Engine\"},\"matcher\":{\"$ref\":\"#/components/schemas/Engine\"}},\"additionalProperties\":false}},\"required\":[\"jobs\",\"actors\"],\"additionalProperties\":false},\"AssessingJobParams\":{\"description\":\"What \
    an assessing job takes: passages of the resource are marked, each with an \
@@ -791,7 +921,9 @@ let gateway_openapi =
    language the annotations' own text is written in. BCP \
    47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
    language of the resource being read. BCP \
-   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"AttributedEvent\":{\"description\":\"A \
+   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"AssignedJobAppend\":{\"description\":\"A \
+   `job:assigned` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:assigned\"]},\"payload\":{\"$ref\":\"#/components/schemas/JobAssignedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"AttributedEvent\":{\"description\":\"A \
    persisted event as a history reply carries it: the stored event, and the \
    agent its `userId` identifies. The agent is derived when the reply is made \
    \226\128\148 the DID read into a Person or a Software agent, and its `name` \
@@ -850,7 +982,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Branded \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Branded \
    AnnotationId of the annotation whose body is being \
    updated\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Branded \
    ResourceId of the resource the annotation belongs \
@@ -907,9 +1039,8 @@ let gateway_openapi =
    root\",\"type\":\"string\"},\"entries\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/DirectoryEntry\"}}},\"required\":[\"path\",\"entries\"],\"additionalProperties\":false},\"BrowseEnginesRequest\":{\"description\":\"Request \
    for the knowledge base's engines: those its Inference document \
    names\",\"type\":\"object\",\"properties\":{}},\"BrowseEnginesResult\":{\"description\":\"The \
-   knowledge base's engines: those its Inference document names, and the jobs \
-   it has each used \
-   for\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"engines\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/EngineEntry\"}}},\"required\":[\"engines\"]}},\"required\":[\"response\"]},\"BrowseEntityTypeClickedEvent\":{\"description\":\"Emitted \
+   knowledge base's engines: those its Inference document \
+   names.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"engines\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/EngineEntry\"}}},\"required\":[\"engines\"]}},\"required\":[\"response\"]},\"BrowseEntityTypeClickedEvent\":{\"description\":\"Emitted \
    when an entity type is clicked in the browse \
    panel\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"BrowseEntityTypesRequest\":{\"description\":\"Request \
    to browse available entity \
@@ -931,24 +1062,24 @@ let gateway_openapi =
    when a browse panel is \
    opened\",\"type\":\"object\",\"properties\":{\"panel\":{\"type\":\"string\"},\"scrollToAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\"},\"anchorRect\":{\"$ref\":\"#/components/schemas/AnchorRect\"}},\"required\":[\"panel\"]},\"BrowsePanelToggleEvent\":{\"description\":\"Emitted \
    when a browse panel is \
-   toggled\",\"type\":\"object\",\"properties\":{\"panel\":{\"type\":\"string\"}},\"required\":[\"panel\"]},\"BrowseProfilesRequest\":{\"description\":\"Request \
-   for the profiles of some principals: the DIDs a reply mentions. Bounded by \
-   the question: a reader that has more asks in \
-   parts.\",\"type\":\"object\",\"properties\":{\"dids\":{\"description\":\"The \
-   principals asked \
-   after.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/UserId\"},\"minItems\":1,\"maxItems\":500,\"uniqueItems\":true}},\"required\":[\"dids\"],\"additionalProperties\":false},\"BrowseProfilesResult\":{\"description\":\"The \
-   profiles of the principals asked after: each that has one, keyed by DID. A \
-   DID with no profile is absent, and is named by no \
-   one.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
-   profile, keyed by \
-   DID.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false}},\"required\":[\"response\"]},\"BrowseResourceCloseEvent\":{\"description\":\"Emitted \
+   toggled\",\"type\":\"object\",\"properties\":{\"panel\":{\"type\":\"string\"}},\"required\":[\"panel\"]},\"BrowseProfilesRequest\":{\"description\":\"Asks \
+   who some principals are, or who everybody is that the knowledge base knows \
+   by \
+   name.\",\"type\":\"object\",\"properties\":{\"dids\":{\"description\":\"The \
+   principals asked after. A reader that has more asks in parts. Absent: \
+   everybody.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/UserId\"},\"minItems\":1,\"maxItems\":500,\"uniqueItems\":true}},\"required\":[],\"additionalProperties\":false},\"BrowseProfilesResult\":{\"description\":\"The \
+   principals asked after, or everybody, each with the name the knowledge base \
+   knows them by. One it knows no name of is \
+   absent.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
+   a person or a program, in the order of their DIDs' \
+   bytes.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Agent\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false}},\"required\":[\"response\"]},\"BrowseResourceCloseEvent\":{\"description\":\"Emitted \
    when a resource is closed in the browse \
    panel\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"BrowseResourceOpenEvent\":{\"description\":\"Domain \
    intent to open a resource in the viewer: emitted locally by in-app link \
-   handlers and remotely by the launcher's tour verbs; the viewer translates \
-   it to host routing (nav:push), which never crosses the wire. Deliberately \
-   not named 'navigate' \226\128\148 that word and the nav:* prefix belong to \
-   the host-local framework \
+   handlers and remotely by another participant or a script; the viewer \
+   translates it to host routing (nav:push), which never crosses the wire. \
+   Deliberately not named 'navigate' \226\128\148 that word and the nav:* \
+   prefix belong to the host-local framework \
    layer.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"BrowseResourceReorderEvent\":{\"description\":\"Emitted \
    when resources are reordered in the browse \
    panel\",\"type\":\"object\",\"properties\":{\"oldIndex\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"newIndex\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"oldIndex\",\"newIndex\"]},\"BrowseResourceRequest\":{\"description\":\"Request \
@@ -1013,8 +1144,7 @@ let gateway_openapi =
    channel of the bus \
    registry.\",\"type\":\"string\",\"minLength\":1},\"payload\":{\"description\":\"The \
    channel's payload, validated against the schema its registry entry names. \
-   `_userId` and `_roles` are the gateway's to write: whatever a caller puts \
-   there is \
+   `_userId` is the gateway's to write: whatever a caller puts there is \
    replaced.\",\"type\":\"object\",\"additionalProperties\":true},\"scope\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource scope of a resource-bound broadcast. Publishers of those \
    broadcasts only; a command or request never carries \
@@ -1053,18 +1183,29 @@ let gateway_openapi =
    `x-xynolog-limits.heartbeatSeconds`. It carries no id, so it never disturbs \
    a client's last-seen \
    ids.\",\"type\":\"object\",\"properties\":{\"event\":{\"type\":\"string\",\"enum\":[\"ping\"]},\"data\":{\"type\":\"string\",\"maxLength\":0}},\"required\":[\"event\",\"data\"],\"additionalProperties\":false},\"BusResumeGap\":{\"description\":\"The \
-   payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, \
-   so the client cannot trust that it has every persisted event of that scope \
-   and must refetch what it caches for it. Written by the gateway, never by a \
+   payload of `bus:resume-gap`: the client cannot trust that it has every \
+   persisted event of a scope and must refetch what it caches for it. Either \
+   the scope's `lastEventId` could not be honoured, or its entry carried none, \
+   and events may have been recorded after the client last asked and before \
+   the stream carried the scope. Written by the gateway, never by a \
    participant.\",\"type\":\"object\",\"properties\":{\"scope\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   scope of the subscription entry whose watermark \
-   failed.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
-   carried.\",\"type\":\"string\"},\"reason\":{\"description\":\"`unparseable-last-event-id`: \
-   the watermark is not a PersistedEventId. `scope-mismatch`: it names another \
-   scope. `retention-exceeded`: the record no longer holds the events after it \
-   (what it still holds is replayed first). `query-error`: the record could \
-   not be \
-   read.\",\"type\":\"string\",\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"lastSeenId\",\"reason\"],\"additionalProperties\":false},\"BusStreamMessage\":{\"description\":\"Every \
+   scope of the subscription entry it is \
+   about.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
+   carried. Absent when it carried \
+   none.\",\"type\":\"string\"},\"metadata\":{\"description\":\"Where the gap \
+   stands in the resource's record. Stated with `no-last-event-id`, and with \
+   no other \
+   reason.\",\"type\":\"object\",\"properties\":{\"sequenceNumber\":{\"description\":\"The \
+   gap stands for every event up to this one, and those after it follow on the \
+   stream. The message's id carries it (PersistedEventId), so it is sent back \
+   as the scope's `lastEventId`. 0 when the gap stands before the first \
+   event.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"],\"additionalProperties\":false},\"reason\":{\"description\":\"`no-last-event-id`: \
+   the entry carried no watermark. `unparseable-last-event-id`: the watermark \
+   is not a PersistedEventId. `scope-mismatch`: it names another scope. \
+   `retention-exceeded`: the record no longer holds the events after it (what \
+   it still holds is replayed first). `query-error`: the record could not be \
+   read, for an entry with a watermark or with \
+   none.\",\"type\":\"string\",\"enum\":[\"no-last-event-id\",\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"reason\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"reason\":{\"enum\":[\"no-last-event-id\"]}},\"required\":[\"metadata\"],\"not\":{\"required\":[\"lastSeenId\"]}},{\"properties\":{\"reason\":{\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\"]}},\"required\":[\"lastSeenId\"],\"not\":{\"required\":[\"metadata\"]}},{\"properties\":{\"reason\":{\"enum\":[\"query-error\"]}},\"not\":{\"required\":[\"metadata\"]}}]},\"BusStreamMessage\":{\"description\":\"Every \
    message the bus stream carries. A client ignores an `event` it does not \
    know; the gateway writes no \
    other.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/BusEventMessage\"},{\"$ref\":\"#/components/schemas/BusPingMessage\"}]},\"BusSubscribeRequest\":{\"description\":\"Subscription \
@@ -1092,8 +1233,10 @@ let gateway_openapi =
    scope's last-seen PersistedEventId. The gateway replays this scope's \
    persisted events after it \226\128\148 those on the entry's channels \
    \226\128\148 before the live tail, and writes a scoped `bus:resume-gap` \
-   (BusResumeGap) when it cannot cover the \
-   gap.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
+   (BusResumeGap) when it cannot cover the gap. Absent for a scope the client \
+   has been given no such id on: the gateway then writes a `bus:resume-gap` \
+   whose id is \
+   one.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
    address for correlated replies: a UUID minted once per bus-client lifetime \
    \226\128\148 per actor, not per connection, so it survives a reconnect and \
    two overlapping connections share it. A correlated reply is delivered to a \
@@ -1105,21 +1248,11 @@ let gateway_openapi =
    `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. Whoever \
    records the call chooses it. A model's own id for a call may be one, where \
    it is of this \
-   form.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"CancelledJobConclusion\":{\"description\":\"The \
-   dispatcher's word that it moved a job to `cancelled`: a pending one on a \
-   `job:cancel-requested` or a `job:cancel`, or a running one its worker \
-   stopped and confirmed with \
-   `job:cancel`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
-   set \
-   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"cancelledBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   cancelled record's `cancelledBy`: the DID of the principal who asked for \
-   the cancellation. Absent when the record has \
-   none.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\"]},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
+   form.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"CancelAcceptedJobAppend\":{\"description\":\"A \
+   `job:cancel-accepted` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:cancel-accepted\"]},\"payload\":{\"$ref\":\"#/components/schemas/JobCancelAcceptedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"CancelledJobAppend\":{\"description\":\"A \
+   `job:cancelled` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:cancelled\"]},\"payload\":{\"$ref\":\"#/components/schemas/JobCancelledPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
    clone token\",\"type\":\"string\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
    expires\",\"type\":\"string\"},\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"}},\"required\":[\"token\",\"expiresAt\",\"resource\"]},\"CommandError\":{\"description\":\"Error \
@@ -1134,8 +1267,9 @@ let gateway_openapi =
    deliberate spec change. `message` remains the human-readable text and is \
    unaffected. Members: `peer-unavailable` \226\128\148 the channel this \
    command was sent on has no subscriber, i.e. the service that answers it has \
-   not connected yet. Transient by nature (a peer still starting), which is \
-   what distinguishes it from a refusal: retrying is the correct response. \
+   not connected yet, or it could not reach or write what it needs for an \
+   answer: the record, or its own store. Transient by nature, which is what \
+   distinguishes it from a refusal: retrying is the correct response. \
    `not-found` \226\128\148 what this command named is not here: a resource, \
    or an annotation on one, that this knowledge base as the Archivist holds it \
    does not have, or a job the queue has no record of. A verdict, not a \
@@ -1143,18 +1277,13 @@ let gateway_openapi =
    `browse:resource-requested` it is never the answer of a view that is \
    missing or behind, so a consumer may act destructively on that one (the SDK \
    deletes a restored tab). Absence is not denial: a future 'exists, but not \
-   for you' must travel as its own code, never as this one. `unauthorized` \
-   \226\128\148 that code: the caller is authenticated but not permitted to do \
-   what it asked. A verdict about the CALLER, not the resource, so retrying \
-   under the same credential cannot succeed and a consumer must never spin on \
-   it; emitted by `job:claim` for a caller whose token carries no worker role. \
-   `none-pending` \226\128\148 a declined claim, not an error: the queue holds \
-   no pending job of the requested types. Nothing went wrong; the one code a \
-   consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by \
-   `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor \
-   `none-pending` is unclassified \226\128\148 a malformed record or a missing \
-   injection \226\128\148 and a consumer treats it as 'log it, assume \
-   nothing'.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"unauthorized\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
+   for you' must travel as its own code, never as this one. `not-registered` \
+   \226\128\148 a `job:claim` for a worker that its account has not \
+   registered, or no longer. Registering again mends it. `none-pending` \
+   \226\128\148 a declined claim, not an error: the queue has no job that the \
+   worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning \
+   'nothing to do until a job is announced'. Emitted by `job:claim` \
+   only.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"not-registered\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
    error \
    message\",\"type\":\"string\"},\"details\":{\"description\":\"Optional \
    additional context (stack trace, field name, \
@@ -1171,7 +1300,24 @@ let gateway_openapi =
    language the annotations' own text is written in. BCP \
    47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
    language of the resource being read. BCP \
-   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"ContentFormat\":{\"description\":\"Content \
+   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"CompletedJobAppend\":{\"description\":\"A \
+   `job:completed` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:completed\"]},\"payload\":{\"$ref\":\"#/components/schemas/JobCompletedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"CompletedJobSettleCommand\":{\"description\":\"Its \
+   holder says that a job is \
+   done.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   sender's attempt, which this \
+   ends.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"completed\"]},\"result\":{\"$ref\":\"#/components/schemas/JobResult\",\"description\":\"What \
+   the holder has to say of the work. A program states it, and a person need \
+   not. One of another kind of job than this one is refused. What was made is \
+   no part of it: the record says \
+   that.\"}},\"required\":[\"jobId\",\"attempt\",\"outcome\"],\"additionalProperties\":false},\"ContentFormat\":{\"description\":\"Content \
    format as a MIME type, optionally with parameters. The base type \
    (everything before the first ';') MUST be a SupportedMediaType; parameters \
    such as charset are preserved as metadata. It holds no ASCII control code \
@@ -1212,7 +1358,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"ConversationEndRunCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"ConversationEndRunCommand\":{\"description\":\"Bus \
    command to record that a run ended without an answer. An application that \
    starts again sends one for each run it left \
    open.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"outcome\":{\"$ref\":\"#/components/schemas/RunEnd\"},\"reason\":{\"description\":\"Why, \
@@ -1225,7 +1371,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"ConversationId\":{\"description\":\"A \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"ConversationId\":{\"description\":\"A \
    conversation's id: a name, never a path. 1 to 128 of the letters \
    `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
    conversation is kept in, and has no capital, since a file system may ignore \
@@ -1259,7 +1405,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ConversationRun\":{\"description\":\"A \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ConversationRun\":{\"description\":\"A \
    run of a model over a conversation, as the conversation's log recorded it: \
    what it was given, and how it stands. Its calls are in \
    ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"runId\":{\"$ref\":\"#/components/schemas/RunId\"},\"answersTurnId\":{\"$ref\":\"#/components/schemas/TurnId\",\"description\":\"The \
@@ -1278,7 +1424,7 @@ let gateway_openapi =
    `userId`.\"},\"instrument\":{\"description\":\"What they ran, by their own \
    account: the model and its settings, and the application. Absent when they \
    said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"started\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"started\":{\"description\":\"When \
    the run's start was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"state\":{\"$ref\":\"#/components/schemas/ConversationRunState\"},\"ended\":{\"description\":\"When \
    what ended the run was recorded: its turn, or its end. Absent while it is \
@@ -1315,7 +1461,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"givenResourceIds\",\"shownFromTurnId\"]},\"ConversationSummary\":{\"description\":\"A \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"givenResourceIds\",\"shownFromTurnId\"]},\"ConversationSummary\":{\"description\":\"A \
    conversation, as a list of them shows \
    it.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/components/schemas/ConversationId\"},\"title\":{\"description\":\"What \
    to call the conversation: the name it was given, or else the name of its \
@@ -1339,7 +1485,7 @@ let gateway_openapi =
    added the turn: the event's \
    `userId`.\"},\"instrument\":{\"description\":\"What they added it with, by \
    their own account. Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"added\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"added\":{\"description\":\"When \
    the turn was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"turnId\",\"message\",\"by\",\"added\"],\"additionalProperties\":false},\"CreateAnnotationRequest\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\"},\"target\":{\"$ref\":\"#/components/schemas/AnnotationTarget\"},\"body\":{\"$ref\":\"#/components/schemas/AnnotationBodies\",\"description\":\"Optional \
    body. Omit for annotations whose motivation alone is meaningful \
@@ -1359,7 +1505,11 @@ let gateway_openapi =
    file of the service's own disk, never of the knowledge base: a service that \
    finds none starts each log as it starts one with no cursor, so losing it \
    costs time and never \
-   correctness.\",\"type\":\"string\",\"minLength\":1},\"DirEntry\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"dir\"]},\"name\":{\"description\":\"Entry \
+   correctness.\",\"type\":\"string\",\"minLength\":1},\"DerivedTextMediaType\":{\"description\":\"A \
+   media type whose text is derived: not its bytes decoded, but read from them \
+   and added to the resource as an anchored text. Each type whose `textSource` \
+   in definitions/tables/media_types/registry.ml is `derived`, and no \
+   other.\",\"type\":\"string\",\"enum\":[\"application/pdf\"]},\"DirEntry\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"dir\"]},\"name\":{\"description\":\"Entry \
    name (basename)\",\"type\":\"string\"},\"path\":{\"description\":\"Path \
    relative to project \
    root\",\"type\":\"string\"},\"mtime\":{\"description\":\"Last modified time \
@@ -1368,69 +1518,19 @@ let gateway_openapi =
    entry in a directory listing: a file, which may carry the resource it was \
    ingested as, or a subdirectory. Tell them apart by `type`, which is \
    required on both and \
-   single-valued.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FileEntry\"},{\"$ref\":\"#/components/schemas/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/components/schemas/FileEntry\",\"dir\":\"#/components/schemas/DirEntry\"}}},\"DiscoveredKB\":{\"title\":\"DiscoveredKB\",\"description\":\"One \
-   knowledge base the Xynolog launcher manages on this machine, as published \
-   in the discovery document (see DiscoveryDocument). Endpoints and identity \
-   only \226\128\148 never credentials; login remains the consumer's per-KB \
-   business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
-   the KB is reachable on from this machine (always \\\"localhost\\\" \
-   \226\128\148 local stacks bind locally and codespace KBs arrive through a \
-   local port \
-   forward)\",\"type\":\"string\"},\"port\":{\"description\":\"Local TCP port \
-   of the KB's API (the gateway port for a local stack; the allocated forward \
-   port for a codespace \
-   stack)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"placement\":{\"$ref\":\"#/components/schemas/KbPlacement\",\"description\":\"Where \
-   the stack actually runs. \\\"local\\\": containers on this machine. \
-   \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
-   here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \226\128\148 \
-   present for codespace placements, where the repo is the stack's \
-   identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"#/components/schemas/KbDid\",\"description\":\"The \
-   KB's did:web identifier, from its committed .xynolog/config.yaml \
-   \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB \
-   that declares no domain has no identity to publish, and the launcher \
-   refuses to start it rather than inventing or defaulting one. NOT unique \
-   within a document: a did names the knowledge base, not a running copy of \
-   it, so a local clone and a codespace of the same repo legitimately share \
-   one and both are published. host:port is the unique field (at most one \
-   entry per address), so consumers look up by ADDRESS and use the did to \
-   VERIFY that the copy they reached is the KB they meant \226\128\148 an \
-   address alone cannot say which KB is which, and an identity alone cannot \
-   say which copy.\"},\"siteName\":{\"description\":\"Human-readable site name \
-   from the KB's .xynolog/config.yaml (site.siteName), for \
-   display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The agent \
-   that owns this entry's lifecycle (the launcher writes \
-   \\\"xynolog-launcher\\\"). Consumers treat managed entries as authoritative \
-   for themselves \226\128\148 upsert on appearance, remove on disappearance \
-   \226\128\148 and never touch entries they did not \
-   write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]},\"DiscoveryDocument\":{\"title\":\"DiscoveryDocument\",\"description\":\"The \
-   launcher's KB discovery document \226\128\148 the schema of \
-   <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) \
-   regenerates on every stack mutation and the Browser container mounts \
-   read-only at /discovery. NOT an API endpoint: a static document fetched \
-   same-origin by browsers (via the Browser's static server). An empty kbs \
-   list is meaningful (\\\"the launcher manages nothing right now\\\") and \
-   distinct from an absent \
-   file.\",\"type\":\"object\",\"properties\":{\"version\":{\"description\":\"Document \
-   schema version. Consumers MUST check it and ignore documents they do not \
-   understand.\",\"type\":\"integer\",\"enum\":[1],\"minimum\":1,\"maximum\":9007199254740991},\"kbs\":{\"description\":\"Every \
-   KB the launcher currently manages, local and \
-   forwarded\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/DiscoveredKB\"}}},\"required\":[\"version\",\"kbs\"]},\"Engine\":{\"description\":\"An \
+   single-valued.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/FileEntry\"},{\"$ref\":\"#/components/schemas/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/components/schemas/FileEntry\",\"dir\":\"#/components/schemas/DirEntry\"}}},\"Engine\":{\"description\":\"An \
    engine: an inference provider and a model, which software does a job or an \
    actor's step with. An engine is not a principal: the principal that used \
    one names it on each write it produced with it (`instrument`). A person who \
    does a job uses \
    none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"#/components/schemas/InferenceProvider\"},\"model\":{\"description\":\"The \
-   model identifier, as the provider names \
-   it.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false},\"EngineEntry\":{\"description\":\"One \
+   model identifier, as the provider names it: at most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false},\"EngineEntry\":{\"description\":\"One \
    of the knowledge base's engines: a provider and a model its Inference \
-   document names, and the jobs the document has it used for. An engine is not \
-   a principal: whichever worker claims a job does it, under its own account, \
-   and names on each write the engine it used, if any. Carries no inference \
-   limits: the services that hold the inference credentials report those \
-   (InferenceLimitsResult).\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/components/schemas/Engine\"},\"jobs\":{\"description\":\"The \
-   jobs the knowledge base's Inference document has this engine used for, as a \
-   claim names them. Absent for an engine only Librarian actors \
-   ask.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobFilter\"}}},\"required\":[\"engine\"],\"additionalProperties\":false},\"EngineLimits\":{\"description\":\"The \
+   document names. An engine is not a principal: whoever takes a job does it, \
+   under their own account, and names on each write the engine they used, if \
+   any. Who takes which jobs, and with what engine, the dispatcher says \
+   (`job:workers-requested`).\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/components/schemas/Engine\"}},\"required\":[\"engine\"],\"additionalProperties\":false},\"EngineLimits\":{\"description\":\"The \
    discovered limits of one \
    engine.\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/components/schemas/Engine\"},\"limits\":{\"$ref\":\"#/components/schemas/InferenceLimits\"}},\"required\":[\"engine\",\"limits\"],\"additionalProperties\":false},\"EnrichedResourceEvent\":{\"description\":\"Wire \
    format for persisted events delivered over the bus SSE stream (GET \
@@ -1477,8 +1577,8 @@ let gateway_openapi =
    position in the event log (ordering \
    authority)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"]},\"ExtractedText\":{\"description\":\"A \
    successful extraction: the anchored text plus its provenance. The \
-   'extracted' member of ExtractionOutcome, the record the anchored-text store \
-   holds.\",\"allOf\":[{\"$ref\":\"#/components/schemas/AnchoredText\"},{\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant \
+   'extracted' member of \
+   ExtractionOutcome.\",\"allOf\":[{\"$ref\":\"#/components/schemas/AnchoredText\"},{\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant \
    \226\128\148 both ExtractionOutcome members carry `kind`, single-valued: \
    the category here, the detail in \
    `method`.\",\"type\":\"string\",\"enum\":[\"extracted\"]},\"method\":{\"$ref\":\"#/components/schemas/ExtractionMethod\",\"description\":\"How \
@@ -1501,49 +1601,53 @@ let gateway_openapi =
    extraction yielded nothing, by \
    class.\"}},\"required\":[\"kind\",\"declined\"]},\"ExtractionDeclinedReason\":{\"description\":\"Why \
    extraction yielded nothing, by \
-   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]},\"ExtractionMethod\":{\"description\":\"How \
-   a text was extracted: a plain text taken as it is, a PDF's text layer read, \
-   a grid written as rows, a filled form's values read, or pixels read by \
-   OCR.\",\"type\":\"string\",\"enum\":[\"text-passthrough\",\"pdf-text-layer\",\"table\",\"form\",\"ocr\"]},\"ExtractionOutcome\":{\"description\":\"The \
-   full outcome of text extraction for one representation \226\128\148 the \
-   record the anchored-text store holds and the wire serves. Discriminated on \
+   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]},\"ExtractionMethod\":{\"description\":\"How \
+   a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as \
+   rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or \
+   by somebody who wrote it out or corrected it, a person or a model \
+   (`transcribed`).\",\"type\":\"string\",\"enum\":[\"pdf-text-layer\",\"table\",\"form\",\"ocr\",\"transcribed\"]},\"ExtractionOutcome\":{\"description\":\"The \
+   full outcome of text extraction for one representation. Discriminated on \
    `kind`: 'extracted' \226\128\148 the anchored text with its provenance; \
    'declined' \226\128\148 a named decline. ocrConfidence is extraction \
    quality for operators, deliberately not anchor \
-   confidence.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ExtractedText\"},{\"$ref\":\"#/components/schemas/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/components/schemas/ExtractedText\",\"declined\":\"#/components/schemas/ExtractionDeclined\"}}},\"FailedJobConclusion\":{\"description\":\"The \
-   dispatcher's word that the dead-worker sweep concluded a running job whose \
-   worker had gone silent, as a `job:fail` would have: it is retried when its \
-   budget allows, and failed \
-   otherwise.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
-   set \
-   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"attempt\":{\"description\":\"Which attempt the sweep concluded, \
-   1-based: the job's `retryCount` before it, and \
-   one.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"error\":{\"description\":\"The \
-   sweep's error, the `presumed-dead` of \
-   definitions/tables/dispatcher/messages.ml.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
-   the job was put back to `pending` to be tried again, by the predicate a \
-   `job:fail` is judged \
-   by.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\",\"attempt\",\"error\",\"failureClass\",\"willRetry\"]},\"FailureClass\":{\"description\":\"The \
-   class of a job's failure, stated by the worker, where the failure is still \
+   confidence.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ExtractedText\"},{\"$ref\":\"#/components/schemas/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/components/schemas/ExtractedText\",\"declined\":\"#/components/schemas/ExtractionDeclined\"}}},\"FailedJobAppend\":{\"description\":\"A \
+   `job:failed` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:failed\"]},\"payload\":{\"$ref\":\"#/components/schemas/JobFailedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"FailedJobSettleCommand\":{\"description\":\"Its \
+   holder says that they could not do a job. The dispatcher decides whether it \
+   is tried \
+   again.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   sender's attempt, which this \
+   ends.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"error\":{\"$ref\":\"#/components/schemas/JobError\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"completedUnits\":{\"description\":\"The \
+   units whose annotations are all recorded. A later attempt skips them. The \
+   queue adds them to those it \
+   has.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
+   furthest each unit begun got, keyed by unit, with what it had counted \
+   there. A unit named in `completedUnits` is stated here too, by the cursor \
+   it ended at. A cursor never says a unit is finished; only `completedUnits` \
+   does. The queue keeps the furthest of each unit, so one that is said late \
+   moves none \
+   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"jobId\",\"attempt\",\"outcome\",\"error\"],\"additionalProperties\":false},\"FailureClass\":{\"description\":\"The \
+   class of a job's failure, stated by its holder, where the failure is still \
    typed: at the gateway it is already text, and classing a failure by its \
-   text is what this exists to avoid. A job no worker concluded, because its \
-   worker stopped reporting, is classed by the dispatcher, as 'transient'. \
-   Each value is a claim. 'transient': nothing about the request was judged \
-   (the worker's own bound ran out, the provider said not now), so another \
-   attempt may succeed. 'deterministic': the same request cannot succeed on a \
-   second attempt. 'withheld': the model's provider had the request and \
-   withheld its answer, by a refusal or a content filter, and the same request \
-   is withheld again; nothing broke. A 'deterministic' or a 'withheld' failure \
-   is not retried, whatever retry budget is left. ABSENT means the failure was \
-   not classified, which is not the claim 'transient' makes; it is retried as \
-   a transient one is. Only a failure known to be deterministic or withheld is \
-   called so: calling a transient failure either one halves reliability, where \
-   the reverse costs one wasted \
+   text is what this exists to avoid. Each value is a claim. 'transient': \
+   nothing about the request was judged (the worker's own bound ran out, the \
+   provider said not now), so another attempt may succeed. 'deterministic': \
+   the same request cannot succeed on a second attempt. 'withheld': the \
+   model's provider had the request and withheld its answer, by a refusal or a \
+   content filter, and the same request is withheld again; nothing broke. A \
+   'deterministic' or a 'withheld' failure is not retried, whatever retry \
+   budget is left. ABSENT means the failure was not classified, which is not \
+   the claim 'transient' makes; it is retried as a transient one is. Only a \
+   failure known to be deterministic or withheld is called so: calling a \
+   transient failure either one halves reliability, where the reverse costs \
+   one wasted \
    attempt.\",\"type\":\"string\",\"enum\":[\"transient\",\"deterministic\",\"withheld\"]},\"FileEntry\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"file\"]},\"name\":{\"description\":\"Entry \
    name (basename)\",\"type\":\"string\"},\"path\":{\"description\":\"Path \
    relative to project \
@@ -1562,10 +1666,12 @@ let gateway_openapi =
    `wasAttributedTo`, the requester as the knowledge base recorded it (only \
    when tracked is \
    true)\",\"type\":\"string\"}},\"required\":[\"type\",\"name\",\"path\",\"size\",\"mtime\",\"tracked\"],\"additionalProperties\":false},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
-   fragment, or of audio or video, named by a Media Fragments one. The \
-   resource's media type says which of the two its value is read as, whether \
-   or not `conformsTo` \
+   Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's \
+   parameters `page` and `viewrect`, or of audio or video, named by a Media \
+   Fragments fragment. A `viewrect` here is measured from the page's bottom \
+   left corner, and not from the top left as in the RFC \
+   (contract/W3C-SELECTORS.md). The resource's media type says which of the \
+   two its value is read as, whether or not `conformsTo` \
    does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
    fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
    't=12.5,17' of audio or \
@@ -1582,7 +1688,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddOk\":{\"description\":\"Success \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"tag\"]},\"FrameAddOk\":{\"description\":\"Success \
    reply to a command that adds to the KB's vocabulary, matched to the \
    originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/FrameAddOkResponse\"}},\"required\":[\"response\"]},\"FrameAddOkResponse\":{\"description\":\"What \
@@ -1603,7 +1709,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"schema\"]},\"GatherAnnotationComplete\":{\"description\":\"Completion \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"schema\"]},\"GatherAnnotationComplete\":{\"description\":\"Completion \
    payload emitted on the gather:annotation-complete bus channel when \
    annotation context gathering \
    finishes.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Branded \
@@ -1742,10 +1848,10 @@ let gateway_openapi =
    graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
    summary of the focal anchor's relationships in the knowledge \
    graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GenerationJobParams\":{\"description\":\"The \
-   parameters of a `yield` job: what it is asked to make \
-   (GenerationJobRequest) and the gathered context it is made from. The job's \
-   resource is derived from `context.focus` by the dispatcher (resource focus \
-   \226\134\146 focus.resource; annotation focus \226\134\146 \
+   parameters of a `yield` job that yields a resource: what it is asked to \
+   make (GenerationJobRequest) and the gathered context it is made from. The \
+   job's resource is derived from `context.focus` by the dispatcher (resource \
+   focus \226\134\146 focus.resource; annotation focus \226\134\146 \
    focus.sourceResource, with the worker binding to focus.annotation), and the \
    dispatcher refuses a parameter this schema does not \
    name.\",\"allOf\":[{\"$ref\":\"#/components/schemas/GenerationJobRequest\"},{\"type\":\"object\",\"properties\":{\"context\":{\"$ref\":\"#/components/schemas/GatheredContext\",\"description\":\"The \
@@ -1756,13 +1862,15 @@ let gateway_openapi =
    REJECTS a caller-supplied id \226\128\148 the context is authoritative. \
    Under `cite`, the ids its embedding carries are the only valid citation \
    targets.\"}},\"required\":[\"context\"]}]},\"GenerationJobRequest\":{\"description\":\"What \
-   a `yield` job is asked to make: every parameter of GenerationJobParams but \
-   its `context`, the input the resource is made from. It is what `job:queued` \
-   carries of the job's \
-   parameters.\",\"type\":\"object\",\"properties\":{\"title\":{\"description\":\"Title \
-   of the generated resource. Not empty: the gateway refuses a `job:create` \
-   whose title \
-   is.\",\"type\":\"string\",\"minLength\":1},\"storageUri\":{\"description\":\"Storage \
+   a `yield` job that yields a resource is asked to make: every parameter of \
+   GenerationJobParams but its `context`, the input the resource is made from. \
+   It is what everybody is told of the \
+   job.\",\"type\":\"object\",\"properties\":{\"yields\":{\"description\":\"What \
+   the job yields: a resource. A job that yields a resource's anchored text \
+   takes other \
+   parameters.\",\"type\":\"string\",\"enum\":[\"resource\"]},\"title\":{\"description\":\"What \
+   the resource it makes is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"Storage \
    URI for the generated resource's content \226\128\148 AUTHORITATIVE: the \
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
@@ -1813,7 +1921,7 @@ let gateway_openapi =
    against the gathered context (an id it did not show is dropped, with a \
    warning), takes every token out of the stored content, and mints a W3C \
    linking annotation on the new resource over exactly the words each token \
-   cites.\",\"type\":\"boolean\"}},\"required\":[\"title\",\"storageUri\"]},\"GetAnnotationHistoryResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"events\",\"total\",\"annotationId\",\"resourceId\"]},\"GetAnnotationResponse\":{\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/components/schemas/Annotation\"},\"resource\":{\"anyOf\":[{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},{\"type\":\"null\"}]},\"resolvedResource\":{\"anyOf\":[{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},{\"type\":\"null\"}]}},\"required\":[\"annotation\",\"resource\",\"resolvedResource\"]},\"GetAnnotationsResponse\":{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}},\"total\":{\"description\":\"Total \
+   cites.\",\"type\":\"boolean\"}},\"required\":[\"yields\",\"title\",\"storageUri\"]},\"GetAnnotationHistoryResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"events\",\"total\",\"annotationId\",\"resourceId\"]},\"GetAnnotationResponse\":{\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/components/schemas/Annotation\"},\"resource\":{\"anyOf\":[{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},{\"type\":\"null\"}]},\"resolvedResource\":{\"anyOf\":[{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},{\"type\":\"null\"}]}},\"required\":[\"annotation\",\"resource\",\"resolvedResource\"]},\"GetAnnotationsResponse\":{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}},\"total\":{\"description\":\"Total \
    number of \
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"Motivation \
    filter applied (if \
@@ -1830,7 +1938,10 @@ let gateway_openapi =
    limit the page was made \
    with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetResourceByTokenResponse\":{\"type\":\"object\",\"properties\":{\"sourceResource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
-   expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
+   expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"description\":\"A \
+   resource's description, in JSON-LD: its descriptor, which lists its \
+   representations, and all its \
+   annotations.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
    etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GivenTextKind\":{\"description\":\"Which \
    text a model is given beside a conversation: its `instructions`, or its \
@@ -1902,7 +2013,7 @@ let gateway_openapi =
    (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
    the endpoint is a gateway reached over \
    HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
-   gateway's host, as a person or a discovery document gave \
+   gateway's host, as a person or the launcher gave \
    it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
@@ -1934,12 +2045,10 @@ let gateway_openapi =
    what the model catalogue says, M6 to M8). Consumers treat only an explicit \
    false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
-   for the inference limits of the engines one service holds a client for. \
-   Answered on job:limits-requested by the worker, and on \
-   gather:limits-requested and match:limits-requested by the librarian: each \
-   service that holds an inference credential reports for its own engines, so \
-   no other service needs \
-   one.\",\"type\":\"object\",\"properties\":{}},\"InferenceLimitsResult\":{\"description\":\"The \
+   for the inference limits of the engines the librarian holds a client for, \
+   on gather:limits-requested and match:limits-requested. Whoever runs a \
+   worker says the limits of its engine as it registers it \
+   (JobWorker).\",\"type\":\"object\",\"properties\":{}},\"InferenceLimitsResult\":{\"description\":\"The \
    inference limits one service discovered for the engines it holds a client \
    for. An engine whose discovery is currently unavailable is \
    absent.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"limits\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/EngineLimits\"}}},\"required\":[\"limits\"]}},\"required\":[\"response\"]},\"InferenceProvider\":{\"description\":\"The \
@@ -1955,222 +2064,288 @@ let gateway_openapi =
    gateway \
    verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
    the thing is called. A model's is the identifier its provider gives it \
-   (e.g. gemma2:27b, \
-   claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-   serves the thing, where somebody does (e.g. ollama, \
-   anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-   version of the thing it \
-   was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-   the thing was set (e.g. temperature, maxTokens): names of the writer's \
-   choosing, each with a number, true or false, or a text of at most 256 code \
-   points. A name a credential goes by is refused; a credential under any \
-   other name is recorded as any setting \
-   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Job\":{\"description\":\"A \
-   job as the dispatcher holds it. Its `status` decides which timestamps and \
-   outcome fields it carries. It is what the queue stores, inside a JobRecord, \
-   what a claim returns (`job:claimed`, always `running`), and what a status \
-   and a list answer and an announcement tells (`job:status-result`, \
-   `job:list-result`, `job:announce`), a `yield` job's params there without \
-   their \
-   `context`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobPending\"},{\"$ref\":\"#/components/schemas/JobRunning\"},{\"$ref\":\"#/components/schemas/JobComplete\"},{\"$ref\":\"#/components/schemas/JobFailed\"},{\"$ref\":\"#/components/schemas/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/components/schemas/JobPending\",\"running\":\"#/components/schemas/JobRunning\",\"complete\":\"#/components/schemas/JobComplete\",\"failed\":\"#/components/schemas/JobFailed\",\"cancelled\":\"#/components/schemas/JobCancelled\"}}},\"JobAnnouncement\":{\"description\":\"How \
+   (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+   serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 \
+   code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+   version of the thing it was. At most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+   the thing was set (e.g. temperature, maxTokens): at most 64 settings, by \
+   names of the writer's choosing of at most 64 code points, each a number, \
+   true or false, or a text of at most 256 code points. A name a credential \
+   goes by is refused; a credential under any other name is recorded as any \
+   setting \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"Job\":{\"description\":\"A \
+   job as the dispatcher holds it, and as everybody is given it: stored, \
+   answered, listed and announced alike, so that one `metadata.revision` is \
+   one job. Its `status` decides what else it says. What a job that yields a \
+   resource is to make it from, its `context`, is never in it: it stands \
+   beside the job where the queue stores it, in a JobRecord, and where whoever \
+   holds it is given it (`job:take-ok`, \
+   `job:claimed`).\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobPending\"},{\"$ref\":\"#/components/schemas/JobRunning\"},{\"$ref\":\"#/components/schemas/JobComplete\"},{\"$ref\":\"#/components/schemas/JobFailed\"},{\"$ref\":\"#/components/schemas/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/components/schemas/JobPending\",\"running\":\"#/components/schemas/JobRunning\",\"complete\":\"#/components/schemas/JobComplete\",\"failed\":\"#/components/schemas/JobFailed\",\"cancelled\":\"#/components/schemas/JobCancelled\"}}},\"JobAnnouncement\":{\"description\":\"How \
    a job stands, which the dispatcher tells every client each time it has \
-   written a change of one: created, claimed, its progress recorded, asked to \
-   stop, put back to `pending`, or ended; and when the queue lets go of one. \
-   It says what a status would. One may be said more than once, and two that \
-   carry a job may arrive in either order: the one whose job has the higher \
-   `metadata.revision` is the later. That the queue has let go of a job is the \
-   last said of \
+   written a change of one: asked for, taken, its progress recorded, asked to \
+   stop, waiting again, or ended; when a job that waits may be claimed that \
+   was passed over; and when the queue lets go of one. It says what a status \
+   would. One may be said more than once, and two that carry a job may arrive \
+   in either order: the one whose job has the higher `metadata.revision` is \
+   the later. That the queue has let go of a job is the last said of \
    it.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
    dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
    set \
    this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
    job's id, its \
    `metadata.id`.\"},\"job\":{\"$ref\":\"#/components/schemas/Job\",\"description\":\"The \
-   job as `job:status-result` gives it: a `yield` job's params are without \
-   their `context`. Absent: the queue has let go of the job, and has it no \
-   longer.\"}},\"required\":[\"jobId\"]},\"JobAssignCommand\":{\"description\":\"Bus \
-   command the dispatcher emits, under its own service identity, immediately \
-   after it accepts a job:claim \226\128\148 the correlated job:claimed reply \
-   is unchanged. The Stower persists it as job:assigned. It is the one fact \
-   only the dispatcher can vouch for: which holder took which job, and who \
-   requested it. A later write citing `jobId` is checked against the holder \
-   and its `creator` derived from the requester by reading the resource's own \
-   log, with nothing outside the \
-   record.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   job. Absent: the queue has let go of it, or never had one of this id, and \
+   has it no \
+   longer.\"}},\"required\":[\"jobId\"]},\"JobAppendCommand\":{\"description\":\"The \
+   dispatcher has the Archivist append one event of a job to the log of the \
+   job's resource, and is told how the job stands by that log. The event is \
+   appended only if the log has as many of the job's events as the dispatcher \
+   knew when it decided. Without an event it asks \
+   alone.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
    dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
    set \
-   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   job's resource \226\128\148 for a generation, the source it generates from. \
-   The assignment is persisted on this resource's \
-   log.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"DID \
-   of the claimant whose claim was accepted \226\128\148 the `_userId` the \
-   gateway stamped on the job:claim, restated by the \
-   dispatcher.\"},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"DID \
-   of the emitter of the job:create that produced this job \226\128\148 the \
-   `_userId` the gateway stamped on that create, restated by the \
-   dispatcher.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"holder\",\"requester\"]},\"JobAssignedPayload\":{\"description\":\"Payload \
-   for job:assigned \226\128\148 the dispatcher's own record that it accepted \
-   a claim. Emitted by the dispatcher under its service identity after a \
-   successful job:claim (the correlated job:claimed reply is unchanged). This \
-   is the one fact only the dispatcher can vouch for: which holder took which \
-   job, and who requested it. The Stower persists it beside job:started so \
-   that a write citing `jobId` can be checked against the holder and its \
-   `creator` derived from the requester with no read outside the event \
-   log.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   job's resource \226\128\148 for a generation, the source it generates from. \
-   Job events are scoped \
-   here.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"DID \
-   of the emitter whose claim the dispatcher accepted. The bus stamped it on \
-   the job:claim as `_userId`; the dispatcher restates it here under its own \
-   identity.\"},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"DID \
-   of the emitter of the job:create that produced this job. The dispatcher \
-   restates the `_userId` the gateway stamped on that \
-   create.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"holder\",\"requester\"]},\"JobCancelCommand\":{\"description\":\"A \
-   worker's settling of a running job it holds whose work it has stopped for a \
-   cancellation \226\128\148 the queue moves the job to cancelled/. Distinct \
-   from JobCancelRequest (the client\226\134\146worker REQUEST to stop): this \
-   is the worker saying it did, so the running job is never yanked to \
-   cancelled/ out from under a live worker (the roach-motel \
-   race).\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Lets the UI route cancellation \
-   feedback to a specific \
-   annotation.\"},\"completedUnits\":{\"description\":\"The units the worker \
-   had finished when it stopped. Recorded on the cancelled job's metadata so \
-   the work already done stays \
-   visible.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
-   furthest each unit begun got, keyed by unit, with what it had counted there \
-   \226\128\148 the grain `completedUnits` cannot express. A unit named in \
-   `completedUnits` is stated here too, by the cursor it ended at: a later \
-   attempt skips it whole and counts it by that cursor. A cursor never says a \
-   unit is finished; only `completedUnits` does. Merged monotonically per \
-   unit, finished or not: a stale snapshot must never move a cursor \
-   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"JobCancelRequest\":{\"description\":\"Request \
-   to cancel one job, named by its id. A pending job is cancelled immediately \
-   by the dispatcher. A running job is cancelled only by the worker that holds \
-   it: the worker stops its work and settles the job with `job:cancel` \
-   (JobCancelCommand). The queue is never made to yank a running job out from \
-   under a live \
-   worker.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobCancelResult\":{\"description\":\"What \
-   a cancel did, in the `response` of `job:cancel-ok`: whether the queue acted \
-   on the job it named. A pending job is cancelled outright; a running one is \
-   left to its worker, so for it true means accepted, not \
-   stopped.\",\"type\":\"object\",\"properties\":{\"cancelled\":{\"description\":\"True \
-   when the queue acted on the job; false when the job is unknown, is over, or \
-   left the state it was found in before the queue could \
-   act.\",\"type\":\"boolean\"}},\"required\":[\"cancelled\"]},\"JobCancelled\":{\"description\":\"A \
-   job cancelled before it \
-   concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
-   its claim was made; absent when it was cancelled while \
-   pending.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
-   was \
-   cancelled.\",\"type\":\"string\"},\"cancelledBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal who asked for the cancellation: whoever sent the \
-   `job:cancel-requested` that cancelled it pending, or whose request its \
-   running record held. Absent when the queue has no record of who asked: the \
-   worker that stopped it is not named in their \
-   place.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\"],\"additionalProperties\":false},\"JobCancelledPayload\":{\"description\":\"Payload \
-   for the job:cancelled domain event: the dispatcher's `job:conclude` of a \
-   cancellation, recorded in the job's resource's \
-   stream.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"cancelledBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal who asked for the cancellation. Absent when the \
-   `job:conclude` names \
-   nobody.\"}},\"required\":[\"jobId\",\"jobType\",\"requester\"]},\"JobCheckpointCommand\":{\"description\":\"Command \
-   to persist a running job's completed-unit checkpoint AT unit completion. \
-   Distinct from JobFailCommand's checkpoint, which lands only on a clean \
-   failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this \
-   durable, unthrottled write is what lets the janitor's stale-running \
-   recovery resume a dead worker's job rather than redo its finished \
-   units.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"completedUnits\":{\"description\":\"Entity-type \
-   units whose annotations have been fully emitted so far. Unioned into the \
-   running job's metadata checkpoint; a retry after recovery skips \
-   them.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
-   furthest each unit begun got, keyed by unit, with what it had counted there \
-   \226\128\148 the grain `completedUnits` cannot express. A unit named in \
-   `completedUnits` is stated here too, by the cursor it ended at: a later \
-   attempt skips it whole and counts it by that cursor. A cursor never says a \
-   unit is finished; only `completedUnits` does. Merged monotonically per \
-   unit, finished or not: a stale snapshot must never move a cursor \
-   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"jobId\",\"completedUnits\"]},\"JobClaimCommand\":{\"description\":\"Claim \
-   the NEXT pending job that matches one of `accepts` (atomic: pending \
-   \226\134\146 running). A job:queued is a WAKE-UP, not a reservation: the \
-   claimed job may differ from the one it names, and two claims after one \
-   wake-up both succeed on different jobs instead of racing for one. \
-   job:claimed carries the claimed job; job:claim-failed reports that nothing \
-   matching is \
-   pending.\",\"type\":\"object\",\"properties\":{\"accepts\":{\"description\":\"The \
-   jobs this claim takes. A job is handed over when it matches any one of \
-   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobFilter\"},\"minItems\":1},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   claimant's DID, injected by the /bus/emit gateway. Clients do not set this. \
-   The dispatcher records it as the holder on \
-   job:assigned.\"},\"_roles\":{\"description\":\"The claimant's capabilities \
-   (the token's `roles`), injected by the /bus/emit gateway. Clients do not \
-   set this. The dispatcher authorizes the claim by capability \226\128\148 it \
-   admits the claim only when this carries the worker role \226\128\148 so a \
-   claimant that is not a worker for this knowledge base is refused before the \
-   queue is \
-   consulted.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"accepts\"]},\"JobClaimedResult\":{\"description\":\"The \
-   reply to a successful `job:claim`: the claimed job, now running under the \
-   claimant.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobRunning\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobComplete\":{\"description\":\"A \
-   job its worker \
-   completed.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"complete\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
-   the claim that completed it was \
-   made.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
-   completed.\",\"type\":\"string\"},\"result\":{\"$ref\":\"#/components/schemas/JobStoredResult\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"completedAt\",\"result\"],\"additionalProperties\":false},\"JobCompleteCommand\":{\"description\":\"A \
-   job's worker says the job is complete. The result it carries is its verb's: \
-   a `mark` job's counts or the resource a `yield` job made, or a decline from \
-   either. A completion whose result is the other verb's is refused where the \
-   command is \
-   admitted.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobCompleteCommand\"},{\"$ref\":\"#/components/schemas/YieldJobCompleteCommand\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/components/schemas/MarkJobCompleteCommand\",\"yield\":\"#/components/schemas/YieldJobCompleteCommand\"}}},\"JobCompletedPayload\":{\"description\":\"Payload \
-   for job:completed domain \
-   event\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job was attached to, when \
-   applicable\"},\"totalSteps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"foundCount\":{\"description\":\"For \
-   detection: total entities \
-   found\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resultResourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"For \
-   generation: ID of generated \
-   resource\"},\"annotationUri\":{\"description\":\"For generation: URI of \
-   annotation that triggered \
-   generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
-   object for \
-   extensibility\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
-   the dispatcher says when it concludes a job itself, where no worker's \
-   `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
-   sweep's conclusion. It is emitted once the transition is written, reaches \
-   every client, and is recorded in the job's resource's stream, as \
-   `job:cancelled` or \
-   `job:failed`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/CancelledJobConclusion\"},{\"$ref\":\"#/components/schemas/FailedJobConclusion\"}],\"discriminator\":{\"propertyName\":\"outcome\",\"mapping\":{\"cancelled\":\"#/components/schemas/CancelledJobConclusion\",\"failed\":\"#/components/schemas/FailedJobConclusion\"}}},\"JobCreateCommand\":{\"description\":\"Create \
-   a job. A job description is its `jobType` and enough parameters to be well \
-   formed: a `mark` job names its resource and, in its parameters, its \
-   motivation; a `yield` job names its \
-   context.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobCreateCommand\"},{\"$ref\":\"#/components/schemas/YieldJobCreateCommand\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/components/schemas/MarkJobCreateCommand\",\"yield\":\"#/components/schemas/YieldJobCreateCommand\"}}},\"JobCreatedResult\":{\"description\":\"Result \
-   of a job:create \
-   command\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobCreatedResultResponse\"}},\"required\":[\"response\"]},\"JobCreatedResultResponse\":{\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobDeclined\":{\"description\":\"Result \
+   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   job's resource, whose log has the job's events: for a job that makes a \
+   resource, the one it is made \
+   from.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"after\":{\"description\":\"How \
+   many of the job's events the dispatcher knows of: those that this command \
+   appends, and the making of the job's resource, which counts as \
+   one.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"event\":{\"$ref\":\"#/components/schemas/JobAppendEvent\"}},\"required\":[\"resourceId\",\"jobId\",\"after\"]},\"JobAppendEvent\":{\"description\":\"One \
+   event of a job, as the dispatcher has the Archivist append \
+   it.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AssignedJobAppend\"},{\"$ref\":\"#/components/schemas/CancelAcceptedJobAppend\"},{\"$ref\":\"#/components/schemas/ReleasedJobAppend\"},{\"$ref\":\"#/components/schemas/CompletedJobAppend\"},{\"$ref\":\"#/components/schemas/FailedJobAppend\"},{\"$ref\":\"#/components/schemas/CancelledJobAppend\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"job:assigned\":\"#/components/schemas/AssignedJobAppend\",\"job:cancel-accepted\":\"#/components/schemas/CancelAcceptedJobAppend\",\"job:released\":\"#/components/schemas/ReleasedJobAppend\",\"job:completed\":\"#/components/schemas/CompletedJobAppend\",\"job:failed\":\"#/components/schemas/FailedJobAppend\",\"job:cancelled\":\"#/components/schemas/CancelledJobAppend\"}}},\"JobAppendOk\":{\"description\":\"The \
+   Archivist's answer to `job:append`, matched to it by \
+   correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobAppendOkResponse\"}},\"required\":[\"response\"]},\"JobAppendOkResponse\":{\"description\":\"How \
+   a job stands by the log of its resource, with the command's event appended \
+   if it was. Whoever asked works out from this whether it was, and what they \
+   did not \
+   know.\",\"type\":\"object\",\"properties\":{\"count\":{\"description\":\"How \
+   many of the job's events the log has now, the making of the job's resource \
+   counted as \
+   one.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"events\":{\"description\":\"The \
+   events of the job's last attempt, in the order of the log: its \
+   `job:assigned`, and what came after it. Of a job that nobody has taken, the \
+   one that says it was cancelled, if it \
+   was.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/StoredEventResponse\"},\"maxItems\":3},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job so far. Absent when nothing was made of a job that \
+   makes a resource or a \
+   text.\"}},\"required\":[\"count\",\"events\"]},\"JobAskCommand\":{\"description\":\"Have \
+   the queue hold a job that a rule asks for. Only a service may send it. The \
+   job is not the sender's: `requester` is whom it is for, and `rule` says \
+   that they did not ask for it. The sender gives the job its id, so an ask \
+   that is sent twice is one job: where the queue has a job of that id, \
+   however it stands, nothing is \
+   changed.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   id the job is to have, which its sender derives from what is asked for \
+   (definitions/tables/steward/id_cases.ml).\"},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/components/schemas/JobRule\",\"description\":\"The \
+   rule that asks for the \
+   job.\"},\"job\":{\"$ref\":\"#/components/schemas/JobDescription\",\"description\":\"What \
+   is asked \
+   for.\"}},\"required\":[\"jobId\",\"requester\",\"rule\",\"job\"],\"additionalProperties\":false},\"JobAssignedPayload\":{\"description\":\"Payload \
+   for job:assigned: somebody took the job, by its id or by a claim, and holds \
+   it from here until an event says that this attempt is over. A write that \
+   cites the job is taken from its holder alone, and is attributed to its \
+   requester, by this \
+   event.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"yields\":{\"$ref\":\"#/components/schemas/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt that begins \
+   here.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever took the \
+   job.\"},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/components/schemas/JobRule\",\"description\":\"The \
+   rule that asked for the job. Absent where somebody asked for \
+   it.\"},\"askedOf\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the one principal the job was asked of by name. Absent, anybody \
+   could take \
+   it.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\",\"requester\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobAttempt\":{\"description\":\"One \
+   time that somebody took a job, counted from 1 by the dispatcher. It is open \
+   from when they took it until they gave the job back or said how it ended. A \
+   job that is taken again is in a new attempt, whoever takes \
+   it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"JobCancelAcceptedPayload\":{\"description\":\"Payload \
+   for job:cancel-accepted: somebody asked for a stop of a job that is held. \
+   Its holder still holds it, and says how the attempt ended. Nothing is tried \
+   again after \
+   this.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"yields\":{\"$ref\":\"#/components/schemas/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt that was \
+   open.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever held the \
+   job.\"},\"cancelRequestedBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever asked for the \
+   stop.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\",\"cancelRequestedBy\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobCancelRequest\":{\"description\":\"Ask \
+   for one job to be stopped, by its id. One that waits is cancelled. One that \
+   is held stays with its holder, who is told of this and says how it \
+   ended.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"],\"additionalProperties\":false},\"JobCancelResult\":{\"description\":\"The \
+   reply to a \
+   `job:cancel-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobCancelled\":{\"description\":\"A \
+   job that stopped because somebody asked: before anybody took it, or once \
+   its holder let go of it. Who stopped is its `holder`, and who asked is in \
+   `cancelRequested`.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"},\"completedAt\":{\"description\":\"When \
+   it stopped, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"cancelRequested\":{\"$ref\":\"#/components/schemas/JobStopRequested\"},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job, by the record. Absent when a job that makes a \
+   resource or a text made \
+   none.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"cancelRequested\"],\"additionalProperties\":false,\"oneOf\":[{\"required\":[\"attempt\",\"holder\",\"startedAt\",\"progress\"]},{\"not\":{\"anyOf\":[{\"required\":[\"attempt\"]},{\"required\":[\"holder\"]},{\"required\":[\"startedAt\"]},{\"required\":[\"progress\"]}]}}]},\"JobCancelledPayload\":{\"description\":\"Payload \
+   for job:cancelled: the job stopped, because somebody asked. Its holder let \
+   go of it after that, or nobody held it and it ended at once, without \
+   `attempt` and \
+   `holder`.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"yields\":{\"$ref\":\"#/components/schemas/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt that is over, if one was \
+   open.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever let go of the \
+   job.\"},\"requester\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/components/schemas/JobRule\",\"description\":\"The \
+   rule that asked for the job. Absent where somebody asked for \
+   it.\"},\"askedOf\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the one principal the job was asked of by name. Absent, anybody \
+   could take \
+   it.\"},\"cancelRequestedBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever asked for the \
+   stop.\"},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job by then. The Archivist fills it in from the record, \
+   whatever the command said. Absent when a job that makes a resource or a \
+   text made \
+   none.\"}},\"required\":[\"jobId\",\"jobType\",\"requester\",\"cancelRequestedBy\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobCheckpointCommand\":{\"description\":\"The \
+   holder of a job says what of it is done for good, so that a later attempt \
+   goes on from there. It is taken from the holder alone, for the attempt that \
+   is open, and is not \
+   answered.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   sender's attempt.\"},\"completedUnits\":{\"description\":\"The units whose \
+   annotations are all recorded. A later attempt skips them. The queue adds \
+   them to those it \
+   has.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
+   furthest each unit begun got, keyed by unit, with what it had counted \
+   there. A unit named in `completedUnits` is stated here too, by the cursor \
+   it ended at. A cursor never says a unit is finished; only `completedUnits` \
+   does. The queue keeps the furthest of each unit, so one that is said late \
+   moves none \
+   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"jobId\",\"attempt\",\"completedUnits\"],\"additionalProperties\":false},\"JobClaimCommand\":{\"description\":\"One \
+   of the sender's workers asks for the next job it takes. What it takes is in \
+   the account's registration, and a worker that is not in it is given none. A \
+   worker that holds a job is given that one \
+   again.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"worker\":{\"$ref\":\"#/components/schemas/JobWorkerId\",\"description\":\"The \
+   worker's id, as the account registered \
+   it.\"}},\"required\":[\"worker\"],\"additionalProperties\":false},\"JobClaimReply\":{\"description\":\"The \
+   answer to a claim: a job, which the worker holds from now \
+   on.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/components/schemas/JobRunning\"},\"context\":{\"$ref\":\"#/components/schemas/GatheredContext\",\"description\":\"What \
+   a job that yields a resource is to make it from. On such a job, and on no \
+   other.\"}},\"required\":[\"job\"],\"additionalProperties\":false},\"JobClaimedResult\":{\"description\":\"The \
+   reply to a `job:claim` that was given a \
+   job.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobClaimReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobComplete\":{\"description\":\"A \
+   job that is done, by its holder's \
+   word.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"complete\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"},\"completedAt\":{\"description\":\"When \
+   it ended, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"cancelRequested\":{\"$ref\":\"#/components/schemas/JobStopRequested\"},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job, by the record. Absent when a job that makes a \
+   resource or a text made \
+   none.\"},\"result\":{\"$ref\":\"#/components/schemas/JobResult\",\"description\":\"The \
+   holder's own account of the work. Absent when they gave \
+   none.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"attempt\",\"holder\",\"startedAt\",\"progress\",\"completedAt\"],\"additionalProperties\":false},\"JobCompletedPayload\":{\"description\":\"Payload \
+   for job:completed: its holder said that the job is \
+   done.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"yields\":{\"$ref\":\"#/components/schemas/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt that is \
+   over.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever did the \
+   job.\"},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job by then. The Archivist fills it in from the record, \
+   whatever the command said. Absent when a job that makes a resource or a \
+   text made \
+   none.\"},\"result\":{\"$ref\":\"#/components/schemas/JobResult\",\"description\":\"The \
+   holder's own account of the work, when they gave \
+   one.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobCreateCommand\":{\"description\":\"Ask \
+   for a job. It is for whoever sends this. Its id comes from them, the job's \
+   resource and `key`, so an ask that is sent twice is one \
+   job.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"key\":{\"description\":\"What tells this ask from every other of \
+   the same person for the same resource. Their client makes one for each ask, \
+   and sends the same one again when it has no \
+   answer.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"askedOf\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the one principal who may take the job: it was asked of them by \
+   name. Absent: anybody \
+   may.\"},\"job\":{\"$ref\":\"#/components/schemas/JobDescription\",\"description\":\"What \
+   is asked \
+   for.\"}},\"required\":[\"key\",\"job\"],\"additionalProperties\":false},\"JobCreatedResult\":{\"description\":\"The \
+   reply to a `job:create`, or to a `job:ask`: the job, which the queue \
+   has.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/Job\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobDeclined\":{\"description\":\"Result \
    of a job that completed without doing its work because the resource could \
    not be read. Distinct from a failure: nothing went wrong, there was simply \
    no text to work with \226\128\148 an encrypted or damaged PDF, a scan whose \
-   text could not be recognized, or a document that yielded nothing. The \
-   reasons are the extraction vocabulary the Smelter reports on \
-   `smelt:settled`, MINUS `no-extractor`: a media type that can never yield \
-   text (a zip, an image) is a bad request rather than a decline, so a worker \
-   asked to detect over one throws and the job reports `job:fail`. Everything \
-   here is a resource-specific outcome \226\128\148 the same media type would \
-   have succeeded on a different \
+   text could not be recognized, or a document that yielded nothing. A job \
+   that was to add a resource's anchored text completes so when there is none \
+   to add, and the decline is added in its place. The reasons are the \
+   extraction vocabulary the Smelter reports on `smelt:settled`, MINUS \
+   `no-extractor`: a media type that can never yield text (a zip, an image) is \
+   a bad request rather than a decline, so a worker asked to detect over one \
+   throws and the job fails. Everything here is a resource-specific outcome \
+   \226\128\148 the same media type would have succeeded on a different \
    document.\",\"type\":\"object\",\"properties\":{\"declined\":{\"description\":\"Always \
    true. It is what tells a decline from the result of a job that did its \
    work, which never carries \
@@ -2179,87 +2354,85 @@ let gateway_openapi =
    wording, so a browser renders it in the user's language and the CLI renders \
    English terminal copy from the same value. A prose `message` composed \
    server-side would be English \
-   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobFailCommand\":{\"description\":\"Command \
-   to mark a job as \
-   failed\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
-   each thing by its name, when they say: a model, an application, a pen. The \
-   knowledge base records it on each event this command appends, beside the \
-   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
-   nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Lets the UI route failure \
-   feedback (error toast, revert state) to a specific \
-   annotation.\"},\"error\":{\"type\":\"string\"},\"completedUnits\":{\"description\":\"Entity-type \
-   units whose annotations were fully emitted before this failure \
-   (checkpointed resume). The queue records them on the retried job's \
-   metadata; a retried claim skips them so completed work is neither redone \
-   nor \
-   duplicated.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
-   furthest each unit begun got, keyed by unit, with what it had counted there \
-   \226\128\148 the grain `completedUnits` cannot express. A unit named in \
-   `completedUnits` is stated here too, by the cursor it ended at: a later \
-   attempt skips it whole and counts it by that cursor. A cursor never says a \
-   unit is finished; only `completedUnits` does. Merged monotonically per \
-   unit, finished or not: a stale snapshot must never move a cursor \
-   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
-   the queue will re-queue this job for another attempt. Computed by the \
-   worker from the SAME rule the queue applies when it takes the failure \
-   (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher \
-   run) using the retry budget carried on the claimed record. FALSE (or \
-   absent) means this failure is TERMINAL: a client's job-watch stream ends \
-   here. TRUE means the work continues on a fresh attempt \226\128\148 the \
-   failure is an event, not the end, and a stream that terminated on it would \
-   report a recovering run as a failed \
-   one.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
-   job that failed and will not be \
-   retried.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
-   the last claim was made; absent when it failed without \
-   one.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
-   failed.\",\"type\":\"string\"},\"error\":{\"description\":\"The failure's \
-   message.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"error\"],\"additionalProperties\":false},\"JobFailedPayload\":{\"description\":\"Payload \
-   for the job:failed domain event \226\128\148 a permanent fact of the \
-   resource, not operational state. It is recorded of a worker's `job:fail`, \
-   and of the dispatcher's `job:conclude` when the dead-worker sweep concluded \
-   the job. It carries the judgments the emitter COMPUTED, not just its \
-   message: at the log they are otherwise unrecoverable, the only remaining \
-   witness being a flattened English \
-   string.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job was attached to, when \
-   applicable\"},\"error\":{\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
-   the worker computed that the queue would re-queue this job (same predicate \
-   the queue applies, `willRetryAfter`), or, of the sweep, whether the \
-   dispatcher re-queued it. Absent means the worker stated nothing. Without it \
-   a reader of the log cannot tell a run recovering across several job:failed \
-   events from that many dead \
-   jobs.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
+   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+   content this is about, on a job that was to add a resource's anchored text: \
+   the checksum of the bytes the job read, or, where it read none, of the \
+   display's by the record. Absent where the record has none to name, since \
+   the resource has no display or its file holds bytes the record does not say \
+   it has; and on any other \
+   job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobDescription\":{\"description\":\"What \
+   a job is: its `jobType` and enough parameters to be well formed. A `mark` \
+   job names its resource and, in its parameters, its motivation. A `yield` \
+   job says what it yields, and names its context or its \
+   resource.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobDescription\"},{\"$ref\":\"#/components/schemas/YieldJobDescription\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/components/schemas/MarkJobDescription\",\"yield\":\"#/components/schemas/YieldJobDescription\"}}},\"JobError\":{\"description\":\"What \
+   went wrong with a job, in words, for whoever asked for it. A client that \
+   has more to say cuts it to \
+   this.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":2000},\"JobFailed\":{\"description\":\"A \
+   job that failed and is not tried again. One that nobody took is one whose \
+   resource the knowledge base does not \
+   have.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"},\"completedAt\":{\"description\":\"When \
+   it failed, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"cancelRequested\":{\"$ref\":\"#/components/schemas/JobStopRequested\"},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job, by the record. Absent when a job that makes a \
+   resource or a text made \
+   none.\"},\"error\":{\"$ref\":\"#/components/schemas/JobError\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"error\"],\"additionalProperties\":false,\"oneOf\":[{\"required\":[\"attempt\",\"holder\",\"startedAt\",\"progress\"]},{\"not\":{\"anyOf\":[{\"required\":[\"attempt\"]},{\"required\":[\"holder\"]},{\"required\":[\"startedAt\"]},{\"required\":[\"progress\"]}]}}]},\"JobFailedPayload\":{\"description\":\"Payload \
+   for job:failed: an attempt ended without the work done, by its holder's \
+   word. The judgments are kept beside the words, since nobody can work them \
+   out of the words \
+   again.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"yields\":{\"$ref\":\"#/components/schemas/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt that is \
+   over.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever held the job.\"},\"error\":{\"description\":\"What went \
+   wrong, in \
+   words.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
+   the job waits again, as the dispatcher decided. Without it a reader of the \
+   log cannot tell one job that is tried several times from several that \
+   failed.\",\"type\":\"boolean\"},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job by then. The Archivist fills it in from the record, \
+   whatever the command said. Absent when a job that makes a resource or a \
+   text made \
+   none.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\",\"error\",\"willRetry\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobFilter\":{\"description\":\"Some \
    jobs, named by fields of the job description: a partial description, at the \
    description's own paths. A job matches when every field stated here equals \
    the job's. A `mark` filter always states its \
-   motivation.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobFilter\"},{\"$ref\":\"#/components/schemas/YieldJobFilter\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/components/schemas/MarkJobFilter\",\"yield\":\"#/components/schemas/YieldJobFilter\"}}},\"JobId\":{\"description\":\"A \
+   motivation.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobFilter\"},{\"$ref\":\"#/components/schemas/YieldJobFilter\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/components/schemas/MarkJobFilter\",\"yield\":\"#/components/schemas/YieldJobFilter\"}}},\"JobHeld\":{\"description\":\"That \
+   a worker of an account holds a job, which it \
+   claimed.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"worker\":{\"$ref\":\"#/components/schemas/JobWorkerId\",\"description\":\"The \
+   worker that claimed it. One that its program does not know is of an earlier \
+   run of \
+   it.\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt in which it holds the \
+   job.\"}},\"required\":[\"jobId\",\"worker\",\"attempt\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
    job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
    `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a URL and \
    one name in a file system, and it is held to that wherever it enters: a \
    gateway refuses a payload that carries anything else. How one is made is no \
    part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobListRequest\":{\"description\":\"Asks \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobLastAttempt\":{\"description\":\"The \
+   last time a job was taken that is over: why the job waits again, or is \
+   being done again. It was given back, or it failed and is to be tried once \
+   more, and then `error` says \
+   why.\",\"type\":\"object\",\"properties\":{\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"Which \
+   it \
+   was.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever held the job in it.\"},\"endedAt\":{\"description\":\"When \
+   it ended, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"error\":{\"$ref\":\"#/components/schemas/JobError\",\"description\":\"What \
+   went wrong. Absent when the job was given \
+   back.\"},\"failureClass\":{\"$ref\":\"#/components/schemas/FailureClass\"}},\"required\":[\"attempt\",\"holder\",\"endedAt\"],\"additionalProperties\":false},\"JobListRequest\":{\"description\":\"Asks \
    for one page of the jobs the queue has, oldest first: the open ones, and \
    each that ended, for as long as the queue keeps \
    it.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Only \
@@ -2284,47 +2457,63 @@ let gateway_openapi =
    a `next` may have fewer jobs than its `limit`, or \
    none.\"}},\"required\":[\"jobs\",\"total\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
    reply to \
-   `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobListResponse\"}},\"required\":[\"response\"]},\"JobMetadata\":{\"description\":\"What \
+   `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobListResponse\"}},\"required\":[\"response\"]},\"JobMade\":{\"description\":\"What \
+   was made for a job, by the record and by nobody's word. It has no \
+   discriminant of its own: the job beside it says what it makes, and the \
+   three share no \
+   member.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AnnotationsMade\"},{\"$ref\":\"#/components/schemas/ResourceMade\"},{\"$ref\":\"#/components/schemas/AnchoredTextMade\"}]},\"JobMetadata\":{\"description\":\"What \
    the dispatcher records about a job beside its parameters. `completedUnits` \
    and `unitCursors` appear once a worker has checkpointed. `retryCount` \
    counts the times the queue has put the job back to pending after a failure \
    it classes as \
    transient.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
-   job's id: `job-` followed by a version 4 UUID written as 32 lowercase hex \
-   digits, without \
-   dashes.\"},\"type\":{\"$ref\":\"#/components/schemas/JobType\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"created\":{\"description\":\"When the job was created, as an ISO \
-   8601 timestamp.\",\"type\":\"string\"},\"revision\":{\"description\":\"How \
-   many times the job has been written: 1 when it is created, and one more at \
-   every write after. Of two copies of a job, the one with the higher revision \
-   is the later, whichever arrived \
+   job's id: `job-` followed by 32 lowercase hex digits, which are derived \
+   from what is asked for: by definitions/tables/jobs/id_cases.ml where \
+   somebody asked for the job, and by definitions/tables/steward/id_cases.ml \
+   where a `rule` \
+   did.\"},\"type\":{\"$ref\":\"#/components/schemas/JobType\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/components/schemas/JobRule\",\"description\":\"The \
+   rule that asked for the job. Absent where somebody asked for \
+   it.\"},\"askedOf\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of the one principal who may take the job: it was asked of them by \
+   name. Absent: anybody may.\"},\"created\":{\"description\":\"When the job \
+   was created, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"revision\":{\"description\":\"How many \
+   times the job has been written: 1 when it is created, and one more at every \
+   write after. Of two copies of a job, the one with the higher revision is \
+   the later, whichever arrived \
    last.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retryCount\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxRetries\":{\"description\":\"How \
-   many transient failures the queue retries: 0 for generation, whose re-run \
-   produces different content; 1 for every other \
-   type.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completedUnits\":{\"description\":\"The \
+   many transient failures the queue retries, which \
+   definitions/tables/jobs/budgets.ml states for each kind of \
+   job.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completedUnits\":{\"description\":\"The \
    units a worker has finished, merged across checkpoints and failures as a \
    set.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
    furthest each unit begun got, keyed by unit, with what it had counted \
    there. A finished unit keeps its cursor: where it ended, and its final \
    counts.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"id\",\"type\",\"userId\",\"created\",\"revision\",\"retryCount\",\"maxRetries\"],\"additionalProperties\":false},\"JobParams\":{\"description\":\"A \
-   job's parameters as the Dispatcher holds them: the `params` of its \
-   `job:create`, and what the Dispatcher adds. It adds `resourceId`, the \
-   resource the job is about: a `mark` job's own, and for a `yield` job the \
-   one its context focuses on. For a `yield` job whose context focuses on an \
-   annotation it adds `annotationId`, that annotation's id. For a tagging job \
-   it adds `schema`, the tag schema its `schemaId` names, so that whoever \
-   holds the job needs no registry. Nothing the caller sent is changed or \
+   job's parameters, as everybody is told them: those of its JobDescription, \
+   but for the `context` a job makes a resource from, which its holder alone \
+   is given; and what the dispatcher adds. It adds `resourceId`, the resource \
+   the job is about: the one the description names, or, for a job that yields \
+   a resource, the one its context focuses on. For a `yield` job whose context \
+   focuses on an annotation it adds `annotationId`, that annotation's id. For \
+   a tagging job it adds `schema`, the tag schema its `schemaId` names, so \
+   that whoever holds the job needs no registry. Nothing else the asker sent \
+   is changed or \
    removed.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation a `yield` job's context focuses on: the reference the resource \
    is generated for. Absent when the context focuses on a resource, and from \
-   every `mark` \
-   job.\"},\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\",\"description\":\"The \
+   every job that has no \
+   context.\"},\"schema\":{\"$ref\":\"#/components/schemas/TagSchema\",\"description\":\"The \
    tag schema a tagging job's `schemaId` names, as the knowledge base \
    registered it when the job was created. On a tagging job, and on no \
    other.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":true},\"JobPending\":{\"description\":\"A \
-   job waiting for a worker to claim \
-   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobPosition\":{\"description\":\"A \
+   job that waits for somebody to take \
+   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"lastAttempt\":{\"$ref\":\"#/components/schemas/JobLastAttempt\",\"description\":\"Absent \
+   while nobody has taken the job \
+   before.\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobPosition\":{\"description\":\"A \
    place in the order jobs are listed in, just after one job: oldest \
    `metadata.created` first, and by id among equals. It stays where it is \
    whatever becomes of that \
@@ -2336,9 +2525,9 @@ let gateway_openapi =
    report from a running job. The required field is `percentage`; `message` \
    carries the coded phase and the rest are optional job-shape fields. This is \
    the single progress shape for every job type \226\128\148 annotation \
-   workers and generation alike. Terminality is signalled on `job:complete` / \
-   `job:fail`, not here. A flow that iterates a user-chosen list (entity types \
-   for references, categories for tags) reports its position as one \
+   workers and generation alike. That the work is over is no progress: \
+   `job:settle` says that. A flow that iterates a user-chosen list (entity \
+   types for references, categories for tags) reports its position as one \
    `current`/`processed`/`total` triple, the same shape for both, so a client \
    never needs to know which flow it is \
    drawing.\",\"type\":\"object\",\"properties\":{\"percentage\":{\"description\":\"Completion \
@@ -2347,16 +2536,10 @@ let gateway_openapi =
    the job is doing right now, as a code plus typed params; the client renders \
    the sentence. Optional: pure percentage heartbeats carry none, and \
    consumers render nothing message-shaped when it is \
-   absent.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Echoed inside JobProgress (in \
-   addition to the outer command envelope) so consumers that only see the \
-   inner progress object (e.g. what `yield.delegate` returns) can still route \
-   visual feedback to a specific \
-   annotation.\"},\"current\":{\"description\":\"What the run is working on \
-   right now. `kind` is a CODE the client renders a localized name for; \
-   `value` is KB data (an entity type, a tag category) shown verbatim \
-   \226\128\148 the same split as `requestParams`. Absent on flows that \
-   iterate nothing, such as \
+   absent.\"},\"current\":{\"description\":\"What the run is working on right \
+   now. `kind` is a CODE the client renders a localized name for; `value` is \
+   KB data (an entity type, a tag category) shown verbatim. Absent on flows \
+   that iterate nothing, such as \
    generation.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"What \
    sort of thing `value` is. Adding a variant means adding client copy for it \
    in every \
@@ -2404,17 +2587,7 @@ let gateway_openapi =
    extraction did find on those pieces \226\128\148 every span \
    write-time-verified.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"counted\":{\"description\":\"Mentions \
    the count calls reported across those pieces (approximate by \
-   nature).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pieces\",\"found\",\"counted\"]}},\"required\":[\"value\",\"foundCount\"]}},\"requestParams\":{\"description\":\"Echoed \
-   job parameters for display in the progress UI. `label` is a CODE, not a \
-   sentence \226\128\148 the client owns the wording, same rule as the \
-   progress message. `value` is the user's own input (an entity-type list, \
-   their instructions) and is deliberately NOT translated: it is their words, \
-   not \
-   ours.\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"label\":{\"description\":\"Which \
-   parameter this is. The client renders a localized name for \
-   it.\",\"type\":\"string\",\"enum\":[\"entity-types\",\"instructions\",\"tone\",\"density\"]},\"value\":{\"description\":\"The \
-   user's own input, shown \
-   verbatim.\",\"type\":\"string\"}},\"required\":[\"label\",\"value\"]}}},\"required\":[\"percentage\"]},\"JobProgressAnalyzing\":{\"description\":\"Analyzing \
+   nature).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pieces\",\"found\",\"counted\"]}},\"required\":[\"value\",\"foundCount\"]}}},\"required\":[\"percentage\"]},\"JobProgressAnalyzing\":{\"description\":\"Analyzing \
    the \
    content.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"analyzing\"]}},\"required\":[\"code\"]},\"JobProgressAnalyzingTags\":{\"description\":\"Analyzing \
    the content against the tag \
@@ -2425,12 +2598,10 @@ let gateway_openapi =
    created\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"The \
    motivation of the job, and so of what it created. A client words it in its \
    own \
-   language.\"}},\"required\":[\"code\",\"count\",\"motivation\"]},\"JobProgressCompleteGenerated\":{\"description\":\"Generation's \
-   terminal success. Deliberately generic \226\128\148 the client already \
-   holds the title it typed, and the outcome (name + resource link) travels on \
-   job:complete, not on progress. `truncated` qualifies the completion: the \
-   same bit `YieldJobDone.truncated` carries, so the two surfaces cannot \
-   drift.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"complete-generated\"]},\"truncated\":{\"description\":\"True \
+   language.\"}},\"required\":[\"code\",\"count\",\"motivation\"]},\"JobProgressCompleteGenerated\":{\"description\":\"That \
+   a generation is written. Which resource it is, the job says once it is \
+   complete. `truncated` is the same bit `YieldJobDone.truncated` \
+   carries.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"complete-generated\"]},\"truncated\":{\"description\":\"True \
    when the work stopped at its length limit: the resource is cut off, not \
    complete.\",\"type\":\"boolean\"}},\"required\":[\"code\",\"truncated\"]},\"JobProgressCreatingAnnotations\":{\"description\":\"Writing \
    detected annotations back to the \
@@ -2457,110 +2628,207 @@ let gateway_openapi =
    launcher from its English map). One named schema per code, discriminated on \
    `code`, so generated clients get typed variants and copy-map completeness \
    is statically checkable. The vocabulary is every report Xynolog's worker \
-   makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means \
-   adding a named variant here and copy in every client, gated by the \
+   makes (contract/WORKER-SERVICE.md, D16 to D19, Y8 and W11); extending it \
+   means adding a named variant here and copy in every client, gated by the \
    locale-completeness \
-   check.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobProgressLoading\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzing\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzingTags\"},{\"$ref\":\"#/components/schemas/JobProgressGeneratingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteGenerated\"},{\"$ref\":\"#/components/schemas/JobProgressDetectingEntities\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/components/schemas/JobProgressLoading\",\"analyzing\":\"#/components/schemas/JobProgressAnalyzing\",\"analyzing-tags\":\"#/components/schemas/JobProgressAnalyzingTags\",\"generating-resource\":\"#/components/schemas/JobProgressGeneratingResource\",\"creating-resource\":\"#/components/schemas/JobProgressCreatingResource\",\"complete-generated\":\"#/components/schemas/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/components/schemas/JobProgressDetectingEntities\",\"creating-annotations\":\"#/components/schemas/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/components/schemas/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/components/schemas/JobProgressCompleteCreated\"}}},\"JobQueuedEvent\":{\"description\":\"What \
-   wakes workers for a pending job: sent when the job is created and again at \
-   each tick while it waits. It carries the job description less the job's \
-   input, so that a party deciding whether to claim reads here what its claim \
-   would be matched against. It is no offer of this job: a claim is answered \
-   with the next pending job it \
-   matches.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobQueuedEvent\"},{\"$ref\":\"#/components/schemas/YieldJobQueuedEvent\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/components/schemas/MarkJobQueuedEvent\",\"yield\":\"#/components/schemas/YieldJobQueuedEvent\"}}},\"JobRecord\":{\"description\":\"One \
-   job as the queue stores it: the job, and when it last showed life. The \
-   dead-worker sweep reads `lastProgressAt`: a running job whose worker has \
-   reported nothing for the configured interval is presumed dead. Where the \
-   queue keeps these records is the job storage layout, \
-   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/components/schemas/Job\"},\"lastProgressAt\":{\"description\":\"When \
-   the job was created, claimed, checkpointed or last reported progress, as an \
-   ISO 8601 \
-   timestamp.\",\"type\":\"string\"}},\"required\":[\"job\",\"lastProgressAt\"],\"additionalProperties\":false},\"JobReportProgressCommand\":{\"description\":\"Command \
-   to report progress on a \
-   job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Lets the UI attach progress \
-   visuals to a specific annotation (e.g. a reference whose generation is \
-   running).\"},\"percentage\":{\"type\":\"number\"},\"progress\":{\"$ref\":\"#/components/schemas/JobProgress\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"percentage\"]},\"JobResult\":{\"description\":\"What \
-   a job reports when it concludes without failing: a `mark` job's counts, the \
-   resource a `yield` job made, or a decline from either. A result has no \
-   discriminant of its own: the job description beside it says which job it \
-   answers, and the three share no member, so each is told from the others by \
-   what it alone \
-   carries.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobDone\"},{\"$ref\":\"#/components/schemas/YieldJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"JobRunning\":{\"description\":\"A \
-   job a worker has claimed and not yet \
-   concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"running\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"startedAt\":{\"description\":\"When \
-   the claim that holds it was made, as an ISO 8601 \
-   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"},\"cancelRequestedBy\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal whose `job:cancel-requested` the dispatcher accepted \
-   for this job, the first such: its worker is asked to stop. Absent while no \
-   cancellation has been asked \
-   for.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"progress\"],\"additionalProperties\":false},\"JobStartCommand\":{\"description\":\"Command \
-   to start a \
-   job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   check.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/JobProgressLoading\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzing\"},{\"$ref\":\"#/components/schemas/JobProgressAnalyzingTags\"},{\"$ref\":\"#/components/schemas/JobProgressGeneratingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingResource\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteGenerated\"},{\"$ref\":\"#/components/schemas/JobProgressDetectingEntities\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/components/schemas/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/components/schemas/JobProgressLoading\",\"analyzing\":\"#/components/schemas/JobProgressAnalyzing\",\"analyzing-tags\":\"#/components/schemas/JobProgressAnalyzingTags\",\"generating-resource\":\"#/components/schemas/JobProgressGeneratingResource\",\"creating-resource\":\"#/components/schemas/JobProgressCreatingResource\",\"complete-generated\":\"#/components/schemas/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/components/schemas/JobProgressDetectingEntities\",\"creating-annotations\":\"#/components/schemas/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/components/schemas/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/components/schemas/JobProgressCompleteCreated\"}}},\"JobRecord\":{\"description\":\"One \
+   job as the queue stores it: the job, and beside it what its holder alone is \
+   told and what the dispatcher knows of the record. Where the queue keeps \
+   these records is the job storage layout, \
+   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/components/schemas/Job\"},\"context\":{\"$ref\":\"#/components/schemas/GatheredContext\",\"description\":\"What \
+   a job that yields a resource makes it from: the `context` of its \
+   `job:create`. On such a job, and on no \
+   other.\"},\"events\":{\"description\":\"How many of the job's events the \
+   log of its resource had when the dispatcher was last told, the making of \
+   the job's resource counted as \
+   one.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job, as the dispatcher was last \
+   told.\"}},\"required\":[\"job\",\"events\"],\"additionalProperties\":false},\"JobRegisterWorkersCommand\":{\"description\":\"An \
+   account says which workers it runs, all of them, in place of what it said \
+   last. It is answered with the jobs they \
+   hold.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"client\":{\"description\":\"The client that says it, by an id it \
+   makes when it begins. Its numbers count from \
+   there.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"number\":{\"description\":\"Which \
+   of its client's registrations this is, counted from 1. One with a lower \
+   number than the last of that client changes \
+   nothing.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"workers\":{\"description\":\"Every \
+   worker of the account. None: it runs none any \
+   more.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobWorker\"},\"maxItems\":256}},\"required\":[\"client\",\"number\",\"workers\"],\"additionalProperties\":false},\"JobRegisterWorkersResult\":{\"description\":\"The \
+   reply to `job:register-workers`: what the account's workers hold, whichever \
+   registration they claimed under. A job that the account took by its id is \
+   not among \
+   them.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"held\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobHeld\"}}},\"required\":[\"held\"],\"additionalProperties\":false}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobReleasedPayload\":{\"description\":\"Payload \
+   for job:released: its holder gave the job back. It waits again, and no \
+   retry is \
+   spent.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"yields\":{\"$ref\":\"#/components/schemas/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt that is \
+   over.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever gave the job \
+   back.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobReply\":{\"description\":\"The \
+   answer to whoever ended their attempt at a job, or asked for a job to be \
+   stopped. Of an end, `accepted` says that the attempt is over as its holder \
+   said: done, failed or let go. Of a stop, that it is asked for, or that the \
+   job is \
+   cancelled.\",\"type\":\"object\",\"properties\":{\"accepted\":{\"description\":\"Whether \
+   what was asked is so now, by this request or already. If it is not, the job \
+   beside it says \
+   why.\",\"type\":\"boolean\"},\"job\":{\"$ref\":\"#/components/schemas/Job\",\"description\":\"The \
+   job as it \
+   stands.\"}},\"required\":[\"accepted\",\"job\"],\"additionalProperties\":false},\"JobReportProgressCommand\":{\"description\":\"The \
+   holder of a job says how far they are. It is taken from the holder alone, \
+   for the attempt that is open, and is not \
+   answered.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   sender's \
+   attempt.\"},\"progress\":{\"$ref\":\"#/components/schemas/JobProgress\"}},\"required\":[\"jobId\",\"attempt\",\"progress\"],\"additionalProperties\":false},\"JobResult\":{\"description\":\"What \
+   the holder of a job says of it once it is done: a `mark` job's counts, how \
+   a `yield` job's resource was written or what became of the anchored text it \
+   was to add, or a decline from any. A result has no discriminant of its own: \
+   the job says which it is, and the four share no member, so each is told \
+   from the others by what it alone carries. What was made is no part of it: \
+   the record says that \
+   (JobMade).\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobDone\"},{\"$ref\":\"#/components/schemas/YieldJobDone\"},{\"$ref\":\"#/components/schemas/AnchoredTextJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"JobRule\":{\"description\":\"A \
+   rule by which the Steward asks for jobs, by its name in \
+   definitions/tables/steward/rules.ml. `resource-text`: every resource that \
+   is not archived has its \
+   text.\",\"type\":\"string\",\"enum\":[\"resource-text\"]},\"JobRunning\":{\"description\":\"A \
+   job that somebody holds. It is theirs until they say how it ended or give \
+   it back, however long that \
+   is.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"running\"]},\"metadata\":{\"$ref\":\"#/components/schemas/JobMetadata\"},\"params\":{\"$ref\":\"#/components/schemas/JobParams\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/components/schemas/JobStoredProgress\"},\"heardAt\":{\"description\":\"When \
+   the dispatcher last heard of the work from the holder: a report, a \
+   checkpoint, or their taking it. As an ISO 8601 timestamp. Nothing goes by \
+   it: it is for whoever looks at the \
+   job.\",\"type\":\"string\"},\"worker\":{\"$ref\":\"#/components/schemas/JobWorkerId\",\"description\":\"Which \
+   of the holder's workers claimed it. Absent when the holder took it by its \
+   id.\"},\"cancelRequested\":{\"$ref\":\"#/components/schemas/JobStopRequested\"},\"lastAttempt\":{\"$ref\":\"#/components/schemas/JobLastAttempt\",\"description\":\"Absent \
+   while nobody has taken the job \
+   before.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"attempt\",\"holder\",\"startedAt\",\"progress\",\"heardAt\"],\"additionalProperties\":false},\"JobSettleCommand\":{\"description\":\"The \
+   holder of a job ends their attempt at it: it is done, it failed, or they \
+   give it back. It is taken from the holder alone, and for the attempt that \
+   is \
+   open.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/CompletedJobSettleCommand\"},{\"$ref\":\"#/components/schemas/FailedJobSettleCommand\"},{\"$ref\":\"#/components/schemas/ReleasedJobSettleCommand\"}],\"discriminator\":{\"propertyName\":\"outcome\",\"mapping\":{\"completed\":\"#/components/schemas/CompletedJobSettleCommand\",\"failed\":\"#/components/schemas/FailedJobSettleCommand\",\"released\":\"#/components/schemas/ReleasedJobSettleCommand\"}}},\"JobSettleResult\":{\"description\":\"The \
+   reply to a \
+   `job:settle`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobStatusRequest\":{\"description\":\"Request \
+   to check the status of a \
+   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
+   reply to `job:status-requested`: the job as it \
+   stands.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/Job\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobStopRequested\":{\"description\":\"That \
+   somebody asked for a job to be stopped. Of a job that is held it is a \
+   request: its holder ends it. The first that asked is \
+   kept.\",\"type\":\"object\",\"properties\":{\"by\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   DID of whoever asked.\"},\"at\":{\"description\":\"When, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"}},\"required\":[\"by\",\"at\"],\"additionalProperties\":false},\"JobStoredProgress\":{\"description\":\"How \
+   far an attempt at a job got: the last JobProgress its holder reported, or \
+   an empty object where they reported \
+   none.\",\"anyOf\":[{\"$ref\":\"#/components/schemas/JobProgress\"},{\"type\":\"object\",\"maxProperties\":0}]},\"JobTakeCommand\":{\"description\":\"Take \
+   one job, by its id. It is the sender's from then on, for as long as they \
+   like. Taking a job that one holds gives it \
+   again.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
    this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
    each thing by its name, when they say: a model, an application, a pen. The \
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Set for annotation-scoped jobs \
-   like generation (from a specific reference). Unset for resource-scoped jobs \
-   like bulk reference/tag/highlight \
-   detection.\"},\"attempt\":{\"description\":\"Which attempt produced this \
-   event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a \
-   failed job silently, so an operator reading progress or a terminal record \
-   has no other way to tell a re-run from a first run \226\128\148 and \
-   provider spend, already counted in xynolog_inference_tokens_total, cannot \
-   be attributed to a repeated document without it. Stated rather than \
-   inferred from absence, because 'attempt 1' is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"JobStartedPayload\":{\"description\":\"Payload \
-   for job:started domain \
-   event\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"$ref\":\"#/components/schemas/JobType\"},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when \
-   applicable\"},\"totalSteps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"jobId\",\"jobType\"]},\"JobStatusRequest\":{\"description\":\"Request \
-   to check the status of a \
-   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
-   reply to `job:status-requested`: the job as the queue holds it, but that a \
-   `yield` job's params are given without their \
-   `context`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
-   running job's progress as the dispatcher stores it: the last JobProgress \
-   its worker reported with `job:report-progress`, or an empty object before \
-   the first \
-   report.\",\"anyOf\":[{\"$ref\":\"#/components/schemas/JobProgress\"},{\"type\":\"object\",\"maxProperties\":0}]},\"JobStoredResult\":{\"description\":\"A \
-   completed job's result as the dispatcher stores it: the result its worker \
-   reported with `job:complete`, or an empty object when it reported \
-   none.\",\"anyOf\":[{\"$ref\":\"#/components/schemas/JobResult\"},{\"type\":\"object\",\"maxProperties\":0}]},\"JobType\":{\"description\":\"What \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"lastAttempt\":{\"description\":\"The \
+   last attempt at the job that is over, as the sender knows the job: its \
+   `lastAttempt.attempt`, and 0 where it has none. A job that waits is given \
+   only while that is so, so that a copy of this that comes late takes \
+   nothing.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"jobId\",\"lastAttempt\"],\"additionalProperties\":false},\"JobTakeReply\":{\"description\":\"The \
+   answer to whoever takes a job by its id. `accepted` says that they hold it. \
+   If they do not, the job says who does, whom it was asked of, or how it \
+   ended, and nothing stands beside \
+   it.\",\"type\":\"object\",\"properties\":{\"accepted\":{\"description\":\"Whether \
+   what was asked is so now, by this request or already. If it is not, the job \
+   beside it says \
+   why.\",\"type\":\"boolean\"},\"job\":{\"$ref\":\"#/components/schemas/Job\",\"description\":\"The \
+   job as it \
+   stands.\"},\"context\":{\"$ref\":\"#/components/schemas/GatheredContext\",\"description\":\"What \
+   a job that yields a resource is to make it from. On such a job, and on no \
+   other.\"},\"made\":{\"$ref\":\"#/components/schemas/JobMade\",\"description\":\"What \
+   was made for the job so far, for a holder who takes it again. Absent when \
+   that is \
+   nothing.\"}},\"required\":[\"accepted\",\"job\"],\"additionalProperties\":false},\"JobTakeResult\":{\"description\":\"The \
+   reply to a \
+   `job:take`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/JobTakeReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobType\":{\"description\":\"What \
    a job does, as the verb that asks for it: `mark` annotates a resource, \
-   `yield` makes one. A job description is its `jobType` and the parameters \
-   that verb takes; a `mark` job's parameters state its \
-   motivation.\",\"type\":\"string\",\"enum\":[\"mark\",\"yield\"]},\"KbDescription\":{\"description\":\"What \
-   a knowledge base says about itself, answered by the Archivist from the \
-   committed .xynolog/config.yaml and the working tree it holds. The only \
-   source clients use for a knowledge base's name and \
+   `yield` makes one, or makes the anchored text of one. A job description is \
+   its `jobType` and the parameters that verb takes; a `mark` job's parameters \
+   state its motivation, and a `yield` job's what it \
+   yields.\",\"type\":\"string\",\"enum\":[\"mark\",\"yield\"]},\"JobWorker\":{\"description\":\"One \
+   of the things an account runs that take jobs: what it takes, and what it \
+   does them \
+   with.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/components/schemas/JobWorkerId\",\"description\":\"By \
+   which it claims. Absent: it takes no job now, as when its program has \
+   stopped, and what stands here is what it takes when it \
+   does.\"},\"accepts\":{\"description\":\"The jobs it takes: each that \
+   matches any one of \
+   these.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobFilter\"},\"minItems\":1,\"maxItems\":64},\"engine\":{\"$ref\":\"#/components/schemas/Engine\",\"description\":\"The \
+   provider and the model it does them with. Absent for one that uses no \
+   model.\"},\"limits\":{\"$ref\":\"#/components/schemas/InferenceLimits\",\"description\":\"What \
+   that model takes and writes at most. Absent while its provider has not \
+   said.\"}},\"required\":[\"accepts\"],\"additionalProperties\":false},\"JobWorkerId\":{\"description\":\"The \
+   id of one worker of an account, which its program makes when it starts, \
+   anew each time. A worker is its account and its id \
+   together.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"JobWorkersOfAccount\":{\"description\":\"The \
+   workers one account runs, as it said last. It says what the account takes, \
+   and not that it is there \
+   now.\",\"type\":\"object\",\"properties\":{\"account\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   account's DID, which holds what its workers \
+   claim.\"},\"registeredAt\":{\"description\":\"When it said so, as an ISO \
+   8601 \
+   timestamp.\",\"type\":\"string\"},\"workers\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobWorker\"},\"maxItems\":256}},\"required\":[\"account\",\"registeredAt\",\"workers\"],\"additionalProperties\":false},\"JobWorkersRecord\":{\"description\":\"What \
+   an account said last of its workers, as the queue stores it: with the \
+   client that said it and its number, by which a copy that comes late is \
+   told. Where the queue keeps these records is the job storage layout, \
+   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"said\":{\"$ref\":\"#/components/schemas/JobWorkersOfAccount\"},\"client\":{\"description\":\"The \
+   client that says it, by an id it makes when it begins. Its numbers count \
+   from \
+   there.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"number\":{\"description\":\"Which \
+   of its client's registrations this is, counted from 1. One with a lower \
+   number than the last of that client changes \
+   nothing.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"said\",\"client\",\"number\"],\"additionalProperties\":false},\"JobWorkersRequest\":{\"description\":\"Asks \
+   who takes jobs here, and \
+   which.\",\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"JobWorkersResult\":{\"description\":\"The \
+   reply to `job:workers-requested`: each account that has said what it \
+   takes.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"accounts\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/JobWorkersOfAccount\"}}},\"required\":[\"accounts\"],\"additionalProperties\":false}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobYield\":{\"description\":\"What \
+   a `yield` job yields. `resource`: a new resource, made from a gathered \
+   context. `anchored-text`: the text of a resource that is there, with the \
+   place of each word, which is added to \
+   it.\",\"type\":\"string\",\"enum\":[\"resource\",\"anchored-text\"]},\"KbDescription\":{\"description\":\"What \
+   a knowledge base says about itself, answered by the Archivist from its \
+   committed project file and the working tree it holds. The only source \
+   clients use for a knowledge base's name and \
    domain.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
    committed project.name, or the knowledge base directory's name when it \
-   commits no \
-   .xynolog/config.yaml.\",\"type\":\"string\"},\"domain\":{\"description\":\"The \
-   committed site.domain: the knowledge base's permanent identity. Its did is \
-   'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge \
-   base this is, not which running copy: a local clone and a codespace of one \
-   repo report the same domain, so use it to verify what you connected to, \
-   never to select among copies. A knowledge base that commits no \
-   .xynolog/config.yaml declares none, and is refused with \
+   commits no project \
+   file.\",\"type\":\"string\"},\"domain\":{\"description\":\"The committed \
+   site.domain: the knowledge base's permanent identity. Its did is 'did:web:' \
+   + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this \
+   is, not which running copy: a local clone and a codespace of one repo \
+   report the same domain, so use it to verify what you connected to, never to \
+   select among copies. A knowledge base that commits no project file declares \
+   none, and is refused with \
    browse:kb-failed.\",\"type\":\"string\"},\"gitBranch\":{\"description\":\"The \
    working tree's current git branch. Absent when the knowledge base does not \
-   sync git (`git.sync` in its committed .xynolog/config.yaml), and when its \
-   tree is not a git \
+   sync git (`git.sync` in its committed project file), and when its tree is \
+   not a git \
    checkout.\",\"type\":\"string\"}},\"required\":[\"name\",\"domain\"]},\"KbDid\":{\"description\":\"A \
    knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. \
    What a knowledge base reports of itself: the knowledge base a service's \
@@ -2576,17 +2844,14 @@ let gateway_openapi =
    transport, or signs in at an issuer, reads \
    it.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/HttpEndpoint\"},{\"$ref\":\"#/components/schemas/LocalEndpoint\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"http\":\"#/components/schemas/HttpEndpoint\",\"local\":\"#/components/schemas/LocalEndpoint\"}}},\"KbIdentity\":{\"description\":\"A \
    knowledge base's committed identity (`project.name` and `site.domain` in \
-   its .xynolog/config.yaml), as a service's document names the knowledge base \
-   it serves. Its telemetry names it by its DID (`xynolog.kb`, \
+   its project file), as a service's document names the knowledge base it \
+   serves. Its telemetry names it by its DID (`xynolog.kb`, \
    definitions/tables/service_telemetry/telemetry.ml).\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Its \
    name. The gateway publishes it as its resource metadata's \
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
-   a knowledge base's stack runs: on this machine (local), or in a GitHub \
-   codespace whose knowledge base is forwarded here \
-   (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbRead\":{\"description\":\"When \
    a knowledge base last described itself, and what it said beyond its name. A \
    client shows it as current only while a session to the knowledge base is \
    live, and as of `at` \
@@ -2716,7 +2981,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
    worker can gate unit completion on durability rather than on emission. The \
@@ -2725,21 +2990,19 @@ let gateway_openapi =
    deterministic: content-addressed, so re-emitting one is a \
    no-op.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's capabilities (the \
-   token's `roles`), injected by the /bus/emit gateway. Clients do not set \
-   this. An emitter carrying the worker role must cite the job this batch \
-   fulfils in `jobId`; the Stower refuses the batch \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
-   the emitter does this with, each thing by its name, when they say: a model, \
-   an application, a pen. The knowledge base records it on each event this \
-   command appends, beside the emitter's DID, as their own word. Unlike \
-   `_userId`, which the gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
-   job this batch fulfils. Required when the emitter carries the worker role; \
-   absent for self-initiated work (a person, or an agent acting on its own). \
-   The knowledge base derives who requested these annotations from the cited \
-   job's own events \226\128\148 the emitter never says who the work was \
-   for.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job this batch is written for. The knowledge base takes it from the job's \
+   holder alone, and records whoever the job is for as who asked for these \
+   annotations. Absent when the sender writes on their own \
+   account.\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt of that job in which this is written, which its sender holds. With \
+   `jobId`, and never \
+   without.\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"Resource \
    every annotation in this batch \
    targets.\"},\"annotations\":{\"description\":\"The unit's annotations, \
    already built with deterministic ids. Re-committing an identical batch is a \
@@ -2770,13 +3033,14 @@ let gateway_openapi =
    an application, a pen. The knowledge base records it on each event this \
    command appends, beside the emitter's DID, as their own word. Unlike \
    `_userId`, which the gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"resourceId\",\"request\"]},\"MarkDelegateTimeoutEvent\":{\"description\":\"The \
-   payload of `mark:delegate-timeout`, a client-local signal: a delegated job \
-   went silent past its deadline, with no progress, no completion and no \
-   `job:fail`. A real job failure arrives as `job:fail` and never produces \
-   this.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   resource the job was delegated \
-   for.\"},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\"}},\"required\":[\"resourceId\",\"motivation\"]},\"MarkDeleteCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job this annotation is written for. The knowledge base takes it from the \
+   job's holder alone, and records whoever the job is for as who asked for it. \
+   Absent when the sender writes on their own \
+   account.\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt of that job in which this is written, which its sender holds. With \
+   `jobId`, and never \
+   without.\"}},\"required\":[\"resourceId\",\"request\"]},\"MarkDeleteCommand\":{\"description\":\"Bus \
    command to delete an \
    annotation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -2785,43 +3049,20 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
    reply after deleting an annotation, matched to the originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"description\":\"The \
    deleted annotation's \
-   identity.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"annotationId\"]}},\"required\":[\"response\"]},\"MarkJobCompleteCommand\":{\"description\":\"A \
-   `mark` job's worker says the job is complete, with what a `mark` job \
-   reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
-   each thing by its name, when they say: a model, an application, a pen. The \
-   knowledge base records it on each event this command appends, beside the \
-   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
-   nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/components/schemas/MarkJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"MarkJobCreateCommand\":{\"description\":\"Create \
-   a `mark` job: annotate one resource for one \
-   motivation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   emitter's verified DID, injected by the gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's roles, injected by the \
-   gateway when it has any. Clients do not set \
-   this.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   identity.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\"}},\"required\":[\"annotationId\"]}},\"required\":[\"response\"]},\"MarkJobDescription\":{\"description\":\"A \
+   `mark` job: annotate one resource for one \
+   motivation.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource to \
    annotate.\"},\"params\":{\"$ref\":\"#/components/schemas/MarkJobParams\"}},\"required\":[\"jobType\",\"resourceId\",\"params\"],\"additionalProperties\":false},\"MarkJobDone\":{\"description\":\"What \
-   a `mark` job reports when it has done its work, whatever its \
-   motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
+   a `mark` job reports when it has done its work, whatever its motivation. \
+   How many annotations were made is no part of it: the record says \
+   that.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
    many annotations were proposed, before any was checked against the \
-   text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
-   the log holds: the annotations committed, after the ones that could not be \
-   anchored were dropped and repeats were \
-   collapsed.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"errors\":{\"description\":\"How \
+   text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"errors\":{\"description\":\"How \
    many of the proposed could not be anchored in the text. Absent means \
    none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"byCategory\":{\"description\":\"The \
    annotations persisted per category. A tagging job's; absent from every \
@@ -2834,20 +3075,14 @@ let gateway_openapi =
    failed, was cut off, or answered no count. What they found was kept \
    unchecked. Absent means none: every piece that was to be checked was. A job \
    whose provider checks no yield has \
-   none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"found\",\"persisted\"],\"additionalProperties\":false},\"MarkJobFilter\":{\"description\":\"`mark` \
+   none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"found\"],\"additionalProperties\":false},\"MarkJobFilter\":{\"description\":\"`mark` \
    jobs of one \
    motivation.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"params\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\"}},\"required\":[\"motivation\"],\"additionalProperties\":false}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false},\"MarkJobParams\":{\"description\":\"The \
    parameters of a `mark` job, told apart by `motivation`. Each motivation \
    takes its own parameters and no others: a parameter a job does not take is \
    refused where the job is \
-   created.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/HighlightingJobParams\"},{\"$ref\":\"#/components/schemas/CommentingJobParams\"},{\"$ref\":\"#/components/schemas/AssessingJobParams\"},{\"$ref\":\"#/components/schemas/LinkingJobParams\"},{\"$ref\":\"#/components/schemas/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/components/schemas/HighlightingJobParams\",\"commenting\":\"#/components/schemas/CommentingJobParams\",\"assessing\":\"#/components/schemas/AssessingJobParams\",\"linking\":\"#/components/schemas/LinkingJobParams\",\"tagging\":\"#/components/schemas/TaggingJobParams\"}}},\"MarkJobQueuedEvent\":{\"description\":\"What \
-   wakes workers for a pending `mark` job: its parameters as it was \
-   created.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"params\":{\"$ref\":\"#/components/schemas/MarkJobParams\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"userId\",\"params\"]},\"MarkJobResult\":{\"description\":\"What \
-   a `mark` job reports when it concludes without failing: its counts, or a \
+   created.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/HighlightingJobParams\"},{\"$ref\":\"#/components/schemas/CommentingJobParams\"},{\"$ref\":\"#/components/schemas/AssessingJobParams\"},{\"$ref\":\"#/components/schemas/LinkingJobParams\"},{\"$ref\":\"#/components/schemas/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/components/schemas/HighlightingJobParams\",\"commenting\":\"#/components/schemas/CommentingJobParams\",\"assessing\":\"#/components/schemas/AssessingJobParams\",\"linking\":\"#/components/schemas/LinkingJobParams\",\"tagging\":\"#/components/schemas/TaggingJobParams\"}}},\"MarkJobResult\":{\"description\":\"What \
+   the holder of a `mark` job says of it once it is done: its counts, or a \
    decline. Neither names its kind: a decline is the one with \
    `declined`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/MarkJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"MarkNameConversationCommand\":{\"description\":\"Bus \
    command to name a conversation, in place of any name it \
@@ -2860,7 +3095,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"name\"]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"name\"]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
    when the user requests a new mark (annotation) on a \
    resource\",\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    '@id' of the resource the mark belongs to (W3C target.source). Routes the \
@@ -2888,7 +3123,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -2901,7 +3136,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
    to search the knowledge base's resources by text. The Librarian answers: it \
    matches the text lexically, and when nothing matches, by \
    meaning.\",\"type\":\"object\",\"properties\":{\"search\":{\"description\":\"The \
@@ -3017,9 +3252,46 @@ let gateway_openapi =
    page a browser had in front, so it may be the wrong one. 'stated': a person \
    typed the address, or corrected it. Never defaulted: an address whose \
    learning is not known is not \
-   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PdfClass\":{\"description\":\"The \
+   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PageAnchoredText\":{\"description\":\"What \
+   the bytes of an anchored text are, as JSON, where its words have places on \
+   pages: the text with each word's place, the words packed in lines, or a \
+   decline naming why there is no text. \
+   definitions/tables/text/unpack_cases.ml states the ExtractionOutcome each \
+   unpacks to, and what is refused that no schema can \
+   state.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/PageAnchoredTextExtracted\"},{\"$ref\":\"#/components/schemas/PageAnchoredTextDeclined\"}]},\"PageAnchoredTextDeclined\":{\"description\":\"A \
+   decline: the content was read, and gave no \
+   text.\",\"type\":\"object\",\"properties\":{\"declined\":{\"$ref\":\"#/components/schemas/ExtractionDeclinedReason\",\"description\":\"Why \
+   extraction yielded nothing, by \
+   class.\"}},\"required\":[\"declined\"],\"additionalProperties\":false},\"PageAnchoredTextExtracted\":{\"description\":\"A \
+   text, where each of its words is on the pages, and how the text was \
+   read.\",\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"Reading-order \
+   text of the whole \
+   resource.\",\"type\":\"string\"},\"lines\":{\"description\":\"Where each \
+   word of `text` is, line by line. The words of a line are packed under what \
+   they share, and a line's place in the list says nothing of its place in the \
+   text.\",\"type\":\"array\",\"items\":{\"description\":\"Words that share a \
+   page, a baseline and a \
+   height.\",\"type\":\"object\",\"properties\":{\"p\":{\"description\":\"The \
+   page, counted from \
+   1.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"y\":{\"description\":\"The \
+   words' vertical position in PDF points, from the bottom of the \
+   page.\",\"type\":\"number\"},\"h\":{\"description\":\"The words' height in \
+   PDF points.\",\"type\":\"number\"},\"words\":{\"description\":\"Each word \
+   as `[x, width, start, end]`: its horizontal position and width in PDF \
+   points, and the offsets of its text in `text`, which are whole numbers of \
+   Unicode code points from the start of \
+   `text`.\",\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"minItems\":4,\"maxItems\":4}}},\"required\":[\"p\",\"y\",\"h\",\"words\"],\"additionalProperties\":false}},\"method\":{\"$ref\":\"#/components/schemas/ExtractionMethod\",\"description\":\"How \
+   the text was \
+   extracted.\"},\"pdfClass\":{\"$ref\":\"#/components/schemas/PdfClass\",\"description\":\"PDF \
+   classification, when the source was a \
+   PDF.\"},\"ocrConfidence\":{\"$ref\":\"#/components/schemas/OcrConfidence\",\"description\":\"How \
+   well the engine read the pixels, when any of this text came from \
+   OCR.\"},\"unreadPages\":{\"description\":\"1-indexed pages this extraction \
+   could not read \226\128\148 present only for partially covered documents \
+   (class \
+   C).\",\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}},\"required\":[\"text\",\"lines\",\"method\"],\"additionalProperties\":false},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
-   definitions/tables/smelter/extraction_cases.ml states what each class \
+   definitions/tables/worker/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
    positioned text run. Coordinates are PDF points with the origin at the \
    bottom-left of the page, Y increasing upward; the flip to canvas pixels \
@@ -3032,7 +3304,8 @@ let gateway_openapi =
    page \
    number.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"}},\"required\":[\"start\",\"end\",\"page\",\"x\",\"y\",\"width\",\"height\"]},\"PersistedEventId\":{\"description\":\"`p-<scope>-<sequenceNumber>` \
    \226\128\148 the id of a persisted event delivered on a scoped \
-   subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
+   subscription, or of the `bus:resume-gap` that stands for every event up to \
+   that one. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
    it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalDid\":{\"description\":\"A \
    principal's DID, a person's or an agent's: `did:web:`, the domain of the \
@@ -3088,8 +3361,8 @@ let gateway_openapi =
    in.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
    2.0 Protected Resource Metadata (RFC 9728): which authorization server this \
    knowledge base trusts, served at /.well-known/oauth-protected-resource so a \
-   client \226\128\148 the Browser, an MCP client \226\128\148 learns where to \
-   send a user to sign in without configuration. A 401 from any protected \
+   client \226\128\148 a desktop app, an MCP client \226\128\148 learns where \
+   to send a user to sign in without configuration. A 401 from any protected \
    route points here in its WWW-Authenticate \
    challenge.\",\"type\":\"object\",\"properties\":{\"resource\":{\"description\":\"This \
    knowledge base's resource identifier: its did:web identity resolved to an \
@@ -3106,7 +3379,30 @@ let gateway_openapi =
    a bearer token reaches this resource: the Authorization header \
    only.\",\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"header\"]}},\"resource_name\":{\"description\":\"The \
    knowledge base's name, for a client's sign-in \
-   prompt.\",\"type\":\"string\"}},\"required\":[\"resource\",\"authorization_servers\",\"bearer_methods_supported\"],\"additionalProperties\":false},\"ReplyEventId\":{\"description\":\"`e-<channel>:<correlationId>` \
+   prompt.\",\"type\":\"string\"}},\"required\":[\"resource\",\"authorization_servers\",\"bearer_methods_supported\"],\"additionalProperties\":false},\"ReleasedJobAppend\":{\"description\":\"A \
+   `job:released` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:released\"]},\"payload\":{\"$ref\":\"#/components/schemas/JobReleasedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"ReleasedJobSettleCommand\":{\"description\":\"Its \
+   holder lets go of a job. It waits for somebody again, and has spent no \
+   retry. If a stop was asked for, it is \
+   cancelled.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   sender's attempt, which this \
+   ends.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"released\"]},\"completedUnits\":{\"description\":\"The \
+   units whose annotations are all recorded. A later attempt skips them. The \
+   queue adds them to those it \
+   has.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
+   furthest each unit begun got, keyed by unit, with what it had counted \
+   there. A unit named in `completedUnits` is stated here too, by the cursor \
+   it ended at. A cursor never says a unit is finished; only `completedUnits` \
+   does. The queue keeps the furthest of each unit, so one that is said late \
+   moves none \
+   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/components/schemas/UnitCursor\"}}},\"required\":[\"jobId\",\"attempt\",\"outcome\"],\"additionalProperties\":false},\"ReplyEventId\":{\"description\":\"`e-<channel>:<correlationId>` \
    \226\128\148 the id of a frame that carries a correlationId. Deterministic: \
    the same reply has the same id on every connection, so a copy arriving on \
    two connections (a reconnect overlap, or a replay of a retained reply) \
@@ -3146,15 +3442,29 @@ let gateway_openapi =
    display made smaller or quicker to show. `anchored-text`: the content's \
    words and where each is. `other`: none of these. Where a rendition came \
    from is not said \
-   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-   this rendition was made with, each thing by its name, as the upload or \
-   command that gave its bytes states: their own word, which nothing checks. \
-   New bytes for a resource's display are a new rendition, so the display \
-   carries what they were made with, or nothing where nothing was stated. A \
-   rendition read from the graph, as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+   checksum of the content an anchored text was read from, as its upload \
+   states. A resource shows the text of its display's present bytes alone. An \
+   event that adds one may be of a text read from content the resource had \
+   before: where this is not the display's `checksum`, the text is not what \
+   the display says. No other rendition has \
+   it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   added this rendition to the resource: the verified sender of the upload, a \
+   person or software alike. Never accepted from an uploader. The display has \
+   none: the resource's `generator` made it. A rendition read from the graph, \
+   as a search's may be, does not carry \
+   it.\"},\"instrument\":{\"description\":\"What this rendition was made with, \
+   each thing by its name, as the upload or command that gave its bytes \
+   states: their own word, which nothing checks. New bytes for a resource's \
+   display are a new rendition, so the display carries what they were made \
+   with, or nothing where nothing was stated. A rendition read from the graph, \
+   as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
-   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
+   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job an anchored text was added for, as its upload cited it. Absent where it \
+   cited none, and for any other \
+   file.\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
    an upload states of a file it adds to a resource beside its \
    display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
    type of the file (e.g. application/pdf, image/png): one the media-type \
@@ -3170,7 +3480,21 @@ let gateway_openapi =
    Instrument, never empty. The knowledge base records it on the event that \
    adds the file, as the uploader's own word, and the representation shows it. \
    The display, and each other file, says its \
-   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotAcceptable\":{\"description\":\"The \
+   406 of a read of a resource's bytes: an ErrorResponse whose `code` says why \
+   none of the resource's representations is of a media type the read's \
+   `Accept` allows, and so whether to come back.\\n\\n`not-yet` \226\128\148 \
+   an anchored text would do, the resource's display is of a type whose text \
+   is derived by reading it, and nobody has added a text read from its present \
+   bytes. The same read is answered once somebody has.\\n\\n`no-such-type` \
+   \226\128\148 the resource has nothing the read allows, and no text to wait \
+   for.\",\"allOf\":[{\"$ref\":\"#/components/schemas/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"not-yet\",\"no-such-type\"]}},\"required\":[\"code\"]}]},\"RepresentationNotFound\":{\"description\":\"The \
+   404 of a read of a resource's bytes: an ErrorResponse whose `code` says \
+   which half of the lookup failed \226\128\148 `resource` when the record \
+   holds no such resource, `representation` when it holds the resource but not \
+   its bytes, or no representation with the checksum asked for. Each reader \
+   answers the two \
+   differently.\",\"allOf\":[{\"$ref\":\"#/components/schemas/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"resource\",\"representation\"]}},\"required\":[\"code\"]}]},\"RepresentationRemovedPayload\":{\"description\":\"Payload \
    for yield:representation-removed domain \
    event\",\"type\":\"object\",\"properties\":{\"checksum\":{\"description\":\"Checksum \
    of the representation to \
@@ -3281,7 +3605,7 @@ let gateway_openapi =
    is on the resource's display. A clone's is its own, and never its source's. \
    A descriptor read from the record carries it when one was stated. One read \
    from the graph, as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
    URI this resource description conforms \
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
@@ -3323,7 +3647,11 @@ let gateway_openapi =
    It is one segment of a URL and one name in a file system, and it is held to \
    that wherever it enters: a gateway refuses a payload that carries anything \
    else. How one is made is no part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMade\":{\"description\":\"What \
+   a job made that makes a \
+   resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource.\"},\"resourceName\":{\"description\":\"What it is \
+   called.\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"resourceName\"],\"additionalProperties\":false},\"ResourceMovedPayload\":{\"description\":\"Payload \
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
    file:// URI: the `storageUri` of the representation that \
@@ -3350,9 +3678,10 @@ let gateway_openapi =
    resource. One body, two hops. Who made the resource and who asked for it \
    are never sent: the knowledge base derives `generator`, `creator` and \
    `wasAttributedTo` from the verified uploader and the cited \
-   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
-   resource \
-   name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+   the resource is called, for people to read. Not empty, and at most 1024 \
+   code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
    bytes, as the part carries them: the resource's \
    display.\"},\"representation\":{\"description\":\"Further files of the \
    resource, a part each: its representations beside the display. Each is \
@@ -3367,9 +3696,9 @@ let gateway_openapi =
    names the location; the server does not derive one. No part of its path \
    begins with a `.`, unless it is `.` alone. No other file is there, and no \
    resource holds one there, by whatever name of the place, though the file be \
-   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
-   language \
-   code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
    names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation the content was made for, when it was made for one. Nested into \
@@ -3388,12 +3717,14 @@ let gateway_openapi =
    creates the resource, as the uploader's own word. Each file of \
    `representation` states its own in \
    `representationFields`.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
-   job this resource fulfils, when a worker is creating it. Forwarded onto \
-   yield:create; the knowledge base derives who requested the resource from \
-   the cited job's own events, and refuses a worker-role create that cites \
-   none. Absent for a person's own \
-   upload.\"},\"isDraft\":{\"description\":\"'true' or 'false' \226\128\148 \
-   whether the resource is a \
+   job this resource is made for, of which it is the one resource. The \
+   knowledge base takes it from the job's holder alone, and records whoever \
+   the job is for as who asked for it. Absent when the uploader makes it on \
+   their own account.\"},\"attempt\":{\"description\":\"The attempt of that \
+   job in which this is written, which its sender holds. With `jobId`, and \
+   never without. In decimal \
+   digits.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]{0,15}$\"},\"isDraft\":{\"description\":\"'true' \
+   or 'false' \226\128\148 whether the resource is a \
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
@@ -3504,31 +3835,17 @@ let gateway_openapi =
    when the UI locale setting \
    changes\",\"type\":\"object\",\"properties\":{\"locale\":{\"type\":\"string\"}},\"required\":[\"locale\"]},\"SettingsThemeChangedEvent\":{\"description\":\"Emitted \
    when the UI theme setting \
-   changes\",\"type\":\"object\",\"properties\":{\"theme\":{\"type\":\"string\",\"enum\":[\"light\",\"dark\",\"system\"]}},\"required\":[\"theme\"]},\"SmeltRebuildAnchorsCommand\":{\"description\":\"Bus \
-   command to rebuild anchored-text artifacts by re-running extraction \
-   \226\128\148 every geometry-capable resource when resourceId is absent, one \
-   resource when present. Served by the Smelter, serialized (each unit can be \
-   a multi-second OCR pass), and never destructive: nothing is deleted first, \
-   stale entries are simply overwritten. Re-anchoring makes zero embedding \
-   calls \226\128\148 the vectors are already correct; only the derived map is \
-   re-made. Partial completion replies failed, with counts: a rebuild that \
-   quietly skipped resources would present exactly like a document with no \
-   text.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"When \
-   present, re-anchor only this resource; otherwise every geometry-capable \
-   resource in the \
-   catalog.\"},\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"}}},\"SmeltSettled\":{\"description\":\"The payload of \
-   `smelt:settled`: the Smelter's decision for one resource's content, keyed \
-   by the checksum of the bytes it inspected. `indexed`: the content is in the \
-   vector index. `skipped`: it declined, and `reason` says \
+   changes\",\"type\":\"object\",\"properties\":{\"theme\":{\"type\":\"string\",\"enum\":[\"light\",\"dark\",\"system\"]}},\"required\":[\"theme\"]},\"SmeltSettled\":{\"description\":\"The \
+   payload of `smelt:settled`: the Smelter's decision for one resource's \
+   content, keyed by the checksum of the bytes it inspected. `indexed`: the \
+   content is in the vector index. `skipped`: it declined, and `reason` says \
    why.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource whose content was \
    inspected.\"},\"contentChecksum\":{\"description\":\"The checksum of the \
    bytes \
    inspected.\",\"type\":\"string\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"indexed\",\"skipped\"]},\"reason\":{\"description\":\"Why \
    the content was \
-   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    id of the resource this body leads \
    to\"},\"selector\":{\"$ref\":\"#/components/schemas/AnnotationSelector\",\"description\":\"The \
    part of `source` this body leads to, where it leads to a part: a generated \
@@ -3562,7 +3879,7 @@ let gateway_openapi =
    states it: their own word, which nothing checks. Who they are, `userId`, is \
    verified. Absent when they stated nothing, and on an event no emitter's \
    command \
-   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource whose stream the event is in. Absent from an event of any other \
    stream.\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
@@ -3572,7 +3889,7 @@ let gateway_openapi =
    uploadable. What more the system can do with a type (render, annotate, \
    extract text, author) is curated per type in @xynolog/core's media-type \
    registry, which is keyed by this \
-   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
+   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"application/vnd.xynolog.anchored-text+json\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
    markup defining the region (must include xmlns \
    attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TagCategory\":{\"description\":\"A \
    single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished' \
@@ -3653,7 +3970,7 @@ let gateway_openapi =
    `userId`.\"},\"instrument\":{\"description\":\"What they recorded it with, \
    by their own account: the application, or the program that ran the tool. \
    Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"returned\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"returned\":{\"description\":\"When \
    it was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"outcome\",\"told\",\"by\",\"returned\"],\"additionalProperties\":false},\"ToolCallsMade\":{\"description\":\"The \
    tools a model called at once in a run, and what it said beside \
@@ -3665,7 +3982,7 @@ let gateway_openapi =
    recorded the calls: the event's \
    `userId`.\"},\"instrument\":{\"description\":\"What the calls were made \
    with, by their own account. Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"called\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"called\":{\"description\":\"When \
    the calls were recorded, before any was \
    run.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"calls\",\"by\",\"called\"],\"additionalProperties\":false},\"ToolReturnedPayload\":{\"description\":\"Payload \
    for conversation:tool-returned domain event: what became of one tool call, \
@@ -3802,7 +4119,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"turnId\",\"resourceId\"]},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"turnId\",\"resourceId\"]},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
    command to create a cloned resource from a clone token. The copy's bytes \
    are a file of the working tree BEFORE this command is emitted, because \
    bytes never travel over the bus \226\128\148 the command carries the \
@@ -3815,7 +4132,9 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"token\":{\"type\":\"string\"},\"name\":{\"description\":\"What \
+   the copy is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
    a copy of the stored fact (that lives on the clone's display). It names a \
    file that is there already and that no resource holds, by whatever name of \
@@ -3842,7 +4161,9 @@ let gateway_openapi =
    pen. The knowledge base records it on each event this command appends, \
    beside the emitter's DID, as their own word. Unlike `_userId`, which the \
    gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"name\":{\"description\":\"What \
+   the copy is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are: a file that is there already \
    and that no resource holds, by whatever name of the place, though the file \
    be gone. The stored location lives on the clone's display, the one home of \
@@ -3867,21 +4188,21 @@ let gateway_openapi =
    `creator` and `wasAttributedTo` from the verified emitter and the cited \
    job.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's capabilities (the \
-   token's `roles`), injected by the /bus/emit gateway. Clients do not set \
-   this. An emitter carrying the worker role must cite the job this resource \
-   fulfils in `jobId`; the Stower refuses the create \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
-   the emitter does this with, each thing by its name, when they say: a model, \
-   an application, a pen. The knowledge base records it on each event this \
-   command appends, beside the emitter's DID, as their own word. Unlike \
-   `_userId`, which the gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
-   job this resource fulfils. Required when the emitter carries the worker \
-   role; absent for self-initiated work (a person, or an agent acting on its \
-   own). The knowledge base derives who requested this resource from the cited \
-   job's own events \226\128\148 the emitter never says who the work was \
-   for.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job this resource is made for, of which it is the one resource. The \
+   knowledge base takes it from the job's holder alone, and records whoever \
+   the job is for as who asked for it. Absent when the sender makes it on \
+   their own \
+   account.\"},\"attempt\":{\"$ref\":\"#/components/schemas/JobAttempt\",\"description\":\"The \
+   attempt of that job in which this is written, which its sender holds. With \
+   `jobId`, and never without.\"},\"name\":{\"description\":\"What the \
+   resource is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
    stored fact. The stored location lives on the resource's display \
    (`Representation.storageUri`), which is its single home; this field is the \
@@ -3896,44 +4217,19 @@ let gateway_openapi =
    by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/components/schemas/YieldedResource\",\"description\":\"The \
    created resource's \
-   identity.\"}},\"required\":[\"response\"]},\"YieldJobCompleteCommand\":{\"description\":\"A \
-   `yield` job's worker says the job is complete, with what a `yield` job \
-   reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
-   each thing by its name, when they say: a model, an application, a pen. The \
-   knowledge base records it on each event this command appends, beside the \
-   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
-   nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
-   annotation the job's context was focused on, when it was focused on one. \
-   Lets a client route the completion to that \
-   annotation.\"},\"result\":{\"$ref\":\"#/components/schemas/YieldJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"YieldJobCreateCommand\":{\"description\":\"Create \
-   a `yield` job: make a resource from a gathered context. It names no \
-   resource of its own: the job is about the resource its context focuses on, \
-   which the Dispatcher reads from \
-   `params.context.focus`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   emitter's verified DID, injected by the gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's roles, injected by the \
-   gateway when it has any. Clients do not set \
-   this.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"params\":{\"$ref\":\"#/components/schemas/GenerationJobParams\"}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false},\"YieldJobDone\":{\"description\":\"What \
-   a `yield` job reports when it has made its resource. The worker creates the \
-   resource first (the create round trip returns its id), then emits \
-   job:complete carrying it, so resourceId is always present on the \
-   wire.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"ID \
-   of the generated resource, obtained by the worker from the create \
-   round-trip before job:complete is \
-   emitted\"},\"resourceName\":{\"description\":\"Name of the generated \
-   resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True when \
-   the work stopped at its length limit: the resource is cut off, not \
+   identity.\"}},\"required\":[\"response\"]},\"YieldJobDescription\":{\"description\":\"A \
+   `yield` job, which makes what its `params` say it `yields`. One that yields \
+   an anchored text names the resource whose text it is, in `resourceId`. One \
+   that yields a resource names none: it is about the resource its context \
+   focuses on, which the Dispatcher reads from \
+   `params.context.focus`.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   resource whose anchored text is yielded. On a job that yields one, and on \
+   no \
+   other.\"},\"params\":{\"$ref\":\"#/components/schemas/YieldJobParams\"}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"params\":{\"properties\":{\"yields\":{\"enum\":[\"resource\"]}}}},\"not\":{\"required\":[\"resourceId\"]}},{\"properties\":{\"params\":{\"properties\":{\"yields\":{\"enum\":[\"anchored-text\"]}}}},\"required\":[\"resourceId\"]}]},\"YieldJobDone\":{\"description\":\"What \
+   a `yield` job that yields a resource reports when it has made it. Which \
+   resource that is, is no part of it: the record says \
+   that.\",\"type\":\"object\",\"properties\":{\"truncated\":{\"description\":\"True \
+   when the work stopped at its length limit: the resource is cut off, not \
    complete. Required, because whoever made it always knows: software that a \
    model wrote it for, by the provider's stopReason ('max_tokens' \226\134\146 \
    true).\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
@@ -3944,18 +4240,22 @@ let gateway_openapi =
    reason: a source the context did not show, a claim that could not be placed \
    in the document, or a source the claim had named already. 0 when the job \
    did not ask for \
-   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
-   jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"What \
-   wakes workers for a pending `yield` job: what it is asked to make, without \
-   its \
-   `context`.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/components/schemas/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"params\":{\"$ref\":\"#/components/schemas/GenerationJobRequest\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"userId\",\"params\"]},\"YieldJobResult\":{\"description\":\"What \
-   a `yield` job reports when it concludes without failing: the resource it \
-   made, or a decline. Neither names its kind: a decline is the one with \
-   `declined`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/YieldJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"YieldUpdateCommand\":{\"description\":\"Bus \
+   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
+   jobs that yield one thing: a resource, or the anchored text of a file of \
+   one media \
+   type.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"params\":{\"type\":\"object\",\"properties\":{\"yields\":{\"$ref\":\"#/components/schemas/JobYield\"},\"mediaType\":{\"$ref\":\"#/components/schemas/DerivedTextMediaType\",\"description\":\"The \
+   type of file whose text is yielded. Stated where that is what is yielded, \
+   and nowhere \
+   else.\"}},\"required\":[\"yields\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"yields\":{\"enum\":[\"resource\"]}},\"not\":{\"required\":[\"mediaType\"]}},{\"properties\":{\"yields\":{\"enum\":[\"anchored-text\"]}},\"required\":[\"mediaType\"]}]}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false},\"YieldJobParams\":{\"description\":\"The \
+   parameters of a `yield` job, told apart by what it \
+   `yields`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/GenerationJobParams\"},{\"$ref\":\"#/components/schemas/AnchoredTextJobParams\"}],\"discriminator\":{\"propertyName\":\"yields\",\"mapping\":{\"resource\":\"#/components/schemas/GenerationJobParams\",\"anchored-text\":\"#/components/schemas/AnchoredTextJobParams\"}}},\"YieldJobRequest\":{\"description\":\"What \
+   a `yield` job is asked to make, as everybody is told it, told apart by what \
+   it `yields`: all of its parameters but the `context` a resource is made \
+   from.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/GenerationJobRequest\"},{\"$ref\":\"#/components/schemas/AnchoredTextJobParams\"}],\"discriminator\":{\"propertyName\":\"yields\",\"mapping\":{\"resource\":\"#/components/schemas/GenerationJobRequest\",\"anchored-text\":\"#/components/schemas/AnchoredTextJobParams\"}}},\"YieldJobResult\":{\"description\":\"What \
+   the holder of a `yield` job says of it once it is done: how its resource \
+   was written, what became of the anchored text it was to add, or a decline. \
+   None names its kind: each is told by what it alone carries, a decline by \
+   `declined`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/YieldJobDone\"},{\"$ref\":\"#/components/schemas/AnchoredTextJobDone\"},{\"$ref\":\"#/components/schemas/JobDeclined\"}]},\"YieldUpdateCommand\":{\"description\":\"Bus \
    command to record new bytes of a resource's \
    display.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/components/schemas/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -3964,7 +4264,7 @@ let gateway_openapi =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Where \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\"},\"storageUri\":{\"description\":\"Where \
    the new bytes are: the place of the resource's display, which an update \
    leaves where it is. Any other is refused. Working-tree URI, only file:// is \
    supported (e.g. \
@@ -4003,13 +4303,11 @@ let gateway_openapi =
    displayed when present, and `name` is what the record calls the holder, a \
    person or an agent: one whose token has never carried a name has none \
    there. Capabilities ride a flat `roles` array: `xynolog-service` marks a \
-   service's account, and `xynolog-worker` grants the right to claim jobs. \
-   definitions/tables/principals/roles.ml states the claims and the roles. A \
-   token whose claims do not make a `UserId` names no principal and is \
-   refused. Whatever route it reaches, the verified holder's DID is what `POST \
-   /bus/emit` stamps as `_userId`, and the token's `roles` what it stamps as \
-   `_roles`. How every name here is formed \226\128\148 the encoding exactly, \
-   with cases \226\128\148 is \
+   service's account. definitions/tables/principals/roles.ml states the claims \
+   and the roles. A token whose claims do not make a `UserId` names no \
+   principal and is refused. Whatever route it reaches, the verified holder's \
+   DID is what `POST /bus/emit` stamps as `_userId`. How every name here is \
+   formed \226\128\148 the encoding exactly, with cases \226\128\148 is \
    definitions/tables/principals/cases.ml.\\n\\n**Refused requests.** A \
    request whose credential is refused is counted against the holder its token \
    names, read without verifying it: the claim the gateway names a holder by, \
@@ -4041,29 +4339,25 @@ let archivist_openapi =
   "{\"openapi\":\"3.1.1\",\"info\":{\"title\":\"Xynolog \
    Archivist\",\"version\":\"0.1.0\",\"description\":\"The Archivist's HTTP \
    surface: what the gateway (and only the fleet's own services) call to store \
-   and read the knowledge base's bytes, read its linked-data descriptions and \
-   the text extracted from its content, and read the event log by position, to \
-   replay a resource's events and to follow the record; and what the Smelter \
-   calls to keep the anchored-text store. Everything else reaches the \
-   Archivist over the bus.\\n\\n**How long a caller waits.** A caller gives \
-   the Archivist `x-xynolog-limits.connectSeconds` to take its connection, and \
-   `readSeconds` for each part of an answer: for the answer to begin once its \
-   request is sent whole, and for each next part of an answer that streams. \
-   Past either, the call has failed. A connection not taken within \
-   `connectSeconds` means the Archivist cannot be reached: that call is not \
-   made again. No bound is put on a whole answer, nor on sending a request: a \
-   large upload or a large document takes as long as it takes, as long as it \
-   keeps coming.\\n\\nThe waits nest, so the one inside ends first and is \
-   answered: `readSeconds` is longer than the Archivist holds a read of \
-   anchored text for the Smelter (`settleWaitSeconds` of `GET \
-   /resources/{id}/anchored-text`), and `connectSeconds` and `readSeconds` \
-   together, within which the answer to a read the gateway makes begins from \
-   the read's first send, its retry included, are shorter than a client's \
-   deadline on a request to the gateway (`httpRequestTimeoutMs`, \
-   definitions/tables/client/timing.ml), so a read the gateway makes for a \
-   client has failed, and the gateway has answered, before the client stops \
-   waiting. The compiler's protocol rules (`compiler/lib/protocol_rules.ml`) \
-   hold the \
+   and read the knowledge base's bytes, read its linked-data descriptions, and \
+   read the event log by position, to replay a resource's events and to follow \
+   the record. Everything else reaches the Archivist over the bus.\\n\\n**How \
+   long a caller waits.** A caller gives the Archivist \
+   `x-xynolog-limits.connectSeconds` to take its connection, and `readSeconds` \
+   for each part of an answer: for the answer to begin once its request is \
+   sent whole, and for each next part of an answer that streams. Past either, \
+   the call has failed. A connection not taken within `connectSeconds` means \
+   the Archivist cannot be reached: that call is not made again. No bound is \
+   put on a whole answer, nor on sending a request: a large upload or a large \
+   document takes as long as it takes, as long as it keeps coming.\\n\\nThe \
+   waits nest, so the one inside ends first and is answered: `connectSeconds` \
+   and `readSeconds` together, within which the answer to a read the gateway \
+   makes begins from the read's first send, its retry included, are shorter \
+   than a client's deadline on a request to the gateway \
+   (`httpRequestTimeoutMs`, definitions/tables/client/timing.ml), so a read \
+   the gateway makes for a client has failed, and the gateway has answered, \
+   before the client stops waiting. The compiler's protocol rules \
+   (`compiler/lib/protocol_rules.ml`) hold the \
    order.\",\"license\":{\"name\":\"Apache-2.0\",\"url\":\"https://www.apache.org/licenses/LICENSE-2.0\"}},\"servers\":[{\"url\":\"http://{host}:{port}\",\"description\":\"The \
    address the gateway's configuration names (`archivist.host`, \
    `archivist.port`).\",\"variables\":{\"host\":{\"default\":\"archivist\"},\"port\":{\"default\":\"24103\"}}}],\"x-xynolog-limits\":{\"connectSeconds\":5,\"readSeconds\":20},\"paths\":{\"/health\":{\"get\":{\"operationId\":\"getHealth\",\"summary\":\"Liveness\",\"description\":\"Answers \
@@ -4089,8 +4383,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"resourceId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource whose stream is read; \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
@@ -4110,8 +4405,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
    first sequence number wanted, \
    inclusive.\",\"schema\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}],\"responses\":{\"200\":{\"description\":\"The \
@@ -4129,8 +4425,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"principalDid\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    DID of the person or the agent whose stream is read; percent-encoded, so \
    the `%` of its own escapes is written \
@@ -4151,8 +4448,9 @@ let archivist_openapi =
    from the sequence after the last one it was given, until it has the last. A \
    stream of any kind is read so, at `/events/` and its name. These are the \
    reads of the event log by position this surface serves: the gateway reads a \
-   resource's to replay a scope a subscriber resumes, and a service that \
-   follows the record reads a stream to take what was not delivered to \
+   resource's to replay a scope a subscriber resumes, and to say where the \
+   scope begins for one with no position in it, and a service that follows the \
+   record reads a stream to take what was not delivered to \
    it.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"conversationId\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    conversation whose stream is \
    read.\",\"schema\":{\"$ref\":\"#/components/schemas/ConversationId\"}},{\"name\":\"fromSequence\",\"in\":\"query\",\"required\":true,\"description\":\"The \
@@ -4174,19 +4472,17 @@ let archivist_openapi =
    a file by. One that is refused, or cannot be stored, refuses the upload \
    whole. The Archivist answers once every file is recorded. An upload whose \
    `Idempotency-Key` the Archivist holds for the same principal makes no new \
-   resource: with the same fields and bytes of the display it is answered with \
-   the resource that key made, once each further file it carries that the \
-   resource does not hold is added, and with others it is refused 422. One \
-   that arrives while the first is still being recorded waits for it. The \
-   Archivist holds a key as long as the resource it \
+   resource, and nor does a second upload for one job: with the same fields \
+   and bytes of the display it is answered with the resource there is, once \
+   each further file it carries that the resource does not hold is added, and \
+   with others it is refused 422. One that arrives while the first is still \
+   being recorded waits for it. The Archivist holds a key as long as the \
+   resource it \
    made.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    DID of the caller the gateway verified. The record attributes the resource \
    to it. Believed because only one of the knowledge base's own services can \
    call this \
-   route.\",\"schema\":{\"type\":\"string\",\"minLength\":1}},{\"name\":\"Xynolog-Roles\",\"in\":\"header\",\"required\":false,\"description\":\"That \
-   caller's roles, comma-separated; absent when it has none. A worker's \
-   `xynolog-worker` is what obliges its upload to cite a \
-   job.\",\"schema\":{\"type\":\"string\"}},{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
+   route.\",\"schema\":{\"type\":\"string\",\"minLength\":1}},{\"name\":\"Idempotency-Key\",\"in\":\"header\",\"required\":true,\"description\":\"The \
    uploader's name for this upload, as the gateway received it: the same on \
    every attempt at one \
    upload.\",\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":255}}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/ResourceUpload\"}}}},\"responses\":{\"200\":{\"description\":\"The \
@@ -4197,31 +4493,43 @@ let archivist_openapi =
    names no place an upload may; `entityTypes`, `instrument` or \
    `originatedFrom` is not what it must be; or `representationFields` is not, \
    does not describe each `representation` part, or gives one a bad \
-   `instrument` or a place no file may be added at. The message names what is \
-   wrong. Nothing is stored or \
-   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"409\":{\"description\":\"The \
+   `instrument` or a place no file may be added at; or the upload names one of \
+   `jobId` and `attempt` without the other, a job and no resource it was made \
+   from, or a job that is not for it. The message names what is wrong. Nothing \
+   is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
+   upload names an annotation it was made for, on a resource that the record \
+   does not hold. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
    upload's `storageUri`, or a `representation` part's, is where another file \
    is, where a resource holds one that is gone, or where another of this \
    upload is to be. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"412\":{\"description\":\"The \
+   upload is for a job in an attempt that the caller does not hold, or that is \
+   over. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"422\":{\"description\":\"The \
-   `Idempotency-Key` names a resource its principal recorded from other fields \
-   or other bytes of the display. Nothing is stored or \
+   `Idempotency-Key` names a resource its principal recorded, or the job has \
+   made its resource, from other fields or other bytes of the display. Nothing \
+   is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"A \
    file could not be stored, or the record refused the resource or a further \
    file; the message says why. A resource recorded without a further file gets \
    it when the upload is sent again under its key, unless the file's place is \
    taken by \
    then.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/content\":{\"get\":{\"operationId\":\"getResourceContent\",\"summary\":\"A \
-   resource's bytes\",\"description\":\"The bytes of the resource's display, \
-   or of the representation `checksum` names, streamed, with the media type \
-   the record stores: the whole, or the range a `Range` asks for \
-   (contract/TRANSPORT-HTTP.md \194\167 A range of a resource's \
-   bytes).\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
+   resource's bytes, or its description\",\"description\":\"The bytes of the \
+   representation `checksum` names or, with none named, of the one the read's \
+   `Accept` prefers (contract/TRANSPORT-HTTP.md \194\167 Which representation \
+   is answered), streamed, with the media type the record stores: the whole, \
+   or the range a `Range` asks for (\194\167 A range of a resource's bytes). A \
+   read whose `Accept` names `application/ld+json` is given the resource's \
+   description, unless a representation weighs \
+   more.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource, \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"checksum\",\"in\":\"query\",\"required\":false,\"description\":\"Which \
    of the resource's representations to answer, by the `checksum` its \
-   description gives it. Absent, the display. One that is no representation's, \
-   or no checksum, names \
+   description gives it, whatever the read's `Accept`. Absent, the one its \
+   `Accept` prefers. One that is no representation's, or no checksum, names \
    none.\",\"schema\":{\"type\":\"string\"}},{\"name\":\"Range\",\"in\":\"header\",\"required\":false,\"description\":\"Asks \
    for one range of the bytes in place of the whole (RFC 9110 \194\167 14.2): \
    `bytes=<first>-<last>`, `bytes=<first>-` for every byte from `<first>` on, \
@@ -4233,32 +4541,51 @@ let archivist_openapi =
    9110 \194\167 13.1.5). No answer here carries a validator, so none can \
    match, and the whole is \
    answered.\",\"schema\":{\"type\":\"string\"}}],\"responses\":{\"200\":{\"description\":\"The \
-   bytes, verbatim. A read that fails after the first byte closes the \
+   bytes, verbatim, with a `Content-Location`; or the description, with none. \
+   A read that fails after the first byte closes the connection rather than \
+   end a truncated body as if it were \
+   whole.\",\"headers\":{\"Content-Type\":{\"description\":\"The media type \
+   the record stores, or the \
+   description's.\",\"required\":true,\"schema\":{\"type\":\"string\"}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
+   which of the resource's representations this is. Read as an address, it is \
+   this route's own with that `checksum`, which answers these bytes whatever \
+   its `Accept`. The description carries \
+   none.\",\"required\":false,\"schema\":{\"type\":\"string\",\"pattern\":\"^\\\\?checksum=[0-9a-f]{64}$\"}},\"Vary\":{\"description\":\"There \
+   when the read names no `checksum`: its `Accept` says what it is given, so a \
+   cache does not give the answer to a read with \
+   another.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"Accept\"]}},\"Accept-Ranges\":{\"description\":\"A \
+   range of these bytes may be asked for. The description carries \
+   none.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   many bytes this answer \
+   carries.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}},\"application/ld+json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetResourceResponse\"}}}},\"206\":{\"description\":\"Of \
+   a stored representation's bytes, the ones `Range` asks for: as many as \
+   there are, and no others. A read that fails after the first byte closes the \
    connection rather than end a truncated body as if it were \
    whole.\",\"headers\":{\"Content-Type\":{\"description\":\"The media type \
-   the record \
-   stores.\",\"schema\":{\"type\":\"string\"}},\"Accept-Ranges\":{\"description\":\"A \
+   the record stores, or the \
+   description's.\",\"required\":true,\"schema\":{\"type\":\"string\"}},\"Content-Location\":{\"description\":\"`?checksum=<checksum>`: \
+   which of the resource's representations this is. Read as an address, it is \
+   this route's own with that `checksum`, which answers these bytes whatever \
+   its \
+   `Accept`.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^\\\\?checksum=[0-9a-f]{64}$\"}},\"Vary\":{\"description\":\"There \
+   when the read names no `checksum`: its `Accept` says what it is given, so a \
+   cache does not give the answer to a read with \
+   another.\",\"required\":false,\"schema\":{\"type\":\"string\",\"enum\":[\"Accept\"]}},\"Accept-Ranges\":{\"description\":\"A \
    range of these bytes may be asked \
-   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
+   for.\",\"required\":true,\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
    many bytes this answer \
-   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"206\":{\"description\":\"Of \
-   those bytes, the ones `Range` asks for: as many as there are, and no \
-   others. A read that fails after the first byte closes the connection rather \
-   than end a truncated body as if it were \
-   whole.\",\"headers\":{\"Content-Type\":{\"description\":\"The media type \
-   the record \
-   stores.\",\"schema\":{\"type\":\"string\"}},\"Accept-Ranges\":{\"description\":\"A \
-   range of these bytes may be asked \
-   for.\",\"schema\":{\"type\":\"string\",\"enum\":[\"bytes\"]}},\"Content-Length\":{\"description\":\"How \
-   many bytes this answer \
-   carries.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
+   carries.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9]+$\"}},\"Content-Range\":{\"description\":\"`bytes \
    <from>-<to>/<length>`: the first byte sent and the last, counted from 0, \
    and how many the representation \
-   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   holds.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
    [0-9]+-[0-9]+/[0-9]+$\"}}},\"content\":{\"*/*\":{\"schema\":{\"type\":\"string\",\"format\":\"binary\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
-   record holds no such resource, or holds it but not its bytes, or no \
-   representation with that `checksum`; `code` says \
-   which.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotFound\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"500\":{\"description\":\"The \
+   record holds no such resource, or holds it but not its bytes, and the \
+   read's `Accept` does not name the description's type, or no representation \
+   with that `checksum`; `code` says \
+   which.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotFound\"}}}},\"406\":{\"description\":\"The \
+   read names no `checksum`, and the resource has no representation of a media \
+   type its `Accept` allows. `code` says whether to come back for \
+   one.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationNotAcceptable\"}}}},\"416\":{\"$ref\":\"#/components/responses/RangeNotSatisfiable\"},\"500\":{\"description\":\"The \
    bytes could not be \
    read.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/representations\":{\"post\":{\"operationId\":\"storeRepresentation\",\"summary\":\"Store \
    a file and add it to a resource\",\"description\":\"The gateway's `POST \
@@ -4269,8 +4596,10 @@ let archivist_openapi =
    attributed to `Xynolog-Principal`. It answers once the representation is \
    recorded. A file whose bytes the resource holds is not stored or recorded \
    again, and the answer is the representation that holds them: so an upload \
-   sent again is answered as the first was, whatever its key. The Archivist \
-   adds to one resource one file at a \
+   sent again is answered as the first was, whatever its key. An anchored text \
+   names no `storageUri`: the Archivist chooses its place, writes it over the \
+   one that its content has, and records its `contentChecksum` and its \
+   `conformsTo` too. The Archivist adds to one resource one file at a \
    time.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
    resource, \
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"Xynolog-Principal\",\"in\":\"header\",\"required\":true,\"description\":\"The \
@@ -4281,32 +4610,32 @@ let archivist_openapi =
    uploader's name for this upload, as the gateway received it: the same on \
    every attempt at one upload. The Archivist keeps none of it: a repeat is \
    told by its \
-   bytes.\",\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":255}}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"$ref\":\"#/components/schemas/RepresentationUpload\"}}}},\"responses\":{\"200\":{\"description\":\"The \
+   bytes.\",\"schema\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":255}}],\"requestBody\":{\"required\":true,\"content\":{\"multipart/form-data\":{\"schema\":{\"oneOf\":[{\"$ref\":\"#/components/schemas/RepresentationUpload\"},{\"$ref\":\"#/components/schemas/AnchoredTextUpload\"}],\"discriminator\":{\"propertyName\":\"rel\",\"mapping\":{\"source\":\"#/components/schemas/RepresentationUpload\",\"thumbnail\":\"#/components/schemas/RepresentationUpload\",\"preview\":\"#/components/schemas/RepresentationUpload\",\"optimized\":\"#/components/schemas/RepresentationUpload\",\"other\":\"#/components/schemas/RepresentationUpload\",\"anchored-text\":\"#/components/schemas/AnchoredTextUpload\"}}}}}},\"responses\":{\"200\":{\"description\":\"The \
    resource holds the file: added by this upload, or held before \
    it.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AddRepresentationResponse\"}}}},\"400\":{\"description\":\"`Xynolog-Principal` \
    or `Idempotency-Key` is missing; the body is not multipart/form-data, or \
-   not a RepresentationUpload (`rel` `display` among them); `instrument` is \
-   not what it must be; the base media type is not supported; or `storageUri` \
-   names no place a file may be added at. The message names what is \
+   not what its `rel` says it is, a RepresentationUpload or an \
+   AnchoredTextUpload (`rel` `display` among them); `instrument` is not what \
+   it must be; the base media type is not supported; `storageUri` names no \
+   place a file may be added at; or an anchored text does not unpack, names a \
+   `storageUri`, is for a display whose text is not derived, was read from \
+   bytes the display never had, names one of `jobId` and `attempt` without the \
+   other, or names a job that is not for the text of this resource. The \
+   message names what is \
    wrong.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
    record holds no such resource, or the path's `{id}` is not a `ResourceId` \
    and so names \
    none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"Another \
    file is at `storageUri`, one of the working tree's that the record does not \
    hold among them, or a resource, this one or another, holds one there that \
-   is gone. Nothing is stored or \
+   is gone. Or the bytes an anchored text was read from have another than the \
+   one it `replaces`. Nothing is stored or \
+   recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"412\":{\"description\":\"The \
+   anchored text is for a job in an attempt that the caller does not hold, or \
+   that is over. Nothing is stored or \
    recorded.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
    bytes could not be stored, or the representation recorded; the message says \
-   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/jsonld\":{\"get\":{\"operationId\":\"getResourceJsonLd\",\"summary\":\"A \
-   resource's linked-data description\",\"description\":\"The descriptor, its \
-   annotations, and the annotations elsewhere that reference it \226\128\148 \
-   what the gateway serves at its own `GET \
-   /resources/{id}/jsonld`.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
-   resource, \
-   percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}}],\"responses\":{\"200\":{\"description\":\"The \
-   description.\",\"content\":{\"application/ld+json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetResourceResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
-   record holds no such \
-   resource.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/resources/{id}/annotations\":{\"get\":{\"operationId\":\"getResourceAnnotations\",\"summary\":\"A \
+   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/resources/{id}/annotations\":{\"get\":{\"operationId\":\"getResourceAnnotations\",\"summary\":\"A \
    resource's annotations\",\"description\":\"Every annotation on the \
    resource, with the people it mentions named, and how many there are: what \
    the gateway serves at its own `GET /resources/{id}/annotations`, and what a \
@@ -4317,42 +4646,7 @@ let archivist_openapi =
    percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}}],\"responses\":{\"200\":{\"description\":\"The \
    annotations.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/GetAnnotationsResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
    record holds no such \
-   resource.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/resources/{id}/anchored-text\":{\"get\":{\"operationId\":\"getResourceAnchoredText\",\"summary\":\"A \
-   resource's anchored text\",\"description\":\"The text extracted from the \
-   resource's content with where each run of it is on a page, as the Smelter \
-   stored it under the content's checksum: what the gateway serves at its own \
-   `GET /resources/{id}/anchored-text`. The answer is always one of the \
-   members of `AnchoredTextAnswer`, and `kind` says which: the text, a stored \
-   decline, or why there is none. A resource whose media type has no derived \
-   text is answered `no-map` at once, and the store is not read. With no entry \
-   stored for one that has, the Archivist waits for the Smelter to say it has \
-   settled that content (`smelt:settled`) before it answers, for at most \
-   `x-xynolog-limits.settleWaitSeconds`, shorter than the `readSeconds` a \
-   caller gives each part of an answer. A resource the record does not hold, \
-   and one whose content has no checksum, is answered `unknown`. It never runs \
-   an \
-   extractor.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
-   resource, \
-   percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}}],\"responses\":{\"200\":{\"description\":\"The \
-   anchored text, a stored decline, or why there is \
-   none.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AnchoredTextAnswer\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}},\"x-xynolog-limits\":{\"settleWaitSeconds\":15}},\"put\":{\"operationId\":\"putResourceAnchoredText\",\"summary\":\"Store \
-   a resource's anchored text\",\"description\":\"Store what the Smelter \
-   derived from the bytes of this resource, under their checksum: every \
-   resource whose bytes those are has it then. The entry is written whole, \
-   beside its name and moved onto it, and replaces one stored under the same \
-   checksum. The resource's display must have these bytes: content that \
-   changed while it was read is derived again from what it is now. Called by \
-   the Smelter only; no client writes anchored \
-   text.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
-   resource, \
-   percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AnchoredTextWrite\"}}}},\"responses\":{\"204\":{\"description\":\"Stored.\"},\"400\":{\"description\":\"The \
-   body is no \
-   `AnchoredTextWrite`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
-   record holds no such \
-   resource.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
-   resource's display has other bytes than the checksum the write states, or \
-   none; `error` names the checksum it \
-   has.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":268435456}}},\"/conversations/{conversationId}\":{\"get\":{\"operationId\":\"getConversation\",\"summary\":\"A \
+   resource.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/conversations/{conversationId}\":{\"get\":{\"operationId\":\"getConversation\",\"summary\":\"A \
    conversation\",\"description\":\"A conversation's turns and runs, as its \
    log adds them up, with the people it mentions named: what the gateway \
    serves at its own `GET /conversations/{conversationId}`. Never the bus's: a \
@@ -4432,63 +4726,23 @@ let archivist_openapi =
    definitions, or the reverse. Nothing is recorded. \
    Final.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"description\":\"The \
    text could not be stored, or the record refused it; the message says \
-   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}},\"/anchored-text/entries\":{\"get\":{\"operationId\":\"listAnchoredTextEntries\",\"summary\":\"The \
-   anchored-text store's keys\",\"description\":\"The checksum of every set of \
-   bytes whose anchored text the store holds under the stamp last stated. \
-   Entries stored under another stamp are not listed. Read by the Smelter, to \
-   plan what it derives when it \
-   starts.\",\"security\":[{\"serviceAccount\":[]}],\"responses\":{\"200\":{\"description\":\"The \
-   keys.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AnchoredTextEntries\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/resources/{id}/anchored-text/stored\":{\"get\":{\"operationId\":\"getStoredResourceAnchoredText\",\"summary\":\"The \
-   anchored-text entry stored for a resource's content\",\"description\":\"The \
-   entry stored for the resource's content, as it is stored, when it is stored \
-   under the stamp last stated. The query states the checksum of the content \
-   the caller read; content that has changed since is a 409, never another \
-   content's entry. Answered at once: unlike `GET \
-   /resources/{id}/anchored-text`, it never waits for the Smelter. Read by the \
-   Smelter, before it derives a text, to find whether it has \
-   already.\",\"security\":[{\"serviceAccount\":[]}],\"parameters\":[{\"name\":\"id\",\"in\":\"path\",\"required\":true,\"description\":\"The \
-   resource, \
-   percent-encoded.\",\"schema\":{\"$ref\":\"#/components/schemas/ResourceId\"}},{\"name\":\"contentChecksum\",\"in\":\"query\",\"required\":true,\"description\":\"The \
-   SHA-256 of the content the caller read, as 64 lower-case hexadecimal \
-   digits.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}}],\"responses\":{\"200\":{\"description\":\"The \
-   entry.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AnchoredTextEntry\"}}}},\"400\":{\"description\":\"The \
-   query states no checksum, or one that is not 64 lower-case hexadecimal \
-   digits.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"404\":{\"description\":\"The \
-   record holds no such resource, or no entry is stored for its content under \
-   the stamp last stated; `error` says \
-   which.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"409\":{\"description\":\"The \
-   resource's display has other content than the checksum the query states, or \
-   none; `error` names the checksum it \
-   has.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}}}},\"/anchored-text/stamp\":{\"put\":{\"operationId\":\"putAnchoredTextStamp\",\"summary\":\"State \
-   the anchored-text store's stamp\",\"description\":\"State the stamp the \
-   store's entries are taken under: which PDF reader and which OCR engine \
-   derive them. From then on an entry stored under another stamp is answered \
-   to no reader and is not listed; nothing is deleted. The stamp is kept \
-   across restarts. Stated by the Smelter when it starts, before it reads, \
-   lists or writes an \
-   entry.\",\"security\":[{\"serviceAccount\":[]}],\"requestBody\":{\"required\":true,\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/AnchoredTextStamp\"}}}},\"responses\":{\"204\":{\"description\":\"Stated.\"},\"400\":{\"description\":\"The \
-   body is no \
-   `AnchoredTextStamp`.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"401\":{\"$ref\":\"#/components/responses/ArchivistUnauthorized\"},\"413\":{\"$ref\":\"#/components/responses/PayloadTooLarge\"},\"500\":{\"$ref\":\"#/components/responses/InternalError\"}},\"x-xynolog-limits\":{\"maxBodyBytes\":4096}}}},\"components\":{\"responses\":{\"ArchivistUnauthorized\":{\"description\":\"No \
+   why.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}}}}},\"components\":{\"responses\":{\"ArchivistUnauthorized\":{\"description\":\"No \
    bearer token, or one that does not verify against the knowledge base's \
    trusted issuer or carries no `xynolog-service` role (see the \
    `serviceAccount` scheme). The body never says \
    which.\",\"headers\":{\"WWW-Authenticate\":{\"description\":\"`Bearer` when \
    no token was presented; `Bearer error=\\\"invalid_token\\\"` when one was \
    presented and refused (RFC 6750 \
-   \194\1673).\",\"schema\":{\"type\":\"string\",\"pattern\":\"^Bearer( \
+   \194\1673).\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^Bearer( \
    error=\\\"invalid_token\\\")?$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"InternalError\":{\"description\":\"The \
    service failed in a way no other status describes. The body is an \
    ErrorResponse like every other \
-   error.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"PayloadTooLarge\":{\"description\":\"The \
-   body is larger than the operation's `x-xynolog-limits.maxBodyBytes`. A body \
-   whose Content-Length says so is refused before any of it is read; one sent \
-   without a length is refused once more than that has \
-   arrived.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"RangeNotSatisfiable\":{\"description\":\"The \
+   error.\",\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}},\"RangeNotSatisfiable\":{\"description\":\"The \
    representation is not empty, and holds no byte of the range that `Range` \
    asks for: one that begins at `<length>` or later, or the last 0 \
    bytes.\",\"headers\":{\"Content-Range\":{\"description\":\"`bytes \
    */<length>`: how many bytes the representation \
-   holds.\",\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
+   holds.\",\"required\":true,\"schema\":{\"type\":\"string\",\"pattern\":\"^bytes \
    \\\\*/[0-9]+$\"}}},\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/ErrorResponse\"}}}}},\"schemas\":{\"AddRepresentationResponse\":{\"description\":\"The \
    representation an upload added, as the resource now holds it. Bytes the \
    resource held already add nothing, and the answer is the representation \
@@ -4496,7 +4750,7 @@ let archivist_openapi =
    upload's.\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/components/schemas/Representation\"}},\"required\":[\"representation\"]},\"AddedRepresentationRole\":{\"description\":\"What \
    a file added to a resource is for, as Representation's `rel` says it. Never \
    `display`: a resource has one, the file it was created with. Never \
-   `anchored-text`: no upload adds \
+   `anchored-text`: AnchoredTextFields is what an upload states of \
    one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Who \
    did something, or asked for it: a Web Annotation / W3C PROV Agent, \
    identified by its DID and nothing else. Discriminated by @type: Person or \
@@ -4527,110 +4781,43 @@ let archivist_openapi =
    the agent is called. ABSENT until resolved: filled in from its profile when \
    a record is read, as a Person's name is. Absent also where its issuer has \
    given it no name. Not \
-   parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnchoredText\":{\"description\":\"Text \
-   paired with the geometry that indexes it \226\128\148 the minimum needed to \
-   turn a range of the text, two offsets counted in Unicode code points, into \
-   a selection, or a rectangle into a quote. Whole-resource: a producer \
-   iterates page by page, but every consumer wants one \
-   map.\",\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"Reading-order \
-   text of the whole \
-   resource.\",\"type\":\"string\"},\"items\":{\"description\":\"Positioned \
-   runs indexing `text`, roughly one per \
-   word.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/PdfTextItem\"}}},\"required\":[\"text\",\"items\"]},\"AnchoredTextAbsent\":{\"description\":\"There \
-   is no coordinate map to serve, and WHY \226\128\148 the distinction a bare \
-   null could not carry.\\n\\nOne member covers all three absences because \
-   none carries a payload; `kind` alone is the fact. Retryability is legible \
-   from the name, deliberately: a caller must not need a lookup table to \
-   decide whether to come \
-   back.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant, \
-   sharing the `kind` field with the ExtractedText/ExtractionDeclined members \
-   so the whole answer is one flat union.\\n\\n`not-yet` \226\128\148 the \
-   resource's media type has text that is derived by reading its content, and \
-   the store holds no entry for this content: the Smelter has not read it yet, \
-   or the entry was lost (a loss the Smelter's reconcile pass re-derives). \
-   RETRY.\\n\\n`no-map` \226\128\148 the resource's media type has no derived \
-   text, so no entry exists and none will until the type is given a reader. \
-   Decided by the media type alone, and answered at once. \
-   TERMINAL.\\n\\n`unknown` \226\128\148 no content identity to look up: the \
-   resource is not in the view store, or its display carries no checksum. \
-   TERMINAL.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\",\"unknown\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
-   a reader gets when it asks for a resource's coordinate map: the map, a \
-   stored decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` \
-   on purpose. That type is what the STORE holds and what an extractor RETURNS \
-   \226\128\148 neither of which can ever be 'not yet'. This is the read \
-   answer, which can, so widening ExtractionOutcome itself would have put an \
-   impossible state into the store's own type.\\n\\nFlat, one discriminant: \
-   every member carries `kind`, rather than nesting an outcome inside a status \
-   envelope and giving the wire two `kind` fields at different \
-   depths.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/ExtractedText\"},{\"$ref\":\"#/components/schemas/ExtractionDeclined\"},{\"$ref\":\"#/components/schemas/AnchoredTextAbsent\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/components/schemas/ExtractedText\",\"declined\":\"#/components/schemas/ExtractionDeclined\",\"not-yet\":\"#/components/schemas/AnchoredTextAbsent\",\"no-map\":\"#/components/schemas/AnchoredTextAbsent\",\"unknown\":\"#/components/schemas/AnchoredTextAbsent\"}}},\"AnchoredTextDeclinedEntry\":{\"description\":\"The \
-   bytes were declined: no text is extracted from \
-   them.\",\"type\":\"object\",\"properties\":{\"v\":{\"description\":\"The \
-   entry \
-   format.\",\"type\":\"integer\",\"enum\":[3],\"minimum\":1,\"maximum\":9007199254740991},\"stamp\":{\"description\":\"The \
-   stamp the entry was derived under: the PDF reader's and the OCR engine's. A \
-   reader takes the entry only when it equals the stamp the Smelter last \
-   stated.\",\"type\":\"string\",\"minLength\":1},\"declined\":{\"$ref\":\"#/components/schemas/ExtractionDeclinedReason\",\"description\":\"Why \
-   extraction yielded nothing, by \
-   class.\"}},\"required\":[\"v\",\"stamp\",\"declined\"],\"additionalProperties\":false},\"AnchoredTextEntries\":{\"description\":\"The \
-   keys of the entries the anchored-text store holds under the stamp last \
-   stated: one checksum for each set of bytes whose text is stored, in no \
-   order.\",\"type\":\"object\",\"properties\":{\"checksums\":{\"type\":\"array\",\"items\":{\"description\":\"The \
-   SHA-256 of the bytes the text was derived from, as 64 lower-case \
-   hexadecimal digits: the key the entry is filed \
-   under.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}}},\"required\":[\"checksums\"],\"additionalProperties\":false},\"AnchoredTextEntry\":{\"description\":\"One \
-   entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under the \
-   store's directory, where the key is the SHA-256 of the bytes the text was \
-   extracted from, in hex. The Smelter derives it and stores it over the \
-   Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as \
-   compact JSON with `v` and `stamp` first, to a sibling temporary file \
-   renamed onto the path. The stamp the Smelter states (`AnchoredTextStamp`) \
-   is kept, followed by a newline, in the file `STAMP` at the store's \
-   root.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AnchoredTextExtractedEntry\"},{\"$ref\":\"#/components/schemas/AnchoredTextDeclinedEntry\"}]},\"AnchoredTextExtractedEntry\":{\"description\":\"The \
-   text extracted from the bytes, where each word is on the page, and how it \
-   was \
-   extracted.\",\"type\":\"object\",\"properties\":{\"v\":{\"description\":\"The \
-   entry \
-   format.\",\"type\":\"integer\",\"enum\":[3],\"minimum\":1,\"maximum\":9007199254740991},\"stamp\":{\"description\":\"The \
-   stamp the entry was derived under: the PDF reader's and the OCR engine's. A \
-   reader takes the entry only when it equals the stamp the Smelter last \
-   stated.\",\"type\":\"string\",\"minLength\":1},\"text\":{\"description\":\"The \
-   extracted text.\",\"type\":\"string\"},\"lines\":{\"description\":\"Where \
-   each word of `text` is, line by line, in reading \
-   order.\",\"type\":\"array\",\"items\":{\"description\":\"One line of text: \
-   the words that share a page, a baseline and a \
-   height.\",\"type\":\"object\",\"properties\":{\"p\":{\"description\":\"The \
-   page, counted from \
-   1.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"y\":{\"description\":\"The \
-   line's vertical position in PDF points, from the bottom of the \
-   page.\",\"type\":\"number\"},\"h\":{\"description\":\"The line's height in \
-   PDF points.\",\"type\":\"number\"},\"words\":{\"description\":\"Each word \
-   as `[x, width, start, end]`: its horizontal position and width in PDF \
-   points, and the offsets of its text in `text`, which are whole numbers of \
-   Unicode code points from the start of \
-   `text`.\",\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"minItems\":4,\"maxItems\":4}}},\"required\":[\"p\",\"y\",\"h\",\"words\"],\"additionalProperties\":false}},\"method\":{\"$ref\":\"#/components/schemas/ExtractionMethod\",\"description\":\"How \
-   the text was \
-   extracted.\"},\"pdfClass\":{\"$ref\":\"#/components/schemas/PdfClass\",\"description\":\"PDF \
-   classification, when the source was a \
-   PDF.\"},\"ocrConfidence\":{\"$ref\":\"#/components/schemas/OcrConfidence\",\"description\":\"How \
-   well the engine read the pixels, when any of this text came from \
-   OCR.\"},\"unreadPages\":{\"description\":\"1-indexed pages this extraction \
-   could not read \226\128\148 present only for partially covered documents \
-   (class \
-   C).\",\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}},\"required\":[\"v\",\"stamp\",\"text\",\"lines\",\"method\"],\"additionalProperties\":false},\"AnchoredTextStamp\":{\"description\":\"The \
-   stamp an anchored-text store's entries are taken under: which PDF reader \
-   and which OCR engine derived them. Its writer states it before it writes or \
-   lists an entry; an entry stored under another stamp is answered to no \
-   reader.\",\"type\":\"object\",\"properties\":{\"stamp\":{\"description\":\"The \
-   stamp: no white space, since it is held in a file of one \
-   line.\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"}},\"required\":[\"stamp\"],\"additionalProperties\":false},\"AnchoredTextWrite\":{\"description\":\"A \
-   write of an anchored-text entry for the bytes of one resource: what the \
-   Smelter derived from them, and their checksum. The Archivist files the \
-   entry under the checksum, so every resource whose bytes those are has it, \
-   and refuses the write when the resource's display has other \
-   bytes.\",\"type\":\"object\",\"properties\":{\"contentChecksum\":{\"description\":\"The \
-   SHA-256 of the bytes the text was derived from, as 64 lower-case \
-   hexadecimal digits: the key the entry is filed \
-   under.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"entry\":{\"$ref\":\"#/components/schemas/AnchoredTextEntry\"}},\"required\":[\"contentChecksum\",\"entry\"],\"additionalProperties\":false},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
+   parsed.\",\"type\":\"string\"}},\"required\":[\"@type\",\"@id\"],\"additionalProperties\":false},\"AnchoredTextFields\":{\"description\":\"What \
+   an upload states of an anchored text it adds to a resource. It names no \
+   place: the Archivist chooses it. The text belongs to the content it was \
+   read from, which has at most one, so the one added takes the place of that \
+   content's. The resource shows the one of its display's present \
+   bytes.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"The \
+   media type of an anchored text, which no upload gives a file of another \
+   `rel`. The bytes are a \
+   PageAnchoredText.\",\"type\":\"string\",\"enum\":[\"application/vnd.xynolog.anchored-text+json\"]},\"rel\":{\"type\":\"string\",\"enum\":[\"anchored-text\"]},\"contentChecksum\":{\"description\":\"The \
+   checksum of the bytes this text was read from: the display's, or those of a \
+   content it had before, as when it was given new content while the text was \
+   read. The upload is refused where the display never had \
+   them.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"replaces\":{\"description\":\"The \
+   checksum of the anchored text this one takes the place of, which is the one \
+   read from the same bytes. Absent where there is none. The upload is refused \
+   where those bytes have another by \
+   now.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
+   job this text is made for: one that yields it, or the one that made the \
+   resource. The knowledge base takes it from the job's holder alone. Absent \
+   when the uploader adds it on their own \
+   account.\"},\"attempt\":{\"description\":\"The attempt of that job in which \
+   this is written, which its sender holds. With `jobId`, and never without. \
+   In decimal \
+   digits.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]{0,15}$\"},\"language\":{\"description\":\"IETF \
+   BCP 47 language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"instrument\":{\"description\":\"What this \
+   file was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   adds the file, as the uploader's own word, and the representation shows it. \
+   The display, and each other file, says its \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"contentChecksum\"],\"not\":{\"required\":[\"storageUri\"]}},\"AnchoredTextUpload\":{\"description\":\"The \
+   multipart upload that adds an anchored text to a resource: the file, and \
+   its AnchoredTextFields. It is sent and forwarded as a RepresentationUpload \
+   is, and by the same \
+   routes.\",\"allOf\":[{\"$ref\":\"#/components/schemas/AnchoredTextFields\"},{\"type\":\"object\",\"properties\":{\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   bytes, as the part carries \
+   them.\"}},\"required\":[\"file\"]}]},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
    Web Annotation JSON-LD \
    context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
    Annotation \
@@ -4643,11 +4830,11 @@ let archivist_openapi =
    Present values are either a single body or a non-empty array of bodies; \
    there is no empty \
    array.\"},\"creator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Web \
-   Annotation creator \226\128\148 who requested the annotation. DERIVED by \
-   the knowledge base at write time, never accepted from an emitter (a payload \
-   carrying it is refused): the verified emitter of the write, or, when the \
-   write cites a job, the verified emitter of the job:create that produced it. \
-   A Person for human-requested work; a Software peer for autonomous-agent \
+   Annotation creator \226\128\148 whom the annotation was made for. DERIVED \
+   by the knowledge base at write time, never accepted from an emitter (a \
+   payload carrying it is refused): the verified emitter of the write, or, \
+   when the write cites a job, whoever that job was for. A Person for \
+   human-requested work; a Software peer for autonomous-agent \
    work.\"},\"created\":{\"description\":\"When the annotation was MADE \
    \226\128\148 the authoring moment, carried from the event that created it. \
    Not when a projection happened to write it: a store that rebuilds from the \
@@ -4670,7 +4857,7 @@ let archivist_openapi =
    knowledge base from the event that made the annotation: a write states it \
    beside the annotation, and one that carries it here is refused. Xynolog's \
    own member: the Web Annotation model has none for \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationBodies\":{\"description\":\"What \
    an annotation's `body` holds: one body, or a non-empty list of them. There \
    is no empty list: an annotation with nothing to say has no \
    `body`.\",\"oneOf\":[{\"$ref\":\"#/components/schemas/AnnotationBody\"},{\"description\":\"Non-empty \
@@ -4783,7 +4970,7 @@ let archivist_openapi =
    `userId`.\"},\"instrument\":{\"description\":\"What they ran, by their own \
    account: the model and its settings, and the application. Absent when they \
    said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"started\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"started\":{\"description\":\"When \
    the run's start was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"state\":{\"$ref\":\"#/components/schemas/ConversationRunState\"},\"ended\":{\"description\":\"When \
    what ended the run was recorded: its turn, or its end. Absent while it is \
@@ -4811,7 +4998,7 @@ let archivist_openapi =
    added the turn: the event's \
    `userId`.\"},\"instrument\":{\"description\":\"What they added it with, by \
    their own account. Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"added\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"added\":{\"description\":\"When \
    the turn was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"turnId\",\"message\",\"by\",\"added\"],\"additionalProperties\":false},\"CreateResourceResponse\":{\"description\":\"The \
    id of the resource an upload created. The Archivist answers it (200) once \
@@ -4836,40 +5023,13 @@ let archivist_openapi =
    metadata \
    fields.\",\"type\":\"object\",\"properties\":{\"sequenceNumber\":{\"description\":\"Monotonic \
    position in the event log (ordering \
-   authority)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"]},\"ExtractedText\":{\"description\":\"A \
-   successful extraction: the anchored text plus its provenance. The \
-   'extracted' member of ExtractionOutcome, the record the anchored-text store \
-   holds.\",\"allOf\":[{\"$ref\":\"#/components/schemas/AnchoredText\"},{\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant \
-   \226\128\148 both ExtractionOutcome members carry `kind`, single-valued: \
-   the category here, the detail in \
-   `method`.\",\"type\":\"string\",\"enum\":[\"extracted\"]},\"method\":{\"$ref\":\"#/components/schemas/ExtractionMethod\",\"description\":\"How \
-   the text was \
-   extracted.\"},\"pdfClass\":{\"$ref\":\"#/components/schemas/PdfClass\",\"description\":\"PDF \
-   classification, when the source was a \
-   PDF.\"},\"ocrConfidence\":{\"$ref\":\"#/components/schemas/OcrConfidence\",\"description\":\"How \
-   well the engine read the pixels, when any of this text came from \
-   OCR.\"},\"unreadPages\":{\"description\":\"1-indexed pages this extraction \
-   could not read \226\128\148 present only for partially covered documents \
-   (class \
-   C).\",\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}},\"required\":[\"kind\",\"method\"]}]},\"ExtractionDeclined\":{\"description\":\"A \
-   named decline: extraction ran and yielded nothing, by class. A first-class, \
-   cacheable outcome \226\128\148 'we ran and there was nothing' costs a full \
-   recognition pass to \
-   discover.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant \
-   \226\128\148 both ExtractionOutcome members carry `kind`, single-valued: \
-   the category here, the detail in \
-   `declined`.\",\"type\":\"string\",\"enum\":[\"declined\"]},\"declined\":{\"$ref\":\"#/components/schemas/ExtractionDeclinedReason\",\"description\":\"Why \
-   extraction yielded nothing, by \
-   class.\"}},\"required\":[\"kind\",\"declined\"]},\"ExtractionDeclinedReason\":{\"description\":\"Why \
-   extraction yielded nothing, by \
-   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]},\"ExtractionMethod\":{\"description\":\"How \
-   a text was extracted: a plain text taken as it is, a PDF's text layer read, \
-   a grid written as rows, a filled form's values read, or pixels read by \
-   OCR.\",\"type\":\"string\",\"enum\":[\"text-passthrough\",\"pdf-text-layer\",\"table\",\"form\",\"ocr\"]},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
-   fragment, or of audio or video, named by a Media Fragments one. The \
-   resource's media type says which of the two its value is read as, whether \
-   or not `conformsTo` \
+   authority)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"]},\"FragmentSelector\":{\"description\":\"W3C \
+   Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's \
+   parameters `page` and `viewrect`, or of audio or video, named by a Media \
+   Fragments fragment. A `viewrect` here is measured from the page's bottom \
+   left corner, and not from the top left as in the RFC \
+   (contract/W3C-SELECTORS.md). The resource's media type says which of the \
+   two its value is read as, whether or not `conformsTo` \
    does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
    fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
    't=12.5,17' of audio or \
@@ -4879,7 +5039,10 @@ let archivist_openapi =
    number of \
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/components/schemas/Motivation\",\"description\":\"Motivation \
    filter applied (if \
-   any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
+   any)\"}},\"required\":[\"annotations\",\"total\"]},\"GetResourceResponse\":{\"description\":\"A \
+   resource's description, in JSON-LD: its descriptor, which lists its \
+   representations, and all its \
+   annotations.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/components/schemas/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
    etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GivenTextKind\":{\"description\":\"Which \
    text a model is given beside a conversation: its `instructions`, or its \
@@ -4901,17 +5064,19 @@ let archivist_openapi =
    gateway \
    verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
    the thing is called. A model's is the identifier its provider gives it \
-   (e.g. gemma2:27b, \
-   claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-   serves the thing, where somebody does (e.g. ollama, \
-   anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-   version of the thing it \
-   was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-   the thing was set (e.g. temperature, maxTokens): names of the writer's \
-   choosing, each with a number, true or false, or a text of at most 256 code \
-   points. A name a credential goes by is refused; a credential under any \
-   other name is recorded as any setting \
-   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
+   (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+   serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 \
+   code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+   version of the thing it was. At most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+   the thing was set (e.g. temperature, maxTokens): at most 64 settings, by \
+   names of the writer's choosing of at most 64 code points, each a number, \
+   true or false, or a text of at most 256 code points. A name a credential \
+   goes by is refused; a credential under any other name is recorded as any \
+   setting \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
    job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
    `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a URL and \
    one name in a file system, and it is held to that wherever it enters: a \
@@ -4947,13 +5112,7 @@ let archivist_openapi =
    and on the one that adds the turn, as the uploader's own \
    word.\",\"type\":\"string\"}},\"required\":[\"name\",\"file\",\"format\"]},\"Motivation\":{\"description\":\"Xynolog-supported \
    W3C Web Annotation motivations - \
-   https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OcrConfidence\":{\"description\":\"How \
-   well an OCR engine read the \
-   pixels.\",\"type\":\"object\",\"properties\":{\"mean\":{\"description\":\"Mean \
-   per-word confidence, \
-   0-100.\",\"type\":\"number\"},\"lowConfidenceWords\":{\"description\":\"Words \
-   the engine was unsure \
-   of.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"totalWords\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"mean\",\"lowConfidenceWords\",\"totalWords\"]},\"OneOrMoreAgents\":{\"description\":\"One \
+   https://www.w3.org/TR/annotation-vocab/#motivation\",\"type\":\"string\",\"enum\":[\"assessing\",\"commenting\",\"highlighting\",\"linking\",\"tagging\"]},\"OneOrMoreAgents\":{\"description\":\"One \
    Agent, or a non-empty list of them: the parties PROV-O and the Web \
    Annotation model let a resource or an annotation name in one place, as one \
    agent or \
@@ -4970,20 +5129,7 @@ let archivist_openapi =
    page a browser had in front, so it may be the wrong one. 'stated': a person \
    typed the address, or corrected it. Never defaulted: an address whose \
    learning is not known is not \
-   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PdfClass\":{\"description\":\"The \
-   class a PDF is sorted into, which decides how its text is read. \
-   definitions/tables/smelter/extraction_cases.ml states what each class \
-   is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
-   positioned text run. Coordinates are PDF points with the origin at the \
-   bottom-left of the page, Y increasing upward; the flip to canvas pixels \
-   happens in the \
-   browser.\",\"type\":\"object\",\"properties\":{\"start\":{\"description\":\"Offset \
-   into AnchoredText.text, in Unicode code points from its start, \
-   inclusive.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"end\":{\"description\":\"Offset \
-   into AnchoredText.text, in Unicode code points from its start, \
-   exclusive.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"page\":{\"description\":\"1-indexed \
-   page \
-   number.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"}},\"required\":[\"start\",\"end\",\"page\",\"x\",\"y\",\"width\",\"height\"]},\"PrincipalDid\":{\"description\":\"A \
+   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PrincipalDid\":{\"description\":\"A \
    principal's DID, a person's or an agent's: `did:web:`, the domain of the \
    knowledge base that named them, `:users:` or `:agents:`, and their subject, \
    percent-encoded. It is as the gateway writes it \
@@ -5026,13 +5172,24 @@ let archivist_openapi =
    display made smaller or quicker to show. `anchored-text`: the content's \
    words and where each is. `other`: none of these. Where a rendition came \
    from is not said \
-   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-   this rendition was made with, each thing by its name, as the upload or \
-   command that gave its bytes states: their own word, which nothing checks. \
-   New bytes for a resource's display are a new rendition, so the display \
-   carries what they were made with, or nothing where nothing was stated. A \
-   rendition read from the graph, as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationFields\":{\"description\":\"What \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+   checksum of the content an anchored text was read from, as its upload \
+   states. A resource shows the text of its display's present bytes alone. An \
+   event that adds one may be of a text read from content the resource had \
+   before: where this is not the display's `checksum`, the text is not what \
+   the display says. No other rendition has \
+   it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/components/schemas/Agent\",\"description\":\"Who \
+   added this rendition to the resource: the verified sender of the upload, a \
+   person or software alike. Never accepted from an uploader. The display has \
+   none: the resource's `generator` made it. A rendition read from the graph, \
+   as a search's may be, does not carry \
+   it.\"},\"instrument\":{\"description\":\"What this rendition was made with, \
+   each thing by its name, as the upload or command that gave its bytes \
+   states: their own word, which nothing checks. New bytes for a resource's \
+   display are a new rendition, so the display carries what they were made \
+   with, or nothing where nothing was stated. A rendition read from the graph, \
+   as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationFields\":{\"description\":\"What \
    an upload states of a file it adds to a resource beside its \
    display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
    type of the file (e.g. application/pdf, image/png): one the media-type \
@@ -5048,8 +5205,16 @@ let archivist_openapi =
    Instrument, never empty. The knowledge base records it on the event that \
    adds the file, as the uploader's own word, and the representation shows it. \
    The display, and each other file, says its \
-   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
-   Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotAcceptable\":{\"description\":\"The \
+   406 of a read of a resource's bytes: an ErrorResponse whose `code` says why \
+   none of the resource's representations is of a media type the read's \
+   `Accept` allows, and so whether to come back.\\n\\n`not-yet` \226\128\148 \
+   an anchored text would do, the resource's display is of a type whose text \
+   is derived by reading it, and nobody has added a text read from its present \
+   bytes. The same read is answered once somebody has.\\n\\n`no-such-type` \
+   \226\128\148 the resource has nothing the read allows, and no text to wait \
+   for.\",\"allOf\":[{\"$ref\":\"#/components/schemas/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"not-yet\",\"no-such-type\"]}},\"required\":[\"code\"]}]},\"RepresentationNotFound\":{\"description\":\"The \
+   404 of a read of a resource's bytes: an ErrorResponse whose `code` says \
    which half of the lookup failed \226\128\148 `resource` when the record \
    holds no such resource, `representation` when it holds the resource but not \
    its bytes, or no representation with the checksum asked for. Each reader \
@@ -5099,7 +5264,7 @@ let archivist_openapi =
    is on the resource's display. A clone's is its own, and never its source's. \
    A descriptor read from the record carries it when one was stated. One read \
    from the graph, as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/components/schemas/OneOrMoreUris\",\"description\":\"Profile/shape \
    URI this resource description conforms \
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
@@ -5148,9 +5313,10 @@ let archivist_openapi =
    resource. One body, two hops. Who made the resource and who asked for it \
    are never sent: the knowledge base derives `generator`, `creator` and \
    `wasAttributedTo` from the verified uploader and the cited \
-   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
-   resource \
-   name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
+   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+   the resource is called, for people to read. Not empty, and at most 1024 \
+   code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"file\":{\"$ref\":\"#/components/schemas/Binary\",\"description\":\"The \
    bytes, as the part carries them: the resource's \
    display.\"},\"representation\":{\"description\":\"Further files of the \
    resource, a part each: its representations beside the display. Each is \
@@ -5165,9 +5331,9 @@ let archivist_openapi =
    names the location; the server does not derive one. No part of its path \
    begins with a `.`, unless it is `.` alone. No other file is there, and no \
    resource holds one there, by whatever name of the place, though the file be \
-   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
-   language \
-   code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
    names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/components/schemas/AnnotationId\",\"description\":\"The \
    annotation the content was made for, when it was made for one. Nested into \
@@ -5186,12 +5352,14 @@ let archivist_openapi =
    creates the resource, as the uploader's own word. Each file of \
    `representation` states its own in \
    `representationFields`.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/components/schemas/JobId\",\"description\":\"The \
-   job this resource fulfils, when a worker is creating it. Forwarded onto \
-   yield:create; the knowledge base derives who requested the resource from \
-   the cited job's own events, and refuses a worker-role create that cites \
-   none. Absent for a person's own \
-   upload.\"},\"isDraft\":{\"description\":\"'true' or 'false' \226\128\148 \
-   whether the resource is a \
+   job this resource is made for, of which it is the one resource. The \
+   knowledge base takes it from the job's holder alone, and records whoever \
+   the job is for as who asked for it. Absent when the uploader makes it on \
+   their own account.\"},\"attempt\":{\"description\":\"The attempt of that \
+   job in which this is written, which its sender holds. With `jobId`, and \
+   never without. In decimal \
+   digits.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]{0,15}$\"},\"isDraft\":{\"description\":\"'true' \
+   or 'false' \226\128\148 whether the resource is a \
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
@@ -5230,7 +5398,7 @@ let archivist_openapi =
    states it: their own word, which nothing checks. Who they are, `userId`, is \
    verified. Absent when they stated nothing, and on an event no emitter's \
    command \
-   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/components/schemas/ResourceId\",\"description\":\"The \
    resource whose stream the event is in. Absent from an event of any other \
    stream.\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
@@ -5277,7 +5445,7 @@ let archivist_openapi =
    `userId`.\"},\"instrument\":{\"description\":\"What they recorded it with, \
    by their own account: the application, or the program that ran the tool. \
    Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"returned\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"returned\":{\"description\":\"When \
    it was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"outcome\",\"told\",\"by\",\"returned\"],\"additionalProperties\":false},\"ToolCallsMade\":{\"description\":\"The \
    tools a model called at once in a run, and what it said beside \
@@ -5289,7 +5457,7 @@ let archivist_openapi =
    recorded the calls: the event's \
    `userId`.\"},\"instrument\":{\"description\":\"What the calls were made \
    with, by their own account. Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1},\"called\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Instrument\"},\"minItems\":1,\"maxItems\":16},\"called\":{\"description\":\"When \
    the calls were recorded, before any was \
    run.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"calls\",\"by\",\"called\"],\"additionalProperties\":false},\"TurnId\":{\"description\":\"A \
    turn's id, which is its own within its conversation. 1 to 128 of the \
@@ -5309,8 +5477,7 @@ let archivist_openapi =
    \226\128\148 carrying `xynolog-service` in its flat `roles` claim: the \
    account of one of this knowledge base's own services. Neither a person nor \
    a worker calls the Archivist; the gateway does, as itself, and so do the \
-   stack's other services: the Smelter keeps the anchored-text store \
-   here.\"}}}}"
+   stack's other services.\"}}}}"
 [@@ocaml.doc "The Archivist's OpenAPI document, bundled whole."]
 
 let service_schemas =
@@ -5321,7 +5488,7 @@ let service_schemas =
    upload's.\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"}},\"required\":[\"representation\"]},\"AddedRepresentationRole\":{\"description\":\"What \
    a file added to a resource is for, as Representation's `rel` says it. Never \
    `display`: a resource has one, the file it was created with. Never \
-   `anchored-text`: no upload adds \
+   `anchored-text`: AnchoredTextFields is what an upload states of \
    one.\",\"type\":\"string\",\"enum\":[\"source\",\"thumbnail\",\"preview\",\"optimized\",\"other\"]},\"Agent\":{\"description\":\"Who \
    did something, or asked for it: a Web Annotation / W3C PROV Agent, \
    identified by its DID and nothing else. Discriminated by @type: Person or \
@@ -5380,99 +5547,99 @@ let service_schemas =
    runs indexing `text`, roughly one per \
    word.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/PdfTextItem\"}}},\"required\":[\"text\",\"items\"]},\"AnchoredTextAbsent\":{\"description\":\"There \
    is no coordinate map to serve, and WHY \226\128\148 the distinction a bare \
-   null could not carry.\\n\\nOne member covers all three absences because \
-   none carries a payload; `kind` alone is the fact. Retryability is legible \
-   from the name, deliberately: a caller must not need a lookup table to \
-   decide whether to come \
+   null could not carry.\\n\\nOne member covers both absences because neither \
+   carries a payload; `kind` alone is the fact. Retryability is legible from \
+   the name, deliberately: a caller must not need a lookup table to decide \
+   whether to come \
    back.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant, \
    sharing the `kind` field with the ExtractedText/ExtractionDeclined members \
    so the whole answer is one flat union.\\n\\n`not-yet` \226\128\148 the \
    resource's media type has text that is derived by reading its content, and \
-   the store holds no entry for this content: the Smelter has not read it yet, \
-   or the entry was lost (a loss the Smelter's reconcile pass re-derives). \
+   nobody has added a text read from the display's present bytes. \
    RETRY.\\n\\n`no-map` \226\128\148 the resource's media type has no derived \
-   text, so no entry exists and none will until the type is given a reader. \
-   Decided by the media type alone, and answered at once. \
-   TERMINAL.\\n\\n`unknown` \226\128\148 no content identity to look up: the \
-   resource is not in the view store, or its display carries no checksum. \
-   TERMINAL.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\",\"unknown\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
+   text, or the resource has no display, or none with stored bytes. TERMINAL, \
+   until it has another \
+   display.\",\"type\":\"string\",\"enum\":[\"not-yet\",\"no-map\"]}},\"required\":[\"kind\"]},\"AnchoredTextAnswer\":{\"description\":\"What \
    a reader gets when it asks for a resource's coordinate map: the map, a \
-   stored decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` \
-   on purpose. That type is what the STORE holds and what an extractor RETURNS \
-   \226\128\148 neither of which can ever be 'not yet'. This is the read \
-   answer, which can, so widening ExtractionOutcome itself would have put an \
-   impossible state into the store's own type.\\n\\nFlat, one discriminant: \
-   every member carries `kind`, rather than nesting an outcome inside a status \
-   envelope and giving the wire two `kind` fields at different \
-   depths.\",\"oneOf\":[{\"$ref\":\"#/definitions/ExtractedText\"},{\"$ref\":\"#/definitions/ExtractionDeclined\"},{\"$ref\":\"#/definitions/AnchoredTextAbsent\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/definitions/ExtractedText\",\"declined\":\"#/definitions/ExtractionDeclined\",\"not-yet\":\"#/definitions/AnchoredTextAbsent\",\"no-map\":\"#/definitions/AnchoredTextAbsent\",\"unknown\":\"#/definitions/AnchoredTextAbsent\"}}},\"AnchoredTextDeclinedEntry\":{\"description\":\"The \
-   bytes were declined: no text is extracted from \
-   them.\",\"type\":\"object\",\"properties\":{\"v\":{\"description\":\"The \
-   entry \
-   format.\",\"type\":\"integer\",\"enum\":[3],\"minimum\":1,\"maximum\":9007199254740991},\"stamp\":{\"description\":\"The \
-   stamp the entry was derived under: the PDF reader's and the OCR engine's. A \
-   reader takes the entry only when it equals the stamp the Smelter last \
-   stated.\",\"type\":\"string\",\"minLength\":1},\"declined\":{\"$ref\":\"#/definitions/ExtractionDeclinedReason\",\"description\":\"Why \
-   extraction yielded nothing, by \
-   class.\"}},\"required\":[\"v\",\"stamp\",\"declined\"],\"additionalProperties\":false},\"AnchoredTextEntries\":{\"description\":\"The \
-   keys of the entries the anchored-text store holds under the stamp last \
-   stated: one checksum for each set of bytes whose text is stored, in no \
-   order.\",\"type\":\"object\",\"properties\":{\"checksums\":{\"type\":\"array\",\"items\":{\"description\":\"The \
-   SHA-256 of the bytes the text was derived from, as 64 lower-case \
-   hexadecimal digits: the key the entry is filed \
-   under.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}}},\"required\":[\"checksums\"],\"additionalProperties\":false},\"AnchoredTextEntry\":{\"description\":\"One \
-   entry of the anchored-text store: the file `<ab>/<cd>/<key>.json` under the \
-   store's directory, where the key is the SHA-256 of the bytes the text was \
-   extracted from, in hex. The Smelter derives it and stores it over the \
-   Archivist's HTTP surface (`AnchoredTextWrite`); the Archivist writes it, as \
-   compact JSON with `v` and `stamp` first, to a sibling temporary file \
-   renamed onto the path. The stamp the Smelter states (`AnchoredTextStamp`) \
-   is kept, followed by a newline, in the file `STAMP` at the store's \
-   root.\",\"oneOf\":[{\"$ref\":\"#/definitions/AnchoredTextExtractedEntry\"},{\"$ref\":\"#/definitions/AnchoredTextDeclinedEntry\"}]},\"AnchoredTextExtractedEntry\":{\"description\":\"The \
-   text extracted from the bytes, where each word is on the page, and how it \
-   was \
-   extracted.\",\"type\":\"object\",\"properties\":{\"v\":{\"description\":\"The \
-   entry \
-   format.\",\"type\":\"integer\",\"enum\":[3],\"minimum\":1,\"maximum\":9007199254740991},\"stamp\":{\"description\":\"The \
-   stamp the entry was derived under: the PDF reader's and the OCR engine's. A \
-   reader takes the entry only when it equals the stamp the Smelter last \
-   stated.\",\"type\":\"string\",\"minLength\":1},\"text\":{\"description\":\"The \
-   extracted text.\",\"type\":\"string\"},\"lines\":{\"description\":\"Where \
-   each word of `text` is, line by line, in reading \
-   order.\",\"type\":\"array\",\"items\":{\"description\":\"One line of text: \
-   the words that share a page, a baseline and a \
-   height.\",\"type\":\"object\",\"properties\":{\"p\":{\"description\":\"The \
-   page, counted from \
-   1.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"y\":{\"description\":\"The \
-   line's vertical position in PDF points, from the bottom of the \
-   page.\",\"type\":\"number\"},\"h\":{\"description\":\"The line's height in \
-   PDF points.\",\"type\":\"number\"},\"words\":{\"description\":\"Each word \
-   as `[x, width, start, end]`: its horizontal position and width in PDF \
-   points, and the offsets of its text in `text`, which are whole numbers of \
-   Unicode code points from the start of \
-   `text`.\",\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"minItems\":4,\"maxItems\":4}}},\"required\":[\"p\",\"y\",\"h\",\"words\"],\"additionalProperties\":false}},\"method\":{\"$ref\":\"#/definitions/ExtractionMethod\",\"description\":\"How \
-   the text was \
-   extracted.\"},\"pdfClass\":{\"$ref\":\"#/definitions/PdfClass\",\"description\":\"PDF \
-   classification, when the source was a \
-   PDF.\"},\"ocrConfidence\":{\"$ref\":\"#/definitions/OcrConfidence\",\"description\":\"How \
-   well the engine read the pixels, when any of this text came from \
-   OCR.\"},\"unreadPages\":{\"description\":\"1-indexed pages this extraction \
-   could not read \226\128\148 present only for partially covered documents \
-   (class \
-   C).\",\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}},\"required\":[\"v\",\"stamp\",\"text\",\"lines\",\"method\"],\"additionalProperties\":false},\"AnchoredTextStamp\":{\"description\":\"The \
-   stamp an anchored-text store's entries are taken under: which PDF reader \
-   and which OCR engine derived them. Its writer states it before it writes or \
-   lists an entry; an entry stored under another stamp is answered to no \
-   reader.\",\"type\":\"object\",\"properties\":{\"stamp\":{\"description\":\"The \
-   stamp: no white space, since it is held in a file of one \
-   line.\",\"type\":\"string\",\"minLength\":1,\"pattern\":\"^\\\\S+$\"}},\"required\":[\"stamp\"],\"additionalProperties\":false},\"AnchoredTextWrite\":{\"description\":\"A \
-   write of an anchored-text entry for the bytes of one resource: what the \
-   Smelter derived from them, and their checksum. The Archivist files the \
-   entry under the checksum, so every resource whose bytes those are has it, \
-   and refuses the write when the resource's display has other \
-   bytes.\",\"type\":\"object\",\"properties\":{\"contentChecksum\":{\"description\":\"The \
-   SHA-256 of the bytes the text was derived from, as 64 lower-case \
-   hexadecimal digits: the key the entry is filed \
-   under.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"entry\":{\"$ref\":\"#/definitions/AnchoredTextEntry\"}},\"required\":[\"contentChecksum\",\"entry\"],\"additionalProperties\":false},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
+   decline, or a named absence.\\n\\nDistinct from `ExtractionOutcome` on \
+   purpose. That type is what an extractor RETURNS, which can never be 'not \
+   yet'. This is the read answer, which can, so widening ExtractionOutcome \
+   itself would have put an impossible state into an extraction's own \
+   type.\\n\\nFlat, one discriminant: every member carries `kind`, rather than \
+   nesting an outcome inside a status envelope and giving the wire two `kind` \
+   fields at different \
+   depths.\",\"oneOf\":[{\"$ref\":\"#/definitions/ExtractedText\"},{\"$ref\":\"#/definitions/ExtractionDeclined\"},{\"$ref\":\"#/definitions/AnchoredTextAbsent\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/definitions/ExtractedText\",\"declined\":\"#/definitions/ExtractionDeclined\",\"not-yet\":\"#/definitions/AnchoredTextAbsent\",\"no-map\":\"#/definitions/AnchoredTextAbsent\"}}},\"AnchoredTextFields\":{\"description\":\"What \
+   an upload states of an anchored text it adds to a resource. It names no \
+   place: the Archivist chooses it. The text belongs to the content it was \
+   read from, which has at most one, so the one added takes the place of that \
+   content's. The resource shows the one of its display's present \
+   bytes.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"The \
+   media type of an anchored text, which no upload gives a file of another \
+   `rel`. The bytes are a \
+   PageAnchoredText.\",\"type\":\"string\",\"enum\":[\"application/vnd.xynolog.anchored-text+json\"]},\"rel\":{\"type\":\"string\",\"enum\":[\"anchored-text\"]},\"contentChecksum\":{\"description\":\"The \
+   checksum of the bytes this text was read from: the display's, or those of a \
+   content it had before, as when it was given new content while the text was \
+   read. The upload is refused where the display never had \
+   them.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"replaces\":{\"description\":\"The \
+   checksum of the anchored text this one takes the place of, which is the one \
+   read from the same bytes. Absent where there is none. The upload is refused \
+   where those bytes have another by \
+   now.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job this text is made for: one that yields it, or the one that made the \
+   resource. The knowledge base takes it from the job's holder alone. Absent \
+   when the uploader adds it on their own \
+   account.\"},\"attempt\":{\"description\":\"The attempt of that job in which \
+   this is written, which its sender holds. With `jobId`, and never without. \
+   In decimal \
+   digits.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]{0,15}$\"},\"language\":{\"description\":\"IETF \
+   BCP 47 language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"instrument\":{\"description\":\"What this \
+   file was made with, when the uploader says: a JSON-stringified array of \
+   Instrument, never empty. The knowledge base records it on the event that \
+   adds the file, as the uploader's own word, and the representation shows it. \
+   The display, and each other file, says its \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"contentChecksum\"],\"not\":{\"required\":[\"storageUri\"]}},\"AnchoredTextJobDone\":{\"description\":\"What \
+   a `yield` job that yields an anchored text reports, where it read a text or \
+   added nothing. Where the resource has no text to read, that is added as a \
+   decline, and the job reports \
+   JobDeclined.\",\"type\":\"object\",\"properties\":{\"anchoredText\":{\"description\":\"What \
+   became of the text. `added`: the content has it. The rest say why nothing \
+   was added. `other-media-type`: the resource has no display, or one that is \
+   not of the job's `mediaType`. `already-there`: the content has an anchored \
+   text, and the job does not name it as the one to replace. \
+   `content-unrecorded`: the display's file holds bytes the record does not \
+   say it has, as when new content was saved there and is not recorded \
+   yet.\",\"type\":\"string\",\"enum\":[\"added\",\"other-media-type\",\"already-there\",\"content-unrecorded\"]},\"contentChecksum\":{\"description\":\"The \
+   content this is about, on a job that was to add a resource's anchored text: \
+   the checksum of the bytes the job read, or, where it read none, of the \
+   display's by the record. Absent where the record has none to name, since \
+   the resource has no display or its file holds bytes the record does not say \
+   it has; and on any other \
+   job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"anchoredText\"],\"additionalProperties\":false},\"AnchoredTextJobParams\":{\"description\":\"The \
+   parameters of a `yield` job that yields a resource's anchored text. The \
+   resource is the description's own `resourceId`. Whoever holds the job reads \
+   the bytes the resource's display has when it begins, and adds the text to \
+   the resource as theirs, or a decline that says why they have \
+   none.\",\"type\":\"object\",\"properties\":{\"yields\":{\"type\":\"string\",\"enum\":[\"anchored-text\"]},\"mediaType\":{\"$ref\":\"#/definitions/DerivedTextMediaType\",\"description\":\"The \
+   media type of the resource's display, without its parameters and in lower \
+   case: of the file the text is read from, which a worker says it reads. \
+   Where the display is of another type, nothing is \
+   added.\"},\"replaces\":{\"description\":\"The checksum of the anchored text \
+   this one is to take the place of. Where the bytes the display has by then \
+   have a text that is not named here, nothing is added. Where they have none, \
+   this says \
+   nothing.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"yields\",\"mediaType\"],\"additionalProperties\":false},\"AnchoredTextMade\":{\"description\":\"What \
+   a job made that makes a resource's anchored \
+   text.\",\"type\":\"object\",\"properties\":{\"anchoredText\":{\"description\":\"The \
+   checksum of the text that was added for the job, or of the decline that \
+   says there is none, whatever became of it \
+   since.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"anchoredText\"],\"additionalProperties\":false},\"AnchoredTextUpload\":{\"description\":\"The \
+   multipart upload that adds an anchored text to a resource: the file, and \
+   its AnchoredTextFields. It is sent and forwarded as a RepresentationUpload \
+   is, and by the same \
+   routes.\",\"allOf\":[{\"$ref\":\"#/definitions/AnchoredTextFields\"},{\"type\":\"object\",\"properties\":{\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
+   bytes, as the part carries \
+   them.\"}},\"required\":[\"file\"]}]},\"Annotation\":{\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"W3C \
    Web Annotation JSON-LD \
    context\",\"type\":\"string\",\"enum\":[\"http://www.w3.org/ns/anno.jsonld\"],\"default\":\"http://www.w3.org/ns/anno.jsonld\"},\"type\":{\"description\":\"W3C \
    Annotation \
@@ -5485,11 +5652,11 @@ let service_schemas =
    Present values are either a single body or a non-empty array of bodies; \
    there is no empty \
    array.\"},\"creator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Web \
-   Annotation creator \226\128\148 who requested the annotation. DERIVED by \
-   the knowledge base at write time, never accepted from an emitter (a payload \
-   carrying it is refused): the verified emitter of the write, or, when the \
-   write cites a job, the verified emitter of the job:create that produced it. \
-   A Person for human-requested work; a Software peer for autonomous-agent \
+   Annotation creator \226\128\148 whom the annotation was made for. DERIVED \
+   by the knowledge base at write time, never accepted from an emitter (a \
+   payload carrying it is refused): the verified emitter of the write, or, \
+   when the write cites a job, whoever that job was for. A Person for \
+   human-requested work; a Software peer for autonomous-agent \
    work.\"},\"created\":{\"description\":\"When the annotation was MADE \
    \226\128\148 the authoring moment, carried from the event that created it. \
    Not when a projection happened to write it: a store that rebuilds from the \
@@ -5512,11 +5679,14 @@ let service_schemas =
    knowledge base from the event that made the annotation: a write states it \
    beside the annotation, and one that carries it here is refused. Xynolog's \
    own member: the Web Annotation model has none for \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"@context\",\"type\",\"id\",\"motivation\",\"target\",\"created\"]},\"AnnotationAddedPayload\":{\"description\":\"Payload \
    for mark:added domain \
    event\",\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/definitions/Annotation\"},\"contentChecksum\":{\"description\":\"SHA-256 \
    of resource content at annotation \
-   time\",\"type\":\"string\"}},\"required\":[\"annotation\"]},\"AnnotationBodies\":{\"description\":\"What \
+   time\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job this annotation was added for, as the command that carried it cited it. \
+   Absent where it cited \
+   none.\"}},\"required\":[\"annotation\"]},\"AnnotationBodies\":{\"description\":\"What \
    an annotation's `body` holds: one body, or a non-empty list of them. There \
    is no empty list: an annotation with nothing to say has no \
    `body`.\",\"oneOf\":[{\"$ref\":\"#/definitions/AnnotationBody\"},{\"description\":\"Non-empty \
@@ -5560,7 +5730,13 @@ let service_schemas =
    id of the resource being \
    annotated\"},\"selector\":{\"$ref\":\"#/definitions/AnnotationSelector\",\"description\":\"Optional \
    selector to identify a specific segment of the source \
-   resource\"}},\"required\":[\"source\"]},\"ArchivistConfig\":{\"description\":\"Everything \
+   resource\"}},\"required\":[\"source\"]},\"AnnotationsMade\":{\"description\":\"What \
+   a job made that annotates a \
+   resource.\",\"type\":\"object\",\"properties\":{\"annotations\":{\"description\":\"How \
+   many annotations were added for the job and are still there. One that was \
+   there already was not added for it, so a job asked for twice makes none the \
+   second \
+   time.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"annotations\"],\"additionalProperties\":false},\"ArchivistConfig\":{\"description\":\"Everything \
    the Archivist reads at boot: nothing in it is defaulted by the Archivist. \
    The launcher writes it for the Archivist it starts, from the knowledge \
    base's stack documents, and the Archivist reads it from the path its \
@@ -5568,26 +5744,23 @@ let service_schemas =
    Started without `--config`, or with a path that names no file, the \
    Archivist refuses to start and says which. No secret is a value here. What \
    the knowledge base says of itself is not here either: its name, its \
-   `site.domain` and its `git.sync` are read from the committed \
-   `.xynolog/config.yaml` of the tree at `root`. The Archivist's other inputs \
-   are the environment variables \
-   definitions/tables/service_environment/variables.ml lists for it. A \
-   document that is not this schema's is refused at boot, by its first fault \
+   `site.domain` and its `git.sync` are read from the committed project file \
+   of the tree at `root`. The Archivist's other inputs are the environment \
+   variables definitions/tables/service_environment/variables.ml lists for it. \
+   A document that is not this schema's is refused at boot, by its first fault \
    (definitions/tables/service_environment/boot_refusals.ml's \
    `invalid`).\",\"type\":\"object\",\"properties\":{\"gatewayUrl\":{\"description\":\"The \
    URL the Archivist reaches the gateway at: its only route to the \
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Archivist's service account signs in at, and whose tokens it \
    admits callers of its HTTP surface by.\"},\"root\":{\"description\":\"The \
-   knowledge base's working tree: the directory holding `.xynolog/`. The event \
-   log, the content and the committed config are under \
+   knowledge base's working tree: the directory holding its folder \
+   (definitions/tables/archivist/layout.ml). The event log, the content and \
+   the committed config are under \
    it.\",\"type\":\"string\",\"minLength\":1},\"stateHome\":{\"description\":\"The \
    state volume, this knowledge base's alone: the Archivist keeps the \
    knowledge base's views and projections in it, at its \
-   top.\",\"type\":\"string\",\"minLength\":1},\"anchoredTextDir\":{\"description\":\"The \
-   anchored-text store, which only the Archivist mounts: the Smelter stores \
-   each entry in it over HTTP, and the Archivist serves \
-   it.\",\"type\":\"string\",\"minLength\":1},\"engines\":{\"$ref\":\"#/definitions/ArchivistEngines\"},\"port\":{\"description\":\"The \
+   top.\",\"type\":\"string\",\"minLength\":1},\"engines\":{\"$ref\":\"#/definitions/ArchivistEngines\"},\"port\":{\"description\":\"The \
    port the Archivist's HTTP surface answers on, `/health` \
    included.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"skipRebuild\":{\"description\":\"Whether \
    the Archivist serves the views it finds at boot instead of rebuilding them \
@@ -5601,17 +5774,20 @@ let service_schemas =
    staged.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"maxWaitMs\":{\"description\":\"The \
    longest a change waits to be staged while others keep arriving, measured \
    from the oldest pending \
-   change.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"flushMs\",\"maxWaitMs\"],\"additionalProperties\":false},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"gatewayUrl\",\"identity\",\"root\",\"stateHome\",\"anchoredTextDir\",\"engines\",\"port\",\"skipRebuild\",\"staging\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"ArchivistEngines\":{\"description\":\"The \
+   change.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"flushMs\",\"maxWaitMs\"],\"additionalProperties\":false},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"gatewayUrl\",\"identity\",\"root\",\"stateHome\",\"engines\",\"port\",\"skipRebuild\",\"staging\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"ArchivistEngines\":{\"description\":\"The \
    engine for each job and each Librarian actor, behind `browse:engines`: a \
    provider and a model, and no credential. It is the knowledge base's \
    Inference document's `engines` as they stand, with no fallback, so a job or \
    an actor absent here has no \
    engine.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
    engine each job is done with when software does it, keyed as a job \
-   description is: by `jobType`, and for `mark` by \
-   motivation.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
+   description is: by `jobType`, for `mark` by motivation, and for `yield` by \
+   what is \
+   yielded.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
    engine for `mark` jobs of each \
-   motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"#/definitions/Engine\"},\"commenting\":{\"$ref\":\"#/definitions/Engine\"},\"assessing\":{\"$ref\":\"#/definitions/Engine\"},\"linking\":{\"$ref\":\"#/definitions/Engine\"},\"tagging\":{\"$ref\":\"#/definitions/Engine\"}},\"additionalProperties\":false},\"yield\":{\"$ref\":\"#/definitions/Engine\"}},\"additionalProperties\":false},\"actors\":{\"description\":\"The \
+   motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"#/definitions/Engine\"},\"commenting\":{\"$ref\":\"#/definitions/Engine\"},\"assessing\":{\"$ref\":\"#/definitions/Engine\"},\"linking\":{\"$ref\":\"#/definitions/Engine\"},\"tagging\":{\"$ref\":\"#/definitions/Engine\"}},\"additionalProperties\":false},\"yield\":{\"description\":\"The \
+   engine for `yield` jobs of each thing a model \
+   yields.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/definitions/Engine\"}},\"additionalProperties\":false}},\"additionalProperties\":false},\"actors\":{\"description\":\"The \
    engine each Librarian actor that calls a model \
    asks.\",\"type\":\"object\",\"properties\":{\"gatherer\":{\"$ref\":\"#/definitions/Engine\"},\"matcher\":{\"$ref\":\"#/definitions/Engine\"}},\"additionalProperties\":false}},\"required\":[\"jobs\",\"actors\"],\"additionalProperties\":false},\"ArchivistEventsResponse\":{\"description\":\"A \
    page of one stream's events from one sequence number, inclusive, in log \
@@ -5656,7 +5832,9 @@ let service_schemas =
    language the annotations' own text is written in. BCP \
    47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
    language of the resource being read. BCP \
-   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"AttributedEvent\":{\"description\":\"A \
+   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"AssignedJobAppend\":{\"description\":\"A \
+   `job:assigned` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:assigned\"]},\"payload\":{\"$ref\":\"#/definitions/JobAssignedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"AttributedEvent\":{\"description\":\"A \
    persisted event as a history reply carries it: the stored event, and the \
    agent its `userId` identifies. The agent is derived when the reply is made \
    \226\128\148 the DID read into a Person or a Software agent, and its `name` \
@@ -5715,7 +5893,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Branded \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Branded \
    AnnotationId of the annotation whose body is being \
    updated\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Branded \
    ResourceId of the resource the annotation belongs \
@@ -5772,9 +5950,8 @@ let service_schemas =
    root\",\"type\":\"string\"},\"entries\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/DirectoryEntry\"}}},\"required\":[\"path\",\"entries\"],\"additionalProperties\":false},\"BrowseEnginesRequest\":{\"description\":\"Request \
    for the knowledge base's engines: those its Inference document \
    names\",\"type\":\"object\",\"properties\":{}},\"BrowseEnginesResult\":{\"description\":\"The \
-   knowledge base's engines: those its Inference document names, and the jobs \
-   it has each used \
-   for\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"engines\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/EngineEntry\"}}},\"required\":[\"engines\"]}},\"required\":[\"response\"]},\"BrowseEntityTypeClickedEvent\":{\"description\":\"Emitted \
+   knowledge base's engines: those its Inference document \
+   names.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"engines\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/EngineEntry\"}}},\"required\":[\"engines\"]}},\"required\":[\"response\"]},\"BrowseEntityTypeClickedEvent\":{\"description\":\"Emitted \
    when an entity type is clicked in the browse \
    panel\",\"type\":\"object\",\"properties\":{\"entityType\":{\"type\":\"string\"}},\"required\":[\"entityType\"]},\"BrowseEntityTypesRequest\":{\"description\":\"Request \
    to browse available entity \
@@ -5796,24 +5973,24 @@ let service_schemas =
    when a browse panel is \
    opened\",\"type\":\"object\",\"properties\":{\"panel\":{\"type\":\"string\"},\"scrollToAnnotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"motivation\":{\"$ref\":\"#/definitions/Motivation\"},\"anchorRect\":{\"$ref\":\"#/definitions/AnchorRect\"}},\"required\":[\"panel\"]},\"BrowsePanelToggleEvent\":{\"description\":\"Emitted \
    when a browse panel is \
-   toggled\",\"type\":\"object\",\"properties\":{\"panel\":{\"type\":\"string\"}},\"required\":[\"panel\"]},\"BrowseProfilesRequest\":{\"description\":\"Request \
-   for the profiles of some principals: the DIDs a reply mentions. Bounded by \
-   the question: a reader that has more asks in \
-   parts.\",\"type\":\"object\",\"properties\":{\"dids\":{\"description\":\"The \
-   principals asked \
-   after.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/UserId\"},\"minItems\":1,\"maxItems\":500,\"uniqueItems\":true}},\"required\":[\"dids\"],\"additionalProperties\":false},\"BrowseProfilesResult\":{\"description\":\"The \
-   profiles of the principals asked after: each that has one, keyed by DID. A \
-   DID with no profile is absent, and is named by no \
-   one.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
-   profile, keyed by \
-   DID.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false}},\"required\":[\"response\"]},\"BrowseResourceCloseEvent\":{\"description\":\"Emitted \
+   toggled\",\"type\":\"object\",\"properties\":{\"panel\":{\"type\":\"string\"}},\"required\":[\"panel\"]},\"BrowseProfilesRequest\":{\"description\":\"Asks \
+   who some principals are, or who everybody is that the knowledge base knows \
+   by \
+   name.\",\"type\":\"object\",\"properties\":{\"dids\":{\"description\":\"The \
+   principals asked after. A reader that has more asks in parts. Absent: \
+   everybody.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/UserId\"},\"minItems\":1,\"maxItems\":500,\"uniqueItems\":true}},\"required\":[],\"additionalProperties\":false},\"BrowseProfilesResult\":{\"description\":\"The \
+   principals asked after, or everybody, each with the name the knowledge base \
+   knows them by. One it knows no name of is \
+   absent.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"profiles\":{\"description\":\"Each \
+   a person or a program, in the order of their DIDs' \
+   bytes.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Agent\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false}},\"required\":[\"response\"]},\"BrowseResourceCloseEvent\":{\"description\":\"Emitted \
    when a resource is closed in the browse \
    panel\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"BrowseResourceOpenEvent\":{\"description\":\"Domain \
    intent to open a resource in the viewer: emitted locally by in-app link \
-   handlers and remotely by the launcher's tour verbs; the viewer translates \
-   it to host routing (nav:push), which never crosses the wire. Deliberately \
-   not named 'navigate' \226\128\148 that word and the nav:* prefix belong to \
-   the host-local framework \
+   handlers and remotely by another participant or a script; the viewer \
+   translates it to host routing (nav:push), which never crosses the wire. \
+   Deliberately not named 'navigate' \226\128\148 that word and the nav:* \
+   prefix belong to the host-local framework \
    layer.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"BrowseResourceReorderEvent\":{\"description\":\"Emitted \
    when resources are reordered in the browse \
    panel\",\"type\":\"object\",\"properties\":{\"oldIndex\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"newIndex\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"oldIndex\",\"newIndex\"]},\"BrowseResourceRequest\":{\"description\":\"Request \
@@ -5878,8 +6055,7 @@ let service_schemas =
    channel of the bus \
    registry.\",\"type\":\"string\",\"minLength\":1},\"payload\":{\"description\":\"The \
    channel's payload, validated against the schema its registry entry names. \
-   `_userId` and `_roles` are the gateway's to write: whatever a caller puts \
-   there is \
+   `_userId` is the gateway's to write: whatever a caller puts there is \
    replaced.\",\"type\":\"object\",\"additionalProperties\":true},\"scope\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    resource scope of a resource-bound broadcast. Publishers of those \
    broadcasts only; a command or request never carries \
@@ -5918,18 +6094,29 @@ let service_schemas =
    `x-xynolog-limits.heartbeatSeconds`. It carries no id, so it never disturbs \
    a client's last-seen \
    ids.\",\"type\":\"object\",\"properties\":{\"event\":{\"type\":\"string\",\"enum\":[\"ping\"]},\"data\":{\"type\":\"string\",\"maxLength\":0}},\"required\":[\"event\",\"data\"],\"additionalProperties\":false},\"BusResumeGap\":{\"description\":\"The \
-   payload of `bus:resume-gap`: a scope's `lastEventId` could not be honoured, \
-   so the client cannot trust that it has every persisted event of that scope \
-   and must refetch what it caches for it. Written by the gateway, never by a \
+   payload of `bus:resume-gap`: the client cannot trust that it has every \
+   persisted event of a scope and must refetch what it caches for it. Either \
+   the scope's `lastEventId` could not be honoured, or its entry carried none, \
+   and events may have been recorded after the client last asked and before \
+   the stream carried the scope. Written by the gateway, never by a \
    participant.\",\"type\":\"object\",\"properties\":{\"scope\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   scope of the subscription entry whose watermark \
-   failed.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
-   carried.\",\"type\":\"string\"},\"reason\":{\"description\":\"`unparseable-last-event-id`: \
-   the watermark is not a PersistedEventId. `scope-mismatch`: it names another \
-   scope. `retention-exceeded`: the record no longer holds the events after it \
-   (what it still holds is replayed first). `query-error`: the record could \
-   not be \
-   read.\",\"type\":\"string\",\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"lastSeenId\",\"reason\"],\"additionalProperties\":false},\"BusStreamMessage\":{\"description\":\"Every \
+   scope of the subscription entry it is \
+   about.\"},\"lastSeenId\":{\"description\":\"The watermark the entry \
+   carried. Absent when it carried \
+   none.\",\"type\":\"string\"},\"metadata\":{\"description\":\"Where the gap \
+   stands in the resource's record. Stated with `no-last-event-id`, and with \
+   no other \
+   reason.\",\"type\":\"object\",\"properties\":{\"sequenceNumber\":{\"description\":\"The \
+   gap stands for every event up to this one, and those after it follow on the \
+   stream. The message's id carries it (PersistedEventId), so it is sent back \
+   as the scope's `lastEventId`. 0 when the gap stands before the first \
+   event.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"],\"additionalProperties\":false},\"reason\":{\"description\":\"`no-last-event-id`: \
+   the entry carried no watermark. `unparseable-last-event-id`: the watermark \
+   is not a PersistedEventId. `scope-mismatch`: it names another scope. \
+   `retention-exceeded`: the record no longer holds the events after it (what \
+   it still holds is replayed first). `query-error`: the record could not be \
+   read, for an entry with a watermark or with \
+   none.\",\"type\":\"string\",\"enum\":[\"no-last-event-id\",\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\",\"query-error\"]}},\"required\":[\"scope\",\"reason\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"reason\":{\"enum\":[\"no-last-event-id\"]}},\"required\":[\"metadata\"],\"not\":{\"required\":[\"lastSeenId\"]}},{\"properties\":{\"reason\":{\"enum\":[\"unparseable-last-event-id\",\"scope-mismatch\",\"retention-exceeded\"]}},\"required\":[\"lastSeenId\"],\"not\":{\"required\":[\"metadata\"]}},{\"properties\":{\"reason\":{\"enum\":[\"query-error\"]}},\"not\":{\"required\":[\"metadata\"]}}]},\"BusStreamMessage\":{\"description\":\"Every \
    message the bus stream carries. A client ignores an `event` it does not \
    know; the gateway writes no \
    other.\",\"oneOf\":[{\"$ref\":\"#/definitions/BusEventMessage\"},{\"$ref\":\"#/definitions/BusPingMessage\"}]},\"BusSubscribeRequest\":{\"description\":\"Subscription \
@@ -5957,8 +6144,10 @@ let service_schemas =
    scope's last-seen PersistedEventId. The gateway replays this scope's \
    persisted events after it \226\128\148 those on the entry's channels \
    \226\128\148 before the live tail, and writes a scoped `bus:resume-gap` \
-   (BusResumeGap) when it cannot cover the \
-   gap.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
+   (BusResumeGap) when it cannot cover the gap. Absent for a scope the client \
+   has been given no such id on: the gateway then writes a `bus:resume-gap` \
+   whose id is \
+   one.\",\"type\":\"string\"}},\"required\":[\"scope\",\"channels\"],\"additionalProperties\":false},\"maxItems\":512},\"clientId\":{\"description\":\"Routing \
    address for correlated replies: a UUID minted once per bus-client lifetime \
    \226\128\148 per actor, not per connection, so it survives a reconnect and \
    two overlapping connections share it. A correlated reply is delivered to a \
@@ -5970,21 +6159,11 @@ let service_schemas =
    `A`\226\128\147`Z` and `a`\226\128\147`z`, the digits, `_` and `-`. Whoever \
    records the call chooses it. A model's own id for a call may be one, where \
    it is of this \
-   form.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"CancelledJobConclusion\":{\"description\":\"The \
-   dispatcher's word that it moved a job to `cancelled`: a pending one on a \
-   `job:cancel-requested` or a `job:cancel`, or a running one its worker \
-   stopped and confirmed with \
-   `job:cancel`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
-   set \
-   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"cancelledBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   cancelled record's `cancelledBy`: the DID of the principal who asked for \
-   the cancellation. Absent when the record has \
-   none.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\"]},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
+   form.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"CancelAcceptedJobAppend\":{\"description\":\"A \
+   `job:cancel-accepted` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:cancel-accepted\"]},\"payload\":{\"$ref\":\"#/definitions/JobCancelAcceptedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"CancelledJobAppend\":{\"description\":\"A \
+   `job:cancelled` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:cancelled\"]},\"payload\":{\"$ref\":\"#/definitions/JobCancelledPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"CloneResourceWithTokenResponse\":{\"type\":\"object\",\"properties\":{\"token\":{\"description\":\"Generated \
    clone token\",\"type\":\"string\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
    expires\",\"type\":\"string\"},\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"}},\"required\":[\"token\",\"expiresAt\",\"resource\"]},\"CommandError\":{\"description\":\"Error \
@@ -5999,8 +6178,9 @@ let service_schemas =
    deliberate spec change. `message` remains the human-readable text and is \
    unaffected. Members: `peer-unavailable` \226\128\148 the channel this \
    command was sent on has no subscriber, i.e. the service that answers it has \
-   not connected yet. Transient by nature (a peer still starting), which is \
-   what distinguishes it from a refusal: retrying is the correct response. \
+   not connected yet, or it could not reach or write what it needs for an \
+   answer: the record, or its own store. Transient by nature, which is what \
+   distinguishes it from a refusal: retrying is the correct response. \
    `not-found` \226\128\148 what this command named is not here: a resource, \
    or an annotation on one, that this knowledge base as the Archivist holds it \
    does not have, or a job the queue has no record of. A verdict, not a \
@@ -6008,18 +6188,13 @@ let service_schemas =
    `browse:resource-requested` it is never the answer of a view that is \
    missing or behind, so a consumer may act destructively on that one (the SDK \
    deletes a restored tab). Absence is not denial: a future 'exists, but not \
-   for you' must travel as its own code, never as this one. `unauthorized` \
-   \226\128\148 that code: the caller is authenticated but not permitted to do \
-   what it asked. A verdict about the CALLER, not the resource, so retrying \
-   under the same credential cannot succeed and a consumer must never spin on \
-   it; emitted by `job:claim` for a caller whose token carries no worker role. \
-   `none-pending` \226\128\148 a declined claim, not an error: the queue holds \
-   no pending job of the requested types. Nothing went wrong; the one code a \
-   consumer PARKS on, meaning 'nothing to do until a wake-up'. Emitted by \
-   `job:claim` only. A `job:claim` refusal carrying neither `unauthorized` nor \
-   `none-pending` is unclassified \226\128\148 a malformed record or a missing \
-   injection \226\128\148 and a consumer treats it as 'log it, assume \
-   nothing'.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"unauthorized\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
+   for you' must travel as its own code, never as this one. `not-registered` \
+   \226\128\148 a `job:claim` for a worker that its account has not \
+   registered, or no longer. Registering again mends it. `none-pending` \
+   \226\128\148 a declined claim, not an error: the queue has no job that the \
+   worker takes. Nothing went wrong; the one code a consumer PARKS on, meaning \
+   'nothing to do until a job is announced'. Emitted by `job:claim` \
+   only.\",\"type\":\"string\",\"enum\":[\"peer-unavailable\",\"not-found\",\"not-registered\",\"none-pending\"]},\"message\":{\"description\":\"Human-readable \
    error \
    message\",\"type\":\"string\"},\"details\":{\"description\":\"Optional \
    additional context (stack trace, field name, \
@@ -6036,7 +6211,24 @@ let service_schemas =
    language the annotations' own text is written in. BCP \
    47.\",\"type\":\"string\"},\"sourceLanguage\":{\"description\":\"The \
    language of the resource being read. BCP \
-   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"ConnectionState\":{\"title\":\"ConnectionState\",\"description\":\"Where \
+   47.\",\"type\":\"string\"}},\"required\":[\"motivation\"],\"additionalProperties\":false},\"CompletedJobAppend\":{\"description\":\"A \
+   `job:completed` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:completed\"]},\"payload\":{\"$ref\":\"#/definitions/JobCompletedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"CompletedJobSettleCommand\":{\"description\":\"Its \
+   holder says that a job is \
+   done.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   sender's attempt, which this \
+   ends.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"completed\"]},\"result\":{\"$ref\":\"#/definitions/JobResult\",\"description\":\"What \
+   the holder has to say of the work. A program states it, and a person need \
+   not. One of another kind of job than this one is refused. What was made is \
+   no part of it: the record says \
+   that.\"}},\"required\":[\"jobId\",\"attempt\",\"outcome\"],\"additionalProperties\":false},\"ConnectionState\":{\"title\":\"ConnectionState\",\"description\":\"Where \
    a client's stream is: one of the states of \
    definitions/tables/client/connection_states.ml, which says what each means \
    and where it \
@@ -6081,7 +6273,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"ConversationEndRunCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"calls\"]},\"ConversationEndRunCommand\":{\"description\":\"Bus \
    command to record that a run ended without an answer. An application that \
    starts again sends one for each run it left \
    open.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"outcome\":{\"$ref\":\"#/definitions/RunEnd\"},\"reason\":{\"description\":\"Why, \
@@ -6094,7 +6286,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"ConversationId\":{\"description\":\"A \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"outcome\"]},\"ConversationId\":{\"description\":\"A \
    conversation's id: a name, never a path. 1 to 128 of the letters \
    `a`\226\128\147`z`, the digits, `_` and `-`. It names the folder the \
    conversation is kept in, and has no capital, since a file system may ignore \
@@ -6128,7 +6320,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ConversationRun\":{\"description\":\"A \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"callId\",\"outcome\",\"told\"]},\"ConversationRun\":{\"description\":\"A \
    run of a model over a conversation, as the conversation's log recorded it: \
    what it was given, and how it stands. Its calls are in \
    ConversationRunDetail.\",\"type\":\"object\",\"properties\":{\"runId\":{\"$ref\":\"#/definitions/RunId\"},\"answersTurnId\":{\"$ref\":\"#/definitions/TurnId\",\"description\":\"The \
@@ -6147,7 +6339,7 @@ let service_schemas =
    `userId`.\"},\"instrument\":{\"description\":\"What they ran, by their own \
    account: the model and its settings, and the application. Absent when they \
    said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"started\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"started\":{\"description\":\"When \
    the run's start was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"},\"state\":{\"$ref\":\"#/definitions/ConversationRunState\"},\"ended\":{\"description\":\"When \
    what ended the run was recorded: its turn, or its end. Absent while it is \
@@ -6184,7 +6376,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"givenResourceIds\",\"shownFromTurnId\"]},\"ConversationSummary\":{\"description\":\"A \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"runId\",\"answersTurnId\",\"givenResourceIds\",\"shownFromTurnId\"]},\"ConversationSummary\":{\"description\":\"A \
    conversation, as a list of them shows \
    it.\",\"type\":\"object\",\"properties\":{\"conversationId\":{\"$ref\":\"#/definitions/ConversationId\"},\"title\":{\"description\":\"What \
    to call the conversation: the name it was given, or else the name of its \
@@ -6208,7 +6400,7 @@ let service_schemas =
    added the turn: the event's \
    `userId`.\"},\"instrument\":{\"description\":\"What they added it with, by \
    their own account. Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"added\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"added\":{\"description\":\"When \
    the turn was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"turnId\",\"message\",\"by\",\"added\"],\"additionalProperties\":false},\"CreateAnnotationRequest\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/definitions/Motivation\"},\"target\":{\"$ref\":\"#/definitions/AnnotationTarget\"},\"body\":{\"$ref\":\"#/definitions/AnnotationBodies\",\"description\":\"Optional \
    body. Omit for annotations whose motivation alone is meaningful \
@@ -6228,7 +6420,11 @@ let service_schemas =
    file of the service's own disk, never of the knowledge base: a service that \
    finds none starts each log as it starts one with no cursor, so losing it \
    costs time and never \
-   correctness.\",\"type\":\"string\",\"minLength\":1},\"DirEntry\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"dir\"]},\"name\":{\"description\":\"Entry \
+   correctness.\",\"type\":\"string\",\"minLength\":1},\"DerivedTextMediaType\":{\"description\":\"A \
+   media type whose text is derived: not its bytes decoded, but read from them \
+   and added to the resource as an anchored text. Each type whose `textSource` \
+   in definitions/tables/media_types/registry.ml is `derived`, and no \
+   other.\",\"type\":\"string\",\"enum\":[\"application/pdf\"]},\"DirEntry\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"dir\"]},\"name\":{\"description\":\"Entry \
    name (basename)\",\"type\":\"string\"},\"path\":{\"description\":\"Path \
    relative to project \
    root\",\"type\":\"string\"},\"mtime\":{\"description\":\"Last modified time \
@@ -6237,53 +6433,7 @@ let service_schemas =
    entry in a directory listing: a file, which may carry the resource it was \
    ingested as, or a subdirectory. Tell them apart by `type`, which is \
    required on both and \
-   single-valued.\",\"oneOf\":[{\"$ref\":\"#/definitions/FileEntry\"},{\"$ref\":\"#/definitions/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/definitions/FileEntry\",\"dir\":\"#/definitions/DirEntry\"}}},\"DiscoveredKB\":{\"title\":\"DiscoveredKB\",\"description\":\"One \
-   knowledge base the Xynolog launcher manages on this machine, as published \
-   in the discovery document (see DiscoveryDocument). Endpoints and identity \
-   only \226\128\148 never credentials; login remains the consumer's per-KB \
-   business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
-   the KB is reachable on from this machine (always \\\"localhost\\\" \
-   \226\128\148 local stacks bind locally and codespace KBs arrive through a \
-   local port \
-   forward)\",\"type\":\"string\"},\"port\":{\"description\":\"Local TCP port \
-   of the KB's API (the gateway port for a local stack; the allocated forward \
-   port for a codespace \
-   stack)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"placement\":{\"$ref\":\"#/definitions/KbPlacement\",\"description\":\"Where \
-   the stack actually runs. \\\"local\\\": containers on this machine. \
-   \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
-   here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \226\128\148 \
-   present for codespace placements, where the repo is the stack's \
-   identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"#/definitions/KbDid\",\"description\":\"The \
-   KB's did:web identifier, from its committed .xynolog/config.yaml \
-   \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB \
-   that declares no domain has no identity to publish, and the launcher \
-   refuses to start it rather than inventing or defaulting one. NOT unique \
-   within a document: a did names the knowledge base, not a running copy of \
-   it, so a local clone and a codespace of the same repo legitimately share \
-   one and both are published. host:port is the unique field (at most one \
-   entry per address), so consumers look up by ADDRESS and use the did to \
-   VERIFY that the copy they reached is the KB they meant \226\128\148 an \
-   address alone cannot say which KB is which, and an identity alone cannot \
-   say which copy.\"},\"siteName\":{\"description\":\"Human-readable site name \
-   from the KB's .xynolog/config.yaml (site.siteName), for \
-   display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The agent \
-   that owns this entry's lifecycle (the launcher writes \
-   \\\"xynolog-launcher\\\"). Consumers treat managed entries as authoritative \
-   for themselves \226\128\148 upsert on appearance, remove on disappearance \
-   \226\128\148 and never touch entries they did not \
-   write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]},\"DiscoveryDocument\":{\"title\":\"DiscoveryDocument\",\"description\":\"The \
-   launcher's KB discovery document \226\128\148 the schema of \
-   <stateDir>/discovery/kbs.json, which the Xynolog CLI (xynolog/cli) \
-   regenerates on every stack mutation and the Browser container mounts \
-   read-only at /discovery. NOT an API endpoint: a static document fetched \
-   same-origin by browsers (via the Browser's static server). An empty kbs \
-   list is meaningful (\\\"the launcher manages nothing right now\\\") and \
-   distinct from an absent \
-   file.\",\"type\":\"object\",\"properties\":{\"version\":{\"description\":\"Document \
-   schema version. Consumers MUST check it and ignore documents they do not \
-   understand.\",\"type\":\"integer\",\"enum\":[1],\"minimum\":1,\"maximum\":9007199254740991},\"kbs\":{\"description\":\"Every \
-   KB the launcher currently manages, local and \
-   forwarded\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/DiscoveredKB\"}}},\"required\":[\"version\",\"kbs\"]},\"DispatcherConfig\":{\"description\":\"Everything \
+   single-valued.\",\"oneOf\":[{\"$ref\":\"#/definitions/FileEntry\"},{\"$ref\":\"#/definitions/DirEntry\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"file\":\"#/definitions/FileEntry\",\"dir\":\"#/definitions/DirEntry\"}}},\"DispatcherConfig\":{\"description\":\"Everything \
    the dispatcher reads at boot: nothing in it is defaulted by the dispatcher. \
    The launcher writes it for the dispatcher it starts, from the knowledge \
    base's stack documents, and the dispatcher reads it from the path its \
@@ -6311,15 +6461,12 @@ let service_schemas =
    one.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"servers\"],\"additionalProperties\":false},\"port\":{\"description\":\"The \
    port the dispatcher answers `/health` \
    on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"timing\":{\"description\":\"The \
-   queue's clocks, in milliseconds. The launcher writes the values a \
-   deployment runs with; a test harness shrinks \
-   them.\",\"type\":\"object\",\"properties\":{\"tickMs\":{\"description\":\"How \
-   often the queue wakes workers again for its pending jobs and sweeps for \
-   dead workers. Waking them again is insurance against a lost wake-up, not \
-   dispatch.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"staleRunningMs\":{\"description\":\"How \
-   long a running job may go without progress, a checkpoint or a claim before \
-   its worker is presumed \
-   dead.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"ackWaitMs\":{\"description\":\"How \
+   queue's clocks, in milliseconds. None of them is on how long a job is held. \
+   The launcher writes the values a deployment runs with; a test harness \
+   shrinks \
+   them.\",\"type\":\"object\",\"properties\":{\"askAgainMs\":{\"description\":\"How \
+   soon the Steward asks again for what it could not read or ask \
+   for.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"ackWaitMs\":{\"description\":\"How \
    long the broker waits, after this dispatcher stops renewing a job's lease, \
    before redelivering its \
    message.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionMs\":{\"description\":\"How \
@@ -6327,15 +6474,15 @@ let service_schemas =
    not decode after its last write. Past it no list and no status gives the \
    job.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retentionSweepMs\":{\"description\":\"How \
    often the jobs and records past `retentionMs` are announced as let go of, \
-   and \
-   deleted.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"progressWriteIntervalMs\":{\"description\":\"The \
+   and deleted, and how often the Steward looks at every \
+   resource.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"progressWriteIntervalMs\":{\"description\":\"The \
    least time between two progress writes for one job. A report that comes \
    sooner waits, in place of any that waits already, and is written when this \
    has \
    passed.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"bootDeadlineMs\":{\"description\":\"How \
    long the dispatcher waits at boot for the broker before it exits, so that a \
    restart policy can \
-   retry.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"tickMs\",\"staleRunningMs\",\"ackWaitMs\",\"retentionMs\",\"retentionSweepMs\",\"progressWriteIntervalMs\",\"bootDeadlineMs\"],\"additionalProperties\":false},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"kb\",\"gatewayUrl\",\"identity\",\"queue\",\"port\",\"timing\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"DispatcherHealth\":{\"description\":\"The \
+   retry.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"askAgainMs\",\"ackWaitMs\",\"retentionMs\",\"retentionSweepMs\",\"progressWriteIntervalMs\",\"bootDeadlineMs\"],\"additionalProperties\":false},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"kb\",\"gatewayUrl\",\"identity\",\"queue\",\"port\",\"timing\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"DispatcherHealth\":{\"description\":\"The \
    dispatcher's liveness answer. It answers only once its queue has connected \
    and its bus pumps are attached, so a 200 means it can take \
    work.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"queue\":{\"description\":\"The \
@@ -6353,17 +6500,13 @@ let service_schemas =
    one names it on each write it produced with it (`instrument`). A person who \
    does a job uses \
    none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"#/definitions/InferenceProvider\"},\"model\":{\"description\":\"The \
-   model identifier, as the provider names \
-   it.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false},\"EngineEntry\":{\"description\":\"One \
+   model identifier, as the provider names it: at most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false},\"EngineEntry\":{\"description\":\"One \
    of the knowledge base's engines: a provider and a model its Inference \
-   document names, and the jobs the document has it used for. An engine is not \
-   a principal: whichever worker claims a job does it, under its own account, \
-   and names on each write the engine it used, if any. Carries no inference \
-   limits: the services that hold the inference credentials report those \
-   (InferenceLimitsResult).\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"},\"jobs\":{\"description\":\"The \
-   jobs the knowledge base's Inference document has this engine used for, as a \
-   claim names them. Absent for an engine only Librarian actors \
-   ask.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"}}},\"required\":[\"engine\"],\"additionalProperties\":false},\"EngineLimits\":{\"description\":\"The \
+   document names. An engine is not a principal: whoever takes a job does it, \
+   under their own account, and names on each write the engine they used, if \
+   any. Who takes which jobs, and with what engine, the dispatcher says \
+   (`job:workers-requested`).\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"}},\"required\":[\"engine\"],\"additionalProperties\":false},\"EngineLimits\":{\"description\":\"The \
    discovered limits of one \
    engine.\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"},\"limits\":{\"$ref\":\"#/definitions/InferenceLimits\"}},\"required\":[\"engine\",\"limits\"],\"additionalProperties\":false},\"EnrichedResourceEvent\":{\"description\":\"Wire \
    format for persisted events delivered over the bus SSE stream (GET \
@@ -6410,8 +6553,8 @@ let service_schemas =
    position in the event log (ordering \
    authority)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"sequenceNumber\"]},\"ExtractedText\":{\"description\":\"A \
    successful extraction: the anchored text plus its provenance. The \
-   'extracted' member of ExtractionOutcome, the record the anchored-text store \
-   holds.\",\"allOf\":[{\"$ref\":\"#/definitions/AnchoredText\"},{\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant \
+   'extracted' member of \
+   ExtractionOutcome.\",\"allOf\":[{\"$ref\":\"#/definitions/AnchoredText\"},{\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant \
    \226\128\148 both ExtractionOutcome members carry `kind`, single-valued: \
    the category here, the detail in \
    `method`.\",\"type\":\"string\",\"enum\":[\"extracted\"]},\"method\":{\"$ref\":\"#/definitions/ExtractionMethod\",\"description\":\"How \
@@ -6434,49 +6577,53 @@ let service_schemas =
    extraction yielded nothing, by \
    class.\"}},\"required\":[\"kind\",\"declined\"]},\"ExtractionDeclinedReason\":{\"description\":\"Why \
    extraction yielded nothing, by \
-   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]},\"ExtractionMethod\":{\"description\":\"How \
-   a text was extracted: a plain text taken as it is, a PDF's text layer read, \
-   a grid written as rows, a filled form's values read, or pixels read by \
-   OCR.\",\"type\":\"string\",\"enum\":[\"text-passthrough\",\"pdf-text-layer\",\"table\",\"form\",\"ocr\"]},\"ExtractionOutcome\":{\"description\":\"The \
-   full outcome of text extraction for one representation \226\128\148 the \
-   record the anchored-text store holds and the wire serves. Discriminated on \
+   class.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]},\"ExtractionMethod\":{\"description\":\"How \
+   a text was read: a PDF's text layer (`pdf-text-layer`), a grid written as \
+   rows (`table`), a filled form's values (`form`), pixels by OCR (`ocr`), or \
+   by somebody who wrote it out or corrected it, a person or a model \
+   (`transcribed`).\",\"type\":\"string\",\"enum\":[\"pdf-text-layer\",\"table\",\"form\",\"ocr\",\"transcribed\"]},\"ExtractionOutcome\":{\"description\":\"The \
+   full outcome of text extraction for one representation. Discriminated on \
    `kind`: 'extracted' \226\128\148 the anchored text with its provenance; \
    'declined' \226\128\148 a named decline. ocrConfidence is extraction \
    quality for operators, deliberately not anchor \
-   confidence.\",\"oneOf\":[{\"$ref\":\"#/definitions/ExtractedText\"},{\"$ref\":\"#/definitions/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/definitions/ExtractedText\",\"declined\":\"#/definitions/ExtractionDeclined\"}}},\"FailedJobConclusion\":{\"description\":\"The \
-   dispatcher's word that the dead-worker sweep concluded a running job whose \
-   worker had gone silent, as a `job:fail` would have: it is retried when its \
-   budget allows, and failed \
-   otherwise.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
-   set \
-   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"attempt\":{\"description\":\"Which attempt the sweep concluded, \
-   1-based: the job's `retryCount` before it, and \
-   one.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"error\":{\"description\":\"The \
-   sweep's error, the `presumed-dead` of \
-   definitions/tables/dispatcher/messages.ml.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
-   the job was put back to `pending` to be tried again, by the predicate a \
-   `job:fail` is judged \
-   by.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"outcome\",\"requester\",\"attempt\",\"error\",\"failureClass\",\"willRetry\"]},\"FailureClass\":{\"description\":\"The \
-   class of a job's failure, stated by the worker, where the failure is still \
+   confidence.\",\"oneOf\":[{\"$ref\":\"#/definitions/ExtractedText\"},{\"$ref\":\"#/definitions/ExtractionDeclined\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"extracted\":\"#/definitions/ExtractedText\",\"declined\":\"#/definitions/ExtractionDeclined\"}}},\"FailedJobAppend\":{\"description\":\"A \
+   `job:failed` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:failed\"]},\"payload\":{\"$ref\":\"#/definitions/JobFailedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"FailedJobSettleCommand\":{\"description\":\"Its \
+   holder says that they could not do a job. The dispatcher decides whether it \
+   is tried \
+   again.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   sender's attempt, which this \
+   ends.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"error\":{\"$ref\":\"#/definitions/JobError\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"completedUnits\":{\"description\":\"The \
+   units whose annotations are all recorded. A later attempt skips them. The \
+   queue adds them to those it \
+   has.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
+   furthest each unit begun got, keyed by unit, with what it had counted \
+   there. A unit named in `completedUnits` is stated here too, by the cursor \
+   it ended at. A cursor never says a unit is finished; only `completedUnits` \
+   does. The queue keeps the furthest of each unit, so one that is said late \
+   moves none \
+   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"jobId\",\"attempt\",\"outcome\",\"error\"],\"additionalProperties\":false},\"FailureClass\":{\"description\":\"The \
+   class of a job's failure, stated by its holder, where the failure is still \
    typed: at the gateway it is already text, and classing a failure by its \
-   text is what this exists to avoid. A job no worker concluded, because its \
-   worker stopped reporting, is classed by the dispatcher, as 'transient'. \
-   Each value is a claim. 'transient': nothing about the request was judged \
-   (the worker's own bound ran out, the provider said not now), so another \
-   attempt may succeed. 'deterministic': the same request cannot succeed on a \
-   second attempt. 'withheld': the model's provider had the request and \
-   withheld its answer, by a refusal or a content filter, and the same request \
-   is withheld again; nothing broke. A 'deterministic' or a 'withheld' failure \
-   is not retried, whatever retry budget is left. ABSENT means the failure was \
-   not classified, which is not the claim 'transient' makes; it is retried as \
-   a transient one is. Only a failure known to be deterministic or withheld is \
-   called so: calling a transient failure either one halves reliability, where \
-   the reverse costs one wasted \
+   text is what this exists to avoid. Each value is a claim. 'transient': \
+   nothing about the request was judged (the worker's own bound ran out, the \
+   provider said not now), so another attempt may succeed. 'deterministic': \
+   the same request cannot succeed on a second attempt. 'withheld': the \
+   model's provider had the request and withheld its answer, by a refusal or a \
+   content filter, and the same request is withheld again; nothing broke. A \
+   'deterministic' or a 'withheld' failure is not retried, whatever retry \
+   budget is left. ABSENT means the failure was not classified, which is not \
+   the claim 'transient' makes; it is retried as a transient one is. Only a \
+   failure known to be deterministic or withheld is called so: calling a \
+   transient failure either one halves reliability, where the reverse costs \
+   one wasted \
    attempt.\",\"type\":\"string\",\"enum\":[\"transient\",\"deterministic\",\"withheld\"]},\"FileEntry\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"file\"]},\"name\":{\"description\":\"Entry \
    name (basename)\",\"type\":\"string\"},\"path\":{\"description\":\"Path \
    relative to project \
@@ -6508,10 +6655,12 @@ let service_schemas =
    started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"streamDrops\":{\"description\":\"How \
    many times its stream has dropped since it \
    started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"sweep\",\"stopped\",\"refused\",\"streamDrops\"],\"additionalProperties\":false},\"FragmentSelector\":{\"description\":\"W3C \
-   Web Annotation FragmentSelector: a part of a PDF, named by an RFC 3778 \
-   fragment, or of audio or video, named by a Media Fragments one. The \
-   resource's media type says which of the two its value is read as, whether \
-   or not `conformsTo` \
+   Web Annotation FragmentSelector: a part of a PDF, named by RFC 3778's \
+   parameters `page` and `viewrect`, or of audio or video, named by a Media \
+   Fragments fragment. A `viewrect` here is measured from the page's bottom \
+   left corner, and not from the top left as in the RFC \
+   (contract/W3C-SELECTORS.md). The resource's media type says which of the \
+   two its value is read as, whether or not `conformsTo` \
    does.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"FragmentSelector\"]},\"value\":{\"description\":\"The \
    fragment, without its '#' (e.g., 'page=1&viewrect=100,200,50,30' of a PDF, \
    't=12.5,17' of audio or \
@@ -6528,7 +6677,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"tag\"]},\"FrameAddOk\":{\"description\":\"Success \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"tag\"]},\"FrameAddOk\":{\"description\":\"Success \
    reply to a command that adds to the KB's vocabulary, matched to the \
    originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/FrameAddOkResponse\"}},\"required\":[\"response\"]},\"FrameAddOkResponse\":{\"description\":\"What \
@@ -6549,7 +6698,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"schema\"]},\"GatewayConfig\":{\"description\":\"Everything \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"schema\"]},\"GatewayConfig\":{\"description\":\"Everything \
    the gateway reads at boot: nothing in it is defaulted by the gateway. The \
    launcher writes it for the gateway it starts \226\128\148 from the \
    knowledge base's committed identity and its stack documents \226\128\148 \
@@ -6731,10 +6880,10 @@ let service_schemas =
    graph.\",\"type\":\"object\",\"additionalProperties\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxProperties\":100}}},\"inferredRelationshipSummary\":{\"description\":\"LLM-generated \
    summary of the focal anchor's relationships in the knowledge \
    graph\",\"type\":\"string\"}},\"required\":[\"focus\",\"graph\",\"metadata\"]},\"GenerationJobParams\":{\"description\":\"The \
-   parameters of a `yield` job: what it is asked to make \
-   (GenerationJobRequest) and the gathered context it is made from. The job's \
-   resource is derived from `context.focus` by the dispatcher (resource focus \
-   \226\134\146 focus.resource; annotation focus \226\134\146 \
+   parameters of a `yield` job that yields a resource: what it is asked to \
+   make (GenerationJobRequest) and the gathered context it is made from. The \
+   job's resource is derived from `context.focus` by the dispatcher (resource \
+   focus \226\134\146 focus.resource; annotation focus \226\134\146 \
    focus.sourceResource, with the worker binding to focus.annotation), and the \
    dispatcher refuses a parameter this schema does not \
    name.\",\"allOf\":[{\"$ref\":\"#/definitions/GenerationJobRequest\"},{\"type\":\"object\",\"properties\":{\"context\":{\"$ref\":\"#/definitions/GatheredContext\",\"description\":\"The \
@@ -6745,13 +6894,15 @@ let service_schemas =
    REJECTS a caller-supplied id \226\128\148 the context is authoritative. \
    Under `cite`, the ids its embedding carries are the only valid citation \
    targets.\"}},\"required\":[\"context\"]}]},\"GenerationJobRequest\":{\"description\":\"What \
-   a `yield` job is asked to make: every parameter of GenerationJobParams but \
-   its `context`, the input the resource is made from. It is what `job:queued` \
-   carries of the job's \
-   parameters.\",\"type\":\"object\",\"properties\":{\"title\":{\"description\":\"Title \
-   of the generated resource. Not empty: the gateway refuses a `job:create` \
-   whose title \
-   is.\",\"type\":\"string\",\"minLength\":1},\"storageUri\":{\"description\":\"Storage \
+   a `yield` job that yields a resource is asked to make: every parameter of \
+   GenerationJobParams but its `context`, the input the resource is made from. \
+   It is what everybody is told of the \
+   job.\",\"type\":\"object\",\"properties\":{\"yields\":{\"description\":\"What \
+   the job yields: a resource. A job that yields a resource's anchored text \
+   takes other \
+   parameters.\",\"type\":\"string\",\"enum\":[\"resource\"]},\"title\":{\"description\":\"What \
+   the resource it makes is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"Storage \
    URI for the generated resource's content \226\128\148 AUTHORITATIVE: the \
    worker writes exactly here and never derives a location from the title. Not \
    empty, and there is no fallback: the gateway refuses a `job:create` whose \
@@ -6802,7 +6953,7 @@ let service_schemas =
    against the gathered context (an id it did not show is dropped, with a \
    warning), takes every token out of the stored content, and mints a W3C \
    linking annotation on the new resource over exactly the words each token \
-   cites.\",\"type\":\"boolean\"}},\"required\":[\"title\",\"storageUri\"]},\"GetAnnotationHistoryResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"events\",\"total\",\"annotationId\",\"resourceId\"]},\"GetAnnotationResponse\":{\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/definitions/Annotation\"},\"resource\":{\"anyOf\":[{\"$ref\":\"#/definitions/ResourceDescriptor\"},{\"type\":\"null\"}]},\"resolvedResource\":{\"anyOf\":[{\"$ref\":\"#/definitions/ResourceDescriptor\"},{\"type\":\"null\"}]}},\"required\":[\"annotation\",\"resource\",\"resolvedResource\"]},\"GetAnnotationsResponse\":{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Annotation\"}},\"total\":{\"description\":\"Total \
+   cites.\",\"type\":\"boolean\"}},\"required\":[\"yields\",\"title\",\"storageUri\"]},\"GetAnnotationHistoryResponse\":{\"type\":\"object\",\"properties\":{\"events\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/AttributedEvent\"}},\"total\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"events\",\"total\",\"annotationId\",\"resourceId\"]},\"GetAnnotationResponse\":{\"type\":\"object\",\"properties\":{\"annotation\":{\"$ref\":\"#/definitions/Annotation\"},\"resource\":{\"anyOf\":[{\"$ref\":\"#/definitions/ResourceDescriptor\"},{\"type\":\"null\"}]},\"resolvedResource\":{\"anyOf\":[{\"$ref\":\"#/definitions/ResourceDescriptor\"},{\"type\":\"null\"}]}},\"required\":[\"annotation\",\"resource\",\"resolvedResource\"]},\"GetAnnotationsResponse\":{\"type\":\"object\",\"properties\":{\"annotations\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Annotation\"}},\"total\":{\"description\":\"Total \
    number of \
    annotations\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/definitions/Motivation\",\"description\":\"Motivation \
    filter applied (if \
@@ -6819,7 +6970,10 @@ let service_schemas =
    limit the page was made \
    with.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"referencedBy\",\"total\",\"offset\",\"limit\"]},\"GetResourceByTokenResponse\":{\"type\":\"object\",\"properties\":{\"sourceResource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"expiresAt\":{\"description\":\"ISO \
    8601 timestamp when token \
-   expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
+   expires\",\"type\":\"string\"}},\"required\":[\"sourceResource\",\"expiresAt\"]},\"GetResourceResponse\":{\"description\":\"A \
+   resource's description, in JSON-LD: its descriptor, which lists its \
+   representations, and all its \
+   annotations.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"#/definitions/ResourceDescriptor\"},\"annotations\":{\"description\":\"All \
    annotations for the resource (highlights, references, assessments, \
    etc.)\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Annotation\"}}},\"required\":[\"resource\",\"annotations\"]},\"GetTagSchemasResponse\":{\"type\":\"object\",\"properties\":{\"tagSchemas\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/TagSchema\"}}},\"required\":[\"tagSchemas\"]},\"GivenTextKind\":{\"description\":\"Which \
    text a model is given beside a conversation: its `instructions`, or its \
@@ -6896,7 +7050,7 @@ let service_schemas =
    (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
    the endpoint is a gateway reached over \
    HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
-   gateway's host, as a person or a discovery document gave \
+   gateway's host, as a person or the launcher gave \
    it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
    port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
    the gateway is reached \
@@ -6928,12 +7082,10 @@ let service_schemas =
    what the model catalogue says, M6 to M8). Consumers treat only an explicit \
    false as 'hide temperature controls' \226\128\148 absence means no \
    claim.\",\"type\":\"boolean\"}},\"required\":[\"contextTokens\",\"maxOutputTokens\"]},\"InferenceLimitsRequest\":{\"description\":\"Request \
-   for the inference limits of the engines one service holds a client for. \
-   Answered on job:limits-requested by the worker, and on \
-   gather:limits-requested and match:limits-requested by the librarian: each \
-   service that holds an inference credential reports for its own engines, so \
-   no other service needs \
-   one.\",\"type\":\"object\",\"properties\":{}},\"InferenceLimitsResult\":{\"description\":\"The \
+   for the inference limits of the engines the librarian holds a client for, \
+   on gather:limits-requested and match:limits-requested. Whoever runs a \
+   worker says the limits of its engine as it registers it \
+   (JobWorker).\",\"type\":\"object\",\"properties\":{}},\"InferenceLimitsResult\":{\"description\":\"The \
    inference limits one service discovered for the engines it holds a client \
    for. An engine whose discovery is currently unavailable is \
    absent.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"limits\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/EngineLimits\"}}},\"required\":[\"limits\"]}},\"required\":[\"response\"]},\"InferenceProvider\":{\"description\":\"The \
@@ -6949,17 +7101,19 @@ let service_schemas =
    gateway \
    verified.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
    the thing is called. A model's is the identifier its provider gives it \
-   (e.g. gemma2:27b, \
-   claude-sonnet-5).\",\"type\":\"string\",\"minLength\":1},\"provider\":{\"description\":\"Who \
-   serves the thing, where somebody does (e.g. ollama, \
-   anthropic).\",\"type\":\"string\",\"minLength\":1},\"version\":{\"description\":\"Which \
-   version of the thing it \
-   was.\",\"type\":\"string\",\"minLength\":1},\"settings\":{\"description\":\"How \
-   the thing was set (e.g. temperature, maxTokens): names of the writer's \
-   choosing, each with a number, true or false, or a text of at most 256 code \
-   points. A name a credential goes by is refused; a credential under any \
-   other name is recorded as any setting \
-   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"minProperties\":1,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JanusGraphConfig\":{\"description\":\"A \
+   (e.g. gemma2:27b, claude-sonnet-5). At most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"provider\":{\"description\":\"Who \
+   serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 \
+   code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"version\":{\"description\":\"Which \
+   version of the thing it was. At most 256 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256},\"settings\":{\"description\":\"How \
+   the thing was set (e.g. temperature, maxTokens): at most 64 settings, by \
+   names of the writer's choosing of at most 64 code points, each a number, \
+   true or false, or a text of at most 256 code points. A name a credential \
+   goes by is refused; a credential under any other name is recorded as any \
+   setting \
+   is.\",\"type\":\"object\",\"additionalProperties\":{\"anyOf\":[{\"type\":\"number\"},{\"type\":\"boolean\"},{\"type\":\"string\",\"maxLength\":256}]},\"propertyNames\":{\"type\":\"string\",\"maxLength\":64},\"minProperties\":1,\"maxProperties\":64,\"allOf\":[{\"not\":{\"required\":[\"token\"]}},{\"not\":{\"required\":[\"cloneToken\"]}},{\"not\":{\"required\":[\"accessToken\"]}},{\"not\":{\"required\":[\"access_token\"]}},{\"not\":{\"required\":[\"refreshToken\"]}},{\"not\":{\"required\":[\"refresh_token\"]}},{\"not\":{\"required\":[\"apiKey\"]}},{\"not\":{\"required\":[\"api_key\"]}},{\"not\":{\"required\":[\"clientSecret\"]}},{\"not\":{\"required\":[\"client_secret\"]}},{\"not\":{\"required\":[\"secret\"]}},{\"not\":{\"required\":[\"password\"]}},{\"not\":{\"required\":[\"authorization\"]}},{\"not\":{\"required\":[\"Authorization\"]}},{\"not\":{\"required\":[\"x-api-key\"]}},{\"not\":{\"required\":[\"x-goog-api-key\"]}}]}},\"required\":[\"name\"],\"additionalProperties\":false},\"JanusGraphConfig\":{\"description\":\"A \
    graph kept in a JanusGraph server, asked in Gremlin over HTTP, so the \
    server must serve HTTP. No service has been run against \
    one.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"janusgraph\"]},\"host\":{\"description\":\"The \
@@ -6967,211 +7121,275 @@ let service_schemas =
    host.\",\"type\":\"string\",\"minLength\":1},\"port\":{\"description\":\"The \
    port its Gremlin endpoint answers HTTP \
    on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"type\",\"host\",\"port\"],\"additionalProperties\":false},\"Job\":{\"description\":\"A \
-   job as the dispatcher holds it. Its `status` decides which timestamps and \
-   outcome fields it carries. It is what the queue stores, inside a JobRecord, \
-   what a claim returns (`job:claimed`, always `running`), and what a status \
-   and a list answer and an announcement tells (`job:status-result`, \
-   `job:list-result`, `job:announce`), a `yield` job's params there without \
-   their \
-   `context`.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobPending\"},{\"$ref\":\"#/definitions/JobRunning\"},{\"$ref\":\"#/definitions/JobComplete\"},{\"$ref\":\"#/definitions/JobFailed\"},{\"$ref\":\"#/definitions/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/definitions/JobPending\",\"running\":\"#/definitions/JobRunning\",\"complete\":\"#/definitions/JobComplete\",\"failed\":\"#/definitions/JobFailed\",\"cancelled\":\"#/definitions/JobCancelled\"}}},\"JobAnnouncement\":{\"description\":\"How \
+   job as the dispatcher holds it, and as everybody is given it: stored, \
+   answered, listed and announced alike, so that one `metadata.revision` is \
+   one job. Its `status` decides what else it says. What a job that yields a \
+   resource is to make it from, its `context`, is never in it: it stands \
+   beside the job where the queue stores it, in a JobRecord, and where whoever \
+   holds it is given it (`job:take-ok`, \
+   `job:claimed`).\",\"oneOf\":[{\"$ref\":\"#/definitions/JobPending\"},{\"$ref\":\"#/definitions/JobRunning\"},{\"$ref\":\"#/definitions/JobComplete\"},{\"$ref\":\"#/definitions/JobFailed\"},{\"$ref\":\"#/definitions/JobCancelled\"}],\"discriminator\":{\"propertyName\":\"status\",\"mapping\":{\"pending\":\"#/definitions/JobPending\",\"running\":\"#/definitions/JobRunning\",\"complete\":\"#/definitions/JobComplete\",\"failed\":\"#/definitions/JobFailed\",\"cancelled\":\"#/definitions/JobCancelled\"}}},\"JobAnnouncement\":{\"description\":\"How \
    a job stands, which the dispatcher tells every client each time it has \
-   written a change of one: created, claimed, its progress recorded, asked to \
-   stop, put back to `pending`, or ended; and when the queue lets go of one. \
-   It says what a status would. One may be said more than once, and two that \
-   carry a job may arrive in either order: the one whose job has the higher \
-   `metadata.revision` is the later. That the queue has let go of a job is the \
-   last said of \
+   written a change of one: asked for, taken, its progress recorded, asked to \
+   stop, waiting again, or ended; when a job that waits may be claimed that \
+   was passed over; and when the queue lets go of one. It says what a status \
+   would. One may be said more than once, and two that carry a job may arrive \
+   in either order: the one whose job has the higher `metadata.revision` is \
+   the later. That the queue has let go of a job is the last said of \
    it.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
    dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
    set \
    this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
    job's id, its \
    `metadata.id`.\"},\"job\":{\"$ref\":\"#/definitions/Job\",\"description\":\"The \
-   job as `job:status-result` gives it: a `yield` job's params are without \
-   their `context`. Absent: the queue has let go of the job, and has it no \
-   longer.\"}},\"required\":[\"jobId\"]},\"JobAssignCommand\":{\"description\":\"Bus \
-   command the dispatcher emits, under its own service identity, immediately \
-   after it accepts a job:claim \226\128\148 the correlated job:claimed reply \
-   is unchanged. The Stower persists it as job:assigned. It is the one fact \
-   only the dispatcher can vouch for: which holder took which job, and who \
-   requested it. A later write citing `jobId` is checked against the holder \
-   and its `creator` derived from the requester by reading the resource's own \
-   log, with nothing outside the \
-   record.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   job. Absent: the queue has let go of it, or never had one of this id, and \
+   has it no \
+   longer.\"}},\"required\":[\"jobId\"]},\"JobAppendCommand\":{\"description\":\"The \
+   dispatcher has the Archivist append one event of a job to the log of the \
+   job's resource, and is told how the job stands by that log. The event is \
+   appended only if the log has as many of the job's events as the dispatcher \
+   knew when it decided. Without an event it asks \
+   alone.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
    dispatcher's service DID, injected by the /bus/emit gateway. Clients do not \
    set \
-   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   job's resource \226\128\148 for a generation, the source it generates from. \
-   The assignment is persisted on this resource's \
-   log.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"DID \
-   of the claimant whose claim was accepted \226\128\148 the `_userId` the \
-   gateway stamped on the job:claim, restated by the \
-   dispatcher.\"},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"DID \
-   of the emitter of the job:create that produced this job \226\128\148 the \
-   `_userId` the gateway stamped on that create, restated by the \
-   dispatcher.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"holder\",\"requester\"]},\"JobAssignedPayload\":{\"description\":\"Payload \
-   for job:assigned \226\128\148 the dispatcher's own record that it accepted \
-   a claim. Emitted by the dispatcher under its service identity after a \
-   successful job:claim (the correlated job:claimed reply is unchanged). This \
-   is the one fact only the dispatcher can vouch for: which holder took which \
-   job, and who requested it. The Stower persists it beside job:started so \
-   that a write citing `jobId` can be checked against the holder and its \
-   `creator` derived from the requester with no read outside the event \
-   log.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   job's resource \226\128\148 for a generation, the source it generates from. \
-   Job events are scoped \
-   here.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"DID \
-   of the emitter whose claim the dispatcher accepted. The bus stamped it on \
-   the job:claim as `_userId`; the dispatcher restates it here under its own \
-   identity.\"},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"DID \
-   of the emitter of the job:create that produced this job. The dispatcher \
-   restates the `_userId` the gateway stamped on that \
-   create.\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"holder\",\"requester\"]},\"JobCancelCommand\":{\"description\":\"A \
-   worker's settling of a running job it holds whose work it has stopped for a \
-   cancellation \226\128\148 the queue moves the job to cancelled/. Distinct \
-   from JobCancelRequest (the client\226\134\146worker REQUEST to stop): this \
-   is the worker saying it did, so the running job is never yanked to \
-   cancelled/ out from under a live worker (the roach-motel \
-   race).\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Lets the UI route cancellation \
-   feedback to a specific \
-   annotation.\"},\"completedUnits\":{\"description\":\"The units the worker \
-   had finished when it stopped. Recorded on the cancelled job's metadata so \
-   the work already done stays \
-   visible.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
-   furthest each unit begun got, keyed by unit, with what it had counted there \
-   \226\128\148 the grain `completedUnits` cannot express. A unit named in \
-   `completedUnits` is stated here too, by the cursor it ended at: a later \
-   attempt skips it whole and counts it by that cursor. A cursor never says a \
-   unit is finished; only `completedUnits` does. Merged monotonically per \
-   unit, finished or not: a stale snapshot must never move a cursor \
-   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"JobCancelRequest\":{\"description\":\"Request \
-   to cancel one job, named by its id. A pending job is cancelled immediately \
-   by the dispatcher. A running job is cancelled only by the worker that holds \
-   it: the worker stops its work and settles the job with `job:cancel` \
-   (JobCancelCommand). The queue is never made to yank a running job out from \
-   under a live \
-   worker.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobCancelResult\":{\"description\":\"What \
-   a cancel did, in the `response` of `job:cancel-ok`: whether the queue acted \
-   on the job it named. A pending job is cancelled outright; a running one is \
-   left to its worker, so for it true means accepted, not \
-   stopped.\",\"type\":\"object\",\"properties\":{\"cancelled\":{\"description\":\"True \
-   when the queue acted on the job; false when the job is unknown, is over, or \
-   left the state it was found in before the queue could \
-   act.\",\"type\":\"boolean\"}},\"required\":[\"cancelled\"]},\"JobCancelled\":{\"description\":\"A \
-   job cancelled before it \
-   concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
-   its claim was made; absent when it was cancelled while \
-   pending.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
-   was \
-   cancelled.\",\"type\":\"string\"},\"cancelledBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal who asked for the cancellation: whoever sent the \
-   `job:cancel-requested` that cancelled it pending, or whose request its \
-   running record held. Absent when the queue has no record of who asked: the \
-   worker that stopped it is not named in their \
-   place.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\"],\"additionalProperties\":false},\"JobCancelledPayload\":{\"description\":\"Payload \
-   for the job:cancelled domain event: the dispatcher's `job:conclude` of a \
-   cancellation, recorded in the job's resource's \
-   stream.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"cancelledBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal who asked for the cancellation. Absent when the \
-   `job:conclude` names \
-   nobody.\"}},\"required\":[\"jobId\",\"jobType\",\"requester\"]},\"JobCheckpointCommand\":{\"description\":\"Command \
-   to persist a running job's completed-unit checkpoint AT unit completion. \
-   Distinct from JobFailCommand's checkpoint, which lands only on a clean \
-   failure: a worker that dies (crash/OOM/kill) never emits job:fail, so this \
-   durable, unthrottled write is what lets the janitor's stale-running \
-   recovery resume a dead worker's job rather than redo its finished \
-   units.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"completedUnits\":{\"description\":\"Entity-type \
-   units whose annotations have been fully emitted so far. Unioned into the \
-   running job's metadata checkpoint; a retry after recovery skips \
-   them.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
-   furthest each unit begun got, keyed by unit, with what it had counted there \
-   \226\128\148 the grain `completedUnits` cannot express. A unit named in \
-   `completedUnits` is stated here too, by the cursor it ended at: a later \
-   attempt skips it whole and counts it by that cursor. A cursor never says a \
-   unit is finished; only `completedUnits` does. Merged monotonically per \
-   unit, finished or not: a stale snapshot must never move a cursor \
-   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"jobId\",\"completedUnits\"]},\"JobClaimCommand\":{\"description\":\"Claim \
-   the NEXT pending job that matches one of `accepts` (atomic: pending \
-   \226\134\146 running). A job:queued is a WAKE-UP, not a reservation: the \
-   claimed job may differ from the one it names, and two claims after one \
-   wake-up both succeed on different jobs instead of racing for one. \
-   job:claimed carries the claimed job; job:claim-failed reports that nothing \
-   matching is \
-   pending.\",\"type\":\"object\",\"properties\":{\"accepts\":{\"description\":\"The \
-   jobs this claim takes. A job is handed over when it matches any one of \
-   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   claimant's DID, injected by the /bus/emit gateway. Clients do not set this. \
-   The dispatcher records it as the holder on \
-   job:assigned.\"},\"_roles\":{\"description\":\"The claimant's capabilities \
-   (the token's `roles`), injected by the /bus/emit gateway. Clients do not \
-   set this. The dispatcher authorizes the claim by capability \226\128\148 it \
-   admits the claim only when this carries the worker role \226\128\148 so a \
-   claimant that is not a worker for this knowledge base is refused before the \
-   queue is \
-   consulted.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"accepts\"]},\"JobClaimedResult\":{\"description\":\"The \
-   reply to a successful `job:claim`: the claimed job, now running under the \
-   claimant.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobRunning\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobComplete\":{\"description\":\"A \
-   job its worker \
-   completed.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"complete\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
-   the claim that completed it was \
-   made.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
-   completed.\",\"type\":\"string\"},\"result\":{\"$ref\":\"#/definitions/JobStoredResult\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"completedAt\",\"result\"],\"additionalProperties\":false},\"JobCompleteCommand\":{\"description\":\"A \
-   job's worker says the job is complete. The result it carries is its verb's: \
-   a `mark` job's counts or the resource a `yield` job made, or a decline from \
-   either. A completion whose result is the other verb's is refused where the \
-   command is \
-   admitted.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobCompleteCommand\"},{\"$ref\":\"#/definitions/YieldJobCompleteCommand\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/definitions/MarkJobCompleteCommand\",\"yield\":\"#/definitions/YieldJobCompleteCommand\"}}},\"JobCompletedPayload\":{\"description\":\"Payload \
-   for job:completed domain \
-   event\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job was attached to, when \
-   applicable\"},\"totalSteps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"foundCount\":{\"description\":\"For \
-   detection: total entities \
-   found\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resultResourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"For \
-   generation: ID of generated \
-   resource\"},\"annotationUri\":{\"description\":\"For generation: URI of \
-   annotation that triggered \
-   generation\",\"type\":\"string\"},\"result\":{\"description\":\"Full result \
-   object for \
-   extensibility\",\"type\":\"object\",\"additionalProperties\":true}},\"required\":[\"jobId\",\"jobType\"]},\"JobConclusion\":{\"description\":\"What \
-   the dispatcher says when it concludes a job itself, where no worker's \
-   `job:complete` or `job:fail` says so: a cancellation, or the dead-worker \
-   sweep's conclusion. It is emitted once the transition is written, reaches \
-   every client, and is recorded in the job's resource's stream, as \
-   `job:cancelled` or \
-   `job:failed`.\",\"oneOf\":[{\"$ref\":\"#/definitions/CancelledJobConclusion\"},{\"$ref\":\"#/definitions/FailedJobConclusion\"}],\"discriminator\":{\"propertyName\":\"outcome\",\"mapping\":{\"cancelled\":\"#/definitions/CancelledJobConclusion\",\"failed\":\"#/definitions/FailedJobConclusion\"}}},\"JobCreateCommand\":{\"description\":\"Create \
-   a job. A job description is its `jobType` and enough parameters to be well \
-   formed: a `mark` job names its resource and, in its parameters, its \
-   motivation; a `yield` job names its \
-   context.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobCreateCommand\"},{\"$ref\":\"#/definitions/YieldJobCreateCommand\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/definitions/MarkJobCreateCommand\",\"yield\":\"#/definitions/YieldJobCreateCommand\"}}},\"JobCreatedResult\":{\"description\":\"Result \
-   of a job:create \
-   command\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobCreatedResultResponse\"}},\"required\":[\"response\"]},\"JobCreatedResultResponse\":{\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobDeclined\":{\"description\":\"Result \
+   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   job's resource, whose log has the job's events: for a job that makes a \
+   resource, the one it is made \
+   from.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"after\":{\"description\":\"How \
+   many of the job's events the dispatcher knows of: those that this command \
+   appends, and the making of the job's resource, which counts as \
+   one.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"event\":{\"$ref\":\"#/definitions/JobAppendEvent\"}},\"required\":[\"resourceId\",\"jobId\",\"after\"]},\"JobAppendEvent\":{\"description\":\"One \
+   event of a job, as the dispatcher has the Archivist append \
+   it.\",\"oneOf\":[{\"$ref\":\"#/definitions/AssignedJobAppend\"},{\"$ref\":\"#/definitions/CancelAcceptedJobAppend\"},{\"$ref\":\"#/definitions/ReleasedJobAppend\"},{\"$ref\":\"#/definitions/CompletedJobAppend\"},{\"$ref\":\"#/definitions/FailedJobAppend\"},{\"$ref\":\"#/definitions/CancelledJobAppend\"}],\"discriminator\":{\"propertyName\":\"type\",\"mapping\":{\"job:assigned\":\"#/definitions/AssignedJobAppend\",\"job:cancel-accepted\":\"#/definitions/CancelAcceptedJobAppend\",\"job:released\":\"#/definitions/ReleasedJobAppend\",\"job:completed\":\"#/definitions/CompletedJobAppend\",\"job:failed\":\"#/definitions/FailedJobAppend\",\"job:cancelled\":\"#/definitions/CancelledJobAppend\"}}},\"JobAppendOk\":{\"description\":\"The \
+   Archivist's answer to `job:append`, matched to it by \
+   correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobAppendOkResponse\"}},\"required\":[\"response\"]},\"JobAppendOkResponse\":{\"description\":\"How \
+   a job stands by the log of its resource, with the command's event appended \
+   if it was. Whoever asked works out from this whether it was, and what they \
+   did not \
+   know.\",\"type\":\"object\",\"properties\":{\"count\":{\"description\":\"How \
+   many of the job's events the log has now, the making of the job's resource \
+   counted as \
+   one.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"events\":{\"description\":\"The \
+   events of the job's last attempt, in the order of the log: its \
+   `job:assigned`, and what came after it. Of a job that nobody has taken, the \
+   one that says it was cancelled, if it \
+   was.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/StoredEventResponse\"},\"maxItems\":3},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job so far. Absent when nothing was made of a job that \
+   makes a resource or a \
+   text.\"}},\"required\":[\"count\",\"events\"]},\"JobAskCommand\":{\"description\":\"Have \
+   the queue hold a job that a rule asks for. Only a service may send it. The \
+   job is not the sender's: `requester` is whom it is for, and `rule` says \
+   that they did not ask for it. The sender gives the job its id, so an ask \
+   that is sent twice is one job: where the queue has a job of that id, \
+   however it stands, nothing is \
+   changed.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   id the job is to have, which its sender derives from what is asked for \
+   (definitions/tables/steward/id_cases.ml).\"},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/definitions/JobRule\",\"description\":\"The \
+   rule that asks for the \
+   job.\"},\"job\":{\"$ref\":\"#/definitions/JobDescription\",\"description\":\"What \
+   is asked \
+   for.\"}},\"required\":[\"jobId\",\"requester\",\"rule\",\"job\"],\"additionalProperties\":false},\"JobAssignedPayload\":{\"description\":\"Payload \
+   for job:assigned: somebody took the job, by its id or by a claim, and holds \
+   it from here until an event says that this attempt is over. A write that \
+   cites the job is taken from its holder alone, and is attributed to its \
+   requester, by this \
+   event.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"yields\":{\"$ref\":\"#/definitions/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt that begins \
+   here.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever took the \
+   job.\"},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/definitions/JobRule\",\"description\":\"The \
+   rule that asked for the job. Absent where somebody asked for \
+   it.\"},\"askedOf\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the one principal the job was asked of by name. Absent, anybody \
+   could take \
+   it.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\",\"requester\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobAttempt\":{\"description\":\"One \
+   time that somebody took a job, counted from 1 by the dispatcher. It is open \
+   from when they took it until they gave the job back or said how it ended. A \
+   job that is taken again is in a new attempt, whoever takes \
+   it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"JobCancelAcceptedPayload\":{\"description\":\"Payload \
+   for job:cancel-accepted: somebody asked for a stop of a job that is held. \
+   Its holder still holds it, and says how the attempt ended. Nothing is tried \
+   again after \
+   this.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"yields\":{\"$ref\":\"#/definitions/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt that was \
+   open.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever held the \
+   job.\"},\"cancelRequestedBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever asked for the \
+   stop.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\",\"cancelRequestedBy\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobCancelRequest\":{\"description\":\"Ask \
+   for one job to be stopped, by its id. One that waits is cancelled. One that \
+   is held stays with its holder, who is told of this and says how it \
+   ended.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"],\"additionalProperties\":false},\"JobCancelResult\":{\"description\":\"The \
+   reply to a \
+   `job:cancel-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobCancelled\":{\"description\":\"A \
+   job that stopped because somebody asked: before anybody took it, or once \
+   its holder let go of it. Who stopped is its `holder`, and who asked is in \
+   `cancelRequested`.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"cancelled\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"},\"completedAt\":{\"description\":\"When \
+   it stopped, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"cancelRequested\":{\"$ref\":\"#/definitions/JobStopRequested\"},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job, by the record. Absent when a job that makes a \
+   resource or a text made \
+   none.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"cancelRequested\"],\"additionalProperties\":false,\"oneOf\":[{\"required\":[\"attempt\",\"holder\",\"startedAt\",\"progress\"]},{\"not\":{\"anyOf\":[{\"required\":[\"attempt\"]},{\"required\":[\"holder\"]},{\"required\":[\"startedAt\"]},{\"required\":[\"progress\"]}]}}]},\"JobCancelledPayload\":{\"description\":\"Payload \
+   for job:cancelled: the job stopped, because somebody asked. Its holder let \
+   go of it after that, or nobody held it and it ended at once, without \
+   `attempt` and \
+   `holder`.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"yields\":{\"$ref\":\"#/definitions/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt that is over, if one was \
+   open.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever let go of the \
+   job.\"},\"requester\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/definitions/JobRule\",\"description\":\"The \
+   rule that asked for the job. Absent where somebody asked for \
+   it.\"},\"askedOf\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the one principal the job was asked of by name. Absent, anybody \
+   could take \
+   it.\"},\"cancelRequestedBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever asked for the \
+   stop.\"},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job by then. The Archivist fills it in from the record, \
+   whatever the command said. Absent when a job that makes a resource or a \
+   text made \
+   none.\"}},\"required\":[\"jobId\",\"jobType\",\"requester\",\"cancelRequestedBy\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobCheckpointCommand\":{\"description\":\"The \
+   holder of a job says what of it is done for good, so that a later attempt \
+   goes on from there. It is taken from the holder alone, for the attempt that \
+   is open, and is not \
+   answered.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   sender's attempt.\"},\"completedUnits\":{\"description\":\"The units whose \
+   annotations are all recorded. A later attempt skips them. The queue adds \
+   them to those it \
+   has.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
+   furthest each unit begun got, keyed by unit, with what it had counted \
+   there. A unit named in `completedUnits` is stated here too, by the cursor \
+   it ended at. A cursor never says a unit is finished; only `completedUnits` \
+   does. The queue keeps the furthest of each unit, so one that is said late \
+   moves none \
+   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"jobId\",\"attempt\",\"completedUnits\"],\"additionalProperties\":false},\"JobClaimCommand\":{\"description\":\"One \
+   of the sender's workers asks for the next job it takes. What it takes is in \
+   the account's registration, and a worker that is not in it is given none. A \
+   worker that holds a job is given that one \
+   again.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"worker\":{\"$ref\":\"#/definitions/JobWorkerId\",\"description\":\"The \
+   worker's id, as the account registered \
+   it.\"}},\"required\":[\"worker\"],\"additionalProperties\":false},\"JobClaimReply\":{\"description\":\"The \
+   answer to a claim: a job, which the worker holds from now \
+   on.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/definitions/JobRunning\"},\"context\":{\"$ref\":\"#/definitions/GatheredContext\",\"description\":\"What \
+   a job that yields a resource is to make it from. On such a job, and on no \
+   other.\"}},\"required\":[\"job\"],\"additionalProperties\":false},\"JobClaimedResult\":{\"description\":\"The \
+   reply to a `job:claim` that was given a \
+   job.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobClaimReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobComplete\":{\"description\":\"A \
+   job that is done, by its holder's \
+   word.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"complete\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"},\"completedAt\":{\"description\":\"When \
+   it ended, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"cancelRequested\":{\"$ref\":\"#/definitions/JobStopRequested\"},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job, by the record. Absent when a job that makes a \
+   resource or a text made \
+   none.\"},\"result\":{\"$ref\":\"#/definitions/JobResult\",\"description\":\"The \
+   holder's own account of the work. Absent when they gave \
+   none.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"attempt\",\"holder\",\"startedAt\",\"progress\",\"completedAt\"],\"additionalProperties\":false},\"JobCompletedPayload\":{\"description\":\"Payload \
+   for job:completed: its holder said that the job is \
+   done.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"yields\":{\"$ref\":\"#/definitions/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt that is \
+   over.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever did the \
+   job.\"},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job by then. The Archivist fills it in from the record, \
+   whatever the command said. Absent when a job that makes a resource or a \
+   text made \
+   none.\"},\"result\":{\"$ref\":\"#/definitions/JobResult\",\"description\":\"The \
+   holder's own account of the work, when they gave \
+   one.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobCreateCommand\":{\"description\":\"Ask \
+   for a job. It is for whoever sends this. Its id comes from them, the job's \
+   resource and `key`, so an ask that is sent twice is one \
+   job.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"key\":{\"description\":\"What tells this ask from every other of \
+   the same person for the same resource. Their client makes one for each ask, \
+   and sends the same one again when it has no \
+   answer.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"askedOf\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the one principal who may take the job: it was asked of them by \
+   name. Absent: anybody \
+   may.\"},\"job\":{\"$ref\":\"#/definitions/JobDescription\",\"description\":\"What \
+   is asked \
+   for.\"}},\"required\":[\"key\",\"job\"],\"additionalProperties\":false},\"JobCreatedResult\":{\"description\":\"The \
+   reply to a `job:create`, or to a `job:ask`: the job, which the queue \
+   has.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/Job\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobDeclined\":{\"description\":\"Result \
    of a job that completed without doing its work because the resource could \
    not be read. Distinct from a failure: nothing went wrong, there was simply \
    no text to work with \226\128\148 an encrypted or damaged PDF, a scan whose \
-   text could not be recognized, or a document that yielded nothing. The \
-   reasons are the extraction vocabulary the Smelter reports on \
-   `smelt:settled`, MINUS `no-extractor`: a media type that can never yield \
-   text (a zip, an image) is a bad request rather than a decline, so a worker \
-   asked to detect over one throws and the job reports `job:fail`. Everything \
-   here is a resource-specific outcome \226\128\148 the same media type would \
-   have succeeded on a different \
+   text could not be recognized, or a document that yielded nothing. A job \
+   that was to add a resource's anchored text completes so when there is none \
+   to add, and the decline is added in its place. The reasons are the \
+   extraction vocabulary the Smelter reports on `smelt:settled`, MINUS \
+   `no-extractor`: a media type that can never yield text (a zip, an image) is \
+   a bad request rather than a decline, so a worker asked to detect over one \
+   throws and the job fails. Everything here is a resource-specific outcome \
+   \226\128\148 the same media type would have succeeded on a different \
    document.\",\"type\":\"object\",\"properties\":{\"declined\":{\"description\":\"Always \
    true. It is what tells a decline from the result of a job that did its \
    work, which never carries \
@@ -7180,87 +7398,85 @@ let service_schemas =
    wording, so a browser renders it in the user's language and the CLI renders \
    English terminal copy from the same value. A prose `message` composed \
    server-side would be English \
-   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"empty\"]}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobFailCommand\":{\"description\":\"Command \
-   to mark a job as \
-   failed\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
-   each thing by its name, when they say: a model, an application, a pen. The \
-   knowledge base records it on each event this command appends, beside the \
-   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
-   nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Lets the UI route failure \
-   feedback (error toast, revert state) to a specific \
-   annotation.\"},\"error\":{\"type\":\"string\"},\"completedUnits\":{\"description\":\"Entity-type \
-   units whose annotations were fully emitted before this failure \
-   (checkpointed resume). The queue records them on the retried job's \
-   metadata; a retried claim skips them so completed work is neither redone \
-   nor \
-   duplicated.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
-   furthest each unit begun got, keyed by unit, with what it had counted there \
-   \226\128\148 the grain `completedUnits` cannot express. A unit named in \
-   `completedUnits` is stated here too, by the cursor it ended at: a later \
-   attempt skips it whole and counts it by that cursor. A cursor never says a \
-   unit is finished; only `completedUnits` does. Merged monotonically per \
-   unit, finished or not: a stale snapshot must never move a cursor \
-   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
-   the queue will re-queue this job for another attempt. Computed by the \
-   worker from the SAME rule the queue applies when it takes the failure \
-   (definitions/tables/jobs/retry_cases.ml, which every SDK and the dispatcher \
-   run) using the retry budget carried on the claimed record. FALSE (or \
-   absent) means this failure is TERMINAL: a client's job-watch stream ends \
-   here. TRUE means the work continues on a fresh attempt \226\128\148 the \
-   failure is an event, not the end, and a stream that terminated on it would \
-   report a recovering run as a failed \
-   one.\",\"type\":\"boolean\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"error\"]},\"JobFailed\":{\"description\":\"A \
-   job that failed and will not be \
-   retried.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
-   the last claim was made; absent when it failed without \
-   one.\",\"type\":\"string\"},\"completedAt\":{\"description\":\"When it \
-   failed.\",\"type\":\"string\"},\"error\":{\"description\":\"The failure's \
-   message.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"error\"],\"additionalProperties\":false},\"JobFailedPayload\":{\"description\":\"Payload \
-   for the job:failed domain event \226\128\148 a permanent fact of the \
-   resource, not operational state. It is recorded of a worker's `job:fail`, \
-   and of the dispatcher's `job:conclude` when the dead-worker sweep concluded \
-   the job. It carries the judgments the emitter COMPUTED, not just its \
-   message: at the log they are otherwise unrecoverable, the only remaining \
-   witness being a flattened English \
-   string.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job was attached to, when \
-   applicable\"},\"error\":{\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
-   the worker computed that the queue would re-queue this job (same predicate \
-   the queue applies, `willRetryAfter`), or, of the sweep, whether the \
-   dispatcher re-queued it. Absent means the worker stated nothing. Without it \
-   a reader of the log cannot tell a run recovering across several job:failed \
-   events from that many dead \
-   jobs.\",\"type\":\"boolean\"}},\"required\":[\"jobId\",\"jobType\",\"error\"]},\"JobFilter\":{\"description\":\"Some \
+   everywhere.\",\"type\":\"string\",\"enum\":[\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\",\"empty\"]},\"contentChecksum\":{\"description\":\"The \
+   content this is about, on a job that was to add a resource's anchored text: \
+   the checksum of the bytes the job read, or, where it read none, of the \
+   display's by the record. Absent where the record has none to name, since \
+   the resource has no display or its file holds bytes the record does not say \
+   it has; and on any other \
+   job.\",\"type\":\"string\",\"pattern\":\"^[0-9a-f]{64}$\"}},\"required\":[\"declined\",\"reason\"],\"additionalProperties\":false},\"JobDescription\":{\"description\":\"What \
+   a job is: its `jobType` and enough parameters to be well formed. A `mark` \
+   job names its resource and, in its parameters, its motivation. A `yield` \
+   job says what it yields, and names its context or its \
+   resource.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobDescription\"},{\"$ref\":\"#/definitions/YieldJobDescription\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/definitions/MarkJobDescription\",\"yield\":\"#/definitions/YieldJobDescription\"}}},\"JobError\":{\"description\":\"What \
+   went wrong with a job, in words, for whoever asked for it. A client that \
+   has more to say cuts it to \
+   this.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":2000},\"JobFailed\":{\"description\":\"A \
+   job that failed and is not tried again. One that nobody took is one whose \
+   resource the knowledge base does not \
+   have.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"failed\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"},\"completedAt\":{\"description\":\"When \
+   it failed, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"cancelRequested\":{\"$ref\":\"#/definitions/JobStopRequested\"},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job, by the record. Absent when a job that makes a \
+   resource or a text made \
+   none.\"},\"error\":{\"$ref\":\"#/definitions/JobError\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"}},\"required\":[\"status\",\"metadata\",\"params\",\"completedAt\",\"error\"],\"additionalProperties\":false,\"oneOf\":[{\"required\":[\"attempt\",\"holder\",\"startedAt\",\"progress\"]},{\"not\":{\"anyOf\":[{\"required\":[\"attempt\"]},{\"required\":[\"holder\"]},{\"required\":[\"startedAt\"]},{\"required\":[\"progress\"]}]}}]},\"JobFailedPayload\":{\"description\":\"Payload \
+   for job:failed: an attempt ended without the work done, by its holder's \
+   word. The judgments are kept beside the words, since nobody can work them \
+   out of the words \
+   again.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"yields\":{\"$ref\":\"#/definitions/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt that is \
+   over.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever held the job.\"},\"error\":{\"description\":\"What went \
+   wrong, in \
+   words.\",\"type\":\"string\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"},\"willRetry\":{\"description\":\"Whether \
+   the job waits again, as the dispatcher decided. Without it a reader of the \
+   log cannot tell one job that is tried several times from several that \
+   failed.\",\"type\":\"boolean\"},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job by then. The Archivist fills it in from the record, \
+   whatever the command said. Absent when a job that makes a resource or a \
+   text made \
+   none.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\",\"error\",\"willRetry\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobFilter\":{\"description\":\"Some \
    jobs, named by fields of the job description: a partial description, at the \
    description's own paths. A job matches when every field stated here equals \
    the job's. A `mark` filter always states its \
-   motivation.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobFilter\"},{\"$ref\":\"#/definitions/YieldJobFilter\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/definitions/MarkJobFilter\",\"yield\":\"#/definitions/YieldJobFilter\"}}},\"JobId\":{\"description\":\"A \
+   motivation.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobFilter\"},{\"$ref\":\"#/definitions/YieldJobFilter\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/definitions/MarkJobFilter\",\"yield\":\"#/definitions/YieldJobFilter\"}}},\"JobHeld\":{\"description\":\"That \
+   a worker of an account holds a job, which it \
+   claimed.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"worker\":{\"$ref\":\"#/definitions/JobWorkerId\",\"description\":\"The \
+   worker that claimed it. One that its program does not know is of an earlier \
+   run of \
+   it.\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt in which it holds the \
+   job.\"}},\"required\":[\"jobId\",\"worker\",\"attempt\"],\"additionalProperties\":false},\"JobId\":{\"description\":\"A \
    job's id. 1 to 128 of the letters `A`\226\128\147`Z` and \
    `a`\226\128\147`z`, the digits, `_` and `-`. It is one segment of a URL and \
    one name in a file system, and it is held to that wherever it enters: a \
    gateway refuses a payload that carries anything else. How one is made is no \
    part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobListRequest\":{\"description\":\"Asks \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"JobLastAttempt\":{\"description\":\"The \
+   last time a job was taken that is over: why the job waits again, or is \
+   being done again. It was given back, or it failed and is to be tried once \
+   more, and then `error` says \
+   why.\",\"type\":\"object\",\"properties\":{\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"Which \
+   it \
+   was.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever held the job in it.\"},\"endedAt\":{\"description\":\"When \
+   it ended, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"error\":{\"$ref\":\"#/definitions/JobError\",\"description\":\"What \
+   went wrong. Absent when the job was given \
+   back.\"},\"failureClass\":{\"$ref\":\"#/definitions/FailureClass\"}},\"required\":[\"attempt\",\"holder\",\"endedAt\"],\"additionalProperties\":false},\"JobListRequest\":{\"description\":\"Asks \
    for one page of the jobs the queue has, oldest first: the open ones, and \
    each that ended, for as long as the queue keeps \
    it.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Only \
@@ -7285,47 +7501,63 @@ let service_schemas =
    a `next` may have fewer jobs than its `limit`, or \
    none.\"}},\"required\":[\"jobs\",\"total\",\"limit\"],\"additionalProperties\":false},\"JobListResult\":{\"description\":\"The \
    reply to \
-   `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobListResponse\"}},\"required\":[\"response\"]},\"JobMetadata\":{\"description\":\"What \
+   `job:list-requested`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobListResponse\"}},\"required\":[\"response\"]},\"JobMade\":{\"description\":\"What \
+   was made for a job, by the record and by nobody's word. It has no \
+   discriminant of its own: the job beside it says what it makes, and the \
+   three share no \
+   member.\",\"oneOf\":[{\"$ref\":\"#/definitions/AnnotationsMade\"},{\"$ref\":\"#/definitions/ResourceMade\"},{\"$ref\":\"#/definitions/AnchoredTextMade\"}]},\"JobMetadata\":{\"description\":\"What \
    the dispatcher records about a job beside its parameters. `completedUnits` \
    and `unitCursors` appear once a worker has checkpointed. `retryCount` \
    counts the times the queue has put the job back to pending after a failure \
    it classes as \
    transient.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
-   job's id: `job-` followed by a version 4 UUID written as 32 lowercase hex \
-   digits, without \
-   dashes.\"},\"type\":{\"$ref\":\"#/definitions/JobType\"},\"userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"created\":{\"description\":\"When the job was created, as an ISO \
-   8601 timestamp.\",\"type\":\"string\"},\"revision\":{\"description\":\"How \
-   many times the job has been written: 1 when it is created, and one more at \
-   every write after. Of two copies of a job, the one with the higher revision \
-   is the later, whichever arrived \
+   job's id: `job-` followed by 32 lowercase hex digits, which are derived \
+   from what is asked for: by definitions/tables/jobs/id_cases.ml where \
+   somebody asked for the job, and by definitions/tables/steward/id_cases.ml \
+   where a `rule` \
+   did.\"},\"type\":{\"$ref\":\"#/definitions/JobType\"},\"userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever the job is for: the principal whose `job:create` created it, \
+   or, where a `rule` asked for it, whom that rule says it is \
+   for.\"},\"rule\":{\"$ref\":\"#/definitions/JobRule\",\"description\":\"The \
+   rule that asked for the job. Absent where somebody asked for \
+   it.\"},\"askedOf\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of the one principal who may take the job: it was asked of them by \
+   name. Absent: anybody may.\"},\"created\":{\"description\":\"When the job \
+   was created, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"revision\":{\"description\":\"How many \
+   times the job has been written: 1 when it is created, and one more at every \
+   write after. Of two copies of a job, the one with the higher revision is \
+   the later, whichever arrived \
    last.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"retryCount\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"maxRetries\":{\"description\":\"How \
-   many transient failures the queue retries: 0 for generation, whose re-run \
-   produces different content; 1 for every other \
-   type.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completedUnits\":{\"description\":\"The \
+   many transient failures the queue retries, which \
+   definitions/tables/jobs/budgets.ml states for each kind of \
+   job.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completedUnits\":{\"description\":\"The \
    units a worker has finished, merged across checkpoints and failures as a \
    set.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
    furthest each unit begun got, keyed by unit, with what it had counted \
    there. A finished unit keeps its cursor: where it ended, and its final \
    counts.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"id\",\"type\",\"userId\",\"created\",\"revision\",\"retryCount\",\"maxRetries\"],\"additionalProperties\":false},\"JobParams\":{\"description\":\"A \
-   job's parameters as the Dispatcher holds them: the `params` of its \
-   `job:create`, and what the Dispatcher adds. It adds `resourceId`, the \
-   resource the job is about: a `mark` job's own, and for a `yield` job the \
-   one its context focuses on. For a `yield` job whose context focuses on an \
-   annotation it adds `annotationId`, that annotation's id. For a tagging job \
-   it adds `schema`, the tag schema its `schemaId` names, so that whoever \
-   holds the job needs no registry. Nothing the caller sent is changed or \
+   job's parameters, as everybody is told them: those of its JobDescription, \
+   but for the `context` a job makes a resource from, which its holder alone \
+   is given; and what the dispatcher adds. It adds `resourceId`, the resource \
+   the job is about: the one the description names, or, for a job that yields \
+   a resource, the one its context focuses on. For a `yield` job whose context \
+   focuses on an annotation it adds `annotationId`, that annotation's id. For \
+   a tagging job it adds `schema`, the tag schema its `schemaId` names, so \
+   that whoever holds the job needs no registry. Nothing else the asker sent \
+   is changed or \
    removed.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
    annotation a `yield` job's context focuses on: the reference the resource \
    is generated for. Absent when the context focuses on a resource, and from \
-   every `mark` \
-   job.\"},\"schema\":{\"$ref\":\"#/definitions/TagSchema\",\"description\":\"The \
+   every job that has no \
+   context.\"},\"schema\":{\"$ref\":\"#/definitions/TagSchema\",\"description\":\"The \
    tag schema a tagging job's `schemaId` names, as the knowledge base \
    registered it when the job was created. On a tagging job, and on no \
    other.\"}},\"required\":[\"resourceId\"],\"additionalProperties\":true},\"JobPending\":{\"description\":\"A \
-   job waiting for a worker to claim \
-   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobPosition\":{\"description\":\"A \
+   job that waits for somebody to take \
+   it.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"pending\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"lastAttempt\":{\"$ref\":\"#/definitions/JobLastAttempt\",\"description\":\"Absent \
+   while nobody has taken the job \
+   before.\"}},\"required\":[\"status\",\"metadata\",\"params\"],\"additionalProperties\":false},\"JobPosition\":{\"description\":\"A \
    place in the order jobs are listed in, just after one job: oldest \
    `metadata.created` first, and by id among equals. It stays where it is \
    whatever becomes of that \
@@ -7337,9 +7569,9 @@ let service_schemas =
    report from a running job. The required field is `percentage`; `message` \
    carries the coded phase and the rest are optional job-shape fields. This is \
    the single progress shape for every job type \226\128\148 annotation \
-   workers and generation alike. Terminality is signalled on `job:complete` / \
-   `job:fail`, not here. A flow that iterates a user-chosen list (entity types \
-   for references, categories for tags) reports its position as one \
+   workers and generation alike. That the work is over is no progress: \
+   `job:settle` says that. A flow that iterates a user-chosen list (entity \
+   types for references, categories for tags) reports its position as one \
    `current`/`processed`/`total` triple, the same shape for both, so a client \
    never needs to know which flow it is \
    drawing.\",\"type\":\"object\",\"properties\":{\"percentage\":{\"description\":\"Completion \
@@ -7348,16 +7580,10 @@ let service_schemas =
    the job is doing right now, as a code plus typed params; the client renders \
    the sentence. Optional: pure percentage heartbeats carry none, and \
    consumers render nothing message-shaped when it is \
-   absent.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Echoed inside JobProgress (in \
-   addition to the outer command envelope) so consumers that only see the \
-   inner progress object (e.g. what `yield.delegate` returns) can still route \
-   visual feedback to a specific \
-   annotation.\"},\"current\":{\"description\":\"What the run is working on \
-   right now. `kind` is a CODE the client renders a localized name for; \
-   `value` is KB data (an entity type, a tag category) shown verbatim \
-   \226\128\148 the same split as `requestParams`. Absent on flows that \
-   iterate nothing, such as \
+   absent.\"},\"current\":{\"description\":\"What the run is working on right \
+   now. `kind` is a CODE the client renders a localized name for; `value` is \
+   KB data (an entity type, a tag category) shown verbatim. Absent on flows \
+   that iterate nothing, such as \
    generation.\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"What \
    sort of thing `value` is. Adding a variant means adding client copy for it \
    in every \
@@ -7405,17 +7631,7 @@ let service_schemas =
    extraction did find on those pieces \226\128\148 every span \
    write-time-verified.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"counted\":{\"description\":\"Mentions \
    the count calls reported across those pieces (approximate by \
-   nature).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pieces\",\"found\",\"counted\"]}},\"required\":[\"value\",\"foundCount\"]}},\"requestParams\":{\"description\":\"Echoed \
-   job parameters for display in the progress UI. `label` is a CODE, not a \
-   sentence \226\128\148 the client owns the wording, same rule as the \
-   progress message. `value` is the user's own input (an entity-type list, \
-   their instructions) and is deliberately NOT translated: it is their words, \
-   not \
-   ours.\",\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"label\":{\"description\":\"Which \
-   parameter this is. The client renders a localized name for \
-   it.\",\"type\":\"string\",\"enum\":[\"entity-types\",\"instructions\",\"tone\",\"density\"]},\"value\":{\"description\":\"The \
-   user's own input, shown \
-   verbatim.\",\"type\":\"string\"}},\"required\":[\"label\",\"value\"]}}},\"required\":[\"percentage\"]},\"JobProgressAnalyzing\":{\"description\":\"Analyzing \
+   nature).\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pieces\",\"found\",\"counted\"]}},\"required\":[\"value\",\"foundCount\"]}}},\"required\":[\"percentage\"]},\"JobProgressAnalyzing\":{\"description\":\"Analyzing \
    the \
    content.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"analyzing\"]}},\"required\":[\"code\"]},\"JobProgressAnalyzingTags\":{\"description\":\"Analyzing \
    the content against the tag \
@@ -7426,12 +7642,10 @@ let service_schemas =
    created\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"motivation\":{\"$ref\":\"#/definitions/Motivation\",\"description\":\"The \
    motivation of the job, and so of what it created. A client words it in its \
    own \
-   language.\"}},\"required\":[\"code\",\"count\",\"motivation\"]},\"JobProgressCompleteGenerated\":{\"description\":\"Generation's \
-   terminal success. Deliberately generic \226\128\148 the client already \
-   holds the title it typed, and the outcome (name + resource link) travels on \
-   job:complete, not on progress. `truncated` qualifies the completion: the \
-   same bit `YieldJobDone.truncated` carries, so the two surfaces cannot \
-   drift.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"complete-generated\"]},\"truncated\":{\"description\":\"True \
+   language.\"}},\"required\":[\"code\",\"count\",\"motivation\"]},\"JobProgressCompleteGenerated\":{\"description\":\"That \
+   a generation is written. Which resource it is, the job says once it is \
+   complete. `truncated` is the same bit `YieldJobDone.truncated` \
+   carries.\",\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"complete-generated\"]},\"truncated\":{\"description\":\"True \
    when the work stopped at its length limit: the resource is cut off, not \
    complete.\",\"type\":\"boolean\"}},\"required\":[\"code\",\"truncated\"]},\"JobProgressCreatingAnnotations\":{\"description\":\"Writing \
    detected annotations back to the \
@@ -7458,110 +7672,207 @@ let service_schemas =
    launcher from its English map). One named schema per code, discriminated on \
    `code`, so generated clients get typed variants and copy-map completeness \
    is statically checkable. The vocabulary is every report Xynolog's worker \
-   makes (contract/WORKER-SERVICE.md, D16 to D19 and Y8); extending it means \
-   adding a named variant here and copy in every client, gated by the \
+   makes (contract/WORKER-SERVICE.md, D16 to D19, Y8 and W11); extending it \
+   means adding a named variant here and copy in every client, gated by the \
    locale-completeness \
-   check.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobProgressLoading\"},{\"$ref\":\"#/definitions/JobProgressAnalyzing\"},{\"$ref\":\"#/definitions/JobProgressAnalyzingTags\"},{\"$ref\":\"#/definitions/JobProgressGeneratingResource\"},{\"$ref\":\"#/definitions/JobProgressCreatingResource\"},{\"$ref\":\"#/definitions/JobProgressCompleteGenerated\"},{\"$ref\":\"#/definitions/JobProgressDetectingEntities\"},{\"$ref\":\"#/definitions/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/definitions/JobProgressLoading\",\"analyzing\":\"#/definitions/JobProgressAnalyzing\",\"analyzing-tags\":\"#/definitions/JobProgressAnalyzingTags\",\"generating-resource\":\"#/definitions/JobProgressGeneratingResource\",\"creating-resource\":\"#/definitions/JobProgressCreatingResource\",\"complete-generated\":\"#/definitions/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/definitions/JobProgressDetectingEntities\",\"creating-annotations\":\"#/definitions/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/definitions/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/definitions/JobProgressCompleteCreated\"}}},\"JobQueuedEvent\":{\"description\":\"What \
-   wakes workers for a pending job: sent when the job is created and again at \
-   each tick while it waits. It carries the job description less the job's \
-   input, so that a party deciding whether to claim reads here what its claim \
-   would be matched against. It is no offer of this job: a claim is answered \
-   with the next pending job it \
-   matches.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobQueuedEvent\"},{\"$ref\":\"#/definitions/YieldJobQueuedEvent\"}],\"discriminator\":{\"propertyName\":\"jobType\",\"mapping\":{\"mark\":\"#/definitions/MarkJobQueuedEvent\",\"yield\":\"#/definitions/YieldJobQueuedEvent\"}}},\"JobRecord\":{\"description\":\"One \
-   job as the queue stores it: the job, and when it last showed life. The \
-   dead-worker sweep reads `lastProgressAt`: a running job whose worker has \
-   reported nothing for the configured interval is presumed dead. Where the \
-   queue keeps these records is the job storage layout, \
-   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/definitions/Job\"},\"lastProgressAt\":{\"description\":\"When \
-   the job was created, claimed, checkpointed or last reported progress, as an \
-   ISO 8601 \
-   timestamp.\",\"type\":\"string\"}},\"required\":[\"job\",\"lastProgressAt\"],\"additionalProperties\":false},\"JobReportProgressCommand\":{\"description\":\"Command \
-   to report progress on a \
-   job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Lets the UI attach progress \
-   visuals to a specific annotation (e.g. a reference whose generation is \
-   running).\"},\"percentage\":{\"type\":\"number\"},\"progress\":{\"$ref\":\"#/definitions/JobProgress\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\",\"percentage\"]},\"JobResult\":{\"description\":\"What \
-   a job reports when it concludes without failing: a `mark` job's counts, the \
-   resource a `yield` job made, or a decline from either. A result has no \
-   discriminant of its own: the job description beside it says which job it \
-   answers, and the three share no member, so each is told from the others by \
-   what it alone \
-   carries.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobDone\"},{\"$ref\":\"#/definitions/YieldJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"JobRunning\":{\"description\":\"A \
-   job a worker has claimed and not yet \
-   concluded.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"running\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"startedAt\":{\"description\":\"When \
-   the claim that holds it was made, as an ISO 8601 \
-   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"},\"cancelRequestedBy\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal whose `job:cancel-requested` the dispatcher accepted \
-   for this job, the first such: its worker is asked to stop. Absent while no \
-   cancellation has been asked \
-   for.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"startedAt\",\"progress\"],\"additionalProperties\":false},\"JobStartCommand\":{\"description\":\"Command \
-   to start a \
-   job\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
+   check.\",\"oneOf\":[{\"$ref\":\"#/definitions/JobProgressLoading\"},{\"$ref\":\"#/definitions/JobProgressAnalyzing\"},{\"$ref\":\"#/definitions/JobProgressAnalyzingTags\"},{\"$ref\":\"#/definitions/JobProgressGeneratingResource\"},{\"$ref\":\"#/definitions/JobProgressCreatingResource\"},{\"$ref\":\"#/definitions/JobProgressCompleteGenerated\"},{\"$ref\":\"#/definitions/JobProgressDetectingEntities\"},{\"$ref\":\"#/definitions/JobProgressCreatingAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCreatingTagAnnotations\"},{\"$ref\":\"#/definitions/JobProgressCompleteCreated\"}],\"discriminator\":{\"propertyName\":\"code\",\"mapping\":{\"loading\":\"#/definitions/JobProgressLoading\",\"analyzing\":\"#/definitions/JobProgressAnalyzing\",\"analyzing-tags\":\"#/definitions/JobProgressAnalyzingTags\",\"generating-resource\":\"#/definitions/JobProgressGeneratingResource\",\"creating-resource\":\"#/definitions/JobProgressCreatingResource\",\"complete-generated\":\"#/definitions/JobProgressCompleteGenerated\",\"detecting-entities\":\"#/definitions/JobProgressDetectingEntities\",\"creating-annotations\":\"#/definitions/JobProgressCreatingAnnotations\",\"creating-tag-annotations\":\"#/definitions/JobProgressCreatingTagAnnotations\",\"complete-created\":\"#/definitions/JobProgressCompleteCreated\"}}},\"JobRecord\":{\"description\":\"One \
+   job as the queue stores it: the job, and beside it what its holder alone is \
+   told and what the dispatcher knows of the record. Where the queue keeps \
+   these records is the job storage layout, \
+   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"job\":{\"$ref\":\"#/definitions/Job\"},\"context\":{\"$ref\":\"#/definitions/GatheredContext\",\"description\":\"What \
+   a job that yields a resource makes it from: the `context` of its \
+   `job:create`. On such a job, and on no \
+   other.\"},\"events\":{\"description\":\"How many of the job's events the \
+   log of its resource had when the dispatcher was last told, the making of \
+   the job's resource counted as \
+   one.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job, as the dispatcher was last \
+   told.\"}},\"required\":[\"job\",\"events\"],\"additionalProperties\":false},\"JobRegisterWorkersCommand\":{\"description\":\"An \
+   account says which workers it runs, all of them, in place of what it said \
+   last. It is answered with the jobs they \
+   hold.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"client\":{\"description\":\"The client that says it, by an id it \
+   makes when it begins. Its numbers count from \
+   there.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"number\":{\"description\":\"Which \
+   of its client's registrations this is, counted from 1. One with a lower \
+   number than the last of that client changes \
+   nothing.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"workers\":{\"description\":\"Every \
+   worker of the account. None: it runs none any \
+   more.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobWorker\"},\"maxItems\":256}},\"required\":[\"client\",\"number\",\"workers\"],\"additionalProperties\":false},\"JobRegisterWorkersResult\":{\"description\":\"The \
+   reply to `job:register-workers`: what the account's workers hold, whichever \
+   registration they claimed under. A job that the account took by its id is \
+   not among \
+   them.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"held\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobHeld\"}}},\"required\":[\"held\"],\"additionalProperties\":false}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobReleasedPayload\":{\"description\":\"Payload \
+   for job:released: its holder gave the job back. It waits again, and no \
+   retry is \
+   spent.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"yields\":{\"$ref\":\"#/definitions/JobYield\",\"description\":\"What \
+   the job yields. On a `yield` job, and on no \
+   other.\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
+   annotation the job is about: that of a `yield` job whose context is focused \
+   on one. Absent for any other.\"},\"instrument\":{\"description\":\"What \
+   whoever sent the request this event records did that with, each thing by \
+   its name: their own word, which nothing checks. It stands here because the \
+   event's own `userId` is the dispatcher's. Absent when they said \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt that is \
+   over.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever gave the job \
+   back.\"}},\"required\":[\"jobId\",\"jobType\",\"attempt\",\"holder\"],\"oneOf\":[{\"properties\":{\"jobType\":{\"enum\":[\"mark\"]}},\"not\":{\"required\":[\"yields\"]}},{\"properties\":{\"jobType\":{\"enum\":[\"yield\"]}},\"required\":[\"yields\"]}]},\"JobReply\":{\"description\":\"The \
+   answer to whoever ended their attempt at a job, or asked for a job to be \
+   stopped. Of an end, `accepted` says that the attempt is over as its holder \
+   said: done, failed or let go. Of a stop, that it is asked for, or that the \
+   job is \
+   cancelled.\",\"type\":\"object\",\"properties\":{\"accepted\":{\"description\":\"Whether \
+   what was asked is so now, by this request or already. If it is not, the job \
+   beside it says \
+   why.\",\"type\":\"boolean\"},\"job\":{\"$ref\":\"#/definitions/Job\",\"description\":\"The \
+   job as it \
+   stands.\"}},\"required\":[\"accepted\",\"job\"],\"additionalProperties\":false},\"JobReportProgressCommand\":{\"description\":\"The \
+   holder of a job says how far they are. It is taken from the holder alone, \
+   for the attempt that is open, and is not \
+   answered.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   sender's \
+   attempt.\"},\"progress\":{\"$ref\":\"#/definitions/JobProgress\"}},\"required\":[\"jobId\",\"attempt\",\"progress\"],\"additionalProperties\":false},\"JobResult\":{\"description\":\"What \
+   the holder of a job says of it once it is done: a `mark` job's counts, how \
+   a `yield` job's resource was written or what became of the anchored text it \
+   was to add, or a decline from any. A result has no discriminant of its own: \
+   the job says which it is, and the four share no member, so each is told \
+   from the others by what it alone carries. What was made is no part of it: \
+   the record says that \
+   (JobMade).\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobDone\"},{\"$ref\":\"#/definitions/YieldJobDone\"},{\"$ref\":\"#/definitions/AnchoredTextJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"JobRule\":{\"description\":\"A \
+   rule by which the Steward asks for jobs, by its name in \
+   definitions/tables/steward/rules.ml. `resource-text`: every resource that \
+   is not archived has its \
+   text.\",\"type\":\"string\",\"enum\":[\"resource-text\"]},\"JobRunning\":{\"description\":\"A \
+   job that somebody holds. It is theirs until they say how it ended or give \
+   it back, however long that \
+   is.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"running\"]},\"metadata\":{\"$ref\":\"#/definitions/JobMetadata\"},\"params\":{\"$ref\":\"#/definitions/JobParams\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"Which \
+   it \
+   is.\"},\"holder\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever took the job.\"},\"startedAt\":{\"description\":\"When they \
+   took it, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"},\"progress\":{\"$ref\":\"#/definitions/JobStoredProgress\"},\"heardAt\":{\"description\":\"When \
+   the dispatcher last heard of the work from the holder: a report, a \
+   checkpoint, or their taking it. As an ISO 8601 timestamp. Nothing goes by \
+   it: it is for whoever looks at the \
+   job.\",\"type\":\"string\"},\"worker\":{\"$ref\":\"#/definitions/JobWorkerId\",\"description\":\"Which \
+   of the holder's workers claimed it. Absent when the holder took it by its \
+   id.\"},\"cancelRequested\":{\"$ref\":\"#/definitions/JobStopRequested\"},\"lastAttempt\":{\"$ref\":\"#/definitions/JobLastAttempt\",\"description\":\"Absent \
+   while nobody has taken the job \
+   before.\"}},\"required\":[\"status\",\"metadata\",\"params\",\"attempt\",\"holder\",\"startedAt\",\"progress\",\"heardAt\"],\"additionalProperties\":false},\"JobSettleCommand\":{\"description\":\"The \
+   holder of a job ends their attempt at it: it is done, it failed, or they \
+   give it back. It is taken from the holder alone, and for the attempt that \
+   is \
+   open.\",\"oneOf\":[{\"$ref\":\"#/definitions/CompletedJobSettleCommand\"},{\"$ref\":\"#/definitions/FailedJobSettleCommand\"},{\"$ref\":\"#/definitions/ReleasedJobSettleCommand\"}],\"discriminator\":{\"propertyName\":\"outcome\",\"mapping\":{\"completed\":\"#/definitions/CompletedJobSettleCommand\",\"failed\":\"#/definitions/FailedJobSettleCommand\",\"released\":\"#/definitions/ReleasedJobSettleCommand\"}}},\"JobSettleResult\":{\"description\":\"The \
+   reply to a \
+   `job:settle`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobStatusRequest\":{\"description\":\"Request \
+   to check the status of a \
+   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
+   reply to `job:status-requested`: the job as it \
+   stands.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/Job\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobStopRequested\":{\"description\":\"That \
+   somebody asked for a job to be stopped. Of a job that is held it is a \
+   request: its holder ends it. The first that asked is \
+   kept.\",\"type\":\"object\",\"properties\":{\"by\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   DID of whoever asked.\"},\"at\":{\"description\":\"When, as an ISO 8601 \
+   timestamp.\",\"type\":\"string\"}},\"required\":[\"by\",\"at\"],\"additionalProperties\":false},\"JobStoredProgress\":{\"description\":\"How \
+   far an attempt at a job got: the last JobProgress its holder reported, or \
+   an empty object where they reported \
+   none.\",\"anyOf\":[{\"$ref\":\"#/definitions/JobProgress\"},{\"type\":\"object\",\"maxProperties\":0}]},\"JobTakeCommand\":{\"description\":\"Take \
+   one job, by its id. It is the sender's from then on, for as long as they \
+   like. Taking a job that one holds gives it \
+   again.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
    this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
    each thing by its name, when they say: a model, an application, a pen. The \
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when applicable. Set for annotation-scoped jobs \
-   like generation (from a specific reference). Unset for resource-scoped jobs \
-   like bulk reference/tag/highlight \
-   detection.\"},\"attempt\":{\"description\":\"Which attempt produced this \
-   event, 1-based (a first run is 1). ALWAYS present: the queue re-runs a \
-   failed job silently, so an operator reading progress or a terminal record \
-   has no other way to tell a re-run from a first run \226\128\148 and \
-   provider spend, already counted in xynolog_inference_tokens_total, cannot \
-   be attributed to a repeated document without it. Stated rather than \
-   inferred from absence, because 'attempt 1' is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"JobStartedPayload\":{\"description\":\"Payload \
-   for job:started domain \
-   event\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"$ref\":\"#/definitions/JobType\"},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"Annotation \
-   this job is attached to, when \
-   applicable\"},\"totalSteps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"jobId\",\"jobType\"]},\"JobStatusRequest\":{\"description\":\"Request \
-   to check the status of a \
-   job\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"}},\"required\":[\"jobId\"]},\"JobStatusResult\":{\"description\":\"The \
-   reply to `job:status-requested`: the job as the queue holds it, but that a \
-   `yield` job's params are given without their \
-   `context`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/Job\"}},\"required\":[\"response\"]},\"JobStoredProgress\":{\"description\":\"A \
-   running job's progress as the dispatcher stores it: the last JobProgress \
-   its worker reported with `job:report-progress`, or an empty object before \
-   the first \
-   report.\",\"anyOf\":[{\"$ref\":\"#/definitions/JobProgress\"},{\"type\":\"object\",\"maxProperties\":0}]},\"JobStoredResult\":{\"description\":\"A \
-   completed job's result as the dispatcher stores it: the result its worker \
-   reported with `job:complete`, or an empty object when it reported \
-   none.\",\"anyOf\":[{\"$ref\":\"#/definitions/JobResult\"},{\"type\":\"object\",\"maxProperties\":0}]},\"JobType\":{\"description\":\"What \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"lastAttempt\":{\"description\":\"The \
+   last attempt at the job that is over, as the sender knows the job: its \
+   `lastAttempt.attempt`, and 0 where it has none. A job that waits is given \
+   only while that is so, so that a copy of this that comes late takes \
+   nothing.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"jobId\",\"lastAttempt\"],\"additionalProperties\":false},\"JobTakeReply\":{\"description\":\"The \
+   answer to whoever takes a job by its id. `accepted` says that they hold it. \
+   If they do not, the job says who does, whom it was asked of, or how it \
+   ended, and nothing stands beside \
+   it.\",\"type\":\"object\",\"properties\":{\"accepted\":{\"description\":\"Whether \
+   what was asked is so now, by this request or already. If it is not, the job \
+   beside it says \
+   why.\",\"type\":\"boolean\"},\"job\":{\"$ref\":\"#/definitions/Job\",\"description\":\"The \
+   job as it \
+   stands.\"},\"context\":{\"$ref\":\"#/definitions/GatheredContext\",\"description\":\"What \
+   a job that yields a resource is to make it from. On such a job, and on no \
+   other.\"},\"made\":{\"$ref\":\"#/definitions/JobMade\",\"description\":\"What \
+   was made for the job so far, for a holder who takes it again. Absent when \
+   that is \
+   nothing.\"}},\"required\":[\"accepted\",\"job\"],\"additionalProperties\":false},\"JobTakeResult\":{\"description\":\"The \
+   reply to a \
+   `job:take`.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/JobTakeReply\"}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobType\":{\"description\":\"What \
    a job does, as the verb that asks for it: `mark` annotates a resource, \
-   `yield` makes one. A job description is its `jobType` and the parameters \
-   that verb takes; a `mark` job's parameters state its \
-   motivation.\",\"type\":\"string\",\"enum\":[\"mark\",\"yield\"]},\"KbDescription\":{\"description\":\"What \
-   a knowledge base says about itself, answered by the Archivist from the \
-   committed .xynolog/config.yaml and the working tree it holds. The only \
-   source clients use for a knowledge base's name and \
+   `yield` makes one, or makes the anchored text of one. A job description is \
+   its `jobType` and the parameters that verb takes; a `mark` job's parameters \
+   state its motivation, and a `yield` job's what it \
+   yields.\",\"type\":\"string\",\"enum\":[\"mark\",\"yield\"]},\"JobWorker\":{\"description\":\"One \
+   of the things an account runs that take jobs: what it takes, and what it \
+   does them \
+   with.\",\"type\":\"object\",\"properties\":{\"id\":{\"$ref\":\"#/definitions/JobWorkerId\",\"description\":\"By \
+   which it claims. Absent: it takes no job now, as when its program has \
+   stopped, and what stands here is what it takes when it \
+   does.\"},\"accepts\":{\"description\":\"The jobs it takes: each that \
+   matches any one of \
+   these.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1,\"maxItems\":64},\"engine\":{\"$ref\":\"#/definitions/Engine\",\"description\":\"The \
+   provider and the model it does them with. Absent for one that uses no \
+   model.\"},\"limits\":{\"$ref\":\"#/definitions/InferenceLimits\",\"description\":\"What \
+   that model takes and writes at most. Absent while its provider has not \
+   said.\"}},\"required\":[\"accepts\"],\"additionalProperties\":false},\"JobWorkerId\":{\"description\":\"The \
+   id of one worker of an account, which its program makes when it starts, \
+   anew each time. A worker is its account and its id \
+   together.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"JobWorkersOfAccount\":{\"description\":\"The \
+   workers one account runs, as it said last. It says what the account takes, \
+   and not that it is there \
+   now.\",\"type\":\"object\",\"properties\":{\"account\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   account's DID, which holds what its workers \
+   claim.\"},\"registeredAt\":{\"description\":\"When it said so, as an ISO \
+   8601 \
+   timestamp.\",\"type\":\"string\"},\"workers\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobWorker\"},\"maxItems\":256}},\"required\":[\"account\",\"registeredAt\",\"workers\"],\"additionalProperties\":false},\"JobWorkersRecord\":{\"description\":\"What \
+   an account said last of its workers, as the queue stores it: with the \
+   client that said it and its number, by which a copy that comes late is \
+   told. Where the queue keeps these records is the job storage layout, \
+   definitions/tables/jobs/storage.ml.\",\"type\":\"object\",\"properties\":{\"said\":{\"$ref\":\"#/definitions/JobWorkersOfAccount\"},\"client\":{\"description\":\"The \
+   client that says it, by an id it makes when it begins. Its numbers count \
+   from \
+   there.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,64}$\"},\"number\":{\"description\":\"Which \
+   of its client's registrations this is, counted from 1. One with a lower \
+   number than the last of that client changes \
+   nothing.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"said\",\"client\",\"number\"],\"additionalProperties\":false},\"JobWorkersRequest\":{\"description\":\"Asks \
+   who takes jobs here, and \
+   which.\",\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"JobWorkersResult\":{\"description\":\"The \
+   reply to `job:workers-requested`: each account that has said what it \
+   takes.\",\"type\":\"object\",\"properties\":{\"response\":{\"type\":\"object\",\"properties\":{\"accounts\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobWorkersOfAccount\"}}},\"required\":[\"accounts\"],\"additionalProperties\":false}},\"required\":[\"response\"],\"additionalProperties\":false},\"JobYield\":{\"description\":\"What \
+   a `yield` job yields. `resource`: a new resource, made from a gathered \
+   context. `anchored-text`: the text of a resource that is there, with the \
+   place of each word, which is added to \
+   it.\",\"type\":\"string\",\"enum\":[\"resource\",\"anchored-text\"]},\"KbDescription\":{\"description\":\"What \
+   a knowledge base says about itself, answered by the Archivist from its \
+   committed project file and the working tree it holds. The only source \
+   clients use for a knowledge base's name and \
    domain.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
    committed project.name, or the knowledge base directory's name when it \
-   commits no \
-   .xynolog/config.yaml.\",\"type\":\"string\"},\"domain\":{\"description\":\"The \
-   committed site.domain: the knowledge base's permanent identity. Its did is \
-   'did:web:' + this domain (kbDid in @xynolog/core). It names WHICH knowledge \
-   base this is, not which running copy: a local clone and a codespace of one \
-   repo report the same domain, so use it to verify what you connected to, \
-   never to select among copies. A knowledge base that commits no \
-   .xynolog/config.yaml declares none, and is refused with \
+   commits no project \
+   file.\",\"type\":\"string\"},\"domain\":{\"description\":\"The committed \
+   site.domain: the knowledge base's permanent identity. Its did is 'did:web:' \
+   + this domain (kbDid in @xynolog/core). It names WHICH knowledge base this \
+   is, not which running copy: a local clone and a codespace of one repo \
+   report the same domain, so use it to verify what you connected to, never to \
+   select among copies. A knowledge base that commits no project file declares \
+   none, and is refused with \
    browse:kb-failed.\",\"type\":\"string\"},\"gitBranch\":{\"description\":\"The \
    working tree's current git branch. Absent when the knowledge base does not \
-   sync git (`git.sync` in its committed .xynolog/config.yaml), and when its \
-   tree is not a git \
+   sync git (`git.sync` in its committed project file), and when its tree is \
+   not a git \
    checkout.\",\"type\":\"string\"}},\"required\":[\"name\",\"domain\"]},\"KbDid\":{\"description\":\"A \
    knowledge base's DID: `did:web:` and its domain, whose parts `:` separates. \
    What a knowledge base reports of itself: the knowledge base a service's \
@@ -7577,17 +7888,14 @@ let service_schemas =
    transport, or signs in at an issuer, reads \
    it.\",\"oneOf\":[{\"$ref\":\"#/definitions/HttpEndpoint\"},{\"$ref\":\"#/definitions/LocalEndpoint\"}],\"discriminator\":{\"propertyName\":\"kind\",\"mapping\":{\"http\":\"#/definitions/HttpEndpoint\",\"local\":\"#/definitions/LocalEndpoint\"}}},\"KbIdentity\":{\"description\":\"A \
    knowledge base's committed identity (`project.name` and `site.domain` in \
-   its .xynolog/config.yaml), as a service's document names the knowledge base \
-   it serves. Its telemetry names it by its DID (`xynolog.kb`, \
+   its project file), as a service's document names the knowledge base it \
+   serves. Its telemetry names it by its DID (`xynolog.kb`, \
    definitions/tables/service_telemetry/telemetry.ml).\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Its \
    name. The gateway publishes it as its resource metadata's \
    `resource_name`.\",\"type\":\"string\",\"minLength\":1},\"domain\":{\"description\":\"Its \
    did:web domain: its permanent identity, the source of the audience its \
    tokens must carry, and the authority its people and agents are named \
-   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbPlacement\":{\"title\":\"KbPlacement\",\"description\":\"Where \
-   a knowledge base's stack runs: on this machine (local), or in a GitHub \
-   codespace whose knowledge base is forwarded here \
-   (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]},\"KbRead\":{\"description\":\"When \
+   under.\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"}},\"required\":[\"name\",\"domain\"],\"additionalProperties\":false},\"KbRead\":{\"description\":\"When \
    a knowledge base last described itself, and what it said beyond its name. A \
    client shows it as current only while a session to the knowledge base is \
    live, and as of `at` \
@@ -7678,9 +7986,11 @@ let service_schemas =
    it.\",\"type\":\"string\",\"minLength\":1},\"gather\":{\"description\":\"The \
    bound on a \
    gather.\",\"type\":\"object\",\"properties\":{\"settleTimeoutMs\":{\"description\":\"How \
-   long a gather around a resource waits for the Smelter's decision on it \
-   before answering without similar passages, in \
-   milliseconds.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"settleTimeoutMs\"],\"additionalProperties\":false},\"search\":{\"description\":\"The \
+   long one request waits for the Smelter, in milliseconds: for the text of a \
+   resource whose text is derived, and, in a gather around a resource, for its \
+   decision on the resource, before the request is answered without the text \
+   or the similar \
+   passages.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"settleTimeoutMs\"],\"additionalProperties\":false},\"search\":{\"description\":\"The \
    bound on a search by \
    meaning.\",\"type\":\"object\",\"properties\":{\"semanticFloor\":{\"description\":\"The \
    least similarity a hit by meaning must \
@@ -7798,7 +8108,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkCommitCommand\":{\"description\":\"Bus \
    command to persist a detection unit's annotations as one acknowledged \
    batch. It is answered only after every annotation is in the event log, so a \
    worker can gate unit completion on durability rather than on emission. The \
@@ -7807,21 +8117,19 @@ let service_schemas =
    deterministic: content-addressed, so re-emitting one is a \
    no-op.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's capabilities (the \
-   token's `roles`), injected by the /bus/emit gateway. Clients do not set \
-   this. An emitter carrying the worker role must cite the job this batch \
-   fulfils in `jobId`; the Stower refuses the batch \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
-   the emitter does this with, each thing by its name, when they say: a model, \
-   an application, a pen. The knowledge base records it on each event this \
-   command appends, beside the emitter's DID, as their own word. Unlike \
-   `_userId`, which the gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
-   job this batch fulfils. Required when the emitter carries the worker role; \
-   absent for self-initiated work (a person, or an agent acting on its own). \
-   The knowledge base derives who requested these annotations from the cited \
-   job's own events \226\128\148 the emitter never says who the work was \
-   for.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Resource \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job this batch is written for. The knowledge base takes it from the job's \
+   holder alone, and records whoever the job is for as who asked for these \
+   annotations. Absent when the sender writes on their own \
+   account.\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt of that job in which this is written, which its sender holds. With \
+   `jobId`, and never \
+   without.\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"Resource \
    every annotation in this batch \
    targets.\"},\"annotations\":{\"description\":\"The unit's annotations, \
    already built with deterministic ids. Re-committing an identical batch is a \
@@ -7852,13 +8160,14 @@ let service_schemas =
    an application, a pen. The knowledge base records it on each event this \
    command appends, beside the emitter's DID, as their own word. Unlike \
    `_userId`, which the gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"resourceId\",\"request\"]},\"MarkDelegateTimeoutEvent\":{\"description\":\"The \
-   payload of `mark:delegate-timeout`, a client-local signal: a delegated job \
-   went silent past its deadline, with no progress, no completion and no \
-   `job:fail`. A real job failure arrives as `job:fail` and never produces \
-   this.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   resource the job was delegated \
-   for.\"},\"motivation\":{\"$ref\":\"#/definitions/Motivation\"}},\"required\":[\"resourceId\",\"motivation\"]},\"MarkDeleteCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job this annotation is written for. The knowledge base takes it from the \
+   job's holder alone, and records whoever the job is for as who asked for it. \
+   Absent when the sender writes on their own \
+   account.\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt of that job in which this is written, which its sender holds. With \
+   `jobId`, and never \
+   without.\"}},\"required\":[\"resourceId\",\"request\"]},\"MarkDeleteCommand\":{\"description\":\"Bus \
    command to delete an \
    annotation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -7867,43 +8176,20 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"annotationId\"]},\"MarkDeleteOk\":{\"description\":\"Success \
    reply after deleting an annotation, matched to the originating command by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"description\":\"The \
    deleted annotation's \
-   identity.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"annotationId\"]}},\"required\":[\"response\"]},\"MarkJobCompleteCommand\":{\"description\":\"A \
-   `mark` job's worker says the job is complete, with what a `mark` job \
-   reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
-   each thing by its name, when they say: a model, an application, a pen. The \
-   knowledge base records it on each event this command appends, beside the \
-   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
-   nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"result\":{\"$ref\":\"#/definitions/MarkJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"MarkJobCreateCommand\":{\"description\":\"Create \
-   a `mark` job: annotate one resource for one \
-   motivation.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   emitter's verified DID, injected by the gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's roles, injected by the \
-   gateway when it has any. Clients do not set \
-   this.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   identity.\",\"type\":\"object\",\"properties\":{\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\"}},\"required\":[\"annotationId\"]}},\"required\":[\"response\"]},\"MarkJobDescription\":{\"description\":\"A \
+   `mark` job: annotate one resource for one \
+   motivation.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    resource to \
    annotate.\"},\"params\":{\"$ref\":\"#/definitions/MarkJobParams\"}},\"required\":[\"jobType\",\"resourceId\",\"params\"],\"additionalProperties\":false},\"MarkJobDone\":{\"description\":\"What \
-   a `mark` job reports when it has done its work, whatever its \
-   motivation.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
+   a `mark` job reports when it has done its work, whatever its motivation. \
+   How many annotations were made is no part of it: the record says \
+   that.\",\"type\":\"object\",\"properties\":{\"found\":{\"description\":\"How \
    many annotations were proposed, before any was checked against the \
-   text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"persisted\":{\"description\":\"What \
-   the log holds: the annotations committed, after the ones that could not be \
-   anchored were dropped and repeats were \
-   collapsed.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"errors\":{\"description\":\"How \
+   text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"errors\":{\"description\":\"How \
    many of the proposed could not be anchored in the text. Absent means \
    none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"byCategory\":{\"description\":\"The \
    annotations persisted per category. A tagging job's; absent from every \
@@ -7916,20 +8202,14 @@ let service_schemas =
    failed, was cut off, or answered no count. What they found was kept \
    unchecked. Absent means none: every piece that was to be checked was. A job \
    whose provider checks no yield has \
-   none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"found\",\"persisted\"],\"additionalProperties\":false},\"MarkJobFilter\":{\"description\":\"`mark` \
+   none.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"found\"],\"additionalProperties\":false},\"MarkJobFilter\":{\"description\":\"`mark` \
    jobs of one \
    motivation.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"params\":{\"type\":\"object\",\"properties\":{\"motivation\":{\"$ref\":\"#/definitions/Motivation\"}},\"required\":[\"motivation\"],\"additionalProperties\":false}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false},\"MarkJobParams\":{\"description\":\"The \
    parameters of a `mark` job, told apart by `motivation`. Each motivation \
    takes its own parameters and no others: a parameter a job does not take is \
    refused where the job is \
-   created.\",\"oneOf\":[{\"$ref\":\"#/definitions/HighlightingJobParams\"},{\"$ref\":\"#/definitions/CommentingJobParams\"},{\"$ref\":\"#/definitions/AssessingJobParams\"},{\"$ref\":\"#/definitions/LinkingJobParams\"},{\"$ref\":\"#/definitions/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/definitions/HighlightingJobParams\",\"commenting\":\"#/definitions/CommentingJobParams\",\"assessing\":\"#/definitions/AssessingJobParams\",\"linking\":\"#/definitions/LinkingJobParams\",\"tagging\":\"#/definitions/TaggingJobParams\"}}},\"MarkJobQueuedEvent\":{\"description\":\"What \
-   wakes workers for a pending `mark` job: its parameters as it was \
-   created.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"mark\"]},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"params\":{\"$ref\":\"#/definitions/MarkJobParams\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"userId\",\"params\"]},\"MarkJobResult\":{\"description\":\"What \
-   a `mark` job reports when it concludes without failing: its counts, or a \
+   created.\",\"oneOf\":[{\"$ref\":\"#/definitions/HighlightingJobParams\"},{\"$ref\":\"#/definitions/CommentingJobParams\"},{\"$ref\":\"#/definitions/AssessingJobParams\"},{\"$ref\":\"#/definitions/LinkingJobParams\"},{\"$ref\":\"#/definitions/TaggingJobParams\"}],\"discriminator\":{\"propertyName\":\"motivation\",\"mapping\":{\"highlighting\":\"#/definitions/HighlightingJobParams\",\"commenting\":\"#/definitions/CommentingJobParams\",\"assessing\":\"#/definitions/AssessingJobParams\",\"linking\":\"#/definitions/LinkingJobParams\",\"tagging\":\"#/definitions/TaggingJobParams\"}}},\"MarkJobResult\":{\"description\":\"What \
+   the holder of a `mark` job says of it once it is done: its counts, or a \
    decline. Neither names its kind: a decline is the one with \
    `declined`.\",\"oneOf\":[{\"$ref\":\"#/definitions/MarkJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"MarkNameConversationCommand\":{\"description\":\"Bus \
    command to name a conversation, in place of any name it \
@@ -7942,7 +8222,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"name\"]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"name\"]},\"MarkRequestedEvent\":{\"description\":\"Emitted \
    when the user requests a new mark (annotation) on a \
    resource\",\"type\":\"object\",\"properties\":{\"source\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    '@id' of the resource the mark belongs to (W3C target.source). Routes the \
@@ -7970,7 +8250,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"}},\"required\":[\"resourceId\"]},\"MarkUpdateBodyCommand\":{\"description\":\"Bus \
    command to update an annotation's body with patch \
    operations.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -7983,7 +8263,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"currentEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"updatedEntityTypes\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"resourceId\",\"currentEntityTypes\",\"updatedEntityTypes\"]},\"MatchResourcesRequest\":{\"description\":\"Request \
    to search the knowledge base's resources by text. The Librarian answers: it \
    matches the text lexically, and when nothing matches, by \
    meaning.\",\"type\":\"object\",\"properties\":{\"search\":{\"description\":\"The \
@@ -8132,9 +8412,46 @@ let service_schemas =
    page a browser had in front, so it may be the wrong one. 'stated': a person \
    typed the address, or corrected it. Never defaulted: an address whose \
    learning is not known is not \
-   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PdfClass\":{\"description\":\"The \
+   recorded.\",\"type\":\"string\",\"enum\":[\"given\",\"read\",\"stated\"]},\"PageAnchoredText\":{\"description\":\"What \
+   the bytes of an anchored text are, as JSON, where its words have places on \
+   pages: the text with each word's place, the words packed in lines, or a \
+   decline naming why there is no text. \
+   definitions/tables/text/unpack_cases.ml states the ExtractionOutcome each \
+   unpacks to, and what is refused that no schema can \
+   state.\",\"oneOf\":[{\"$ref\":\"#/definitions/PageAnchoredTextExtracted\"},{\"$ref\":\"#/definitions/PageAnchoredTextDeclined\"}]},\"PageAnchoredTextDeclined\":{\"description\":\"A \
+   decline: the content was read, and gave no \
+   text.\",\"type\":\"object\",\"properties\":{\"declined\":{\"$ref\":\"#/definitions/ExtractionDeclinedReason\",\"description\":\"Why \
+   extraction yielded nothing, by \
+   class.\"}},\"required\":[\"declined\"],\"additionalProperties\":false},\"PageAnchoredTextExtracted\":{\"description\":\"A \
+   text, where each of its words is on the pages, and how the text was \
+   read.\",\"type\":\"object\",\"properties\":{\"text\":{\"description\":\"Reading-order \
+   text of the whole \
+   resource.\",\"type\":\"string\"},\"lines\":{\"description\":\"Where each \
+   word of `text` is, line by line. The words of a line are packed under what \
+   they share, and a line's place in the list says nothing of its place in the \
+   text.\",\"type\":\"array\",\"items\":{\"description\":\"Words that share a \
+   page, a baseline and a \
+   height.\",\"type\":\"object\",\"properties\":{\"p\":{\"description\":\"The \
+   page, counted from \
+   1.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"y\":{\"description\":\"The \
+   words' vertical position in PDF points, from the bottom of the \
+   page.\",\"type\":\"number\"},\"h\":{\"description\":\"The words' height in \
+   PDF points.\",\"type\":\"number\"},\"words\":{\"description\":\"Each word \
+   as `[x, width, start, end]`: its horizontal position and width in PDF \
+   points, and the offsets of its text in `text`, which are whole numbers of \
+   Unicode code points from the start of \
+   `text`.\",\"type\":\"array\",\"items\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"minItems\":4,\"maxItems\":4}}},\"required\":[\"p\",\"y\",\"h\",\"words\"],\"additionalProperties\":false}},\"method\":{\"$ref\":\"#/definitions/ExtractionMethod\",\"description\":\"How \
+   the text was \
+   extracted.\"},\"pdfClass\":{\"$ref\":\"#/definitions/PdfClass\",\"description\":\"PDF \
+   classification, when the source was a \
+   PDF.\"},\"ocrConfidence\":{\"$ref\":\"#/definitions/OcrConfidence\",\"description\":\"How \
+   well the engine read the pixels, when any of this text came from \
+   OCR.\"},\"unreadPages\":{\"description\":\"1-indexed pages this extraction \
+   could not read \226\128\148 present only for partially covered documents \
+   (class \
+   C).\",\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}}},\"required\":[\"text\",\"lines\",\"method\"],\"additionalProperties\":false},\"PdfClass\":{\"description\":\"The \
    class a PDF is sorted into, which decides how its text is read. \
-   definitions/tables/smelter/extraction_cases.ml states what each class \
+   definitions/tables/worker/extraction_cases.ml states what each class \
    is.\",\"type\":\"string\",\"enum\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\"]},\"PdfTextItem\":{\"description\":\"One \
    positioned text run. Coordinates are PDF points with the origin at the \
    bottom-left of the page, Y increasing upward; the flip to canvas pixels \
@@ -8147,7 +8464,8 @@ let service_schemas =
    page \
    number.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"},\"width\":{\"type\":\"number\"},\"height\":{\"type\":\"number\"}},\"required\":[\"start\",\"end\",\"page\",\"x\",\"y\",\"width\",\"height\"]},\"PersistedEventId\":{\"description\":\"`p-<scope>-<sequenceNumber>` \
    \226\128\148 the id of a persisted event delivered on a scoped \
-   subscription. Resumable: send it back as that scope's `lastEventId`. Stable \
+   subscription, or of the `bus:resume-gap` that stands for every event up to \
+   that one. Resumable: send it back as that scope's `lastEventId`. Stable \
    across connections, so a client dedups by \
    it.\",\"type\":\"string\",\"pattern\":\"^p-.+-[0-9]+$\"},\"PrincipalDid\":{\"description\":\"A \
    principal's DID, a person's or an agent's: `did:web:`, the domain of the \
@@ -8203,8 +8521,8 @@ let service_schemas =
    in.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/Profile\"}}},\"required\":[\"profiles\"],\"additionalProperties\":false},\"ProtectedResourceMetadata\":{\"description\":\"OAuth \
    2.0 Protected Resource Metadata (RFC 9728): which authorization server this \
    knowledge base trusts, served at /.well-known/oauth-protected-resource so a \
-   client \226\128\148 the Browser, an MCP client \226\128\148 learns where to \
-   send a user to sign in without configuration. A 401 from any protected \
+   client \226\128\148 a desktop app, an MCP client \226\128\148 learns where \
+   to send a user to sign in without configuration. A 401 from any protected \
    route points here in its WWW-Authenticate \
    challenge.\",\"type\":\"object\",\"properties\":{\"resource\":{\"description\":\"This \
    knowledge base's resource identifier: its did:web identity resolved to an \
@@ -8231,7 +8549,30 @@ let service_schemas =
    environment variable holding the token the service presents to the server \
    on every request, which says what of the index it may read and write. The \
    token is never a value \
-   here.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"type\",\"host\",\"port\",\"tokenEnv\"],\"additionalProperties\":false},\"ReplyEventId\":{\"description\":\"`e-<channel>:<correlationId>` \
+   here.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"type\",\"host\",\"port\",\"tokenEnv\"],\"additionalProperties\":false},\"ReleasedJobAppend\":{\"description\":\"A \
+   `job:released` to \
+   append.\",\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"job:released\"]},\"payload\":{\"$ref\":\"#/definitions/JobReleasedPayload\"}},\"required\":[\"type\",\"payload\"],\"additionalProperties\":false},\"ReleasedJobSettleCommand\":{\"description\":\"Its \
+   holder lets go of a job. It waits for somebody again, and has spent no \
+   retry. If a stop was asked for, it is \
+   cancelled.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
+   emitter's verified DID, injected by the gateway. Clients do not set \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   sender's attempt, which this \
+   ends.\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"released\"]},\"completedUnits\":{\"description\":\"The \
+   units whose annotations are all recorded. A later attempt skips them. The \
+   queue adds them to those it \
+   has.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"unitCursors\":{\"description\":\"The \
+   furthest each unit begun got, keyed by unit, with what it had counted \
+   there. A unit named in `completedUnits` is stated here too, by the cursor \
+   it ended at. A cursor never says a unit is finished; only `completedUnits` \
+   does. The queue keeps the furthest of each unit, so one that is said late \
+   moves none \
+   backward.\",\"type\":\"object\",\"additionalProperties\":{\"$ref\":\"#/definitions/UnitCursor\"}}},\"required\":[\"jobId\",\"attempt\",\"outcome\"],\"additionalProperties\":false},\"ReplyEventId\":{\"description\":\"`e-<channel>:<correlationId>` \
    \226\128\148 the id of a frame that carries a correlationId. Deterministic: \
    the same reply has the same id on every connection, so a copy arriving on \
    two connections (a reconnect overlap, or a replay of a retained reply) \
@@ -8271,15 +8612,29 @@ let service_schemas =
    display made smaller or quicker to show. `anchored-text`: the content's \
    words and where each is. `other`: none of these. Where a rendition came \
    from is not said \
-   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"instrument\":{\"description\":\"What \
-   this rendition was made with, each thing by its name, as the upload or \
-   command that gave its bytes states: their own word, which nothing checks. \
-   New bytes for a resource's display are a new rendition, so the display \
-   carries what they were made with, or nothing where nothing was stated. A \
-   rendition read from the graph, as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
+   here.\",\"type\":\"string\",\"enum\":[\"display\",\"source\",\"thumbnail\",\"preview\",\"optimized\",\"anchored-text\",\"other\"]},\"contentChecksum\":{\"description\":\"The \
+   checksum of the content an anchored text was read from, as its upload \
+   states. A resource shows the text of its display's present bytes alone. An \
+   event that adds one may be of a text read from content the resource had \
+   before: where this is not the display's `checksum`, the text is not what \
+   the display says. No other rendition has \
+   it.\",\"type\":\"string\"},\"generator\":{\"$ref\":\"#/definitions/Agent\",\"description\":\"Who \
+   added this rendition to the resource: the verified sender of the upload, a \
+   person or software alike. Never accepted from an uploader. The display has \
+   none: the resource's `generator` made it. A rendition read from the graph, \
+   as a search's may be, does not carry \
+   it.\"},\"instrument\":{\"description\":\"What this rendition was made with, \
+   each thing by its name, as the upload or command that gave its bytes \
+   states: their own word, which nothing checks. New bytes for a resource's \
+   display are a new rendition, so the display carries what they were made \
+   with, or nothing where nothing was stated. A rendition read from the graph, \
+   as a search's may be, does not carry \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"RepresentationAddedPayload\":{\"description\":\"Payload \
    for yield:representation-added domain \
-   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
+   event\",\"type\":\"object\",\"properties\":{\"representation\":{\"$ref\":\"#/definitions/Representation\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job an anchored text was added for, as its upload cited it. Absent where it \
+   cited none, and for any other \
+   file.\"}},\"required\":[\"representation\"]},\"RepresentationFields\":{\"description\":\"What \
    an upload states of a file it adds to a resource beside its \
    display.\",\"type\":\"object\",\"properties\":{\"format\":{\"description\":\"Media \
    type of the file (e.g. application/pdf, image/png): one the media-type \
@@ -8295,8 +8650,16 @@ let service_schemas =
    Instrument, never empty. The knowledge base records it on the event that \
    adds the file, as the uploader's own word, and the representation shows it. \
    The display, and each other file, says its \
-   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotFound\":{\"description\":\"The \
-   Archivist's 404 for a resource's bytes: an ErrorResponse whose `code` says \
+   own.\",\"type\":\"string\"}},\"required\":[\"format\",\"rel\",\"storageUri\"]},\"RepresentationNotAcceptable\":{\"description\":\"The \
+   406 of a read of a resource's bytes: an ErrorResponse whose `code` says why \
+   none of the resource's representations is of a media type the read's \
+   `Accept` allows, and so whether to come back.\\n\\n`not-yet` \226\128\148 \
+   an anchored text would do, the resource's display is of a type whose text \
+   is derived by reading it, and nobody has added a text read from its present \
+   bytes. The same read is answered once somebody has.\\n\\n`no-such-type` \
+   \226\128\148 the resource has nothing the read allows, and no text to wait \
+   for.\",\"allOf\":[{\"$ref\":\"#/definitions/ErrorResponse\"},{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"enum\":[\"not-yet\",\"no-such-type\"]}},\"required\":[\"code\"]}]},\"RepresentationNotFound\":{\"description\":\"The \
+   404 of a read of a resource's bytes: an ErrorResponse whose `code` says \
    which half of the lookup failed \226\128\148 `resource` when the record \
    holds no such resource, `representation` when it holds the resource but not \
    its bytes, or no representation with the checksum asked for. Each reader \
@@ -8412,7 +8775,7 @@ let service_schemas =
    is on the resource's display. A clone's is its own, and never its source's. \
    A descriptor read from the record carries it when one was stated. One read \
    from the graph, as a search's may be, does not carry \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"conformsTo\":{\"$ref\":\"#/definitions/OneOrMoreUris\",\"description\":\"Profile/shape \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"conformsTo\":{\"$ref\":\"#/definitions/OneOrMoreUris\",\"description\":\"Profile/shape \
    URI this resource description conforms \
    to.\"},\"availableFormats\":{\"description\":\"Convenience set summarizing \
    media types across \
@@ -8454,7 +8817,11 @@ let service_schemas =
    It is one segment of a URL and one name in a file system, and it is held to \
    that wherever it enters: a gateway refuses a payload that carries anything \
    else. How one is made is no part of the \
-   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMovedPayload\":{\"description\":\"Payload \
+   rule.\",\"type\":\"string\",\"pattern\":\"^[A-Za-z0-9_-]{1,128}$\"},\"ResourceMade\":{\"description\":\"What \
+   a job made that makes a \
+   resource.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   resource.\"},\"resourceName\":{\"description\":\"What it is \
+   called.\",\"type\":\"string\"}},\"required\":[\"resourceId\",\"resourceName\"],\"additionalProperties\":false},\"ResourceMovedPayload\":{\"description\":\"Payload \
    for yield:moved domain \
    event\",\"type\":\"object\",\"properties\":{\"fromUri\":{\"description\":\"Previous \
    file:// URI: the `storageUri` of the representation that \
@@ -8481,9 +8848,10 @@ let service_schemas =
    resource. One body, two hops. Who made the resource and who asked for it \
    are never sent: the knowledge base derives `generator`, `creator` and \
    `wasAttributedTo` from the verified uploader and the cited \
-   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"Human-readable \
-   resource \
-   name\",\"type\":\"string\"},\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
+   job.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"What \
+   the resource is called, for people to read. Not empty, and at most 1024 \
+   code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"file\":{\"$ref\":\"#/definitions/Binary\",\"description\":\"The \
    bytes, as the part carries them: the resource's \
    display.\"},\"representation\":{\"description\":\"Further files of the \
    resource, a part each: its representations beside the display. Each is \
@@ -8498,9 +8866,9 @@ let service_schemas =
    names the location; the server does not derive one. No part of its path \
    begins with a `.`, unless it is `.` alone. No other file is there, and no \
    resource holds one there, by whatever name of the place, though the file be \
-   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"ISO 639-1 \
-   language \
-   code\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
+   gone.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF BCP 47 \
+   language tag (e.g., en, \
+   es-ES).\",\"type\":\"string\"},\"entityTypes\":{\"description\":\"JSON-stringified \
    array of entity type \
    names\",\"type\":\"string\"},\"sourceAnnotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
    annotation the content was made for, when it was made for one. Nested into \
@@ -8519,12 +8887,14 @@ let service_schemas =
    creates the resource, as the uploader's own word. Each file of \
    `representation` states its own in \
    `representationFields`.\",\"type\":\"string\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
-   job this resource fulfils, when a worker is creating it. Forwarded onto \
-   yield:create; the knowledge base derives who requested the resource from \
-   the cited job's own events, and refuses a worker-role create that cites \
-   none. Absent for a person's own \
-   upload.\"},\"isDraft\":{\"description\":\"'true' or 'false' \226\128\148 \
-   whether the resource is a \
+   job this resource is made for, of which it is the one resource. The \
+   knowledge base takes it from the job's holder alone, and records whoever \
+   the job is for as who asked for it. Absent when the uploader makes it on \
+   their own account.\"},\"attempt\":{\"description\":\"The attempt of that \
+   job in which this is written, which its sender holds. With `jobId`, and \
+   never without. In decimal \
+   digits.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]{0,15}$\"},\"isDraft\":{\"description\":\"'true' \
+   or 'false' \226\128\148 whether the resource is a \
    draft\",\"type\":\"string\"},\"cloneToken\":{\"description\":\"A clone \
    token from `yield:clone-token-requested`. With it, the resource is created \
    as a clone of the token's source, inheriting its entity types; `language`, \
@@ -8635,31 +9005,17 @@ let service_schemas =
    when the UI locale setting \
    changes\",\"type\":\"object\",\"properties\":{\"locale\":{\"type\":\"string\"}},\"required\":[\"locale\"]},\"SettingsThemeChangedEvent\":{\"description\":\"Emitted \
    when the UI theme setting \
-   changes\",\"type\":\"object\",\"properties\":{\"theme\":{\"type\":\"string\",\"enum\":[\"light\",\"dark\",\"system\"]}},\"required\":[\"theme\"]},\"SmeltRebuildAnchorsCommand\":{\"description\":\"Bus \
-   command to rebuild anchored-text artifacts by re-running extraction \
-   \226\128\148 every geometry-capable resource when resourceId is absent, one \
-   resource when present. Served by the Smelter, serialized (each unit can be \
-   a multi-second OCR pass), and never destructive: nothing is deleted first, \
-   stale entries are simply overwritten. Re-anchoring makes zero embedding \
-   calls \226\128\148 the vectors are already correct; only the derived map is \
-   re-made. Partial completion replies failed, with counts: a rebuild that \
-   quietly skipped resources would present exactly like a document with no \
-   text.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"When \
-   present, re-anchor only this resource; otherwise every geometry-capable \
-   resource in the \
-   catalog.\"},\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"}}},\"SmeltSettled\":{\"description\":\"The payload of \
-   `smelt:settled`: the Smelter's decision for one resource's content, keyed \
-   by the checksum of the bytes it inspected. `indexed`: the content is in the \
-   vector index. `skipped`: it declined, and `reason` says \
+   changes\",\"type\":\"object\",\"properties\":{\"theme\":{\"type\":\"string\",\"enum\":[\"light\",\"dark\",\"system\"]}},\"required\":[\"theme\"]},\"SmeltSettled\":{\"description\":\"The \
+   payload of `smelt:settled`: the Smelter's decision for one resource's \
+   content, keyed by the checksum of the bytes it inspected. `indexed`: the \
+   content is in the vector index. `skipped`: it declined, and `reason` says \
    why.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    resource whose content was \
    inspected.\"},\"contentChecksum\":{\"description\":\"The checksum of the \
    bytes \
    inspected.\",\"type\":\"string\"},\"outcome\":{\"type\":\"string\",\"enum\":[\"indexed\",\"skipped\"]},\"reason\":{\"description\":\"Why \
    the content was \
-   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SmelterChunking\":{\"description\":\"The \
+   skipped.\",\"type\":\"string\",\"enum\":[\"no-extractor\",\"empty\",\"no-text-layer\",\"encrypted\",\"corrupt\",\"too-large\",\"language-not-taken\"]}},\"required\":[\"resourceId\",\"contentChecksum\",\"outcome\"]},\"SmelterChunking\":{\"description\":\"The \
    two numbers a text is cut by before it is embedded, both in tokens, a token \
    being taken as four code \
    points.\",\"type\":\"object\",\"properties\":{\"chunkSize\":{\"description\":\"The \
@@ -8683,16 +9039,11 @@ let service_schemas =
    bus.\",\"type\":\"string\",\"minLength\":1},\"identity\":{\"$ref\":\"#/definitions/ServiceIdentity\",\"description\":\"The \
    issuer the Smelter's service account signs in \
    at.\"},\"archivist\":{\"$ref\":\"#/definitions/ServiceAddress\",\"description\":\"Where \
-   the Archivist listens. The Smelter reads a resource's bytes from it, and \
-   keeps the anchored-text store there, as its service \
-   account.\"},\"embedding\":{\"$ref\":\"#/definitions/EmbeddingConfig\"},\"vectors\":{\"$ref\":\"#/definitions/VectorsConfig\"},\"chunking\":{\"$ref\":\"#/definitions/SmelterChunking\"},\"pdfsAtOnce\":{\"description\":\"How \
-   many PDFs the Smelter works on at once. Each one under way holds its bytes, \
-   a page of a scan in pixels beside the OCR process reading it, and its text \
-   and vectors, so whoever starts a Smelter sizes this with the memory it \
-   gives it. Every other resource is indexed beside \
-   them.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"cursorsPath\":{\"$ref\":\"#/definitions/CursorsPath\"},\"port\":{\"description\":\"The \
+   the Archivist listens. The Smelter reads a resource's bytes from it, as its \
+   service \
+   account.\"},\"embedding\":{\"$ref\":\"#/definitions/EmbeddingConfig\"},\"vectors\":{\"$ref\":\"#/definitions/VectorsConfig\"},\"chunking\":{\"$ref\":\"#/definitions/SmelterChunking\"},\"cursorsPath\":{\"$ref\":\"#/definitions/CursorsPath\"},\"port\":{\"description\":\"The \
    port the Smelter answers `/health` \
-   on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"kb\",\"gatewayUrl\",\"identity\",\"archivist\",\"embedding\",\"vectors\",\"chunking\",\"pdfsAtOnce\",\"cursorsPath\",\"port\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"SmelterHealth\":{\"description\":\"The \
+   on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"kb\",\"gatewayUrl\",\"identity\",\"archivist\",\"embedding\",\"vectors\",\"chunking\",\"cursorsPath\",\"port\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"SmelterHealth\":{\"description\":\"The \
    Smelter's health answer (SMELTER.md \194\167 Health): seven members, each \
    from what the Smelter holds, for it asks nothing of the gateway, its \
    embedding provider or its vector database to answer. `status` is `ok` \
@@ -8740,9 +9091,7 @@ let service_schemas =
    many \
    failed.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourcesRestamped\":{\"description\":\"How \
    many resources it planned to rewrite the entity types \
-   of.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourcesReanchored\":{\"description\":\"How \
-   many resources it planned to derive the anchored text of \
-   again.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceVectorsDeleted\":{\"description\":\"How \
+   of.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourceVectorsDeleted\":{\"description\":\"How \
    many resources it planned to take out of the \
    index.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationsEmbedded\":{\"description\":\"How \
    many annotations it planned to \
@@ -8751,10 +9100,10 @@ let service_schemas =
    of.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"annotationVectorsDeleted\":{\"description\":\"How \
    many annotations it planned to take out of the \
    index.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourcesEligible\":{\"description\":\"How \
-   many resources of the catalog have \
+   many resources of the catalog are of a media type that has \
    text.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"resourcesIndexed\":{\"description\":\"How \
    many resources have points when it \
-   ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourcesEmbedded\",\"resourcesSkipped\",\"resourcesUnavailable\",\"resourcesFailed\",\"resourcesRestamped\",\"resourcesReanchored\",\"resourceVectorsDeleted\",\"annotationsEmbedded\",\"annotationsRestamped\",\"annotationVectorsDeleted\",\"resourcesEligible\",\"resourcesIndexed\"],\"additionalProperties\":false},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   ends.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourcesEmbedded\",\"resourcesSkipped\",\"resourcesUnavailable\",\"resourcesFailed\",\"resourcesRestamped\",\"resourceVectorsDeleted\",\"annotationsEmbedded\",\"annotationsRestamped\",\"annotationVectorsDeleted\",\"resourcesEligible\",\"resourcesIndexed\"],\"additionalProperties\":false},\"SpecificResource\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SpecificResource\"]},\"source\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    id of the resource this body leads \
    to\"},\"selector\":{\"$ref\":\"#/definitions/AnnotationSelector\",\"description\":\"The \
    part of `source` this body leads to, where it leads to a part: a generated \
@@ -8788,7 +9137,7 @@ let service_schemas =
    states it: their own word, which nothing checks. Who they are, `userId`, is \
    verified. Absent when they stated nothing, and on an event no emitter's \
    command \
-   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   appended.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
    resource whose stream the event is in. Absent from an event of any other \
    stream.\"},\"version\":{\"description\":\"Event schema \
    version\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"payload\":{\"description\":\"Event-type-specific \
@@ -8798,7 +9147,7 @@ let service_schemas =
    uploadable. What more the system can do with a type (render, annotate, \
    extract text, author) is curated per type in @xynolog/core's media-type \
    registry, which is keyed by this \
-   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
+   enum.\",\"type\":\"string\",\"enum\":[\"text/plain\",\"text/markdown\",\"text/html\",\"text/css\",\"text/csv\",\"text/xml\",\"application/json\",\"application/xml\",\"application/yaml\",\"application/x-yaml\",\"application/pdf\",\"application/msword\",\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\",\"application/vnd.ms-excel\",\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\",\"application/vnd.ms-powerpoint\",\"application/vnd.openxmlformats-officedocument.presentationml.presentation\",\"application/zip\",\"application/gzip\",\"application/x-tar\",\"application/x-7z-compressed\",\"application/octet-stream\",\"application/wasm\",\"image/png\",\"image/jpeg\",\"image/gif\",\"image/webp\",\"image/svg+xml\",\"image/bmp\",\"image/tiff\",\"image/x-icon\",\"application/vnd.apple.drawing\",\"application/vnd.xynolog.anchored-text+json\",\"video/mp4\",\"video/mpeg\",\"video/webm\",\"video/ogg\",\"video/quicktime\",\"video/x-msvideo\",\"audio/mpeg\",\"audio/wav\",\"audio/ogg\",\"audio/webm\",\"audio/aac\",\"audio/flac\",\"audio/mp4\",\"text/javascript\",\"application/javascript\",\"text/x-typescript\",\"application/typescript\",\"text/x-python\",\"text/x-java\",\"text/x-c\",\"text/x-c++\",\"text/x-csharp\",\"text/x-go\",\"text/x-rust\",\"text/x-ruby\",\"text/x-php\",\"text/x-swift\",\"text/x-kotlin\",\"text/x-shell\",\"font/woff\",\"font/woff2\",\"font/ttf\",\"font/otf\"]},\"SvgSelector\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"SvgSelector\"]},\"value\":{\"description\":\"SVG \
    markup defining the region (must include xmlns \
    attribute)\",\"type\":\"string\"}},\"required\":[\"type\",\"value\"]},\"TagCategory\":{\"description\":\"A \
    single category within a tag schema (e.g. 'Issue' in IRAC, 'distinguished' \
@@ -8879,7 +9228,7 @@ let service_schemas =
    `userId`.\"},\"instrument\":{\"description\":\"What they recorded it with, \
    by their own account: the application, or the program that ran the tool. \
    Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"returned\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"returned\":{\"description\":\"When \
    it was \
    recorded.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"outcome\",\"told\",\"by\",\"returned\"],\"additionalProperties\":false},\"ToolCallsMade\":{\"description\":\"The \
    tools a model called at once in a run, and what it said beside \
@@ -8891,7 +9240,7 @@ let service_schemas =
    recorded the calls: the event's \
    `userId`.\"},\"instrument\":{\"description\":\"What the calls were made \
    with, by their own account. Absent when they said \
-   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"called\":{\"description\":\"When \
+   nothing.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"called\":{\"description\":\"When \
    the calls were recorded, before any was \
    run.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"calls\",\"by\",\"called\"],\"additionalProperties\":false},\"ToolReturnedPayload\":{\"description\":\"Payload \
    for conversation:tool-returned domain event: what became of one tool call, \
@@ -9079,21 +9428,21 @@ let service_schemas =
    it was handed the \
    job.\",\"type\":\"string\",\"format\":\"date-time\"}},\"required\":[\"jobId\",\"type\",\"since\"],\"additionalProperties\":false},\"WorkerConfig\":{\"description\":\"Everything \
    a worker reads at boot: nothing in it is defaulted by the worker. The \
-   launcher writes it for the machine's worker, from the knowledge bases on \
-   that worker's list: each local knowledge base as its start places it, from \
-   its stack documents, and each added by `xynolog worker kb add`, offered the \
-   engines of the local one it was added from. The worker reads it from the \
-   path its `--config` flag names (its image passes \
-   `/etc/xynolog/worker.json`). Whoever starts a worker another way writes the \
-   same document: this schema is the contract, and a worker needs no launcher. \
-   Started without `--config`, or with a path that names no file, the worker \
-   refuses to start and says which. No secret is a value here: a provider's \
-   key is named by the environment variable that holds it, and the key the \
-   worker signs in with at every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` \
-   in its environment, an RSA private key; each knowledge base names the \
-   client that holds its public half there. A document that is not this \
-   schema's is refused at boot, by its first fault \
-   (definitions/tables/service_environment/boot_refusals.ml's \
+   launcher writes one for each worker of the machine, from the knowledge \
+   bases that worker is switched on for: each local one as its start places \
+   it, from its stack documents, and each added by `xynolog worker kb add`. \
+   The models are the worker's own where the machine defines it, and the \
+   knowledge base's where that does. The worker reads it from the path its \
+   `--config` flag names (its image passes `/etc/xynolog/worker.json`). \
+   Whoever starts a worker another way writes the same document: this schema \
+   is the contract, and a worker needs no launcher. Started without \
+   `--config`, or with a path that names no file, the worker refuses to start \
+   and says which. No secret is a value here: a provider's key is named by the \
+   environment variable that holds it, and the key the worker signs in with at \
+   every knowledge base is `XYNOLOG_OIDC_CLIENT_KEY` in its environment, an \
+   RSA private key; each knowledge base names the client that holds its public \
+   half there. A document that is not this schema's is refused at boot, by its \
+   first fault (definitions/tables/service_environment/boot_refusals.ml's \
    `invalid`).\",\"type\":\"object\",\"properties\":{\"knowledgeBases\":{\"description\":\"The \
    knowledge bases this worker does jobs for. At each it signs in, confirms \
    which knowledge base it reached and claims for its engines, apart from \
@@ -9109,27 +9458,20 @@ let service_schemas =
    it.\",\"type\":\"string\",\"minLength\":1},\"port\":{\"description\":\"The \
    port the worker answers `/health` \
    on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"logLevel\":{\"$ref\":\"#/definitions/LogLevel\"},\"logFormat\":{\"$ref\":\"#/definitions/LogFormat\"}},\"required\":[\"knowledgeBases\",\"modelCatalogue\",\"port\",\"logLevel\",\"logFormat\"],\"additionalProperties\":false},\"WorkerEngineConfig\":{\"description\":\"One \
-   engine a worker runs: which it is, the jobs the worker claims to do with \
-   it, and where its provider is \
-   reached.\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"},\"jobs\":{\"description\":\"The \
-   jobs the worker claims to do with this engine, as a claim names them \
-   (`job:claim`'s `accepts`): it claims with these filters and no \
-   other.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1},\"baseUrl\":{\"description\":\"The \
-   address the provider's API is reached \
-   at.\",\"type\":\"string\",\"minLength\":1},\"apiKeyEnv\":{\"description\":\"The \
-   environment variable holding the provider's API key, for a provider that \
-   takes one (definitions/tables/inference/provider_keys.ml): required for one \
-   that always \
-   does.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"jobs\",\"baseUrl\"],\"additionalProperties\":false},\"WorkerEngineHealth\":{\"description\":\"One \
+   engine a worker runs: a model, or the programs that read files for their \
+   text. The two share no member: an entry that states `reads` is one that \
+   reads files, and any other has a \
+   model.\",\"oneOf\":[{\"$ref\":\"#/definitions/WorkerModelEngineConfig\"},{\"$ref\":\"#/definitions/WorkerReaderEngineConfig\"}]},\"WorkerEngineHealth\":{\"description\":\"One \
    engine at one knowledge base: which it is, the jobs it claims, and what its \
    claims can say of themselves (WORKER-CONTRACT \
-   V1).\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"},\"jobs\":{\"description\":\"The \
-   jobs it claims, as its claims state \
-   them.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1},\"lastQueuedEventAt\":{\"description\":\"When \
-   a `job:queued` last reached it, or \
+   V1).\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\",\"description\":\"The \
+   provider and model. Absent for one that reads files for their text, which \
+   has none.\"},\"jobs\":{\"description\":\"The jobs it takes, as it is listed \
+   with them where it \
+   claims.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1},\"lastQueuedEventAt\":{\"description\":\"When \
+   it last heard of a job that waits, one it takes or not, or \
    null.\",\"type\":[\"string\",\"null\"],\"format\":\"date-time\"},\"lastClaimAt\":{\"description\":\"When \
-   it was last handed a job, or null. A claim answered with none pending is \
-   not \
+   it was last given a job, or null. A claim answered with none pending is not \
    one.\",\"type\":[\"string\",\"null\"],\"format\":\"date-time\"},\"lastFinishedAt\":{\"description\":\"When \
    a job it held last settled, or \
    null.\",\"type\":[\"string\",\"null\"],\"format\":\"date-time\"},\"lastActivityAt\":{\"description\":\"When \
@@ -9138,7 +9480,7 @@ let service_schemas =
    job it holds, or \
    null.\",\"anyOf\":[{\"$ref\":\"#/definitions/WorkerActiveJob\"},{\"type\":\"null\"}]},\"jobsCompleted\":{\"description\":\"How \
    many jobs it has completed since the service \
-   started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"engine\",\"jobs\",\"lastQueuedEventAt\",\"lastClaimAt\",\"lastFinishedAt\",\"lastActivityAt\",\"activeJob\",\"jobsCompleted\"],\"additionalProperties\":false},\"WorkerHealth\":{\"description\":\"The \
+   started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"jobs\",\"lastQueuedEventAt\",\"lastClaimAt\",\"lastFinishedAt\",\"lastActivityAt\",\"activeJob\",\"jobsCompleted\"],\"additionalProperties\":false},\"WorkerHealth\":{\"description\":\"The \
    Worker service's health answer (WORKER-SERVICE H1). It answers only once a \
    knowledge base of its document is confirmed, so a 200 means it is working \
    somewhere.\",\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"ok\"]},\"knowledgeBases\":{\"description\":\"One \
@@ -9182,7 +9524,28 @@ let service_schemas =
    agent's DID at this knowledge base, as its gateway named \
    it.\",\"type\":\"string\",\"minLength\":1},\"engines\":{\"description\":\"One \
    entry for each of the entry's engines, in its \
-   order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/WorkerEngineHealth\"},\"minItems\":1}},\"required\":[\"domain\",\"state\"],\"additionalProperties\":false},\"YieldAddTurnCommand\":{\"description\":\"Bus \
+   order.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/WorkerEngineHealth\"},\"minItems\":1}},\"required\":[\"domain\",\"state\"],\"additionalProperties\":false},\"WorkerModelEngineConfig\":{\"description\":\"An \
+   engine a worker runs that has a model: which it is, the jobs the worker \
+   claims to do with it, and where its provider is \
+   reached.\",\"type\":\"object\",\"properties\":{\"engine\":{\"$ref\":\"#/definitions/Engine\"},\"jobs\":{\"description\":\"The \
+   jobs the worker claims to do with this engine, as a claim names them \
+   (`job:claim`'s `accepts`): it claims with these filters and no other. None \
+   is for an anchored text, which the worker refuses at boot \
+   (definitions/tables/worker/messages.ml's \
+   `text-by-a-model`).\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/JobFilter\"},\"minItems\":1},\"baseUrl\":{\"description\":\"The \
+   address the provider's API is reached \
+   at.\",\"type\":\"string\",\"minLength\":1},\"apiKeyEnv\":{\"description\":\"The \
+   environment variable holding the provider's API key, for a provider that \
+   takes one (definitions/tables/inference/provider_keys.ml): required for one \
+   that always \
+   does.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"engine\",\"jobs\",\"baseUrl\"],\"additionalProperties\":false},\"WorkerReaderEngineConfig\":{\"description\":\"An \
+   engine a worker runs that reads files for their text, with the programs its \
+   image carries. It has no model, and so no provider, address or key \
+   (`contract/WORKER-SERVICE.md` \194\167 Giving a resource its \
+   text).\",\"type\":\"object\",\"properties\":{\"reads\":{\"description\":\"The \
+   types of file it reads. The worker claims, for each, the jobs that yield \
+   the anchored text of a file of that type, and with this engine no other \
+   job.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/DerivedTextMediaType\"},\"minItems\":1}},\"required\":[\"reads\"],\"additionalProperties\":false},\"YieldAddTurnCommand\":{\"description\":\"Bus \
    command to add a turn whose message is a resource the knowledge base \
    already holds. A message that is not there yet is uploaded with its turn, \
    at `PUT \
@@ -9200,7 +9563,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1}},\"required\":[\"conversationId\",\"turnId\",\"resourceId\"]},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"conversationId\",\"turnId\",\"resourceId\"]},\"YieldCloneCreateCommand\":{\"description\":\"Bus \
    command to create a cloned resource from a clone token. The copy's bytes \
    are a file of the working tree BEFORE this command is emitted, because \
    bytes never travel over the bus \226\128\148 the command carries the \
@@ -9213,7 +9576,9 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"token\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"Where \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"token\":{\"type\":\"string\"},\"name\":{\"description\":\"What \
+   the copy is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"Where \
    the caller already wrote the clone's bytes \226\128\148 an instruction, not \
    a copy of the stored fact (that lives on the clone's display). It names a \
    file that is there already and that no resource holds, by whatever name of \
@@ -9240,7 +9605,9 @@ let service_schemas =
    pen. The knowledge base records it on each event this command appends, \
    beside the emitter's DID, as their own word. Unlike `_userId`, which the \
    gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"name\":{\"description\":\"What \
+   the copy is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are: a file that is there already \
    and that no resource holds, by whatever name of the place, though the file \
    be gone. The stored location lives on the clone's display, the one home of \
@@ -9265,21 +9632,21 @@ let service_schemas =
    `creator` and `wasAttributedTo` from the verified emitter and the cited \
    job.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's capabilities (the \
-   token's `roles`), injected by the /bus/emit gateway. Clients do not set \
-   this. An emitter carrying the worker role must cite the job this resource \
-   fulfils in `jobId`; the Stower refuses the create \
-   otherwise.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"instrument\":{\"description\":\"What \
-   the emitter does this with, each thing by its name, when they say: a model, \
-   an application, a pen. The knowledge base records it on each event this \
-   command appends, beside the emitter's DID, as their own word. Unlike \
-   `_userId`, which the gateway sets, nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
-   job this resource fulfils. Required when the emitter carries the worker \
-   role; absent for self-initiated work (a person, or an agent acting on its \
-   own). The knowledge base derives who requested this resource from the cited \
-   job's own events \226\128\148 the emitter never says who the work was \
-   for.\"},\"name\":{\"type\":\"string\"},\"storageUri\":{\"description\":\"The \
+   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
+   each thing by its name, when they say: a model, an application, a pen. The \
+   knowledge base records it on each event this command appends, beside the \
+   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
+   nothing checks \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"jobId\":{\"$ref\":\"#/definitions/JobId\",\"description\":\"The \
+   job this resource is made for, of which it is the one resource. The \
+   knowledge base takes it from the job's holder alone, and records whoever \
+   the job is for as who asked for it. Absent when the sender makes it on \
+   their own \
+   account.\"},\"attempt\":{\"$ref\":\"#/definitions/JobAttempt\",\"description\":\"The \
+   attempt of that job in which this is written, which its sender holds. With \
+   `jobId`, and never without.\"},\"name\":{\"description\":\"What the \
+   resource is called. Not empty, and at most 1024 code \
+   points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":1024},\"storageUri\":{\"description\":\"The \
    caller's instruction for WHERE the bytes are \226\128\148 not a copy of the \
    stored fact. The stored location lives on the resource's display \
    (`Representation.storageUri`), which is its single home; this field is the \
@@ -9294,44 +9661,19 @@ let service_schemas =
    by \
    correlationId.\",\"type\":\"object\",\"properties\":{\"response\":{\"$ref\":\"#/definitions/YieldedResource\",\"description\":\"The \
    created resource's \
-   identity.\"}},\"required\":[\"response\"]},\"YieldJobCompleteCommand\":{\"description\":\"A \
-   `yield` job's worker says the job is complete, with what a `yield` job \
-   reports.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
-   user's DID, injected by the /bus/emit gateway. Clients do not set \
-   this.\"},\"instrument\":{\"description\":\"What the emitter does this with, \
-   each thing by its name, when they say: a model, an application, a pen. The \
-   knowledge base records it on each event this command appends, beside the \
-   emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
-   nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"attempt\":{\"description\":\"Which \
-   attempt produced this event, 1-based (a first run is 1). ALWAYS present: \
-   the queue re-runs a failed job silently, so an operator reading progress or \
-   a terminal record has no other way to tell a re-run from a first run \
-   \226\128\148 and provider spend, already counted in \
-   xynolog_inference_tokens_total, cannot be attributed to a repeated document \
-   without it. Stated rather than inferred from absence, because 'attempt 1' \
-   is a fact the emitter always \
-   knows.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991},\"annotationId\":{\"$ref\":\"#/definitions/AnnotationId\",\"description\":\"The \
-   annotation the job's context was focused on, when it was focused on one. \
-   Lets a client route the completion to that \
-   annotation.\"},\"result\":{\"$ref\":\"#/definitions/YieldJobResult\"}},\"required\":[\"resourceId\",\"jobId\",\"jobType\"]},\"YieldJobCreateCommand\":{\"description\":\"Create \
-   a `yield` job: make a resource from a gathered context. It names no \
-   resource of its own: the job is about the resource its context focuses on, \
-   which the Dispatcher reads from \
-   `params.context.focus`.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   emitter's verified DID, injected by the gateway. Clients do not set \
-   this.\"},\"_roles\":{\"description\":\"The emitter's roles, injected by the \
-   gateway when it has any. Clients do not set \
-   this.\",\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"params\":{\"$ref\":\"#/definitions/GenerationJobParams\"}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false},\"YieldJobDone\":{\"description\":\"What \
-   a `yield` job reports when it has made its resource. The worker creates the \
-   resource first (the create round trip returns its id), then emits \
-   job:complete carrying it, so resourceId is always present on the \
-   wire.\",\"type\":\"object\",\"properties\":{\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"ID \
-   of the generated resource, obtained by the worker from the create \
-   round-trip before job:complete is \
-   emitted\"},\"resourceName\":{\"description\":\"Name of the generated \
-   resource\",\"type\":\"string\"},\"truncated\":{\"description\":\"True when \
-   the work stopped at its length limit: the resource is cut off, not \
+   identity.\"}},\"required\":[\"response\"]},\"YieldJobDescription\":{\"description\":\"A \
+   `yield` job, which makes what its `params` say it `yields`. One that yields \
+   an anchored text names the resource whose text it is, in `resourceId`. One \
+   that yields a resource names none: it is about the resource its context \
+   focuses on, which the Dispatcher reads from \
+   `params.context.focus`.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
+   resource whose anchored text is yielded. On a job that yields one, and on \
+   no \
+   other.\"},\"params\":{\"$ref\":\"#/definitions/YieldJobParams\"}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"params\":{\"properties\":{\"yields\":{\"enum\":[\"resource\"]}}}},\"not\":{\"required\":[\"resourceId\"]}},{\"properties\":{\"params\":{\"properties\":{\"yields\":{\"enum\":[\"anchored-text\"]}}}},\"required\":[\"resourceId\"]}]},\"YieldJobDone\":{\"description\":\"What \
+   a `yield` job that yields a resource reports when it has made it. Which \
+   resource that is, is no part of it: the record says \
+   that.\",\"type\":\"object\",\"properties\":{\"truncated\":{\"description\":\"True \
+   when the work stopped at its length limit: the resource is cut off, not \
    complete. Required, because whoever made it always knows: software that a \
    model wrote it for, by the provider's stopReason ('max_tokens' \226\134\146 \
    true).\",\"type\":\"boolean\"},\"citations\":{\"description\":\"The \
@@ -9342,18 +9684,22 @@ let service_schemas =
    reason: a source the context did not show, a claim that could not be placed \
    in the document, or a source the claim had named already. 0 when the job \
    did not ask for \
-   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"resourceId\",\"resourceName\",\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
-   jobs.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]}},\"required\":[\"jobType\"],\"additionalProperties\":false},\"YieldJobQueuedEvent\":{\"description\":\"What \
-   wakes workers for a pending `yield` job: what it is asked to make, without \
-   its \
-   `context`.\",\"type\":\"object\",\"properties\":{\"jobId\":{\"$ref\":\"#/definitions/JobId\"},\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\",\"description\":\"The \
-   resource the job is \
-   about.\"},\"userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"The \
-   DID of the principal whose `job:create` created the \
-   job.\"},\"params\":{\"$ref\":\"#/definitions/GenerationJobRequest\"}},\"required\":[\"jobId\",\"jobType\",\"resourceId\",\"userId\",\"params\"]},\"YieldJobResult\":{\"description\":\"What \
-   a `yield` job reports when it concludes without failing: the resource it \
-   made, or a decline. Neither names its kind: a decline is the one with \
-   `declined`.\",\"oneOf\":[{\"$ref\":\"#/definitions/YieldJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"YieldUpdateCommand\":{\"description\":\"Bus \
+   `cite`.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"truncated\",\"citations\",\"citationsDropped\"],\"additionalProperties\":false},\"YieldJobFilter\":{\"description\":\"`yield` \
+   jobs that yield one thing: a resource, or the anchored text of a file of \
+   one media \
+   type.\",\"type\":\"object\",\"properties\":{\"jobType\":{\"type\":\"string\",\"enum\":[\"yield\"]},\"params\":{\"type\":\"object\",\"properties\":{\"yields\":{\"$ref\":\"#/definitions/JobYield\"},\"mediaType\":{\"$ref\":\"#/definitions/DerivedTextMediaType\",\"description\":\"The \
+   type of file whose text is yielded. Stated where that is what is yielded, \
+   and nowhere \
+   else.\"}},\"required\":[\"yields\"],\"additionalProperties\":false,\"oneOf\":[{\"properties\":{\"yields\":{\"enum\":[\"resource\"]}},\"not\":{\"required\":[\"mediaType\"]}},{\"properties\":{\"yields\":{\"enum\":[\"anchored-text\"]}},\"required\":[\"mediaType\"]}]}},\"required\":[\"jobType\",\"params\"],\"additionalProperties\":false},\"YieldJobParams\":{\"description\":\"The \
+   parameters of a `yield` job, told apart by what it \
+   `yields`.\",\"oneOf\":[{\"$ref\":\"#/definitions/GenerationJobParams\"},{\"$ref\":\"#/definitions/AnchoredTextJobParams\"}],\"discriminator\":{\"propertyName\":\"yields\",\"mapping\":{\"resource\":\"#/definitions/GenerationJobParams\",\"anchored-text\":\"#/definitions/AnchoredTextJobParams\"}}},\"YieldJobRequest\":{\"description\":\"What \
+   a `yield` job is asked to make, as everybody is told it, told apart by what \
+   it `yields`: all of its parameters but the `context` a resource is made \
+   from.\",\"oneOf\":[{\"$ref\":\"#/definitions/GenerationJobRequest\"},{\"$ref\":\"#/definitions/AnchoredTextJobParams\"}],\"discriminator\":{\"propertyName\":\"yields\",\"mapping\":{\"resource\":\"#/definitions/GenerationJobRequest\",\"anchored-text\":\"#/definitions/AnchoredTextJobParams\"}}},\"YieldJobResult\":{\"description\":\"What \
+   the holder of a `yield` job says of it once it is done: how its resource \
+   was written, what became of the anchored text it was to add, or a decline. \
+   None names its kind: each is told by what it alone carries, a decline by \
+   `declined`.\",\"oneOf\":[{\"$ref\":\"#/definitions/YieldJobDone\"},{\"$ref\":\"#/definitions/AnchoredTextJobDone\"},{\"$ref\":\"#/definitions/JobDeclined\"}]},\"YieldUpdateCommand\":{\"description\":\"Bus \
    command to record new bytes of a resource's \
    display.\",\"type\":\"object\",\"properties\":{\"_userId\":{\"$ref\":\"#/definitions/UserId\",\"description\":\"Authenticated \
    user's DID, injected by the /bus/emit gateway. Clients do not set \
@@ -9362,7 +9708,7 @@ let service_schemas =
    knowledge base records it on each event this command appends, beside the \
    emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, \
    nothing checks \
-   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Where \
+   it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Instrument\"},\"minItems\":1,\"maxItems\":16},\"resourceId\":{\"$ref\":\"#/definitions/ResourceId\"},\"storageUri\":{\"description\":\"Where \
    the new bytes are: the place of the resource's display, which an update \
    leaves where it is. Any other is refused. Working-tree URI, only file:// is \
    supported (e.g. \
@@ -9381,6 +9727,39 @@ let service_schemas =
 
 let control_schemas : (string * string) list =
   [
+    ( "https://xynolog.org/protocol/Engine.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Engine.json\",\"description\":\"An \
+       engine: an inference provider and a model, which software does a job or \
+       an actor's step with. An engine is not a principal: the principal that \
+       used one names it on each write it produced with it (`instrument`). A \
+       person who does a job uses \
+       none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"https://xynolog.org/protocol/InferenceProvider.json\"},\"model\":{\"description\":\"The \
+       model identifier, as the provider names it: at most 256 code \
+       points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/HttpEndpoint.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/HttpEndpoint.json\",\"description\":\"A \
+       knowledge base reached through its gateway, over HTTP. The gateway's \
+       origin is the protocol, the host in lowercase and the port; a host that \
+       is not a host's name is refused before it is put into a URL \
+       (definitions/tables/session/gateway_url_cases.ml).\",\"type\":\"object\",\"properties\":{\"kind\":{\"description\":\"Discriminant: \
+       the endpoint is a gateway reached over \
+       HTTP.\",\"type\":\"string\",\"enum\":[\"http\"]},\"host\":{\"description\":\"The \
+       gateway's host, as a person or the launcher gave \
+       it.\",\"type\":\"string\"},\"port\":{\"description\":\"The gateway's \
+       port.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"protocol\":{\"description\":\"What \
+       the gateway is reached \
+       over.\",\"type\":\"string\",\"enum\":[\"http\",\"https\"]}},\"required\":[\"kind\",\"host\",\"port\",\"protocol\"]}"
+    );
+    ( "https://xynolog.org/protocol/InferenceProvider.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/InferenceProvider.json\",\"description\":\"The \
+       inference provider: who serves the model. `anthropic`, `google`, \
+       `openai` and `together` are those companies' own APIs. `llamacpp`, \
+       `ollama` and `vllm` are servers a deployment runs or reaches, each \
+       named for the server's software. Which of them take a key, and what \
+       each is called, is definitions/tables/inference/provider_keys.ml's to \
+       say.\",\"type\":\"string\",\"enum\":[\"anthropic\",\"google\",\"llamacpp\",\"ollama\",\"openai\",\"together\",\"vllm\"]}"
+    );
     ( "https://xynolog.org/protocol/KbDid.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"A \
        knowledge base's DID: `did:web:` and its domain, whose parts `:` \
@@ -9499,6 +9878,41 @@ let control_schemas : (string * string) list =
        its knowledge base answers through the \
        forward.\",\"type\":\"boolean\"}},\"required\":[\"placement\",\"repo\",\"codespace\",\"registered\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/DiscoveredKB.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/DiscoveredKB.json\",\"title\":\"DiscoveredKB\",\"description\":\"One \
+       knowledge base the Xynolog launcher manages on this machine: the \
+       address it is reached at, and which it is. Endpoints and identity only \
+       \226\128\148 never credentials; login remains the consumer's per-KB \
+       business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
+       the KB is reachable on from this machine (always \\\"localhost\\\" \
+       \226\128\148 local stacks bind locally and codespace KBs arrive through \
+       a local port \
+       forward)\",\"type\":\"string\"},\"port\":{\"$ref\":\"https://xynolog.org/protocol/HttpEndpoint.json#/properties/port\",\"description\":\"Local \
+       TCP port of the KB's API (the gateway port for a local stack; the \
+       allocated forward port for a codespace \
+       stack)\"},\"placement\":{\"$ref\":\"https://xynolog.org/protocol/KbPlacement.json\",\"description\":\"Where \
+       the stack actually runs. \\\"local\\\": containers on this machine. \
+       \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
+       here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \
+       \226\128\148 present for codespace placements, where the repo is the \
+       stack's \
+       identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"The \
+       KB's did:web identifier, from its committed project file \226\128\148 \
+       \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a KB that \
+       declares no domain has no identity to publish, and the launcher refuses \
+       to start it rather than inventing or defaulting one. NOT unique on a \
+       machine: a did names the knowledge base, not a running copy of it, so a \
+       local clone and a codespace of the same repo legitimately share one and \
+       both are listed. host:port is the unique field (at most one entry per \
+       address), so consumers look up by ADDRESS and use the did to VERIFY \
+       that the copy they reached is the KB they meant \226\128\148 an address \
+       alone cannot say which KB is which, and an identity alone cannot say \
+       which copy.\"},\"siteName\":{\"description\":\"Human-readable site name \
+       from the KB's project file (site.siteName), for \
+       display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The \
+       agent that owns this entry's lifecycle (the launcher writes \
+       \\\"xynolog-launcher\\\").\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]}"
+    );
     ( "https://xynolog.org/protocol/ErrorData.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ErrorData.json\",\"title\":\"ErrorData\",\"description\":\"The \
        data of a control error: the launcher's code for the failure, one of \
@@ -9583,6 +9997,71 @@ let control_schemas : (string * string) list =
        sorted by sign-in \
        name.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/IdentityUser.json\"}}},\"required\":[\"users\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/IdentityWorker.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorker.json\",\"title\":\"IdentityWorker\",\"description\":\"The \
+       account of a worker somebody else runs, in a knowledge base's \
+       launcher-managed identity realm. Its key is never \
+       included.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\"},\"identity\":{\"$ref\":\"https://xynolog.org/protocol/IdentityUser.json#/properties/identity\"},\"enabled\":{\"$ref\":\"https://xynolog.org/protocol/IdentityUser.json#/properties/enabled\"}},\"required\":[\"name\",\"identity\",\"enabled\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersGrantParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersGrantParams.json\",\"title\":\"IdentityWorkersGrantParams\",\"description\":\"Let \
+       a worker somebody else runs in to one local knowledge base's \
+       launcher-managed Keycloak realm, by the public half of its \
+       key.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"What \
+       the worker is called at this knowledge base. A name this machine's own \
+       worker has there is refused.\"},\"key\":{\"description\":\"The public \
+       half of the worker's key, as xynolog worker key prints it on the \
+       machine that runs the worker: a JWK Set of one RSA key, or its PEM. A \
+       private key is refused, and nothing is \
+       registered.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"apiVersion\",\"target\",\"name\",\"key\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersGrantResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersGrantResult.json\",\"title\":\"IdentityWorkersGrantResult\",\"description\":\"The \
+       account the worker was let in by, and what whoever runs it needs to \
+       have it serve this knowledge base: xynolog worker kb add takes the last \
+       three. None of it is \
+       secret.\",\"type\":\"object\",\"properties\":{\"worker\":{\"$ref\":\"https://xynolog.org/protocol/IdentityWorker.json\"},\"created\":{\"description\":\"Whether \
+       the account is new. false: the name had one, which now holds this key, \
+       and the worker is the same one in the \
+       record.\",\"type\":\"boolean\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\"},\"gateway\":{\"description\":\"The \
+       base URL the knowledge base's documents state for its \
+       gateway.\",\"type\":\"string\"},\"clientId\":{\"description\":\"The \
+       client the worker signs in as \
+       there.\",\"type\":\"string\"}},\"required\":[\"worker\",\"created\",\"did\",\"gateway\",\"clientId\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersListParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersListParams.json\",\"title\":\"IdentityWorkersListParams\",\"description\":\"List \
+       the workers other people run that one local knowledge base's \
+       launcher-managed Keycloak realm lets \
+       in.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"}},\"required\":[\"apiVersion\",\"target\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersListResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersListResult.json\",\"title\":\"IdentityWorkersListResult\",\"description\":\"The \
+       workers other people run that the selected knowledge base lets in. This \
+       machine's own are \
+       workers.list's.\",\"type\":\"object\",\"properties\":{\"workers\":{\"description\":\"Their \
+       accounts, sorted by \
+       name.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/IdentityWorker.json\"}}},\"required\":[\"workers\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/IdentityWorkersRevokeParams.json\",\"title\":\"IdentityWorkersRevokeParams\",\"description\":\"Take \
+       back what identity.workers.grant \
+       gave.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker, as this knowledge base calls \
+       it.\"}},\"required\":[\"apiVersion\",\"target\",\"name\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/KbPlacement.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbPlacement.json\",\"title\":\"KbPlacement\",\"description\":\"Where \
+       a knowledge base's stack runs: on this machine (local), or in a GitHub \
+       codespace whose knowledge base is forwarded here \
+       (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]}"
+    );
     ( "https://xynolog.org/protocol/KnowledgeBaseStatus.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KnowledgeBaseStatus.json\",\"title\":\"KnowledgeBaseStatus\",\"description\":\"One \
        knowledge base's stack as xynolog status reads it: what it is, where it \
@@ -9600,8 +10079,10 @@ let control_schemas : (string * string) list =
        stack.\",\"type\":\"string\"},\"repo\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/repo\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/did\"},\"siteName\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json#/properties/siteName\"},\"identityError\":{\"description\":\"Why \
        its identity could not be read from its clone, when it could \
        not.\",\"type\":\"string\"},\"kb\":{\"$ref\":\"https://xynolog.org/protocol/DiscoveredKB.json\",\"description\":\"The \
-       knowledge base as the discovery document publishes it, when it \
-       does.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
+       knowledge base at its address on this machine. Absent when no stack of \
+       it is recorded, when it has no identity, when a codespace's is not \
+       forwarded here, and when another stack holds the \
+       address.\"},\"runtime\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
        runtime its record \
        names.\"},\"startsUnder\":{\"$ref\":\"https://xynolog.org/protocol/Runtime.json\",\"description\":\"The \
        runtime a start of it that names none would use: the one its record \
@@ -9675,6 +10156,8 @@ let control_schemas : (string * string) list =
        wrote is the client's to handle. The launcher keeps no \
        copy.\",\"type\":\"object\",\"properties\":{\"requestId\":{\"$ref\":\"https://xynolog.org/protocol/RequestId.json\"},\"service\":{\"$ref\":\"https://xynolog.org/protocol/ServiceRole.json\",\"description\":\"The \
        role whose container wrote the \
+       line.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"For \
+       the role worker: which of the machine's workers wrote the \
        line.\"},\"stream\":{\"$ref\":\"https://xynolog.org/protocol/OutputStream.json\",\"description\":\"Which \
        of the container's streams the line was \
        on.\"},\"line\":{\"description\":\"The line, without its \
@@ -9694,7 +10177,10 @@ let control_schemas : (string * string) list =
        to the local stacks, as --runtime \
        does.\"},\"service\":{\"description\":\"Just this service's container, \
        as --service names it. Absent: each Xynolog service the stack \
-       runs.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}"
+       runs.\",\"type\":\"string\",\"minLength\":1},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"Just \
+       this one worker, as --worker names it. Refused beside service, whose \
+       worker is every \
+       worker.\"}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/LogsFollowResult.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/LogsFollowResult.json\",\"title\":\"LogsFollowResult\",\"description\":\"A \
@@ -9703,6 +10189,20 @@ let control_schemas : (string * string) list =
        control.cancelled.\",\"type\":\"object\",\"properties\":{\"services\":{\"description\":\"The \
        roles whose containers were \
        followed.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/ServiceRole.json\"}}},\"required\":[\"services\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/MachineWorker.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/MachineWorker.json\",\"title\":\"MachineWorker\",\"description\":\"One \
+       worker this machine can run, and the knowledge bases here it can serve. \
+       Whether it runs is its service's, in \
+       status.snapshot.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\"},\"definedBy\":{\"description\":\"Whose \
+       file states its models. machine: this machine's WorkerPool document, \
+       which gives it the same models everywhere. knowledge-base: each \
+       knowledge base's own Inference document. The worker local does a \
+       knowledge base's jobs with the document its stack starts on, and any \
+       other with the document of its own name, where the stack starts on \
+       another.\",\"type\":\"string\",\"enum\":[\"machine\",\"knowledge-base\"]},\"knowledgeBases\":{\"description\":\"Each \
+       knowledge base it serves or can be switched on for. Empty: there is \
+       none.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/WorkerKnowledgeBase.json\"}}},\"required\":[\"name\",\"definedBy\",\"knowledgeBases\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/OutputStream.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/OutputStream.json\",\"title\":\"OutputStream\",\"description\":\"Which \
@@ -9903,8 +10403,8 @@ let control_schemas : (string * string) list =
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"title\":\"ServiceGroup\",\"description\":\"A \
        group of services, as xynolog status reports them and --group names \
        them: a knowledge base's record and its index, the issuer that signs \
-       its accounts in, the knowledge workers where people and agents work on \
-       it, the providers of its models, and the telemetry that watches them \
+       its accounts in, the knowledge workers that do its jobs, the providers \
+       of its models, and the telemetry that watches them \
        all.\",\"type\":\"string\",\"enum\":[\"record\",\"index\",\"issuer\",\"knowledge-workers\",\"providers\",\"telemetry\"]}"
     );
     ( "https://xynolog.org/protocol/ServiceHostParams.json",
@@ -9943,7 +10443,7 @@ let control_schemas : (string * string) list =
        definitions/tables/control/service_groups.ml states, and these are in \
        that table's order. The compiler holds the two to each other, and \
        RunService's to \
-       these.\",\"type\":\"string\",\"enum\":[\"gateway\",\"archivist\",\"dispatcher\",\"messaging\",\"librarian\",\"smelter\",\"weaver\",\"graph\",\"vectors\",\"identity\",\"identity-store\",\"browser\",\"worker\",\"inference\",\"embedding\",\"collector\",\"traces\",\"metrics\"]}"
+       these.\",\"type\":\"string\",\"enum\":[\"gateway\",\"archivist\",\"dispatcher\",\"messaging\",\"librarian\",\"smelter\",\"weaver\",\"graph\",\"vectors\",\"identity\",\"identity-store\",\"worker\",\"inference\",\"embedding\",\"collector\",\"traces\",\"metrics\"]}"
     );
     ( "https://xynolog.org/protocol/ServiceRunParams.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ServiceRunParams.json\",\"title\":\"ServiceRunParams\",\"description\":\"service.run's \
@@ -10008,7 +10508,7 @@ let control_schemas : (string * string) list =
        container runtime to ask, as --runtime names it. Absent: the one the \
        stack's record names, else the first installed \
        one.\"},\"instance\":{\"$ref\":\"https://xynolog.org/protocol/RunInstance.json\"},\"signal\":{\"description\":\"term: \
-       SIGTERM, and SIGKILL 15 seconds later if it has not exited. kill: \
+       SIGTERM, and SIGKILL 30 seconds later if it has not exited. kill: \
        SIGKILL, so nothing it would settle on the way out is \
        settled.\",\"type\":\"string\",\"enum\":[\"term\",\"kill\"]}},\"required\":[\"apiVersion\",\"target\",\"instance\",\"signal\"],\"additionalProperties\":false}"
     );
@@ -10042,7 +10542,10 @@ let control_schemas : (string * string) list =
        descriptor names one, and a page to open only when the service \
        answers.\",\"type\":\"object\",\"properties\":{\"role\":{\"$ref\":\"https://xynolog.org/protocol/ServiceRole.json\",\"description\":\"The \
        service, as xynolog status names \
-       it.\"},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"The \
+       it.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"For \
+       the role worker: which of the machine's workers, each of which is a \
+       service of its own \
+       here.\"},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"The \
        group it belongs to: its role's, as \
        definitions/tables/control/service_groups.ml states \
        it.\"},\"product\":{\"description\":\"The product its driver names \
@@ -10071,10 +10574,10 @@ let control_schemas : (string * string) list =
        not.\",\"type\":\"boolean\"},\"probe\":{\"description\":\"The endpoint \
        the launcher asks its health of: an http URL, or \
        tcp://host:port.\",\"type\":\"string\"},\"page\":{\"description\":\"The \
-       page a person opens: the Browser, the interfaces of Neo4j, Qdrant, \
-       Jaeger and Prometheus, the collector's metrics readout. Present only \
-       when the service answers. The collector's OTLP receiver is never one. \
-       It carries no secret: a page that asks for a password or a key asks the \
+       page a person opens: the interfaces of Neo4j, Qdrant, Jaeger and \
+       Prometheus, the collector's metrics readout. Present only when the \
+       service answers. The collector's OTLP receiver is never one. It carries \
+       no secret: a page that asks for a password or a key asks the \
        person.\",\"type\":\"string\"},\"realm\":{\"description\":\"For the \
        issuer the knowledge base signs in at, when it is the machine's: its \
        realm there.\",\"type\":\"string\"},\"serves\":{\"description\":\"For a \
@@ -10159,9 +10662,9 @@ let control_schemas : (string * string) list =
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/SettingsPathParams.json\",\"title\":\"SettingsPathParams\",\"description\":\"settings.path's \
        params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
        version of the control API the request is written \
-       to.\"},\"document\":{\"description\":\"Whose document: the Browser's, \
-       the worker's, the issuer's or the vector \
-       store's.\",\"type\":\"string\",\"enum\":[\"browser\",\"worker\",\"issuer\",\"vectors\"]}},\"required\":[\"apiVersion\",\"document\"],\"additionalProperties\":false}"
+       to.\"},\"document\":{\"description\":\"Whose document: the worker's, \
+       the issuer's or the vector \
+       store's.\",\"type\":\"string\",\"enum\":[\"worker\",\"issuer\",\"vectors\"]}},\"required\":[\"apiVersion\",\"document\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/SettingsPathResult.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/SettingsPathResult.json\",\"title\":\"SettingsPathResult\",\"description\":\"Where \
@@ -10221,7 +10724,10 @@ let control_schemas : (string * string) list =
        this one service, as --service names \
        it.\",\"type\":\"string\",\"minLength\":1},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"Just \
        this one group of services, as --group names \
-       it.\"},\"codespaceName\":{\"description\":\"For a codespace target: \
+       it.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"Just \
+       this one worker, as --worker names it. Refused beside service or group, \
+       whose worker is every \
+       worker.\"},\"codespaceName\":{\"description\":\"For a codespace target: \
        which of the repository's codespaces, as --codespace names \
        it.\",\"type\":\"string\",\"minLength\":1},\"machine\":{\"description\":\"For \
        a codespace target being created: its VM class, as --machine names \
@@ -10272,9 +10778,11 @@ let control_schemas : (string * string) list =
        --service names \
        it.\",\"type\":\"string\",\"minLength\":1},\"group\":{\"$ref\":\"https://xynolog.org/protocol/ServiceGroup.json\",\"description\":\"Just \
        this one group of services, as --group names \
-       it.\"},\"delete\":{\"description\":\"For a codespace target: destroy \
-       the codespace, state and all, and forget its record. The command line's \
-       --delete. Refused without \
+       it.\"},\"worker\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"Just \
+       this one worker, as --worker names it. Refused beside service or group, \
+       whose worker is every worker.\"},\"delete\":{\"description\":\"For a \
+       codespace target: destroy the codespace, state and all, and forget its \
+       record. The command line's --delete. Refused without \
        deleteConfirmed.\",\"type\":\"boolean\"},\"deleteConfirmed\":{\"description\":\"That \
        the person confirmed the deletion: delete is refused with \
        control.confirmation-required without \
@@ -10352,12 +10860,84 @@ let control_schemas : (string * string) list =
        long the code is good for, from when it was \
        issued.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"requestId\",\"verificationUri\",\"userCode\",\"expiresInSeconds\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/WorkerKnowledgeBase.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerKnowledgeBase.json\",\"title\":\"WorkerKnowledgeBase\",\"description\":\"What \
+       one worker of this machine is to one knowledge base: whether it is \
+       switched on there, and the models it does the jobs \
+       with.\",\"type\":\"object\",\"properties\":{\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\"},\"root\":{\"description\":\"Its \
+       clone on this machine. Absent for a knowledge base somebody else runs, \
+       which xynolog worker kb add put on the worker's \
+       list.\",\"type\":\"string\"},\"on\":{\"description\":\"Whether the \
+       worker is switched on there. Where it is not, its account there is \
+       locked, so it signs in to nothing and reads nothing; at an issuer \
+       somebody else runs, that is theirs to do. For a knowledge base that has \
+       never started, it is what its first start will do: local, and each \
+       worker this machine provides whose every provider the knowledge base's \
+       own document names, are \
+       on.\",\"type\":\"boolean\"},\"jobs\":{\"$ref\":\"https://xynolog.org/protocol/JobEngines.json\",\"description\":\"The \
+       model it does each job with there, of the jobs a model does. It claims \
+       none of those that is absent \
+       here.\"}},\"required\":[\"did\",\"on\",\"jobs\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersAddParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersAddParams.json\",\"title\":\"WorkersAddParams\",\"description\":\"workers.add's \
+       params: a worker's name, and the models it is given. The launcher \
+       writes both into this machine's WorkerPool document, where a person can \
+       change \
+       them.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"What \
+       the new worker is called. A name that a worker of this machine has, or \
+       one a knowledge base here defines, is \
+       refused.\"},\"inference\":{\"$ref\":\"https://xynolog.org/protocol/RootsInitParams.json#/properties/inference\",\"description\":\"The \
+       provider of its models.\"},\"model\":{\"description\":\"The model it \
+       does each job with. Absent: the one roots.init binds for the \
+       provider.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"apiVersion\",\"name\",\"inference\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersGiveParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersGiveParams.json\",\"title\":\"WorkersGiveParams\",\"description\":\"workers.give's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker to switch \
+       on.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"}},\"required\":[\"apiVersion\",\"name\",\"target\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersListParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersListParams.json\",\"title\":\"WorkersListParams\",\"description\":\"workers.list's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"}},\"required\":[\"apiVersion\"],\"additionalProperties\":false}" );
+    ( "https://xynolog.org/protocol/WorkersListResult.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersListResult.json\",\"title\":\"WorkersListResult\",\"description\":\"The \
+       workers this machine can run: those its WorkerPool document states, and \
+       those the knowledge bases registered here \
+       define.\",\"type\":\"object\",\"properties\":{\"workers\":{\"description\":\"Each \
+       worker once: local first, then the others by \
+       name.\",\"type\":\"array\",\"items\":{\"$ref\":\"https://xynolog.org/protocol/MachineWorker.json\"}}},\"required\":[\"workers\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersRemoveParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersRemoveParams.json\",\"title\":\"WorkersRemoveParams\",\"description\":\"workers.remove's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker to remove: one this machine's document states. One a knowledge \
+       base defines is switched off with \
+       workers.withdraw.\"}},\"required\":[\"apiVersion\",\"name\"],\"additionalProperties\":false}"
+    );
+    ( "https://xynolog.org/protocol/WorkersWithdrawParams.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkersWithdrawParams.json\",\"title\":\"WorkersWithdrawParams\",\"description\":\"workers.withdraw's \
+       params.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/ApiVersion.json\",\"description\":\"The \
+       version of the control API the request is written \
+       to.\"},\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"The \
+       worker to switch \
+       off.\"},\"target\":{\"$ref\":\"https://xynolog.org/protocol/LocalTarget.json\"}},\"required\":[\"apiVersion\",\"name\",\"target\"],\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/WorkloadStatus.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkloadStatus.json\",\"title\":\"WorkloadStatus\",\"description\":\"A \
        knowledge base's operational readings from Collector metrics. \
        Request-tracking occupancy and queue depth are current gauges; \
-       completed and failed are worker counters since that worker process \
-       started. Missing readings are unknown, never \
+       completed and failed are the workers' counters, each since its own \
+       process started. Missing readings are unknown, never \
        zero.\",\"type\":\"object\",\"properties\":{\"ledger\":{\"description\":\"The \
        Gateway's request tracking: correlation IDs it currently holds so \
        replies can be routed to the app client that sent each request, and the \
@@ -10369,74 +10949,46 @@ let control_schemas : (string * string) list =
        window.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"capacity\":{\"description\":\"The \
        maximum number of IDs held in this Gateway's local tracking \
        projection.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"claims\",\"capacity\"],\"additionalProperties\":false},\"queue\":{\"description\":\"Current \
-       Dispatcher depth and, when the worker has emitted counters, completed \
-       and failed work since worker start. These are different measurements \
-       and time \
+       Dispatcher depth and, when a worker has emitted counters, the work \
+       completed and failed, summed over the workers of this machine. These \
+       are different measurements and time \
        windows.\",\"type\":\"object\",\"properties\":{\"pending\":{\"description\":\"Jobs \
-       currently waiting for a \
-       worker.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"running\":{\"description\":\"Jobs \
-       currently claimed by \
-       workers.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completed\":{\"description\":\"Jobs \
-       completed since worker \
-       start.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"failed\":{\"description\":\"Jobs \
-       finally failed since worker \
-       start.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pending\",\"running\"],\"additionalProperties\":false}},\"additionalProperties\":false}"
-    );
-    ( "https://xynolog.org/protocol/DiscoveredKB.json",
-      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/DiscoveredKB.json\",\"title\":\"DiscoveredKB\",\"description\":\"One \
-       knowledge base the Xynolog launcher manages on this machine, as \
-       published in the discovery document (see DiscoveryDocument). Endpoints \
-       and identity only \226\128\148 never credentials; login remains the \
-       consumer's per-KB \
-       business.\",\"type\":\"object\",\"properties\":{\"host\":{\"description\":\"Hostname \
-       the KB is reachable on from this machine (always \\\"localhost\\\" \
-       \226\128\148 local stacks bind locally and codespace KBs arrive through \
-       a local port \
-       forward)\",\"type\":\"string\"},\"port\":{\"description\":\"Local TCP \
-       port of the KB's API (the gateway port for a local stack; the allocated \
-       forward port for a codespace \
-       stack)\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"placement\":{\"$ref\":\"https://xynolog.org/protocol/KbPlacement.json\",\"description\":\"Where \
-       the stack actually runs. \\\"local\\\": containers on this machine. \
-       \\\"codespace\\\": a GitHub-hosted VM whose KB is port-forwarded \
-       here.\"},\"repo\":{\"description\":\"owner/name GitHub slug \
-       \226\128\148 present for codespace placements, where the repo is the \
-       stack's \
-       identity\",\"type\":\"string\"},\"did\":{\"$ref\":\"https://xynolog.org/protocol/KbDid.json\",\"description\":\"The \
-       KB's did:web identifier, from its committed .xynolog/config.yaml \
-       \226\128\148 \\\"did:web:\\\" + its site.domain, verbatim. REQUIRED: a \
-       KB that declares no domain has no identity to publish, and the launcher \
-       refuses to start it rather than inventing or defaulting one. NOT unique \
-       within a document: a did names the knowledge base, not a running copy \
-       of it, so a local clone and a codespace of the same repo legitimately \
-       share one and both are published. host:port is the unique field (at \
-       most one entry per address), so consumers look up by ADDRESS and use \
-       the did to VERIFY that the copy they reached is the KB they meant \
-       \226\128\148 an address alone cannot say which KB is which, and an \
-       identity alone cannot say which \
-       copy.\"},\"siteName\":{\"description\":\"Human-readable site name from \
-       the KB's .xynolog/config.yaml (site.siteName), for \
-       display\",\"type\":\"string\"},\"managedBy\":{\"description\":\"The \
-       agent that owns this entry's lifecycle (the launcher writes \
-       \\\"xynolog-launcher\\\"). Consumers treat managed entries as \
-       authoritative for themselves \226\128\148 upsert on appearance, remove \
-       on disappearance \226\128\148 and never touch entries they did not \
-       write.\",\"type\":\"string\"}},\"required\":[\"host\",\"port\",\"placement\",\"did\",\"managedBy\"]}"
-    );
-    ( "https://xynolog.org/protocol/KbPlacement.json",
-      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KbPlacement.json\",\"title\":\"KbPlacement\",\"description\":\"Where \
-       a knowledge base's stack runs: on this machine (local), or in a GitHub \
-       codespace whose knowledge base is forwarded here \
-       (codespace).\",\"type\":\"string\",\"enum\":[\"local\",\"codespace\"]}"
+       that nobody holds \
+       yet.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"running\":{\"description\":\"Jobs \
+       that somebody holds, a worker or a \
+       person.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"completed\":{\"description\":\"Jobs \
+       completed, by each worker since it \
+       started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"failed\":{\"description\":\"Jobs \
+       finally failed, by each worker since it \
+       started.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991}},\"required\":[\"pending\",\"running\"],\"additionalProperties\":false}},\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/Image.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Image.json\",\"title\":\"Image\",\"description\":\"The \
        container image a service runs, as a registry names it: \
        `ghcr.io/xynolog/xynolog-gateway:26.12.0`.\",\"type\":\"string\",\"minLength\":1}"
     );
+    ( "https://xynolog.org/protocol/JobEngines.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/JobEngines.json\",\"title\":\"JobEngines\",\"description\":\"The \
+       engine each job is done with when software does it, keyed as a job \
+       description is: by `jobType`, for `mark` by motivation, and for `yield` \
+       by what is \
+       yielded.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
+       engine for `mark` jobs of each \
+       motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"commenting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"assessing\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"linking\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"tagging\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false},\"yield\":{\"description\":\"The \
+       engine for `yield` jobs of each thing a model \
+       yields.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false}},\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/MemoryLimit.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/MemoryLimit.json\",\"title\":\"MemoryLimit\",\"description\":\"The \
        memory ceiling: a whole number of gigabytes or megabytes, `8G` or \
        `512M`.\",\"type\":\"string\",\"pattern\":\"^[1-9][0-9]*[GM]$\"}" );
+    ( "https://xynolog.org/protocol/WorkerName.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerName.json\",\"title\":\"WorkerName\",\"description\":\"What \
+       a worker is called: one to forty lower-case letters, digits and inner \
+       hyphens. It names one worker of a machine, its container there, and its \
+       account at each knowledge base it serves, whose issuer calls it by this \
+       name.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$\"}"
+    );
   ]
 [@@ocaml.doc
   "The text of every schema a control message is read against, and of every \
@@ -10452,10 +11004,13 @@ let stack_schemas : (string * string) list =
        job or an actor absent here has no \
        engine.\",\"type\":\"object\",\"properties\":{\"jobs\":{\"description\":\"The \
        engine each job is done with when software does it, keyed as a job \
-       description is: by `jobType`, and for `mark` by \
-       motivation.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
+       description is: by `jobType`, for `mark` by motivation, and for `yield` \
+       by what is \
+       yielded.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
        engine for `mark` jobs of each \
-       motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"commenting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"assessing\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"linking\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"tagging\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false},\"yield\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false},\"actors\":{\"description\":\"The \
+       motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"commenting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"assessing\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"linking\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"tagging\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false},\"yield\":{\"description\":\"The \
+       engine for `yield` jobs of each thing a model \
+       yields.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false}},\"additionalProperties\":false},\"actors\":{\"description\":\"The \
        engine each Librarian actor that calls a model \
        asks.\",\"type\":\"object\",\"properties\":{\"gatherer\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"matcher\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false}},\"required\":[\"jobs\",\"actors\"],\"additionalProperties\":false}"
     );
@@ -10466,8 +11021,8 @@ let stack_schemas : (string * string) list =
        used one names it on each write it produced with it (`instrument`). A \
        person who does a job uses \
        none.\",\"type\":\"object\",\"properties\":{\"provider\":{\"$ref\":\"https://xynolog.org/protocol/InferenceProvider.json\"},\"model\":{\"description\":\"The \
-       model identifier, as the provider names \
-       it.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false}"
+       model identifier, as the provider names it: at most 256 code \
+       points.\",\"type\":\"string\",\"minLength\":1,\"maxLength\":256}},\"required\":[\"provider\",\"model\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/InferenceProvider.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/InferenceProvider.json\",\"description\":\"The \
@@ -10499,9 +11054,10 @@ let stack_schemas : (string * string) list =
     );
     ( "https://xynolog.org/protocol/ProjectConfig.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/ProjectConfig.json\",\"title\":\"ProjectConfig\",\"description\":\"A \
-       knowledge base's committed `.xynolog/config.yaml`: its name, whether \
-       its changes are staged in git, and its permanent identity. A \
-       deployment's documents never restate any of \
+       knowledge base's committed project file, `projectFile` of \
+       definitions/tables/archivist/layout.ml: its name, whether its changes \
+       are staged in git, and its permanent identity. A deployment's documents \
+       never restate any of \
        it.\",\"type\":\"object\",\"properties\":{\"project\":{\"description\":\"The \
        knowledge base's \
        name.\",\"type\":\"object\",\"properties\":{\"name\":{\"description\":\"The \
@@ -10522,19 +11078,6 @@ let stack_schemas : (string * string) list =
        (definitions/schemas/components/schemas/kb_did.ml).\",\"type\":\"string\",\"pattern\":\"^(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*(:(\\\\.{0,2}([A-Za-z0-9_-]|%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]))|\\\\.{3})[A-Za-z0-9._-]*(%([0189A-F][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF])[A-Za-z0-9._-]*)*)*$\"},\"siteName\":{\"description\":\"The \
        name people see for the knowledge \
        base.\",\"type\":\"string\",\"minLength\":1}},\"required\":[\"domain\",\"siteName\"],\"additionalProperties\":false}},\"required\":[\"project\",\"git\",\"site\"],\"additionalProperties\":false}"
-    );
-    ( "https://xynolog.org/protocol/Browser.json",
-      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/Browser.json\",\"title\":\"Browser\",\"description\":\"The \
-       shared Browser: one viewer for every knowledge base the machine \
-       reaches. It belongs to no knowledge base, so its document is kept in \
-       the launcher's state home, in `stack/browser.yaml`, not in a knowledge \
-       base's \
-       repository.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/StackApiVersion.json\"},\"kind\":{\"type\":\"string\",\"const\":\"Browser\"},\"metadata\":{\"$ref\":\"https://xynolog.org/protocol/Metadata.json\"},\"spec\":{\"description\":\"How \
-       the Browser \
-       runs.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"},\"port\":{\"description\":\"The \
-       port the Browser is published on, on this machine's loopback: where a \
-       person opens it, and the origin the issuer's realm allows its sign-in \
-       from.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"image\",\"resources\",\"port\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
     ( "https://xynolog.org/protocol/HostPort.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/HostPort.json\",\"title\":\"HostPort\",\"description\":\"Where \
@@ -10602,12 +11145,22 @@ let stack_schemas : (string * string) list =
        port it listens \
        on.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535},\"password\":{\"$ref\":\"https://xynolog.org/protocol/SecretRef.json\"}},\"required\":[\"host\",\"port\",\"password\"],\"additionalProperties\":false}},\"required\":[\"type\",\"name\",\"user\"],\"additionalProperties\":false,\"allOf\":[{\"$ref\":\"https://xynolog.org/protocol/Runner.json\"},{\"oneOf\":[{\"required\":[\"port\"],\"not\":{\"required\":[\"external\"]}},{\"required\":[\"external\"],\"not\":{\"required\":[\"port\"]}}]}]}},\"required\":[\"type\",\"image\",\"resources\",\"port\",\"database\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/JobEngines.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/JobEngines.json\",\"title\":\"JobEngines\",\"description\":\"The \
+       engine each job is done with when software does it, keyed as a job \
+       description is: by `jobType`, for `mark` by motivation, and for `yield` \
+       by what is \
+       yielded.\",\"type\":\"object\",\"properties\":{\"mark\":{\"description\":\"The \
+       engine for `mark` jobs of each \
+       motivation.\",\"type\":\"object\",\"properties\":{\"highlighting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"commenting\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"assessing\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"linking\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"},\"tagging\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false},\"yield\":{\"description\":\"The \
+       engine for `yield` jobs of each thing a model \
+       yields.\",\"type\":\"object\",\"properties\":{\"resource\":{\"$ref\":\"https://xynolog.org/protocol/Engine.json\"}},\"additionalProperties\":false}},\"additionalProperties\":false}"
+    );
     ( "https://xynolog.org/protocol/KnowledgeIndex.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/KnowledgeIndex.json\",\"title\":\"KnowledgeIndex\",\"description\":\"What \
        a knowledge base's record is indexed into, and the services that keep \
-       and read the indexes: the Weaver's graph, the Smelter's vectors and \
-       anchored text, and the Librarian that answers from them. Each can be \
-       rebuilt from the \
+       and read the indexes: the Weaver's graph, the Smelter's vectors, and \
+       the Librarian that answers from them. Each can be rebuilt from the \
        record.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/StackApiVersion.json\"},\"kind\":{\"type\":\"string\",\"const\":\"KnowledgeIndex\"},\"metadata\":{\"$ref\":\"https://xynolog.org/protocol/Metadata.json\"},\"spec\":{\"description\":\"The \
        indexes, the services that keep and read them, and the knowledge base \
        they \
@@ -10670,11 +11223,8 @@ let stack_schemas : (string * string) list =
        keeps.\",\"type\":\"object\",\"properties\":{\"semanticFloor\":{\"description\":\"The \
        least similarity a hit by meaning must \
        have.\",\"type\":\"number\",\"minimum\":0,\"maximum\":1}},\"required\":[\"semanticFloor\"],\"additionalProperties\":false}},\"required\":[\"image\",\"resources\",\"gather\",\"search\"],\"additionalProperties\":false},\"smelter\":{\"description\":\"The \
-       Smelter: it writes the vectors and the anchored \
-       text.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"},\"pdfsAtOnce\":{\"description\":\"How \
-       many PDFs it works on at once. A page of a scan held for OCR is large; \
-       one for each 2G of its memory is a reading of what \
-       fits.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":9007199254740991}},\"required\":[\"image\",\"resources\",\"pdfsAtOnce\"],\"additionalProperties\":false},\"weaver\":{\"description\":\"The \
+       Smelter: it writes the \
+       vectors.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"}},\"required\":[\"image\",\"resources\"],\"additionalProperties\":false},\"weaver\":{\"description\":\"The \
        Weaver: it writes the \
        graph.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"}},\"required\":[\"image\",\"resources\"],\"additionalProperties\":false}},\"required\":[\"knowledgeBase\",\"logLevel\",\"graph\",\"vectors\",\"embedding\",\"librarian\",\"smelter\",\"weaver\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
@@ -10811,18 +11361,40 @@ let stack_schemas : (string * string) list =
        knowledge base's Smelter and Librarian reach \
        it.\",\"type\":\"integer\",\"minimum\":1,\"maximum\":65535}},\"required\":[\"type\",\"image\",\"resources\",\"port\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
+    ( "https://xynolog.org/protocol/WorkerName.json",
+      "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerName.json\",\"title\":\"WorkerName\",\"description\":\"What \
+       a worker is called: one to forty lower-case letters, digits and inner \
+       hyphens. It names one worker of a machine, its container there, and its \
+       account at each knowledge base it serves, whose issuer calls it by this \
+       name.\",\"type\":\"string\",\"pattern\":\"^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$\"}"
+    );
     ( "https://xynolog.org/protocol/WorkerPool.json",
       "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://xynolog.org/protocol/WorkerPool.json\",\"title\":\"WorkerPool\",\"description\":\"The \
-       shared worker that does knowledge bases' jobs: its image, its memory \
-       and its log level. They are shared, not any knowledge base's, so its \
-       document is kept in the launcher's state home, in `stack/workers.yaml`, \
-       not in a knowledge base's repository. A knowledge base's jobs are done \
-       when its Inference document gives a job an engine. A worker needs only \
-       the Gateway, and an issuer's token with the worker's \
-       role.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/StackApiVersion.json\"},\"kind\":{\"type\":\"string\",\"const\":\"WorkerPool\"},\"metadata\":{\"$ref\":\"https://xynolog.org/protocol/Metadata.json\"},\"spec\":{\"description\":\"How \
-       the worker \
-       runs.\",\"type\":\"object\",\"properties\":{\"logLevel\":{\"$ref\":\"https://xynolog.org/protocol/LogLevel.json\"},\"worker\":{\"description\":\"The \
-       Worker.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"}},\"required\":[\"image\",\"resources\"],\"additionalProperties\":false}},\"required\":[\"logLevel\",\"worker\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
+       workers that do knowledge bases' jobs on one machine: how each runs, \
+       and those the machine itself provides. They are shared, not any \
+       knowledge base's, so their document is kept in the launcher's state \
+       home, in `stack/workers.yaml`, not in a knowledge base's repository. A \
+       knowledge base's Inference documents define the others: `local`, which \
+       does its jobs with the one its stack starts on, and one for each other \
+       document that gives a job an engine and whose name a worker can have, \
+       called by that name. Each worker is a process and an account of its \
+       own, and serves the knowledge bases it is switched on for. A worker \
+       needs only the Gateway, and an account of its own at each knowledge \
+       base's \
+       issuer.\",\"type\":\"object\",\"properties\":{\"apiVersion\":{\"$ref\":\"https://xynolog.org/protocol/StackApiVersion.json\"},\"kind\":{\"type\":\"string\",\"const\":\"WorkerPool\"},\"metadata\":{\"$ref\":\"https://xynolog.org/protocol/Metadata.json\"},\"spec\":{\"description\":\"How \
+       each worker runs, and the workers this machine \
+       provides.\",\"type\":\"object\",\"properties\":{\"logLevel\":{\"$ref\":\"https://xynolog.org/protocol/LogLevel.json\"},\"worker\":{\"description\":\"What \
+       each worker of this machine runs, whoever defines \
+       it.\",\"type\":\"object\",\"properties\":{\"image\":{\"$ref\":\"https://xynolog.org/protocol/Image.json\"},\"resources\":{\"$ref\":\"https://xynolog.org/protocol/Resources.json\"}},\"required\":[\"image\",\"resources\"],\"additionalProperties\":false},\"workers\":{\"description\":\"The \
+       workers this machine provides, each with models of its own, the same at \
+       every knowledge base. Absent: there are only those the knowledge bases \
+       define. The launcher refuses a name stated twice here or defined by a \
+       knowledge base on this machine, an engine whose provider the worker \
+       states none of, and a worker with no \
+       engine.\",\"type\":\"array\",\"items\":{\"description\":\"A \
+       worker.\",\"type\":\"object\",\"properties\":{\"name\":{\"$ref\":\"https://xynolog.org/protocol/WorkerName.json\",\"description\":\"What \
+       it is called. `local` is each knowledge base's \
+       own.\",\"not\":{\"const\":\"local\"}},\"providers\":{\"$ref\":\"https://xynolog.org/protocol/Inference.json#/properties/spec/properties/providers\"},\"jobs\":{\"$ref\":\"https://xynolog.org/protocol/JobEngines.json\"}},\"required\":[\"name\",\"providers\",\"jobs\"],\"additionalProperties\":false},\"minItems\":1}},\"required\":[\"logLevel\",\"worker\"],\"additionalProperties\":false}},\"required\":[\"apiVersion\",\"kind\",\"metadata\",\"spec\"],\"additionalProperties\":false}"
     );
   ]
 [@@ocaml.doc
@@ -10831,7 +11403,6 @@ let stack_schemas : (string * string) list =
 
 let stack_kind_schemas : (string * string) list =
   [
-    ("Browser", "https://xynolog.org/protocol/Browser.json");
     ("Inference", "https://xynolog.org/protocol/Inference.json");
     ("Issuer", "https://xynolog.org/protocol/Issuer.json");
     ("KnowledgeIndex", "https://xynolog.org/protocol/KnowledgeIndex.json");

@@ -51,28 +51,32 @@ internal fun refusal(message: String, status: Int, body: ByteArray?, statedWaitM
         ?: TransportError.ofStatus(message, status, statedWaitMs)
 
 private fun limitRefusalTransportCode(status: Int, body: ByteArray?): TransportErrorCode? {
-    if (body == null) return null
-    val text = body.toString(Charsets.UTF_8)
     // Not a limit this build can name: a limit all the same, as its status says.
-    if (faultIn(LimitRefusal.serializer().descriptor, text) != null) return null
-    val limit =
-        try {
-            wireJson.decodeFromJsonElement(LimitRefusal.serializer(), jsonOf(text))
-        } catch (_: IllegalArgumentException) {
-            return null
-        }
+    val limit = refusalOf(LimitRefusal.serializer(), body) ?: return null
     return LIMIT_REFUSAL_TRANSPORT_CODES.firstOrNull { it.status == status && it.code == limit.code.value }?.transport
 }
 
 /** The gateway's words for a refusal, when its body states them; null when it does not. */
-internal fun said(body: ByteArray?): String? {
+internal fun said(body: ByteArray?): String? = refusalOf(ErrorResponse.serializer(), body)?.error
+
+/** A refusal's `body` read as `declared`; null when it is no such thing, or could not be read. */
+internal fun <T : Any> refusalOf(declared: KSerializer<T>, body: ByteArray?): T? {
     val text = body?.toString(Charsets.UTF_8) ?: return null
-    if (faultIn(ErrorResponse.serializer().descriptor, text) != null) return null
+    if (faultIn(declared.descriptor, text) != null) return null
     return try {
-        wireJson.decodeFromJsonElement(ErrorResponse.serializer(), jsonOf(text)).error
+        wireJson.decodeFromJsonElement(declared, jsonOf(text))
     } catch (_: IllegalArgumentException) {
         null
     }
+}
+
+/** What a gateway made of a request. */
+internal sealed interface Begun {
+    /** It answers, its body not yet read. */
+    class Answered(val arriving: Arriving) : Begun
+
+    /** It refuses: the failure that is, and the refusal's body, null when it could not be read. */
+    class Refused(val failure: TransportError, val body: ByteArray?) : Begun
 }
 
 /**
@@ -120,12 +124,7 @@ internal class Exchange(
         return builder
     }
 
-    /**
-     * Make a request, and return its answer once it has begun, its body not
-     * yet read: a piece at a time, when it is `streamed`. A refusal is read
-     * here and thrown. The answer is to begin within the transport's deadline,
-     * unless the request is made `atLength`.
-     */
+    /** Make a request as `begun` does, and return its answer. A refusal is reported and thrown. */
     suspend fun begin(
         method: String,
         path: String,
@@ -134,7 +133,27 @@ internal class Exchange(
         body: (() -> RequestBody)? = null,
         atLength: Boolean = false,
         streamed: Boolean = false,
-    ): Arriving {
+    ): Arriving = when (val begun = begun(method, path, authenticated, headers, body, atLength, streamed)) {
+        is Begun.Answered -> begun.arriving
+        is Begun.Refused -> throw failed(begun.failure)
+    }
+
+    /**
+     * Make a request, and return its answer once it has begun, its body not
+     * yet read: a piece at a time, when it is `streamed`. A refusal is read
+     * here, and is not reported: some are answers, and the caller reports one
+     * that is none. The answer is to begin within the transport's deadline,
+     * unless the request is made `atLength`.
+     */
+    suspend fun begun(
+        method: String,
+        path: String,
+        authenticated: Boolean = true,
+        headers: Map<String, String> = emptyMap(),
+        body: (() -> RequestBody)? = null,
+        atLength: Boolean = false,
+        streamed: Boolean = false,
+    ): Begun {
         val keyed = headers.keys.any { it.equals(REQUEST_HEADER_IDEMPOTENCY_KEY, ignoreCase = true) }
         val repeatable = TRANSPORT.retryable(RetryFacts(503, method, keyed))
         var sent = if (authenticated) token.value else null
@@ -145,7 +164,7 @@ internal class Exchange(
             val builder = request(path, sent).method(method, body?.invoke())
             headers.forEach { (name, value) -> builder.header(name, value) }
             val built = builder.build()
-            val begun = try {
+            val answered = try {
                 if (atLength) {
                     http.arriving(built, streamed)
                 } else {
@@ -159,9 +178,9 @@ internal class Exchange(
                 }
                 throw failed(TransportError.withoutResponse("$method $path got no answer: ${error.message ?: error::class.simpleName}"))
             }
-            val response = begun ?: throw failed(TransportError.withoutResponse("$method $path got no answer within ${deadlineMs}ms"))
+            val response = answered ?: throw failed(TransportError.withoutResponse("$method $path got no answer within ${deadlineMs}ms"))
             val status = response.status
-            if (status in 200..299) return response
+            if (status in 200..299) return Begun.Answered(response)
             val stated = retryAfterMs(response.header(RESPONSE_HEADER_RETRY_AFTER))
             // A refusal's body is read within the deadline too: one not read by then says nothing.
             val read = try {
@@ -179,14 +198,14 @@ internal class Exchange(
                         continue
                     }
                 }
-                throw failed(refused)
+                return Begun.Refused(refused, read)
             }
             if (retriesStatuses && !retried && !closing() && TRANSPORT.retryable(RetryFacts(status, method, keyed))) {
                 retried = true
                 delay(maxOf(Timings.REQUEST_RETRY_PAUSE_MS, stated ?: 0))
                 continue
             }
-            throw failed(refused)
+            return Begun.Refused(refused, read)
         }
     }
 
@@ -214,6 +233,6 @@ internal class Exchange(
         } catch (_: IllegalArgumentException) {
             UNDECODED
         }
-        throw failed(TransportError(TransportErrorCode.Error, "$method $path answered what is not its declared body: ${fault.said()}"))
+        throw failed(TransportError(TransportErrorCode.Error, "$method $path answered what is not its declared body: ${fault.said()}", response.status))
     }
 }

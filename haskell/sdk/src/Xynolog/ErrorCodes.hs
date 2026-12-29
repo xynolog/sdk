@@ -7,7 +7,7 @@ module Xynolog.ErrorCodes (BusRequestCode (..), busRequestCode, parseBusRequestC
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withText)
 import Data.Text (Text)
 
-data BusRequestCode = BusRequestTimeout | BusRequestRejected | BusRequestClosed | BusRequestNotFound | BusRequestUnsubscribed | BusRequestPeerUnavailable | BusRequestUnauthorized | BusRequestNonePending deriving (Eq, Ord, Show, Enum, Bounded)
+data BusRequestCode = BusRequestTimeout | BusRequestRejected | BusRequestClosed | BusRequestNotFound | BusRequestUnsubscribed | BusRequestPeerUnavailable | BusRequestNotRegistered | BusRequestNonePending deriving (Eq, Ord, Show, Enum, Bounded)
 
 busRequestCode :: BusRequestCode -> Text
 busRequestCode BusRequestTimeout = "bus.timeout"
@@ -16,7 +16,7 @@ busRequestCode BusRequestClosed = "bus.closed"
 busRequestCode BusRequestNotFound = "bus.not-found"
 busRequestCode BusRequestUnsubscribed = "bus.unsubscribed"
 busRequestCode BusRequestPeerUnavailable = "bus.peer-unavailable"
-busRequestCode BusRequestUnauthorized = "bus.unauthorized"
+busRequestCode BusRequestNotRegistered = "bus.not-registered"
 busRequestCode BusRequestNonePending = "bus.none-pending"
 
 parseBusRequestCode :: Text -> Maybe BusRequestCode
@@ -27,7 +27,7 @@ parseBusRequestCode value = case value of
   "bus.not-found" -> Just BusRequestNotFound
   "bus.unsubscribed" -> Just BusRequestUnsubscribed
   "bus.peer-unavailable" -> Just BusRequestPeerUnavailable
-  "bus.unauthorized" -> Just BusRequestUnauthorized
+  "bus.not-registered" -> Just BusRequestNotRegistered
   "bus.none-pending" -> Just BusRequestNonePending
   _ -> Nothing
 
@@ -35,7 +35,7 @@ instance ToJSON BusRequestCode where toJSON = String . busRequestCode
 
 instance FromJSON BusRequestCode where parseJSON = withText "BusRequestCode" (\value -> maybe (fail "unknown error code") pure (parseBusRequestCode value))
 
-data ControlCode = ControlInvalidParams | ControlUnsupportedApiVersion | ControlInvalidRequest | ControlInvalidService | ControlInvalidValue | ControlUnknownSetting | ControlTargetRequired | ControlTargetAmbiguous | ControlRootNotFound | ControlRootNotRegistered | ControlStackNotRecorded | ControlStackRecorded | ControlStartInProgress | ControlRuntimeUnavailable | ControlRuntimeNotRunning | ControlRuntimeNotAnswering | ControlRuntimeNotStartable | ControlImageMissing | ControlDependencyUnavailable | ControlUnreachable | ControlInstanceInUse | ControlInstanceNotFound | ControlConfirmationRequired | ControlUnreadableState | ControlAlreadySignedIn | ControlSignInFailed | ControlCancelled | ControlFailed deriving (Eq, Ord, Show, Enum, Bounded)
+data ControlCode = ControlInvalidParams | ControlUnsupportedApiVersion | ControlInvalidRequest | ControlInvalidService | ControlInvalidValue | ControlUnknownSetting | ControlUnknownWorker | ControlWorkerNameTaken | ControlTargetRequired | ControlTargetAmbiguous | ControlRootNotFound | ControlRootNotRegistered | ControlStackNotRecorded | ControlStackRecorded | ControlStartInProgress | ControlRuntimeUnavailable | ControlRuntimeNotRunning | ControlRuntimeNotAnswering | ControlRuntimeNotStartable | ControlImageMissing | ControlDependencyUnavailable | ControlUnreachable | ControlInstanceInUse | ControlInstanceNotFound | ControlConfirmationRequired | ControlUnreadableState | ControlAlreadySignedIn | ControlSignInFailed | ControlCancelled | ControlFailed deriving (Eq, Ord, Show, Enum, Bounded)
 
 controlCode :: ControlCode -> Text
 controlCode ControlInvalidParams = "control.invalid-params"
@@ -44,6 +44,8 @@ controlCode ControlInvalidRequest = "control.invalid-request"
 controlCode ControlInvalidService = "control.invalid-service"
 controlCode ControlInvalidValue = "control.invalid-value"
 controlCode ControlUnknownSetting = "control.unknown-setting"
+controlCode ControlUnknownWorker = "control.unknown-worker"
+controlCode ControlWorkerNameTaken = "control.worker-name-taken"
 controlCode ControlTargetRequired = "control.target-required"
 controlCode ControlTargetAmbiguous = "control.target-ambiguous"
 controlCode ControlRootNotFound = "control.root-not-found"
@@ -75,6 +77,8 @@ parseControlCode value = case value of
   "control.invalid-service" -> Just ControlInvalidService
   "control.invalid-value" -> Just ControlInvalidValue
   "control.unknown-setting" -> Just ControlUnknownSetting
+  "control.unknown-worker" -> Just ControlUnknownWorker
+  "control.worker-name-taken" -> Just ControlWorkerNameTaken
   "control.target-required" -> Just ControlTargetRequired
   "control.target-ambiguous" -> Just ControlTargetAmbiguous
   "control.root-not-found" -> Just ControlRootNotFound
@@ -103,18 +107,16 @@ instance ToJSON ControlCode where toJSON = String . controlCode
 
 instance FromJSON ControlCode where parseJSON = withText "ControlCode" (\value -> maybe (fail "unknown error code") pure (parseControlCode value))
 
-data JobCode = JobFailed | JobCancelled | JobStalled deriving (Eq, Ord, Show, Enum, Bounded)
+data JobCode = JobFailed | JobCancelled deriving (Eq, Ord, Show, Enum, Bounded)
 
 jobCode :: JobCode -> Text
 jobCode JobFailed = "job.failed"
 jobCode JobCancelled = "job.cancelled"
-jobCode JobStalled = "job.stalled"
 
 parseJobCode :: Text -> Maybe JobCode
 parseJobCode value = case value of
   "job.failed" -> Just JobFailed
   "job.cancelled" -> Just JobCancelled
-  "job.stalled" -> Just JobStalled
   _ -> Nothing
 
 instance ToJSON JobCode where toJSON = String . jobCode
@@ -284,6 +286,8 @@ controlRpc ControlInvalidRequest = controlRpcOperationFailed
 controlRpc ControlInvalidService = controlRpcOperationFailed
 controlRpc ControlInvalidValue = controlRpcOperationFailed
 controlRpc ControlUnknownSetting = controlRpcOperationFailed
+controlRpc ControlUnknownWorker = controlRpcOperationFailed
+controlRpc ControlWorkerNameTaken = controlRpcOperationFailed
 controlRpc ControlTargetRequired = controlRpcOperationFailed
 controlRpc ControlTargetAmbiguous = controlRpcOperationFailed
 controlRpc ControlRootNotFound = controlRpcOperationFailed
@@ -315,6 +319,8 @@ controlRetryable ControlInvalidRequest = False
 controlRetryable ControlInvalidService = False
 controlRetryable ControlInvalidValue = False
 controlRetryable ControlUnknownSetting = False
+controlRetryable ControlUnknownWorker = False
+controlRetryable ControlWorkerNameTaken = False
 controlRetryable ControlTargetRequired = False
 controlRetryable ControlTargetAmbiguous = False
 controlRetryable ControlRootNotFound = False
@@ -340,4 +346,4 @@ controlRetryable ControlFailed = True
 
 -- | Each vocabulary of protocol\/specs\/src\/errors\/codes.json, by the name a schema's x-xynolog-codes names it by, with its codes in its order: a text a schema states is a code of the vocabularies it names is one of their codes.
 codeVocabularies :: [(Text, [Text])]
-codeVocabularies = [("busRequest", ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.unauthorized", "bus.none-pending"]), ("transport", ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"]), ("job", ["job.failed", "job.cancelled", "job.stalled"]), ("session", ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"]), ("signIn", ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"]), ("kbIdentity", ["unreachable", "not-reported"]), ("spanRefusal", ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"]), ("control", ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"])]
+codeVocabularies = [("busRequest", ["bus.timeout", "bus.rejected", "bus.closed", "bus.not-found", "bus.unsubscribed", "bus.peer-unavailable", "bus.not-registered", "bus.none-pending"]), ("transport", ["unauthorized", "forbidden", "not-found", "conflict", "bad-request", "unprocessable", "rate-limited", "unavailable", "error"]), ("job", ["job.failed", "job.cancelled"]), ("session", ["session.construct-failed", "session.auth-failed", "session.refresh-exhausted", "session.credential-refused", "session.keep-failed", "session.save-refused"]), ("signIn", ["no-issuer", "discovery", "no-pending", "state", "denied", "expired", "aborted", "exchange"]), ("kbIdentity", ["unreachable", "not-reported"]), ("spanRefusal", ["span-out-of-range", "exact-mismatch", "prefix-mismatch", "suffix-mismatch", "nothing-located", "exact-not-covered", "item-out-of-range"]), ("control", ["control.invalid-params", "control.unsupported-api-version", "control.invalid-request", "control.invalid-service", "control.invalid-value", "control.unknown-setting", "control.unknown-worker", "control.worker-name-taken", "control.target-required", "control.target-ambiguous", "control.root-not-found", "control.root-not-registered", "control.stack-not-recorded", "control.stack-recorded", "control.start-in-progress", "control.runtime-unavailable", "control.runtime-not-running", "control.runtime-not-answering", "control.runtime-not-startable", "control.image-missing", "control.dependency-unavailable", "control.unreachable", "control.instance-in-use", "control.instance-not-found", "control.confirmation-required", "control.unreadable-state", "control.already-signed-in", "control.sign-in-failed", "control.cancelled", "control.failed"])]

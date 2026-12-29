@@ -32,6 +32,7 @@ public data class VectorsStoreCasesResourcePut(
     public val resourceId: String,
     public val chunks: List<VectorsStoreCasesChunksItem>,
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val entityTypes: List<String>,
     public val machineRead: Boolean? = null,
@@ -153,6 +154,7 @@ public data class VectorsStoreCasesResourceDeclined(
     public val write: String,
     public val resourceId: String,
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val reason: String,
 ) {
@@ -239,7 +241,7 @@ internal object VectorsStoreCasesWritesItemSerializer : SignatureUnionSerializer
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes"),
-                allowed = listOf("write", "resourceId", "chunks", "contentChecksum", "mediaType", "entityTypes", "machineRead"),
+                allowed = listOf("write", "resourceId", "chunks", "contentChecksum", "anchoredTextChecksum", "mediaType", "entityTypes", "machineRead"),
                 fixed = listOf("write" to listOf(Literal.Text("resourcePut")), "machineRead" to listOf(Literal.Boolean(true))),
                 values = null,
             ),
@@ -302,7 +304,7 @@ internal object VectorsStoreCasesWritesItemSerializer : SignatureUnionSerializer
             Signature(
                 kind = Kind.OBJECT,
                 required = listOf("write", "resourceId", "contentChecksum", "mediaType", "reason"),
-                allowed = listOf("write", "resourceId", "contentChecksum", "mediaType", "reason"),
+                allowed = listOf("write", "resourceId", "contentChecksum", "anchoredTextChecksum", "mediaType", "reason"),
                 fixed = listOf("write" to listOf(Literal.Text("resourceDeclined"))),
                 values = null,
             ),
@@ -449,6 +451,7 @@ public data class VectorsStoreCasesCounted(
 @Serializable
 public data class VectorsStoreCasesAnswersValue(
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val entityTypes: List<String>,
     public val machineRead: Boolean? = null,
@@ -508,6 +511,7 @@ public data class VectorsStoreCasesAnnotationStampsListed(
 @Serializable
 public data class VectorsStoreCasesDeclinedListedAnswersValue(
     public val contentChecksum: String,
+    public val anchoredTextChecksum: String? = null,
     public val mediaType: String,
     public val reason: String,
 )

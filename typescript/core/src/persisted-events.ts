@@ -9,50 +9,43 @@
 /**
  * Persisted Events
  *
- * The event types that get appended to the JSONL event log, each with the
- * component schema of its payload. The PersistedEvent union derives from this
- * catalog.
+ * The event types that get appended to the JSONL event log, each with its
+ * payload. The PersistedEvent union derives from this catalog.
  */
 
 import type { components, ResourceId } from './types';
 import type { EventBase } from './event-base';
 
-/** Each persisted event type and the component schema of the payload the registry states it carries. */
-export const PERSISTED_EVENT_PAYLOADS = {
-  'yield:created': 'ResourceCreatedPayload',
-  'yield:cloned': 'ResourceClonedPayload',
-  'yield:updated': 'ResourceUpdatedPayload',
-  'yield:moved': 'ResourceMovedPayload',
-  'yield:representation-added': 'RepresentationAddedPayload',
-  'yield:representation-removed': 'RepresentationRemovedPayload',
-  'yield:turn-added': 'TurnAddedPayload',
-  'mark:added': 'AnnotationAddedPayload',
-  'mark:removed': 'AnnotationRemovedPayload',
-  'mark:body-updated': 'AnnotationBodyUpdatedPayload',
-  'mark:entity-tag-added': 'EntityTagChangedPayload',
-  'mark:entity-tag-removed': 'EntityTagChangedPayload',
-  'mark:archived': 'ResourceArchivedPayload',
-  'mark:unarchived': 'ResourceUnarchivedPayload',
-  'mark:conversation-named': 'ConversationNamedPayload',
-  'frame:entity-type-added': 'EntityTypeAddedPayload',
-  'frame:tag-schema-added': 'TagSchemaAddedPayload',
-  'principal:profiled': 'PrincipalProfiledPayload',
-  'job:started': 'JobStartedPayload',
-  'job:assigned': 'JobAssignedPayload',
-  'job:completed': 'JobCompletedPayload',
-  'job:failed': 'JobFailedPayload',
-  'job:cancelled': 'JobCancelledPayload',
-  'conversation:run-started': 'RunStartedPayload',
-  'conversation:tools-called': 'ToolsCalledPayload',
-  'conversation:tool-returned': 'ToolReturnedPayload',
-  'conversation:run-ended': 'RunEndedPayload',
-} as const satisfies Record<string, keyof components['schemas']>;
-
-/** Each persisted event type and the payload it carries. */
+/** Each persisted event type and the payload the registry states it carries. */
 type PersistedEventCatalog = {
-  [
-    K in keyof typeof PERSISTED_EVENT_PAYLOADS
-  ]: components['schemas'][(typeof PERSISTED_EVENT_PAYLOADS)[K]];
+  'yield:created': components['schemas']['ResourceCreatedPayload'];
+  'yield:cloned': components['schemas']['ResourceClonedPayload'];
+  'yield:updated': components['schemas']['ResourceUpdatedPayload'];
+  'yield:moved': components['schemas']['ResourceMovedPayload'];
+  'yield:representation-added': components['schemas']['RepresentationAddedPayload'];
+  'yield:representation-removed': components['schemas']['RepresentationRemovedPayload'];
+  'yield:turn-added': components['schemas']['TurnAddedPayload'];
+  'mark:added': components['schemas']['AnnotationAddedPayload'];
+  'mark:removed': components['schemas']['AnnotationRemovedPayload'];
+  'mark:body-updated': components['schemas']['AnnotationBodyUpdatedPayload'];
+  'mark:entity-tag-added': components['schemas']['EntityTagChangedPayload'];
+  'mark:entity-tag-removed': components['schemas']['EntityTagChangedPayload'];
+  'mark:archived': components['schemas']['ResourceArchivedPayload'];
+  'mark:unarchived': components['schemas']['ResourceUnarchivedPayload'];
+  'mark:conversation-named': components['schemas']['ConversationNamedPayload'];
+  'frame:entity-type-added': components['schemas']['EntityTypeAddedPayload'];
+  'frame:tag-schema-added': components['schemas']['TagSchemaAddedPayload'];
+  'principal:profiled': components['schemas']['PrincipalProfiledPayload'];
+  'job:assigned': components['schemas']['JobAssignedPayload'];
+  'job:cancel-accepted': components['schemas']['JobCancelAcceptedPayload'];
+  'job:released': components['schemas']['JobReleasedPayload'];
+  'job:completed': components['schemas']['JobCompletedPayload'];
+  'job:failed': components['schemas']['JobFailedPayload'];
+  'job:cancelled': components['schemas']['JobCancelledPayload'];
+  'conversation:run-started': components['schemas']['RunStartedPayload'];
+  'conversation:tools-called': components['schemas']['ToolsCalledPayload'];
+  'conversation:tool-returned': components['schemas']['ToolReturnedPayload'];
+  'conversation:run-ended': components['schemas']['RunEndedPayload'];
 };
 
 /** The persisted event types in no resource's stream, which have no resourceId. */
@@ -104,8 +97,9 @@ export const PERSISTED_EVENT_TYPES = [
   'frame:entity-type-added',
   'frame:tag-schema-added',
   'principal:profiled',
-  'job:started',
   'job:assigned',
+  'job:cancel-accepted',
+  'job:released',
   'job:completed',
   'job:failed',
   'job:cancelled',

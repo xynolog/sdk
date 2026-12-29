@@ -1,0 +1,86 @@
+@file:JvmName("AnchoredTexts")
+
+package xynolog.resources
+
+import kotlinx.serialization.SerializationException
+import xynolog.bus.UNDECODED
+import xynolog.bus.readOf
+import xynolog.bus.said
+import xynolog.errors.TransportError
+import xynolog.errors.TransportErrorCode
+import xynolog.types.ExtractedText
+import xynolog.types.ExtractionDeclined
+import xynolog.types.ExtractionOutcome
+import xynolog.types.PageAnchoredText
+import xynolog.types.PageAnchoredTextDeclined
+import xynolog.types.PageAnchoredTextExtracted
+import xynolog.types.PageAnchoredTextExtractedLinesItem
+import xynolog.types.PdfTextItem
+import xynolog.types.jsonOf
+import xynolog.types.wireJson
+import java.security.MessageDigest
+
+/*
+ * A resource's anchored text: the text of a PDF, or of another file whose text
+ * is not its bytes, with where each word is. It is one of the resource's
+ * files, which `browse.resourceAnchoredText` asks for and unpacks. This unpacks
+ * the bytes of one, as every SDK does (protocol/specs/src/text/unpack-cases.json).
+ */
+
+/**
+ * The bytes of an anchored text unpacked: the text with an item for each word,
+ * in the file's order, and what the file says of how it was read; or the
+ * decline that says why there is none.
+ *
+ * A file is taken whole or refused whole. One that is no JSON, is not of the
+ * shape `PageAnchoredText`, or has a word that is no stretch of its text
+ * throws a `TransportError` whose code is `error`.
+ */
+public fun unpackAnchoredText(data: ByteArray): ExtractionOutcome = when (val packed = packedIn(data)) {
+    is PageAnchoredTextDeclined -> ExtractionDeclined(declined = packed.declined)
+    is PageAnchoredTextExtracted -> {
+        val length = packed.text.codePointCount(0, packed.text.length)
+        val items = packed.lines.flatMapIndexed { at, line ->
+            line.words.mapIndexed { place, word -> itemOf(line, word, length) ?: throw noAnchoredText("its `lines[$at].words[$place]` is no stretch of its text") }
+        }
+        ExtractedText(
+            text = packed.text,
+            items = items,
+            method = packed.method,
+            pdfClass = packed.pdfClass,
+            ocrConfidence = packed.ocrConfidence,
+            unreadPages = packed.unreadPages,
+        )
+    }
+}
+
+/** What the bytes of an anchored text hold, or the refusal of ones that are none. */
+private fun packedIn(data: ByteArray): PageAnchoredText {
+    val value = try {
+        jsonOf(data.decodeToString(throwOnInvalidSequence = true))
+    } catch (_: CharacterCodingException) {
+        throw noAnchoredText("it is no JSON")
+    } catch (_: SerializationException) {
+        throw noAnchoredText("it is no JSON")
+    }
+    val read = readOf(PageAnchoredText.serializer().descriptor, value)
+    read.fault?.let { throw noAnchoredText(it.said()) }
+    return try {
+        wireJson.decodeFromJsonElement(PageAnchoredText.serializer(), read.value)
+    } catch (_: IllegalArgumentException) {
+        throw noAnchoredText(UNDECODED.said())
+    }
+}
+
+/** A word of `line`, `[x, width, start, end]`, as an item; null where it is no stretch of a text of `length` code points. */
+private fun itemOf(line: PageAnchoredTextExtractedLinesItem, word: List<Double>, length: Int): PdfTextItem? {
+    if (word.size != 4) return null
+    val (x, width, start, end) = word
+    if (start % 1 != 0.0 || end % 1 != 0.0 || start < 0 || start >= end || end > length) return null
+    return PdfTextItem(start = start.toLong(), end = end.toLong(), page = line.p, x = x, y = line.y, width = width, height = line.h)
+}
+
+private fun noAnchoredText(why: String) = TransportError(TransportErrorCode.Error, "The file is not an anchored text: $why")
+
+/** The checksum a representation of `bytes` states: their SHA-256, in lowercase hexadecimal. */
+internal fun checksumOf(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()

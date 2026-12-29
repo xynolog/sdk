@@ -1,4 +1,4 @@
-// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json), and protocol/specs/src/client/discovery-absent.json; do not edit.
+// Generated from every schema Protocol roots (codegen/lib/roots.ml), each record its tables state, each client type every SDK generates, and the sign-in store's entry (protocol/specs/src/sign-in-store/SignIn.json); do not edit.
 // Regenerate: make generate (codegen/lib/required/typescript.ml)
 // The rules: codegen/lib/required/shape.ml
 
@@ -116,9 +116,7 @@ export const REQUIRED_SCHEMAS: {
   AnchoredTextAbsent: {
     kinds: ['object'],
     required: ['kind'],
-    members: {
-      kind: { kinds: ['string'], enum: ['not-yet', 'no-map', 'unknown'] },
-    },
+    members: { kind: { kinds: ['string'], enum: ['not-yet', 'no-map'] } },
     held: ['kind'],
   },
   AnchoredTextAnswer: {
@@ -130,146 +128,20 @@ export const REQUIRED_SCHEMAS: {
     ],
     discriminator: {
       property: 'kind',
-      mapping: {
-        extracted: 0,
-        declined: 1,
-        'not-yet': 2,
-        'no-map': 2,
-        unknown: 2,
-      },
+      mapping: { extracted: 0, declined: 1, 'not-yet': 2, 'no-map': 2 },
     },
   },
-  AnchoredTextDeclinedEntry: {
+  AnchoredTextFields: {
     kinds: ['object'],
-    required: ['v', 'stamp', 'declined'],
+    required: ['format', 'rel', 'contentChecksum'],
     members: {
-      declined: { ref: 'ExtractionDeclinedReason' },
-      stamp: { kinds: ['string'], minLength: 1 },
-      v: {
-        kinds: ['integer'],
-        enum: [3],
-        minimum: 1,
-        maximum: 9007199254740991,
-      },
-    },
-    closed: ['declined', 'stamp', 'v'],
-  },
-  AnchoredTextEntries: {
-    kinds: ['object'],
-    required: ['checksums'],
-    members: {
-      checksums: {
-        kinds: ['array'],
-        items: {
-          kinds: ['string'],
-          pattern: [
-            {
-              of: [
-                [48, 57],
-                [97, 102],
-              ],
-              min: 64,
-              max: 64,
-            },
-          ],
-        },
-      },
-    },
-    closed: ['checksums'],
-  },
-  AnchoredTextEntry: {
-    kinds: ['object'],
-    oneOf: [
-      { ref: 'AnchoredTextExtractedEntry' },
-      { ref: 'AnchoredTextDeclinedEntry' },
-    ],
-  },
-  AnchoredTextExtractedEntry: {
-    kinds: ['object'],
-    required: ['v', 'stamp', 'text', 'lines', 'method'],
-    members: {
-      lines: {
-        kinds: ['array'],
-        items: {
-          kinds: ['object'],
-          required: ['p', 'y', 'h', 'words'],
-          members: {
-            h: { kinds: ['number'] },
-            p: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-            words: {
-              kinds: ['array'],
-              items: {
-                kinds: ['array'],
-                minItems: 4,
-                maxItems: 4,
-                items: { kinds: ['number'] },
-              },
-            },
-            y: { kinds: ['number'] },
-          },
-          closed: ['h', 'p', 'words', 'y'],
-        },
-      },
-      method: { ref: 'ExtractionMethod' },
-      ocrConfidence: { ref: 'OcrConfidence' },
-      pdfClass: { ref: 'PdfClass' },
-      stamp: { kinds: ['string'], minLength: 1 },
-      text: { kinds: ['string'] },
-      unreadPages: {
-        kinds: ['array'],
-        items: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      },
-      v: {
-        kinds: ['integer'],
-        enum: [3],
-        minimum: 1,
-        maximum: 9007199254740991,
-      },
-    },
-    closed: [
-      'lines',
-      'method',
-      'ocrConfidence',
-      'pdfClass',
-      'stamp',
-      'text',
-      'unreadPages',
-      'v',
-    ],
-  },
-  AnchoredTextStamp: {
-    kinds: ['object'],
-    required: ['stamp'],
-    members: {
-      stamp: {
+      attempt: {
         kinds: ['string'],
         pattern: [
-          {
-            of: [
-              [0, 8],
-              [14, 31],
-              [33, 159],
-              [161, 5759],
-              [5761, 8191],
-              [8203, 8231],
-              [8234, 8238],
-              [8240, 8286],
-              [8288, 12287],
-              [12289, 65278],
-              [65280, 1114111],
-            ],
-            min: 1,
-          },
+          { of: [[49, 57]], min: 1, max: 1 },
+          { of: [[48, 57]], min: 0, max: 15 },
         ],
-        minLength: 1,
       },
-    },
-    closed: ['stamp'],
-  },
-  AnchoredTextWrite: {
-    kinds: ['object'],
-    required: ['contentChecksum', 'entry'],
-    members: {
       contentChecksum: {
         kinds: ['string'],
         pattern: [
@@ -283,9 +155,122 @@ export const REQUIRED_SCHEMAS: {
           },
         ],
       },
-      entry: { ref: 'AnchoredTextEntry' },
+      format: {
+        kinds: ['string'],
+        enum: ['application/vnd.xynolog.anchored-text+json'],
+      },
+      instrument: { kinds: ['string'] },
+      jobId: { ref: 'JobId' },
+      language: { kinds: ['string'] },
+      rel: { kinds: ['string'], enum: ['anchored-text'] },
+      replaces: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
     },
-    closed: ['contentChecksum', 'entry'],
+    held: [
+      'attempt',
+      'contentChecksum',
+      'format',
+      'instrument',
+      'jobId',
+      'language',
+      'rel',
+      'replaces',
+    ],
+    notAll: [['storageUri']],
+  },
+  AnchoredTextJobDone: {
+    kinds: ['object'],
+    required: ['anchoredText'],
+    members: {
+      anchoredText: {
+        kinds: ['string'],
+        enum: [
+          'added',
+          'other-media-type',
+          'already-there',
+          'content-unrecorded',
+        ],
+      },
+      contentChecksum: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
+    },
+    closed: ['anchoredText', 'contentChecksum'],
+  },
+  AnchoredTextJobParams: {
+    kinds: ['object'],
+    required: ['yields', 'mediaType'],
+    members: {
+      mediaType: { ref: 'DerivedTextMediaType' },
+      replaces: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
+      yields: { kinds: ['string'], enum: ['anchored-text'] },
+    },
+    closed: ['mediaType', 'replaces', 'yields'],
+  },
+  AnchoredTextMade: {
+    kinds: ['object'],
+    required: ['anchoredText'],
+    members: {
+      anchoredText: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
+    },
+    closed: ['anchoredText'],
+  },
+  AnchoredTextUpload: {
+    kinds: ['object'],
+    allOf: [
+      { ref: 'AnchoredTextFields' },
+      {
+        kinds: ['object'],
+        required: ['file'],
+        members: { file: { ref: 'Binary' } },
+        held: ['file'],
+      },
+    ],
   },
   Annotation: {
     kinds: ['object'],
@@ -303,6 +288,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       modified: { kinds: ['string'] },
@@ -335,8 +321,9 @@ export const REQUIRED_SCHEMAS: {
     members: {
       annotation: { ref: 'Annotation' },
       contentChecksum: { kinds: ['string'] },
+      jobId: { ref: 'JobId' },
     },
-    held: ['annotation', 'contentChecksum'],
+    held: ['annotation', 'contentChecksum', 'jobId'],
   },
   AnnotationBodies: {
     kinds: ['object', 'array'],
@@ -425,6 +412,18 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['selector', 'source', 'type'],
   },
+  AnnotationsMade: {
+    kinds: ['object'],
+    required: ['annotations'],
+    members: {
+      annotations: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+    },
+    closed: ['annotations'],
+  },
   ApiVersion: { kinds: ['string'], enum: ['control.xynolog.org/v1alpha1'] },
   ArchivistConfig: {
     kinds: ['object'],
@@ -433,7 +432,6 @@ export const REQUIRED_SCHEMAS: {
       'identity',
       'root',
       'stateHome',
-      'anchoredTextDir',
       'engines',
       'port',
       'skipRebuild',
@@ -442,7 +440,6 @@ export const REQUIRED_SCHEMAS: {
       'logFormat',
     ],
     members: {
-      anchoredTextDir: { kinds: ['string'], minLength: 1 },
       engines: { ref: 'ArchivistEngines' },
       gatewayUrl: { kinds: ['string'], minLength: 1 },
       identity: { ref: 'ServiceIdentity' },
@@ -471,7 +468,6 @@ export const REQUIRED_SCHEMAS: {
       stateHome: { kinds: ['string'], minLength: 1 },
     },
     closed: [
-      'anchoredTextDir',
       'engines',
       'gatewayUrl',
       'identity',
@@ -513,7 +509,11 @@ export const REQUIRED_SCHEMAS: {
               'tagging',
             ],
           },
-          yield: { ref: 'Engine' },
+          yield: {
+            kinds: ['object'],
+            members: { resource: { ref: 'Engine' } },
+            closed: ['resource'],
+          },
         },
         closed: ['mark', 'yield'],
       },
@@ -1516,6 +1516,15 @@ export const REQUIRED_SCHEMAS: {
       'tone',
     ],
   },
+  AssignedJobAppend: {
+    kinds: ['object'],
+    required: ['type', 'payload'],
+    members: {
+      payload: { ref: 'JobAssignedPayload' },
+      type: { kinds: ['string'], enum: ['job:assigned'] },
+    },
+    closed: ['payload', 'type'],
+  },
   AttributedEvent: {
     kinds: ['object'],
     allOf: [
@@ -1725,6 +1734,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       operations: { kinds: ['array'], items: { ref: 'BindBodyOperation' } },
@@ -1965,7 +1975,6 @@ export const REQUIRED_SCHEMAS: {
   },
   BrowseProfilesRequest: {
     kinds: ['object'],
-    required: ['dids'],
     members: {
       dids: {
         kinds: ['array'],
@@ -1983,9 +1992,7 @@ export const REQUIRED_SCHEMAS: {
       response: {
         kinds: ['object'],
         required: ['profiles'],
-        members: {
-          profiles: { kinds: ['object'], values: { ref: 'Profile' } },
-        },
+        members: { profiles: { kinds: ['array'], items: { ref: 'Agent' } } },
         closed: ['profiles'],
       },
     },
@@ -2074,26 +2081,6 @@ export const REQUIRED_SCHEMAS: {
     members: { response: { ref: 'GetTagSchemasResponse' } },
     held: ['response'],
   },
-  Browser: {
-    kinds: ['object'],
-    required: ['apiVersion', 'kind', 'metadata', 'spec'],
-    members: {
-      apiVersion: { ref: 'StackApiVersion' },
-      kind: { kinds: ['string'], enum: ['Browser'] },
-      metadata: { ref: 'Metadata' },
-      spec: {
-        kinds: ['object'],
-        required: ['image', 'resources', 'port'],
-        members: {
-          image: { ref: 'Image' },
-          port: { kinds: ['integer'], minimum: 1, maximum: 65535 },
-          resources: { ref: 'Resources' },
-        },
-        closed: ['image', 'port', 'resources'],
-      },
-    },
-    closed: ['apiVersion', 'kind', 'metadata', 'spec'],
-  },
   BusEmitAccepted: {
     kinds: ['object'],
     members: {
@@ -2156,12 +2143,25 @@ export const REQUIRED_SCHEMAS: {
   },
   BusResumeGap: {
     kinds: ['object'],
-    required: ['scope', 'lastSeenId', 'reason'],
+    required: ['scope', 'reason'],
     members: {
       lastSeenId: { kinds: ['string'] },
+      metadata: {
+        kinds: ['object'],
+        required: ['sequenceNumber'],
+        members: {
+          sequenceNumber: {
+            kinds: ['integer'],
+            minimum: 0,
+            maximum: 9007199254740991,
+          },
+        },
+        closed: ['sequenceNumber'],
+      },
       reason: {
         kinds: ['string'],
         enum: [
+          'no-last-event-id',
           'unparseable-last-event-id',
           'scope-mismatch',
           'retention-exceeded',
@@ -2170,7 +2170,38 @@ export const REQUIRED_SCHEMAS: {
       },
       scope: { ref: 'ResourceId' },
     },
-    closed: ['lastSeenId', 'reason', 'scope'],
+    closed: ['lastSeenId', 'metadata', 'reason', 'scope'],
+    oneOf: [
+      {
+        kinds: ['object'],
+        required: ['metadata'],
+        members: { reason: { kinds: ['string'], enum: ['no-last-event-id'] } },
+        held: ['reason'],
+        notAll: [['lastSeenId']],
+      },
+      {
+        kinds: ['object'],
+        required: ['lastSeenId'],
+        members: {
+          reason: {
+            kinds: ['string'],
+            enum: [
+              'unparseable-last-event-id',
+              'scope-mismatch',
+              'retention-exceeded',
+            ],
+          },
+        },
+        held: ['reason'],
+        notAll: [['metadata']],
+      },
+      {
+        kinds: ['object'],
+        members: { reason: { kinds: ['string'], enum: ['query-error'] } },
+        held: ['reason'],
+        notAll: [['metadata']],
+      },
+    ],
   },
   BusStreamMessage: {
     kinds: ['object'],
@@ -2225,33 +2256,29 @@ export const REQUIRED_SCHEMAS: {
       },
     ],
   },
+  CancelAcceptedJobAppend: {
+    kinds: ['object'],
+    required: ['type', 'payload'],
+    members: {
+      payload: { ref: 'JobCancelAcceptedPayload' },
+      type: { kinds: ['string'], enum: ['job:cancel-accepted'] },
+    },
+    closed: ['payload', 'type'],
+  },
   Cancelled: {
     kinds: ['object'],
     required: ['requestId'],
     members: { reason: { kinds: ['string'] }, requestId: { ref: 'RequestId' } },
     closed: ['reason', 'requestId'],
   },
-  CancelledJobConclusion: {
+  CancelledJobAppend: {
     kinds: ['object'],
-    required: ['jobId', 'jobType', 'resourceId', 'outcome', 'requester'],
+    required: ['type', 'payload'],
     members: {
-      _userId: { ref: 'UserId' },
-      cancelledBy: { ref: 'UserId' },
-      jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
-      outcome: { kinds: ['string'], enum: ['cancelled'] },
-      requester: { ref: 'UserId' },
-      resourceId: { ref: 'ResourceId' },
+      payload: { ref: 'JobCancelledPayload' },
+      type: { kinds: ['string'], enum: ['job:cancelled'] },
     },
-    held: [
-      '_userId',
-      'cancelledBy',
-      'jobId',
-      'jobType',
-      'outcome',
-      'requester',
-      'resourceId',
-    ],
+    closed: ['payload', 'type'],
   },
   ChannelName: {
     kinds: ['string'],
@@ -2318,7 +2345,6 @@ export const REQUIRED_SCHEMAS: {
       'mark:body-update-failed',
       'mark:requested',
       'mark:submit',
-      'mark:delegate-timeout',
       'mark:create-error',
       'mark:delete-error',
       'bind:body-error',
@@ -2412,39 +2438,48 @@ export const REQUIRED_SCHEMAS: {
       'beckon:hover',
       'beckon:focus',
       'beckon:sparkle',
-      'job:started',
       'job:assigned',
+      'job:cancel-accepted',
+      'job:released',
       'job:completed',
       'job:failed',
       'job:cancelled',
-      'job:start',
-      'job:assign',
+      'job:append',
+      'job:append-ok',
+      'job:append-failed',
       'job:report-progress',
-      'job:complete',
-      'job:fail',
       'job:checkpoint',
-      'job:queued',
-      'job:cancel-requested',
-      'job:cancel',
-      'job:conclude',
       'job:announce',
-      'job:limits-requested',
-      'job:limits-result',
-      'job:limits-failed',
       'job:status-requested',
       'job:list-requested',
       'job:create',
+      'job:ask',
+      'job:take',
       'job:claim',
+      'job:settle',
+      'job:cancel-requested',
+      'job:register-workers',
+      'job:workers-requested',
       'job:status-result',
       'job:status-failed',
       'job:list-result',
       'job:list-failed',
       'job:created',
       'job:create-failed',
+      'job:ask-ok',
+      'job:ask-failed',
+      'job:take-ok',
+      'job:take-failed',
       'job:claimed',
       'job:claim-failed',
+      'job:settle-ok',
+      'job:settle-failed',
       'job:cancel-ok',
       'job:cancel-failed',
+      'job:register-workers-ok',
+      'job:register-workers-failed',
+      'job:workers-result',
+      'job:workers-failed',
       'conversation:run-started',
       'conversation:tools-called',
       'conversation:tool-returned',
@@ -2466,9 +2501,6 @@ export const REQUIRED_SCHEMAS: {
       'weave:rebuild',
       'weave:rebuild-ok',
       'weave:rebuild-failed',
-      'smelt:rebuild-anchors',
-      'smelt:rebuild-anchors-ok',
-      'smelt:rebuild-anchors-failed',
       'settings:theme-changed',
       'settings:line-numbers-toggled',
       'settings:locale-changed',
@@ -2480,9 +2512,7 @@ export const REQUIRED_SCHEMAS: {
   },
   ClaimOptions: {
     kinds: ['object'],
-    required: ['accepts'],
     members: {
-      accepts: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
       heldJobStallCheckMs: {
         kinds: ['integer'],
         minimum: 0,
@@ -2510,7 +2540,6 @@ export const REQUIRED_SCHEMAS: {
       },
     },
     closed: [
-      'accepts',
       'heldJobStallCheckMs',
       'heldJobStallMs',
       'jobClaimTimeoutMs',
@@ -2535,7 +2564,7 @@ export const REQUIRED_SCHEMAS: {
               'bus.not-found',
               'bus.unsubscribed',
               'bus.peer-unavailable',
-              'bus.unauthorized',
+              'bus.not-registered',
               'bus.none-pending',
             ],
           },
@@ -2589,50 +2618,6 @@ export const REQUIRED_SCHEMAS: {
       },
     },
     closed: ['$comment', 'states'],
-  },
-  ClientDiscoveryAbsent: {
-    kinds: ['object'],
-    required: ['$comment', 'reasons'],
-    members: {
-      $comment: {
-        kinds: ['string'],
-        pattern: [
-          { of: [[0, 1114111]], min: 0 },
-          {
-            of: [
-              [0, 8],
-              [14, 31],
-              [33, 159],
-              [161, 5759],
-              [5761, 8191],
-              [8203, 8231],
-              [8234, 8238],
-              [8240, 8286],
-              [8288, 12287],
-              [12289, 65278],
-              [65280, 1114111],
-            ],
-            min: 1,
-            max: 1,
-          },
-          { of: [[0, 1114111]], min: 0 },
-        ],
-      },
-      reasons: {
-        kinds: ['array'],
-        minItems: 1,
-        items: {
-          kinds: ['object'],
-          required: ['reason', 'docs'],
-          members: {
-            docs: { kinds: ['string'], minLength: 1 },
-            reason: { ref: 'DiscoveryAbsentReason' },
-          },
-          closed: ['docs', 'reason'],
-        },
-      },
-    },
-    closed: ['$comment', 'reasons'],
   },
   ClientOptionDefaults: {
     kinds: ['object'],
@@ -3901,7 +3886,7 @@ export const REQUIRED_SCHEMAS: {
         recognized: [
           'peer-unavailable',
           'not-found',
-          'unauthorized',
+          'not-registered',
           'none-pending',
         ],
       },
@@ -3932,6 +3917,33 @@ export const REQUIRED_SCHEMAS: {
       'sourceLanguage',
       'tone',
     ],
+  },
+  CompletedJobAppend: {
+    kinds: ['object'],
+    required: ['type', 'payload'],
+    members: {
+      payload: { ref: 'JobCompletedPayload' },
+      type: { kinds: ['string'], enum: ['job:completed'] },
+    },
+    closed: ['payload', 'type'],
+  },
+  CompletedJobSettleCommand: {
+    kinds: ['object'],
+    required: ['jobId', 'attempt', 'outcome'],
+    members: {
+      _userId: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
+      jobId: { ref: 'JobId' },
+      outcome: { kinds: ['string'], enum: ['completed'] },
+      result: { ref: 'JobResult' },
+    },
+    closed: ['_userId', 'attempt', 'instrument', 'jobId', 'outcome', 'result'],
   },
   ConformanceBusFetch: {
     kinds: ['object'],
@@ -4201,6 +4213,7 @@ export const REQUIRED_SCHEMAS: {
       'jobType',
       'resourceId',
       'params',
+      'attempt',
       'completedUnits',
       'unitCursors',
       'retryCount',
@@ -4208,10 +4221,11 @@ export const REQUIRED_SCHEMAS: {
       'description',
     ],
     members: {
+      attempt: { ref: 'JobAttempt' },
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       description: {
         kinds: ['object'],
-        oneOf: [{ ref: 'MarkJobParams' }, { ref: 'GenerationJobParams' }],
+        oneOf: [{ ref: 'MarkJobParams' }, { ref: 'YieldJobParams' }],
       },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
@@ -4222,6 +4236,7 @@ export const REQUIRED_SCHEMAS: {
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
     },
     closed: [
+      'attempt',
       'completedUnits',
       'description',
       'jobId',
@@ -4248,8 +4263,9 @@ export const REQUIRED_SCHEMAS: {
           { of: [[0, 1114111]], min: 0 },
         ],
       },
+      status: { kinds: ['integer'], minimum: 100, maximum: 599 },
     },
-    closed: ['fetch', 'params'],
+    closed: ['fetch', 'params', 'status'],
   },
   ConformanceImplementations: {
     kinds: ['object'],
@@ -4658,7 +4674,7 @@ export const REQUIRED_SCHEMAS: {
               'content',
               'description',
               'annotations',
-              'anchored-text',
+              'representation',
               'conversation',
               'conversation-run',
               'uploaded',
@@ -5334,6 +5350,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       runId: { ref: 'RunId' },
@@ -5350,6 +5367,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'RunEnd' },
@@ -5831,6 +5849,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'ToolCallOutcome' },
@@ -5867,6 +5886,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       reason: { kinds: ['string'], minLength: 1 },
@@ -5921,6 +5941,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       runId: { ref: 'RunId' },
@@ -5958,6 +5979,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       message: { ref: 'ResourceAtChecksum' },
@@ -5994,9 +6016,10 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
@@ -6021,14 +6044,13 @@ export const REQUIRED_SCHEMAS: {
     enum: [
       'job.failed',
       'job.cancelled',
-      'job.stalled',
       'bus.timeout',
       'bus.rejected',
       'bus.closed',
       'bus.not-found',
       'bus.unsubscribed',
       'bus.peer-unavailable',
-      'bus.unauthorized',
+      'bus.not-registered',
       'bus.none-pending',
       'unauthorized',
       'forbidden',
@@ -6052,6 +6074,7 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['correlationId', 'payload', 'scope', 'trace', 'userId'],
   },
+  DerivedTextMediaType: { kinds: ['string'], enum: ['application/pdf'] },
   DeviceCode: {
     kinds: ['object'],
     required: ['userCode', 'verificationUri', 'expiresIn'],
@@ -6098,87 +6121,6 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['did', 'host', 'managedBy', 'placement', 'port', 'repo', 'siteName'],
   },
-  DiscoveryAbsent: {
-    kinds: ['object'],
-    required: ['kind', 'reason'],
-    members: {
-      diagnostic: { kinds: ['string'], minLength: 1 },
-      kind: { kinds: ['string'], enum: ['absent'] },
-      reason: { ref: 'DiscoveryAbsentReason' },
-    },
-    closed: ['diagnostic', 'kind', 'reason'],
-  },
-  DiscoveryAbsentReason: {
-    kinds: ['string'],
-    enum: [
-      'not-found',
-      'not-json',
-      'invalid',
-      'unsupported-version',
-      'unreadable',
-    ],
-  },
-  DiscoveryDiff: {
-    kinds: ['object'],
-    required: ['state', 'added', 'updated', 'removed', 'duplicated'],
-    members: {
-      added: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      duplicated: {
-        kinds: ['array'],
-        items: { kinds: ['string'], minLength: 1 },
-      },
-      removed: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      state: { ref: 'DiscoveryState' },
-      updated: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-    },
-    closed: ['added', 'duplicated', 'removed', 'state', 'updated'],
-  },
-  DiscoveryDocument: {
-    kinds: ['object'],
-    required: ['version', 'kbs'],
-    members: {
-      kbs: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      version: {
-        kinds: ['integer'],
-        enum: [1],
-        minimum: 1,
-        maximum: 9007199254740991,
-      },
-    },
-    held: ['kbs', 'version'],
-  },
-  DiscoveryManaged: {
-    kinds: ['object'],
-    required: ['kind', 'kbs'],
-    members: {
-      kbs: { kinds: ['array'], items: { ref: 'DiscoveredKB' } },
-      kind: { kinds: ['string'], enum: ['managed'] },
-    },
-    closed: ['kbs', 'kind'],
-  },
-  DiscoveryRead: {
-    kinds: ['object'],
-    oneOf: [
-      { ref: 'DiscoveryAbsent' },
-      { ref: 'DiscoveryManaged' },
-      { ref: 'DiscoveryUnchanged' },
-    ],
-    discriminator: {
-      property: 'kind',
-      mapping: { absent: 0, managed: 1, unchanged: 2 },
-    },
-  },
-  DiscoveryState: {
-    kinds: ['object'],
-    oneOf: [{ ref: 'DiscoveryAbsent' }, { ref: 'DiscoveryManaged' }],
-    discriminator: { property: 'kind', mapping: { absent: 0, managed: 1 } },
-  },
-  DiscoveryUnchanged: {
-    kinds: ['object'],
-    required: ['kind'],
-    members: { kind: { kinds: ['string'], enum: ['unchanged'] } },
-    closed: ['kind'],
-  },
   DispatcherConfig: {
     kinds: ['object'],
     required: [
@@ -6211,8 +6153,7 @@ export const REQUIRED_SCHEMAS: {
       timing: {
         kinds: ['object'],
         required: [
-          'tickMs',
-          'staleRunningMs',
+          'askAgainMs',
           'ackWaitMs',
           'retentionMs',
           'retentionSweepMs',
@@ -6221,6 +6162,11 @@ export const REQUIRED_SCHEMAS: {
         ],
         members: {
           ackWaitMs: {
+            kinds: ['integer'],
+            minimum: 1,
+            maximum: 9007199254740991,
+          },
+          askAgainMs: {
             kinds: ['integer'],
             minimum: 1,
             maximum: 9007199254740991,
@@ -6245,21 +6191,14 @@ export const REQUIRED_SCHEMAS: {
             minimum: 1,
             maximum: 9007199254740991,
           },
-          staleRunningMs: {
-            kinds: ['integer'],
-            minimum: 1,
-            maximum: 9007199254740991,
-          },
-          tickMs: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
         },
         closed: [
           'ackWaitMs',
+          'askAgainMs',
           'bootDeadlineMs',
           'progressWriteIntervalMs',
           'retentionMs',
           'retentionSweepMs',
-          'staleRunningMs',
-          'tickMs',
         ],
       },
     },
@@ -6292,7 +6231,7 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['provider', 'model'],
     members: {
-      model: { kinds: ['string'], minLength: 1 },
+      model: { kinds: ['string'], minLength: 1, maxLength: 256 },
       provider: { ref: 'InferenceProvider' },
     },
     closed: ['model', 'provider'],
@@ -6300,11 +6239,8 @@ export const REQUIRED_SCHEMAS: {
   EngineEntry: {
     kinds: ['object'],
     required: ['engine'],
-    members: {
-      engine: { ref: 'Engine' },
-      jobs: { kinds: ['array'], items: { ref: 'JobFilter' } },
-    },
-    closed: ['engine', 'jobs'],
+    members: { engine: { ref: 'Engine' } },
+    closed: ['engine'],
   },
   EngineLimits: {
     kinds: ['object'],
@@ -6315,12 +6251,8 @@ export const REQUIRED_SCHEMAS: {
   EngineWithLimits: {
     kinds: ['object'],
     required: ['engine'],
-    members: {
-      engine: { ref: 'Engine' },
-      jobs: { kinds: ['array'], items: { ref: 'JobFilter' } },
-      limits: { ref: 'InferenceLimits' },
-    },
-    closed: ['engine', 'jobs', 'limits'],
+    members: { engine: { ref: 'Engine' }, limits: { ref: 'InferenceLimits' } },
+    closed: ['engine', 'limits'],
   },
   EnginesWithLimits: { kinds: ['array'], items: { ref: 'EngineWithLimits' } },
   EnrichedResourceEvent: {
@@ -6390,6 +6322,8 @@ export const REQUIRED_SCHEMAS: {
           'control.invalid-service',
           'control.invalid-value',
           'control.unknown-setting',
+          'control.unknown-worker',
+          'control.worker-name-taken',
           'control.target-required',
           'control.target-ambiguous',
           'control.root-not-found',
@@ -6531,7 +6465,7 @@ export const REQUIRED_SCHEMAS: {
                   enum: [
                     'peer-unavailable',
                     'not-found',
-                    'unauthorized',
+                    'not-registered',
                     'none-pending',
                   ],
                 },
@@ -7357,53 +7291,61 @@ export const REQUIRED_SCHEMAS: {
   },
   ExtractionDeclinedReason: {
     kinds: ['string'],
-    enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large'],
+    enum: [
+      'no-text-layer',
+      'encrypted',
+      'corrupt',
+      'too-large',
+      'language-not-taken',
+    ],
   },
   ExtractionMethod: {
     kinds: ['string'],
-    enum: ['text-passthrough', 'pdf-text-layer', 'table', 'form', 'ocr'],
+    enum: ['pdf-text-layer', 'table', 'form', 'ocr', 'transcribed'],
   },
   ExtractionOutcome: {
     kinds: ['object'],
     oneOf: [{ ref: 'ExtractedText' }, { ref: 'ExtractionDeclined' }],
     discriminator: { property: 'kind', mapping: { extracted: 0, declined: 1 } },
   },
-  FailedJobConclusion: {
+  FailedJobAppend: {
     kinds: ['object'],
-    required: [
-      'jobId',
-      'jobType',
-      'resourceId',
-      'outcome',
-      'requester',
-      'attempt',
-      'error',
-      'failureClass',
-      'willRetry',
-    ],
+    required: ['type', 'payload'],
+    members: {
+      payload: { ref: 'JobFailedPayload' },
+      type: { kinds: ['string'], enum: ['job:failed'] },
+    },
+    closed: ['payload', 'type'],
+  },
+  FailedJobSettleCommand: {
+    kinds: ['object'],
+    required: ['jobId', 'attempt', 'outcome', 'error'],
     members: {
       _userId: { ref: 'UserId' },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      error: { kinds: ['string'] },
+      attempt: { ref: 'JobAttempt' },
+      completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
+      error: { ref: 'JobError' },
       failureClass: { ref: 'FailureClass' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
       jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
       outcome: { kinds: ['string'], enum: ['failed'] },
-      requester: { ref: 'UserId' },
-      resourceId: { ref: 'ResourceId' },
-      willRetry: { kinds: ['boolean'] },
+      unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
     },
-    held: [
+    closed: [
       '_userId',
       'attempt',
+      'completedUnits',
       'error',
       'failureClass',
+      'instrument',
       'jobId',
-      'jobType',
       'outcome',
-      'requester',
-      'resourceId',
-      'willRetry',
+      'unitCursors',
     ],
   },
   FailureClass: {
@@ -7524,6 +7466,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       tag: { kinds: ['string'] },
@@ -7550,6 +7493,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       schema: { ref: 'TagSchema' },
@@ -7960,7 +7904,7 @@ export const REQUIRED_SCHEMAS: {
   },
   GenerationJobRequest: {
     kinds: ['object'],
-    required: ['title', 'storageUri'],
+    required: ['yields', 'title', 'storageUri'],
     members: {
       cite: { kinds: ['boolean'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -7973,7 +7917,8 @@ export const REQUIRED_SCHEMAS: {
       structure: { kinds: ['string'] },
       task: { kinds: ['string'] },
       temperature: { kinds: ['number'] },
-      title: { kinds: ['string'], minLength: 1 },
+      title: { kinds: ['string'], minLength: 1, maxLength: 1024 },
+      yields: { kinds: ['string'], enum: ['resource'] },
     },
     held: [
       'cite',
@@ -7988,6 +7933,7 @@ export const REQUIRED_SCHEMAS: {
       'task',
       'temperature',
       'title',
+      'yields',
     ],
   },
   GetAnnotationHistoryResponse: {
@@ -8165,12 +8111,14 @@ export const REQUIRED_SCHEMAS: {
       'jobType',
       'resourceId',
       'params',
+      'attempt',
       'completedUnits',
       'unitCursors',
       'retryCount',
       'maxRetries',
     ],
     members: {
+      attempt: { ref: 'JobAttempt' },
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
@@ -8181,6 +8129,7 @@ export const REQUIRED_SCHEMAS: {
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
     },
     closed: [
+      'attempt',
       'completedUnits',
       'jobId',
       'jobType',
@@ -8515,6 +8464,66 @@ export const REQUIRED_SCHEMAS: {
     members: { users: { kinds: ['array'], items: { ref: 'IdentityUser' } } },
     closed: ['users'],
   },
+  IdentityWorker: {
+    kinds: ['object'],
+    required: ['name', 'identity', 'enabled'],
+    members: {
+      enabled: { kinds: ['boolean'] },
+      identity: { kinds: ['string'] },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['enabled', 'identity', 'name'],
+  },
+  IdentityWorkersGrantParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target', 'name', 'key'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      key: { kinds: ['string'], minLength: 1 },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'key', 'name', 'target'],
+  },
+  IdentityWorkersGrantResult: {
+    kinds: ['object'],
+    required: ['worker', 'created', 'did', 'gateway', 'clientId'],
+    members: {
+      clientId: { kinds: ['string'] },
+      created: { kinds: ['boolean'] },
+      did: { ref: 'KbDid' },
+      gateway: { kinds: ['string'] },
+      worker: { ref: 'IdentityWorker' },
+    },
+    closed: ['clientId', 'created', 'did', 'gateway', 'worker'],
+  },
+  IdentityWorkersListParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'target'],
+  },
+  IdentityWorkersListResult: {
+    kinds: ['object'],
+    required: ['workers'],
+    members: {
+      workers: { kinds: ['array'], items: { ref: 'IdentityWorker' } },
+    },
+    closed: ['workers'],
+  },
+  IdentityWorkersRevokeParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'target', 'name'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
+  },
   Image: { kinds: ['string'], minLength: 1 },
   IncomingReference: {
     kinds: ['object'],
@@ -8598,8 +8607,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name'],
     members: {
-      name: { kinds: ['string'], minLength: 1 },
-      provider: { kinds: ['string'], minLength: 1 },
+      name: { kinds: ['string'], minLength: 1, maxLength: 256 },
+      provider: { kinds: ['string'], minLength: 1, maxLength: 256 },
       settings: {
         kinds: ['object'],
         values: {
@@ -8629,8 +8638,10 @@ export const REQUIRED_SCHEMAS: {
           { notAll: [['x-goog-api-key']] },
         ],
         minMembers: 1,
+        maxMembers: 64,
+        names: { kinds: ['string'], maxLength: 64 },
       },
-      version: { kinds: ['string'], minLength: 1 },
+      version: { kinds: ['string'], minLength: 1, maxLength: 256 },
     },
     closed: ['name', 'provider', 'settings', 'version'],
   },
@@ -8765,95 +8776,275 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['_userId', 'job', 'jobId'],
   },
-  JobAssignCommand: {
+  JobAppendCommand: {
     kinds: ['object'],
-    required: ['jobId', 'jobType', 'resourceId', 'holder', 'requester'],
+    required: ['resourceId', 'jobId', 'after'],
     members: {
       _userId: { ref: 'UserId' },
-      holder: { ref: 'UserId' },
+      after: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      event: { ref: 'JobAppendEvent' },
       jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
-      requester: { ref: 'UserId' },
       resourceId: { ref: 'ResourceId' },
     },
-    held: ['_userId', 'holder', 'jobId', 'jobType', 'requester', 'resourceId'],
+    held: ['_userId', 'after', 'event', 'jobId', 'resourceId'],
+  },
+  JobAppendEvent: {
+    kinds: ['object'],
+    oneOf: [
+      { ref: 'AssignedJobAppend' },
+      { ref: 'CancelAcceptedJobAppend' },
+      { ref: 'ReleasedJobAppend' },
+      { ref: 'CompletedJobAppend' },
+      { ref: 'FailedJobAppend' },
+      { ref: 'CancelledJobAppend' },
+    ],
+    discriminator: {
+      property: 'type',
+      mapping: {
+        'job:assigned': 0,
+        'job:cancel-accepted': 1,
+        'job:released': 2,
+        'job:completed': 3,
+        'job:failed': 4,
+        'job:cancelled': 5,
+      },
+    },
+  },
+  JobAppendOk: {
+    kinds: ['object'],
+    required: ['response'],
+    members: { response: { ref: 'JobAppendOkResponse' } },
+    held: ['response'],
+  },
+  JobAppendOkResponse: {
+    kinds: ['object'],
+    required: ['count', 'events'],
+    members: {
+      count: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      events: {
+        kinds: ['array'],
+        maxItems: 3,
+        items: { ref: 'StoredEventResponse' },
+      },
+      made: { ref: 'JobMade' },
+    },
+    held: ['count', 'events', 'made'],
+  },
+  JobAskCommand: {
+    kinds: ['object'],
+    required: ['jobId', 'requester', 'rule', 'job'],
+    members: {
+      _userId: { ref: 'UserId' },
+      job: { ref: 'JobDescription' },
+      jobId: { ref: 'JobId' },
+      requester: { ref: 'UserId' },
+      rule: { ref: 'JobRule' },
+    },
+    closed: ['_userId', 'job', 'jobId', 'requester', 'rule'],
   },
   JobAssignedPayload: {
     kinds: ['object'],
-    required: ['jobId', 'jobType', 'resourceId', 'holder', 'requester'],
+    required: ['jobId', 'jobType', 'attempt', 'holder', 'requester'],
     members: {
+      annotationId: { ref: 'AnnotationId' },
+      askedOf: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
       holder: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
       requester: { ref: 'UserId' },
-      resourceId: { ref: 'ResourceId' },
-    },
-    held: ['holder', 'jobId', 'jobType', 'requester', 'resourceId'],
-  },
-  JobCancelCommand: {
-    kinds: ['object'],
-    required: ['resourceId', 'jobId', 'jobType'],
-    members: {
-      _userId: { ref: 'UserId' },
-      annotationId: { ref: 'AnnotationId' },
-      completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
-      jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
-      resourceId: { ref: 'ResourceId' },
-      unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
+      rule: { ref: 'JobRule' },
+      yields: { ref: 'JobYield' },
     },
     held: [
-      '_userId',
       'annotationId',
-      'completedUnits',
+      'askedOf',
+      'attempt',
+      'holder',
+      'instrument',
       'jobId',
       'jobType',
-      'resourceId',
-      'unitCursors',
+      'requester',
+      'rule',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
+    ],
+  },
+  JobAttempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+  JobCancelAcceptedPayload: {
+    kinds: ['object'],
+    required: ['jobId', 'jobType', 'attempt', 'holder', 'cancelRequestedBy'],
+    members: {
+      annotationId: { ref: 'AnnotationId' },
+      attempt: { ref: 'JobAttempt' },
+      cancelRequestedBy: { ref: 'UserId' },
+      holder: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
+      jobId: { ref: 'JobId' },
+      jobType: { ref: 'JobType' },
+      yields: { ref: 'JobYield' },
+    },
+    held: [
+      'annotationId',
+      'attempt',
+      'cancelRequestedBy',
+      'holder',
+      'instrument',
+      'jobId',
+      'jobType',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
     ],
   },
   JobCancelRequest: {
     kinds: ['object'],
     required: ['jobId'],
-    members: { _userId: { ref: 'UserId' }, jobId: { ref: 'JobId' } },
-    held: ['_userId', 'jobId'],
+    members: {
+      _userId: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
+      jobId: { ref: 'JobId' },
+    },
+    closed: ['_userId', 'instrument', 'jobId'],
   },
   JobCancelResult: {
     kinds: ['object'],
-    required: ['cancelled'],
-    members: { cancelled: { kinds: ['boolean'] } },
-    held: ['cancelled'],
+    required: ['response'],
+    members: { response: { ref: 'JobReply' } },
+    closed: ['response'],
   },
   JobCancelled: {
     kinds: ['object'],
-    required: ['status', 'metadata', 'params', 'completedAt'],
+    required: [
+      'status',
+      'metadata',
+      'params',
+      'completedAt',
+      'cancelRequested',
+    ],
     members: {
-      cancelledBy: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
+      cancelRequested: { ref: 'JobStopRequested' },
       completedAt: { kinds: ['string'] },
+      holder: { ref: 'UserId' },
+      made: { ref: 'JobMade' },
       metadata: { ref: 'JobMetadata' },
       params: { ref: 'JobParams' },
+      progress: { ref: 'JobStoredProgress' },
       startedAt: { kinds: ['string'] },
       status: { kinds: ['string'], enum: ['cancelled'] },
     },
     closed: [
-      'cancelledBy',
+      'attempt',
+      'cancelRequested',
       'completedAt',
+      'holder',
+      'made',
       'metadata',
       'params',
+      'progress',
       'startedAt',
       'status',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        required: ['attempt', 'holder', 'startedAt', 'progress'],
+      },
+      { notAll: [['attempt'], ['holder'], ['startedAt'], ['progress']] },
     ],
   },
   JobCancelledPayload: {
     kinds: ['object'],
-    required: ['jobId', 'jobType', 'requester'],
+    required: ['jobId', 'jobType', 'requester', 'cancelRequestedBy'],
     members: {
-      cancelledBy: { ref: 'UserId' },
+      annotationId: { ref: 'AnnotationId' },
+      askedOf: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
+      cancelRequestedBy: { ref: 'UserId' },
+      holder: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
+      made: { ref: 'JobMade' },
       requester: { ref: 'UserId' },
+      rule: { ref: 'JobRule' },
+      yields: { ref: 'JobYield' },
     },
-    held: ['cancelledBy', 'jobId', 'jobType', 'requester'],
+    held: [
+      'annotationId',
+      'askedOf',
+      'attempt',
+      'cancelRequestedBy',
+      'holder',
+      'instrument',
+      'jobId',
+      'jobType',
+      'made',
+      'requester',
+      'rule',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
+    ],
   },
   JobCheckpoint: {
     kinds: ['object'],
@@ -8866,29 +9057,44 @@ export const REQUIRED_SCHEMAS: {
   },
   JobCheckpointCommand: {
     kinds: ['object'],
-    required: ['jobId', 'completedUnits'],
+    required: ['jobId', 'attempt', 'completedUnits'],
     members: {
       _userId: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       jobId: { ref: 'JobId' },
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
     },
-    held: ['_userId', 'completedUnits', 'jobId', 'unitCursors'],
+    closed: ['_userId', 'attempt', 'completedUnits', 'jobId', 'unitCursors'],
   },
   JobClaimCommand: {
     kinds: ['object'],
-    required: ['accepts'],
+    required: ['worker'],
     members: {
-      _roles: { kinds: ['array'], items: { kinds: ['string'] } },
       _userId: { ref: 'UserId' },
-      accepts: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
+      worker: { ref: 'JobWorkerId' },
     },
-    held: ['_roles', '_userId', 'accepts'],
+    closed: ['_userId', 'instrument', 'worker'],
+  },
+  JobClaimReply: {
+    kinds: ['object'],
+    required: ['job'],
+    members: {
+      context: { ref: 'GatheredContext' },
+      job: { ref: 'JobRunning' },
+    },
+    closed: ['context', 'job'],
   },
   JobClaimedResult: {
     kinds: ['object'],
     required: ['response'],
-    members: { response: { ref: 'JobRunning' } },
+    members: { response: { ref: 'JobClaimReply' } },
     closed: ['response'],
   },
   JobComplete: {
@@ -8897,277 +9103,268 @@ export const REQUIRED_SCHEMAS: {
       'status',
       'metadata',
       'params',
+      'attempt',
+      'holder',
       'startedAt',
+      'progress',
       'completedAt',
-      'result',
     ],
     members: {
+      attempt: { ref: 'JobAttempt' },
+      cancelRequested: { ref: 'JobStopRequested' },
       completedAt: { kinds: ['string'] },
+      holder: { ref: 'UserId' },
+      made: { ref: 'JobMade' },
       metadata: { ref: 'JobMetadata' },
       params: { ref: 'JobParams' },
-      result: { ref: 'JobStoredResult' },
+      progress: { ref: 'JobStoredProgress' },
+      result: { ref: 'JobResult' },
       startedAt: { kinds: ['string'] },
       status: { kinds: ['string'], enum: ['complete'] },
     },
     closed: [
+      'attempt',
+      'cancelRequested',
       'completedAt',
+      'holder',
+      'made',
       'metadata',
       'params',
+      'progress',
       'result',
       'startedAt',
       'status',
     ],
   },
-  JobCompleteCommand: {
-    kinds: ['object'],
-    oneOf: [
-      { ref: 'MarkJobCompleteCommand' },
-      { ref: 'YieldJobCompleteCommand' },
-    ],
-    discriminator: { property: 'jobType', mapping: { mark: 0, yield: 1 } },
-  },
   JobCompletedPayload: {
     kinds: ['object'],
-    required: ['jobId', 'jobType'],
+    required: ['jobId', 'jobType', 'attempt', 'holder'],
     members: {
       annotationId: { ref: 'AnnotationId' },
-      annotationUri: { kinds: ['string'] },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      foundCount: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      attempt: { ref: 'JobAttempt' },
+      holder: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
-      result: { kinds: ['object'] },
-      resultResourceId: { ref: 'ResourceId' },
-      totalSteps: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      made: { ref: 'JobMade' },
+      result: { ref: 'JobResult' },
+      yields: { ref: 'JobYield' },
     },
     held: [
       'annotationId',
-      'annotationUri',
       'attempt',
-      'foundCount',
+      'holder',
+      'instrument',
       'jobId',
       'jobType',
+      'made',
       'result',
-      'resultResourceId',
-      'totalSteps',
+      'yields',
     ],
-  },
-  JobConclusion: {
-    kinds: ['object'],
-    oneOf: [{ ref: 'CancelledJobConclusion' }, { ref: 'FailedJobConclusion' }],
-    discriminator: {
-      property: 'outcome',
-      mapping: { cancelled: 0, failed: 1 },
-    },
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
+    ],
   },
   JobCreateCommand: {
     kinds: ['object'],
-    oneOf: [{ ref: 'MarkJobCreateCommand' }, { ref: 'YieldJobCreateCommand' }],
-    discriminator: { property: 'jobType', mapping: { mark: 0, yield: 1 } },
+    required: ['key', 'job'],
+    members: {
+      _userId: { ref: 'UserId' },
+      askedOf: { ref: 'UserId' },
+      job: { ref: 'JobDescription' },
+      key: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [45, 45],
+              [48, 57],
+              [65, 90],
+              [95, 95],
+              [97, 122],
+            ],
+            min: 1,
+            max: 64,
+          },
+        ],
+      },
+    },
+    closed: ['_userId', 'askedOf', 'job', 'key'],
   },
   JobCreatedResult: {
     kinds: ['object'],
     required: ['response'],
-    members: { response: { ref: 'JobCreatedResultResponse' } },
-    held: ['response'],
-  },
-  JobCreatedResultResponse: {
-    kinds: ['object'],
-    required: ['jobId'],
-    members: { jobId: { ref: 'JobId' } },
-    held: ['jobId'],
+    members: { response: { ref: 'Job' } },
+    closed: ['response'],
   },
   JobDeclined: {
     kinds: ['object'],
     required: ['declined', 'reason'],
     members: {
+      contentChecksum: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [48, 57],
+              [97, 102],
+            ],
+            min: 64,
+            max: 64,
+          },
+        ],
+      },
       declined: { kinds: ['boolean'], enum: [true] },
       reason: {
         kinds: ['string'],
-        enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large', 'empty'],
+        enum: [
+          'no-text-layer',
+          'encrypted',
+          'corrupt',
+          'too-large',
+          'language-not-taken',
+          'empty',
+        ],
       },
     },
-    closed: ['declined', 'reason'],
+    closed: ['contentChecksum', 'declined', 'reason'],
   },
-  JobEvent: {
+  JobDescription: {
     kinds: ['object'],
-    oneOf: [
-      {
-        kinds: ['object'],
-        required: ['kind', 'data'],
-        members: {
-          data: { ref: 'JobCreatedResultResponse' },
-          kind: { kinds: ['string'], enum: ['created'] },
-        },
-        closed: ['data', 'kind'],
-      },
-      {
-        kinds: ['object'],
-        required: ['kind', 'data'],
-        members: {
-          data: { ref: 'JobProgress' },
-          kind: { kinds: ['string'], enum: ['progress'] },
-        },
-        closed: ['data', 'kind'],
-      },
-      {
-        kinds: ['object'],
-        required: ['kind', 'data'],
-        members: {
-          data: { ref: 'JobFailCommand' },
-          kind: { kinds: ['string'], enum: ['failed'] },
-        },
-        closed: ['data', 'kind'],
-      },
-      {
-        kinds: ['object'],
-        required: ['kind', 'data'],
-        members: {
-          data: {
-            kinds: ['object'],
-            required: ['channel', 'member', 'reason'],
-            members: {
-              channel: { kinds: ['string'], minLength: 1 },
-              member: {
-                kinds: ['string'],
-                pattern: [
-                  {
-                    either: [
-                      [
-                        {
-                          of: [
-                            [65, 90],
-                            [97, 122],
-                          ],
-                          min: 1,
-                        },
-                        {
-                          either: [
-                            [
-                              { of: [[46, 46]], min: 1, max: 1 },
-                              {
-                                of: [
-                                  [65, 90],
-                                  [97, 122],
-                                ],
-                                min: 1,
-                              },
-                            ],
-                          ],
-                          min: 0,
-                        },
-                      ],
-                    ],
-                    min: 0,
-                    max: 1,
-                  },
-                ],
-              },
-              reason: { ref: 'FrameRefusalReason' },
-            },
-            closed: ['channel', 'member', 'reason'],
-          },
-          kind: { kinds: ['string'], enum: ['refused'] },
-        },
-        closed: ['data', 'kind'],
-      },
-      {
-        kinds: ['object'],
-        required: ['kind', 'data'],
-        members: {
-          data: { ref: 'JobCompleteCommand' },
-          kind: { kinds: ['string'], enum: ['complete'] },
-        },
-        closed: ['data', 'kind'],
-      },
-    ],
-    discriminator: {
-      property: 'kind',
-      mapping: { created: 0, progress: 1, failed: 2, refused: 3, complete: 4 },
-    },
+    oneOf: [{ ref: 'MarkJobDescription' }, { ref: 'YieldJobDescription' }],
+    discriminator: { property: 'jobType', mapping: { mark: 0, yield: 1 } },
   },
-  JobEventKind: {
-    kinds: ['string'],
-    enum: ['created', 'progress', 'failed', 'refused', 'complete'],
-  },
-  JobFailCommand: {
+  JobEngines: {
     kinds: ['object'],
-    required: ['resourceId', 'jobId', 'jobType', 'error'],
     members: {
-      _userId: { ref: 'UserId' },
-      annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
-      error: { kinds: ['string'] },
-      failureClass: { ref: 'FailureClass' },
-      instrument: {
-        kinds: ['array'],
-        minItems: 1,
-        items: { ref: 'Instrument' },
+      mark: {
+        kinds: ['object'],
+        members: {
+          assessing: { ref: 'Engine' },
+          commenting: { ref: 'Engine' },
+          highlighting: { ref: 'Engine' },
+          linking: { ref: 'Engine' },
+          tagging: { ref: 'Engine' },
+        },
+        closed: [
+          'assessing',
+          'commenting',
+          'highlighting',
+          'linking',
+          'tagging',
+        ],
       },
-      jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
-      resourceId: { ref: 'ResourceId' },
-      unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
-      willRetry: { kinds: ['boolean'] },
+      yield: {
+        kinds: ['object'],
+        members: { resource: { ref: 'Engine' } },
+        closed: ['resource'],
+      },
     },
-    held: [
-      '_userId',
-      'annotationId',
-      'attempt',
-      'completedUnits',
-      'error',
-      'failureClass',
-      'instrument',
-      'jobId',
-      'jobType',
-      'resourceId',
-      'unitCursors',
-      'willRetry',
-    ],
+    closed: ['mark', 'yield'],
   },
+  JobError: { kinds: ['string'], minLength: 1, maxLength: 2000 },
   JobFailed: {
     kinds: ['object'],
     required: ['status', 'metadata', 'params', 'completedAt', 'error'],
     members: {
+      attempt: { ref: 'JobAttempt' },
+      cancelRequested: { ref: 'JobStopRequested' },
       completedAt: { kinds: ['string'] },
-      error: { kinds: ['string'] },
+      error: { ref: 'JobError' },
       failureClass: { ref: 'FailureClass' },
+      holder: { ref: 'UserId' },
+      made: { ref: 'JobMade' },
       metadata: { ref: 'JobMetadata' },
       params: { ref: 'JobParams' },
+      progress: { ref: 'JobStoredProgress' },
       startedAt: { kinds: ['string'] },
       status: { kinds: ['string'], enum: ['failed'] },
     },
     closed: [
+      'attempt',
+      'cancelRequested',
       'completedAt',
       'error',
       'failureClass',
+      'holder',
+      'made',
       'metadata',
       'params',
+      'progress',
       'startedAt',
       'status',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        required: ['attempt', 'holder', 'startedAt', 'progress'],
+      },
+      { notAll: [['attempt'], ['holder'], ['startedAt'], ['progress']] },
     ],
   },
   JobFailedPayload: {
     kinds: ['object'],
-    required: ['jobId', 'jobType', 'error'],
+    required: ['jobId', 'jobType', 'attempt', 'holder', 'error', 'willRetry'],
     members: {
       annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      attempt: { ref: 'JobAttempt' },
       error: { kinds: ['string'] },
       failureClass: { ref: 'FailureClass' },
+      holder: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
       jobId: { ref: 'JobId' },
       jobType: { ref: 'JobType' },
+      made: { ref: 'JobMade' },
       willRetry: { kinds: ['boolean'] },
+      yields: { ref: 'JobYield' },
     },
     held: [
       'annotationId',
       'attempt',
       'error',
       'failureClass',
+      'holder',
+      'instrument',
       'jobId',
       'jobType',
+      'made',
       'willRetry',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
     ],
   },
   JobFailure: {
@@ -9184,6 +9381,16 @@ export const REQUIRED_SCHEMAS: {
     oneOf: [{ ref: 'MarkJobFilter' }, { ref: 'YieldJobFilter' }],
     discriminator: { property: 'jobType', mapping: { mark: 0, yield: 1 } },
   },
+  JobHeld: {
+    kinds: ['object'],
+    required: ['jobId', 'worker', 'attempt'],
+    members: {
+      attempt: { ref: 'JobAttempt' },
+      jobId: { ref: 'JobId' },
+      worker: { ref: 'JobWorkerId' },
+    },
+    closed: ['attempt', 'jobId', 'worker'],
+  },
   JobId: {
     kinds: ['string'],
     pattern: [
@@ -9199,6 +9406,18 @@ export const REQUIRED_SCHEMAS: {
         max: 128,
       },
     ],
+  },
+  JobLastAttempt: {
+    kinds: ['object'],
+    required: ['attempt', 'holder', 'endedAt'],
+    members: {
+      attempt: { ref: 'JobAttempt' },
+      endedAt: { kinds: ['string'] },
+      error: { ref: 'JobError' },
+      failureClass: { ref: 'FailureClass' },
+      holder: { ref: 'UserId' },
+    },
+    closed: ['attempt', 'endedAt', 'error', 'failureClass', 'holder'],
   },
   JobListRequest: {
     kinds: ['object'],
@@ -9227,6 +9446,14 @@ export const REQUIRED_SCHEMAS: {
     members: { response: { ref: 'JobListResponse' } },
     held: ['response'],
   },
+  JobMade: {
+    kinds: ['object'],
+    oneOf: [
+      { ref: 'AnnotationsMade' },
+      { ref: 'ResourceMade' },
+      { ref: 'AnchoredTextMade' },
+    ],
+  },
   JobMetadata: {
     kinds: ['object'],
     required: [
@@ -9239,23 +9466,27 @@ export const REQUIRED_SCHEMAS: {
       'maxRetries',
     ],
     members: {
+      askedOf: { ref: 'UserId' },
       completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
       created: { kinds: ['string'] },
       id: { ref: 'JobId' },
       maxRetries: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       retryCount: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       revision: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      rule: { ref: 'JobRule' },
       type: { ref: 'JobType' },
       unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
       userId: { ref: 'UserId' },
     },
     closed: [
+      'askedOf',
       'completedUnits',
       'created',
       'id',
       'maxRetries',
       'retryCount',
       'revision',
+      'rule',
       'type',
       'unitCursors',
       'userId',
@@ -9274,11 +9505,12 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['status', 'metadata', 'params'],
     members: {
+      lastAttempt: { ref: 'JobLastAttempt' },
       metadata: { ref: 'JobMetadata' },
       params: { ref: 'JobParams' },
       status: { kinds: ['string'], enum: ['pending'] },
     },
-    closed: ['metadata', 'params', 'status'],
+    closed: ['lastAttempt', 'metadata', 'params', 'status'],
   },
   JobPosition: {
     kinds: ['object'],
@@ -9290,7 +9522,6 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['percentage'],
     members: {
-      annotationId: { ref: 'AnnotationId' },
       completedItems: {
         kinds: ['array'],
         items: {
@@ -9361,25 +9592,9 @@ export const REQUIRED_SCHEMAS: {
       message: { ref: 'JobProgressMessage' },
       percentage: { kinds: ['number'] },
       processed: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
-      requestParams: {
-        kinds: ['array'],
-        items: {
-          kinds: ['object'],
-          required: ['label', 'value'],
-          members: {
-            label: {
-              kinds: ['string'],
-              enum: ['entity-types', 'instructions', 'tone', 'density'],
-            },
-            value: { kinds: ['string'] },
-          },
-          held: ['label', 'value'],
-        },
-      },
       total: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
     },
     held: [
-      'annotationId',
       'completedItems',
       'current',
       'entitiesEmitted',
@@ -9388,7 +9603,6 @@ export const REQUIRED_SCHEMAS: {
       'message',
       'percentage',
       'processed',
-      'requestParams',
       'total',
     ],
   },
@@ -9498,11 +9712,6 @@ export const REQUIRED_SCHEMAS: {
       },
     },
   },
-  JobQueuedEvent: {
-    kinds: ['object'],
-    oneOf: [{ ref: 'MarkJobQueuedEvent' }, { ref: 'YieldJobQueuedEvent' }],
-    discriminator: { property: 'jobType', mapping: { mark: 0, yield: 1 } },
-  },
   JobReached: {
     kinds: ['object'],
     members: {
@@ -9513,98 +9722,178 @@ export const REQUIRED_SCHEMAS: {
   },
   JobRecord: {
     kinds: ['object'],
-    required: ['job', 'lastProgressAt'],
-    members: { job: { ref: 'Job' }, lastProgressAt: { kinds: ['string'] } },
-    closed: ['job', 'lastProgressAt'],
+    required: ['job', 'events'],
+    members: {
+      context: { ref: 'GatheredContext' },
+      events: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+      job: { ref: 'Job' },
+      made: { ref: 'JobMade' },
+    },
+    closed: ['context', 'events', 'job', 'made'],
+  },
+  JobRegisterWorkersCommand: {
+    kinds: ['object'],
+    required: ['client', 'number', 'workers'],
+    members: {
+      _userId: { ref: 'UserId' },
+      client: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [45, 45],
+              [48, 57],
+              [65, 90],
+              [95, 95],
+              [97, 122],
+            ],
+            min: 1,
+            max: 64,
+          },
+        ],
+      },
+      number: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      workers: { kinds: ['array'], maxItems: 256, items: { ref: 'JobWorker' } },
+    },
+    closed: ['_userId', 'client', 'number', 'workers'],
+  },
+  JobRegisterWorkersResult: {
+    kinds: ['object'],
+    required: ['response'],
+    members: {
+      response: {
+        kinds: ['object'],
+        required: ['held'],
+        members: { held: { kinds: ['array'], items: { ref: 'JobHeld' } } },
+        closed: ['held'],
+      },
+    },
+    closed: ['response'],
+  },
+  JobReleasedPayload: {
+    kinds: ['object'],
+    required: ['jobId', 'jobType', 'attempt', 'holder'],
+    members: {
+      annotationId: { ref: 'AnnotationId' },
+      attempt: { ref: 'JobAttempt' },
+      holder: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
+      jobId: { ref: 'JobId' },
+      jobType: { ref: 'JobType' },
+      yields: { ref: 'JobYield' },
+    },
+    held: [
+      'annotationId',
+      'attempt',
+      'holder',
+      'instrument',
+      'jobId',
+      'jobType',
+      'yields',
+    ],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: { jobType: { kinds: ['string'], enum: ['mark'] } },
+        held: ['jobType'],
+        notAll: [['yields']],
+      },
+      {
+        kinds: ['object'],
+        required: ['yields'],
+        members: { jobType: { kinds: ['string'], enum: ['yield'] } },
+        held: ['jobType'],
+      },
+    ],
+  },
+  JobReply: {
+    kinds: ['object'],
+    required: ['accepted', 'job'],
+    members: { accepted: { kinds: ['boolean'] }, job: { ref: 'Job' } },
+    closed: ['accepted', 'job'],
   },
   JobReportProgressCommand: {
     kinds: ['object'],
-    required: ['resourceId', 'jobId', 'jobType', 'percentage'],
+    required: ['jobId', 'attempt', 'progress'],
     members: {
       _userId: { ref: 'UserId' },
-      annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      attempt: { ref: 'JobAttempt' },
       jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
-      percentage: { kinds: ['number'] },
       progress: { ref: 'JobProgress' },
-      resourceId: { ref: 'ResourceId' },
     },
-    held: [
-      '_userId',
-      'annotationId',
-      'attempt',
-      'jobId',
-      'jobType',
-      'percentage',
-      'progress',
-      'resourceId',
-    ],
+    closed: ['_userId', 'attempt', 'jobId', 'progress'],
   },
   JobResult: {
     kinds: ['object'],
     oneOf: [
       { ref: 'MarkJobDone' },
       { ref: 'YieldJobDone' },
+      { ref: 'AnchoredTextJobDone' },
       { ref: 'JobDeclined' },
     ],
   },
+  JobRule: { kinds: ['string'], enum: ['resource-text'] },
   JobRunning: {
     kinds: ['object'],
-    required: ['status', 'metadata', 'params', 'startedAt', 'progress'],
+    required: [
+      'status',
+      'metadata',
+      'params',
+      'attempt',
+      'holder',
+      'startedAt',
+      'progress',
+      'heardAt',
+    ],
     members: {
-      cancelRequestedBy: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
+      cancelRequested: { ref: 'JobStopRequested' },
+      heardAt: { kinds: ['string'] },
+      holder: { ref: 'UserId' },
+      lastAttempt: { ref: 'JobLastAttempt' },
       metadata: { ref: 'JobMetadata' },
       params: { ref: 'JobParams' },
       progress: { ref: 'JobStoredProgress' },
       startedAt: { kinds: ['string'] },
       status: { kinds: ['string'], enum: ['running'] },
+      worker: { ref: 'JobWorkerId' },
     },
     closed: [
-      'cancelRequestedBy',
+      'attempt',
+      'cancelRequested',
+      'heardAt',
+      'holder',
+      'lastAttempt',
       'metadata',
       'params',
       'progress',
       'startedAt',
       'status',
+      'worker',
     ],
   },
-  JobStartCommand: {
+  JobSettleCommand: {
     kinds: ['object'],
-    required: ['resourceId', 'jobId', 'jobType'],
-    members: {
-      _userId: { ref: 'UserId' },
-      annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      instrument: {
-        kinds: ['array'],
-        minItems: 1,
-        items: { ref: 'Instrument' },
-      },
-      jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
-      resourceId: { ref: 'ResourceId' },
-    },
-    held: [
-      '_userId',
-      'annotationId',
-      'attempt',
-      'instrument',
-      'jobId',
-      'jobType',
-      'resourceId',
+    oneOf: [
+      { ref: 'CompletedJobSettleCommand' },
+      { ref: 'FailedJobSettleCommand' },
+      { ref: 'ReleasedJobSettleCommand' },
     ],
-  },
-  JobStartedPayload: {
-    kinds: ['object'],
-    required: ['jobId', 'jobType'],
-    members: {
-      annotationId: { ref: 'AnnotationId' },
-      jobId: { ref: 'JobId' },
-      jobType: { ref: 'JobType' },
-      totalSteps: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
+    discriminator: {
+      property: 'outcome',
+      mapping: { completed: 0, failed: 1, released: 2 },
     },
-    held: ['annotationId', 'jobId', 'jobType', 'totalSteps'],
+  },
+  JobSettleResult: {
+    kinds: ['object'],
+    required: ['response'],
+    members: { response: { ref: 'JobReply' } },
+    closed: ['response'],
   },
   JobStatusRequest: {
     kinds: ['object'],
@@ -9616,17 +9905,140 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['response'],
     members: { response: { ref: 'Job' } },
-    held: ['response'],
+    closed: ['response'],
+  },
+  JobStopRequested: {
+    kinds: ['object'],
+    required: ['by', 'at'],
+    members: { at: { kinds: ['string'] }, by: { ref: 'UserId' } },
+    closed: ['at', 'by'],
   },
   JobStoredProgress: {
     kinds: ['object'],
     oneOf: [{ ref: 'JobProgress' }, { kinds: ['object'], closed: [] }],
   },
-  JobStoredResult: {
+  JobTakeCommand: {
     kinds: ['object'],
-    oneOf: [{ ref: 'JobResult' }, { kinds: ['object'], closed: [] }],
+    required: ['jobId', 'lastAttempt'],
+    members: {
+      _userId: { ref: 'UserId' },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
+      jobId: { ref: 'JobId' },
+      lastAttempt: {
+        kinds: ['integer'],
+        minimum: 0,
+        maximum: 9007199254740991,
+      },
+    },
+    closed: ['_userId', 'instrument', 'jobId', 'lastAttempt'],
+  },
+  JobTakeReply: {
+    kinds: ['object'],
+    required: ['accepted', 'job'],
+    members: {
+      accepted: { kinds: ['boolean'] },
+      context: { ref: 'GatheredContext' },
+      job: { ref: 'Job' },
+      made: { ref: 'JobMade' },
+    },
+    closed: ['accepted', 'context', 'job', 'made'],
+  },
+  JobTakeResult: {
+    kinds: ['object'],
+    required: ['response'],
+    members: { response: { ref: 'JobTakeReply' } },
+    closed: ['response'],
   },
   JobType: { kinds: ['string'], enum: ['mark', 'yield'] },
+  JobWorker: {
+    kinds: ['object'],
+    required: ['accepts'],
+    members: {
+      accepts: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 64,
+        items: { ref: 'JobFilter' },
+      },
+      engine: { ref: 'Engine' },
+      id: { ref: 'JobWorkerId' },
+      limits: { ref: 'InferenceLimits' },
+    },
+    closed: ['accepts', 'engine', 'id', 'limits'],
+  },
+  JobWorkerId: {
+    kinds: ['string'],
+    pattern: [
+      {
+        of: [
+          [45, 45],
+          [48, 57],
+          [65, 90],
+          [95, 95],
+          [97, 122],
+        ],
+        min: 1,
+        max: 64,
+      },
+    ],
+  },
+  JobWorkersOfAccount: {
+    kinds: ['object'],
+    required: ['account', 'registeredAt', 'workers'],
+    members: {
+      account: { ref: 'UserId' },
+      registeredAt: { kinds: ['string'] },
+      workers: { kinds: ['array'], maxItems: 256, items: { ref: 'JobWorker' } },
+    },
+    closed: ['account', 'registeredAt', 'workers'],
+  },
+  JobWorkersRecord: {
+    kinds: ['object'],
+    required: ['said', 'client', 'number'],
+    members: {
+      client: {
+        kinds: ['string'],
+        pattern: [
+          {
+            of: [
+              [45, 45],
+              [48, 57],
+              [65, 90],
+              [95, 95],
+              [97, 122],
+            ],
+            min: 1,
+            max: 64,
+          },
+        ],
+      },
+      number: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      said: { ref: 'JobWorkersOfAccount' },
+    },
+    closed: ['client', 'number', 'said'],
+  },
+  JobWorkersRequest: { kinds: ['object'], closed: [] },
+  JobWorkersResult: {
+    kinds: ['object'],
+    required: ['response'],
+    members: {
+      response: {
+        kinds: ['object'],
+        required: ['accounts'],
+        members: {
+          accounts: { kinds: ['array'], items: { ref: 'JobWorkersOfAccount' } },
+        },
+        closed: ['accounts'],
+      },
+    },
+    closed: ['response'],
+  },
+  JobYield: { kinds: ['string'], enum: ['resource', 'anchored-text'] },
   KbDescription: {
     kinds: ['object'],
     required: ['name', 'domain'],
@@ -10574,17 +10986,12 @@ export const REQUIRED_SCHEMAS: {
           logLevel: { ref: 'LogLevel' },
           smelter: {
             kinds: ['object'],
-            required: ['image', 'resources', 'pdfsAtOnce'],
+            required: ['image', 'resources'],
             members: {
               image: { ref: 'Image' },
-              pdfsAtOnce: {
-                kinds: ['integer'],
-                minimum: 1,
-                maximum: 9007199254740991,
-              },
               resources: { ref: 'Resources' },
             },
-            closed: ['image', 'pdfsAtOnce', 'resources'],
+            closed: ['image', 'resources'],
           },
           vectors: {
             kinds: ['object'],
@@ -10921,8 +11328,9 @@ export const REQUIRED_SCHEMAS: {
       requestId: { ref: 'RequestId' },
       service: { ref: 'ServiceRole' },
       stream: { ref: 'OutputStream' },
+      worker: { ref: 'WorkerName' },
     },
-    closed: ['line', 'receivedAt', 'requestId', 'service', 'stream'],
+    closed: ['line', 'receivedAt', 'requestId', 'service', 'stream', 'worker'],
   },
   LogsFollowParams: {
     kinds: ['object'],
@@ -10932,8 +11340,9 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
-    closed: ['apiVersion', 'runtime', 'service', 'target'],
+    closed: ['apiVersion', 'runtime', 'service', 'target', 'worker'],
   },
   LogsFollowResult: {
     kinds: ['object'],
@@ -10941,9 +11350,34 @@ export const REQUIRED_SCHEMAS: {
     members: { services: { kinds: ['array'], items: { ref: 'ServiceRole' } } },
     closed: ['services'],
   },
+  MachineWorker: {
+    kinds: ['object'],
+    required: ['name', 'definedBy', 'knowledgeBases'],
+    members: {
+      definedBy: { kinds: ['string'], enum: ['machine', 'knowledge-base'] },
+      knowledgeBases: {
+        kinds: ['array'],
+        items: { ref: 'WorkerKnowledgeBase' },
+      },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['definedBy', 'knowledgeBases', 'name'],
+  },
   MadeAs: {
     kinds: ['string'],
     enum: ['message', 'instructions', 'tool-definitions'],
+  },
+  MarkAnnotationRequest: {
+    kinds: ['object'],
+    required: ['target', 'motivation'],
+    members: {
+      attempt: { ref: 'JobAttempt' },
+      body: { ref: 'AnnotationBodies' },
+      jobId: { ref: 'JobId' },
+      motivation: { ref: 'Motivation' },
+      target: { ref: 'AnnotationTarget' },
+    },
+    closed: ['attempt', 'body', 'jobId', 'motivation', 'target'],
   },
   MarkArchiveCommand: {
     kinds: ['object'],
@@ -10953,6 +11387,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -10963,21 +11398,22 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resourceId', 'annotations'],
     members: {
-      _roles: { kinds: ['array'], items: { kinds: ['string'] } },
       _userId: { ref: 'UserId' },
       annotations: { kinds: ['array'], items: { ref: 'Annotation' } },
+      attempt: { ref: 'JobAttempt' },
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       jobId: { ref: 'JobId' },
       resourceId: { ref: 'ResourceId' },
     },
     held: [
-      '_roles',
       '_userId',
       'annotations',
+      'attempt',
       'instrument',
       'jobId',
       'resourceId',
@@ -11019,24 +11455,18 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['resourceId', 'request'],
     members: {
+      attempt: { ref: 'JobAttempt' },
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
+      jobId: { ref: 'JobId' },
       request: { ref: 'CreateAnnotationRequest' },
       resourceId: { ref: 'ResourceId' },
     },
-    held: ['instrument', 'request', 'resourceId'],
-  },
-  MarkDelegateTimeoutEvent: {
-    kinds: ['object'],
-    required: ['resourceId', 'motivation'],
-    members: {
-      motivation: { ref: 'Motivation' },
-      resourceId: { ref: 'ResourceId' },
-    },
-    held: ['motivation', 'resourceId'],
+    held: ['attempt', 'instrument', 'jobId', 'request', 'resourceId'],
   },
   MarkDeleteCommand: {
     kinds: ['object'],
@@ -11047,6 +11477,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11066,47 +11497,19 @@ export const REQUIRED_SCHEMAS: {
     },
     held: ['response'],
   },
-  MarkJobCompleteCommand: {
-    kinds: ['object'],
-    required: ['resourceId', 'jobId', 'jobType'],
-    members: {
-      _userId: { ref: 'UserId' },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      instrument: {
-        kinds: ['array'],
-        minItems: 1,
-        items: { ref: 'Instrument' },
-      },
-      jobId: { ref: 'JobId' },
-      jobType: { kinds: ['string'], enum: ['mark'] },
-      resourceId: { ref: 'ResourceId' },
-      result: { ref: 'MarkJobResult' },
-    },
-    held: [
-      '_userId',
-      'attempt',
-      'instrument',
-      'jobId',
-      'jobType',
-      'resourceId',
-      'result',
-    ],
-  },
-  MarkJobCreateCommand: {
+  MarkJobDescription: {
     kinds: ['object'],
     required: ['jobType', 'resourceId', 'params'],
     members: {
-      _roles: { kinds: ['array'], items: { kinds: ['string'] } },
-      _userId: { ref: 'UserId' },
       jobType: { kinds: ['string'], enum: ['mark'] },
       params: { ref: 'MarkJobParams' },
       resourceId: { ref: 'ResourceId' },
     },
-    closed: ['_roles', '_userId', 'jobType', 'params', 'resourceId'],
+    closed: ['jobType', 'params', 'resourceId'],
   },
   MarkJobDone: {
     kinds: ['object'],
-    required: ['found', 'persisted'],
+    required: ['found'],
     members: {
       byCategory: {
         kinds: ['object'],
@@ -11114,7 +11517,6 @@ export const REQUIRED_SCHEMAS: {
       },
       errors: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       found: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
-      persisted: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       uncheckedPieces: {
         kinds: ['integer'],
         minimum: 1,
@@ -11130,7 +11532,6 @@ export const REQUIRED_SCHEMAS: {
       'byCategory',
       'errors',
       'found',
-      'persisted',
       'uncheckedPieces',
       'underReportedPieces',
     ],
@@ -11169,18 +11570,6 @@ export const REQUIRED_SCHEMAS: {
       },
     },
   },
-  MarkJobQueuedEvent: {
-    kinds: ['object'],
-    required: ['jobId', 'jobType', 'resourceId', 'userId', 'params'],
-    members: {
-      jobId: { ref: 'JobId' },
-      jobType: { kinds: ['string'], enum: ['mark'] },
-      params: { ref: 'MarkJobParams' },
-      resourceId: { ref: 'ResourceId' },
-      userId: { ref: 'UserId' },
-    },
-    held: ['jobId', 'jobType', 'params', 'resourceId', 'userId'],
-  },
   MarkJobResult: {
     kinds: ['object'],
     oneOf: [{ ref: 'MarkJobDone' }, { ref: 'JobDeclined' }],
@@ -11194,6 +11583,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       name: { kinds: ['string'], minLength: 1 },
@@ -11229,6 +11619,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -11255,6 +11646,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },
@@ -12516,11 +12908,16 @@ export const REQUIRED_SCHEMAS: {
       'gather:referenced-by-requested',
       'gather:limits-requested',
       'job:create',
+      'job:ask',
       'job:status-requested',
       'job:list-requested',
-      'job:limits-requested',
-      'job:cancel-requested',
+      'job:take',
       'job:claim',
+      'job:settle',
+      'job:cancel-requested',
+      'job:register-workers',
+      'job:workers-requested',
+      'job:append',
       'conversation:start-run',
       'conversation:call-tools',
       'conversation:return-tool',
@@ -12536,7 +12933,6 @@ export const REQUIRED_SCHEMAS: {
       'match:resources-requested',
       'match:limits-requested',
       'weave:rebuild',
-      'smelt:rebuild-anchors',
       'yield:create',
       'yield:clone-persist',
       'yield:update',
@@ -12548,6 +12944,63 @@ export const REQUIRED_SCHEMAS: {
   },
   OriginLearned: { kinds: ['string'], enum: ['given', 'read', 'stated'] },
   OutputStream: { kinds: ['string'], enum: ['stdout', 'stderr'] },
+  PageAnchoredText: {
+    kinds: ['object'],
+    oneOf: [
+      { ref: 'PageAnchoredTextExtracted' },
+      { ref: 'PageAnchoredTextDeclined' },
+    ],
+  },
+  PageAnchoredTextDeclined: {
+    kinds: ['object'],
+    required: ['declined'],
+    members: { declined: { ref: 'ExtractionDeclinedReason' } },
+    closed: ['declined'],
+  },
+  PageAnchoredTextExtracted: {
+    kinds: ['object'],
+    required: ['text', 'lines', 'method'],
+    members: {
+      lines: {
+        kinds: ['array'],
+        items: {
+          kinds: ['object'],
+          required: ['p', 'y', 'h', 'words'],
+          members: {
+            h: { kinds: ['number'] },
+            p: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+            words: {
+              kinds: ['array'],
+              items: {
+                kinds: ['array'],
+                minItems: 4,
+                maxItems: 4,
+                items: { kinds: ['number'] },
+              },
+            },
+            y: { kinds: ['number'] },
+          },
+          closed: ['h', 'p', 'words', 'y'],
+        },
+      },
+      method: { ref: 'ExtractionMethod' },
+      ocrConfidence: { ref: 'OcrConfidence' },
+      pdfClass: { ref: 'PdfClass' },
+      text: { kinds: ['string'] },
+      unreadPages: {
+        kinds: ['array'],
+        items: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
+      },
+    },
+    closed: [
+      'lines',
+      'method',
+      'ocrConfidence',
+      'pdfClass',
+      'text',
+      'unreadPages',
+    ],
+  },
   PdfClass: { kinds: ['string'], enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
   PdfCoordinate: {
     kinds: ['object'],
@@ -13723,6 +14176,42 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['limit', 'motivation', 'offset'],
   },
+  ReleasedJobAppend: {
+    kinds: ['object'],
+    required: ['type', 'payload'],
+    members: {
+      payload: { ref: 'JobReleasedPayload' },
+      type: { kinds: ['string'], enum: ['job:released'] },
+    },
+    closed: ['payload', 'type'],
+  },
+  ReleasedJobSettleCommand: {
+    kinds: ['object'],
+    required: ['jobId', 'attempt', 'outcome'],
+    members: {
+      _userId: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
+      completedUnits: { kinds: ['array'], items: { kinds: ['string'] } },
+      instrument: {
+        kinds: ['array'],
+        minItems: 1,
+        maxItems: 16,
+        items: { ref: 'Instrument' },
+      },
+      jobId: { ref: 'JobId' },
+      outcome: { kinds: ['string'], enum: ['released'] },
+      unitCursors: { kinds: ['object'], values: { ref: 'UnitCursor' } },
+    },
+    closed: [
+      '_userId',
+      'attempt',
+      'completedUnits',
+      'instrument',
+      'jobId',
+      'outcome',
+      'unitCursors',
+    ],
+  },
   ReplyEventId: {
     kinds: ['string'],
     pattern: [
@@ -13764,14 +14253,17 @@ export const REQUIRED_SCHEMAS: {
       byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       checksum: { kinds: ['string'] },
       conformsTo: { ref: 'OneOrMoreUris' },
+      contentChecksum: { kinds: ['string'] },
       created: { kinds: ['string'] },
       duration: { kinds: ['number'], minimum: 0 },
       encoding: { kinds: ['string'] },
       filename: { kinds: ['string'] },
+      generator: { ref: 'Agent' },
       height: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       language: { kinds: ['string'] },
@@ -13797,8 +14289,11 @@ export const REQUIRED_SCHEMAS: {
   RepresentationAddedPayload: {
     kinds: ['object'],
     required: ['representation'],
-    members: { representation: { ref: 'Representation' } },
-    held: ['representation'],
+    members: {
+      jobId: { ref: 'JobId' },
+      representation: { ref: 'Representation' },
+    },
+    held: ['jobId', 'representation'],
   },
   RepresentationFields: {
     kinds: ['object'],
@@ -13811,6 +14306,20 @@ export const REQUIRED_SCHEMAS: {
       storageUri: { kinds: ['string'] },
     },
     held: ['format', 'instrument', 'language', 'rel', 'storageUri'],
+  },
+  RepresentationNotAcceptable: {
+    kinds: ['object'],
+    allOf: [
+      { ref: 'ErrorResponse' },
+      {
+        kinds: ['object'],
+        required: ['code'],
+        members: {
+          code: { kinds: ['string'], enum: ['not-yet', 'no-such-type'] },
+        },
+        held: ['code'],
+      },
+    ],
   },
   RepresentationNotFound: {
     kinds: ['object'],
@@ -13853,7 +14362,7 @@ export const REQUIRED_SCHEMAS: {
       'bus.not-found',
       'bus.unsubscribed',
       'bus.peer-unavailable',
-      'bus.unauthorized',
+      'bus.not-registered',
       'bus.none-pending',
       'unauthorized',
       'forbidden',
@@ -14045,6 +14554,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       isDraft: { kinds: ['boolean'] },
@@ -14099,6 +14609,15 @@ export const REQUIRED_SCHEMAS: {
       },
     ],
   },
+  ResourceMade: {
+    kinds: ['object'],
+    required: ['resourceId', 'resourceName'],
+    members: {
+      resourceId: { ref: 'ResourceId' },
+      resourceName: { kinds: ['string'] },
+    },
+    closed: ['resourceId', 'resourceName'],
+  },
   ResourceMovedPayload: {
     kinds: ['object'],
     required: ['fromUri', 'toUri'],
@@ -14152,6 +14671,13 @@ export const REQUIRED_SCHEMAS: {
     required: ['name', 'file', 'format', 'storageUri'],
     members: {
       archiveOriginal: { kinds: ['string'] },
+      attempt: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[49, 57]], min: 1, max: 1 },
+          { of: [[48, 57]], min: 0, max: 15 },
+        ],
+      },
       cloneToken: { kinds: ['string'] },
       entityTypes: { kinds: ['string'] },
       file: { ref: 'Binary' },
@@ -14161,7 +14687,7 @@ export const REQUIRED_SCHEMAS: {
       isDraft: { kinds: ['string'] },
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       originatedFrom: { kinds: ['string'] },
       representation: { kinds: ['array'], items: { ref: 'Binary' } },
       representationFields: { kinds: ['string'] },
@@ -14171,6 +14697,7 @@ export const REQUIRED_SCHEMAS: {
     },
     held: [
       'archiveOriginal',
+      'attempt',
       'cloneToken',
       'entityTypes',
       'file',
@@ -14863,8 +15390,9 @@ export const REQUIRED_SCHEMAS: {
       'mark:entity-tag-removed',
       'mark:archived',
       'mark:unarchived',
-      'job:started',
       'job:assigned',
+      'job:cancel-accepted',
+      'job:released',
       'job:completed',
       'job:failed',
       'job:cancelled',
@@ -15214,7 +15742,6 @@ export const REQUIRED_SCHEMAS: {
       'vectors',
       'identity',
       'identity-store',
-      'browser',
       'worker',
       'inference',
       'embedding',
@@ -15357,6 +15884,7 @@ export const REQUIRED_SCHEMAS: {
           'unknown',
         ],
       },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'container',
@@ -15372,6 +15900,7 @@ export const REQUIRED_SCHEMAS: {
       'runsOn',
       'serves',
       'state',
+      'worker',
     ],
   },
   Session: {
@@ -15583,10 +16112,7 @@ export const REQUIRED_SCHEMAS: {
     required: ['apiVersion', 'document'],
     members: {
       apiVersion: { ref: 'ApiVersion' },
-      document: {
-        kinds: ['string'],
-        enum: ['browser', 'worker', 'issuer', 'vectors'],
-      },
+      document: { kinds: ['string'], enum: ['worker', 'issuer', 'vectors'] },
     },
     closed: ['apiVersion', 'document'],
   },
@@ -16109,11 +16635,6 @@ export const REQUIRED_SCHEMAS: {
       'session',
     ],
   },
-  SmeltRebuildAnchorsCommand: {
-    kinds: ['object'],
-    members: { _userId: { ref: 'UserId' }, resourceId: { ref: 'ResourceId' } },
-    held: ['_userId', 'resourceId'],
-  },
   SmeltSettled: {
     kinds: ['object'],
     required: ['resourceId', 'contentChecksum', 'outcome'],
@@ -16129,6 +16650,7 @@ export const REQUIRED_SCHEMAS: {
           'encrypted',
           'corrupt',
           'too-large',
+          'language-not-taken',
         ],
       },
       resourceId: { ref: 'ResourceId' },
@@ -16154,7 +16676,6 @@ export const REQUIRED_SCHEMAS: {
       'embedding',
       'vectors',
       'chunking',
-      'pdfsAtOnce',
       'cursorsPath',
       'port',
       'logLevel',
@@ -16170,7 +16691,6 @@ export const REQUIRED_SCHEMAS: {
       kb: { ref: 'KbIdentity' },
       logFormat: { ref: 'LogFormat' },
       logLevel: { ref: 'LogLevel' },
-      pdfsAtOnce: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
       port: { kinds: ['integer'], minimum: 1, maximum: 65535 },
       vectors: { ref: 'VectorsConfig' },
     },
@@ -16184,7 +16704,6 @@ export const REQUIRED_SCHEMAS: {
       'kb',
       'logFormat',
       'logLevel',
-      'pdfsAtOnce',
       'port',
       'vectors',
     ],
@@ -16267,7 +16786,6 @@ export const REQUIRED_SCHEMAS: {
       'resourcesUnavailable',
       'resourcesFailed',
       'resourcesRestamped',
-      'resourcesReanchored',
       'resourceVectorsDeleted',
       'annotationsEmbedded',
       'annotationsRestamped',
@@ -16316,11 +16834,6 @@ export const REQUIRED_SCHEMAS: {
         minimum: 0,
         maximum: 9007199254740991,
       },
-      resourcesReanchored: {
-        kinds: ['integer'],
-        minimum: 0,
-        maximum: 9007199254740991,
-      },
       resourcesRestamped: {
         kinds: ['integer'],
         minimum: 0,
@@ -16345,7 +16858,6 @@ export const REQUIRED_SCHEMAS: {
       'resourcesEmbedded',
       'resourcesFailed',
       'resourcesIndexed',
-      'resourcesReanchored',
       'resourcesRestamped',
       'resourcesSkipped',
       'resourcesUnavailable',
@@ -16507,6 +17019,7 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'apiVersion',
@@ -16522,6 +17035,7 @@ export const REQUIRED_SCHEMAS: {
       'runtime',
       'service',
       'target',
+      'worker',
     ],
   },
   StackStartResult: {
@@ -16546,6 +17060,7 @@ export const REQUIRED_SCHEMAS: {
       runtime: { ref: 'Runtime' },
       service: { kinds: ['string'], minLength: 1 },
       target: { ref: 'Target' },
+      worker: { ref: 'WorkerName' },
     },
     closed: [
       'apiVersion',
@@ -16556,6 +17071,7 @@ export const REQUIRED_SCHEMAS: {
       'runtime',
       'service',
       'target',
+      'worker',
     ],
   },
   StackStopResult: {
@@ -16635,6 +17151,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       metadata: { ref: 'EventMetadata' },
@@ -16712,6 +17229,7 @@ export const REQUIRED_SCHEMAS: {
       'image/tiff',
       'image/x-icon',
       'application/vnd.apple.drawing',
+      'application/vnd.xynolog.anchored-text+json',
       'video/mp4',
       'video/mpeg',
       'video/webm',
@@ -17047,6 +17565,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       outcome: { ref: 'ToolCallOutcome' },
@@ -17065,6 +17584,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       said: { kinds: ['string'], minLength: 1 },
@@ -17199,7 +17719,6 @@ export const REQUIRED_SCHEMAS: {
       'mark:body-update-failed',
       'mark:requested',
       'mark:submit',
-      'mark:delegate-timeout',
       'mark:create-error',
       'mark:delete-error',
       'bind:body-error',
@@ -17293,34 +17812,42 @@ export const REQUIRED_SCHEMAS: {
       'beckon:hover',
       'beckon:focus',
       'beckon:sparkle',
-      'job:start',
-      'job:assign',
+      'job:append',
+      'job:append-ok',
+      'job:append-failed',
       'job:report-progress',
-      'job:complete',
-      'job:fail',
       'job:checkpoint',
-      'job:queued',
-      'job:cancel-requested',
-      'job:cancel',
-      'job:conclude',
       'job:announce',
-      'job:limits-requested',
-      'job:limits-result',
-      'job:limits-failed',
       'job:status-requested',
       'job:list-requested',
       'job:create',
+      'job:ask',
+      'job:take',
       'job:claim',
+      'job:settle',
+      'job:cancel-requested',
+      'job:register-workers',
+      'job:workers-requested',
       'job:status-result',
       'job:status-failed',
       'job:list-result',
       'job:list-failed',
       'job:created',
       'job:create-failed',
+      'job:ask-ok',
+      'job:ask-failed',
+      'job:take-ok',
+      'job:take-failed',
       'job:claimed',
       'job:claim-failed',
+      'job:settle-ok',
+      'job:settle-failed',
       'job:cancel-ok',
       'job:cancel-failed',
+      'job:register-workers-ok',
+      'job:register-workers-failed',
+      'job:workers-result',
+      'job:workers-failed',
       'conversation:run-started',
       'conversation:tools-called',
       'conversation:tool-returned',
@@ -17342,9 +17869,6 @@ export const REQUIRED_SCHEMAS: {
       'weave:rebuild',
       'weave:rebuild-ok',
       'weave:rebuild-failed',
-      'smelt:rebuild-anchors',
-      'smelt:rebuild-anchors-ok',
-      'smelt:rebuild-anchors-failed',
       'settings:theme-changed',
       'settings:line-numbers-toggled',
       'settings:locale-changed',
@@ -17679,19 +18203,14 @@ export const REQUIRED_SCHEMAS: {
   },
   WorkerEngineConfig: {
     kinds: ['object'],
-    required: ['engine', 'jobs', 'baseUrl'],
-    members: {
-      apiKeyEnv: { kinds: ['string'], minLength: 1 },
-      baseUrl: { kinds: ['string'], minLength: 1 },
-      engine: { ref: 'Engine' },
-      jobs: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
-    },
-    closed: ['apiKeyEnv', 'baseUrl', 'engine', 'jobs'],
+    oneOf: [
+      { ref: 'WorkerModelEngineConfig' },
+      { ref: 'WorkerReaderEngineConfig' },
+    ],
   },
   WorkerEngineHealth: {
     kinds: ['object'],
     required: [
-      'engine',
       'jobs',
       'lastQueuedEventAt',
       'lastClaimAt',
@@ -17741,6 +18260,17 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['knowledgeBases', 'status'],
   },
+  WorkerKnowledgeBase: {
+    kinds: ['object'],
+    required: ['did', 'on', 'jobs'],
+    members: {
+      did: { ref: 'KbDid' },
+      jobs: { ref: 'JobEngines' },
+      on: { kinds: ['boolean'] },
+      root: { kinds: ['string'] },
+    },
+    closed: ['did', 'jobs', 'on', 'root'],
+  },
   WorkerKnowledgeBaseConfig: {
     kinds: ['object'],
     required: ['domain', 'gatewayUrl', 'identity', 'engines'],
@@ -17779,6 +18309,55 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['did', 'domain', 'engines', 'state'],
   },
+  WorkerModelEngineConfig: {
+    kinds: ['object'],
+    required: ['engine', 'jobs', 'baseUrl'],
+    members: {
+      apiKeyEnv: { kinds: ['string'], minLength: 1 },
+      baseUrl: { kinds: ['string'], minLength: 1 },
+      engine: { ref: 'Engine' },
+      jobs: { kinds: ['array'], minItems: 1, items: { ref: 'JobFilter' } },
+    },
+    closed: ['apiKeyEnv', 'baseUrl', 'engine', 'jobs'],
+  },
+  WorkerName: {
+    kinds: ['string'],
+    pattern: [
+      {
+        of: [
+          [48, 57],
+          [97, 122],
+        ],
+        min: 1,
+        max: 1,
+      },
+      {
+        either: [
+          [
+            {
+              of: [
+                [45, 45],
+                [48, 57],
+                [97, 122],
+              ],
+              min: 0,
+              max: 38,
+            },
+            {
+              of: [
+                [48, 57],
+                [97, 122],
+              ],
+              min: 1,
+              max: 1,
+            },
+          ],
+        ],
+        min: 0,
+        max: 1,
+      },
+    ],
+  },
   WorkerPool: {
     kinds: ['object'],
     required: ['apiVersion', 'kind', 'metadata', 'spec'],
@@ -17800,11 +18379,42 @@ export const REQUIRED_SCHEMAS: {
             },
             closed: ['image', 'resources'],
           },
+          workers: {
+            kinds: ['array'],
+            minItems: 1,
+            items: {
+              kinds: ['object'],
+              required: ['name', 'providers', 'jobs'],
+              members: {
+                jobs: { ref: 'JobEngines' },
+                name: { ref: 'WorkerName' },
+                providers: {
+                  kinds: ['object'],
+                  values: { ref: 'Provider' },
+                  minMembers: 1,
+                  names: { ref: 'InferenceProvider' },
+                },
+              },
+              closed: ['jobs', 'name', 'providers'],
+            },
+          },
         },
-        closed: ['logLevel', 'worker'],
+        closed: ['logLevel', 'worker', 'workers'],
       },
     },
     closed: ['apiVersion', 'kind', 'metadata', 'spec'],
+  },
+  WorkerReaderEngineConfig: {
+    kinds: ['object'],
+    required: ['reads'],
+    members: {
+      reads: {
+        kinds: ['array'],
+        minItems: 1,
+        items: { ref: 'DerivedTextMediaType' },
+      },
+    },
+    closed: ['reads'],
   },
   WorkerVitals: {
     kinds: ['object'],
@@ -17839,6 +18449,55 @@ export const REQUIRED_SCHEMAS: {
       'lastFinishedAt',
       'lastQueuedEventAt',
     ],
+  },
+  WorkersAddParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'inference'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      inference: { kinds: ['string'], enum: ['anthropic', 'ollama'] },
+      model: { kinds: ['string'], minLength: 1 },
+      name: { ref: 'WorkerName' },
+    },
+    closed: ['apiVersion', 'inference', 'model', 'name'],
+  },
+  WorkersGiveParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
+  },
+  WorkersListParams: {
+    kinds: ['object'],
+    required: ['apiVersion'],
+    members: { apiVersion: { ref: 'ApiVersion' } },
+    closed: ['apiVersion'],
+  },
+  WorkersListResult: {
+    kinds: ['object'],
+    required: ['workers'],
+    members: { workers: { kinds: ['array'], items: { ref: 'MachineWorker' } } },
+    closed: ['workers'],
+  },
+  WorkersRemoveParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name'],
+    members: { apiVersion: { ref: 'ApiVersion' }, name: { ref: 'WorkerName' } },
+    closed: ['apiVersion', 'name'],
+  },
+  WorkersWithdrawParams: {
+    kinds: ['object'],
+    required: ['apiVersion', 'name', 'target'],
+    members: {
+      apiVersion: { ref: 'ApiVersion' },
+      name: { ref: 'WorkerName' },
+      target: { ref: 'LocalTarget' },
+    },
+    closed: ['apiVersion', 'name', 'target'],
   },
   WorkloadStatus: {
     kinds: ['object'],
@@ -17891,6 +18550,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       priorTurnId: { ref: 'TurnId' },
@@ -17927,9 +18587,10 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       storageUri: { kinds: ['string'] },
       token: { kinds: ['string'] },
     },
@@ -17970,10 +18631,11 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       parentResourceId: { ref: 'ResourceId' },
       storageUri: { kinds: ['string'] },
     },
@@ -18012,8 +18674,8 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     required: ['name', 'storageUri', 'contentChecksum', 'byteSize', 'format'],
     members: {
-      _roles: { kinds: ['array'], items: { kinds: ['string'] } },
       _userId: { ref: 'UserId' },
+      attempt: { ref: 'JobAttempt' },
       byteSize: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       contentChecksum: { kinds: ['string'] },
       entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
@@ -18030,18 +18692,19 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       isDraft: { kinds: ['boolean'] },
       jobId: { ref: 'JobId' },
       language: { kinds: ['string'] },
-      name: { kinds: ['string'] },
+      name: { kinds: ['string'], minLength: 1, maxLength: 1024 },
       originatedFrom: { ref: 'ResourceOrigin' },
       storageUri: { kinds: ['string'] },
     },
     held: [
-      '_roles',
       '_userId',
+      'attempt',
       'byteSize',
       'contentChecksum',
       'entityTypes',
@@ -18063,54 +18726,45 @@ export const REQUIRED_SCHEMAS: {
     members: { response: { ref: 'YieldedResource' } },
     held: ['response'],
   },
-  YieldJobCompleteCommand: {
-    kinds: ['object'],
-    required: ['resourceId', 'jobId', 'jobType'],
-    members: {
-      _userId: { ref: 'UserId' },
-      annotationId: { ref: 'AnnotationId' },
-      attempt: { kinds: ['integer'], minimum: 1, maximum: 9007199254740991 },
-      instrument: {
-        kinds: ['array'],
-        minItems: 1,
-        items: { ref: 'Instrument' },
-      },
-      jobId: { ref: 'JobId' },
-      jobType: { kinds: ['string'], enum: ['yield'] },
-      resourceId: { ref: 'ResourceId' },
-      result: { ref: 'YieldJobResult' },
-    },
-    held: [
-      '_userId',
-      'annotationId',
-      'attempt',
-      'instrument',
-      'jobId',
-      'jobType',
-      'resourceId',
-      'result',
-    ],
-  },
-  YieldJobCreateCommand: {
+  YieldJobDescription: {
     kinds: ['object'],
     required: ['jobType', 'params'],
     members: {
-      _roles: { kinds: ['array'], items: { kinds: ['string'] } },
-      _userId: { ref: 'UserId' },
       jobType: { kinds: ['string'], enum: ['yield'] },
-      params: { ref: 'GenerationJobParams' },
+      params: { ref: 'YieldJobParams' },
+      resourceId: { ref: 'ResourceId' },
     },
-    closed: ['_roles', '_userId', 'jobType', 'params'],
+    closed: ['jobType', 'params', 'resourceId'],
+    oneOf: [
+      {
+        kinds: ['object'],
+        members: {
+          params: {
+            kinds: ['object'],
+            members: { yields: { kinds: ['string'], enum: ['resource'] } },
+            held: ['yields'],
+          },
+        },
+        held: ['params'],
+        notAll: [['resourceId']],
+      },
+      {
+        kinds: ['object'],
+        required: ['resourceId'],
+        members: {
+          params: {
+            kinds: ['object'],
+            members: { yields: { kinds: ['string'], enum: ['anchored-text'] } },
+            held: ['yields'],
+          },
+        },
+        held: ['params'],
+      },
+    ],
   },
   YieldJobDone: {
     kinds: ['object'],
-    required: [
-      'resourceId',
-      'resourceName',
-      'truncated',
-      'citations',
-      'citationsDropped',
-    ],
+    required: ['truncated', 'citations', 'citationsDropped'],
     members: {
       citations: { kinds: ['integer'], minimum: 0, maximum: 9007199254740991 },
       citationsDropped: {
@@ -18118,39 +18772,64 @@ export const REQUIRED_SCHEMAS: {
         minimum: 0,
         maximum: 9007199254740991,
       },
-      resourceId: { ref: 'ResourceId' },
-      resourceName: { kinds: ['string'] },
       truncated: { kinds: ['boolean'] },
     },
-    closed: [
-      'citations',
-      'citationsDropped',
-      'resourceId',
-      'resourceName',
-      'truncated',
-    ],
+    closed: ['citations', 'citationsDropped', 'truncated'],
   },
   YieldJobFilter: {
     kinds: ['object'],
-    required: ['jobType'],
-    members: { jobType: { kinds: ['string'], enum: ['yield'] } },
-    closed: ['jobType'],
-  },
-  YieldJobQueuedEvent: {
-    kinds: ['object'],
-    required: ['jobId', 'jobType', 'resourceId', 'userId', 'params'],
+    required: ['jobType', 'params'],
     members: {
-      jobId: { ref: 'JobId' },
       jobType: { kinds: ['string'], enum: ['yield'] },
-      params: { ref: 'GenerationJobRequest' },
-      resourceId: { ref: 'ResourceId' },
-      userId: { ref: 'UserId' },
+      params: {
+        kinds: ['object'],
+        required: ['yields'],
+        members: {
+          mediaType: { ref: 'DerivedTextMediaType' },
+          yields: { ref: 'JobYield' },
+        },
+        closed: ['mediaType', 'yields'],
+        oneOf: [
+          {
+            kinds: ['object'],
+            members: { yields: { kinds: ['string'], enum: ['resource'] } },
+            held: ['yields'],
+            notAll: [['mediaType']],
+          },
+          {
+            kinds: ['object'],
+            required: ['mediaType'],
+            members: { yields: { kinds: ['string'], enum: ['anchored-text'] } },
+            held: ['yields'],
+          },
+        ],
+      },
     },
-    held: ['jobId', 'jobType', 'params', 'resourceId', 'userId'],
+    closed: ['jobType', 'params'],
+  },
+  YieldJobParams: {
+    kinds: ['object'],
+    oneOf: [{ ref: 'GenerationJobParams' }, { ref: 'AnchoredTextJobParams' }],
+    discriminator: {
+      property: 'yields',
+      mapping: { resource: 0, 'anchored-text': 1 },
+    },
+  },
+  YieldJobRequest: {
+    kinds: ['object'],
+    oneOf: [{ ref: 'GenerationJobRequest' }, { ref: 'AnchoredTextJobParams' }],
+    discriminator: {
+      property: 'yields',
+      mapping: { resource: 0, 'anchored-text': 1 },
+    },
   },
   YieldJobResult: {
     kinds: ['object'],
-    oneOf: [{ ref: 'YieldJobDone' }, { ref: 'JobDeclined' }],
+    oneOf: [
+      { ref: 'YieldJobDone' },
+      { ref: 'AnchoredTextJobDone' },
+      { ref: 'JobDeclined' },
+    ],
   },
   YieldUpdateCommand: {
     kinds: ['object'],
@@ -18162,6 +18841,7 @@ export const REQUIRED_SCHEMAS: {
       instrument: {
         kinds: ['array'],
         minItems: 1,
+        maxItems: 16,
         items: { ref: 'Instrument' },
       },
       resourceId: { ref: 'ResourceId' },

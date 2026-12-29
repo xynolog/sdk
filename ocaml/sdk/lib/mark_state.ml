@@ -7,29 +7,17 @@ type t = {
   pending :
     Records.Pending_annotation.t option State_value.t
     * Records.Pending_annotation.t option State_value.writer;
-  delegating : string option State_value.t * string option State_value.writer;
-  progress :
-    Records.Job_progress.t option State_value.t
-    * Records.Job_progress.t option State_value.writer;
-  motivation : string option State_value.t * string option State_value.writer;
-  failure :
-    Delegation.failure option State_value.t
-    * Delegation.failure option State_value.writer;
-  job_id : string option State_value.t * string option State_value.writer;
+  delegated : Enums.Motivation.t option Delegated.t;
   submission : State_task.t;
-  quiet : State_task.t;
   mutable unlisten : unit -> unit;
-  mutable release : unit -> unit;
   mutable disposed : bool;
 }
 
 let set state value = State_value.set (snd state) value
 let pending_annotation t = fst t.pending
-let delegating_motivation t = fst t.delegating
-let progress t = fst t.progress
-let progress_motivation t = fst t.motivation
-let failure t = fst t.failure
-let job_id t = fst t.job_id
+let delegating_motivation t = Delegated.under_way t.delegated
+let job t = Delegated.job t.delegated
+let failure t = Delegated.failure t.delegated
 let source t = Identifiers.Resource_id.to_string t.resource
 
 let publish t channel payload =
@@ -47,15 +35,9 @@ let make client ~resource =
       client;
       resource;
       pending = State_value.make None;
-      delegating = State_value.make None;
-      progress = State_value.make None;
-      motivation = State_value.make None;
-      failure = State_value.make None;
-      job_id = State_value.make None;
+      delegated = Delegated.make None;
       submission = State_task.make ();
-      quiet = State_task.make ();
       unlisten = ignore;
-      release = ignore;
       disposed = false;
     }
   in
@@ -103,6 +85,8 @@ let make client ~resource =
                                 body = submitted.body;
                               };
                             instrument = None;
+                            job_id = None;
+                            attempt = None;
                           }))
                 with
                 | Error _ -> Error "Annotation submission failed"
@@ -128,87 +112,25 @@ let make client ~resource =
   t
 
 let cancel_pending t = if not t.disposed then set t.pending None
+let dismiss_job t = if not t.disposed then Delegated.dismiss t.delegated
 
-let dismiss_progress t =
-  if not t.disposed then (
-    set t.progress None;
-    set t.motivation None;
-    set t.failure None)
+let motivation : Records.Mark_job_params.t -> Enums.Motivation.t = function
+  | HighlightingJobParams _ -> Highlighting
+  | CommentingJobParams _ -> Commenting
+  | AssessingJobParams _ -> Assessing
+  | LinkingJobParams _ -> Linking
+  | TaggingJobParams _ -> Tagging
 
-let request_delegate t params =
-  if not t.disposed then (
-    t.release ();
-    dismiss_progress t;
-    let body = Yojson.Safe.from_string (Models.encode params) in
-    let motivation = J.member "motivation" body |> J.to_string_option in
-    set t.delegating motivation;
-    set t.motivation motivation;
-    let arm () =
-      let clock = Client.clock t.client in
-      let deadline =
-        State_task.deadline clock Client_timing.delegate_silence_ms
-      in
-      State_task.replace t.quiet ~sw:(Client.switch t.client) (fun current ->
-          Clock.sleep_until clock deadline;
-          if current () then (
-            if State_value.get (fst t.progress) = None then
-              set t.progress
-                (Some
-                   {
-                     Records.Job_progress.percentage = 0.;
-                     message = None;
-                     annotation_id = None;
-                     current = None;
-                     processed = None;
-                     total = None;
-                     entities_found = None;
-                     entities_expected = None;
-                     entities_emitted = None;
-                     completed_items = None;
-                     request_params = None;
-                   });
-            Option.iter
-              (fun motivation ->
-                publish t B.Channels.mark_delegate_timeout
-                  (Records.Mark_delegate_timeout_event.to_json
-                     { resource_id = source t; motivation }))
-              (Option.bind motivation Enums.Motivation.of_string)))
-    in
-    arm ();
-    t.release <-
-      Client.Mark.delegate t.client t.resource
-        (Records.Mark_job_params.of_model params)
-        ~on_report:(function
-          | Records.Job_event.Created { data } ->
-              set t.job_id
-                (Some (Records.Job_created_result_response.of_model data).job_id);
-              arm ()
-          | Progress { data } ->
-              set t.progress (Some (Records.Job_progress.of_model data));
-              arm ()
-          | Failed _ -> arm ()
-          | Complete _ | Refused _ -> ())
-        ~on_failure:(fun failure ->
-          set t.failure (Some failure);
-          if failure.code <> `Job Error_codes.Job.Cancelled then (
-            set t.progress None;
-            set t.motivation None))
-        ~on_close:(fun () ->
-          State_task.cancel t.quiet;
-          set t.delegating None;
-          set t.job_id None)
-        ())
+let request_delegate t ?asked_of params =
+  if not t.disposed then
+    Delegated.show t.delegated
+      (Some (motivation params))
+      (Client.Mark.delegate t.client ?asked_of t.resource params)
 
 let dispose t =
   if not t.disposed then (
     t.disposed <- true;
     t.unlisten ();
-    t.release ();
     State_task.dispose t.submission;
-    State_task.dispose t.quiet;
     State_value.close (snd t.pending);
-    State_value.close (snd t.delegating);
-    State_value.close (snd t.progress);
-    State_value.close (snd t.motivation);
-    State_value.close (snd t.failure);
-    State_value.close (snd t.job_id))
+    Delegated.dispose t.delegated)

@@ -51,6 +51,7 @@ import {
 } from '@xynolog/observability';
 import { isObject } from '../../../core/src/__tests__/case-values';
 import type { Json } from '@xynolog/protocol-data';
+import { Worker } from '../claims';
 import { XynologClient } from '../client';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { heldInCases } from './fixtures/worker-cases';
@@ -66,7 +67,7 @@ const REPLY: { [key: string]: Json } = caseJob.reply;
 /** A trace a reply was sent under, as the gateway writes it on the frame. */
 const CARRIED = `00-${'c'.repeat(32)}-${'d'.repeat(16)}-01`;
 
-/** A gateway that holds each stream open, takes every emit, and answers a claim with the case's reply, in a frame that carries `carried` or no trace. */
+/** A gateway that holds each stream open and takes every emit. A list of workers is answered with none of their jobs, in no trace, and a claim with the case's reply, in a frame that carries `carried` or no trace. */
 function gateway(carried: TraceCarrier | undefined): typeof fetch {
   const encoder = new TextEncoder();
   let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -92,15 +93,8 @@ function gateway(carried: TraceCarrier | undefined): typeof fetch {
         channel: string;
         correlationId?: string;
       };
-      if (sent.channel === 'job:claim') {
-        const frame = {
-          channel: 'job:claimed',
-          correlationId: sent.correlationId,
-          payload:
-            carried === undefined
-              ? REPLY
-              : { ...REPLY, [TRACE_FIELD]: carried },
-        };
+      const answer = (channel: string, payload: { [key: string]: unknown }) => {
+        const frame = { channel, correlationId: sent.correlationId, payload };
         queueMicrotask(() =>
           stream?.enqueue(
             encoder.encode(
@@ -108,7 +102,14 @@ function gateway(carried: TraceCarrier | undefined): typeof fetch {
             ),
           ),
         );
-      }
+      };
+      if (sent.channel === 'job:register-workers')
+        answer('job:register-workers-ok', { response: { held: [] } });
+      if (sent.channel === 'job:claim')
+        answer(
+          'job:claimed',
+          carried === undefined ? REPLY : { ...REPLY, [TRACE_FIELD]: carried },
+        );
       return new Response('{}', {
         status: 202,
         headers: { 'content-type': 'application/json' },
@@ -149,9 +150,9 @@ async function firstHeldTrace(
     transport,
     { timing: DEFAULT_CLIENT_TIMING },
   );
-  const claims = client.job.claim({
-    accepts: [{ jobType: 'mark', params: { motivation: 'highlighting' } }],
-  });
+  const claims = client.job.claim(
+    new Worker([{ jobType: 'mark', params: { motivation: 'highlighting' } }]),
+  );
   try {
     const held = await withSpan('worker.code', () => firstValueFrom(claims));
     return held.trace.traceparent;

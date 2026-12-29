@@ -11,11 +11,17 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
 import xynolog.ClientTiming
 import xynolog.TransportTiming
+import xynolog.identifiers.JobId
 import xynolog.types.Annotation
 import xynolog.types.ClaimOptions
+import xynolog.types.Engine
 import xynolog.types.FailureClass
+import xynolog.types.InferenceLimits
 import xynolog.types.Instrument
+import xynolog.types.JobAttempt
+import xynolog.types.JobFilter
 import xynolog.types.JobProgress
+import xynolog.types.JobReply
 import xynolog.types.MarkJobResult
 import xynolog.types.RepresentationFields
 import xynolog.types.ResourceOrigin
@@ -26,12 +32,8 @@ import xynolog.types.YieldJobResult
 /** The timing of a client and of its transport, as a case has them. */
 public data class ClientAndTransportTiming(public val client: ClientTiming, public val transport: TransportTiming)
 
-/**
- * The timing a worker case has: its claims' waits, the members of
- * `ClaimOptions` it states, and its transport's. A worker reads no other row
- * of client/timing.json, so a worker case overrides no other.
- */
-public class WorkerTiming(public val claimWaits: JsonObject, public val transport: TransportTiming)
+/** The timing of a worker case: the waits of its worker's claims, and its client's and its transport's. A worker case overrides no other row of client/timing.json. */
+public class WorkerTiming(public val claimWaits: ClaimOptions, public val client: ClientTiming, public val transport: TransportTiming)
 
 /**
  * What a case states, read as the SDK's types, and what the SDK holds,
@@ -79,18 +81,30 @@ public object Stated {
         return read("timing", serializer, JsonObject(held.associate { it.toPair() })) to JsonObject(rest.associate { it.toPair() })
     }
 
-    /** A worker case's timing: each row `stated` names that is a member of `ClaimOptions` is its claims' wait, and every other its transport's. */
+    /** A worker case's timing: each row `stated` names, as it states it, whichever of the three holds it. */
     @JvmStatic
     public fun workerTiming(stated: JsonObject): WorkerTiming {
-        val waits = ClaimOptions.serializer().descriptor.elementNames.toSet()
-        val (claimWaits, transport) = stated.entries.partition { it.key in waits }
-        return WorkerTiming(JsonObject(claimWaits.associate { it.toPair() }), transportTiming(JsonObject(transport.associate { it.toPair() })))
+        val (claimWaits, rest) = taking(stated, ClaimOptions.serializer())
+        val (client, transport) = timings(rest)
+        return WorkerTiming(claimWaits, client, transport)
     }
 
-    /** The options of a claim that takes `accepts`, with the waits a worker case states. */
+    /** The jobs a worker takes. */
     @JvmStatic
-    public fun claimOptions(accepts: JsonElement, claimWaits: JsonObject): ClaimOptions =
-        read("claim", ClaimOptions.serializer(), JsonObject(claimWaits + ("accepts" to accepts)))
+    public fun accepts(value: JsonElement): List<JobFilter> = read("accepts", ListSerializer(JobFilter.serializer()), value)
+
+    /** What a worker does its jobs with. */
+    @JvmStatic
+    public fun engine(value: JsonElement): Engine = read("engine", Engine.serializer(), value)
+
+    /** The limits of a worker's engine. */
+    @JvmStatic
+    public fun limits(value: JsonElement): InferenceLimits = read("limits", InferenceLimits.serializer(), value)
+
+    /** The job and the attempt an upload is made in, each where the case states it. */
+    internal fun jobId(value: JsonElement): JobId = read("jobId", JobId.serializer(), value)
+
+    internal fun attempt(value: JsonElement): JobAttempt = read("attempt", JobAttempt.serializer(), value)
 
     @JvmStatic
     public fun progress(value: JsonElement): JobProgress = read("progress", JobProgress.serializer(), value)
@@ -112,4 +126,7 @@ public object Stated {
 
     @JvmStatic
     public fun written(vitals: WorkerVitals): JsonElement = wire.encodeToJsonElement(WorkerVitals.serializer(), vitals)
+
+    @JvmStatic
+    public fun written(reply: JobReply): JsonElement = wire.encodeToJsonElement(JobReply.serializer(), reply)
 }

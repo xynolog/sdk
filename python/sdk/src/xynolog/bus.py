@@ -45,7 +45,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from xynolog import telemetry
 from xynolog.channel import AnyChannel, AnyOperation, Channel, Operation, ScopedChannel
-from xynolog.channels import USER_FIELD
+from xynolog.channels import CHANNEL_FACTS, USER_FIELD
 from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Events
 from xynolog.identifiers import ResourceId, UserId
@@ -180,13 +180,14 @@ def _answered_with(failure: JsonValue) -> BusRequestError:
 
 
 def _unstamped(channel: AnyChannel, payload: Mapping[str, JsonValue]) -> dict[str, JsonValue]:
-    """`payload` without what the gateway stamped on it that `channel`'s type does not declare.
+    """`payload` without what the gateway stamped on it that `channel`'s payload does not declare.
 
     What the gateway stamps on a payload (a member whose name begins `_`) is
-    the bus's, not the payload's: one the channel's type does not declare is
+    the bus's, not the payload's: one that is not of the channel's `stamps` is
     left out before the payload is held to its shape and read.
     """
-    return {name: value for name, value in payload.items() if not name.startswith("_") or name in channel.stamps}
+    stamps = CHANNEL_FACTS[channel.name].stamps
+    return {name: value for name, value in payload.items() if not name.startswith("_") or name in stamps}
 
 
 @overload

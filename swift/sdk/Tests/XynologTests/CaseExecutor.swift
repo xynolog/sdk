@@ -84,11 +84,16 @@ final class CaseExecutor: TaskExecutor {
   }
 }
 
-/// Runs `test` on a thread of its own, so that its executor's settle sees everything it made ready.
-func onOneThread(_ test: (CaseExecutor) async throws -> Void) async throws {
+/// Runs `test` on a thread of its own, so that its executor's settle sees everything it made ready. A
+/// test that waits for a time nobody moves its clock to fails at its deadline.
+func onOneThread<Value: Sendable>(
+  _ test: @escaping @Sendable (CaseExecutor) async throws -> Value
+) async throws -> Value {
   let executor = CaseExecutor()
   defer { executor.stop() }
-  try await executor.run { try await test(executor) }
+  return try await executor.run {
+    try await withinWholeTestDeadline { try await test(executor) }
+  }
 }
 
 private func currentThreadID() -> UInt {

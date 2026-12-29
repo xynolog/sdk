@@ -39,6 +39,12 @@ let cancellation =
 
 let csharp_name name = if List.mem name C.keywords then name ^ "_" else name
 
+(* The SDK's type of a thing its caller hands a method. *)
+let handed =
+  Methods.handed_type ~sdk:"C#" (function
+    | "worker" -> Some (sdk "Worker")
+    | _ -> None)
+
 let file (spec : Spec.t) (methods : M.method_ list) =
   let models =
     match Csharp_sdk.models spec with
@@ -74,7 +80,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
     | Signal, _ -> C.T "void"
     | Cache, _ -> C.Generic ("global::Xynolog.Cached", [ returned m ])
     | Stream, _ -> C.Generic ("global::Xynolog.Running", [ returned m ])
-    | Delegation, _ -> C.Generic ("global::Xynolog.Delegation", [ returned m ])
+    | Delegation, _ -> sdk "Delegation"
     | Upload, _ -> C.Generic ("global::Xynolog.Upload", [ returned m ])
     | Claims, _ -> sdk "Claims"
     | Events, _ ->
@@ -90,6 +96,7 @@ let file (spec : Spec.t) (methods : M.method_ list) =
       | Spread { owner; _ } ->
           let record = models.held None (T.Named owner) in
           if absent then C.Nullable record else record
+      | Handed { handed = thing; _ } -> handed thing
       | Callback { calls; returns } ->
           C.Nullable
             (match returns with

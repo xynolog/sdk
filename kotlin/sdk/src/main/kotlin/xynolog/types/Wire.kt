@@ -181,34 +181,28 @@ internal fun finite(value: Double): Double = if (value.isFinite()) value else th
  * shortest digits d1..dk and exponent n, where `value` is 0.d1..dk × 10^n.
  */
 internal fun numberText(value: Double): String {
-    if (value == 0.0) return "0"
-    val shortest = shortestDecimal(abs(value))
-    val digits = shortest.unscaledValue().toString()
-    val k = digits.length
-    val n = k - shortest.scale()
-    val magnitude = when {
-        n in k..21 -> digits + "0".repeat(n - k)
-        n in 1..21 -> "${digits.substring(0, n)}.${digits.substring(n)}"
-        n in -5..0 -> "0.${"0".repeat(-n)}$digits"
-        else -> {
-            val point = if (k == 1) digits else "${digits[0]}.${digits.substring(1)}"
-            val exponent = n - 1
-            "${point}e${if (exponent < 0) "-" else "+"}${abs(exponent)}"
-        }
-    }
-    return if (value < 0) "-$magnitude" else magnitude
+    val shortest = shortestDecimal(value)
+    val digits = shortest.unscaledValue().abs().toString()
+    val n = digits.length - shortest.scale()
+    if (n in -5..21) return shortest.toPlainString()
+    val point = if (digits.length == 1) digits else "${digits[0]}.${digits.substring(1)}"
+    val exponent = n - 1
+    return "${if (value < 0) "-" else ""}${point}e${if (exponent < 0) "-" else "+"}${abs(exponent)}"
 }
 
+/** The text of a finite `value` in the digits a payload writes it in, and never with an exponent: what a fragment's `viewrect` holds, which has no form for one. */
+internal fun decimalText(value: Double): String = shortestDecimal(value).toPlainString()
+
 /**
- * The decimal of fewest digits that reads back as `magnitude`, and of those
- * the nearest it. The JVM's (`Double.toString`) is that wherever it has two
- * digits or more, but it writes no fewer than two: where one digit reads back,
- * it writes the nearest of two, `4.9E-324` where ECMA-262 writes `5e-324`.
+ * The decimal of fewest digits that reads back as `value`, and of those the
+ * nearest it. The JVM's (`Double.toString`) is that wherever it has two digits
+ * or more, but it writes no fewer than two: where one digit reads back, it
+ * writes the nearest of two, `4.9E-324` where ECMA-262 writes `5e-324`.
  */
-private fun shortestDecimal(magnitude: Double): BigDecimal {
-    val jvm = BigDecimal(magnitude.toString()).stripTrailingZeros()
+private fun shortestDecimal(value: Double): BigDecimal {
+    val jvm = BigDecimal(value.toString()).stripTrailingZeros()
     if (jvm.precision() != 2) return jvm
-    val exact = BigDecimal(magnitude)
-    val oneDigit = listOf(RoundingMode.DOWN, RoundingMode.UP).map { jvm.round(MathContext(1, it)) }.filter { it.toDouble() == magnitude }
+    val exact = BigDecimal(value)
+    val oneDigit = listOf(RoundingMode.DOWN, RoundingMode.UP).map { jvm.round(MathContext(1, it)) }.filter { it.toDouble() == value }
     return if (oneDigit.isEmpty()) jvm else oneDigit.minBy { it.subtract(exact).abs() }
 }

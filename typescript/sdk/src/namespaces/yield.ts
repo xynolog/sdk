@@ -1,10 +1,11 @@
 import type {
+  AnchoredTextJobParams,
   ResourceId,
   EventBus,
   GenerationJobParams,
   ClientTiming,
   CloneResourceWithTokenResponse,
-  YieldJobCompleteCommand,
+  UserId,
 } from '@xynolog/core';
 import {
   cloneFormat,
@@ -14,11 +15,9 @@ import {
 } from '@xynolog/core';
 
 import type { Bus, IContentTransport, ITransport } from '@xynolog/core';
-import { isReportedJobResult, isYieldJobResult } from '@xynolog/core';
 import { UploadObservable, type DelegationObservable } from '../awaitable';
 import { doneWith } from '../instrument';
-import { delegated, type DelegatedVerb } from './delegation';
-import { deriveStallDeadlineMs } from './generation-stall';
+import { delegated } from './delegation';
 import { signal } from './signal';
 import type { YieldNamespace } from './surface';
 
@@ -28,6 +27,7 @@ import type {
   CreateFromTokenOptions,
   CreateResourceResponse,
   Instrument,
+  PutAnchoredTextRequest,
   PutBinaryOptions,
   PutBinaryRequest,
   PutGivenTextRequest,
@@ -37,24 +37,6 @@ import type {
   RunId,
   TurnId,
 } from '@xynolog/core';
-
-/** A `yield` job's completion, as its follower hears or learns it. */
-const YIELD: DelegatedVerb<YieldJobCompleteCommand> = {
-  jobType: 'yield',
-  heard: (frame) => (frame.jobType === 'yield' ? frame : undefined),
-  learned: ({ metadata, params, result }) => {
-    if (metadata.type !== 'yield') return undefined;
-    const completion = {
-      jobId: metadata.id,
-      jobType: metadata.type,
-      resourceId: params.resourceId,
-    };
-    // A job completed without a result is stored with an empty one; the
-    // job:complete this stands for carried none.
-    if (!isReportedJobResult(result)) return completion;
-    return isYieldJobResult(result) ? { ...completion, result } : undefined;
-  },
-};
 
 /**
  * An upload that `send` sends, of `totalBytes` where its sources state how
@@ -143,6 +125,24 @@ export class Yield implements YieldNamespace {
   }
 
   /**
+   * Add the anchored text of a file whose bytes are not its text, such as a
+   * PDF, to the resource that shows it. `data.contentChecksum` names the bytes
+   * it was read from, and `data.replaces` the anchored text of theirs it takes
+   * the place of. Awaited, it gives the representation as the resource holds
+   * it.
+   */
+  anchoredText(
+    resourceId: ResourceId,
+    data: PutAnchoredTextRequest,
+  ): UploadObservable<AddRepresentationResponse> {
+    return uploading(
+      lengthOf(data.file),
+      (options) => this.content.putAnchoredText(resourceId, data, options),
+      () => resourceId,
+    );
+  }
+
+  /**
    * Make a message, and add it to a conversation as a turn. The upload
    * begins the conversation when it is its first turn, and ends the run whose
    * answer it is when it states one. The two ids are its name: sent again
@@ -202,34 +202,29 @@ export class Yield implements YieldNamespace {
   /**
    * Grounded generation, delegated as a `yield` job — translate, summarize,
    * answer, synthesize; the role is carried by `params.task`/`params.prompt`
-   * (+ `language`, `outputMediaType`). The job names no resource: the focus
-   * of `params.context` does, and the dispatcher derives the job's resource
-   * from it (a mismatched pair is unrepresentable):
+   * (+ `language`, `outputMediaType`). It is asked of `askedOf` alone where
+   * somebody is named, and gives the job at each change, and as it ended: the
+   * job that is complete says which resource it made (`made`), or that whoever
+   * held it declined.
    *
-   * - `resource` focus (from `gather.resource`) — the job is about
-   *   `focus.resource`; on completion the worker mints a navigable
-   *   source→derived reference annotation (provenance).
-   * - `annotation` focus (from `gather.annotation`) — the job is about
-   *   `focus.sourceResource`, and the worker binds the new resource to
-   *   `focus.annotation`.
+   * The job names no resource: the focus of `params.context` does, and the
+   * dispatcher derives the job's resource from it (a mismatched pair is
+   * unrepresentable). A `resource` focus (from `gather.resource`) is about
+   * `focus.resource`, and an `annotation` focus (from `gather.annotation`)
+   * about `focus.sourceResource`.
    *
    * A context without a usable focus throws synchronously — the runtime half
    * of the schema's `required: focus` for values whose type history was
    * severed (wire JSON, storage, casts). Never guesses, never defaults.
    *
-   * `stallDeadlineMs` is how long the follower waits in silence before it
-   * gives the job up. It is the client's own and is not sent. Unset, it
-   * derives from `params.maxTokens` — see `deriveStallDeadlineMs`. On firing,
-   * the job is asked to be cancelled and the stream errors with
-   * `GenerationStallError`.
-   *
    * ⚠️ Cold: do NOT both `.subscribe(...)` and `await` the same instance —
-   * that creates the job twice. Use `.run(onNext)` for progress + completion.
+   * that asks for two jobs. Use `.run(onNext)` for the job at each change and
+   * as it ended.
    */
   delegate(
     params: GenerationJobParams,
-    stallDeadlineMs?: number,
-  ): DelegationObservable<YieldJobCompleteCommand> {
+    askedOf?: UserId,
+  ): DelegationObservable {
     const focus = params.context?.focus;
     const focused =
       focus?.kind === 'resource'
@@ -249,8 +244,32 @@ export class Yield implements YieldNamespace {
       this.bus,
       this.timing,
       { jobType: 'yield', params },
-      YIELD,
-      stallDeadlineMs ?? deriveStallDeadlineMs(params.maxTokens),
+      askedOf,
+    );
+  }
+
+  /**
+   * Delegate the reading of a resource's text, as a `yield` job too: the job
+   * at each change, and as it ended. The result of one that is complete says
+   * what became of the text, or is a decline, and the text is then the
+   * resource's anchored text (`browse.resourceAnchoredText`). Whoever does it
+   * reads the bytes the display has by then. Where those have a text already,
+   * they leave it, unless `params.replaces` names that text by its checksum.
+   *
+   * ⚠️ Cold, as `delegate` is: each subscription asks for a job.
+   */
+  delegateAnchoredText(
+    resourceId: ResourceId,
+    params: AnchoredTextJobParams,
+    askedOf?: UserId,
+  ): DelegationObservable {
+    return delegated(
+      this.transport,
+      this.wire,
+      this.bus,
+      this.timing,
+      { jobType: 'yield', resourceId, params },
+      askedOf,
     );
   }
 

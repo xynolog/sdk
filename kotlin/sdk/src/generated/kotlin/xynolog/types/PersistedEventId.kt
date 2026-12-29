@@ -7,7 +7,7 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it. */
+/** `p-<scope>-<sequenceNumber>` — the id of a persisted event delivered on a scoped subscription, or of the `bus:resume-gap` that stands for every event up to that one. Resumable: send it back as that scope's `lastEventId`. Stable across connections, so a client dedups by it. */
 @Generated
 @Serializable
 @JvmExposeBoxed

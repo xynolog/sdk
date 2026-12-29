@@ -154,6 +154,7 @@ let set_state t state =
 
 let state t = t.state
 let clock t = t.clock
+let globals t = t.global
 
 let rec await_state_change t ~from =
   if t.state <> from || t.state = Enums.Connection_state.Closed then t.state
@@ -267,14 +268,15 @@ let first_delivery t event =
           Hashtbl.remove t.seen (Queue.take t.recent);
         true)
 
-(* After the handlers: a save that runs while one of them yields cannot write
-   a place ahead of the refetch its event starts. *)
+(* The id alone says whether a frame of a scope gives it a place, whatever the
+   frame's channel. After the handlers: a save that runs while one of them
+   yields cannot write a place ahead of the refetch its event starts. *)
 let note_position t = function
-  | Ok (Wire_stream.Frame { id = Some id; route; channel; payload = Ok _; _ })
-    -> (
-      match (Bus_registry.delivery channel, route.scope) with
-      | Some Bus_registry.Positioned, Some scope -> advance_position t scope id
-      | _ -> ())
+  | Ok
+      (Wire_stream.Frame
+         { id = Some id; route = { scope = Some scope; _ }; payload = Ok _; _ })
+    ->
+      advance_position t scope id
   | _ -> ()
 
 (* Each frame is received in its bus.recv span, in the trace it was sent
@@ -310,20 +312,17 @@ let dispatch t { event; lingering } =
         let received trace event =
           Telemetry.around ?trace t.telemetry ~clock:t.clock span attributes
             (fun () ->
-              (match frame.payload with
-              | Ok payload when Bus_log.active () ->
-                  Bus_log.write Service_telemetry_log_lines.Recv
-                    ~channel:route.channel ?correlation_id:route.correlation_id
-                    ?scope:
-                      (Option.map Identifiers.Resource_id.to_string route.scope)
-                    ?trace:
-                      (Option.bind trace
-                         (fun (trace : Records.Trace_carrier.t) ->
-                           Bus_log.trace_id trace.traceparent))
-                    (Yojson.Safe.from_string (Bus_registry.encode payload));
-                  (* What closing a retired stream at once would have lost. *)
-                  if lingering then Bus_log.write_linger ~channel:route.channel
-              | _ -> ());
+              if Bus_log.active () then (
+                Bus_log.write Service_telemetry_log_lines.Recv
+                  ~channel:route.channel ?correlation_id:route.correlation_id
+                  ?scope:
+                    (Option.map Identifiers.Resource_id.to_string route.scope)
+                  ?trace:
+                    (Option.bind trace (fun (trace : Records.Trace_carrier.t) ->
+                         Bus_log.trace_id trace.traceparent))
+                  (Wire_stream.untraced frame.source);
+                (* What closing a retired stream at once would have lost. *)
+                if lingering then Bus_log.write_linger ~channel:route.channel);
               deliver event)
         in
         match frame.trace with

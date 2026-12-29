@@ -6,13 +6,13 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a held job that stops on a cancellation states it had reached (`job:cancel`): the units finished, and the furthest each unit begun got. */
+/** What whoever gives a job back states they had reached: the units finished, and the furthest each unit begun got. */
 @Generated
 @Serializable
 public data class JobReached(
-    /** The units the worker had finished when it stopped. Recorded on the cancelled job's metadata so the work already done stays visible. */
+    /** The units whose annotations are all recorded. A later attempt skips them. The queue adds them to those it has. */
     public val completedUnits: kotlin.collections.List<String>? = null,
-    /** The furthest each unit begun got, keyed by unit, with what it had counted there — the grain `completedUnits` cannot express. A unit named in `completedUnits` is stated here too, by the cursor it ended at: a later attempt skips it whole and counts it by that cursor. A cursor never says a unit is finished; only `completedUnits` does. Merged monotonically per unit, finished or not: a stale snapshot must never move a cursor backward. */
+    /** The furthest each unit begun got, keyed by unit, with what it had counted there. A unit named in `completedUnits` is stated here too, by the cursor it ended at. A cursor never says a unit is finished; only `completedUnits` does. The queue keeps the furthest of each unit, so one that is said late moves none backward. */
     public val unitCursors: kotlin.collections.Map<String, UnitCursor>? = null,
 ) {
     /** How Java makes a `JobReached`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

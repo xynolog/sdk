@@ -6,154 +6,129 @@ protocol/contract/WORKER-CONTRACT.md; this module is that contract for Python,
 and the worker conformance suite (protocol/conformance/worker) holds it on the
 wire.
 
-THE MODEL. A worker asks the queue at every moment it becomes idle, and never
-otherwise. `job:claim` carries the jobs it takes; the dispatcher answers with
-the next pending job that matches one of them, or declines. Queue state is
-the truth, and no message carries correctness. The idle moments:
+THE MODEL. A program makes a `Worker` for each of its loops, and gives it to
+`job.claim` of the client it has. The client says which workers it was given,
+and each then asks the queue for a job at every moment it becomes idle, and
+never otherwise. The dispatcher answers with a job the worker takes, which it
+holds from then on, or declines. Queue state is the truth, and no message
+carries correctness. The idle moments:
 
-- its claims are first read, once the stream is open;
-- it settles the job it holds, immediately, with no timer;
-- a matching `job:queued` arrives while it holds nothing, or one its
-  transport refused, which no filter can be compared with;
-- the stream opens again: every change to `open` after the first.
+- its client's list of workers is answered, and the worker holds nothing. The
+  client says the list as its claims are first read, and again when its stream
+  opens again;
+- the end of its attempt is answered;
+- an announcement wakes it: of a job that waits and that it takes, or of one
+  that it is said to hold and does not.
 
-`job:queued` is a WAKE-UP with no memory. While the worker holds nothing it
-causes a claim; while a claim is in flight it sets a bit that earns exactly
-one more claim, so a wake-up cannot be lost in that window; while a job is
-held it is ignored, because the settle claims. The check of a wake-up is a
-PRE-FILTER: an announcement carries the job description less its input, so
-the worker asks its own claim's question of it, `job_matches_filter`, the
-comparison the dispatcher makes, and does not spend a round trip to be
-declined.
+An announcement (`job:announce`) is a WAKE-UP with no memory. While the worker
+holds nothing it causes a claim; while a claim is in flight it earns exactly
+one more, so a wake-up cannot be lost in that window; while a job is held it
+causes none, because the end of the attempt does. The check of a wake-up is a
+PRE-FILTER: the worker asks its own filters' question of the job,
+`job_matches_filter`, the comparison the dispatcher makes, and does not spend
+a round trip to be declined. An announcement the transport refused cannot be
+compared, so it counts as one that matches.
+
+AN ATTEMPT ENDS ONCE. `complete`, `fail` and `release` each end it, and a
+second is refused. An end is said until it is answered, and the worker holds
+the job until then: work that is done is not lost because nobody could write
+that it is. The call returns the queue's answer. Its caller may go away, by
+cancelling the task that awaits it: the end is said all the same.
+
+THE JOB IN HAND IS THE WORKER'S, not its client's. An end that was not
+answered before the client closed fails its call as `bus.closed`, and the next
+client the worker is given to says it, before the worker claims.
+
+A HELD JOB IS FOLLOWED. The dispatcher stops no job: somebody asks for a stop,
+the job says so, and the worker stops. The claims read each announcement of
+the job held, and ask for its status when they may have missed one. The work
+is told of a stop, and of an attempt that is over at the queue, by
+`cancelled`.
 
 A JOB THAT CANNOT BE RUN IS NEVER HANDED OUT. A reply that names no job is
 refused (WORKER-CONTRACT C9). A job whose params are not its job type's is
-failed at once, with no `job:start`, and the worker claims again (R3). One
-handed out gives its params as they were read, as its job type's, in its
-`description`.
-
-A HELD JOB owns its lifecycle. It says its own start, progress and
-checkpoints, and it settles once: `complete`, `fail` and `cancel` each say
-the outcome and release the job in one call, and a second is refused.
+failed at once, and the worker claims again (R3). One handed out gives its
+params as they were read, as its job type's, in its `description`.
 
 A HELD JOB COMMITS FOR ITSELF. `commit` sends a batch of annotations to the
-record, citing the job, and returns once the record has answered that it
-holds the batch. A batch nobody answered for is sent again, which records
-nothing twice, and nothing else is asked. So a worker says neither which job a
-batch is for nor how its commits went. A settle waits for no commit, and
-neither does a stop: a commit that still waits for the record ends with its
-job (WORKER-CONTRACT L10).
+record, citing the job and the attempt, and returns once the record has
+answered. A batch nobody answered for is sent again, which records nothing
+twice, and nothing else is asked. So a worker says neither which job a batch
+is for nor how its commits went.
 
-A HELD JOB KEEPS NO INSTRUMENT (WORKER-CONTRACT L9). `start`, `commit`,
-`complete` and `fail` each take an `instrument`, what that one act was done
-with, and the message says what its own call was given: a call given none says
-none, whatever the one before it was given. A failure this module says of
-itself says none: it is no act of the worker's.
+A HELD JOB SAYS WHAT EACH CALL WAS GIVEN, AND KEEPS NONE OF IT
+(WORKER-CONTRACT L8). `commit`, `complete`, `fail` and `release` each take an
+`instrument`, what that one act was done with, and the message says what its
+own call was given: a call given none says none, whatever the one before it
+was given. An end this module says of itself says none.
 
 EACH JOB HAS A TRACE OF ITS OWN (WORKER-CONTRACT T1). A claim is made in no
-trace, whatever span is current where the idle moment came: the settle of the
-job before it runs inside that job's span, and a claim made there would be in
-that job's trace. A held job states the trace its reply arrived in (`trace`),
-which is the claim's own once the dispatcher has answered in it, and a job
-held with `async with` runs its block in that trace: so a span a worker
-starts there continues the trace that began with the claim, with nothing
-written for it. Every message the job sends is in that trace wherever it is
-sent from: in the span current there when that span is of the job's trace,
-so the worker's spans for the job nest, and continuing the job's trace when
-a span of another trace is current, or none.
+trace, whatever span is current where the claims are read. A held job states
+the trace its reply arrived in (`trace`), which is the claim's own once the
+dispatcher has answered in it, and a job held with `async with` runs its block
+in that trace: so a span a worker starts there continues the trace that began
+with the claim, with nothing written for it. Every message the job sends is in
+that trace wherever it is sent from: in the span current there when that span
+is of the job's trace, so the worker's spans for the job nest, and continuing
+the job's trace when a span of another trace is current, or none.
 
-    async with client.job.claim(ClaimOptions(accepts=accepts)) as claims:
+    worker = Worker(accepts, engine)
+    async with client.job.claim(worker) as claims:
         async for handed in claims:
             if isinstance(handed, ClaimRefusal):
-                continue  # the host judges: `bus.unauthorized` means stop
+                continue  # the queue refused, or did not answer: the worker goes on
             async with handed as job:
-                await job.start(instrument)
                 ...
                 await job.complete(result, instrument)
 
-Held with `async with`, the claims are stopped on the way out, and a job
-still held then is failed first. A held job held with `async with` runs its
-block in its trace, and is failed on the way out if nothing settled it.
-Python tells nobody when a value is let go of, so a job that is neither
-settled nor held that way stays with the dispatcher until its worker stops.
+Held with `async with`, the claims are stopped on the way out, and a job still
+held then is given back. A held job held with `async with` runs its block in
+its trace, and is failed on the way out if nothing ended it. Python tells
+nobody when a value is let go of, so a job that is neither ended nor held that
+way stays its worker's until the worker stops.
 """
 
 import asyncio
-from collections.abc import Callable, Coroutine, Mapping, Sequence
-from contextlib import AbstractContextManager, suppress
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from collections import deque
+from collections.abc import Callable, Coroutine, Mapping
+from contextlib import suppress
 from types import TracebackType
-from typing import Final, Literal, Self, TypeAliasType, assert_never, final, override
+from typing import Final, Self, final
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import JsonValue
 
 from xynolog import telemetry
-from xynolog._held_job import HeldJobRecordMembers
-from xynolog._instant import instant
-from xynolog._instrument import carried
-from xynolog._kept_for_first_reader import KeptForFirstReader, Latest
-from xynolog._reading import Reading
+from xynolog._held_jobs import HeldJob, HeldMarkJob, HeldYieldJob, give_back, held
+from xynolog._job_end import End, EndWaits, RequestFailure, follows
+from xynolog._job_in_hand import Holding
+from xynolog._kept_for_first_reader import KeptForFirstReader
+from xynolog._roster import Held, Roster, refusal_of
+from xynolog._worker import At, ClaimWaits, Told, Worker
 from xynolog._worker_channels import JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS
-from xynolog.bus import Bus, answer_of
-from xynolog.channel import Channel
-from xynolog.channels import (
-    JOB_CANCEL,
-    JOB_CANCEL_REQUESTED,
-    JOB_CHECKPOINT,
-    JOB_COMPLETE,
-    JOB_FAIL,
-    JOB_QUEUED,
-    JOB_REPORT_PROGRESS,
-    JOB_START,
-)
-from xynolog.errors import BusRequestError, TransportError, XynologError
+from xynolog.bus import answer_of, decoded
+from xynolog.channels import JOB_ANNOUNCE
+from xynolog.errors import BusRequestError, TransportError
 from xynolog.events import Events
-from xynolog.identifiers import AnnotationId, ResourceId
+from xynolog.identifiers import JobId
 from xynolog.job_filter import job_matches_filter
-from xynolog.model import WireModel, written
-from xynolog.operations import JOB_CLAIM, MARK_COMMIT
-from xynolog.required import decoded_as, said
-from xynolog.retry import FOLLOW, RetryFacts
-from xynolog.timing import HELD_JOB_STALL_CHECK_MS, HELD_JOB_STALL_MS, JOB_CLAIM_TIMEOUT_MS, MARK_COMMIT_AGAIN_MS, MARK_COMMIT_TIMEOUT_MS
-from xynolog.transport import Frame, Transport
+from xynolog.namespaces.links import Links
+from xynolog.operations import JOB_CLAIM, JOB_STATUS_REQUESTED
+from xynolog.timing import ERRORS_KEPT_FOR_FIRST_READER_COUNT
+from xynolog.transport import Frame
 from xynolog.types import (
-    Annotation,
     ClaimRefusal,
-    FailureClass,
+    Delivered,
     Fault,
     FrameRefusal,
-    GatheredContextFocusAnnotation,
-    GatheredContextFocusResource,
-    GenerationJobParams,
-    HeldJobRecord,
     HeldJobStall,
-    Instrument,
-    JobCancelCommand,
-    JobCheckpoint,
-    JobCheckpointCommand,
+    JobAttempt,
     JobClaimCommand,
-    JobFailCommand,
-    JobFailure,
-    JobFilter,
-    JobParams,
-    JobProgress,
-    JobReached,
-    JobReportProgressCommand,
-    JobRunning,
-    JobStartCommand,
-    JobType,
-    MarkCommitCommand,
-    MarkJobCompleteCommand,
-    MarkJobParams,
-    MarkJobResult,
-    TraceCarrier,
-    WorkerActiveJob,
+    JobClaimedResult,
+    JobReply,
+    JobStatusRequest,
     WorkerVitals,
-    YieldJobCompleteCommand,
-    YieldJobResult,
 )
-from xynolog.watched import Variable, Watched
+from xynolog.watched import Variable
 
 __all__ = [
     "JOB_CLAIM_CHANNELS",
@@ -162,827 +137,401 @@ __all__ = [
     "HeldJob",
     "HeldMarkJob",
     "HeldYieldJob",
-    "will_retry_after",
+    "Worker",
 ]
 
-_STOPPED_WHILE_HELD: Final = "The worker stopped while it held the job"
-"""The error of a job failed because its worker stopped, and not because the work failed."""
-_LET_GO_UNSETTLED: Final = "The worker let go of the job without settling it"
-"""The error of a job that was left without being settled."""
-
-_FILTER: Final = TypeAdapter[JobFilter](JobFilter)
-
-
-def will_retry_after(retry_count: int, max_retries: int, failure_class: FailureClass | None = None) -> bool:
-    """Whether a failed attempt is retried.
-
-    Exactly when the failure's class is one the queue retries and the job has
-    retries left, on the record before the failure is applied. Two places need
-    the answer and they must never disagree: the dispatcher's queue acts on
-    it, and a worker reports it on `job:fail` as `willRetry`, so a follower of
-    the job knows whether the failure it just saw is the end. Each language
-    has one implementation, and protocol/specs/src/jobs/retry-cases.json is the table
-    all of them answer alike.
-    """
-    return _retried(failure_class) and retry_count < max_retries
-
-
-def _retried(failure_class: FailureClass | None) -> bool:
-    """Whether the queue runs a failure of this class again while its job has retries left.
-
-    A failure known to be deterministic is not: the same request cannot
-    succeed on a second attempt. Neither is an answer the provider withheld:
-    it withholds its answer to the same request again. A failure of no stated
-    class is retried as a transient one is. Every class the spec names is
-    answered here, and one it comes to name does not type-check until it is.
-    """
-    match failure_class:
-        case None | "transient":
-            return True
-        case "deterministic" | "withheld":
-            return False
-        case _:
-            assert_never(failure_class)
-
-
-def _instant_or_none(at: datetime | None) -> str | None:
-    return None if at is None else instant(at)
-
-
-def _attempt_of(retry_count: int) -> int:
-    """Which attempt a job is, 1-based, by its record's retry count. Every lifecycle message states it."""
-    return retry_count + 1
-
-
-_DISPATCHER_ADDS: Final = frozenset(field.alias or name for name, field in JobParams.model_fields.items())
-"""The members of a job's params the dispatcher adds to what its caller sent: every one `JobParams` names."""
-_MARK_PARAMS: Final = TypeAdapter[MarkJobParams](MarkJobParams)
-
 
 @final
-@dataclass(frozen=True, slots=True)
-class _NotItsParams:
-    """A claimed job whose params are not its job type's (WORKER-CONTRACT R3): it is failed at once, and never run."""
+class _Moment:
+    """A moment to come at which something is wanted again: one at most."""
 
-    error: str
-    """What its `job:fail` says: the schema the params are not, and their first fault."""
+    def __init__(self, wanted: Callable[[], None]) -> None:
+        self._wanted: Final = wanted
+        self._timer: asyncio.TimerHandle | None = None
 
+    def comes_in(self, after_ms: int) -> None:
+        self._timer = asyncio.get_running_loop().call_later(after_ms / 1000, self._wanted)
 
-def _read_params[P](
-    job_type: JobType, declared: TypeAliasType | type[WireModel], decode: Callable[[JsonValue], P], sent: JsonValue
-) -> P | _NotItsParams:
-    """What a job's caller sent, read as `declared` and decoded by `decode`; or what is said of its first fault."""
-    read = decoded_as(declared, sent, decode)
-    if not isinstance(read, Fault):
-        return read
-    return _NotItsParams(f"the params of a `{job_type}` job are not `{declared.__name__}`'s: {said(read)}")
-
-
-def _description_of(job_type: JobType, params: JobParams) -> MarkJobParams | GenerationJobParams | _NotItsParams:
-    """A claimed job's params as its job type's schema reads them, with what the dispatcher adds left out: its held job's `description`.
-
-    Params that are not its job type's are said as `job:fail` says them
-    (WORKER-CONTRACT R3).
-    """
-    sent: JsonValue = {name: held for name, held in written(params).items() if name not in _DISPATCHER_ADDS}
-    match job_type:
-        case "mark":
-            return _read_params(job_type, MarkJobParams, _MARK_PARAMS.validate_python, sent)
-        case "yield":
-            return _read_params(job_type, GenerationJobParams, GenerationJobParams.model_validate, sent)
-        case _:
-            assert_never(job_type)
-
-
-def _anchor_of(generation: GenerationJobParams) -> AnnotationId | None:
-    """The annotation a `yield` job is anchored to: the one its context is focused on, and none for a context focused on a resource."""
-    match generation.context.focus:
-        case GatheredContextFocusAnnotation(annotation=annotation):
-            return annotation.id
-        case GatheredContextFocusResource():
-            return None
-
-
-@final
-@dataclass(frozen=True, slots=True)
-class _Holder:
-    """What a held job asks of the claiming that handed it out."""
-
-    wire: Bus
-    mark_commit_timeout_ms: int
-    """How long one sending of a commit waits for the record's answer. The commit has twice this in all."""
-    mark_commit_again_ms: int
-    """How long after a sending failed the batch is sent again, where it did not fail for want of time."""
-    filters: tuple[Mapping[str, JsonValue], ...]
-    """Each filter of the claim, as the wire carries it."""
-    active: Callable[[], None]
-    """The work showed it is alive."""
-    released: Callable[["_Held", bool], None]
-    """The job is settled, and no longer held: whether it was completed."""
-
-
-class _Held(HeldJobRecordMembers):
-    """What a held job is, whatever its verb."""
-
-    def __init__(
-        self,
-        holder: _Holder,
-        claimed: JobRunning,
-        annotation_id: AnnotationId | None,
-        cancelled: Variable[bool],
-        trace: TraceCarrier,
-    ) -> None:
-        metadata, params = claimed.metadata, claimed.params
-        # Both appear on the record once an attempt has checkpointed. Absent, each is empty.
-        self.record = HeldJobRecord(
-            job_id=metadata.id,
-            job_type=metadata.type,
-            resource_id=params.resource_id,
-            params=params,
-            completed_units=metadata.completed_units or [],
-            unit_cursors=metadata.unit_cursors or {},
-            retry_count=metadata.retry_count,
-            max_retries=metadata.max_retries,
-        )
-        """The job as its claim handed it."""
-        self._holder: Final = holder
-        self.trace: Final = trace
-        """The trace the job is run in: the one its reply arrived in, or, for a reply that arrived in none, one begun for the job alone
-        where its reply was read (WORKER-CONTRACT T1). Every message the job sends is sent in it, wherever it is sent from.
-
-        A block that holds the job with `async with` runs in it. It is a
-        value, for what is done for the job where that block does not reach.
-        """
-        self._entered: Final[list[AbstractContextManager[None]]] = []
-        """The job's trace, held once for each block that holds the job and has not been left."""
-        self.attempt: Final = _attempt_of(self.retry_count)
-        """Which attempt this is, 1-based. Every lifecycle message states it."""
-        self.annotation_id: Final = annotation_id
-        """The annotation the job is anchored to: the one a `yield` job's context is focused on."""
-        filtered: Mapping[str, JsonValue] = {"jobType": self.job_type, "params": written(self.params)}
-        self.accepted: Final = any(job_matches_filter(accepted, filtered) for accepted in holder.filters)
-        """Whether its claim accepts the job. The dispatcher hands out no other, so a job it does not is one the two disagree about."""
-        self._cancelled: Final = cancelled
-        self._begun = False
-        self._settled = False
-        self._committing: Final[set[asyncio.Task[None]]] = set()
-        """The commits that wait for the record. The job's settle ends each."""
-
-    @property
-    def cancelled(self) -> Watched[bool]:
-        """Whether a cancellation has named this job: the answer now, and the change to it.
-
-        The work stops where it can, and the worker says `cancel`.
-        """
-        return Reading(self._cancelled)
-
-    @property
-    def settled(self) -> bool:
-        """Whether the job has been settled: completed, failed or cancelled."""
-        return self._settled
-
-    def _unsettled(self, saying: str) -> None:
-        if self._settled:
-            raise RuntimeError(f"Job {self.job_id} is already settled: it cannot say {saying}")
-
-    async def start(self, instrument: Sequence[Instrument] | None = None) -> None:
-        """`job:start`: the job's first message, said once."""
-        self._unsettled(JOB_START.name)
-        if self._begun:
-            raise RuntimeError(f"job:start is a held job's first message, said once: job {self.job_id} has already said more")
-        self._begun = True
-        await self._said(
-            JOB_START,
-            JobStartCommand(
-                resource_id=self.resource_id,
-                job_id=self.job_id,
-                job_type=self.job_type,
-                attempt=self.attempt,
-                annotation_id=self.annotation_id,
-                instrument=carried(instrument),
-            ),
-        )
-
-    async def progress(self, progress: JobProgress) -> None:
-        """`job:report-progress`. Counts as activity."""
-        self._unsettled(JOB_REPORT_PROGRESS.name)
-        self._begun = True
-        self._holder.active()
-        said = progress if self.annotation_id is None else progress.model_copy(update={"annotation_id": self.annotation_id})
-        await self._said(
-            JOB_REPORT_PROGRESS,
-            JobReportProgressCommand(
-                resource_id=self.resource_id,
-                job_id=self.job_id,
-                job_type=self.job_type,
-                attempt=self.attempt,
-                annotation_id=self.annotation_id,
-                percentage=progress.percentage,
-                progress=said,
-            ),
-        )
-
-    async def checkpoint(self, checkpoint: JobCheckpoint) -> None:
-        """`job:checkpoint`: what a later attempt resumes from. Counts as activity.
-
-        The units finished, and the furthest each unit begun got, a finished
-        unit's cursor where it ended.
-        """
-        self._unsettled(JOB_CHECKPOINT.name)
-        self._begun = True
-        self._holder.active()
-        await self._said(
-            JOB_CHECKPOINT,
-            JobCheckpointCommand(job_id=self.job_id, completed_units=checkpoint.completed_units, unit_cursors=checkpoint.unit_cursors),
-        )
-
-    def commit(
-        self, resource_id: ResourceId, annotations: Sequence[Annotation], instrument: Sequence[Instrument] | None = None
-    ) -> Coroutine[object, object, None]:
-        """`mark:commit` for this job. Awaited, it returns once the record has answered that it holds the batch.
-
-        The gateway taking the message says nothing of the record: a record
-        that is down discards a batch the gateway accepted, and a job that
-        counted the batch as done would report work that never landed. So the
-        commit waits for the record's own answer.
-
-        Where none comes, or one that cannot be read, the batch is sent
-        again, for up to twice `mark_commit_timeout_ms`. It may be on the
-        record already, and is then recorded once all the same: an annotation
-        is recorded once, by its `id`. The record's refusal fails the commit
-        at once, with its reason. Any other failure is the last sending's
-        own, and the record may hold the batch in spite of it.
-
-        A commit still waiting when the job is settled, or when its worker
-        stops, ends then, as `bus.closed`. To abandon one, cancel the task
-        that awaits it: the batch is not sent again, and the job is still
-        held.
-
-        The batch is taken at this call. What its caller does with the list
-        afterwards changes nothing that is sent, even before the commit is
-        awaited.
-        """
-        return self._commit(
-            MarkCommitCommand(resource_id=resource_id, annotations=list(annotations), job_id=self.job_id, instrument=carried(instrument))
-        )
-
-    async def _commit(self, batch: MarkCommitCommand) -> None:
-        self._unsettled(MARK_COMMIT.request.name)
-        if not batch.annotations:
-            # A batch of no annotations is no commit: there is nothing to establish.
-            return
-        # In a task of its own, which the job's settle can end and leave its
-        # caller running. A cancellation of the caller ends it too, and is
-        # raised here once it has ended.
-        establishing = asyncio.create_task(self._establish(batch))
-        self._committing.add(establishing)
-        establishing.add_done_callback(self._committing.discard)
-        await asyncio.gather(establishing, return_exceptions=True)
-        if establishing.cancelled():
-            raise BusRequestError("bus.closed", f"Job {self.job_id} was settled while {MARK_COMMIT.request.name} waited for the record")
-        establishing.result()
-
-    async def _establish(self, batch: MarkCommitCommand) -> None:
-        """Send `batch` until the record answers for it, or until twice `mark_commit_timeout_ms` is spent (WORKER-CONTRACT A5).
-
-        Each sending is a request of its own, in the job's trace. A commit
-        that is over raises what its last sending raised.
-        """
-        loop = asyncio.get_running_loop()
-        each_ms = self._holder.mark_commit_timeout_ms
-        ends = loop.time() + 2 * each_ms / 1000
-        timed_out = unread = False
-        while True:
-            within_ms = min(each_ms, max(0, round((ends - loop.time()) * 1000)))
-            try:
-                with telemetry.in_trace(self.trace):
-                    await self._holder.wire.request(MARK_COMMIT, batch, timeout_ms=within_ms)
-                return
-            except (BusRequestError, TransportError) as failed:
-                code = failed.code
-                if code == "bus.timeout":
-                    if timed_out or within_ms < each_ms:
-                        raise
-                    timed_out, again_ms = True, 0
-                elif FOLLOW.retryable(RetryFacts(code=code)):
-                    again_ms = self._holder.mark_commit_again_ms
-                elif code == "error" and not unread:
-                    unread, again_ms = True, self._holder.mark_commit_again_ms
-                else:
-                    raise
-                if loop.time() + again_ms / 1000 >= ends:
-                    raise
-                await asyncio.sleep(again_ms / 1000)
-                # A wait can run past its end, and then past the commit's.
-                if loop.time() >= ends:
-                    raise
-
-    async def _said[P: WireModel](self, channel: Channel[P], payload: P) -> None:
-        """One of the job's messages that awaits no answer, sent in the job's trace."""
-        with telemetry.in_trace(self.trace):
-            await self._holder.wire.emit(channel, payload)
-
-    async def fail(self, error: str, failure: JobFailure | None = None, instrument: Sequence[Instrument] | None = None) -> None:
-        """Settle: `job:fail`.
-
-        It says whether the queue will retry, from the record's budget and
-        the failure's class. `failure` is what the worker knows beside the
-        error: the failure's class, and what the job had reached.
-        """
-        self._settling(JOB_FAIL.name)
-        stated = JobFailure() if failure is None else failure
-        failed = JobFailCommand(
-            resource_id=self.resource_id,
-            job_id=self.job_id,
-            job_type=self.job_type,
-            attempt=self.attempt,
-            annotation_id=self.annotation_id,
-            error=error,
-            completed_units=stated.completed_units,
-            unit_cursors=stated.unit_cursors,
-            failure_class=stated.failure_class,
-            will_retry=will_retry_after(self.retry_count, self.max_retries, stated.failure_class),
-            instrument=carried(instrument),
-        )
-        try:
-            await self._said(JOB_FAIL, failed)
-        finally:
-            self._holder.released(self, False)
-
-    async def cancel(self, reached: JobReached | None = None) -> None:
-        """Settle: `job:cancel`, once the work has stopped for a cancellation.
-
-        With what it had reached: the units it finished, and the furthest each
-        unit begun got, a finished unit's cursor where it ended. The message
-        is the command's own fields and no more: it names no attempt.
-        """
-        self._settling(JOB_CANCEL.name)
-        stated = JobReached() if reached is None else reached
-        cancelled = JobCancelCommand(
-            resource_id=self.resource_id,
-            job_id=self.job_id,
-            job_type=self.job_type,
-            annotation_id=self.annotation_id,
-            completed_units=stated.completed_units,
-            unit_cursors=stated.unit_cursors,
-        )
-        try:
-            await self._said(JOB_CANCEL, cancelled)
-        finally:
-            self._holder.released(self, False)
-
-    def _settling(self, saying: str) -> None:
-        """The job is settled from the moment it is asked to be.
-
-        So a second settle is refused while the first is on its way. And each
-        commit that waits for the record ends here, before the outcome is
-        sent: nothing of it is sent after (WORKER-CONTRACT L10).
-        """
-        self._unsettled(saying)
-        self._settled = True
-        for establishing in self._committing:
-            establishing.cancel()
-
-    async def __aenter__(self) -> Self:
-        # The block runs in the trace the job's reply arrived in.
-        entered = telemetry.continuing(self.trace)
-        entered.__enter__()
-        self._entered.append(entered)
-        return self
-
-    async def __aexit__(self, kind: type[BaseException] | None, error: BaseException | None, trace: TracebackType | None) -> None:
-        try:
-            # Left without being settled: nobody will settle it now.
-            await _fail_for(self, _LET_GO_UNSETTLED)
-        finally:
-            self._entered.pop().__exit__(kind, error, trace)
-
-
-async def _fail_for(job: _Held, reason: str) -> None:
-    """Fail `job` for a reason that is not the work's, unless it is settled already.
-
-    The failure states no class, so the record's retry budget decides what
-    becomes of the job. One that cannot be said is not said: the job is
-    released, and the dispatcher's sweep concludes it.
-    """
-    if job.settled:
-        return
-    try:
-        await job.fail(reason)
-    except XynologError:
-        return
-
-
-@final
-class HeldMarkJob(_Held):
-    """A `mark` job this worker holds, from its claim until it settles it.
-
-    Each settle says the outcome and releases the job together; a second is
-    refused. A settle the gateway did not take still releases the job, and
-    raises.
-    """
-
-    def __init__(
-        self, holder: _Holder, claimed: JobRunning, description: MarkJobParams, cancelled: Variable[bool], trace: TraceCarrier
-    ) -> None:
-        super().__init__(holder, claimed, None, cancelled, trace)
-        self.description: Final = description
-        """The job's params as the worker read them, a `mark` job's, without what the dispatcher adds (WORKER-CONTRACT R3).
-
-        Whoever holds the job reads its params here, never from `params` again.
-        """
-
-    @property
-    @override
-    def job_type(self) -> Literal["mark"]:
-        if self.record.job_type != "mark":
-            raise RuntimeError(f"Job {self.job_id} is a {self.record.job_type} job: it cannot be held as a mark job")
-        return "mark"
-
-    async def complete(self, result: MarkJobResult, instrument: Sequence[Instrument] | None = None) -> None:
-        """Settle: `job:complete`, with what a `mark` job reports."""
-        self._settling(JOB_COMPLETE.name)
-        completed = MarkJobCompleteCommand(
-            resource_id=self.resource_id,
-            job_id=self.job_id,
-            job_type="mark",
-            attempt=self.attempt,
-            result=result,
-            instrument=carried(instrument),
-        )
-        try:
-            await self._said(JOB_COMPLETE, completed)
-        finally:
-            self._holder.released(self, True)
-
-
-@final
-class HeldYieldJob(_Held):
-    """A `yield` job this worker holds, from its claim until it settles it.
-
-    Each settle says the outcome and releases the job together; a second is
-    refused. A settle the gateway did not take still releases the job, and
-    raises.
-    """
-
-    def __init__(
-        self, holder: _Holder, claimed: JobRunning, description: GenerationJobParams, cancelled: Variable[bool], trace: TraceCarrier
-    ) -> None:
-        super().__init__(holder, claimed, _anchor_of(description), cancelled, trace)
-        self.description: Final = description
-        """The job's params as the worker read them, a `yield` job's, without what the dispatcher adds (WORKER-CONTRACT R3).
-
-        Whoever holds the job reads its params here, never from `params` again.
-        """
-
-    @property
-    @override
-    def job_type(self) -> Literal["yield"]:
-        if self.record.job_type != "yield":
-            raise RuntimeError(f"Job {self.job_id} is a {self.record.job_type} job: it cannot be held as a yield job")
-        return "yield"
-
-    async def complete(self, result: YieldJobResult, instrument: Sequence[Instrument] | None = None) -> None:
-        """Settle: `job:complete`, with what a `yield` job reports."""
-        self._settling(JOB_COMPLETE.name)
-        completed = YieldJobCompleteCommand(
-            resource_id=self.resource_id,
-            job_id=self.job_id,
-            job_type="yield",
-            attempt=self.attempt,
-            annotation_id=self.annotation_id,
-            result=result,
-            instrument=carried(instrument),
-        )
-        try:
-            await self._said(JOB_COMPLETE, completed)
-        finally:
-            self._holder.released(self, True)
-
-
-type HeldJob = HeldMarkJob | HeldYieldJob
-"""A job this worker holds, as its verb's: a completion is its verb's, so `job_type` is read before `complete` is called."""
+    def forget(self) -> None:
+        if self._timer is not None:
+            self._timer.cancel()
 
 
 @final
 class Claims:
-    """A worker's claims, from `job.claim`: each job the worker comes to hold, one at a time, and each claim it was refused.
+    """A worker's claims, from `job.claim`: each job the worker comes to hold, one at a time, and each claim that was refused.
 
-    Iterated (`async for`). The next job is claimed when the one held is
-    settled, and a refusal does not end the iteration: the worker waits for
-    its next idle moment, and what the refusal means is its host's to judge.
-    While nobody reads, every job claimed is kept for the next read and, of
-    the refusals, the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT`, in order,
-    the oldest dropped beyond them. Claiming begins when the claims are first
-    read. It ends when `aclose` is called, which leaving `async with` does,
-    or when the transport's stream ends; a job still held when it is stopped
-    is failed first. What a held job says of itself is sent over `wire`, the
-    client's bus over `transport`.
+    Iterated (`async for`). The next job is claimed when the end of the one
+    held is answered. A refusal, of a claim or of the list of the client's
+    workers, does not end the iteration: the worker waits for its next idle
+    moment, and what the refusal means is its host's to judge. While nobody
+    reads, the job claimed is kept for the next read and, of the refusals, the
+    latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT`, in order, the oldest dropped
+    beyond them.
+
+    Claiming begins when the claims are first read. It ends when `aclose` is
+    called, which leaving `async with` does, when the worker is given to
+    another client, or when the client's stream ends. A stream that does not
+    name `JOB_CLAIM_CHANNELS` carries no worker's claims: reading them raises,
+    as `bus.unsubscribed`.
     """
 
-    def __init__(
-        self,
-        transport: Transport,
-        wire: Bus,
-        run: Callable[[Coroutine[object, object, None]], asyncio.Task[None]],
-        accepts: Sequence[JobFilter],
-        *,
-        job_claim_timeout_ms: int = JOB_CLAIM_TIMEOUT_MS,
-        held_job_stall_ms: int = HELD_JOB_STALL_MS,
-        held_job_stall_check_ms: int = HELD_JOB_STALL_CHECK_MS,
-        mark_commit_timeout_ms: int = MARK_COMMIT_TIMEOUT_MS,
-        mark_commit_again_ms: int = MARK_COMMIT_AGAIN_MS,
-    ) -> None:
-        self._transport: Final = transport
-        self._spawn: Final = run
-        """Runs a task as the client's: one that has ended by the time the client has closed."""
-        self._accepts: Final = tuple(accepts)
-        self._filters: Final = tuple(_FILTER.dump_python(accepted, mode="json", by_alias=True, exclude_none=True) for accepted in accepts)
-        """Each filter as the wire carries it, which is what an announcement is compared with."""
-        self._job_claim_timeout_ms: Final = job_claim_timeout_ms
-        self._held_job_stall_ms: Final = held_job_stall_ms
-        self._held_job_stall_check_ms: Final = held_job_stall_check_ms
-        self._holder: Final = _Holder(
-            wire=wire,
-            mark_commit_timeout_ms=mark_commit_timeout_ms,
-            mark_commit_again_ms=mark_commit_again_ms,
-            filters=self._filters,
-            active=self._active,
-            released=self._released,
-        )
-        self._refused: Final = Latest[ClaimRefusal]()
-        """The refusals not read yet. Nothing is claimed while a job is held, so each is older than a job claimed and not read yet."""
-        self._claimed: HeldJob | None = None
-        """The job claimed and not read yet."""
+    def __init__(self, links: Links, roster: Roster, worker: Worker, waits: ClaimWaits) -> None:
+        self._links: Final = links
+        self._roster: Final = roster
+        self._own: Final = worker.own
+        self._waits: Final = waits
+        self._at: Final = At(links, waits, roster.ask, self._told)
+
+        self._handed: Final = deque[HeldJob | ClaimRefusal]()
+        """What nobody has read yet, in order: at most one job, and the latest refusals."""
         self._handing: Final = asyncio.Event()
         """Set when a refusal or a job is handed out, and when the claiming ends: the reader looks again."""
-        self._tasks: Final[set[asyncio.Task[None]]] = set()
-        self._claim_in_flight: asyncio.Task[None] | None = None
-        self._listening: Final[list[Events[Frame | FrameRefusal]]] = []
         self._stalls: Final = KeptForFirstReader[HeldJobStall]()
+
+        self._claiming: asyncio.Task[None] | None = None
         self._begun = False
-        self._stopped = False
-        self._held: HeldJob | None = None
-        self._cancelling: Variable[bool] | None = None
-        """What tells the held job that a cancellation named it."""
-        self._stall_reported = False
-        # The loop's two bits: one claim in flight at a time, and a wake-up that
-        # arrived during it, honoured with exactly one more claim.
-        self._claiming = False
-        self._wake_pending = False
-        self._last_queued_event_at: datetime | None = None
-        self._last_claim_at: datetime | None = None
-        self._last_finished_at: datetime | None = None
-        self._last_activity_at: datetime | None = None
-        self._active_at: float | None = None
-        """When the work was last active, by the loop's clock, which a silence is measured on."""
-        self._held_since: datetime | None = None
-        self._jobs_completed = 0
+        self._over = False
+        self._changed: Final = asyncio.Event()
+        """Set by whatever has happened: the claiming looks at what is to be done now."""
+        self._work: Final[set[asyncio.Task[None]]] = set()
+        """What the claiming has under way. Each ends with it."""
 
-    # ── What a held job asks ────────────────────────────────────
+        self._known = False
+        """Whether the client's list was ever answered here."""
+        self._listed = False
+        """Whether it is now: a drop of the stream takes it back."""
+        self._stopping: Final = Variable[bool](False)
+        """Whether the worker takes no more jobs, and says each end once more and no longer."""
+        self._want = False
+        """Whether an idle moment has asked for a claim. While one is in flight it earns one more."""
+        self._claim: asyncio.Task[None] | None = None
+        self._claim_again: Final = _Moment(self._wants_a_job)
+        self._unknown = False
+        """Whether the client says its list again because the queue did not know the worker."""
+        self._first_since = False
+        """Whether the claim in flight is the first after that."""
 
-    def _active(self) -> None:
-        """The work showed it is alive."""
-        self._last_activity_at = datetime.now(UTC)
-        self._active_at = asyncio.get_running_loop().time()
+        self._ending: asyncio.Task[None] | None = None
+        self._unanswered = False
+        """Whether the end of the attempt in hand went unanswered, and is said here no more: its next client says it."""
 
-    def _released(self, job: _Held, completed: bool) -> None:
-        """`job` is settled, and no longer held."""
-        if self._held is not job:
-            return
-        self._active()
-        self._last_finished_at = self._last_activity_at
-        self._held = None
-        if self._cancelling is not None:
-            # Settled: no cancellation will be signalled to it now, and whoever watches for one is told so.
-            self._cancelling.end()
-        self._cancelling = None
-        self._held_since = None
-        if completed:
-            self._jobs_completed += 1
-        self._pull()
+        self._missed = True
+        """Whether the job held may have changed unheard since it was last asked for. What an earlier client missed is not known."""
+        self._asking: asyncio.Task[None] | None = None
+        self._ask_again: Final = _Moment(self._wants_its_status)
 
-    # ── The loop ────────────────────────────────────────────────
+        self._last_list: asyncio.Task[None] | None = None
+        """Once the worker takes no more: the wait for what its client's last list shows it to hold."""
+        self._giving_back = 0
+        """How many attempts of its own that nobody here has are being given back."""
 
-    def _run(self, work: Coroutine[object, object, None]) -> asyncio.Task[None]:
-        task = self._spawn(work)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
-        return task
+    # ── The claiming ────────────────────────────────────────────
 
     def _begin(self) -> None:
-        transport = self._transport
+        """Begin the claiming, once."""
+        transport = self._links.transport
+        # A worker on a stream that does not name these would never be answered, woken or told of a stop, with nothing to show for it.
         unnamed = [channel for channel in JOB_CLAIM_CHANNELS if not transport.is_subscribed(channel)]
         if unnamed:
             raise BusRequestError(
                 "bus.unsubscribed",
                 f"This transport's stream does not name {', '.join(unnamed)}: a worker on it would never be answered, "
-                "woken or told of a cancellation. Give the transport JOB_CLAIM_CHANNELS.",
+                "woken or told of a stop. Give the transport JOB_CLAIM_CHANNELS.",
             )
-        # Both broadcasts are read as they come, and not as this SDK types them:
-        # the comparison of an announcement with a filter knows no field by
-        # name, so a job this SDK cannot type still wakes a worker whose claim
-        # it matches.
-        announced, cancellations = transport.frames(JOB_QUEUED.name), transport.frames(JOB_CANCEL_REQUESTED.name)
-        self._listening.extend((announced, cancellations))
-        self._run(self._hear_announcements(announced))
-        self._run(self._hear_cancellations(cancellations))
-        self._run(self._watch_the_stream())
-        self._run(self._look_for_stalls())
+        self._begun = True
+        if self._links.own.destroyed:
+            # Nothing the client begins would end with it.
+            self._end()
+            return
+        announced = transport.frames(JOB_ANNOUNCE.name)
+        self._own.attach(self._at)
+        self._roster.join(self._own, self._at)
+        self._claiming = self._links.run(self._go(announced))
+        # The client's closing can end the task before it has begun.
+        self._claiming.add_done_callback(lambda _: self._end())
 
-    async def _hear_announcements(self, announced: Events[Frame | FrameRefusal]) -> None:
+    async def _go(self, announced: Events[Frame | FrameRefusal]) -> None:
+        """Do what is to be done, each time something has happened, until the claiming is over.
+
+        In no trace, whatever span the first read of the claims was made in: a
+        claim is no job's.
+        """
+        with telemetry.untraced():
+            self._run(self._hear(announced))
+            self._run(self._look_for_stalls())
+            while True:
+                self._do_what_is_next()
+                if self._over or self._finished():
+                    return
+                self._changed.clear()
+                await self._changed.wait()
+
+    def _run(self, work: Coroutine[object, object, None]) -> asyncio.Task[None]:
+        task = self._links.run(work)
+        self._work.add(task)
+        task.add_done_callback(self._work.discard)
+        return task
+
+    def _do_what_is_next(self) -> None:
+        """Begin what the state asks for: the end of the attempt in hand said, its job's status asked for, or a claim made."""
+        holding = self._own.held
+        if holding is None:
+            if self._listed and self._want and self._claim is None and not self._stopping.value:
+                self._want = False
+                self._claim_again.forget()
+                self._first_since, self._unknown = self._unknown, False
+                self._claim = self._run(self._ask_for_a_job())
+        elif holding.end is not None:
+            if self._asking is not None:
+                self._asking.cancel()
+                self._asking = None
+            self._ask_again.forget()
+            if self._known and not self._unanswered and self._ending is None:
+                self._ending = self._run(self._say_the_end(holding, holding.end))
+        elif self._listed and self._missed and self._asking is None:
+            self._missed = False
+            self._ask_again.forget()
+            self._asking = self._run(self._ask_how_it_stands(holding))
+
+    def _finished(self) -> bool:
+        """Whether the worker takes no more, and has nothing left to say here. An attempt that could not be ended is the worker's still."""
+        return self._stopping.value and self._last_list is None and self._giving_back == 0 and self._ending is None
+
+    def _end(self) -> None:
+        """The claiming is over: nothing more is claimed or handed out. What was handed out and not read still is."""
+        self._over = True
+        for task in self._work:
+            task.cancel()
+        self._claim_again.forget()
+        self._ask_again.forget()
+        self._own.detach(self._at)
+        self._roster.leave(self._at)
+        self._stalls.close()
+        self._handing.set()
+
+    def _told(self, told: Told) -> None:
+        match told:
+            case "dropped":
+                self._listed = False
+                self._missed = True
+            case "listed":
+                self._known = self._listed = self._want = True
+            case "given":
+                pass
+            case "displaced" | "closed":
+                self._over = True
+            case ClaimRefusal():
+                # A worker that is stopping reports nothing.
+                if not self._stopping.value:
+                    self._hand(told)
+        self._changed.set()
+
+    # ── Claiming ────────────────────────────────────────────────
+
+    async def _ask_for_a_job(self) -> None:
+        """Ask once. A claim names its worker, never a job.
+
+        A reply that does not read as a claimed job is refused here and never run (WORKER-CONTRACT C9).
+        """
+        try:
+            answer = await answer_of(self._links.transport, JOB_CLAIM, JobClaimCommand(worker=self._own.id), self._waits.job_claim_ms)
+        except (BusRequestError, TransportError) as failed:
+            self._not_given(failed)
+        else:
+            self._given(answer)
+        self._claim = None
+        self._changed.set()
+
+    def _given(self, answer: Delivered[JobClaimedResult]) -> None:
+        holding, job = held(self._own, answer.payload.response, answer.trace)
+        # What was said of the job while the stream was down is not known.
+        self._missed = not self._listed
+        self._own.hold(holding)
+        if job is not None:
+            self._hand(job)
+
+    def _not_given(self, failure: RequestFailure) -> None:
+        if failure.code == "bus.none-pending":
+            return
+        if failure.code == "bus.not-registered" and not self._first_since:
+            self._unknown, self._listed = True, False
+            self._roster.ask()
+            return
+        if follows(failure):
+            self._claim_again.comes_in(self._links.job_ask_again_ms)
+        self._hand(refusal_of(failure))
+
+    def _wants_a_job(self) -> None:
+        self._want = True
+        self._changed.set()
+
+    async def _hear(self, announced: Events[Frame | FrameRefusal]) -> None:
         async for frame in announced:
-            # Every announcement received is stamped, before any filtering, a refused one among them.
-            self._last_queued_event_at = datetime.now(UTC)
-            # What cannot be read cannot be compared with a filter: a refused one wakes the worker as a matching one does.
-            if isinstance(frame, FrameRefusal) or any(job_matches_filter(accepted, frame.payload) for accepted in self._filters):
-                self._pull()
-        # The stream has ended: nothing more can be claimed.
-        self._end()
-
-    async def _hear_cancellations(self, cancellations: Events[Frame | FrameRefusal]) -> None:
-        async for frame in cancellations:
             if isinstance(frame, FrameRefusal):
-                # A frame refused names no job to cancel.
-                continue
-            # A cancellation is the held job's only when it names it, and one
-            # that arrives after the settle signals nothing.
-            held, cancelling = self._held, self._cancelling
-            if held is not None and cancelling is not None and not held.settled and frame.payload.get("jobId") == held.job_id:
-                cancelling.set(True)
+                # It was received all the same, and may have been of any job. Of a job held it is asked how that job
+                # stands, and otherwise the queue is asked for one.
+                self._own.heard()
+                if self._own.held is None:
+                    self._want = True
+                else:
+                    self._missed = True
+            else:
+                self._announced(frame.payload)
+            self._changed.set()
+        # The stream has ended: nothing more can be claimed.
+        self._told("closed")
 
-    async def _watch_the_stream(self) -> None:
-        # The stream opening again is a change to `open` after the first
-        # observation. The first observation decides whether the first claim
-        # is made now or waits for the stream to open: a claim on a closed
-        # stream would only be refused here.
-        state = self._transport.state
-        was_open = state.value == "open"
-        if was_open:
-            self._pull()
-        async for now in state:
-            is_open = now == "open"
-            if is_open and not was_open:
-                self._pull()
-            was_open = is_open
+    def _announced(self, payload: Mapping[str, JsonValue]) -> None:
+        """An announcement, read as it came, and not as this SDK types it.
+
+        The comparison of a job with a filter knows no field by name, so a job
+        this SDK cannot type still wakes a worker that takes it.
+        """
+        stated = payload.get("job")
+        job: Mapping[str, JsonValue] = stated if isinstance(stated, dict) else {}
+        waits = job.get("status") == "pending"
+        if waits:
+            self._own.heard()
+        holding = self._own.held
+        if holding is None:
+            # One that runs, and is said to be this worker's: the answer to its claim was lost.
+            wakes = self._takes(job) if waits else job.get("status") == "running" and job.get("worker") == self._own.id
+            self._want = self._want or wakes
+        elif not holding.settled and payload.get("jobId") == holding.record.job_id:
+            announced = decoded(JOB_ANNOUNCE, payload)
+            if isinstance(announced, Fault):
+                self._missed = True
+            elif announced.job is None:
+                holding.signal()
+            else:
+                holding.stands(announced.job)
+
+    def _takes(self, job: Mapping[str, JsonValue]) -> bool:
+        """Whether the worker takes `job`, read from its announcement."""
+        metadata = job.get("metadata")
+        described = {"jobType": metadata.get("type") if isinstance(metadata, dict) else None, "params": job.get("params")}
+        return any(job_matches_filter(accepted, described) for accepted in self._own.filters)
+
+    # ── The job in hand ─────────────────────────────────────────
+
+    async def _ask_how_it_stands(self, holding: Holding) -> None:
+        try:
+            # In the job's trace, as every message of the job is (T1).
+            with telemetry.continuing(holding.trace):
+                answer = await self._links.request(JOB_STATUS_REQUESTED, JobStatusRequest(job_id=holding.record.job_id))
+        except (BusRequestError, TransportError) as failed:
+            if failed.code == "bus.not-found":
+                holding.signal()
+            elif follows(failed):
+                self._ask_again.comes_in(self._links.job_ask_again_ms)
+        else:
+            holding.stands(answer.response)
+        self._asking = None
+        self._changed.set()
+
+    def _wants_its_status(self) -> None:
+        self._missed = True
+        self._changed.set()
+
+    async def _say_the_end(self, holding: Holding, end: End) -> None:
+        waits = EndWaits(answer_ms=self._waits.job_claim_ms, again_ms=self._links.job_ask_again_ms)
+        answered = await end.say(self._links.wire, waits, self._stopping)
+        if answered is None:
+            self._unanswered = True
+        else:
+            self._own.finished(completed=holding.completes and isinstance(answered, JobReply) and answered.accepted)
+            holding.answered(answered)
+            self._want = True
+        self._ending = None
+        self._changed.set()
 
     async def _look_for_stalls(self) -> None:
         while True:
-            await asyncio.sleep(self._held_job_stall_check_ms / 1000)
-            held = self._held
-            if held is None or self._stall_reported or self._active_at is None:
+            await asyncio.sleep(self._waits.held_job_stall_check_ms / 1000)
+            stall = self._own.stalled(self._waits.held_job_stall_ms)
+            if stall is not None:
+                self._stalls.deliver(stall)
+
+    # ── Stopping ────────────────────────────────────────────────
+
+    def _take_no_more(self) -> None:
+        """The client says that the worker takes no more jobs, and what the answer shows it to hold is given back."""
+        self._stopping.set(True)
+        # A job the claim in flight is given is shown by the list's answer.
+        if self._claim is not None:
+            self._claim.cancel()
+            self._claim = None
+        self._claim_again.forget()
+        unread = next((handed for handed in self._handed if not isinstance(handed, ClaimRefusal)), None)
+        if unread is not None:
+            self._handed.remove(unread)
+        self._last_list = self._run(self._hear_the_last_list(self._roster.stop(self._at), self._own.held if unread is not None else None))
+        self._changed.set()
+
+    async def _hear_the_last_list(self, shown: asyncio.Future[Held | None], unread: Holding | None) -> None:
+        """Give back what the list's answer shows the worker to hold, and `unread`, the job nobody here has read."""
+        holds: Held | None = None
+        with suppress(TimeoutError):
+            async with asyncio.timeout(self._waits.job_claim_ms / 1000):
+                holds = await shown
+        if holds is None:
+            # Nothing more is said: the job stays the worker's.
+            self._unanswered = True
+        else:
+            self._known = True
+            self._give_back(holds)
+        if unread is not None:
+            # Not shown, or not given back, it is the worker's still, and its end is owed.
+            unread.release()
+        self._last_list = None
+        self._changed.set()
+
+    def _give_back(self, holds: Held) -> None:
+        holding = self._own.held
+        for job in holds:
+            if job.worker != self._own.id:
                 continue
-            if self._last_activity_at is None or self._held_since is None:
-                continue
-            silent_for_ms = int((asyncio.get_running_loop().time() - self._active_at) * 1000)
-            if silent_for_ms <= self._held_job_stall_ms:
-                continue
-            self._stall_reported = True
-            self._stalls.deliver(
-                HeldJobStall(
-                    job_id=held.job_id,
-                    job_type=held.job_type,
-                    held_since=instant(self._held_since),
-                    last_activity_at=instant(self._last_activity_at),
-                    silent_for_ms=silent_for_ms,
-                    threshold_ms=self._held_job_stall_ms,
-                )
-            )
+            if holding is not None and holding.is_of(job.job_id, job.attempt):
+                holding.release()
+            else:
+                self._giving_back += 1
+                self._run(self._give_back_one(job.job_id, job.attempt))
 
-    def _pull(self) -> None:
-        """One idle moment: ask once, or remember that we were asked to."""
-        if self._stopped or self._held is not None:
-            # Holding a job: the settle claims. Nothing to remember.
-            return
-        if self._claiming:
-            self._wake_pending = True
-            return
-        self._claiming = True
-        self._wake_pending = False
-        self._claim_in_flight = self._run(self._claim())
-
-    async def _claim(self) -> None:
-        # In no trace: the claim, and the reading of its answer. The task
-        # this runs in began in whatever span was current at the idle moment.
-        with telemetry.untraced():
-            handed = await self._claim_next()
-            self._claiming = False
-            if self._stopped:
-                # Answered after the worker stopped: the job is this worker's at
-                # the dispatcher, and nobody here will run it.
-                if isinstance(handed, HeldMarkJob | HeldYieldJob):
-                    await _fail_for(handed, _STOPPED_WHILE_HELD)
-                return
-            if isinstance(handed, _NotItsParams):
-                # Failed at once, the job is settled: the worker goes on claiming.
-                self._pull()
-                return
-            if isinstance(handed, HeldMarkJob | HeldYieldJob):
-                self._active()
-                self._last_claim_at = self._last_activity_at
-                self._held_since = self._last_activity_at
-                self._stall_reported = False
-                # A wake-up that arrived during the claim is moot: the settle claims.
-                self._wake_pending = False
-                self._held = self._claimed = handed
-                self._handing.set()
-                return
-            if handed is not None:
-                self._refused.append(handed)
-                self._handing.set()
-            if self._wake_pending:
-                self._wake_pending = False
-                self._pull()
-
-    async def _claim_next(self) -> HeldJob | ClaimRefusal | _NotItsParams | None:
-        """Ask once: the job claimed, the refusal, a job failed at once, or nothing when nothing is pending.
-
-        A claim names fields of the job description, never a job id. A reply
-        that does not read as a claimed job is refused here and never run
-        (WORKER-CONTRACT C9): it names no job id, no job type or no
-        parameters. One whose params are not its job type's is failed here
-        and never run (R3): params that are wrong are wrong at every attempt.
-        """
-        try:
-            answer = await answer_of(self._transport, JOB_CLAIM, JobClaimCommand(accepts=list(self._accepts)), self._job_claim_timeout_ms)
-        except BusRequestError as refused:
-            if refused.code == "bus.none-pending":
-                return None
-            return ClaimRefusal(code=refused.code, message=refused.message)
-        except XynologError as error:
-            return ClaimRefusal(code=None, message=error.message)
-        claimed = answer.payload.response
-        metadata = claimed.metadata
-        # A reply that arrived in no trace, and whose arrival no tracer recorded, begins one of its own, here, which the job is in (T1).
-        trace = telemetry.begun() if answer.trace is None else answer.trace
-        description = _description_of(metadata.type, claimed.params)
-        if isinstance(description, _NotItsParams):
-            failed = JobFailCommand(
-                resource_id=claimed.params.resource_id,
-                job_id=metadata.id,
-                job_type=metadata.type,
-                attempt=_attempt_of(metadata.retry_count),
-                error=description.error,
-                failure_class="deterministic",
-                will_retry=will_retry_after(metadata.retry_count, metadata.max_retries, "deterministic"),
-            )
-            # Said in the job's trace (T1). One that cannot be said is not
-            # said: the dispatcher's sweep concludes the job.
-            with telemetry.continuing(trace), suppress(XynologError):
-                await self._holder.wire.emit(JOB_FAIL, failed)
-            return description
-        self._cancelling = Variable[bool](False)
-        if isinstance(description, GenerationJobParams):
-            return HeldYieldJob(self._holder, claimed, description, self._cancelling, trace)
-        return HeldMarkJob(self._holder, claimed, description, self._cancelling, trace)
-
-    def _end(self) -> None:
-        """Nothing more is claimed or handed out, and what watched for an idle moment stops watching."""
-        if self._stopped:
-            return
-        self._stopped = True
-        self._handing.set()
-        current = asyncio.current_task()
-        for task in self._tasks:
-            # A claim in flight is left to be answered: a job it is answered
-            # with is failed, and not left held by nobody.
-            if task is not current and task is not self._claim_in_flight:
-                task.cancel()
+    async def _give_back_one(self, job_id: JobId, attempt: JobAttempt) -> None:
+        await give_back(self._at, job_id, attempt)
+        self._giving_back -= 1
+        self._changed.set()
 
     # ── What its reader has ─────────────────────────────────────
+
+    def _hand(self, handed: HeldJob | ClaimRefusal) -> None:
+        self._handed.append(handed)
+        refusals = [waiting for waiting in self._handed if isinstance(waiting, ClaimRefusal)]
+        if len(refusals) > ERRORS_KEPT_FOR_FIRST_READER_COUNT:
+            self._handed.remove(refusals[0])
+        self._handing.set()
 
     def __aiter__(self) -> Self:
         return self
 
     async def __anext__(self) -> HeldJob | ClaimRefusal:
         if not self._begun:
-            self._begun = True
             self._begin()
         while True:
-            if self._refused:
-                return self._refused.popleft()
-            claimed, self._claimed = self._claimed, None
-            # Claimed, and failed by the worker's stop before anybody read it.
-            if claimed is not None and not claimed.settled:
-                return claimed
-            if self._stopped:
+            while self._handed:
+                handed = self._handed.popleft()
+                # A job its worker gave back before anybody read it is nobody's.
+                if isinstance(handed, ClaimRefusal) or not handed.settled:
+                    return handed
+            if self._over:
                 raise StopAsyncIteration
             self._handing.clear()
             await self._handing.wait()
 
     def vitals(self) -> WorkerVitals:
         """What this worker can say of itself now."""
-        held = self._held
-        return WorkerVitals(
-            last_queued_event_at=_instant_or_none(self._last_queued_event_at),
-            last_claim_at=_instant_or_none(self._last_claim_at),
-            last_finished_at=_instant_or_none(self._last_finished_at),
-            last_activity_at=_instant_or_none(self._last_activity_at),
-            active_job=None
-            if held is None or self._held_since is None
-            else WorkerActiveJob(job_id=held.job_id, type=held.job_type, since=instant(self._held_since)),
-            jobs_completed=self._jobs_completed,
-        )
+        return self._own.vitals()
 
     def stalled(self) -> Events[HeldJobStall]:
         """Each stall found: a held job that has shown no activity for `held_job_stall_ms`, reported once.
@@ -990,30 +539,30 @@ class Claims:
         Its first reader is given first the latest
         `ERRORS_KEPT_FOR_FIRST_READER_COUNT` found before it came, in the
         order they were found, the oldest beyond them dropped; every later
-        one, what is found from then on. It ends as `aclose` returns, once a
-        job still held has been failed, and what is still kept then is
-        dropped: a reader that comes after is given nothing.
+        one, what is found from then on. It ends when the claiming does, and
+        what is still kept then is dropped: a reader that comes after is given
+        nothing.
         """
         return self._stalls.listen()
 
     async def aclose(self) -> None:
-        """Stop claiming.
+        """Take no more jobs, and let go of the one in hand.
 
-        A job still held is failed first, and this returns once that has been
-        said, or could not be. A commit of it that waits for the record is not
-        waited for: it fails, as `bus.closed`. A claim in flight is waited
-        for, up to its timeout: a job it is answered with is failed too.
+        The client says so, and gives back what the answer shows the worker to
+        hold. An end that is being said is waited for instead. A commit that
+        waits for the record is not: it fails, as `bus.closed`. This returns
+        once each has been answered, or has waited as long as a claim does.
         """
-        held = self._held
-        self._end()
-        if held is not None:
-            await _fail_for(held, _STOPPED_WHILE_HELD)
-        current = asyncio.current_task()
-        await asyncio.gather(*(task for task in self._tasks if task is not current), return_exceptions=True)
-        for listening in self._listening:
-            await listening.aclose()
-        self._listening.clear()
-        self._stalls.close()
+        if self._claiming is None:
+            # Claiming that never began never will.
+            if not self._begun:
+                self._begun = True
+                self._end()
+            return
+        if not self._over and not self._stopping.value:
+            self._take_no_more()
+        # Waited for, and not awaited: a caller that is cancelled leaves the stop to go on.
+        await asyncio.wait({self._claiming, *self._work})
 
     async def __aenter__(self) -> Self:
         return self

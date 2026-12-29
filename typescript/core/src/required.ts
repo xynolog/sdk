@@ -463,6 +463,14 @@ function membersOfShape(shape: Shape): string[] {
   ];
 }
 
+/** The most characters (Unicode code points) `schema`, one of a text, allows. It throws for one that states no most. */
+export function longestOf(schema: SchemaName): number {
+  const { maxLength } = resolved(REQUIRED_SCHEMAS[schema]);
+  if (maxLength === undefined)
+    throw new Error(`\`${schema}\` states no most characters`);
+  return maxLength;
+}
+
 /** The first fault `value` has as a `schema`, by the rules every SDK reads the table by; nothing, when it has none. */
 export function faultOf(schema: SchemaName, value: unknown): Fault | undefined {
   return faultAt(REQUIRED_SCHEMAS[schema], value, '', new Map());

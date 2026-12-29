@@ -1,6 +1,6 @@
 (* The uploads a JSON object asks for: PutBinaryRequest,
-   PutRepresentationRequest, PutMessageRequest and PutGivenTextRequest have no
-   JSON of their own, their files being sources. A member that is not what it
+   PutRepresentationRequest, PutAnchoredTextRequest, PutMessageRequest and
+   PutGivenTextRequest have no JSON of their own, their files being sources. A member that is not what it
    should be raises Yojson's Type_error, naming it. *)
 
 module J = Yojson.Safe.Util
@@ -21,6 +21,8 @@ let originated_from = model Xynolog.Models.resource_origin
 
 let instrument name value =
   List.map (model Xynolog.Models.instrument name) (J.to_list value)
+
+let attempt = decoded Xynolog.Records.Job_attempt.of_json
 
 let rel =
   decoded (fun value ->
@@ -61,6 +63,21 @@ let representation_of_json input ~file :
       J.to_option (instrument "instrument") (J.member "instrument" input);
   }
 
+(* An anchored text, with [file] its bytes. *)
+let anchored_text_of_json input ~file :
+    Xynolog.Records.Put_anchored_text_request.t =
+  let optional read name = J.to_option (read name) (J.member name input) in
+  let text name = J.to_option J.to_string (J.member name input) in
+  {
+    file;
+    content_checksum = J.to_string (J.member "contentChecksum" input);
+    replaces = text "replaces";
+    job_id = optional (identifier I.Job_id.of_string) "jobId";
+    attempt = optional attempt "attempt";
+    language = text "language";
+    instrument = optional instrument "instrument";
+  }
+
 (* A resource, with [file] its bytes, and [further] the bytes of each of its
    [representations]. *)
 let of_json input ~file ~further : Xynolog.Records.Put_binary_request.t =
@@ -92,6 +109,7 @@ let of_json input ~file ~further : Xynolog.Records.Put_binary_request.t =
     originated_from = checked originated_from "originatedFrom";
     instrument = checked instrument "instrument";
     job_id = checked (identifier I.Job_id.of_string) "jobId";
+    attempt = checked attempt "attempt";
     is_draft = optional J.to_bool "isDraft";
     clone_token = optional J.to_string "cloneToken";
     archive_original = optional J.to_bool "archiveOriginal";

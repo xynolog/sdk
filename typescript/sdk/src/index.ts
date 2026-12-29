@@ -3,7 +3,7 @@
  *
  * The Xynolog SDK — `XynologClient`, the verb-oriented namespaces, the
  * per-KB session layer, the flow state machines, and the supporting
- * helpers (the `cache` primitive, KB discovery).
+ * `cache` primitive.
  *
  * Transport-agnostic: `XynologClient` consumes the `ITransport` /
  * `IContentTransport` contracts from `@xynolog/core`. The HTTP adapters
@@ -51,26 +51,26 @@ export {
   UploadObservable,
 } from './awaitable';
 
-// A worker's side of the job queue: what `job.claim` returns, the jobs it
-// hands out, and what a transport made for a worker names.
+// A worker's side of the job queue: the worker, what `job.claim` returns, the
+// jobs it hands out, and what a transport made for a worker names.
 export {
   ClaimsObservable,
-  willRetryAfter,
+  Worker,
   type HeldJob,
   type HeldMarkJob,
   type HeldYieldJob,
 } from './claims';
 export type {
   ClaimRefusal,
-  JobEvent,
   HeldJobRecord,
   HeldJobStall,
   JobCheckpoint,
   JobFailure,
-  JobReached,
   WorkerVitals,
 } from '@xynolog/core';
 export { JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS } from './worker-channels';
+// What a job was asked to do, by its type.
+export { jobDescription, type JobRequest } from './job-description';
 // What a public option of the client is when its caller leaves it out
 // (protocol/specs/src/client/option-defaults.json).
 export * from './option-defaults';
@@ -93,10 +93,6 @@ export type { CachePersistence } from './cache-persister';
 // The namespaces: each the interface the generator writes from Protocol's
 // client/surface.json, which the client's namespaces are.
 export type * from './namespaces/surface';
-export {
-  GenerationStallError,
-  deriveStallDeadlineMs,
-} from './namespaces/generation-stall';
 export { JobCancelledError, JobFailedError } from './namespaces/job-status';
 export type { DelegationFailure } from './namespaces/delegation';
 
@@ -127,10 +123,28 @@ export type {
   ResourceDescriptor,
   TagCategory,
   TagSchema,
-  // What a delegated job completes with, and who signed in
-  JobCompleteCommand,
-  MarkJobCompleteCommand,
-  YieldJobCompleteCommand,
+  // A job: what is asked for, how it stands in each status it has, its result,
+  // what its holder says of it, and what the queue answers whoever holds,
+  // releases or stops one
+  Job,
+  JobAnnouncement,
+  JobCancelled,
+  JobComplete,
+  JobDescription,
+  JobFailed,
+  JobListRequest,
+  JobListResponse,
+  JobPending,
+  JobProgress,
+  JobReached,
+  JobReply,
+  JobResult,
+  JobRunning,
+  JobTakeReply,
+  JobType,
+  JobWorkersOfAccount,
+  // Who somebody is, and who signed in
+  Agent,
   UserResponse,
   // The options the client's methods take
   ClaimOptions,
@@ -216,6 +230,12 @@ export {
   isTag,
 } from '@xynolog/core';
 
+// A rectangle on a page of a PDF, read from the FragmentSelector that holds it
+// and written as one, so that no program takes a fragment apart or puts one
+// together by hand. Every SDK has the two, and
+// protocol/specs/src/annotations/pdf-fragment-cases.json holds them to one answer.
+export { pdfFragment, pdfRectangle } from '@xynolog/core';
+
 // The annotation builders. A worker finds the words its model quoted in a
 // text (`reconcile`), builds the annotation of the span (`annotationOfSpan`),
 // or of a resource as a whole (`annotationOfResource`), and commits it
@@ -267,9 +287,11 @@ export type {
   BeginAuthorizationOptions,
   ByteSource,
   DeviceCode,
+  MarkAnnotationRequest,
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,
+  PutAnchoredTextRequest,
   PutRepresentationRequest,
   UploadProgress,
 } from '@xynolog/core';
@@ -372,24 +394,3 @@ export * from './state';
 // are awaitable as returned; the bridges are for what `.pipe(...)` gives
 // back, which is a plain Observable.
 export { firstValueFrom, lastValueFrom } from 'rxjs';
-
-// Browser ↔ launcher KB discovery: the domain layer over the launcher's
-// published export view — one validator, typed absent-vs-managed state, and
-// the poll/diff subscription. IO-abstracted: httpDiscovery for the served
-// mount, textDiscovery for any consumer-owned byte source (no fs in the sdk).
-export {
-  parseDiscoveryDocument,
-  httpDiscovery,
-  textDiscovery,
-  subscribeDiscovery,
-} from './discovery';
-export type { DiscoveryTransport } from './discovery';
-export type {
-  DiscoveryAbsentReason,
-  DiscoveryAbsent,
-  DiscoveryManaged,
-  DiscoveryUnchanged,
-  DiscoveryState,
-  DiscoveryRead,
-  DiscoveryDiff,
-} from '@xynolog/core';

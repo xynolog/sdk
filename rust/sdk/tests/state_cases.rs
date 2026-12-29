@@ -43,6 +43,7 @@ use xynolog::types::FrameRefusal;
 use xynolog::types::{BusFrame, ConnectionState, Envelope};
 use xynolog::types::{
     GatherAnnotationOptions, GatherResourceOptions, GenerationJobParams, JobsState, MarkJobParams,
+    UserId,
 };
 use xynolog::types::{KbIdentityConflict, SessionEndReason};
 use xynolog_protocol_data::{
@@ -216,12 +217,6 @@ fn duration_ms(value: &ClientStateUnitsPass) -> Result<f64, String> {
     }
 }
 
-/// A duration an argument states.
-fn argued(value: &Value) -> Result<ClientStateUnitsPass, String> {
-    serde_json::from_value(value.clone())
-        .map_err(|wrong| format!("{value} is no duration: {wrong}"))
-}
-
 fn duration(value: &ClientStateUnitsPass) -> Result<Duration, String> {
     let ms = duration_ms(value)?;
     Duration::try_from_secs_f64(ms / 1000.0).map_err(|wrong| format!("{ms} ms: {wrong}"))
@@ -232,18 +227,6 @@ fn milliseconds(ms: i64) -> Result<Duration, String> {
     u64::try_from(ms)
         .map(Duration::from_millis)
         .map_err(|_| format!("{ms} ms is no duration"))
-}
-
-/// A number of whole milliseconds a method takes.
-fn ms(value: &ClientStateUnitsPass) -> Result<u64, String> {
-    let ms = duration_ms(value)?.round();
-    if (0.0..=u64::MAX as f64).contains(&ms) {
-        Ok(ms as u64)
-    } else {
-        Err(format!(
-            "{ms} ms is no number of milliseconds a method takes"
-        ))
-    }
 }
 
 /// A duration a unit is made with, which it takes in whole milliseconds.
@@ -669,36 +652,33 @@ fn adapters() -> Vec<Adapter> {
         Adapter {
             unit: "yield",
             method: "generate",
-            parameters: &["params", "stallDeadlineMs"],
+            parameters: &["params", "askedOf"],
             call: |unit, args| {
                 let params: GenerationJobParams =
                     serde_json::from_value(field(args, "params")?.clone())
                         .map_err(|wrong| format!("params: {wrong}"))?;
-                let stall_deadline_ms = args
-                    .get("stallDeadlineMs")
-                    .map(|stated| ms(&argued(stated)?))
-                    .transpose()?;
-                unit.as_yield()?.generate(params, stall_deadline_ms);
+                unit.as_yield()?.generate(params, asked_of(args)?.as_ref());
                 Ok(())
             },
         },
         Adapter {
             unit: "yield",
-            method: "dismissProgress",
+            method: "dismissJob",
             parameters: &[],
             call: |unit, _| {
-                unit.as_yield()?.dismiss_progress();
+                unit.as_yield()?.dismiss_job();
                 Ok(())
             },
         },
         Adapter {
             unit: "mark",
             method: "requestDelegate",
-            parameters: &["params"],
+            parameters: &["params", "askedOf"],
             call: |unit, args| {
                 let params: MarkJobParams = serde_json::from_value(field(args, "params")?.clone())
                     .map_err(|wrong| format!("params: {wrong}"))?;
-                unit.as_mark()?.request_delegate(params);
+                unit.as_mark()?
+                    .request_delegate(params, asked_of(args)?.as_ref());
                 Ok(())
             },
         },
@@ -713,14 +693,23 @@ fn adapters() -> Vec<Adapter> {
         },
         Adapter {
             unit: "mark",
-            method: "dismissProgress",
+            method: "dismissJob",
             parameters: &[],
             call: |unit, _| {
-                unit.as_mark()?.dismiss_progress();
+                unit.as_mark()?.dismiss_job();
                 Ok(())
             },
         },
     ]
+}
+
+/// Whom a case asks to do the job, where it asks somebody.
+fn asked_of(args: &Map<String, Value>) -> Result<Option<UserId>, String> {
+    args.get("askedOf")
+        .map(|stated| {
+            serde_json::from_value(stated.clone()).map_err(|wrong| format!("askedOf: {wrong}"))
+        })
+        .transpose()
 }
 
 fn adapter(unit: &str, method: &str) -> Result<Adapter, String> {
@@ -922,23 +911,13 @@ fn readers() -> Vec<Reader> {
         },
         Reader {
             unit: "yield",
-            member: "progress",
-            read: |unit| member(unit.as_yield()?.progress(), model),
-        },
-        Reader {
-            unit: "yield",
-            member: "outcome",
-            read: |unit| member(unit.as_yield()?.outcome(), model),
+            member: "job",
+            read: |unit| member(unit.as_yield()?.job(), model),
         },
         Reader {
             unit: "yield",
             member: "failure",
             read: |unit| member(unit.as_yield()?.failure(), maybe(delegation_failure)),
-        },
-        Reader {
-            unit: "yield",
-            member: "jobId",
-            read: |unit| member(unit.as_yield()?.job_id(), model),
         },
         Reader {
             unit: "mark",
@@ -952,23 +931,13 @@ fn readers() -> Vec<Reader> {
         },
         Reader {
             unit: "mark",
-            member: "progress",
-            read: |unit| member(unit.as_mark()?.progress(), model),
-        },
-        Reader {
-            unit: "mark",
-            member: "progressMotivation",
-            read: |unit| member(unit.as_mark()?.progress_motivation(), model),
+            member: "job",
+            read: |unit| member(unit.as_mark()?.job(), model),
         },
         Reader {
             unit: "mark",
             member: "failure",
             read: |unit| member(unit.as_mark()?.failure(), maybe(delegation_failure)),
-        },
-        Reader {
-            unit: "mark",
-            member: "jobId",
-            read: |unit| member(unit.as_mark()?.job_id(), model),
         },
         Reader {
             unit: "jobs",
@@ -1037,28 +1006,6 @@ fn matches(expected: &Value, actual: &Reading) -> bool {
 
 // ── The transport ───────────────────────────────────────────────────────
 
-fn jobs(operation: &str, _asked: &Map<String, Value>) -> Result<Option<Value>, String> {
-    match operation {
-        "job:create" => Ok(Some(json!({ "jobId": "job-1" }))),
-        "job:status-requested" => Ok(Some(json!({
-            "status": "running",
-            "metadata": {
-                "id": "job-1",
-                "type": "mark",
-                "userId": "did:web:example.org:users:alice",
-                "created": "2026-10-01T00:00:00.000Z",
-                "revision": 2,
-                "retryCount": 0,
-                "maxRetries": 1,
-            },
-            "params": { "resourceId": "res-1" },
-            "startedAt": "2026-10-01T00:00:01.000Z",
-            "progress": {},
-        }))),
-        other => Err(format!("{other} is refused here")),
-    }
-}
-
 /// A response the transport gives: one, or none for a reply that carries none.
 fn response(value: &Value) -> Result<Option<Value>, String> {
     Ok(match resolved(value)? {
@@ -1084,9 +1031,6 @@ fn transport_of(stated: &ClientStateUnitsTransport) -> Result<FaultyTransport, S
             })
         }
         ClientStateUnitsAnswers::Refuses => FaultyTransport::new(BRIDGED_CHANNELS, schedule),
-        ClientStateUnitsAnswers::Jobs => {
-            FaultyTransport::answering(BRIDGED_CHANNELS, schedule, jobs)
-        }
     };
     for (operation, responses) in stated.replies.iter().flatten() {
         let responses = responses

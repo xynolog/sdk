@@ -51,7 +51,7 @@ describe('useEventSubscription', () => {
     });
 
     it('delivers browse:resource-open to a subscriber — the tour imperative', () => {
-      // The channel is bridged (BRIDGED_BROADCASTS), so a launcher emit
+      // The channel is bridged (BRIDGED_BROADCASTS), so another client's emit
       // arrives on this bus over SSE; the viewer's handler turns it into
       // routes.resourceDetail → nav:push. This pins the subscription half.
       const handler = vi.fn();

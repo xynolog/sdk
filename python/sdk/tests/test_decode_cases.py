@@ -72,7 +72,7 @@ def test_the_runner_found_the_tables_cases() -> None:
     # A refusal is of a charset, where the type is one that is decoded, or of the type itself: the table has one
     # whose text is derived from its bytes, and one with no text.
     refused_of = {text_source_of(case.content_type) for case in TABLE.cases if isinstance(case, TextDecodeCasesRefused)}
-    assert refused_of == {"decode", "pdf-text-layer", "none"}
+    assert refused_of == {"decode", "derived", "none"}
     assert sum(isinstance(case, TextEncodingCasesEveryByte) for case in ENCODINGS.cases) >= 29
     assert any(isinstance(case, TextEncodingCasesBytes) for case in ENCODINGS.cases)
     assert any(isinstance(case, TextEncodingCasesRefused) for case in ENCODINGS.cases)

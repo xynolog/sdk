@@ -98,6 +98,25 @@ let cases =
                         O.constructor "A" ~about:"It is {a}."; O.constructor "B";
                       ]));
             ]));
+    case "a record's doc and its fields' are attributes"
+      (writes
+         "type t = { a : int; [@ocaml.doc \"One.\"] b : int } [@@ocaml.doc \
+          \"It.\"]\n"
+         (ml
+            [
+              O.type_item
+                (O.type_declaration "t" ~about:"It."
+                   ~documented:[ ("a", "One.") ]
+                   (Record [ ("a", O.type_ "int"); ("b", O.type_ "int") ]));
+            ]));
+    case "a doc of a field the record has not is refused" (fun () ->
+        Alcotest.check_raises "no field"
+          (Invalid_argument "Ocaml_syntax: \"b\", documented, is no field")
+          (fun () ->
+            ignore
+              (O.record_constructor "A"
+                 ~documented:[ ("b", "None.") ]
+                 [ ("a", O.type_ "int") ])));
     case "a GADT's constructor states its result"
       (writes "type packed = Packed : 'a box -> packed\n"
          (ml

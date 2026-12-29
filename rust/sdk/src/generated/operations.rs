@@ -107,6 +107,11 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "job:create-failed",
     },
     Operation {
+        request: "job:ask",
+        result: "job:ask-ok",
+        failure: "job:ask-failed",
+    },
+    Operation {
         request: "job:status-requested",
         result: "job:status-result",
         failure: "job:status-failed",
@@ -117,9 +122,19 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "job:list-failed",
     },
     Operation {
-        request: "job:limits-requested",
-        result: "job:limits-result",
-        failure: "job:limits-failed",
+        request: "job:take",
+        result: "job:take-ok",
+        failure: "job:take-failed",
+    },
+    Operation {
+        request: "job:claim",
+        result: "job:claimed",
+        failure: "job:claim-failed",
+    },
+    Operation {
+        request: "job:settle",
+        result: "job:settle-ok",
+        failure: "job:settle-failed",
     },
     Operation {
         request: "job:cancel-requested",
@@ -127,9 +142,19 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "job:cancel-failed",
     },
     Operation {
-        request: "job:claim",
-        result: "job:claimed",
-        failure: "job:claim-failed",
+        request: "job:register-workers",
+        result: "job:register-workers-ok",
+        failure: "job:register-workers-failed",
+    },
+    Operation {
+        request: "job:workers-requested",
+        result: "job:workers-result",
+        failure: "job:workers-failed",
+    },
+    Operation {
+        request: "job:append",
+        result: "job:append-ok",
+        failure: "job:append-failed",
     },
     Operation {
         request: "conversation:start-run",
@@ -207,11 +232,6 @@ pub const OPERATIONS: &[Operation] = &[
         failure: "weave:rebuild-failed",
     },
     Operation {
-        request: "smelt:rebuild-anchors",
-        result: "smelt:rebuild-anchors-ok",
-        failure: "smelt:rebuild-anchors-failed",
-    },
-    Operation {
         request: "yield:create",
         result: "yield:create-ok",
         failure: "yield:create-failed",
@@ -266,8 +286,4 @@ pub const FAILURE_NAMES: &[(&str, &[&str])] = &[
     ("match:search-requested", &["referenceId"]),
 ];
 /// The operations that report the limits of the engines a service holds a client for.
-pub const LIMITS_OPERATIONS: &[&str] = &[
-    "gather:limits-requested",
-    "job:limits-requested",
-    "match:limits-requested",
-];
+pub const LIMITS_OPERATIONS: &[&str] = &["gather:limits-requested", "match:limits-requested"];

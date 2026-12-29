@@ -29,7 +29,7 @@ public struct Bus: Sendable {
       source.dispose()
       throw error
     }
-    return Typed(channel: channel.name, stamps: channel.stamps, source: source)
+    return Typed(channel: channel.name, source: source)
   }
   public func frames<Payload>(_ channel: ScopedChannel<Payload>, resource: ResourceId) async throws
     -> Typed<Payload>
@@ -41,8 +41,7 @@ public struct Bus: Sendable {
       hold.dispose()
       throw error
     }
-    return Typed(
-      channel: channel.name, stamps: channel.stamps, source: source, resource: resource, hold: hold)
+    return Typed(channel: channel.name, source: source, resource: resource, hold: hold)
   }
   public func request<Request, Result, Failure>(
     _ operation: Operation<Request, Result, Failure>, _ payload: Request, timeoutMs: Int? = nil
@@ -129,8 +128,7 @@ private func failed<Request, Result, Failure>(
 ) throws(Fault) -> Failure {
   let named = request.filter { operation.failureNames.contains($0.key) }
   return try held(
-    Failure.self, named.merging(error) { _, written in written }, on: operation.failure.name,
-    stamps: operation.failure.stamps)
+    Failure.self, named.merging(error) { _, written in written }, on: operation.failure.name)
 }
 
 /// A request of the operation whose request channel is `operation`, over `transport`, as far as
@@ -164,8 +162,7 @@ func readAnswer<Request, Result, Failure>(
   _ answer: ReceivedFrame, to operation: Operation<Request, Result, Failure>
 ) throws(TransportError) -> Result {
   do throws(Fault) {
-    return try held(
-      Result.self, answer.payload, on: operation.result.name, stamps: operation.result.stamps)
+    return try held(Result.self, answer.payload, on: operation.result.name)
   } catch {
     throw TransportError(.error, notTheChannels(operation.result.name, error))
   }

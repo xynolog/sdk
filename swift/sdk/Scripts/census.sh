@@ -21,7 +21,6 @@ while IFS= read -r file; do
       if sed -E 's/-> Task<[^{]*\{//g' "$file" | grep -nE '(^|[^[:alnum:]_])Task(\.detached|\.immediate)?[[:space:]]*(<[^>]*>)?[[:space:]]*[({]'; then exit 1; fi;;
     esac;;
   # A test's wait is bounded by testDeadlineMs alone, which withinTestDeadline keeps.
-  ./Tests/XynologTests/TestDeadline.swift) ;;
   ./Tests/*)
     if grep -nE '(^|[^[:alnum:]_])within\(' "$file"; then exit 1; fi;;
   esac
@@ -34,7 +33,6 @@ sed -E 's/[[:space:]]*#.*//' > .build/json-readers <<'READERS'
 ./Sources/Xynolog/CachePersistence.swift 2 # the kept entries' texts, which keptText wrote
 ./Sources/Xynolog/HTTP/JSONNumbers.swift 4 # readJSON and readStreamLine, the readers, and their scan's reading of a string
 ./Sources/Xynolog/HTTP/Requests.swift 1 # what JSONEncoder wrote the line before
-./Sources/Xynolog/Registry/Discovery.swift 1 # the version JSONEncoder wrote the line before
 ./Sources/Xynolog/Registry/Stored.swift 1 # each entry JSONEncoder wrote the line before
 ./Tests/XynologTests/BinaryCasesTests.swift 1 # a representation the SDK wrote
 ./Tests/XynologTests/CacheCasesTests.swift 1 # what the SDK stored, which the test holds to what it wrote
@@ -51,6 +49,7 @@ sed -E 's/[[:space:]]*#.*//' > .build/json-readers <<'READERS'
 ./Tests/XynologTests/ServiceTextsTests.swift 1 # what JSONEncoder wrote
 ./Tests/XynologTests/UnionSignatureTests.swift 3 # the test's own text
 ./Tests/XynologTests/WireTests.swift 3 # the test's own text, and what JSONEncoder wrote of it
+./Tests/XynologTests/WorkerWorld.swift 1 # the test's own text
 READERS
 while IFS= read -r file; do
   reads=$(tr '\n' ' ' < "$file" | sed -E 's/[[:space:]]+/ /g; s/JSONDecoder\(\)\.decode\( ?[^(),]*, from: JSONEncoder\(\)\.encode\(//g' |

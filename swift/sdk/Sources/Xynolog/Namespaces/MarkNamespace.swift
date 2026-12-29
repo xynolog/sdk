@@ -1,16 +1,17 @@
 struct MarkNamespace: MarkNamespaceProtocol {
   let wire: Bus
   let bus: EventBus
-  let transport: any Transport
-  let lifetime: Lifetime
-  let timing: ClientTiming
-  let clock: any Clock<Duration>
-  func annotation(_ input: CreateAnnotationRequest, instrument: [Instrument]?) async throws
+  let following: Following
+  func annotation(_ input: MarkAnnotationRequest, instrument: [Instrument]?) async throws
     -> MarkCreateOkResponse
   {
-    try await wire.request(
+    let annotation = CreateAnnotationRequest(
+      motivation: input.motivation, target: input.target, body: input.body)
+    return try await wire.request(
       Operations.markCreateRequest,
-      MarkCreateRequest(resourceId: input.target.source, request: input, instrument: instrument)
+      MarkCreateRequest(
+        resourceId: input.target.source, request: annotation, instrument: instrument,
+        jobId: input.jobId, attempt: input.attempt)
     ).response
   }
   func delete(resourceId: ResourceId, annotationId: AnnotationId, instrument: [Instrument]?)
@@ -46,14 +47,10 @@ struct MarkNamespace: MarkNamespaceProtocol {
       MarkNameConversationCommand(
         conversationId: conversationId, name: name, instrument: instrument))
   }
-  func delegate(resourceId: ResourceId, params: MarkJobParams) -> Delegation<
-    MarkJobCompleteCommand
-  > {
-    let clock = clock
-    return follow(
-      create: .markJobCreateCommand(MarkJobCreateCommand(resourceId: resourceId, params: params)),
-      wire: wire, bus: bus, transport: transport, lifetime: lifetime, timing: timing,
-      clock: clock, completion: MarkJobCompleteCommand.self)
+  func delegate(resourceId: ResourceId, params: MarkJobParams, askedOf: UserId?) -> Delegation {
+    following.follow(
+      .markJobDescription(MarkJobDescription(resourceId: resourceId, params: params)),
+      askedOf: askedOf)
   }
   func request(source: ResourceId, selector: AnnotationSelector, motivation: Motivation)
     throws

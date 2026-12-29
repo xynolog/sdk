@@ -1,542 +1,362 @@
-{-# LANGUAGE GADTs #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
+-- | Following a job (protocol/contract/JOBS.md § Following a job), through the
+-- methods that delegate one: 'Mark.delegate', 'Yield.delegate' and
+-- 'Yield.delegateAnchoredText'.
 module DelegationCases (delegationCases) where
 
-import Control.Concurrent.Async (async, cancel, poll, wait)
+import Control.Concurrent.Async (Async, async, cancel, poll, wait, waitCatch, withAsync)
 import Control.Concurrent.STM
-import Control.Exception (bracket, toException, try)
-import Control.Monad (forM_, unless, void)
+import Control.Exception (SomeException, fromException, try)
+import Control.Monad (forM_)
 import ControlledTime qualified as Time
-import Data.Aeson (FromJSON, Result (..), Value (..), fromJSON, object, toJSON, (.=))
-import Data.Aeson.KeyMap qualified as KM
-import Data.Map.Strict qualified as Map
+import Data.Aeson (Value (..), object, toJSON, (.=))
+import Data.Aeson.Types (Pair)
+import Data.Maybe (isJust, isNothing)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
+import JobStage
 import Streaming.Prelude qualified as Stream
-import System.Timeout (timeout)
-import Xynolog.Bus qualified as Bus
-import Xynolog.Channels qualified as Channel
+import Xynolog.Channels (channelNames)
 import Xynolog.Client qualified as Client
-import Xynolog.Content qualified as Content
-import Xynolog.Delegation qualified as Report
+import Xynolog.Delegation qualified as Delegation
 import Xynolog.ErrorCodes qualified as Code
-import Xynolog.Errors (BusRequestError (..), TransportError (..), requestFailureOf)
 import Xynolog.Mark qualified as Mark
 import Xynolog.Running qualified as Running
-import Xynolog.Timing qualified as Timing
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Transport qualified as Transport
 import Xynolog.Types
 import Xynolog.Yield qualified as Yield
 
-require :: String -> Bool -> IO ()
-require label good = unless good (ioError (userError label))
+delegationCases :: IO ()
+delegationCases = namedCases "following a job" cases
 
-fixture :: (FromJSON value) => Map.Map Text Value -> Text -> IO value
-fixture fixtures name = case Map.lookup name fixtures of
-  Nothing -> ioError (userError ("missing follower fixture " ++ Text.unpack name))
-  Just value -> case fromJSON value of Error message -> ioError (userError message); Success parsed -> pure parsed
+type Followed = Running.Running Job JobComplete
 
-payload :: Channel.Channel scope value -> value -> BusFramePayload
-payload channel value = case Channel.encodePayload channel value of Object fields -> BusFramePayload fields; _ -> error "follower payload is not an object"
+-- | A job of res-1 as the queue has it in a state, at a revision, with more of
+-- its members.
+asQueued :: Text -> Text -> Integer -> [Pair] -> Value
+asQueued identity status revision more =
+  with more . with byState $
+    object
+      [ "status" .= status,
+        "metadata"
+          .= object
+            [ "id" .= identity,
+              "type" .= ("mark" :: Text),
+              "userId" .= alice,
+              "created" .= ("2026-10-01T00:00:00.000Z" :: Text),
+              "revision" .= revision,
+              "retryCount" .= (0 :: Integer),
+              "maxRetries" .= (1 :: Integer)
+            ],
+        "params" .= with ["resourceId" .= ("res-1" :: Text)] highlighting
+      ]
+  where
+    alice = "did:web:kb.example.org:users:alice" :: Text
+    begun = ["attempt" .= (1 :: Integer), "holder" .= bob, "startedAt" .= ("2026-10-01T00:00:01.000Z" :: Text), "progress" .= object []]
+    over' = ["completedAt" .= ("2026-10-01T00:00:05.000Z" :: Text)]
+    byState = case status of
+      "running" -> begun ++ ["heardAt" .= ("2026-10-01T00:00:02.000Z" :: Text)]
+      "complete" -> begun ++ over'
+      "failed" -> begun ++ over' ++ ["error" .= ("the model refused" :: Text)]
+      "cancelled" -> over' ++ ["cancelRequested" .= object ["by" .= alice, "at" .= ("2026-10-01T00:00:04.000Z" :: Text)]]
+      _ -> []
 
-data Rig = Rig
-  { client :: Client.Client,
-    input :: Transport.TransportInput,
-    time :: Time.ControlledTime,
-    requests :: TQueue BusFrame,
-    holdCreate :: TVar Bool,
-    holdStatus :: TVar Bool,
-    statusValue :: TVar Job,
-    jobId :: JobId,
-    resourceId :: ResourceId,
-    fixtures :: Map.Map Text Value
-  }
+bob :: Text
+bob = "did:web:kb.example.org:users:bob"
 
--- | A fixture's metadata and params as those of the job of a type a rig follows.
-followed :: JobId -> JobType -> JobMetadata -> JobMetadata
-followed identity kind metadata = metadata {jobMetadataId = identity, jobMetadataType = kind}
+-- | job-1 as the queue has it.
+job :: Text -> Integer -> Value
+job status revision = asQueued "job-1" status revision []
 
-about :: ResourceId -> JobParams -> JobParams
-about resource params = params {jobParamsResourceId = resource}
+-- | A client whose creation of a job is answered with job-1, and whose asks for
+-- its status with each of these, and what befalls each answer.
+following :: [Meets] -> [Value] -> (Stage -> IO result) -> IO result
+following schedule statuses use = withStage schedule $ \stage -> answers stage statuses >> use stage
 
--- | The followed job, of the type given, as the queue holds it running since a revision.
-runningJob :: Rig -> JobType -> Integer -> IO Job
-runningJob rig kind revision = do
-  held <- fixture (fixtures rig) "JobRunning"
-  pure (JobJobRunning held {jobRunningMetadata = (followed (jobId rig) kind (jobRunningMetadata held)) {jobMetadataRevision = revision}, jobRunningParams = about (resourceId rig) (jobRunningParams held)})
+answers :: Stage -> [Value] -> IO ()
+answers stage statuses = script stage "job:create" [job "pending" 1] >> script stage "job:status-requested" statuses
 
--- | The followed job, of the type given, as the queue holds it completed with a result.
-completedJob :: Rig -> JobType -> JobStoredResult -> IO Job
-completedJob rig kind result = do
-  held <- fixture (fixtures rig) "JobComplete"
-  pure (JobJobComplete held {jobCompleteMetadata = followed (jobId rig) kind (jobCompleteMetadata held), jobCompleteParams = about (resourceId rig) (jobCompleteParams held), jobCompleteResult = result})
+-- | A highlighting of res-1, asked for.
+asks :: Stage -> IO Followed
+asks stage = do
+  resource <- decoded "res-1"
+  params <- decoded highlighting
+  Mark.delegate (Client.mark (client stage)) resource params Nothing
 
--- | The followed job as the queue holds it failed for good.
-failedJob :: Rig -> IO Job
-failedJob rig = do
-  held <- fixture (fixtures rig) "JobFailed"
-  pure (JobJobFailed held {jobFailedMetadata = followed (jobId rig) JobTypeMark (jobFailedMetadata held), jobFailedParams = about (resourceId rig) (jobFailedParams held), jobFailedError = "the worker gave up", jobFailedFailureClass = Just FailureClassDeterministic})
+-- | What a follower gave, in order, and how it ended.
+type Told = ([Job], Either SomeException JobComplete)
 
--- | The followed job as the queue holds it cancelled.
-cancelledJob :: Rig -> IO Job
-cancelledJob rig = do
-  held <- fixture (fixtures rig) "JobCancelled"
-  pure (JobJobCancelled held {jobCancelledMetadata = followed (jobId rig) JobTypeMark (jobCancelledMetadata held), jobCancelledParams = about (resourceId rig) (jobCancelledParams held)})
-
-newRig :: Map.Map Text Value -> Time.ControlledTime -> IO Rig
-newRig samples clock = do
-  calls <- newTQueueIO
-  createHeld <- newTVarIO False
-  statusHeld <- newTVarIO False
-  ids <- newTVarIO (0 :: Integer)
-  sourceCell <- newEmptyTMVarIO
-  identity <- either (ioError . userError) pure (mkJobId "followed-job")
-  resource <- either (ioError . userError) pure (mkResourceId "followed-resource")
-  held <- fixture samples "JobRunning"
-  current <- newTVarIO (JobJobRunning held {jobRunningMetadata = followed identity JobTypeMark (jobRunningMetadata held), jobRunningParams = about resource (jobRunningParams held)})
-  let answer :: Channel.Channel scope value -> Maybe Text -> value -> IO ()
-      answer channel correlation value = do
-        source <- atomically (readTMVar sourceCell)
-        Transport.receive source (BusFrame (Channel.channelName channel) correlation (payload channel value) Nothing)
-      send frame = do
-        atomically (writeTQueue calls frame)
-        let correlation = busFrameCorrelationId frame
-        if busFrameChannel frame == Channel.channelName Channel.JobCreate
-          then do
-            kept <- readTVarIO createHeld
-            unless kept (answer Channel.JobCreated correlation (JobCreatedResult (JobCreatedResultResponse identity)))
-          else
-            if busFrameChannel frame == Channel.channelName Channel.JobStatusRequested
-              then do
-                kept <- readTVarIO statusHeld
-                unless kept (readTVarIO current >>= answer Channel.JobStatusResult correlation . (\value -> JobStatusResult value))
-              else
-                if busFrameChannel frame == Channel.channelName Channel.JobCancelRequested
-                  then do
-                    value <- fixture samples "JobCancelResultBusEnvelope"
-                    answer Channel.JobCancelOk correlation value
-                  else ioError (userError ("unexpected follower request " ++ show frame))
-        pure Nothing
-      unexpected :: IO value
-      unexpected = ioError (userError "unexpected content call in follower test")
-      content =
-        Content.ContentTransport
-          (\_ _ -> unexpected)
-          (\_ _ _ -> unexpected)
-          (\_ _ _ _ -> unexpected)
-          (\_ _ -> unexpected)
-          (\_ _ -> unexpected)
-          (\_ _ _ -> unexpected)
-          (\_ -> unexpected)
-          (\_ -> unexpected)
-          (\_ -> unexpected)
-          (\_ -> unexpected)
-          (\_ _ -> unexpected)
-          (pure ())
-      options =
-        Bus.BusOptions
-          (Time.now clock)
-          (Time.waitUntil clock)
-          (atomically $ do modifyTVar' ids (+ 1); Text.pack . show <$> readTVar ids)
-  (carrier, source) <- Transport.newTransport (Transport.TransportOptions "local://follower" (Set.fromList Channel.channelNames) send (pure ()))
-  atomically (putTMVar sourceCell source)
-  Transport.setState source Transport.ConnectionStateConnecting
-  Transport.setState source Transport.ConnectionStateOpen
-  owned <- Client.newClient carrier content Nothing options Settings.protocolClientTiming Settings.protocolTransportTiming Nothing
-  pure (Rig owned source clock calls createHeld statusHeld current identity resource samples)
-
-withRig :: Map.Map Text Value -> (Rig -> IO result) -> IO result
-withRig samples action = Time.newTime >>= \clock -> bracket (newRig samples clock) (Client.dispose . client) action
-
-markRun :: Rig -> IO (Running.Running (JobEvent MarkJobCompleteCommand) MarkJobCompleteCommand)
-markRun rig = fixture (fixtures rig) "MarkJobParams" >>= Mark.delegate (Client.mark (client rig)) (resourceId rig)
-
-nextRequest :: Rig -> Text -> IO BusFrame
-nextRequest rig expected = do
-  frame <- atomically (readTQueue (requests rig))
-  require "follower sent another request" (busFrameChannel frame == expected)
-  pure frame
-
-markDone :: Rig -> IO MarkJobCompleteCommand
-markDone rig = do
-  value <- fixture (fixtures rig) "MarkJobCompleteCommand"
-  pure value {markJobCompleteCommandJobId = jobId rig, markJobCompleteCommandResourceId = resourceId rig}
-
-progress :: Rig -> IO ()
-progress rig = do
-  value <- fixture (fixtures rig) "JobReportProgressCommand"
-  detail <- fixture (fixtures rig) "JobProgress"
-  Transport.receive
-    (input rig)
-    ( BusFrame
-        (Channel.channelName Channel.JobReportProgress)
-        Nothing
-        (payload Channel.JobReportProgress value {jobReportProgressCommandJobId = jobId rig, jobReportProgressCommandResourceId = resourceId rig, jobReportProgressCommandProgress = Just detail})
-        Nothing
+-- | Follows a job in a thread of its own, for as long as an action runs.
+collecting :: Followed -> (Async Told -> TVar [Job] -> IO result) -> IO result
+collecting running' use = do
+  given' <- newTVarIO []
+  withAsync
+    ( do
+        outcome <- try (Running.withReports running' (Stream.mapM_ (\copy -> atomically (modifyTVar' given' (++ [copy])))))
+        (,) <$> readTVarIO given' <*> pure outcome
     )
+    (`use` given')
 
-complete :: Rig -> MarkJobCompleteCommand -> IO ()
-complete rig value =
-  Transport.receive
-    (input rig)
-    ( BusFrame
-        (Channel.channelName Channel.JobComplete)
-        Nothing
-        (payload Channel.JobComplete (JobCompleteCommandMarkJobCompleteCommand value))
-        Nothing
-    )
+-- | Each copy given, as its state and its revision, and the code its follower
+-- failed with.
+said :: Told -> [Text]
+said (copies, outcome) = map copyOf copies ++ either (pure . maybe "no failure of a follower's" delegationFailureCode . Delegation.delegationFailureOf) (const []) outcome
 
--- | The dispatcher's word that the job named was cancelled.
-cancellation :: Rig -> JobId -> IO JobConclusion
-cancellation rig identity = do
-  value <- fixture (fixtures rig) "CancelledJobConclusion"
-  pure (JobConclusionCancelledJobConclusion value {cancelledJobConclusionJobId = identity, cancelledJobConclusionResourceId = resourceId rig, cancelledJobConclusionCancelledBy = Just (cancelledJobConclusionRequester value)})
+copyOf :: Job -> Text
+copyOf copy = case (look ["status"] (toJSON copy), look ["metadata", "revision"] (toJSON copy)) of
+  (Just (String status), Just revision) -> status <> " " <> Text.pack (show (revisionOf revision))
+  other -> Text.pack (show other)
+  where
+    revisionOf value = case value of Number number -> truncate number; _ -> -1 :: Integer
 
--- | The dispatcher's conclusion of an attempt at the followed job whose worker went silent.
-swept :: Rig -> Integer -> Bool -> IO JobConclusion
-swept rig attempt willRetry = do
-  requester <- either (ioError . userError) pure (mkUserId "did:web:example.org:users:alice")
-  dispatcher <- either (ioError . userError) pure (mkUserId "did:web:example.org:services:dispatcher")
-  pure
-    ( JobConclusionFailedJobConclusion
-        FailedJobConclusion
-          { failedJobConclusionUserId = Just dispatcher,
-            failedJobConclusionJobId = jobId rig,
-            failedJobConclusionJobType = JobTypeMark,
-            failedJobConclusionResourceId = resourceId rig,
-            failedJobConclusionOutcome = FailedJobConclusionOutcomeFailed,
-            failedJobConclusionRequester = requester,
-            failedJobConclusionAttempt = attempt,
-            failedJobConclusionError = "worker presumed dead",
-            failedJobConclusionFailureClass = FailureClassTransient,
-            failedJobConclusionWillRetry = willRetry
-          }
-    )
+asked :: Stage -> Text -> IO Int
+asked stage name = length <$> payloadsOn stage name
 
-concluded :: Rig -> JobConclusion -> IO ()
-concluded rig value = Transport.receive (input rig) (BusFrame (Channel.channelName Channel.JobConclude) Nothing (payload Channel.JobConclude value) Nothing)
+-- | How the queue refuses an ask for a job it does not have.
+noSuchJob :: Value
+noSuchJob = object ["code" .= ("not-found" :: Text), "message" .= ("no such job: its record was deleted" :: Text)]
 
--- | The queue's announcement of the followed job as it now has it.
-announced :: Rig -> Job -> IO ()
-announced rig job =
-  Transport.receive (input rig) $
-    BusFrame (Channel.channelName Channel.JobAnnounce) Nothing (payload Channel.JobAnnounce (JobAnnouncement {jobAnnouncementUserId = Nothing, jobAnnouncementJobId = jobId rig, jobAnnouncementJob = Just job})) Nothing
+askAgainWait :: Integer
+askAgainWait = Settings.jobAskAgainMs Settings.protocolClientTiming
 
--- | A frame on one of the job's channels that cannot be read, so may be the
--- job's: its follower asks for its status.
-unread :: Rig -> IO ()
-unread rig = do
-  setback <- swept rig 1 True
-  let lacking = case payload Channel.JobConclude setback of BusFramePayload fields -> BusFramePayload (KM.delete "willRetry" fields)
-  Transport.receive (input rig) (BusFrame (Channel.channelName Channel.JobConclude) Nothing lacking Nothing)
-
--- | The stream drops and opens again before anything else runs.
-reopen :: Rig -> IO ()
-reopen rig = mapM_ (Transport.setState (input rig)) [Transport.ConnectionStateReconnecting, Transport.ConnectionStateConnecting, Transport.ConnectionStateOpen]
-
--- | That nothing more is asked, however long it is waited for.
-asksNoMore :: Rig -> String -> IO ()
-asksNoMore rig label = do
-  Time.advance (time rig) (3600 * 1000000000)
-  atomically (isEmptyTQueue (requests rig)) >>= require label
-
-creationAnswer :: Rig -> BusFrame -> IO ()
-creationAnswer rig frame =
-  Transport.receive
-    (input rig)
-    ( BusFrame
-        (Channel.channelName Channel.JobCreated)
-        (busFrameCorrelationId frame)
-        (payload Channel.JobCreated (JobCreatedResult (JobCreatedResultResponse (jobId rig))))
-        Nothing
-    )
-
-bufferedCases :: Map.Map Text Value -> IO ()
-bufferedCases samples = withRig samples $ \rig -> do
-  atomically (writeTVar (holdCreate rig) True)
-  operation <- markRun rig
-  atomically (isEmptyTQueue (requests rig)) >>= require "constructing a delegation created a job"
-  reports <- newTQueueIO
-  consumer <- async (Running.withReports operation (\events -> Stream.mapM_ (atomically . writeTQueue reports) events))
-  asked <- nextRequest rig (Channel.channelName Channel.JobCreate)
-  progress rig
-  unread rig
-  swept rig 1 True >>= concluded rig
-  done <- markDone rig
-  complete rig done
-  Time.settle
-  atomically (isEmptyTQueue reports) >>= require "a lifecycle frame escaped before the creation report"
-  creationAnswer rig asked
-  wait consumer >>= require "report consumption lost its terminal result" . (== done)
-  notices <- atomically (flushTQueue reports)
-  require
-    "early frames were not released in order after creation"
-    ( case notices of
-        [JobEventCreated _, JobEventProgress _, JobEventRefused refused, JobEventFailed failure, JobEventComplete value] ->
-          refused == JobEventRefusedData "job:conclude" "payload.willRetry" FrameRefusalReasonLacks && jobFailCommandAttempt failure == Just 1 && value == done
-        _ -> False
-    )
-  twice <- try (Running.await operation) :: IO (Either Running.ConsumptionError MarkJobCompleteCommand)
-  require "a delegated job could be created twice" (twice == Left Running.AlreadyConsumed)
-  asksNoMore rig "an ended delegation asked for its job's status"
-
--- | The job as the queue has it, announced or asked for, ends its follower as it says.
-statusCases :: Map.Map Text Value -> IO ()
-statusCases samples = do
-  let unsaid = JobStoredResultEmpty (MkJobStoredResultEmpty KM.empty)
-      ended code message failureClass rig = Left (Report.JobError code (jobId rig) message failureClass Nothing)
-      -- A completion learned from the queue's copy is the job's own, and says nothing the queue does not hold.
-      finished rig =
-        Right
-          MarkJobCompleteCommand
-            { markJobCompleteCommandUserId = Nothing,
-              markJobCompleteCommandInstrument = Nothing,
-              markJobCompleteCommandAttempt = Nothing,
-              markJobCompleteCommandJobId = jobId rig,
-              markJobCompleteCommandJobType = MarkJobCompleteCommandJobTypeMark,
-              markJobCompleteCommandResourceId = resourceId rig,
-              markJobCompleteCommandResult = Nothing
-            }
-      endings =
-        [ (\rig -> completedJob rig JobTypeMark unsaid, finished),
-          (cancelledJob, ended Code.JobCancelled Nothing Nothing),
-          (failedJob, ended Code.JobFailed (Just "the worker gave up") (Just FailureClassDeterministic))
-        ]
-      asked rig job = atomically (writeTVar (statusValue rig) job) >> unread rig
-      told = [announced, asked]
-  forM_ ((,) <$> told <*> endings) $ \(tell, (queued, expected)) -> withRig samples $ \rig -> do
-    operation <- markRun rig
-    worker <- async (try (Running.await operation) :: IO (Either Report.JobError MarkJobCompleteCommand))
-    void (nextRequest rig (Channel.channelName Channel.JobCreate))
-    queued rig >>= tell rig
-    outcome <- wait worker
-    require ("a copy of the job that is an end did not end the follower as it says: " ++ show outcome) (outcome == expected rig)
-  forM_ ((,) <$> told <*> [True, False]) $ \(tell, wrongType) -> withRig samples $ \rig -> do
-    otherResult <- fixture samples "YieldJobDone"
-    queued <- if wrongType then completedJob rig JobTypeYield unsaid else completedJob rig JobTypeMark (JobStoredResultJobResult (JobResultYieldJobDone otherResult))
-    operation <- markRun rig
-    worker <- async (try (Running.await operation) :: IO (Either TransportError MarkJobCompleteCommand))
-    void (nextRequest rig (Channel.channelName Channel.JobCreate))
-    tell rig queued
-    wait worker >>= require "another verb's job became this job's completion" . either ((== Code.TransportError) . transportErrorCode) (const False)
-
--- | A cancellation the dispatcher announces ends the follower of its job alone, with no status asked for.
-announcedCancellationCase :: Map.Map Text Value -> IO ()
-announcedCancellationCase samples = withRig samples $ \rig -> do
-  operation <- markRun rig
-  notices <- newTQueueIO
-  worker <- async (try (Running.withReports operation (Stream.mapM_ (atomically . writeTQueue notices))) :: IO (Either Report.JobError MarkJobCompleteCommand))
-  void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  another <- either (ioError . userError) pure (mkJobId "another-job")
-  cancellation rig another >>= concluded rig
-  progress rig
-  cancellation rig (jobId rig) >>= concluded rig
-  outcome <- wait worker
-  require ("an announced cancellation did not end its job's follower: " ++ show outcome) (outcome == Left (Report.JobError Code.JobCancelled (jobId rig) Nothing Nothing Nothing))
-  given <- atomically (flushTQueue notices)
-  require "another job's cancellation was not passed over" (case given of [JobEventCreated _, JobEventProgress _] -> True; _ -> False)
-  asksNoMore rig "a job announced as cancelled was asked for its status"
-
--- | The conclusion of a job whose worker went silent is the job:fail it stands for: a setback says what a job:fail
--- names and nothing else, and one that is final ends the follower with its class.
-sweptCase :: Map.Map Text Value -> IO ()
-sweptCase samples = withRig samples $ \rig -> do
-  operation <- markRun rig
-  notices <- newTQueueIO
-  worker <- async (try (Running.withReports operation (Stream.mapM_ (atomically . writeTQueue notices))) :: IO (Either Report.JobError MarkJobCompleteCommand))
-  void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  atomically (readTQueue notices) >>= \notice -> require "creation was not the first report" (case notice of JobEventCreated _ -> True; _ -> False)
-  swept rig 1 True >>= concluded rig
-  setback <- atomically (readTQueue notices)
-  require
-    ("a swept attempt is not the job:fail it stands for: " ++ show setback)
-    ( toJSON setback
-        == object
-          [ "kind" .= ("failed" :: Text),
-            "data"
-              .= object
-                [ "_userId" .= ("did:web:example.org:services:dispatcher" :: Text),
-                  "resourceId" .= resourceId rig,
-                  "jobId" .= jobId rig,
-                  "jobType" .= JobTypeMark,
-                  "attempt" .= (1 :: Integer),
-                  "error" .= ("worker presumed dead" :: Text),
-                  "failureClass" .= FailureClassTransient,
-                  "willRetry" .= True
-                ]
+cases :: [(String, IO ())]
+cases =
+  [ ( "a delegation asks for nothing before it is followed, and is followed once",
+      following [] [] $ \stage -> do
+        running' <- asks stage
+        quiet
+        channelsSent stage >>= \sent' -> equal "sent before it is followed" sent' []
+        collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (job "complete" 2)
+          _ <- wait follower
+          twice <- try (Running.await running')
+          equal "followed again" (either Just (const Nothing) twice) (Just Running.AlreadyConsumed)
+          asked stage "job:create" >>= \count -> equal "jobs asked for" count 1
+    ),
+    ( "a follower gives the job at each change, and ends with it",
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          let held' = asQueued "job-1" "running" 3 ["progress" .= object ["percentage" .= (40 :: Integer)]]
+              complete = asQueued "job-1" "complete" 4 ["result" .= object ["found" .= (3 :: Integer)], "made" .= object ["annotations" .= (2 :: Integer)]]
+          announce stage (job "running" 2)
+          announce stage held'
+          announce stage complete
+          -- Once it has ended, nothing more is given.
+          announce stage (job "running" 5)
+          told <- wait follower
+          equal "what it gave" (said told) ["pending 1", "running 2", "running 3", "complete 4"]
+          equal "a copy is given as the queue announced it" (map toJSON (take 1 (drop 2 (fst told)))) [held']
+          equal "its result is the job that is complete" (either (const Null) toJSON (snd told)) complete
+    ),
+    ( "awaited, a delegation gives the job once it is complete",
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> withAsync (Running.await running') $ \follower -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (job "running" 2)
+          quiet
+          poll follower >>= require "it ended before the job did" . isNothing
+          announce stage (job "complete" 3)
+          wait follower >>= \done -> equal "the job" (toJSON done) (job "complete" 3)
+    ),
+    ( "each delegation asks for a job of its own, and of whom it is told",
+      withStage (replicate 5 Lost) $ \stage -> do
+        let linking = object ["motivation" .= ("linking" :: Text), "entityTypes" .= ["Person" :: Text], "includeDescriptiveReferences" .= True]
+            reading = object ["yields" .= ("anchored-text" :: Text), "mediaType" .= ("application/pdf" :: Text)]
+            writing = with ["context" .= gathered (object ["kind" .= ("resource" :: Text), "resource" .= described "res-1"])] generation
+            marking = object ["jobType" .= ("mark" :: Text), "resourceId" .= ("res-1" :: Text), "params" .= linking]
+        script stage "job:create" (replicate 5 (job "pending" 1))
+        first <- decoded "res-1"
+        second <- decoded "res-2"
+        person <- decoded (String bob)
+        params <- decoded linking
+        delegations <-
+          (++)
+            <$> mapM (Mark.delegate (Client.mark (client stage)) first params) [Nothing, Nothing, Just person]
+            <*> sequence
+              [ decoded reading >>= \text -> Yield.delegateAnchoredText (Client.yield (client stage)) second text (Just person),
+                decoded writing >>= \resource -> Yield.delegate (Client.yield (client stage)) resource Nothing
+              ]
+        followers <- traverse' delegations $ \(count, running') -> async (Running.await running') <* awaitSent stage "job:create" count
+        created <- payloadsOn stage "job:create"
+        mapM_ cancel followers
+        require "a creation names no key" (all (isJust . look ["key"]) created)
+        equal "each has a key of its own" (Set.size (Set.fromList (map (show . look ["key"]) created))) 5
+        equal
+          "what each asks for"
+          (map (without "key") created)
+          [ object ["job" .= marking],
+            object ["job" .= marking],
+            object ["job" .= marking, "askedOf" .= bob],
+            object ["job" .= object ["jobType" .= ("yield" :: Text), "resourceId" .= ("res-2" :: Text), "params" .= reading], "askedOf" .= bob],
+            object ["job" .= object ["jobType" .= ("yield" :: Text), "params" .= writing]]
           ]
+    ),
+    ( "what is announced before the answer that names the job is given after it",
+      following [AnsweredAfter 1000] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (asQueued "job-2" "complete" 9 [])
+          announce stage (job "running" 2)
+          announce stage (job "complete" 3)
+          passing stage 1000
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
+    ),
+    ( "a copy no later than the last, and one of another job, are not given",
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          mapM_ (announce stage) [job "running" 3, job "running" 2, job "cancelled" 3, asQueued "job-2" "failed" 9 [], job "complete" 4]
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 3", "complete 4"]
+    ),
+    ( "a job that failed is given, and then its follower fails with its error",
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (asQueued "job-1" "failed" 3 ["error" .= ("the worker gave up" :: Text), "failureClass" .= ("transient" :: Text)])
+          told <- wait follower
+          equal "what it gave" (said told) ["pending 1", "failed 3", "job.failed"]
+          identity <- decoded "job-1"
+          equal "why" (either fromException (const Nothing) (snd told)) (Just (Delegation.JobError Code.JobFailed identity "the worker gave up" (Just FailureClassTransient)))
+    ),
+    ( "a job that was cancelled is given, and then its follower fails",
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          announce stage (job "cancelled" 2)
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "cancelled 2", "job.cancelled"]
+    ),
+    ( "an attempt that failed and is tried again is no end",
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          _ <- awaitSent stage "job:create" 1
+          let over' = ["lastAttempt" .= object ["attempt" .= (1 :: Integer), "holder" .= bob, "endedAt" .= ("2026-10-01T00:00:20.000Z" :: Text), "error" .= ("busy" :: Text), "failureClass" .= ("transient" :: Text)]]
+          mapM_ (announce stage) [job "running" 2, asQueued "job-1" "pending" 3 over', job "running" 4, job "complete" 5]
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "pending 3", "running 4", "complete 5"]
+    ),
+    ( "a follower waits for as long as its job does, and asks for nothing",
+      -- Whoever has a job may need days for it, and one that waits may wait as
+      -- long for somebody to take it.
+      following [] [] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower _ -> do
+          let month = 30 * 24 * 3600 * 1000
+          _ <- awaitSent stage "job:create" 1
+          pass stage month
+          announce stage (job "running" 2)
+          pass stage month
+          channelsSent stage >>= \sent' -> equal "sent" sent' ["job:create"]
+          announce stage (job "complete" 3)
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
+    ),
+    ( "a refused announcement has the status asked for once the job is named",
+      following [AnsweredAfter 1000, AnsweredAfter 1000] [job "running" 2, job "complete" 3] $ \stage ->
+        asks stage >>= \running' -> collecting running' $ \follower given' -> do
+          _ <- awaitSent stage "job:create" 1
+          refuseAnnouncement stage
+          refuseAnnouncement stage
+          quiet
+          asked stage "job:status-requested" >>= \count -> equal "asks before the job is named" count 0
+          passing stage 1000
+          awaitSent stage "job:status-requested" 1 >>= \asks' -> equal "the ask" asks' [object ["jobId" .= ("job-1" :: Text)]]
+          passing stage 1000
+          atomically (readTVar given' >>= check . (== 2) . length)
+          refuseAnnouncement stage
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
+          asked stage "job:status-requested" >>= \count -> equal "asks" count 2
+    ),
+    ( "an ask that fails with a code the follow rule names is made again after the client's wait",
+      Time.newTime >>= \time -> withStageTimed (Settings.protocolClientTiming {Settings.jobAskAgainMs = 17000}) time channelNames [] $ \stage -> do
+        answers stage [job "complete" 3]
+        refuse stage "job:status-requested" [object ["code" .= ("peer-unavailable" :: Text), "message" .= ("the queue is not connected yet" :: Text)]]
+        running' <- asks stage
+        collecting running' $ \follower given' -> do
+          atomically (readTVar given' >>= check . not . null)
+          reopen stage
+          _ <- awaitSent stage "job:status-requested" 1
+          passing stage 17000
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "complete 3"]
+          asked stage "job:status-requested" >>= \count -> equal "asks" count 2
+    ),
+    ( "an ask that fails with any other code ends the follower with it, and not the job",
+      following [] [] $ \stage -> do
+        refuse stage "job:status-requested" [noSuchJob]
+        running' <- asks stage
+        collecting running' $ \follower given' -> do
+          atomically (readTVar given' >>= check . not . null)
+          reopen stage
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "bus.not-found"]
+          pass stage askAgainWait
+          channelsSent stage >>= \sent' -> equal "sent" sent' ["job:create", "job:status-requested"]
+    ),
+    ( "the queue letting go of the job has its status asked for, which ends the follower",
+      following [] [] $ \stage -> do
+        refuse stage "job:status-requested" [noSuchJob]
+        running' <- asks stage
+        collecting running' $ \follower given' -> do
+          atomically (readTVar given' >>= check . not . null)
+          relay stage (object ["jobId" .= ("job-2" :: Text)])
+          quiet
+          asked stage "job:status-requested" >>= \count -> equal "asks for another's" count 0
+          relay stage (object ["jobId" .= ("job-1" :: Text)])
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "bus.not-found"]
+    ),
+    ( "a drop that is over at once has the status asked for, and the stream's first opening does not",
+      forM_ [True, False] $ \open -> following [] [job "running" 2, job "complete" 3] $ \stage -> do
+        if open then pure () else drops stage
+        running' <- asks stage
+        collecting running' $ \follower given' -> do
+          if open
+            then pure ()
+            else do
+              quiet
+              asked stage "job:create" >>= \count -> equal "asked for before the stream is open" count 0
+              opens stage
+          atomically (readTVar given' >>= check . not . null)
+          quiet
+          asked stage "job:status-requested" >>= \count -> equal "asks at the opening its creation waited for" count 0
+          reopen stage
+          atomically (readTVar given' >>= check . (== 2) . length)
+          payloadsOn stage "job:status-requested" >>= \asks' -> equal "asks after a drop" asks' [object ["jobId" .= ("job-1" :: Text)]]
+          reopen stage
+          wait follower >>= \told -> equal "what it gave" (said told) ["pending 1", "running 2", "complete 3"]
+    ),
+    ( "a follower let go of asks nothing more, and leaves no answer awaited",
+      -- The ask for the job's status is refused for now: the refusal is lost, or
+      -- it arrives and the follower waits to ask again.
+      forM_ [Lost, Answered] $ \met -> following [Answered, met] [] $ \stage -> do
+        refuse stage "job:status-requested" [nobodyConnected]
+        running' <- asks stage
+        collecting running' $ \follower given' -> do
+          atomically (readTVar given' >>= check . not . null)
+          reopen stage
+          _ <- awaitSent stage "job:status-requested" 1
+          cancel follower
+        (_, _, awaited, _) <- atomically (Transport.subscriptions (input stage))
+        equal "answers awaited" awaited []
+        reopen stage
+        pass stage (3600 * 1000)
+        channelsSent stage >>= \sent' -> equal "sent" sent' ["job:create", "job:status-requested"]
+    ),
+    ( "a job that could not be asked for ends its follower with the request's failure",
+      withStage [] $ \stage -> do
+        refuse stage "job:create" [object ["message" .= ("you may not ask for one" :: Text)]]
+        running' <- asks stage
+        collecting running' $ \follower _ -> wait follower >>= \told -> equal "what it gave" (said told) ["bus.rejected"]
+    ),
+    ( "a client that closes ends its followers, one that waits for its job's name among them",
+      forM_ [[], [Lost]] $ \schedule -> following schedule [] $ \stage -> do
+        running' <- asks stage
+        withAsync (Running.await running') $ \follower -> do
+          _ <- awaitSent stage "job:create" 1
+          Client.dispose (client stage)
+          waitCatch follower >>= \outcome -> equal "how it ended" (either Delegation.delegationFailureOf (const Nothing) outcome) (Just (DelegationFailureCodeBusRequest Code.BusRequestClosed))
+          channelsSent stage >>= \sent' -> equal "sent" sent' ["job:create"]
     )
-  swept rig 2 False >>= concluded rig
-  outcome <- wait worker
-  require ("a final sweep did not end the follower as the failure it is: " ++ show outcome) (outcome == Left (Report.JobError Code.JobFailed (jobId rig) (Just "worker presumed dead") (Just FailureClassTransient) Nothing))
-
--- | A generation that says nothing for its deadline is cancelled and ends as
--- stalled, though a frame was refused meanwhile and an ask is unanswered.
-stallCase :: Map.Map Text Value -> IO ()
-stallCase samples = withRig samples $ \rig -> do
-  atomically (writeTVar (holdStatus rig) True)
-  params <- fixture samples "GenerationJobParams"
-  operation <- Yield.delegate (Client.yield (client rig)) params (Just 17)
-  worker <- async (try (Running.await operation) :: IO (Either Report.JobError YieldJobCompleteCommand))
-  void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  runningJob rig JobTypeYield 2 >>= announced rig
-  Time.advance (time rig) 16000000
-  unread rig
-  void (nextRequest rig (Channel.channelName Channel.JobStatusRequested))
-  poll worker >>= require "a generation was given up on before its deadline" . maybe True (const False)
-  Time.advance (time rig) 1000000
-  outcome <- wait worker
-  require ("a stalled generation lost its deadline or job: " ++ show outcome) (outcome == Left (Report.JobError Code.JobStalled (jobId rig) Nothing Nothing (Just 17)))
-  void (nextRequest rig (Channel.channelName Channel.JobCancelRequested))
-  asksNoMore rig "a stalled generation was asked about again"
-
-defaultStallCase :: Map.Map Text Value -> IO ()
-defaultStallCase samples = withRig samples $ \rig -> do
-  params <- fixture samples "GenerationJobParams"
-  let floorMs = Timing.generationStallFloorMs
-  require "the floor case no longer has a sub-floor token budget" (floorMs > Timing.generationStallPerTokenMs)
-  operation <- Yield.delegate (Client.yield (client rig)) params {generationJobParamsMaxTokens = Just 1} Nothing
-  worker <- async (try (Running.await operation) :: IO (Either Report.JobError YieldJobCompleteCommand))
-  void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  runningJob rig JobTypeYield 2 >>= announced rig
-  Time.advance (time rig) ((floorMs - 1) * 1000000)
-  poll worker >>= require "default generation guard fired before its protocol floor" . maybe True (const False)
-  progress rig
-  Time.advance (time rig) ((floorMs - 1) * 1000000)
-  poll worker >>= require "a progress frame did not restart the generation guard" . maybe True (const False)
-  Time.advance (time rig) 1000000
-  outcome <- wait worker
-  require
-    "default generation guard did not end at its restarted deadline"
-    ( either
-        (\problem -> Report.jobErrorCode problem == Code.JobStalled && Report.jobErrorDeadlineMs problem == Just (fromInteger floorMs))
-        (const False)
-        outcome
-    )
-
--- | Answers a status ask with a refusal of the code given.
-refuseStatus :: Rig -> BusFrame -> Maybe CommandErrorCode -> IO ()
-refuseStatus rig ask code =
-  Transport.receive
-    (input rig)
-    ( BusFrame
-        (Channel.channelName Channel.JobStatusFailed)
-        (busFrameCorrelationId ask)
-        (payload Channel.JobStatusFailed (CommandError code "scripted refusal" Nothing))
-        Nothing
-    )
-
--- | An ask that failed with a code the follow rule does not name ends the
--- follower with it, and nothing cancels the job.
-followCase :: Map.Map Text Value -> IO ()
-followCase samples = withRig samples $ \rig -> do
-  atomically (writeTVar (holdStatus rig) True)
-  operation <- markRun rig
-  worker <- async (try (Running.await operation) :: IO (Either BusRequestError MarkJobCompleteCommand))
-  void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  unread rig
-  ask <- nextRequest rig (Channel.channelName Channel.JobStatusRequested)
-  refuseStatus rig ask Nothing
-  outcome <- wait worker
-  require
-    "a refused ask did not end the follower with its code"
-    ( either
-        ( \problem ->
-            busRequestErrorCode problem == Code.BusRequestRejected
-              && requestFailureOf (toException problem) == Just (RequestFailureCodeBusRequest Code.BusRequestRejected)
-              && Report.delegationFailureOf (toException problem) == Just (DelegationFailureCodeBusRequest Code.BusRequestRejected)
-        )
-        (const False)
-        outcome
-    )
-  asksNoMore rig "a follower a refused ask ended cancelled its job or asked again"
-
--- | A drop that is over before the follower runs again is asked about once. A
--- stream handed over with no drop is not, nor the first opening of one that was
--- down when the follower began.
-reopenedCases :: Map.Map Text Value -> IO ()
-reopenedCases samples = do
-  withRig samples $ \rig -> do
-    worker <- markRun rig >>= async . Running.await
-    void (nextRequest rig (Channel.channelName Channel.JobCreate))
-    Time.settle
-    Transport.setState (input rig) Transport.ConnectionStateOpen
-    asksNoMore rig "a stream handed over was taken for one that dropped"
-    reopen rig
-    void (nextRequest rig (Channel.channelName Channel.JobStatusRequested))
-    asksNoMore rig "a drop was asked about twice"
-    completedMark rig worker
-  withRig samples $ \rig -> do
-    atomically (writeTVar (holdCreate rig) True)
-    worker <- markRun rig >>= async . Running.await
-    created <- nextRequest rig (Channel.channelName Channel.JobCreate)
-    unread rig
-    reopen rig
-    unread rig
-    Time.settle
-    atomically (isEmptyTQueue (requests rig)) >>= require "a job with no id yet was asked about"
-    creationAnswer rig created
-    void (nextRequest rig (Channel.channelName Channel.JobStatusRequested))
-    asksNoMore rig "what came up before the job had its id was asked about twice"
-    completedMark rig worker
-  withRig samples $ \rig -> do
-    Transport.setState (input rig) Transport.ConnectionStateReconnecting
-    worker <- markRun rig >>= async . Running.await
-    Time.settle
-    mapM_ (Transport.setState (input rig)) [Transport.ConnectionStateConnecting, Transport.ConnectionStateOpen]
-    void (nextRequest rig (Channel.channelName Channel.JobCreate))
-    asksNoMore rig "a first opening was taken for one after a drop"
-    reopen rig
-    void (nextRequest rig (Channel.channelName Channel.JobStatusRequested))
-    completedMark rig worker
+  ]
   where
-    completedMark rig worker = do
-      done <- markDone rig
-      complete rig done
-      wait worker >>= require "a follower that asked lost its job's completion" . (== done)
-
--- | A follower let go of while an ask is unanswered, while one that failed waits
--- to be made again, or while its job runs, asks nothing more and leaves nothing
--- waiting for an instant.
-letGoCases :: Map.Map Text Value -> IO ()
-letGoCases samples = forM_ [asking, waiting, running] $ \reach -> withRig samples $ \rig -> do
-  atomically (writeTVar (holdStatus rig) True)
-  params <- fixture samples "GenerationJobParams"
-  operation <- Yield.delegate (Client.yield (client rig)) params Nothing
-  worker <- async (Running.await operation)
-  void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  Time.settle
-  reach rig
-  Time.settle
-  Time.awaited (time rig) >>= require "the follower to let go of waits for nothing" . (> 0)
-  cancel worker
-  Time.awaited (time rig) >>= require "a follower let go of still waits for an instant" . (== 0)
-  unread rig
-  reopen rig
-  asksNoMore rig "a follower let go of asked for its job's status"
-  where
-    asking rig = unread rig >> void (nextRequest rig (Channel.channelName Channel.JobStatusRequested))
-    waiting rig = do
-      unread rig
-      ask <- nextRequest rig (Channel.channelName Channel.JobStatusRequested)
-      refuseStatus rig ask (Just CommandErrorCodePeerUnavailable)
-    running rig = runningJob rig JobTypeYield 2 >>= announced rig
-
-disposalCases :: Map.Map Text Value -> IO ()
-disposalCases samples = withRig samples $ \rig -> do
-  atomically (writeTVar (holdCreate rig) True)
-  operation <- markRun rig
-  worker <- async (try (Running.await operation) :: IO (Either BusRequestError MarkJobCompleteCommand))
-  void (nextRequest rig (Channel.channelName Channel.JobCreate))
-  Client.dispose (client rig)
-  wait worker >>= require "disposing a client left a follower waiting" . either ((== Code.BusRequestClosed) . busRequestErrorCode) (const False)
-
-delegationCases :: Map.Map Text Value -> IO ()
-delegationCases samples = do
-  outcome <- timeout 15000000 (bufferedCases samples >> statusCases samples >> announcedCancellationCase samples >> sweptCase samples >> stallCase samples >> defaultStallCase samples >> followCase samples >> reopenedCases samples >> letGoCases samples >> disposalCases samples)
-  require "delegation lifecycle did not settle" (outcome == Just ())
-  putStrLn "PASS lazy delegation, ordered early reports, the queue's own copies, the dispatcher's conclusions, the follow rule, typed endings, stall cancellation, drops over at once, followers let go of and joined disposal"
+    traverse' items act = mapM act (zip [1 ..] items)

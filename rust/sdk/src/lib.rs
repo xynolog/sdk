@@ -12,8 +12,8 @@
 //! keeps, each as a sign-in kept (`sign_in_store`); the media types a knowledge base
 //! admits (`media_types`); the readers of a resource's description, and of
 //! its bytes as text (`resources`); the views of a knowledge graph's main
-//! resource (`knowledge_graph_views`); the knowledge bases a launcher
-//! manages (`discovery`), and its control API (`control`); the languages
+//! resource (`knowledge_graph_views`); the launcher's control API
+//! (`control`); the languages
 //! Xynolog supports (`locales`); the tables the
 //! services keep to (`service_tables`), each of their texts filled
 //! (`service_texts`), the Archivist's routes and waits
@@ -21,10 +21,12 @@
 //! against (`schema_texts`); the tools `xynolog mcp` serves (`mcp_tools`);
 //! when a failure is worth another attempt; whether a
 //! job is one a claim takes (`job_filter`); where the job queue keeps its
-//! jobs (`job_storage`); a worker's side of the job queue:
-//! its claims, the jobs it holds and whether a failed one is retried
-//! (`claims`); the readers of an annotation, and the builders of the ones a
-//! worker commits (`annotations`);
+//! jobs (`job_storage`); a worker's side of the job queue: its claims
+//! and the jobs it holds (`claims`); what a job is, as whoever asks for one
+//! describes it (`job_description`); the readers of an annotation, and the builders of the ones a
+//! worker commits (`annotations`); the file that holds the text of another
+//! with the place of each word, unpacked, and the text under a rectangle on a
+//! page (`anchored_text`);
 //! how a knowledge base names its principals and the realm's roles; the bus
 //! log; a trace as the wire carries one and as the OpenTelemetry API
 //! runs work in it (`trace`); a JSON number as every Xynolog SDK writes
@@ -43,6 +45,7 @@
 // neither is anything else: the library has no `unwrap` and no `expect`.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod anchored_text;
 pub mod annotations;
 pub mod archivist_http;
 mod binary_text;
@@ -54,11 +57,11 @@ pub mod channels;
 pub mod claims;
 pub mod client;
 pub mod control;
-pub mod discovery;
 pub mod errors;
 pub mod event_bus;
 pub mod gateway_http;
 pub mod identity;
+pub mod job_description;
 pub mod job_filter;
 pub mod job_storage;
 pub mod json_number;

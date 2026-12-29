@@ -110,16 +110,15 @@ fn answers(
             "browse:entity-types-requested" => json!({ "entityTypes": [format!("Type{n}")] }),
             "browse:tag-schemas-requested" => json!({ "tagSchemas": [] }),
             "browse:engines-requested" => json!({ "engines": [
-                { "engine": { "provider": "anthropic", "model": "reader-1" },
-                  "jobs": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }, { "jobType": "yield" }] },
+                { "engine": { "provider": "anthropic", "model": "reader-1" } },
                 { "engine": { "provider": "anthropic", "model": "writer-1" } },
             ] }),
-            "job:limits-requested" => json!({ "limits": [
+            "gather:limits-requested" => json!({ "limits": [
                 { "engine": { "provider": "anthropic", "model": "reader-1" }, "limits": { "contextTokens": 1000, "maxOutputTokens": 100 } },
                 // Another provider's model of the same name: no engine of this knowledge base.
                 { "engine": { "provider": "ollama", "model": "writer-1" }, "limits": { "contextTokens": 9, "maxOutputTokens": 9 } },
             ] }),
-            "gather:limits-requested" | "match:limits-requested" => json!({ "limits": [
+            "match:limits-requested" => json!({ "limits": [
                 { "engine": { "provider": "anthropic", "model": "writer-1" }, "limits": { "contextTokens": 2000, "maxOutputTokens": 200 } },
             ] }),
             "gather:referenced-by-requested" => {
@@ -1404,15 +1403,10 @@ async fn each_engine_has_its_limits_as_its_key_holder_reports_them() {
     let engines = holds(&mut watcher).await;
     let engines = engines.ready().expect("the engines");
     assert_eq!(limits_of(&engines.0), [Some(1000), Some(2000)]);
-    // An entry is given as the knowledge base states it.
-    assert_eq!(
-        serde_json::to_value(&engines.0[0]).expect("it serializes")["jobs"],
-        json!([{ "jobType": "mark", "params": { "motivation": "highlighting" } }, { "jobType": "yield" }])
-    );
     assert_eq!(
         asked(
             &transport,
-            ["browse:engines-requested", "job:limits-requested"]
+            ["browse:engines-requested", "gather:limits-requested"]
         ),
         [1, 1]
     );
@@ -1426,7 +1420,7 @@ async fn a_key_holder_that_does_not_answer_holds_up_nothing_but_its_own_engines_
     let transport = FaultyTransport::answering(
         BRIDGED_CHANNELS,
         vec![],
-        answers(&["gather:limits-requested", "match:limits-requested"]),
+        answers(&["match:limits-requested"]),
     );
     let client = client_over(&transport, None);
     let mut watcher = client.browse.engines().watch();
@@ -1451,7 +1445,7 @@ async fn a_key_holder_whose_report_is_not_its_channels_reports_no_limits() {
     let transport =
         FaultyTransport::answering(BRIDGED_CHANNELS, vec![], move |operation, payload| {
             match operation {
-                "gather:limits-requested" | "match:limits-requested" => Ok(Some(unclaimed.clone())),
+                "match:limits-requested" => Ok(Some(unclaimed.clone())),
                 _ => answered(operation, payload),
             }
         });
@@ -1474,8 +1468,8 @@ async fn a_stream_that_reopens_asks_for_the_engines_and_the_key_holders_again() 
             &transport,
             [
                 "browse:engines-requested",
-                "job:limits-requested",
-                "gather:limits-requested"
+                "gather:limits-requested",
+                "match:limits-requested"
             ]
         ),
         [2, 2, 2]

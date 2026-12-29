@@ -32,8 +32,15 @@ public data class JobsRetryCasesCasesItem(
     public val retryCount: Long,
     public val maxRetries: Long,
     public val failureClass: JobsRetryCasesFailureClass? = null,
+    public val stopAsked: Boolean? = null,
+    public val resourceMade: Boolean? = null,
     public val retries: Boolean,
-)
+) {
+    init {
+        require(stopAsked == null || stopAsked == true) { "JobsRetryCasesCasesItem states stopAsked as true" }
+        require(resourceMade == null || resourceMade == true) { "JobsRetryCasesCasesItem states resourceMade as true" }
+    }
+}
 
 /** The table, as its schema's model states it. */
 @Generated

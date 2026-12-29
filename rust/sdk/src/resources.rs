@@ -25,15 +25,20 @@ use crate::types::{
     Representation, RepresentationRel, ResourceDescriptor, ResourceDescriptorRepresentations,
 };
 
+/// Each of a resource's representations, in its order.
+pub(crate) fn representations(resource: &ResourceDescriptor) -> &[Representation] {
+    match &resource.representations {
+        ResourceDescriptorRepresentations::Representation(only) => std::slice::from_ref(only),
+        ResourceDescriptorRepresentations::List(several) => several.as_slice(),
+    }
+}
+
 /// A resource's display: the representation whose `rel` says it is, wherever
 /// it is among them. `None` for a resource with none that says so: no other
 /// stands in for it.
 pub fn primary_representation(resource: &ResourceDescriptor) -> Option<&Representation> {
-    let held = match &resource.representations {
-        ResourceDescriptorRepresentations::Representation(only) => std::slice::from_ref(only),
-        ResourceDescriptorRepresentations::List(several) => several.as_slice(),
-    };
-    held.iter()
+    representations(resource)
+        .iter()
         .find(|representation| representation.rel == Some(RepresentationRel::Display))
 }
 
@@ -166,7 +171,7 @@ fn charset(content_type: &str) -> Option<String> {
 
 /// The failure a reader of a resource's text refuses with: a transport's,
 /// whose code is `error`.
-fn refusal(message: String) -> TransportError {
+pub(crate) fn refusal(message: String) -> TransportError {
     TransportError::without_response(message, TransportErrorCode::Error)
 }
 

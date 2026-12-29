@@ -4,16 +4,20 @@
 
 package xynolog.types
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
-/** The parameters of a `yield` job: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name. */
+/** The parameters of a `yield` job that yields a resource: what it is asked to make (GenerationJobRequest) and the gathered context it is made from. The job's resource is derived from `context.focus` by the dispatcher (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker binding to focus.annotation), and the dispatcher refuses a parameter this schema does not name. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
 public data class GenerationJobParams(
-    /** Title of the generated resource. Not empty: the gateway refuses a `job:create` whose title is. */
+    /** What the job yields: a resource. A job that yields a resource's anchored text takes other parameters. */
+    @EncodeDefault
+    public val yields: GenerationJobRequestYields = GenerationJobRequestYields.Resource,
+    /** What the resource it makes is called. Not empty, and at most 1024 code points. */
     public val title: String,
     /** Storage URI for the generated resource's content — AUTHORITATIVE: the worker writes exactly here and never derives a location from the title. Not empty, and there is no fallback: the gateway refuses a `job:create` whose storageUri is. No part of its path begins with a `.`, unless it is `.` alone. No other file is there, and no resource holds one there, by whatever name of the place, though the file be gone. The Archivist refuses the content otherwise, once it is made. */
     public val storageUri: String,
@@ -39,7 +43,7 @@ public data class GenerationJobParams(
     public val cite: Boolean? = null,
     /** The gathered context that grounds the generation. Its `focus` names the anchor: the DISPATCHER derives the job's resourceId from it (resource focus → focus.resource; annotation focus → focus.sourceResource, with the worker auto-binding to focus.annotation) and REJECTS a caller-supplied id — the context is authoritative. Under `cite`, the ids its embedding carries are the only valid citation targets. */
     public val context: GatheredContext,
-) : ConformanceHeldJobDescription {
+) : YieldJobParams {
     /** How Java makes a `GenerationJobParams`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val title: String,

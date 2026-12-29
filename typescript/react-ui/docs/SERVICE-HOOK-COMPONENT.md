@@ -80,17 +80,20 @@ channel in the local EventBus. Application code never calls
 
 The page state unit (`resource-viewer-page-state-unit`) owns a session-scoped
 `MarkStateUnit` (`createMarkStateUnit`, in `@xynolog/sdk`). When the user delegates
-an annotation job, the SDK runs it and the mark state unit drives four observables:
+an annotation job, the SDK asks for it and follows it, and the mark state unit drives
+these observables:
 
-- `mark.delegatingMotivation$` — the in-progress motivation (or `null` when idle)
-- `mark.progress$` — the latest `JobProgress`
-- `mark.jobId$` — the delegated job's id, from the queue's answer to its creation to the job's end (or `null`); what `client.job.cancel` takes
+- `mark.delegatingMotivation$` — the motivation of the job under way (or `null` when idle)
+- `mark.job$` — the job itself, as the queue has it: from the queue's answer to its creation, through its end, until `mark.dismissJob()` (or `null`). Who has it, how far they are, what it was asked to do, whether a stop was asked for, how an earlier attempt ended and what it made are all read from it. Its `metadata.id` is what `client.job.cancel` takes
+- `mark.failure$` — why the job is followed no further: it failed, it was cancelled, or a request about it did not go through (or `null`). Beside a job that has not ended, it says only that nothing more is learnt of it here
 - `mark.pendingAnnotation$` — a pending manual annotation awaiting a body
 
+All that the UI says of a job is read from the job: how it stands is `job.status`, and
+what it was asked to do is `jobDescription(job)`.
+
 The hook layer just reads those observables with `useObservable` — no `useState`,
-no SSE wiring, no manual subscription. The mark state unit already subscribes to
-the unified job channels (`job:report-progress` / `job:complete` / `job:fail`)
-internally; the hook is pure read-through.
+no SSE wiring, no manual subscription. The mark state unit already follows the
+job on `job:announce` internally; the hook is pure read-through.
 
 ```typescript
 // A thin hook that exposes the mark state unit's delegation observables.
@@ -99,28 +102,31 @@ internally; the hook is pure read-through.
 export function useMarkDelegate(mark: MarkStateUnit | undefined) {
   const delegatingMotivation =
     useObservable(mark?.delegatingMotivation$) ?? null;
-  const progress = useObservable(mark?.progress$) ?? null;
+  const job = useObservable(mark?.job$) ?? null;
 
   // Return data only (no JSX)
-  return { delegatingMotivation, progress };
+  return { delegatingMotivation, job };
 }
 ```
 
-If a hook needs to react to job lifecycle for side effects (toasts, scroll),
-it subscribes to the bridged job channels with `useEventSubscriptions` instead
-of touching SSE directly:
+If a hook needs to react to what becomes of jobs for side effects (toasts, scroll),
+it subscribes to `job:announce` with `useEventSubscriptions` instead of touching SSE
+directly. The queue announces a job each time it changes, and may announce a change
+more than once, so the hook acts on a job's end once per job:
 
 ```typescript
 export function useDelegateToasts(resourceId: ResourceId) {
   const { showSuccess, showError } = useToast();
+  const toasted = useRef(new Set<JobId>());
 
   useEventSubscriptions({
-    'job:complete': (event) => {
-      if (event.resourceId === resourceId) showSuccess('Annotation complete');
-    },
-    'job:fail': (event) => {
-      if (event.resourceId === resourceId)
-        showError(event.error ?? 'Annotation failed');
+    'job:announce': ({ job }) => {
+      if (job?.params.resourceId !== resourceId) return;
+      if (job.status !== 'complete' && job.status !== 'failed') return;
+      if (toasted.current.has(job.metadata.id)) return;
+      toasted.current.add(job.metadata.id);
+      if (job.status === 'complete') showSuccess('Annotation complete');
+      else showError(job.error);
     },
   });
 }
@@ -175,15 +181,12 @@ export function ResourceViewerPage({
     useObservable(stateUnit?.mark.pendingAnnotation$) ?? null;
   const delegatingMotivation =
     useObservable(stateUnit?.mark.delegatingMotivation$) ?? null;
-  const progress = useObservable(stateUnit?.mark.progress$) ?? null;
-  const progressMotivation =
-    useObservable(stateUnit?.mark.progressMotivation$) ?? null;
-  const delegatedJobId = useObservable(stateUnit?.mark.jobId$) ?? null;
+  const delegatedJob = useObservable(stateUnit?.mark.job$) ?? null;
   const delegationFailure = useObservable(stateUnit?.mark.failure$) ?? null;
   const activePanel = useObservable(stateUnit?.browse.activePanel$) ?? null;
 
   // Layer 3: render JSX. The panels delegate through the mark unit they
-  // are handed — mark.requestDelegate(...) — which runs the job as
+  // are handed — mark.requestDelegate(...) — which asks for the job with
   // client.mark.delegate(...) for its own resource.
   return (
     <div className="xynolog-document-viewer">
@@ -195,10 +198,8 @@ export function ResourceViewerPage({
           annotations={annotations}
           annotators={ANNOTATORS}
           delegatingMotivation={delegatingMotivation}
-          progress={progress}
-          progressMotivation={progressMotivation}
-          jobId={delegatedJobId}
-          cancelled={delegationFailure instanceof JobCancelledError}
+          job={delegatedJob}
+          failure={delegationFailure}
           pendingAnnotation={pendingAnnotation}
           Link={Link}
           routes={routes}
@@ -227,7 +228,7 @@ export function ResourceViewerPage({
 ┌─────────────────────────────────────────────────────────────┐
 │ Layer 2: State units + hooks (mark, browse/ShellStateUnit)  │
 │                                                              │
-│  - useObservable(mark.delegatingMotivation$ / progress$)    │
+│  - useObservable(mark.delegatingMotivation$ / job$)         │
 │  - useEventSubscriptions() → bus side effects               │
 │  - Returns data objects                                     │
 └──────────────────┬──────────────────────────────────────────┘
@@ -237,7 +238,7 @@ export function ResourceViewerPage({
 ┌─────────────────────────────────────────────────────────────┐
 │ Event Bus (RxJS)                                             │
 │                                                              │
-│  - Unified job channels (job:report-progress/complete/fail) │
+│  - job:announce: each job as it stands, when it changes     │
 │  - browse.*(rId) live queries (annotations, events, etc.)   │
 │  - Type-safe event contracts (no manual forwarding)         │
 └──────────────────┬──────────────────────────────────────────┘
@@ -247,7 +248,7 @@ export function ResourceViewerPage({
 ┌─────────────────────────────────────────────────────────────┐
 │ Layer 1: SDK state units (MarkStateUnit) + browse queries   │
 │                                                              │
-│  - mark.delegate() runs the job on the unified job channels │
+│  - mark.delegate() asks for the job and follows it          │
 │  - Subscribing to browse.*(rId) acquires the resource scope │
 │  - Scoped bus events auto-bridge to the EventBus            │
 └─────────────────────────────────────────────────────────────┘
@@ -266,7 +267,7 @@ are handed, not callback props:
 // Condensed from ReferencesPanel.tsx: the panel is handed the resource's mark unit as a prop.
 function ReferencesPanel({ mark }: { mark: MarkStateUnit | undefined }) {
   const handleDetect = () => {
-    // The mark unit runs the job, for its own resource, and follows it.
+    // The mark unit asks for the job, for its own resource, and follows it.
     mark?.requestDelegate({
       motivation: 'linking',
       entityTypes: ['Person', 'Organization'],
@@ -286,8 +287,8 @@ State lives in the state unit; hooks/components read it with `useObservable`:
 export function useMarkDelegate(mark: MarkStateUnit | undefined) {
   const delegatingMotivation =
     useObservable(mark?.delegatingMotivation$) ?? null;
-  const progress = useObservable(mark?.progress$) ?? null;
-  return { delegatingMotivation, progress };
+  const job = useObservable(mark?.job$) ?? null;
+  return { delegatingMotivation, job };
 }
 
 // ❌ WRONG: re-deriving state from raw bus events with useState
@@ -296,11 +297,9 @@ export function useMarkDelegateFromBus() {
   const [delegating, setDelegating] = useState(null);
 
   useEffect(() => {
-    // Don't do this — the mark state unit already tracks this off the
-    // unified job channels; just read delegatingMotivation$.
-    const sub = session?.client.bus
-      .on('job:report-progress')
-      .subscribe(/* ... */);
+    // Don't do this — the mark state unit already follows its job;
+    // just read job$.
+    const sub = session?.client.bus.on('job:announce').subscribe(/* ... */);
     return () => sub?.unsubscribe();
   }, [session]);
 
@@ -310,24 +309,21 @@ export function useMarkDelegateFromBus() {
 
 ### Pattern 3: Bus Side Effects (Reacting to Jobs)
 
-Use `useEventSubscriptions` to react to job lifecycle for UI side effects
+Use `useEventSubscriptions` to react to what becomes of jobs for UI side effects
 (toasts, scroll), without re-implementing state the mark state unit already owns:
+`useDelegateToasts` above is one, and `useOutcomeToasts` is the package's own.
 
-```typescript
-export function useDelegateToasts(resourceId: ResourceId) {
-  const { showSuccess, showError } = useToast();
+### Pattern 4: Showing a Job
 
-  useEventSubscriptions({
-    'job:complete': (e) => {
-      if (e.resourceId === resourceId) showSuccess('Annotation complete');
-    },
-    'job:fail': (e) => {
-      if (e.resourceId === resourceId)
-        showError(e.error ?? 'Annotation failed');
-    },
-  });
-}
-```
+`DelegateProgress` shows a job, from the job alone: it is given `job$` and `failure$`,
+what people go by, and what its one control does. A panel composes it through
+`DelegateShell`, with controls made from the job by `markJobControls` or
+`delegatedJobControls`:
+
+- A job that waits says so, since when, and whom it was asked of. One that waits again says how the attempt before ended.
+- A job somebody has says who, how far they are, and when they last said something of it. Whoever has it may be a person, so however long that is ago, the job goes on.
+- A stop that was asked for is not an end: the display says that it was asked for, and by whom, and the job is shown as cancelled when it is.
+- A job that has ended stays until it is dismissed.
 
 ---
 
@@ -460,10 +456,8 @@ it('asks the mark unit to delegate when Annotate is clicked', () => {
       mark={mark}
       resourceId={resourceId}
       annotations={[]}
-      isDelegating={false}
-      progress={null}
-      jobId={null}
-      cancelled={false}
+      job={null}
+      failure={null}
       pendingAnnotation={null}
       allEntityTypes={['Person', 'Organization']}
       Link={Link}
@@ -531,7 +525,8 @@ event library.
 - `useObservable()` - Read a state-unit observable into React state
 - `useEventSubscriptions()` - Subscribe to bus events (for side effects)
 - `client.browse.*(resourceId)` - Resource-scoped live queries; subscribing acquires the resource's bus scope (freshness follows observation), the last unsubscribe releases it
-- `createMarkStateUnit()` - Mark/delegation state (`delegatingMotivation$`, `progress$`, `jobId$`, `pendingAnnotation$`), asked to `requestDelegate`, `cancelPending` and `dismissProgress`; driven off the unified job channels (in `@xynolog/sdk`)
-- `mark.requestDelegate(params)` on the mark unit / `client.mark.delegate(resourceId, params)` - Delegate a `mark` job with its params; the job streams on `job:report-progress` / `job:complete` / `job:fail`
+- `createMarkStateUnit()` - Mark/delegation state (`delegatingMotivation$`, `job$`, `failure$`, `pendingAnnotation$`), asked to `requestDelegate`, `cancelPending` and `dismissJob` (in `@xynolog/sdk`)
+- `mark.requestDelegate(params)` on the mark unit / `client.mark.delegate(resourceId, params)` - Delegate a `mark` job with its params; what is followed is the job, each time the queue has changed it
+- `useJobWorkers(client)` - Who takes jobs at the knowledge base, what each takes, and with which engine
 - `createGatherStateUnit()` - Context correlation for generation (in `@xynolog/sdk`)
 - `useShellStateUnit()` - App-scoped panel state (`activePanel$`, `openPanel`/`closePanel`/`togglePanel`)

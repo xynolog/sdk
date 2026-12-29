@@ -39,6 +39,32 @@ public sealed partial class TransportTests
         Assert.True(JsonElement.DeepEquals(expected.RootElement, described.RootElement), described.RootElement.GetRawText());
     }
 
+    // An anchored text, the smallest there is.
+    private const string NoTextLayer = """{"declined":"no-text-layer"}""";
+
+    /// <summary>Its form states its type and its role, which no caller says, and what it was read from. Its file is named by
+    /// that role. An empty language is none, and what is not given is not sent.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("es")]
+    public async Task AnAnchoredTextIsSentAsTheTextOfWhatItWasReadFrom(string language)
+    {
+        var packed = Encoding.UTF8.GetBytes(NoTextLayer);
+        var least = new PutAnchoredTextRequest { File = ByteSources.ByteSourceOf(packed), ContentChecksum = "9f86d081", Language = language };
+        const string answer = "{\"representation\":{\"mediaType\":\"application/vnd.xynolog.anchored-text+json\"}}";
+        (string, string)[] stated = [("format", AnchoredTextFormat), ("rel", "anchored-text"), ("contentChecksum", "9f86d081")];
+        (string, string)[] spoken = language.Length == 0 ? [] : [("language", language)];
+
+        var sent = await SentAsync(content => content.PutAnchoredTextAsync(ResourceId.Parse("r1"), least), answer);
+        Assert.Equal([.. stated, .. spoken, ("file", NoTextLayer)], sent.Select(part => (part.Name, part.Text)));
+        Assert.Equal(("anchored-text", AnchoredTextFormat), (sent[^1].FileName, sent[^1].MediaType));
+
+        sent = await SentAsync(content => content.PutAnchoredTextAsync(ResourceId.Parse("r1"),
+            least with { Replaces = "60303ae2", JobId = JobId.Parse("job-1"), Attempt = new JobAttempt(2), Instrument = [new Instrument { Name = "tesseract" }] }), answer);
+        Assert.Equal([.. stated, ("replaces", "60303ae2"), ("jobId", "job-1"), ("attempt", "2"), .. spoken, ("instrument", "[{\"name\":\"tesseract\"}]"), ("file", NoTextLayer)],
+            sent.Select(part => (part.Name, part.Text)));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -9,7 +9,10 @@ package state_test
 // each unit's own test holds.
 //
 // Each case runs in a testing/synctest bubble of its own: a settle is
-// synctest.Wait, and a pass moves the bubble's clock.
+// synctest.Wait, and a pass moves the bubble's clock. The bubble's goroutines
+// run beside the one that performs the steps, so a request is answered only
+// as a step settles: a check that lets nothing run first is then of what the
+// step before it left.
 
 import (
 	"context"
@@ -175,19 +178,6 @@ func tableName(name string) string {
 // step answers instead.
 func never(bus.Channel, json.RawMessage) (json.RawMessage, error) { return nil, nil }
 
-// jobs answers a job's creation and its status, and refuses the rest by
-// name.
-func jobs(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
-	switch operation {
-	case "job:create":
-		return json.RawMessage(`{"jobId":"job-1"}`), nil
-	case "job:status-requested":
-		return json.RawMessage(`{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`), nil
-	default:
-		return xynologtest.RefuseUnscriptedOperation(operation, payload)
-	}
-}
-
 // transportOf is the transport a case states. Its stream carries what a
 // client's does: the replies and the broadcasts, never the requests.
 func transportOf(fixtures map[string]any, stated protocoldata.ClientStateUnitsTransport) (*xynologtest.FaultyTransport, error) {
@@ -203,8 +193,6 @@ func transportOf(fixtures map[string]any, stated protocoldata.ClientStateUnitsTr
 		config.Schedule = []xynologtest.FaultAction{xynologtest.DropReply{}}
 		config.MakeResponse = never
 	case protocoldata.ClientStateUnitsAnswersRefuses:
-	case protocoldata.ClientStateUnitsAnswersJobs:
-		config.MakeResponse = jobs
 	default:
 		return nil, fmt.Errorf("no transport answers %q", stated.Answers)
 	}
@@ -222,6 +210,57 @@ func transportOf(fixtures map[string]any, stated protocoldata.ClientStateUnitsTr
 		}
 	}
 	return transport, nil
+}
+
+// unanswered is the requests that reached the gateway and wait for a step that
+// settles to have their answer.
+type unanswered struct {
+	mu      sync.Mutex
+	waiting []chan struct{}
+	// passing is whether the clock is moving, and each request is answered as
+	// it comes.
+	passing bool
+}
+
+// wait is what the transport asks before it answers a request, whatever its
+// answer is: it comes back once the request may be answered, and refuses none.
+func (u *unanswered) wait(bus.Channel, json.RawMessage) json.RawMessage {
+	u.mu.Lock()
+	if u.passing {
+		u.mu.Unlock()
+		return nil
+	}
+	answered := make(chan struct{})
+	u.waiting = append(u.waiting, answered)
+	u.mu.Unlock()
+	<-answered
+	return nil
+}
+
+// next lets the request that has waited longest be answered; false when none
+// waits.
+func (u *unanswered) next() bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if len(u.waiting) == 0 {
+		return false
+	}
+	close(u.waiting[0])
+	u.waiting = u.waiting[1:]
+	return true
+}
+
+func (u *unanswered) pass(passing bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.passing = passing
+}
+
+// settle lets what is ready run, and what that makes ready, until nothing
+// more is: every request has had its answer.
+func (u *unanswered) settle() {
+	for synctest.Wait(); u.next(); synctest.Wait() {
+	}
 }
 
 // jsonOf is a stated value, its fixtures resolved, as JSON.
@@ -300,6 +339,7 @@ type run struct {
 	fixtures  map[string]any
 	client    *xynolog.Client
 	transport *xynologtest.FaultyTransport
+	requests  *unanswered
 	searches  *searches
 	kind      string
 	units     map[string]xynolog.StateUnit
@@ -410,12 +450,25 @@ func takes[T any](args map[string]any, name string) (T, error) {
 	return decoded[T](stated)
 }
 
+// mayTake is the argument named name, read as T; nil when the call states none.
+func mayTake[T any](args map[string]any, name string) (*T, error) {
+	if _, ok := args[name]; !ok {
+		return nil, nil
+	}
+	stated, err := takes[T](args, name)
+	return &stated, err
+}
+
 // invokers is each method a case calls, by its unit and its name.
 var invokers = map[string]invoker{
-	"mark.requestDelegate": {[]string{"params"}, func(unit xynolog.StateUnit, args map[string]any) error {
+	"mark.requestDelegate": {[]string{"params", "askedOf"}, func(unit xynolog.StateUnit, args map[string]any) error {
 		params, err := takes[api.MarkJobParams](args, "params")
+		if err != nil {
+			return err
+		}
+		askedOf, err := mayTake[api.UserId](args, "askedOf")
 		if err == nil {
-			unit.(*state.MarkStateUnit).RequestDelegate(params)
+			unit.(*state.MarkStateUnit).RequestDelegate(params, askedOf)
 		}
 		return err
 	}},
@@ -423,32 +476,23 @@ var invokers = map[string]invoker{
 		unit.(*state.MarkStateUnit).CancelPending()
 		return nil
 	}},
-	"mark.dismissProgress": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
-		unit.(*state.MarkStateUnit).DismissProgress()
+	"mark.dismissJob": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
+		unit.(*state.MarkStateUnit).DismissJob()
 		return nil
 	}},
-	"yield.generate": {[]string{"params", "stallDeadlineMs"}, func(unit xynolog.StateUnit, args map[string]any) error {
+	"yield.generate": {[]string{"params", "askedOf"}, func(unit xynolog.StateUnit, args map[string]any) error {
 		params, err := takes[api.GenerationJobParams](args, "params")
 		if err != nil {
 			return err
 		}
-		var stallMs *int
-		if stated, ok := args["stallDeadlineMs"]; ok {
-			deadline, err := decoded[protocoldata.ClientStateUnitsPass](stated)
-			if err != nil {
-				return err
-			}
-			stall, err := durationOf(deadline)
-			if err != nil {
-				return err
-			}
-			stallMs = new(int(stall.Milliseconds()))
+		askedOf, err := mayTake[api.UserId](args, "askedOf")
+		if err == nil {
+			unit.(*state.YieldStateUnit).Generate(params, askedOf)
 		}
-		unit.(*state.YieldStateUnit).Generate(params, stallMs)
-		return nil
+		return err
 	}},
-	"yield.dismissProgress": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
-		unit.(*state.YieldStateUnit).DismissProgress()
+	"yield.dismissJob": {nil, func(unit xynolog.StateUnit, _ map[string]any) error {
+		unit.(*state.YieldStateUnit).DismissJob()
 		return nil
 	}},
 	"gather.gatherAnnotation": {[]string{"annotationId", "options"}, func(unit xynolog.StateUnit, args map[string]any) error {
@@ -456,16 +500,11 @@ var invokers = map[string]invoker{
 		if err != nil {
 			return err
 		}
-		var options *api.GatherAnnotationOptions
-		if stated, ok := args["options"]; ok {
-			decodedOptions, err := decoded[api.GatherAnnotationOptions](stated)
-			if err != nil {
-				return err
-			}
-			options = &decodedOptions
+		options, err := mayTake[api.GatherAnnotationOptions](args, "options")
+		if err == nil {
+			unit.(*state.GatherStateUnit).GatherAnnotation(annotation, options)
 		}
-		unit.(*state.GatherStateUnit).GatherAnnotation(annotation, options)
-		return nil
+		return err
 	}},
 	"gather.gatherResource": {[]string{"resourceId"}, func(unit xynolog.StateUnit, args map[string]any) error {
 		resource, err := takes[api.ResourceId](args, "resourceId")
@@ -734,8 +773,10 @@ func play(c protocoldata.ClientStateUnitsCasesItem, fixtures map[string]any) (fa
 	if err != nil {
 		return err
 	}
+	requests := &unanswered{}
+	transport.RefuseWhen(requests.wait)
 	made := xynologtest.NewTestClient(xynologtest.TestClientConfig{Transport: transport, Timing: xynolog.DefaultClientTiming()})
-	r := &run{fixtures: fixtures, client: made.Client, transport: transport, searches: &searches{}, kind: c.Unit, units: map[string]xynolog.StateUnit{}}
+	r := &run{fixtures: fixtures, client: made.Client, transport: transport, requests: requests, searches: &searches{}, kind: c.Unit, units: map[string]xynolog.StateUnit{}}
 	listening, stopListening := context.WithCancel(context.Background())
 	defer func() {
 		for _, unit := range r.units {
@@ -744,7 +785,7 @@ func play(c protocoldata.ClientStateUnitsCasesItem, fixtures map[string]any) (fa
 		stopListening()
 		made.Client.Close()
 		transport.Close()
-		synctest.Wait()
+		requests.settle()
 	}()
 	maker, ok := makers[c.Unit]
 	if !ok {
@@ -830,7 +871,7 @@ func (r *run) frame(channel string, payload json.RawMessage, correlationID *stri
 func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 	switch {
 	case step.String != nil:
-		synctest.Wait()
+		r.requests.settle()
 	case step.Say != nil:
 		frame, err := r.frame(step.Say.Say, step.Say.Payload, step.Say.CorrelationId)
 		if err != nil {
@@ -854,16 +895,21 @@ func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 		}
 		r.transport.Deliver(frame)
 	case step.Invoke != nil:
-		return r.invoke(*step.Invoke)
+		err := r.invoke(*step.Invoke)
+		// What it asks for is asked before the next step has the unit ask for more: the table states what was sent in order.
+		synctest.Wait()
+		return err
 	case step.Pass != nil:
 		passing, err := durationOf(step.Pass.Pass)
 		if err != nil {
 			return err
 		}
 		// What is ready runs at the time it became ready, before the clock moves; what falls due runs to its end.
-		synctest.Wait()
+		r.requests.settle()
+		r.requests.pass(true)
 		time.Sleep(passing)
 		synctest.Wait()
+		r.requests.pass(false)
 	case step.Dispose != nil:
 		unit, err := r.unit(step.Dispose.Dispose)
 		if err != nil {
@@ -903,6 +949,7 @@ func (r *run) perform(step protocoldata.ClientStateUnitsStepsItem) error {
 	case step.Ended != nil:
 		return r.ended(step.Ended.Ended)
 	case step.BusDestroyed != nil:
+		r.requests.settle()
 		if ended := busEnded(r.client.Bus); ended != step.BusDestroyed.BusDestroyed {
 			return fmt.Errorf("the client's bus has ended: %v", ended)
 		}
@@ -995,7 +1042,7 @@ func (r *run) sentPayloads(channel string, payloads []json.RawMessage) error {
 }
 
 func (r *run) heardSince(wanted []protocoldata.ClientStateUnitsHeardItem) error {
-	synctest.Wait()
+	r.requests.settle()
 	r.mu.Lock()
 	frames := slices.Clone(r.heard[r.told:])
 	r.told = len(r.heard)
@@ -1043,6 +1090,7 @@ func (r *run) heardSince(wanted []protocoldata.ClientStateUnitsHeardItem) error 
 }
 
 func (r *run) ended(units map[string][]string) error {
+	r.requests.settle()
 	for _, name := range slices.Sorted(maps.Keys(units)) {
 		unit, err := r.unit(name)
 		if err != nil {

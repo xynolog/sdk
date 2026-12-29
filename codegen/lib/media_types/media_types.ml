@@ -133,14 +133,27 @@ let derive (table : T.t) admitted =
     stated;
   match List.rev !refusals with [] -> Ok table | errors -> Error errors
 
-(* pdf-text-layer is PdfTextLayer. *)
+(* A word of the registry as a name: text-selector is TextSelector. *)
 let constructor word =
   String.concat ""
     (List.map String.capitalize_ascii (String.split_on_char '-' word))
 
 let go (t : T.t) =
   let module G = Go_syntax in
-  let source word = "TextSource" ^ constructor word in
+  (* The words of a vocabulary as constants of its type. *)
+  let named type_ word = type_ ^ constructor word in
+  let vocabulary type_ words =
+    G.Consts
+      {
+        doc = [];
+        spacing = G.Packed;
+        specs =
+          List.map
+            (fun word ->
+              G.spec ~type_:(G.Named type_) (named type_ word) (G.Quoted word))
+            words;
+      }
+  in
   {
     Output.path = "go/mediatypes/registry_gen.go";
     text =
@@ -159,17 +172,8 @@ let go (t : T.t) =
           imports = [];
           decls =
             [
-              G.Consts
-                {
-                  doc = [];
-                  spacing = G.Packed;
-                  specs =
-                    List.map
-                      (fun word ->
-                        G.spec ~type_:(G.Named "TextSource") (source word)
-                          (G.Quoted word))
-                      t.text_source;
-                };
+              vocabulary "TextSource" t.text_source;
+              vocabulary "Anchoring" t.anchoring;
               G.Var
                 (G.spec
                    ~doc:
@@ -191,7 +195,9 @@ let go (t : T.t) =
                                   G.keyed "MediaType" (G.Quoted r.media_type);
                                   G.keyed "Extension" (G.Quoted r.extension);
                                   G.keyed "TextSource"
-                                    (G.Name (source r.text_source));
+                                    (G.Name (named "TextSource" r.text_source));
+                                  G.keyed "Anchoring"
+                                    (G.Name (named "Anchoring" r.anchoring));
                                   G.keyed "Authorable"
                                     (G.Name
                                        (if r.authorable then "true" else "false"));
@@ -225,6 +231,7 @@ let python (t : T.t) =
            P.keyword "media_type" (P.Str r.media_type);
            P.keyword "extension" (P.Str r.extension);
            P.keyword "text_source" (P.Str r.text_source);
+           P.keyword "anchoring" (P.Str r.anchoring);
            P.keyword "authorable" (bool r.authorable);
            P.keyword "generatable" (bool r.generatable);
          ])
@@ -255,7 +262,20 @@ let python (t : T.t) =
                      (P.items
                         (List.map
                            (fun n -> P.item (P.Str n))
-                           [ "MEDIA_TYPES"; "MediaType"; "TextSource" ])));
+                           [
+                             "MEDIA_TYPES";
+                             "AnchoringModel";
+                             "MediaType";
+                             "TextSource";
+                           ])));
+              P.alias
+                ~doc:
+                  (As_is
+                     "How an annotation is anchored in a type: by character \
+                      offsets, by geometry, by time, or not at all.")
+                "AnchoringModel"
+                (P.sub "Literal"
+                   (List.map (fun w -> P.item (P.Str w)) t.anchoring));
               P.alias
                 ~doc:
                   (As_is
@@ -271,6 +291,7 @@ let python (t : T.t) =
                   P.field "extension" (P.Name "str")
                     ~doc:"The extension a stored name takes, with its dot.";
                   P.field "text_source" (P.Name "TextSource");
+                  P.field "anchoring" (P.Name "AnchoringModel");
                   P.field "authorable" (P.Name "bool")
                     ~doc:"Offered where a person writes a resource.";
                   P.field "generatable" (P.Name "bool")
@@ -528,7 +549,7 @@ let haskell (t : T.t) (encodings : Encodings.Table.t) =
                 };
               H.value "mediaTypes"
                 (map text
-                   (T_tuple [ text; T_name "TextSource"; T_name "Bool" ]))
+                   (T_tuple [ text; T_name "TextSource"; text; T_name "Bool" ]))
                 (from_list
                    (List.map
                       (fun (r : T.media_types_item) ->
@@ -539,6 +560,7 @@ let haskell (t : T.t) (encodings : Encodings.Table.t) =
                               [
                                 Str r.extension;
                                 source r.text_source;
+                                Str r.anchoring;
                                 Name (if r.authorable then "True" else "False");
                               ];
                           ])
@@ -558,7 +580,8 @@ let haskell (t : T.t) (encodings : Encodings.Table.t) =
   }
 
 (* Each type as the OCaml SDK reads it (ocaml/sdk/lib/media_facts.ml): its
-   extension, whether a person authors one, and how its text is had. *)
+   extension, whether a person authors one, how its text is had, and how an
+   annotation is anchored in one. *)
 let ocaml (t : T.t) =
   let module O = Ocaml_syntax in
   O.implementation ~path:"ocaml/sdk/lib/media_facts.ml"
@@ -576,6 +599,7 @@ let ocaml (t : T.t) =
                         O.string m.extension;
                         O.bool m.authorable;
                         O.string m.text_source;
+                        O.string m.anchoring;
                       ];
                   ])
               t.media_types));

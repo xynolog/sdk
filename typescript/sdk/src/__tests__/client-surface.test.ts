@@ -9,7 +9,7 @@
  * neither does a call for a method the table does not list.
  */
 
-import { describe, it, expect, vi, inject } from 'vitest';
+import { afterEach, describe, it, expect, vi, inject } from 'vitest';
 import { Observable } from 'rxjs';
 import {
   Binary,
@@ -25,32 +25,32 @@ import {
   resourceId,
   runId,
   turnId,
+  userId,
   type AnnotationId,
   type BodyOperation,
   type ByteSource,
   type ConversationId,
   type EventMap,
   type GatheredContext,
-  type GenerationJobParams,
   type GetBinaryOptions,
   type IContentTransport,
   type IGatewayOperations,
-  type JobListRequest,
-  type MarkJobParams,
   type Motivation,
+  type MarkAnnotationRequest,
   type PutBinaryRequest,
   type PutGivenTextRequest,
   type PutMessageRequest,
+  type PutAnchoredTextRequest,
   type PutRepresentationRequest,
   type ResourceId,
   type RunEnd,
   type RunId,
-  type ClaimOptions,
   type CreateFromTokenOptions,
   type TagSchema,
   type ToolCall,
   type ToolCallOutcome,
   type TurnId,
+  type UserId,
   type components,
   DEFAULT_CLIENT_TIMING,
 } from '@xynolog/core';
@@ -60,7 +60,7 @@ import {
   StreamObservable,
   UploadObservable,
 } from '../awaitable';
-import { ClaimsObservable } from '../claims';
+import { ClaimsObservable, Worker } from '../claims';
 import { JOB_CLAIM_CHANNELS } from '../worker-channels';
 import { XynologClient } from '../client';
 import { FaultyTransport } from '../testing';
@@ -79,6 +79,7 @@ import type {
   YieldNamespace,
 } from '../namespaces/surface';
 import * as protocolData from '@xynolog/protocol-data';
+import { asSchema } from './helpers/as-schema';
 
 const table = protocolData.clientSurface(inject('protocol'));
 
@@ -106,6 +107,56 @@ function resolved(value: protocolData.Json): protocolData.Json {
 /** A value as it goes over a wire: what is undefined is not there, and a payload of nothing is the empty object. */
 const wired = (value: unknown): protocolData.Json =>
   JSON.parse(JSON.stringify(value ?? {}));
+
+// ── What the client makes for itself ────────────────────────────────────
+
+/** Every value the client made for itself, in any case: none is made twice. */
+const everMade = new Set<string>();
+
+/**
+ * `stated` with each `{"$fresh": name}` replaced by the value `sent` has in
+ * its place, once that is held to be of the client's making. A name stands for
+ * one value wherever it is in a case (`made`), and no two cases, nor two
+ * names, are given the same.
+ */
+function readIn(
+  stated: protocolData.Json,
+  sent: protocolData.Json | undefined,
+  made: Map<string, string>,
+): protocolData.Json {
+  if (Array.isArray(stated)) {
+    const items = Array.isArray(sent) ? sent : [];
+    return stated.map((item, at) => readIn(item, items[at], made));
+  }
+  if (stated === null || typeof stated !== 'object') return stated;
+  const entries = Object.entries(stated);
+  const [first] = entries;
+  if (entries.length === 1 && first?.[0] === '$fresh')
+    return freshOf(String(first[1]), sent, made);
+  const members =
+    sent === null || typeof sent !== 'object' || Array.isArray(sent)
+      ? {}
+      : sent;
+  return Object.fromEntries(
+    entries.map(([key, value]) => [key, readIn(value, members[key], made)]),
+  );
+}
+
+function freshOf(
+  name: string,
+  sent: protocolData.Json | undefined,
+  made: Map<string, string>,
+): string {
+  if (typeof sent !== 'string' || sent === '')
+    throw new Error(`no ${name} was made: ${JSON.stringify(sent)}`);
+  const inThisCase = made.get(name);
+  if (inThisCase !== undefined) return inThisCase;
+  if (everMade.has(sent))
+    throw new Error(`the ${name} ${sent} was made before`);
+  everMade.add(sent);
+  made.set(name, sent);
+  return sent;
+}
 
 // ── The calls ───────────────────────────────────────────────────────────
 
@@ -140,6 +191,8 @@ const cid = (args: Args): ConversationId =>
   conversationId(String(args['conversationId']));
 const tid = (args: Args, name = 'turnId'): TurnId => turnId(String(args[name]));
 const run = (args: Args): RunId => runId(String(args['runId']));
+const asked = (args: Args): UserId | undefined =>
+  args['askedOf'] === undefined ? undefined : userId(String(args['askedOf']));
 /** The calls of a case, their arguments the JSON the table has. */
 const callsOf = (args: Args): ToolCall[] =>
   (args['calls'] as { callId: string; tool: string; arguments: Args }[]).map(
@@ -192,6 +245,10 @@ const CALLS: Calls = {
     entityTypes: (c) => c.browse.entityTypes(),
     tagSchemas: (c) => c.browse.tagSchemas(),
     engines: (c) => c.browse.engines(),
+    profiles: (c, a) =>
+      c.browse.profiles(
+        (a['dids'] as string[] | undefined)?.map((did) => userId(did)),
+      ),
     events: (c, a) => c.browse.events(rid(a)),
     resourceContent: (c, a) => c.browse.resourceContent(rid(a)),
     resourceGraph: (c, a) => c.browse.resourceGraph(rid(a)),
@@ -212,7 +269,7 @@ const CALLS: Calls = {
   mark: {
     annotation: (c, a) =>
       c.mark.annotation(
-        a['input'] as components['schemas']['CreateAnnotationRequest'],
+        a['input'] as MarkAnnotationRequest,
         optional(a['instrument']),
       ),
     delete: (c, a) => c.mark.delete(rid(a), aid(a), optional(a['instrument'])),
@@ -231,7 +288,8 @@ const CALLS: Calls = {
         String(a['name']),
         optional(a['instrument']),
       ),
-    delegate: (c, a) => c.mark.delegate(rid(a), a['params'] as MarkJobParams),
+    delegate: (c, a) =>
+      c.mark.delegate(rid(a), asSchema('MarkJobParams', a['params']), asked(a)),
     request: (c, a) =>
       c.mark.request(
         resourceId(String(a['source'])),
@@ -297,6 +355,11 @@ const CALLS: Calls = {
         rid(a),
         sent(a['data'] as unknown as Written<PutRepresentationRequest>),
       ),
+    anchoredText: (c, a) =>
+      c.yield.anchoredText(
+        rid(a),
+        sent(a['data'] as unknown as Written<PutAnchoredTextRequest>),
+      ),
     message: (c, a) =>
       c.yield.message(
         cid(a),
@@ -315,11 +378,12 @@ const CALLS: Calls = {
     givenText: (c, a) =>
       c.yield.givenText(sent(a['data'] as Written<PutGivenTextRequest>)),
     delegate: (c, a) =>
-      c.yield.delegate(
-        a['params'] as unknown as GenerationJobParams,
-        a['stallDeadlineMs'] === undefined
-          ? undefined
-          : Number(a['stallDeadlineMs']),
+      c.yield.delegate(asSchema('GenerationJobParams', a['params']), asked(a)),
+    delegateAnchoredText: (c, a) =>
+      c.yield.delegateAnchoredText(
+        rid(a),
+        asSchema('AnchoredTextJobParams', a['params']),
+        asked(a),
       ),
     cloneToken: (c, a) => c.yield.cloneToken(rid(a)),
     fromToken: (c, a) => c.yield.fromToken(String(a['token'])),
@@ -340,16 +404,35 @@ const CALLS: Calls = {
     sparkle: (c, a) => c.beckon.sparkle(aid(a)),
   },
   job: {
-    queued: (c) => c.job.queued$,
-    progress: (c) => c.job.progress$,
-    complete: (c) => c.job.complete$,
-    fail: (c) => c.job.fail$,
-    conclude: (c) => c.job.conclude$,
     announce: (c) => c.job.announce$,
     status: (c, a) => c.job.status(jobId(String(a['jobId']))),
-    list: (c, a) => c.job.list(a['page'] as unknown as JobListRequest),
-    cancel: (c, a) => c.job.cancel(jobId(String(a['jobId']))),
-    claim: (c, a) => c.job.claim(a['options'] as unknown as ClaimOptions),
+    list: (c, a) => c.job.list(asSchema('JobListRequest', a['page'])),
+    create: (c, a) =>
+      c.job.create(asSchema('JobDescription', a['job']), asked(a)),
+    take: (c, a) =>
+      c.job.take(asSchema('Job', a['job']), optional(a['instrument'])),
+    complete: (c, a) =>
+      c.job.complete(
+        asSchema('JobRunning', a['job']),
+        optional(a['result']),
+        optional(a['instrument']),
+      ),
+    release: (c, a) =>
+      c.job.release(
+        asSchema('JobRunning', a['job']),
+        optional(a['reached']),
+        optional(a['instrument']),
+      ),
+    cancel: (c, a) =>
+      c.job.cancel(jobId(String(a['jobId'])), optional(a['instrument'])),
+    workers: (c) => c.job.workers(),
+    claim: (c, a) => {
+      const { accepts, engine, limits } = asSchema('JobWorker', a['worker']);
+      return c.job.claim(
+        new Worker(accepts, engine, limits),
+        optional(a['options']),
+      );
+    },
   },
   conversation: {
     startRun: (c, a) =>
@@ -428,19 +511,14 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     content: await new Response(openSource(file)).text(),
   });
   return {
-    async putBinary(request: PutBinaryRequest) {
+    async putBinary({ representations, ...resource }: PutBinaryRequest) {
       calls.push({
         operation: 'putBinary',
         given: wired({
-          name: request.name,
-          content: await new Response(openSource(request.file)).text(),
-          format: request.format,
-          storageUri: request.storageUri,
-          instrument: request.instrument,
-          cloneToken: request.cloneToken,
+          ...(await givenOf(resource)),
           representations:
-            request.representations &&
-            (await Promise.all(request.representations.map(givenOf))),
+            representations &&
+            (await Promise.all(representations.map(givenOf))),
         }),
       });
       return { resourceId: resourceId('res-new') };
@@ -451,6 +529,17 @@ function recordingContent(calls: Recorded[]): IContentTransport {
         given: wired({ resourceId: id, ...(await givenOf(request)) }),
       });
       return { representation: { mediaType: request.format } };
+    },
+    async putAnchoredText(id, request) {
+      calls.push({
+        operation: 'putAnchoredText',
+        given: wired({ resourceId: id, ...(await givenOf(request)) }),
+      });
+      return {
+        representation: {
+          mediaType: 'application/vnd.xynolog.anchored-text+json',
+        },
+      };
     },
     async putMessage(conversation, turn, request) {
       calls.push({
@@ -481,6 +570,10 @@ function recordingContent(calls: Recorded[]): IContentTransport {
         contentType: 'text/plain',
       };
     },
+    async getAnchoredText(id) {
+      read('getAnchoredText', id);
+      return { kind: 'not-yet' };
+    },
     async getResourceGraph(id) {
       read('getResourceGraph', id);
       throw new Error('no description is scripted');
@@ -488,10 +581,6 @@ function recordingContent(calls: Recorded[]): IContentTransport {
     async getAnnotations(id) {
       read('getAnnotations', id);
       throw new Error('no annotations are scripted');
-    },
-    async getAnchoredText(id) {
-      read('getAnchoredText', id);
-      throw new Error('no anchored text is scripted');
     },
     async getConversation(conversation) {
       calls.push({
@@ -526,6 +615,8 @@ function recordingGateway(calls: Recorded[]): IGatewayOperations {
   };
 }
 
+const opened: XynologClient[] = [];
+
 function world() {
   const content: Recorded[] = [];
   const gateway: Recorded[] = [];
@@ -539,6 +630,7 @@ function world() {
     recordingGateway(gateway),
     { timing: DEFAULT_CLIENT_TIMING },
   );
+  opened.push(client);
   const wire = vi.spyOn(transport, 'emit');
   const own = vi.spyOn(client.bus, 'emit');
   return { client, transport, wire, own, content, gateway };
@@ -590,6 +682,7 @@ async function heldTo(
   at: number,
   step: Partial<protocolData.ClientSurfaceVia>,
   sends: protocolData.Json,
+  made: Map<string, string>,
 ): Promise<void> {
   const named = step.request ?? step.emit;
   if (named !== undefined) {
@@ -598,7 +691,8 @@ async function heldTo(
     );
     const [channel, payload, envelope] = w.wire.mock.calls[at]!;
     expect(channel).toBe(named);
-    expect(wired(payload)).toEqual(sends);
+    const sent = wired(payload);
+    expect(sent).toEqual(readIn(sends, sent, made));
     expect(envelope?.scope).toBeUndefined();
     // A request carries a key of the client's making; a frame nobody answers carries none.
     expect(envelope?.correlationId !== undefined).toBe(
@@ -620,6 +714,10 @@ function callOf(namespace: string, method: string): Call | undefined {
 }
 
 describe('the client surface', () => {
+  afterEach(() => {
+    for (const client of opened.splice(0)) client.dispose();
+  });
+
   const listed = table.namespaces.flatMap(({ namespace, methods }) =>
     methods.map((row) => ({ namespace, row })),
   );
@@ -675,9 +773,10 @@ describe('the client surface', () => {
           return;
         }
 
-        await heldTo(w, 0, row.via, sends);
+        const made = new Map<string, string>();
+        await heldTo(w, 0, row.via, sends, made);
         for (const [index, step] of (stated.then ?? []).entries()) {
-          await heldTo(w, index + 1, step, resolved(step.sends));
+          await heldTo(w, index + 1, step, resolved(step.sends), made);
         }
       },
     );

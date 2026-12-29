@@ -195,7 +195,7 @@ func getting(ctx context.Context, resource api.ResourceId, stream bool) (context
 }
 
 // reading starts the span of another read of a resource: its graph, its
-// annotations or its anchored text.
+// annotations.
 func reading(ctx context.Context, row telemetrySpan, resource api.ResourceId) (context.Context, trace.Span) {
 	return startSpan(ctx, row, row.name, keyResourceID.String(resource.String()))
 }

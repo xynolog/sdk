@@ -25,4 +25,7 @@ public enum class ExtractionDeclinedReason(
 
     @SerialName("too-large")
     TooLarge("too-large"),
+
+    @SerialName("language-not-taken")
+    LanguageNotTaken("language-not-taken"),
 }

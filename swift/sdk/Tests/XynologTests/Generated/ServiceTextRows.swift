@@ -31,6 +31,10 @@ struct NumberedServiceTextRow: Sendable {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number.
 let serviceTextRows: [ServiceTextRow] = [
   ServiceTextRow(
+    function: "archivistLayoutStackInference", table: "archivist/layout.json",
+    place: ["stack", "inference"],
+    filled: archivistLayoutStackInference(inferenceName: "{inferenceName}")),
+  ServiceTextRow(
     function: "archivistLayoutStreamsResourceName", table: "archivist/layout.json",
     place: ["streams", "resource", "name"],
     filled: archivistLayoutStreamsResourceName(resourceId: "{resourceId}")),
@@ -65,17 +69,17 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["chosenFiles", "givenText", "path"],
     filled: archivistLayoutChosenFilesGivenTextPath(contentChecksum: "{contentChecksum}")),
   ServiceTextRow(
+    function: "archivistLayoutChosenFilesAnchoredTextPath", table: "archivist/layout.json",
+    place: ["chosenFiles", "anchoredText", "path"],
+    filled: archivistLayoutChosenFilesAnchoredTextPath(
+      shard: "{shard}", resourceId: "{resourceId}", contentChecksum: "{contentChecksum}")),
+  ServiceTextRow(
     function: "archivistLayoutViewPath", table: "archivist/layout.json", place: ["view", "path"],
     filled: archivistLayoutViewPath(shard: "{shard}", resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "archivistLayoutStorageUriIndexPath", table: "archivist/layout.json",
     place: ["storageUriIndex", "path"],
     filled: archivistLayoutStorageUriIndexPath(shard: "{shard}", uriHash: "{uriHash}")),
-  ServiceTextRow(
-    function: "archivistLayoutAnchoredTextEntryPath", table: "archivist/layout.json",
-    place: ["anchoredTextEntry", "path"],
-    filled: archivistLayoutAnchoredTextEntryPath(
-      shard: "{shard}", contentChecksum: "{contentChecksum}")),
   ServiceTextRow(
     function: "archivistMessagesBootNoProjectFile", table: "archivist/messages.json",
     place: ["boot", "0", "refusal"], filled: archivistMessagesBootNoProjectFile()),
@@ -104,9 +108,9 @@ let serviceTextRows: [ServiceTextRow] = [
     function: "archivistMessagesUnsentNotSent", table: "archivist/messages.json",
     place: ["unsent", "1", "message"], filled: archivistMessagesUnsentNotSent(why: "{why}")),
   ServiceTextRow(
-    function: "archivistMessagesRefusalsUncitedWorker", table: "archivist/messages.json",
+    function: "archivistMessagesRefusalsJobHalfCited", table: "archivist/messages.json",
     place: ["refusals", "0", "message"],
-    filled: archivistMessagesRefusalsUncitedWorker(channel: "{channel}")),
+    filled: archivistMessagesRefusalsJobHalfCited(channel: "{channel}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsUnassignedJob", table: "archivist/messages.json",
     place: ["refusals", "1", "message"],
@@ -118,119 +122,139 @@ let serviceTextRows: [ServiceTextRow] = [
     filled: archivistMessagesRefusalsNotTheHolder(
       channel: "{channel}", jobId: "{jobId}", holder: "{holder}", writer: "{writer}")),
   ServiceTextRow(
+    function: "archivistMessagesRefusalsAttemptNotOpen", table: "archivist/messages.json",
+    place: ["refusals", "3", "message"],
+    filled: archivistMessagesRefusalsAttemptNotOpen(
+      channel: "{channel}", attempt: "{attempt}", jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "archivistMessagesRefusalsJobNotForThis", table: "archivist/messages.json",
+    place: ["refusals", "4", "message"],
+    filled: archivistMessagesRefusalsJobNotForThis(
+      channel: "{channel}", jobId: "{jobId}", resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "archivistMessagesRefusalsJobMadeAnother", table: "archivist/messages.json",
+    place: ["refusals", "5", "message"],
+    filled: archivistMessagesRefusalsJobMadeAnother(
+      channel: "{channel}", jobId: "{jobId}", resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "archivistMessagesRefusalsAnnotationElsewhere", table: "archivist/messages.json",
+    place: ["refusals", "6", "message"],
+    filled: archivistMessagesRefusalsAnnotationElsewhere(
+      channel: "{channel}", source: "{source}", resourceId: "{resourceId}")),
+  ServiceTextRow(
     function: "archivistMessagesRefusalsSourcelessCreate", table: "archivist/messages.json",
-    place: ["refusals", "3", "message"], filled: archivistMessagesRefusalsSourcelessCreate()),
+    place: ["refusals", "7", "message"], filled: archivistMessagesRefusalsSourcelessCreate()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsAnnotationWithProvenance", table: "archivist/messages.json",
-    place: ["refusals", "4", "message"],
+    place: ["refusals", "8", "message"],
     filled: archivistMessagesRefusalsAnnotationWithProvenance(
       channel: "{channel}", member: "{member}", annotationId: "{annotationId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsNotAnnotatable", table: "archivist/messages.json",
-    place: ["refusals", "5", "message"],
+    place: ["refusals", "9", "message"],
     filled: archivistMessagesRefusalsNotAnnotatable(mediaType: "{mediaType}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsUpdateNotTheDisplay", table: "archivist/messages.json",
-    place: ["refusals", "6", "message"],
+    place: ["refusals", "10", "message"],
     filled: archivistMessagesRefusalsUpdateNotTheDisplay(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsStorageUriScheme", table: "archivist/messages.json",
-    place: ["refusals", "7", "message"],
+    place: ["refusals", "11", "message"],
     filled: archivistMessagesRefusalsStorageUriScheme(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsStorageUriOutside", table: "archivist/messages.json",
-    place: ["refusals", "8", "message"],
+    place: ["refusals", "12", "message"],
     filled: archivistMessagesRefusalsStorageUriOutside(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsStorageUriHidden", table: "archivist/messages.json",
-    place: ["refusals", "9", "message"],
+    place: ["refusals", "13", "message"],
     filled: archivistMessagesRefusalsStorageUriHidden(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsStorageUriTaken", table: "archivist/messages.json",
-    place: ["refusals", "10", "message"],
+    place: ["refusals", "14", "message"],
     filled: archivistMessagesRefusalsStorageUriTaken(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsChecksumMismatch", table: "archivist/messages.json",
-    place: ["refusals", "11", "message"],
+    place: ["refusals", "15", "message"],
     filled: archivistMessagesRefusalsChecksumMismatch(
       uri: "{uri}", expected: "{expected}", actual: "{actual}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsEntityTypeNotRegistered", table: "archivist/messages.json",
-    place: ["refusals", "12", "message"],
+    place: ["refusals", "16", "message"],
     filled: archivistMessagesRefusalsEntityTypeNotRegistered(types: "{types}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsResourceNotFound", table: "archivist/messages.json",
-    place: ["refusals", "13", "message"], filled: archivistMessagesRefusalsResourceNotFound()),
+    place: ["refusals", "17", "message"], filled: archivistMessagesRefusalsResourceNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsAnnotatedResourceNotFound",
-    table: "archivist/messages.json", place: ["refusals", "14", "message"],
+    table: "archivist/messages.json", place: ["refusals", "18", "message"],
     filled: archivistMessagesRefusalsAnnotatedResourceNotFound(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsAnnotationNotFound", table: "archivist/messages.json",
-    place: ["refusals", "15", "message"], filled: archivistMessagesRefusalsAnnotationNotFound()),
+    place: ["refusals", "19", "message"], filled: archivistMessagesRefusalsAnnotationNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsPathEscapes", table: "archivist/messages.json",
-    place: ["refusals", "16", "message"], filled: archivistMessagesRefusalsPathEscapes()),
+    place: ["refusals", "20", "message"], filled: archivistMessagesRefusalsPathEscapes()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsPathNotFound", table: "archivist/messages.json",
-    place: ["refusals", "17", "message"], filled: archivistMessagesRefusalsPathNotFound()),
+    place: ["refusals", "21", "message"], filled: archivistMessagesRefusalsPathNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsCloneSourceNotFound", table: "archivist/messages.json",
-    place: ["refusals", "18", "message"], filled: archivistMessagesRefusalsCloneSourceNotFound()),
+    place: ["refusals", "22", "message"], filled: archivistMessagesRefusalsCloneSourceNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsCloneContentNotFound", table: "archivist/messages.json",
-    place: ["refusals", "19", "message"], filled: archivistMessagesRefusalsCloneContentNotFound()),
+    place: ["refusals", "23", "message"], filled: archivistMessagesRefusalsCloneContentNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsInvalidToken", table: "archivist/messages.json",
-    place: ["refusals", "20", "message"], filled: archivistMessagesRefusalsInvalidToken()),
+    place: ["refusals", "24", "message"], filled: archivistMessagesRefusalsInvalidToken()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsTokenExpired", table: "archivist/messages.json",
-    place: ["refusals", "21", "message"], filled: archivistMessagesRefusalsTokenExpired()),
+    place: ["refusals", "25", "message"], filled: archivistMessagesRefusalsTokenExpired()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsTokenSourceNotFound", table: "archivist/messages.json",
-    place: ["refusals", "22", "message"], filled: archivistMessagesRefusalsTokenSourceNotFound()),
+    place: ["refusals", "26", "message"], filled: archivistMessagesRefusalsTokenSourceNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsConversationNotFound", table: "archivist/messages.json",
-    place: ["refusals", "23", "message"], filled: archivistMessagesRefusalsConversationNotFound()),
+    place: ["refusals", "27", "message"], filled: archivistMessagesRefusalsConversationNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsRunNotFound", table: "archivist/messages.json",
-    place: ["refusals", "24", "message"],
+    place: ["refusals", "28", "message"],
     filled: archivistMessagesRefusalsRunNotFound(runId: "{runId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsTurnNotFound", table: "archivist/messages.json",
-    place: ["refusals", "25", "message"],
+    place: ["refusals", "29", "message"],
     filled: archivistMessagesRefusalsTurnNotFound(turnId: "{turnId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsMessageNotFound", table: "archivist/messages.json",
-    place: ["refusals", "26", "message"], filled: archivistMessagesRefusalsMessageNotFound()),
+    place: ["refusals", "30", "message"], filled: archivistMessagesRefusalsMessageNotFound()),
   ServiceTextRow(
     function: "archivistMessagesRefusalsIdTaken", table: "archivist/messages.json",
-    place: ["refusals", "27", "message"],
+    place: ["refusals", "31", "message"],
     filled: archivistMessagesRefusalsIdTaken(kind: "{kind}", id: "{id}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsRunOver", table: "archivist/messages.json",
-    place: ["refusals", "28", "message"], filled: archivistMessagesRefusalsRunOver(runId: "{runId}")
+    place: ["refusals", "32", "message"], filled: archivistMessagesRefusalsRunOver(runId: "{runId}")
   ),
   ServiceTextRow(
     function: "archivistMessagesRefusalsAnswerElsewhere", table: "archivist/messages.json",
-    place: ["refusals", "29", "message"],
+    place: ["refusals", "33", "message"],
     filled: archivistMessagesRefusalsAnswerElsewhere(turnId: "{turnId}", runId: "{runId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsShownElsewhere", table: "archivist/messages.json",
-    place: ["refusals", "30", "message"],
+    place: ["refusals", "34", "message"],
     filled: archivistMessagesRefusalsShownElsewhere(
       turnId: "{turnId}", answersTurnId: "{answersTurnId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsNotAGivenText", table: "archivist/messages.json",
-    place: ["refusals", "31", "message"],
+    place: ["refusals", "35", "message"],
     filled: archivistMessagesRefusalsNotAGivenText(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsCallNotFound", table: "archivist/messages.json",
-    place: ["refusals", "32", "message"],
+    place: ["refusals", "36", "message"],
     filled: archivistMessagesRefusalsCallNotFound(runId: "{runId}", callId: "{callId}")),
   ServiceTextRow(
     function: "archivistMessagesRefusalsContentFixed", table: "archivist/messages.json",
-    place: ["refusals", "33", "message"],
+    place: ["refusals", "37", "message"],
     filled: archivistMessagesRefusalsContentFixed(resourceId: "{resourceId}", madeAs: "{madeAs}")),
   ServiceTextRow(
     function: "archivistMessagesHttpStreamListingFailed", table: "archivist/messages.json",
@@ -274,44 +298,46 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["http", "12", "error"],
     filled: archivistMessagesHttpContentNoChecksum(id: "{id}", checksum: "{checksum}")),
   ServiceTextRow(
+    function: "archivistMessagesHttpContentTextNotYet", table: "archivist/messages.json",
+    place: ["http", "13", "error"], filled: archivistMessagesHttpContentTextNotYet(id: "{id}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpContentNoSuchType", table: "archivist/messages.json",
+    place: ["http", "14", "error"], filled: archivistMessagesHttpContentNoSuchType(id: "{id}")),
+  ServiceTextRow(
     function: "archivistMessagesHttpContentRangeNotSatisfiable", table: "archivist/messages.json",
-    place: ["http", "13", "error"],
+    place: ["http", "15", "error"],
     filled: archivistMessagesHttpContentRangeNotSatisfiable(length: "{length}")),
   ServiceTextRow(
-    function: "archivistMessagesHttpJsonldNotFound", table: "archivist/messages.json",
-    place: ["http", "14", "error"], filled: archivistMessagesHttpJsonldNotFound()),
-  ServiceTextRow(
     function: "archivistMessagesHttpAnnotationsNotFound", table: "archivist/messages.json",
-    place: ["http", "15", "error"], filled: archivistMessagesHttpAnnotationsNotFound()),
-  ServiceTextRow(
-    function: "archivistMessagesHttpAnchoredTextReadFailed", table: "archivist/messages.json",
-    place: ["http", "16", "error"], filled: archivistMessagesHttpAnchoredTextReadFailed()),
-  ServiceTextRow(
-    function: "archivistMessagesHttpAnchoredTextNotAWrite", table: "archivist/messages.json",
-    place: ["http", "17", "error"], filled: archivistMessagesHttpAnchoredTextNotAWrite(why: "{why}")
-  ),
-  ServiceTextRow(
-    function: "archivistMessagesHttpAnchoredTextWriteNotFound", table: "archivist/messages.json",
-    place: ["http", "18", "error"], filled: archivistMessagesHttpAnchoredTextWriteNotFound()),
-  ServiceTextRow(
-    function: "archivistMessagesHttpAnchoredTextStoredNotFound", table: "archivist/messages.json",
-    place: ["http", "19", "error"], filled: archivistMessagesHttpAnchoredTextStoredNotFound()),
-  ServiceTextRow(
-    function: "archivistMessagesHttpAnchoredTextNoEntry", table: "archivist/messages.json",
-    place: ["http", "20", "error"], filled: archivistMessagesHttpAnchoredTextNoEntry()),
+    place: ["http", "16", "error"], filled: archivistMessagesHttpAnnotationsNotFound()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadUnattributed", table: "archivist/messages.json",
-    place: ["http", "21", "error"], filled: archivistMessagesHttpUploadUnattributed()),
+    place: ["http", "17", "error"], filled: archivistMessagesHttpUploadUnattributed()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadNotMultipart", table: "archivist/messages.json",
-    place: ["http", "22", "error"], filled: archivistMessagesHttpUploadNotMultipart()),
+    place: ["http", "18", "error"], filled: archivistMessagesHttpUploadNotMultipart()),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadUnsupportedMedia", table: "archivist/messages.json",
-    place: ["http", "23", "error"],
+    place: ["http", "19", "error"],
     filled: archivistMessagesHttpUploadUnsupportedMedia(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadKeyReused", table: "archivist/messages.json",
-    place: ["http", "24", "error"], filled: archivistMessagesHttpUploadKeyReused()),
+    place: ["http", "20", "error"], filled: archivistMessagesHttpUploadKeyReused()),
+  ServiceTextRow(
+    function: "archivistMessagesHttpUploadSourceNotFound", table: "archivist/messages.json",
+    place: ["http", "21", "error"], filled: archivistMessagesHttpUploadSourceNotFound()),
+  ServiceTextRow(
+    function: "archivistMessagesHttpUploadJobNotHeld", table: "archivist/messages.json",
+    place: ["http", "22", "error"],
+    filled: archivistMessagesHttpUploadJobNotHeld(refusal: "{refusal}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpUploadJobNotForThis", table: "archivist/messages.json",
+    place: ["http", "23", "error"],
+    filled: archivistMessagesHttpUploadJobNotForThis(refusal: "{refusal}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpUploadJobMadeAnother", table: "archivist/messages.json",
+    place: ["http", "24", "error"],
+    filled: archivistMessagesHttpUploadJobMadeAnother(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadRefused", table: "archivist/messages.json",
     place: ["http", "25", "error"], filled: archivistMessagesHttpUploadRefused(refusal: "{refusal}")
@@ -327,85 +353,136 @@ let serviceTextRows: [ServiceTextRow] = [
     table: "archivist/messages.json", place: ["http", "28", "error"],
     filled: archivistMessagesHttpRepresentationUnsupportedMedia(type: "{type}")),
   ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationNotAnAnchoredText",
+    table: "archivist/messages.json", place: ["http", "29", "error"],
+    filled: archivistMessagesHttpRepresentationNotAnAnchoredText(why: "{why}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextHalfCited", table: "archivist/messages.json",
+    place: ["http", "30", "error"], filled: archivistMessagesHttpRepresentationTextHalfCited()),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextUnassigned", table: "archivist/messages.json",
+    place: ["http", "31", "error"],
+    filled: archivistMessagesHttpRepresentationTextUnassigned(
+      resourceId: "{resourceId}", jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextNotTheHolder",
+    table: "archivist/messages.json", place: ["http", "32", "error"],
+    filled: archivistMessagesHttpRepresentationTextNotTheHolder(
+      jobId: "{jobId}", holder: "{holder}", writer: "{writer}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextAttemptNotOpen",
+    table: "archivist/messages.json", place: ["http", "33", "error"],
+    filled: archivistMessagesHttpRepresentationTextAttemptNotOpen(
+      attempt: "{attempt}", jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextOfAnotherJob",
+    table: "archivist/messages.json", place: ["http", "34", "error"],
+    filled: archivistMessagesHttpRepresentationTextOfAnotherJob(
+      jobId: "{jobId}", resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextNotDerived", table: "archivist/messages.json",
+    place: ["http", "35", "error"],
+    filled: archivistMessagesHttpRepresentationTextNotDerived(type: "{type}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextOfOtherContent",
+    table: "archivist/messages.json", place: ["http", "36", "error"],
+    filled: archivistMessagesHttpRepresentationTextOfOtherContent()),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationTextReplaced", table: "archivist/messages.json",
+    place: ["http", "37", "error"],
+    filled: archivistMessagesHttpRepresentationTextReplaced(checksum: "{checksum}")),
+  ServiceTextRow(
     function: "archivistMessagesHttpRepresentationNoResource", table: "archivist/messages.json",
-    place: ["http", "29", "error"], filled: archivistMessagesHttpRepresentationNoResource()),
+    place: ["http", "38", "error"], filled: archivistMessagesHttpRepresentationNoResource()),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationRefused", table: "archivist/messages.json",
-    place: ["http", "30", "error"],
+    place: ["http", "39", "error"],
     filled: archivistMessagesHttpRepresentationRefused(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageUnattributed", table: "archivist/messages.json",
-    place: ["http", "31", "error"], filled: archivistMessagesHttpMessageUnattributed()),
+    place: ["http", "40", "error"], filled: archivistMessagesHttpMessageUnattributed()),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageNotAnId", table: "archivist/messages.json",
-    place: ["http", "32", "error"], filled: archivistMessagesHttpMessageNotAnId(name: "{name}")),
+    place: ["http", "41", "error"], filled: archivistMessagesHttpMessageNotAnId(name: "{name}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageNotMultipart", table: "archivist/messages.json",
-    place: ["http", "33", "error"], filled: archivistMessagesHttpMessageNotMultipart()),
+    place: ["http", "42", "error"], filled: archivistMessagesHttpMessageNotMultipart()),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageUnsupportedMedia", table: "archivist/messages.json",
-    place: ["http", "34", "error"],
+    place: ["http", "43", "error"],
     filled: archivistMessagesHttpMessageUnsupportedMedia(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageMisplaced", table: "archivist/messages.json",
-    place: ["http", "35", "error"],
+    place: ["http", "44", "error"],
     filled: archivistMessagesHttpMessageMisplaced(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageAnother", table: "archivist/messages.json",
-    place: ["http", "36", "error"], filled: archivistMessagesHttpMessageAnother(turnId: "{turnId}")),
+    place: ["http", "45", "error"], filled: archivistMessagesHttpMessageAnother(turnId: "{turnId}")),
   ServiceTextRow(
     function: "archivistMessagesHttpMessageRefused", table: "archivist/messages.json",
-    place: ["http", "37", "error"],
+    place: ["http", "46", "error"],
     filled: archivistMessagesHttpMessageRefused(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenUnattributed", table: "archivist/messages.json",
-    place: ["http", "38", "error"], filled: archivistMessagesHttpGivenUnattributed()),
+    place: ["http", "47", "error"], filled: archivistMessagesHttpGivenUnattributed()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenNotMultipart", table: "archivist/messages.json",
-    place: ["http", "39", "error"], filled: archivistMessagesHttpGivenNotMultipart()),
+    place: ["http", "48", "error"], filled: archivistMessagesHttpGivenNotMultipart()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenNoText", table: "archivist/messages.json",
-    place: ["http", "40", "error"], filled: archivistMessagesHttpGivenNoText()),
+    place: ["http", "49", "error"], filled: archivistMessagesHttpGivenNoText()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenNotJson", table: "archivist/messages.json",
-    place: ["http", "41", "error"], filled: archivistMessagesHttpGivenNotJson()),
+    place: ["http", "50", "error"], filled: archivistMessagesHttpGivenNotJson()),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenMadeOtherwise", table: "archivist/messages.json",
-    place: ["http", "42", "error"],
+    place: ["http", "51", "error"],
     filled: archivistMessagesHttpGivenMadeOtherwise(madeAs: "{madeAs}")),
   ServiceTextRow(
     function: "archivistMessagesHttpGivenRefused", table: "archivist/messages.json",
-    place: ["http", "43", "error"], filled: archivistMessagesHttpGivenRefused(refusal: "{refusal}")),
+    place: ["http", "52", "error"], filled: archivistMessagesHttpGivenRefused(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpConversationReadNotFound", table: "archivist/messages.json",
-    place: ["http", "44", "error"], filled: archivistMessagesHttpConversationReadNotFound()),
+    place: ["http", "53", "error"], filled: archivistMessagesHttpConversationReadNotFound()),
   ServiceTextRow(
     function: "archivistMessagesHttpRunReadNoConversation", table: "archivist/messages.json",
-    place: ["http", "45", "error"], filled: archivistMessagesHttpRunReadNoConversation()),
+    place: ["http", "54", "error"], filled: archivistMessagesHttpRunReadNoConversation()),
   ServiceTextRow(
     function: "archivistMessagesHttpRunReadNotFound", table: "archivist/messages.json",
-    place: ["http", "46", "error"], filled: archivistMessagesHttpRunReadNotFound()),
+    place: ["http", "55", "error"], filled: archivistMessagesHttpRunReadNotFound()),
+  ServiceTextRow(
+    function: "archivistMessagesHttpUploadAnchoredTextType", table: "archivist/messages.json",
+    place: ["http", "56", "error"],
+    filled: archivistMessagesHttpUploadAnchoredTextType(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadPlaceInvalid", table: "archivist/messages.json",
-    place: ["http", "47", "error"],
+    place: ["http", "57", "error"],
     filled: archivistMessagesHttpUploadPlaceInvalid(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadPlaceTaken", table: "archivist/messages.json",
-    place: ["http", "48", "error"], filled: archivistMessagesHttpUploadPlaceTaken(uri: "{uri}")),
+    place: ["http", "58", "error"], filled: archivistMessagesHttpUploadPlaceTaken(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesHttpUploadPlaceEmpty", table: "archivist/messages.json",
-    place: ["http", "49", "error"], filled: archivistMessagesHttpUploadPlaceEmpty(uri: "{uri}")),
+    place: ["http", "59", "error"], filled: archivistMessagesHttpUploadPlaceEmpty(uri: "{uri}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpRepresentationAnchoredTextType",
+    table: "archivist/messages.json", place: ["http", "60", "error"],
+    filled: archivistMessagesHttpRepresentationAnchoredTextType(type: "{type}")),
+  ServiceTextRow(
+    function: "archivistMessagesHttpMessageAnchoredTextType", table: "archivist/messages.json",
+    place: ["http", "61", "error"],
+    filled: archivistMessagesHttpMessageAnchoredTextType(type: "{type}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceInvalid", table: "archivist/messages.json",
-    place: ["http", "50", "error"],
+    place: ["http", "62", "error"],
     filled: archivistMessagesHttpRepresentationPlaceInvalid(refusal: "{refusal}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceTaken", table: "archivist/messages.json",
-    place: ["http", "51", "error"],
+    place: ["http", "63", "error"],
     filled: archivistMessagesHttpRepresentationPlaceTaken(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesHttpRepresentationPlaceEmpty", table: "archivist/messages.json",
-    place: ["http", "52", "error"],
+    place: ["http", "64", "error"],
     filled: archivistMessagesHttpRepresentationPlaceEmpty(uri: "{uri}")),
   ServiceTextRow(
     function: "archivistMessagesLoggedNotAnEventFieldsWhat", table: "archivist/messages.json",
@@ -413,11 +490,12 @@ let serviceTextRows: [ServiceTextRow] = [
     filled: archivistMessagesLoggedNotAnEventFieldsWhat(path: "{path}", line: "{line}")),
   ServiceTextRow(
     function: "archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory",
-    table: "archivist/messages.json", place: ["logged", "2", "fields", "directory"],
+    table: "archivist/messages.json", place: ["logged", "1", "fields", "directory"],
     filled: archivistMessagesLoggedDirectoryNotFlushedFieldsDirectory(directory: "{directory}")),
   ServiceTextRow(
-    function: "dispatcherMessagesRefusalsCreateWithoutUser", table: "dispatcher/messages.json",
-    place: ["refusals", "0", "message"], filled: dispatcherMessagesRefusalsCreateWithoutUser()),
+    function: "dispatcherMessagesRefusalsWithoutUser", table: "dispatcher/messages.json",
+    place: ["refusals", "0", "message"],
+    filled: dispatcherMessagesRefusalsWithoutUser(operation: "{operation}")),
   ServiceTextRow(
     function: "dispatcherMessagesRefusalsEntityTypeNotRegistered",
     table: "dispatcher/messages.json", place: ["refusals", "1", "message"],
@@ -431,28 +509,28 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["refusals", "3", "message"],
     filled: dispatcherMessagesRefusalsYieldParameter(params: "{params}")),
   ServiceTextRow(
-    function: "dispatcherMessagesRefusalsNotAWorker", table: "dispatcher/messages.json",
-    place: ["refusals", "4", "message"], filled: dispatcherMessagesRefusalsNotAWorker()),
+    function: "dispatcherMessagesRefusalsJobTooLarge", table: "dispatcher/messages.json",
+    place: ["refusals", "4", "message"], filled: dispatcherMessagesRefusalsJobTooLarge()),
   ServiceTextRow(
     function: "dispatcherMessagesRefusalsNonePending", table: "dispatcher/messages.json",
     place: ["refusals", "5", "message"], filled: dispatcherMessagesRefusalsNonePending()),
   ServiceTextRow(
-    function: "dispatcherMessagesRefusalsClaimWithoutUser", table: "dispatcher/messages.json",
-    place: ["refusals", "6", "message"], filled: dispatcherMessagesRefusalsClaimWithoutUser()),
-  ServiceTextRow(
-    function: "dispatcherMessagesRefusalsCancelWithoutUser", table: "dispatcher/messages.json",
-    place: ["refusals", "7", "message"], filled: dispatcherMessagesRefusalsCancelWithoutUser()),
+    function: "dispatcherMessagesRefusalsNotRegistered", table: "dispatcher/messages.json",
+    place: ["refusals", "6", "message"], filled: dispatcherMessagesRefusalsNotRegistered()),
   ServiceTextRow(
     function: "dispatcherMessagesRefusalsJobNotFound", table: "dispatcher/messages.json",
-    place: ["refusals", "8", "message"], filled: dispatcherMessagesRefusalsJobNotFound()),
+    place: ["refusals", "7", "message"], filled: dispatcherMessagesRefusalsJobNotFound()),
+  ServiceTextRow(
+    function: "dispatcherMessagesRefusalsResultOfAnother", table: "dispatcher/messages.json",
+    place: ["refusals", "8", "message"], filled: dispatcherMessagesRefusalsResultOfAnother()),
+  ServiceTextRow(
+    function: "dispatcherMessagesRefusalsNoAnswerInTime", table: "dispatcher/messages.json",
+    place: ["refusals", "9", "message"],
+    filled: dispatcherMessagesRefusalsNoAnswerInTime(who: "{who}")),
   ServiceTextRow(
     function: "dispatcherMessagesRefusalsListNotSent", table: "dispatcher/messages.json",
-    place: ["refusals", "9", "message"], filled: dispatcherMessagesRefusalsListNotSent(why: "{why}")
-  ),
-  ServiceTextRow(
-    function: "dispatcherMessagesErrorsPresumedDead", table: "dispatcher/messages.json",
-    place: ["errors", "0", "error"],
-    filled: dispatcherMessagesErrorsPresumedDead(minutes: "{minutes}")),
+    place: ["refusals", "10", "message"],
+    filled: dispatcherMessagesRefusalsListNotSent(why: "{why}")),
   ServiceTextRow(
     function: "gatewayMediaTokenClaimsIss", table: "gateway/media-token.json",
     place: ["claims", "iss"], filled: gatewayMediaTokenClaimsIss(domain: "{domain}")),
@@ -777,10 +855,6 @@ let serviceTextRows: [ServiceTextRow] = [
     table: "service-telemetry/telemetry.json", place: ["resource", "0", "default"],
     filled: serviceTelemetryTelemetryResourceServiceName(service: "{service}")),
   ServiceTextRow(
-    function: "smelterMessagesRefusalsRebuildIncomplete", table: "smelter/messages.json",
-    place: ["refusals", "0", "message"],
-    filled: smelterMessagesRefusalsRebuildIncomplete(failed: "{failed}", total: "{total}")),
-  ServiceTextRow(
     function: "smelterMessagesLoggedNotIndexedFieldsResourceId", table: "smelter/messages.json",
     place: ["logged", "0", "fields", "resourceId"],
     filled: smelterMessagesLoggedNotIndexedFieldsResourceId(resourceId: "{resourceId}")),
@@ -904,108 +978,145 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["boot", "11", "refusal"],
     filled: workerMessagesBootDomainTwice(later: "{later}", earlier: "{earlier}")),
   ServiceTextRow(
+    function: "workerMessagesBootTextByAModel", table: "worker/messages.json",
+    place: ["boot", "12", "refusal"],
+    filled: workerMessagesBootTextByAModel(
+      knowledgeBase: "{knowledgeBase}", engine: "{engine}", filter: "{filter}")),
+  ServiceTextRow(
+    function: "workerMessagesBootReaderUnready", table: "worker/messages.json",
+    place: ["boot", "13", "refusal"],
+    filled: workerMessagesBootReaderUnready(
+      knowledgeBase: "{knowledgeBase}", engine: "{engine}", program: "{program}", why: "{why}")),
+  ServiceTextRow(
     function: "workerMessagesBootNoneAdmits", table: "worker/messages.json",
-    place: ["boot", "12", "refusal"], filled: workerMessagesBootNoneAdmits()),
+    place: ["boot", "14", "refusal"], filled: workerMessagesBootNoneAdmits()),
   ServiceTextRow(
     function: "workerMessagesBootCannotListen", table: "worker/messages.json",
-    place: ["boot", "13", "refusal"],
+    place: ["boot", "15", "refusal"],
     filled: workerMessagesBootCannotListen(port: "{port}", why: "{why}")),
   ServiceTextRow(
     function: "workerMessagesJobMark", table: "worker/messages.json", place: ["job", "mark"],
     filled: workerMessagesJobMark(motivation: "{motivation}")),
+  ServiceTextRow(
+    function: "workerMessagesJobYield", table: "worker/messages.json", place: ["job", "yield"],
+    filled: workerMessagesJobYield(yields: "{yields}")),
   ServiceTextRow(
     function: "workerMessagesErrorsUnextractable", table: "worker/messages.json",
     place: ["errors", "0", "error"],
     filled: workerMessagesErrorsUnextractable(
       job: "{job}", resourceId: "{resourceId}", mediaType: "{mediaType}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsNotSettled", table: "worker/messages.json",
+    function: "workerMessagesErrorsTextNotYet", table: "worker/messages.json",
     place: ["errors", "1", "error"],
-    filled: workerMessagesErrorsNotSettled(resourceId: "{resourceId}")),
+    filled: workerMessagesErrorsTextNotYet(job: "{job}", resourceId: "{resourceId}")),
   ServiceTextRow(
-    function: "workerMessagesErrorsAnchoredDeclined", table: "worker/messages.json",
+    function: "workerMessagesErrorsTextNotMade", table: "worker/messages.json",
     place: ["errors", "2", "error"],
-    filled: workerMessagesErrorsAnchoredDeclined(
-      job: "{job}", resourceId: "{resourceId}", declined: "{declined}")),
+    filled: workerMessagesErrorsTextNotMade(job: "{job}", resourceId: "{resourceId}", why: "{why}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsJobStalled", table: "worker/messages.json",
+    place: ["errors", "3", "error"], filled: workerMessagesErrorsJobStalled(minutes: "{minutes}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsBaseInTrouble", table: "worker/messages.json",
+    place: ["errors", "4", "error"], filled: workerMessagesErrorsBaseInTrouble(why: "{why}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsDisplayChanged", table: "worker/messages.json",
+    place: ["errors", "5", "error"],
+    filled: workerMessagesErrorsDisplayChanged(job: "{job}", resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsReaderUnstarted", table: "worker/messages.json",
+    place: ["errors", "6", "error"],
+    filled: workerMessagesErrorsReaderUnstarted(
+      job: "{job}", resourceId: "{resourceId}", program: "{program}", why: "{why}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsReaderEndedAgain", table: "worker/messages.json",
+    place: ["errors", "7", "error"],
+    filled: workerMessagesErrorsReaderEndedAgain(
+      job: "{job}", resourceId: "{resourceId}", program: "{program}", why: "{why}")),
+  ServiceTextRow(
+    function: "workerMessagesErrorsDocumentOverdue", table: "worker/messages.json",
+    place: ["errors", "8", "error"],
+    filled: workerMessagesErrorsDocumentOverdue(
+      job: "{job}", resourceId: "{resourceId}", pages: "{pages}")),
   ServiceTextRow(
     function: "workerMessagesErrorsNotServed", table: "worker/messages.json",
-    place: ["errors", "3", "error"], filled: workerMessagesErrorsNotServed(job: "{job}")),
+    place: ["errors", "9", "error"], filled: workerMessagesErrorsNotServed(job: "{job}")),
   ServiceTextRow(
     function: "workerMessagesErrorsNoProcessor", table: "worker/messages.json",
-    place: ["errors", "4", "error"], filled: workerMessagesErrorsNoProcessor(job: "{job}")),
+    place: ["errors", "10", "error"], filled: workerMessagesErrorsNoProcessor(job: "{job}")),
   ServiceTextRow(
     function: "workerMessagesErrorsWindowTooSmall", table: "worker/messages.json",
-    place: ["errors", "5", "error"],
+    place: ["errors", "11", "error"],
     filled: workerMessagesErrorsWindowTooSmall(
       contextTokens: "{contextTokens}", scaffoldTokens: "{scaffoldTokens}",
       inputBudget: "{inputBudget}")),
   ServiceTextRow(
     function: "workerMessagesErrorsRefused", table: "worker/messages.json",
-    place: ["errors", "6", "error"],
+    place: ["errors", "12", "error"],
     filled: workerMessagesErrorsRefused(
       called: "{called}", status: "{status}", message: "{message}")),
   ServiceTextRow(
     function: "workerMessagesErrorsGenerationUnanswered", table: "worker/messages.json",
-    place: ["errors", "7", "error"],
+    place: ["errors", "13", "error"],
     filled: workerMessagesErrorsGenerationUnanswered(model: "{model}", called: "{called}")),
   ServiceTextRow(
     function: "workerMessagesErrorsGenerationFailed", table: "worker/messages.json",
-    place: ["errors", "8", "error"],
+    place: ["errors", "14", "error"],
     filled: workerMessagesErrorsGenerationFailed(called: "{called}", code: "{code}", why: "{why}")),
   ServiceTextRow(
     function: "workerMessagesErrorsUnreadable", table: "worker/messages.json",
-    place: ["errors", "9", "error"],
+    place: ["errors", "15", "error"],
     filled: workerMessagesErrorsUnreadable(detail: "{detail}", stopReason: "{stopReason}")),
   ServiceTextRow(
     function: "workerMessagesErrorsWaitStated", table: "worker/messages.json",
-    place: ["errors", "10", "error"],
+    place: ["errors", "16", "error"],
     filled: workerMessagesErrorsWaitStated(failure: "{failure}", said: "{said}")),
   ServiceTextRow(
     function: "workerMessagesErrorsWithheld", table: "worker/messages.json",
-    place: ["errors", "11", "error"],
+    place: ["errors", "17", "error"],
     filled: workerMessagesErrorsWithheld(reason: "{reason}", why: "{why}")),
   ServiceTextRow(
     function: "workerMessagesErrorsNoStructuredOutputs", table: "worker/messages.json",
-    place: ["errors", "12", "error"],
+    place: ["errors", "18", "error"],
     filled: workerMessagesErrorsNoStructuredOutputs(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesErrorsCatalogueNoStructuredOutputs", table: "worker/messages.json",
-    place: ["errors", "13", "error"],
+    place: ["errors", "19", "error"],
     filled: workerMessagesErrorsCatalogueNoStructuredOutputs(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesErrorsLimitsRefused", table: "worker/messages.json",
-    place: ["errors", "14", "error"],
+    place: ["errors", "20", "error"],
     filled: workerMessagesErrorsLimitsRefused(
       model: "{model}", source: "{source}", status: "{status}", message: "{message}")),
   ServiceTextRow(
     function: "workerMessagesErrorsLimitsUnanswered", table: "worker/messages.json",
-    place: ["errors", "15", "error"],
+    place: ["errors", "21", "error"],
     filled: workerMessagesErrorsLimitsUnanswered(model: "{model}", source: "{source}")),
   ServiceTextRow(
     function: "workerMessagesErrorsLimitsUnstated", table: "worker/messages.json",
-    place: ["errors", "16", "error"],
+    place: ["errors", "22", "error"],
     filled: workerMessagesErrorsLimitsUnstated(model: "{model}", source: "{source}")),
   ServiceTextRow(
     function: "workerMessagesErrorsUnsupportedOutput", table: "worker/messages.json",
-    place: ["errors", "17", "error"],
+    place: ["errors", "23", "error"],
     filled: workerMessagesErrorsUnsupportedOutput(
       mediaType: "{mediaType}", generatable: "{generatable}")),
   ServiceTextRow(
     function: "workerMessagesErrorsOverWindow", table: "worker/messages.json",
-    place: ["errors", "18", "error"],
+    place: ["errors", "24", "error"],
     filled: workerMessagesErrorsOverWindow(
       promptTokens: "{promptTokens}", maxTokens: "{maxTokens}", model: "{model}",
       contextTokens: "{contextTokens}")),
   ServiceTextRow(
     function: "workerMessagesErrorsPdfCutOff", table: "worker/messages.json",
-    place: ["errors", "19", "error"],
+    place: ["errors", "25", "error"],
     filled: workerMessagesErrorsPdfCutOff(maxTokens: "{maxTokens}", said: "{said}")),
   ServiceTextRow(
     function: "workerMessagesErrorsPdfUncompiled", table: "worker/messages.json",
-    place: ["errors", "20", "error"], filled: workerMessagesErrorsPdfUncompiled(said: "{said}")),
+    place: ["errors", "26", "error"], filled: workerMessagesErrorsPdfUncompiled(said: "{said}")),
   ServiceTextRow(
     function: "workerMessagesErrorsOutputTooLarge", table: "worker/messages.json",
-    place: ["errors", "21", "error"], filled: workerMessagesErrorsOutputTooLarge(bytes: "{bytes}")),
+    place: ["errors", "27", "error"], filled: workerMessagesErrorsOutputTooLarge(bytes: "{bytes}")),
   ServiceTextRow(
     function: "workerMessagesFactoryKeyRequired", table: "worker/messages.json",
     place: ["factory", "0", "refused"], filled: workerMessagesFactoryKeyRequired(called: "{called}")
@@ -1075,6 +1186,9 @@ let serviceTextRows: [ServiceTextRow] = [
   ServiceTextRow(
     function: "workerMessagesSaidCompileTimedOut", table: "worker/messages.json",
     place: ["said", "4", "said"], filled: workerMessagesSaidCompileTimedOut(seconds: "{seconds}")),
+  ServiceTextRow(
+    function: "workerMessagesSaidCompileOutgrew", table: "worker/messages.json",
+    place: ["said", "5", "said"], filled: workerMessagesSaidCompileOutgrew()),
   ServiceTextRow(
     function: "workerMessagesStopDetailsCategory", table: "worker/messages.json",
     place: ["stopDetails", "0", "said"],
@@ -1358,258 +1472,270 @@ let serviceTextRows: [ServiceTextRow] = [
     place: ["logged", "30", "fields", "citations"],
     filled: workerMessagesLoggedPdfTextAbsentFieldsCitations(citations: "{citations}")),
   ServiceTextRow(
-    function: "workerMessagesLoggedCitationUnfoundFieldsJobId", table: "worker/messages.json",
+    function: "workerMessagesLoggedReaderEndedFieldsProgram", table: "worker/messages.json",
+    place: ["logged", "31", "fields", "program"],
+    filled: workerMessagesLoggedReaderEndedFieldsProgram(program: "{program}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedReaderEndedFieldsJobId", table: "worker/messages.json",
     place: ["logged", "31", "fields", "jobId"],
+    filled: workerMessagesLoggedReaderEndedFieldsJobId(jobId: "{jobId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedReaderEndedFieldsResourceId", table: "worker/messages.json",
+    place: ["logged", "31", "fields", "resourceId"],
+    filled: workerMessagesLoggedReaderEndedFieldsResourceId(resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "workerMessagesLoggedCitationUnfoundFieldsJobId", table: "worker/messages.json",
+    place: ["logged", "32", "fields", "jobId"],
     filled: workerMessagesLoggedCitationUnfoundFieldsJobId(jobId: "{jobId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnfoundFieldsResourceId", table: "worker/messages.json",
-    place: ["logged", "31", "fields", "resourceId"],
+    place: ["logged", "32", "fields", "resourceId"],
     filled: workerMessagesLoggedCitationUnfoundFieldsResourceId(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnfoundFieldsCitedResourceId",
-    table: "worker/messages.json", place: ["logged", "31", "fields", "citedResourceId"],
+    table: "worker/messages.json", place: ["logged", "32", "fields", "citedResourceId"],
     filled: workerMessagesLoggedCitationUnfoundFieldsCitedResourceId(
       citedResourceId: "{citedResourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnfoundFieldsLandedPage", table: "worker/messages.json",
-    place: ["logged", "31", "fields", "landedPage"],
+    place: ["logged", "32", "fields", "landedPage"],
     filled: workerMessagesLoggedCitationUnfoundFieldsLandedPage(landedPage: "{landedPage}")),
   ServiceTextRow(
     function: "workerMessagesLoggedClaimDeclinedFieldsDomain", table: "worker/messages.json",
-    place: ["logged", "32", "fields", "domain"],
+    place: ["logged", "33", "fields", "domain"],
     filled: workerMessagesLoggedClaimDeclinedFieldsDomain(domain: "{domain}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCancelRequestedFieldsJobId", table: "worker/messages.json",
-    place: ["logged", "33", "fields", "jobId"],
+    place: ["logged", "34", "fields", "jobId"],
     filled: workerMessagesLoggedCancelRequestedFieldsJobId(jobId: "{jobId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedJobFailedFieldsJobId", table: "worker/messages.json",
-    place: ["logged", "34", "fields", "jobId"],
+    place: ["logged", "35", "fields", "jobId"],
     filled: workerMessagesLoggedJobFailedFieldsJobId(jobId: "{jobId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedFailureUnsentFieldsJobId", table: "worker/messages.json",
-    place: ["logged", "35", "fields", "jobId"],
+    place: ["logged", "36", "fields", "jobId"],
     filled: workerMessagesLoggedFailureUnsentFieldsJobId(jobId: "{jobId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedGenerationOutOfTimeFieldsProvider",
-    table: "worker/messages.json", place: ["logged", "36", "fields", "provider"],
+    table: "worker/messages.json", place: ["logged", "37", "fields", "provider"],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsProvider(provider: "{provider}")),
   ServiceTextRow(
     function: "workerMessagesLoggedGenerationOutOfTimeFieldsModel", table: "worker/messages.json",
-    place: ["logged", "36", "fields", "model"],
+    place: ["logged", "37", "fields", "model"],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsModel(model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedGenerationOutOfTimeFieldsLabel", table: "worker/messages.json",
-    place: ["logged", "36", "fields", "label"],
+    place: ["logged", "37", "fields", "label"],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsLabel(
       provider: "{provider}", model: "{model}")),
   ServiceTextRow(
     function: "workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs", table: "worker/messages.json",
-    place: ["logged", "36", "fields", "boundMs"],
+    place: ["logged", "37", "fields", "boundMs"],
     filled: workerMessagesLoggedGenerationOutOfTimeFieldsBoundMs(boundMs: "{boundMs}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceHalvedFieldsDepth", table: "worker/messages.json",
-    place: ["logged", "37", "fields", "depth"],
+    place: ["logged", "38", "fields", "depth"],
     filled: workerMessagesLoggedPieceHalvedFieldsDepth(depth: "{depth}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceHalvedFieldsPieceChars", table: "worker/messages.json",
-    place: ["logged", "37", "fields", "pieceChars"],
+    place: ["logged", "38", "fields", "pieceChars"],
     filled: workerMessagesLoggedPieceHalvedFieldsPieceChars(pieceChars: "{pieceChars}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens",
-    table: "worker/messages.json", place: ["logged", "37", "fields", "nextChunkSizeTokens"],
+    table: "worker/messages.json", place: ["logged", "38", "fields", "nextChunkSizeTokens"],
     filled: workerMessagesLoggedPieceHalvedFieldsNextChunkSizeTokens(size: "{size}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceAskedAgainFieldsPieceChars", table: "worker/messages.json",
-    place: ["logged", "38", "fields", "pieceChars"],
+    place: ["logged", "39", "fields", "pieceChars"],
     filled: workerMessagesLoggedPieceAskedAgainFieldsPieceChars(pieceChars: "{pieceChars}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceAskedAgainFieldsPieceTokens", table: "worker/messages.json",
-    place: ["logged", "38", "fields", "pieceTokens"],
+    place: ["logged", "39", "fields", "pieceTokens"],
     filled: workerMessagesLoggedPieceAskedAgainFieldsPieceTokens(pieceTokens: "{pieceTokens}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceKeptFieldsPieceChars", table: "worker/messages.json",
-    place: ["logged", "39", "fields", "pieceChars"],
+    place: ["logged", "40", "fields", "pieceChars"],
     filled: workerMessagesLoggedPieceKeptFieldsPieceChars(pieceChars: "{pieceChars}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceKeptFieldsPieceTokens", table: "worker/messages.json",
-    place: ["logged", "39", "fields", "pieceTokens"],
+    place: ["logged", "40", "fields", "pieceTokens"],
     filled: workerMessagesLoggedPieceKeptFieldsPieceTokens(pieceTokens: "{pieceTokens}")),
   ServiceTextRow(
     function: "workerMessagesLoggedPieceKeptFieldsSalvaged", table: "worker/messages.json",
-    place: ["logged", "39", "fields", "salvaged"],
+    place: ["logged", "40", "fields", "salvaged"],
     filled: workerMessagesLoggedPieceKeptFieldsSalvaged(mentions: "{mentions}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAskedFieldsEntityTypes", table: "worker/messages.json",
-    place: ["logged", "40", "fields", "entityTypes"],
+    place: ["logged", "41", "fields", "entityTypes"],
     filled: workerMessagesLoggedExtractionAskedFieldsEntityTypes(entityType: "{entityType}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAskedFieldsChars", table: "worker/messages.json",
-    place: ["logged", "40", "fields", "chars"],
+    place: ["logged", "41", "fields", "chars"],
     filled: workerMessagesLoggedExtractionAskedFieldsChars(textLength: "{textLength}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens",
-    table: "worker/messages.json", place: ["logged", "40", "fields", "openingChunkSizeTokens"],
+    table: "worker/messages.json", place: ["logged", "41", "fields", "openingChunkSizeTokens"],
     filled: workerMessagesLoggedExtractionAskedFieldsOpeningChunkSizeTokens(size: "{size}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens",
-    table: "worker/messages.json", place: ["logged", "40", "fields", "ceilingChunkSizeTokens"],
+    table: "worker/messages.json", place: ["logged", "41", "fields", "ceilingChunkSizeTokens"],
     filled: workerMessagesLoggedExtractionAskedFieldsCeilingChunkSizeTokens(ceiling: "{ceiling}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAskedFieldsOutputBudget",
-    table: "worker/messages.json", place: ["logged", "40", "fields", "outputBudget"],
+    table: "worker/messages.json", place: ["logged", "41", "fields", "outputBudget"],
     filled: workerMessagesLoggedExtractionAskedFieldsOutputBudget(output: "{output}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAnsweredFieldsAt", table: "worker/messages.json",
-    place: ["logged", "41", "fields", "at"],
+    place: ["logged", "42", "fields", "at"],
     filled: workerMessagesLoggedExtractionAnsweredFieldsAt(at: "{at}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAnsweredFieldsTotalChars",
-    table: "worker/messages.json", place: ["logged", "41", "fields", "totalChars"],
+    table: "worker/messages.json", place: ["logged", "42", "fields", "totalChars"],
     filled: workerMessagesLoggedExtractionAnsweredFieldsTotalChars(textLength: "{textLength}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens",
-    table: "worker/messages.json", place: ["logged", "41", "fields", "chunkSizeTokens"],
+    table: "worker/messages.json", place: ["logged", "42", "fields", "chunkSizeTokens"],
     filled: workerMessagesLoggedExtractionAnsweredFieldsChunkSizeTokens(size: "{size}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAnsweredFieldsPieceChars",
-    table: "worker/messages.json", place: ["logged", "41", "fields", "pieceChars"],
+    table: "worker/messages.json", place: ["logged", "42", "fields", "pieceChars"],
     filled: workerMessagesLoggedExtractionAnsweredFieldsPieceChars(pieceChars: "{pieceChars}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtractionAnsweredFieldsItems", table: "worker/messages.json",
-    place: ["logged", "41", "fields", "items"],
+    place: ["logged", "42", "fields", "items"],
     filled: workerMessagesLoggedExtractionAnsweredFieldsItems(items: "{items}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCountFailedFieldsPieceChars", table: "worker/messages.json",
-    place: ["logged", "42", "fields", "pieceChars"],
+    place: ["logged", "43", "fields", "pieceChars"],
     filled: workerMessagesLoggedCountFailedFieldsPieceChars(pieceChars: "{pieceChars}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCountUnansweredFieldsPieceChars", table: "worker/messages.json",
-    place: ["logged", "43", "fields", "pieceChars"],
+    place: ["logged", "44", "fields", "pieceChars"],
     filled: workerMessagesLoggedCountUnansweredFieldsPieceChars(pieceChars: "{pieceChars}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCountUnansweredFieldsStopReason", table: "worker/messages.json",
-    place: ["logged", "43", "fields", "stopReason"],
+    place: ["logged", "44", "fields", "stopReason"],
     filled: workerMessagesLoggedCountUnansweredFieldsStopReason(stopReason: "{stopReason}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCountUnansweredFieldsElements", table: "worker/messages.json",
-    place: ["logged", "43", "fields", "elements"],
+    place: ["logged", "44", "fields", "elements"],
     filled: workerMessagesLoggedCountUnansweredFieldsElements(elements: "{elements}")),
   ServiceTextRow(
     function: "workerMessagesLoggedProposalsReadFieldsMotivation", table: "worker/messages.json",
-    place: ["logged", "44", "fields", "motivation"],
+    place: ["logged", "45", "fields", "motivation"],
     filled: workerMessagesLoggedProposalsReadFieldsMotivation(motivation: "{motivation}")),
   ServiceTextRow(
     function: "workerMessagesLoggedProposalsReadFieldsProposals", table: "worker/messages.json",
-    place: ["logged", "44", "fields", "proposals"],
+    place: ["logged", "45", "fields", "proposals"],
     filled: workerMessagesLoggedProposalsReadFieldsProposals(proposals: "{proposals}")),
   ServiceTextRow(
     function: "workerMessagesLoggedProposalsReadFieldsElements", table: "worker/messages.json",
-    place: ["logged", "44", "fields", "elements"],
+    place: ["logged", "45", "fields", "elements"],
     filled: workerMessagesLoggedProposalsReadFieldsElements(elements: "{elements}")),
   ServiceTextRow(
     function: "workerMessagesLoggedMentionOfAnotherTypeFieldsText", table: "worker/messages.json",
-    place: ["logged", "46", "fields", "text"],
+    place: ["logged", "47", "fields", "text"],
     filled: workerMessagesLoggedMentionOfAnotherTypeFieldsText(exact: "{exact}")),
   ServiceTextRow(
     function: "workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType",
-    table: "worker/messages.json", place: ["logged", "46", "fields", "entityType"],
+    table: "worker/messages.json", place: ["logged", "47", "fields", "entityType"],
     filled: workerMessagesLoggedMentionOfAnotherTypeFieldsEntityType(entityType: "{entityType}")),
   ServiceTextRow(
     function: "workerMessagesLoggedMentionUnfoundFieldsText", table: "worker/messages.json",
-    place: ["logged", "47", "fields", "text"],
+    place: ["logged", "48", "fields", "text"],
     filled: workerMessagesLoggedMentionUnfoundFieldsText(exact: "{exact}")),
   ServiceTextRow(
     function: "workerMessagesLoggedMentionUnfoundFieldsEntityType", table: "worker/messages.json",
-    place: ["logged", "47", "fields", "entityType"],
+    place: ["logged", "48", "fields", "entityType"],
     filled: workerMessagesLoggedMentionUnfoundFieldsEntityType(entityType: "{entityType}")),
   ServiceTextRow(
     function: "workerMessagesLoggedProposalUnfoundFieldsMotivation", table: "worker/messages.json",
-    place: ["logged", "48", "fields", "motivation"],
+    place: ["logged", "49", "fields", "motivation"],
     filled: workerMessagesLoggedProposalUnfoundFieldsMotivation(motivation: "{motivation}")),
   ServiceTextRow(
     function: "workerMessagesLoggedProposalUnfoundFieldsText", table: "worker/messages.json",
-    place: ["logged", "48", "fields", "text"],
+    place: ["logged", "49", "fields", "text"],
     filled: workerMessagesLoggedProposalUnfoundFieldsText(exact: "{exact}")),
   ServiceTextRow(
     function: "workerMessagesLoggedTagUnfoundFieldsMotivation", table: "worker/messages.json",
-    place: ["logged", "49", "fields", "motivation"],
+    place: ["logged", "50", "fields", "motivation"],
     filled: workerMessagesLoggedTagUnfoundFieldsMotivation()),
   ServiceTextRow(
     function: "workerMessagesLoggedTagUnfoundFieldsCategory", table: "worker/messages.json",
-    place: ["logged", "49", "fields", "category"],
+    place: ["logged", "50", "fields", "category"],
     filled: workerMessagesLoggedTagUnfoundFieldsCategory(category: "{category}")),
   ServiceTextRow(
     function: "workerMessagesLoggedTagUnfoundFieldsText", table: "worker/messages.json",
-    place: ["logged", "49", "fields", "text"],
+    place: ["logged", "50", "fields", "text"],
     filled: workerMessagesLoggedTagUnfoundFieldsText(exact: "{exact}")),
   ServiceTextRow(
     function: "workerMessagesLoggedAnchoredInDoubtFieldsLabel", table: "worker/messages.json",
-    place: ["logged", "50", "fields", "label"],
+    place: ["logged", "51", "fields", "label"],
     filled: workerMessagesLoggedAnchoredInDoubtFieldsLabel(label: "{label}")),
   ServiceTextRow(
     function: "workerMessagesLoggedAnchoredInDoubtFieldsText", table: "worker/messages.json",
-    place: ["logged", "50", "fields", "text"],
+    place: ["logged", "51", "fields", "text"],
     filled: workerMessagesLoggedAnchoredInDoubtFieldsText(exact: "{exact}")),
   ServiceTextRow(
     function: "workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod",
-    table: "worker/messages.json", place: ["logged", "50", "fields", "anchorMethod"],
+    table: "worker/messages.json", place: ["logged", "51", "fields", "anchorMethod"],
     filled: workerMessagesLoggedAnchoredInDoubtFieldsAnchorMethod(anchorMethod: "{anchorMethod}")),
   ServiceTextRow(
     function: "workerMessagesLoggedTaskUnknownFieldsTask", table: "worker/messages.json",
-    place: ["logged", "51", "fields", "task"],
+    place: ["logged", "52", "fields", "task"],
     filled: workerMessagesLoggedTaskUnknownFieldsTask(task: "{task}")),
   ServiceTextRow(
     function: "workerMessagesLoggedStructureUnknownFieldsStructure", table: "worker/messages.json",
-    place: ["logged", "52", "fields", "structure"],
+    place: ["logged", "53", "fields", "structure"],
     filled: workerMessagesLoggedStructureUnknownFieldsStructure(structure: "{structure}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnshownFieldsResourceId", table: "worker/messages.json",
-    place: ["logged", "53", "fields", "resourceId"],
+    place: ["logged", "54", "fields", "resourceId"],
     filled: workerMessagesLoggedCitationUnshownFieldsResourceId(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId",
-    table: "worker/messages.json", place: ["logged", "54", "fields", "resourceId"],
+    table: "worker/messages.json", place: ["logged", "55", "fields", "resourceId"],
     filled: workerMessagesLoggedCitationAnnotationUnshownFieldsResourceId(
       resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId",
-    table: "worker/messages.json", place: ["logged", "54", "fields", "annotationId"],
+    table: "worker/messages.json", place: ["logged", "55", "fields", "annotationId"],
     filled: workerMessagesLoggedCitationAnnotationUnshownFieldsAnnotationId(
       annotationId: "{annotationId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationUnnamedFieldsResourceId", table: "worker/messages.json",
-    place: ["logged", "55", "fields", "resourceId"],
+    place: ["logged", "56", "fields", "resourceId"],
     filled: workerMessagesLoggedCitationUnnamedFieldsResourceId(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationRepeatedFieldsResourceId", table: "worker/messages.json",
-    place: ["logged", "56", "fields", "resourceId"],
+    place: ["logged", "57", "fields", "resourceId"],
     filled: workerMessagesLoggedCitationRepeatedFieldsResourceId(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationPassageUnreadFieldsResourceId",
-    table: "worker/messages.json", place: ["logged", "57", "fields", "resourceId"],
+    table: "worker/messages.json", place: ["logged", "58", "fields", "resourceId"],
     filled: workerMessagesLoggedCitationPassageUnreadFieldsResourceId(resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId",
-    table: "worker/messages.json", place: ["logged", "57", "fields", "annotationId"],
+    table: "worker/messages.json", place: ["logged", "58", "fields", "annotationId"],
     filled: workerMessagesLoggedCitationPassageUnreadFieldsAnnotationId(
       annotationId: "{annotationId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId",
-    table: "worker/messages.json", place: ["logged", "58", "fields", "jobId"],
+    table: "worker/messages.json", place: ["logged", "59", "fields", "jobId"],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsJobId(jobId: "{jobId}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri",
-    table: "worker/messages.json", place: ["logged", "58", "fields", "storageUri"],
+    table: "worker/messages.json", place: ["logged", "59", "fields", "storageUri"],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsStorageUri(storageUri: "{storageUri}")
   ),
   ServiceTextRow(
     function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat",
-    table: "worker/messages.json", place: ["logged", "58", "fields", "format"],
+    table: "worker/messages.json", place: ["logged", "59", "fields", "format"],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsFormat(mediaType: "{mediaType}")),
   ServiceTextRow(
     function: "workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension",
-    table: "worker/messages.json", place: ["logged", "58", "fields", "expectedExtension"],
+    table: "worker/messages.json", place: ["logged", "59", "fields", "expectedExtension"],
     filled: workerMessagesLoggedExtensionOfAnotherFormatFieldsExpectedExtension(
       extension: "{extension}")),
 ]

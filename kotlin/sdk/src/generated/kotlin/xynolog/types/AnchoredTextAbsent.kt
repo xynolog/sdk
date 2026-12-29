@@ -11,7 +11,7 @@ import xynolog.Generated
 /**
  * There is no coordinate map to serve, and WHY — the distinction a bare null could not carry.
  *
- * One member covers all three absences because none carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
+ * One member covers both absences because neither carries a payload; `kind` alone is the fact. Retryability is legible from the name, deliberately: a caller must not need a lookup table to decide whether to come back.
  */
 @Generated
 @Serializable
@@ -20,11 +20,9 @@ public data class AnchoredTextAbsent(
     /**
      * Discriminant, sharing the `kind` field with the ExtractedText/ExtractionDeclined members so the whole answer is one flat union.
      *
-     * `not-yet` — the resource's media type has text that is derived by reading its content, and the store holds no entry for this content: the Smelter has not read it yet, or the entry was lost (a loss the Smelter's reconcile pass re-derives). RETRY.
+     * `not-yet` — the resource's media type has text that is derived by reading its content, and nobody has added a text read from the display's present bytes. RETRY.
      *
-     * `no-map` — the resource's media type has no derived text, so no entry exists and none will until the type is given a reader. Decided by the media type alone, and answered at once. TERMINAL.
-     *
-     * `unknown` — no content identity to look up: the resource is not in the view store, or its display carries no checksum. TERMINAL.
+     * `no-map` — the resource's media type has no derived text, or the resource has no display, or none with stored bytes. TERMINAL, until it has another display.
      */
     public val kind: AnchoredTextAbsentKind,
 ) : AnchoredTextAnswer {

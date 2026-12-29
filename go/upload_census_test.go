@@ -1,9 +1,10 @@
 package xynolog
 
 // Each upload's form is written member by member, by hand: resourceUploadSent,
-// representationUploadSent, messageUploadSent and givenTextUploadSent. This
-// census holds each to the members the generator states of its schema,
-// ResourceUpload, RepresentationUpload, MessageUpload and GivenTextUpload, and
+// representationUploadSent, anchoredTextUploadSent, messageUploadSent and
+// givenTextUploadSent. This census holds each to the members the generator
+// states of its schema, ResourceUpload, RepresentationUpload,
+// AnchoredTextUpload, MessageUpload and GivenTextUpload, and
 // what is sent of a request that states everything, and of one that states
 // only what it must, to the same, so a member either side gains or loses
 // fails.
@@ -66,9 +67,9 @@ func formSent(t *testing.T, form uploadForm, err error) map[string]string {
 	}
 }
 
-// partsOf is the name of each of fields, or of those every upload sends
+// namesOfParts is the name of each of fields, or of those every upload sends
 // alone.
-func partsOf(fields []uploadField, requiredAlone bool) []string {
+func namesOfParts(fields []uploadField, requiredAlone bool) []string {
 	var names []string
 	for _, field := range fields {
 		if field.required || !requiredAlone {
@@ -88,7 +89,7 @@ func namesAre[V any](t *testing.T, what string, names map[string]V, want []strin
 }
 
 func TestAResourceUploadSendsEveryMemberOfItsSchema(t *testing.T) {
-	namesAre(t, "the members resourceUploadSent writes", resourceUploadSent, partsOf(resourceUploadFields, false))
+	namesAre(t, "the members resourceUploadSent writes", resourceUploadSent, namesOfParts(resourceUploadFields, false))
 
 	annotation, err := api.ParseAnnotationId("a-1")
 	if err != nil {
@@ -109,15 +110,16 @@ func TestAResourceUploadSendsEveryMemberOfItsSchema(t *testing.T) {
 	whole.OriginatedFrom = &api.ResourceOrigin{Address: "https://example.org/", Learned: api.OriginLearnedGiven}
 	whole.Instrument = &[]api.Instrument{{Name: "gemma3:27b"}}
 	whole.JobId = &job
+	whole.Attempt = new(api.JobAttempt(2))
 	whole.IsDraft = new(false)
 	whole.CloneToken = new("a-token")
 	whole.ArchiveOriginal = new(true)
 
 	form, err := formOf(whole, routeUploadResourceSends, resourceUploadFields, resourceUploadSent)
 	sent := formSent(t, form, err)
-	namesAre(t, "the parts of an upload that states everything", sent, partsOf(resourceUploadFields, false))
+	namesAre(t, "the parts of an upload that states everything", sent, namesOfParts(resourceUploadFields, false))
 	form, err = formOf(least, routeUploadResourceSends, resourceUploadFields, resourceUploadSent)
-	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(resourceUploadFields, true))
+	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), namesOfParts(resourceUploadFields, true))
 
 	// What is stated of a further file is a RepresentationUpload, its file
 	// aside.
@@ -126,23 +128,40 @@ func TestAResourceUploadSendsEveryMemberOfItsSchema(t *testing.T) {
 		t.Fatalf("the further files are stated as %s (%v)", sent[resourceUploadFieldRepresentationFields], err)
 	}
 	stated[0][representationUploadFieldFile] = nil
-	namesAre(t, "the members stated of a further file, and its file,", stated[0], partsOf(representationUploadFields, false))
+	namesAre(t, "the members stated of a further file, and its file,", stated[0], namesOfParts(representationUploadFields, false))
 }
 
 func TestARepresentationUploadSendsEveryMemberOfItsSchema(t *testing.T) {
-	namesAre(t, "the members representationUploadSent writes", representationUploadSent, partsOf(representationUploadFields, false))
+	namesAre(t, "the members representationUploadSent writes", representationUploadSent, namesOfParts(representationUploadFields, false))
 
 	whole := aFile()
 	form, err := formOf(whole, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
-	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), partsOf(representationUploadFields, false))
+	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), namesOfParts(representationUploadFields, false))
 	least := whole
 	least.Language, least.Instrument = nil, nil
 	form, err = formOf(least, routeUploadRepresentationSends, representationUploadFields, representationUploadSent)
-	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(representationUploadFields, true))
+	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), namesOfParts(representationUploadFields, true))
+}
+
+func TestAnAnchoredTextUploadSendsEveryMemberOfItsSchema(t *testing.T) {
+	namesAre(t, "the members anchoredTextUploadSent writes", anchoredTextUploadSent, namesOfParts(anchoredTextUploadFields, false))
+
+	job, err := api.ParseJobId("job-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	least := api.PutAnchoredTextRequest{File: api.ByteSourceOf([]byte(`{"declined":"encrypted"}`)), ContentChecksum: "cccc"}
+	whole := least
+	whole.Replaces, whole.JobId, whole.Attempt = new("aaaa"), &job, new(api.JobAttempt(2))
+	whole.Language, whole.Instrument = new("en"), &[]api.Instrument{{Name: "gemma3:27b"}}
+	form, err := formOf(whole, routeUploadRepresentationSends, anchoredTextUploadFields, anchoredTextUploadSent)
+	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), namesOfParts(anchoredTextUploadFields, false))
+	form, err = formOf(least, routeUploadRepresentationSends, anchoredTextUploadFields, anchoredTextUploadSent)
+	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), namesOfParts(anchoredTextUploadFields, true))
 }
 
 func TestAMessageUploadSendsEveryMemberOfItsSchema(t *testing.T) {
-	namesAre(t, "the members messageUploadSent writes", messageUploadSent, partsOf(messageUploadFields, false))
+	namesAre(t, "the members messageUploadSent writes", messageUploadSent, namesOfParts(messageUploadFields, false))
 
 	prior, err := api.ParseTurnId("t-1")
 	if err != nil {
@@ -156,18 +175,18 @@ func TestAMessageUploadSendsEveryMemberOfItsSchema(t *testing.T) {
 	whole := least
 	whole.PriorTurnId, whole.RunId, whole.Instrument = &prior, &run, &[]api.Instrument{{Name: "gemma3:27b"}}
 	form, err := formOf(whole, routeUploadMessageSends, messageUploadFields, messageUploadSent)
-	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), partsOf(messageUploadFields, false))
+	namesAre(t, "the parts of an upload that states everything", formSent(t, form, err), namesOfParts(messageUploadFields, false))
 	form, err = formOf(least, routeUploadMessageSends, messageUploadFields, messageUploadSent)
-	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), partsOf(messageUploadFields, true))
+	namesAre(t, "the parts of an upload that states what it must", formSent(t, form, err), namesOfParts(messageUploadFields, true))
 }
 
 func TestAGivenTextUploadSendsEveryMemberOfItsSchema(t *testing.T) {
-	namesAre(t, "the members givenTextUploadSent writes", givenTextUploadSent, partsOf(givenTextUploadFields, false))
+	namesAre(t, "the members givenTextUploadSent writes", givenTextUploadSent, namesOfParts(givenTextUploadFields, false))
 
 	given := api.PutGivenTextRequest{MadeAs: api.GivenTextKindInstructions, File: api.ByteSourceOf([]byte("Answer in one sentence."))}
 	form, err := formOf(given, routeUploadGivenTextSends, givenTextUploadFields, givenTextUploadSent)
 	sent := formSent(t, form, err)
-	namesAre(t, "the parts of an upload", sent, partsOf(givenTextUploadFields, false))
+	namesAre(t, "the parts of an upload", sent, namesOfParts(givenTextUploadFields, false))
 	// It has no member it may leave out, so what it must state is all of it.
-	namesAre(t, "the parts of an upload", sent, partsOf(givenTextUploadFields, true))
+	namesAre(t, "the parts of an upload", sent, namesOfParts(givenTextUploadFields, true))
 }

@@ -1,7 +1,6 @@
 package xynolog.types
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -15,6 +14,7 @@ import xynolog.BOUND
 import xynolog.PROTOCOL
 import xynolog.bus.readOf
 import xynolog.bus.said
+import xynolog.bus.unstamped
 import xynolog.protocoldata.BusRegistryChannelsItem
 import xynolog.protocoldata.ProtocolData
 import xynolog.resolved
@@ -34,7 +34,7 @@ import xynolog.resolved
  * never sends for a client to refuse or one carrying its trace as a gateway
  * that exports writes it, and its case holds what the client does with it. A
  * payload is read as its channel reads what it receives: a member that a
- * gateway stamps (its name begins with `_`) and the schema does not name left
+ * gateway stamps (its name begins with `_`) and the channel does not declare left
  * out, held to the table, and decoded.
  * An `emit` whose payload a client turns away says so (its step's
  * `turnedAway`): refused, or read without the members it names; every other
@@ -93,12 +93,6 @@ class RoundTripTest {
         is JsonPrimitive -> if (!value.isString && value.content.toBigDecimalOrNull() != null) 1 else 0
     }
 
-    /** `payload` without each member a gateway stamps that `type`'s schema does not name. */
-    private fun unstamped(type: KSerializer<Any>, payload: JsonElement): JsonElement {
-        val named = type.descriptor.elementNames.toSet()
-        return if (payload is JsonObject) JsonObject(payload.filterKeys { !it.startsWith("_") || it in named }) else payload
-    }
-
     @Test
     fun everyPayloadTheCorporaStateIsWrittenBackAsItWasRead() {
         val failed = mutableListOf<String>()
@@ -112,7 +106,7 @@ class RoundTripTest {
             for (frame in stated) {
                 val turnedAway = frame.turnedAway
                 val payload = payloads[frame.channel]
-                val sent = payload?.let { (_, at) -> frame.payload?.let(at) }
+                val sent = payload?.let { (_, at) -> frame.payload?.let { if (it is JsonObject) unstamped(frame.channel, it) else it }?.let(at) }
                 if (payload == null || sent == null) {
                     // A payload said to be turned away is one the walk reads.
                     if (turnedAway != null) failed += "$name ${frame.channel}: a payload said to be turned away was passed over"
@@ -123,7 +117,7 @@ class RoundTripTest {
                 val refused = turnedAway == ConformanceStepBackendTurnedAwayRefused.Refused
                 val readWithout = (turnedAway as? ConformanceStepBackendTurnedAwayObject)?.readWithout.orEmpty().toSet()
                 if (turnedAway != null) marked += 1
-                val asRead = readOf(type.descriptor, unstamped(type, sent))
+                val asRead = readOf(type.descriptor, sent)
                 val fault = asRead.fault
                 if (fault != null) {
                     if (!refused) failed += "$name ${frame.channel}: $sent was refused as a $schema: ${fault.said()}"
@@ -133,7 +127,7 @@ class RoundTripTest {
                     failed += "$name ${frame.channel}: $sent is said to be refused, and was read as a $schema"
                     continue
                 }
-                val dropped = leftOut(sent, asRead.value).filterNot { it.substringAfterLast('.').startsWith("_") }.toSet()
+                val dropped = leftOut(sent, asRead.value).toSet()
                 if (dropped != readWithout) failed += "$name ${frame.channel}: $sent was read without $dropped, where it is read without $readWithout"
                 held += 1
                 runCatching { wireJson.encodeToJsonElement(type, wireJson.decodeFromJsonElement(type, asRead.value)) }.fold(

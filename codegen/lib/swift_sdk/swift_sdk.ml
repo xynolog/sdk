@@ -6,6 +6,7 @@
    (swift/sdk/Tests/XynologTests/Generated/TestBridge.swift). Models declares
    the schemas, Table_decls the tables, Test_bridge the bridge. *)
 
+module Channel_facts = Channel_facts
 module Models = Models
 module Spec_values = Spec_values
 module Table_decls = Table_decls
@@ -95,7 +96,7 @@ let models (spec : Spec.t) ~(shapes : (string * _) list) =
       Typing.of_spec spec ~tables:(Roots.carried_tables spec);
       Typing.make
         (D.alone ~ids:spec.ids ~name:"SignIn" (D.sign_in spec))
-        ~roots:[ "SignIn" ] ~identifiers:[] ~value_docs:[];
+        ~roots:[ "SignIn" ] ~identifiers:[];
     ]
     ~schema:bundle.definitions.schema ~held:(List.map fst shapes)
 

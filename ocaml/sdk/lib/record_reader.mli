@@ -58,6 +58,10 @@ val number_text : float -> string
 (** A finite float as ECMA-262's Number::toString writes it (RFC 8785, 3.2.2.3);
     [Invalid_argument] for a float no JSON number is. *)
 
+val decimal_text : float -> string
+(** A finite float in the digits {!number_text} writes it in, and never with an
+    exponent: what a fragment's [viewrect] holds, which has no form for one. *)
+
 val json_float : float -> Yojson.Raw.t
 
 val json_number : [ `Intlit of string | `Floatlit of string ] -> Yojson.Raw.t

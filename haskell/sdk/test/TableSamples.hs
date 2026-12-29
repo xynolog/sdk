@@ -71,20 +71,25 @@ without :: [Key.Key] -> Value -> Value
 without keys (Object fields) = Object (foldr KM.delete fields keys)
 without _ value = value
 
--- | [base] with [part] stated on it: each member either states, both
--- required, closed and notAll lists, both unions, and the part's other words.
+-- | [base] with [part] stated on it: each member either states, and one both
+-- state as both say, both required, closed and notAll lists, both unions, and
+-- the part's other words.
 statedOn :: Value -> Value -> Value
 statedOn base part = case (base, part) of
   (Object own, Object stated) -> Object (KM.unionWithKey beside own stated)
   _ -> part
   where
-    beside "members" mine theirs = Array (V.fromList (list theirs ++ [member | member <- list mine, memberName member `notElem` map memberName (list theirs)]))
+    -- A member both state is what each says of it.
+    beside "members" mine theirs = Array (V.fromList (map (both (list mine)) (list theirs) ++ [member | member <- list mine, memberName member `notElem` map memberName (list theirs)]))
     beside "required" mine theirs = Array (V.fromList (nub (list mine ++ list theirs)))
     beside "closed" mine theirs = Array (V.fromList (nub (list mine ++ list theirs)))
     beside "notAll" mine theirs = Array (V.fromList (nub (list mine ++ list theirs)))
     -- Both unions hold: each alternative states one of either.
     beside "oneOf" mine theirs = Array (V.fromList [statedOn alternative other | alternative <- list mine, other <- list theirs])
     beside _ _ theirs = theirs
+    both mine member = case (list member, [own | [name, own] <- map list mine, name == String (memberName member)]) of
+      ([name, stated], [own]) -> Array (V.fromList [name, statedOn (flat own) (flat stated)])
+      _ -> member
     memberName member = case list member of
       String name : _ -> name
       _ -> error "a required member is no name and shape"
@@ -142,17 +147,19 @@ patternSample = T.pack . concatMap term . list
               [] -> error "a required pattern step names no code point"
 
 -- | Names an object's shape allows of the members it does not state, most
--- likely first; any name when it bounds none.
+-- likely first; any name when it bounds none, or bounds only how long one is.
 memberNames :: Value -> [Text]
 memberNames shape = case at "names" shape of
-  Null -> ["__haskell_probe"]
+  Null -> [probe]
   names ->
     let own = resolved names
      in case at "enum" own of
           Array values -> [name | String name <- toList values]
           _ -> case at "pattern" own of
-            Null -> []
+            Null -> filter (admits own . String) [probe]
             terms -> [patternSample terms]
+  where
+    probe = "__haskell_probe"
 
 sample :: Int -> Value -> Either String Value
 sample = variant 0

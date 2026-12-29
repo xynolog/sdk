@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 
@@ -14,10 +15,8 @@ private struct OperationRefused: Error, Equatable {}
   await #expect(throws: OperationRefused.self) { try await reader.next() }
 }
 @Test func delegationRejectsAMissingCompletionAndDisposesItsWork() async throws {
-  let invalid = Delegation<Int>(
-    Running(lifetime: Lifetime()) { _ in
-      .created(data: JobCreatedResultResponse(jobId: try JobId("job-1")))
-    })
+  let invalid = Delegation(
+    Running(lifetime: Lifetime()) { _ in .jobPending(try jobPendingFixture()) })
   do {
     _ = try await invalid.completed()
     Issue.record("A delegation without a completion succeeded")
@@ -26,10 +25,10 @@ private struct OperationRefused: Error, Equatable {}
     #expect(error.description.contains("without its completion"))
   }
   let started = Watched(false)
-  let waiting = Delegation<Int>(
+  let waiting = Delegation(
     Running(lifetime: Lifetime()) { _ in
       started.set(true)
-      return .complete(data: 7)
+      return .jobComplete(try jobCompleteFixture())
     })
   waiting.dispose()
   await #expect(throws: CancellationError.self) { try await waiting.completed() }
@@ -39,12 +38,12 @@ private struct OperationRefused: Error, Equatable {}
   let descriptor = try #require(wireOperations[Operations.frameAddEntityType.request.name])
   let declared = try wirePayload(CommandError(code: .peerUnavailable, message: "still starting"))
   let error = try #require(
-    projectFailure(declared, on: descriptor.failure, stamps: descriptor.failureStamps)
+    projectFailure(declared, on: descriptor.failure)
       as? BusRequestError)
   #expect(error.reason == .busPeerUnavailable)
   #expect(error.description == "still starting")
   let refused = try #require(
-    projectFailure([:], on: descriptor.failure, stamps: descriptor.failureStamps)
+    projectFailure([:], on: descriptor.failure)
       as? TransportError)
   #expect(refused.reason == .error)
   #expect(
@@ -182,7 +181,7 @@ private actor OperationGate {
   let failed = try wirePayload(
     MatchSearchFailed(message: "the search was refused", referenceId: AnnotationId("ann-1")))
   let error = try #require(
-    projectFailure(failed, on: descriptor.failure, stamps: descriptor.failureStamps)
+    projectFailure(failed, on: descriptor.failure)
       as? BusRequestError)
   #expect(error.description == "the search was refused")
   #expect(error.reason == unrecognizedBusFailure)

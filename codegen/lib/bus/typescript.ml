@@ -1,12 +1,11 @@
 (* The TypeScript bus authority, in typescript/core/src:
 
-   bus-protocol.ts        EventMap, CHANNEL_SCHEMAS, TRACE_FIELD, CHANNEL_STAMPS
-                          and CHANNEL_PAYLOADS
+   bus-protocol.ts        EventMap and TRACE_FIELD
    persisted-events.ts    the persisted-event catalog
-   bus-operations.ts      BUS_OPERATIONS, and REPLY_NAMES
-   bridged-channels.ts    the broadcasts, and the channels a resource's scope
-                          carries
-   bus-classification.ts  CHANNEL_ATTRS *)
+   bus-operations.ts      BUS_OPERATIONS, REPLY_NAMES and LIMITS_OPERATIONS
+   bridged-channels.ts    the channels a full client hears, the broadcasts
+                          among them, and those a resource's scope carries
+   bus-classification.ts  CHANNEL_FACTS *)
 
 module R = Tables.Bus_registry
 module T = Typescript_syntax
@@ -53,13 +52,27 @@ let lead heading (docs : R.docs) =
       | Doc { doc } -> [ Doc_prose (Registry.prose doc) ])
     docs.lead
 
-(* Each item with its lead and trailing note. *)
-let with_docs heading docs make items =
-  List.map
-    (fun item ->
-      let d : R.docs = docs item in
-      make ~about:(lead heading d) ~trailing:d.trailing item)
-    items
+(* What the registry writes before a channel in a listing of them, and last what
+   it says of the channel itself. *)
+let channel_lead (c : Registry.channel) =
+  let listing =
+    List.filter
+      (fun (block : R.lead_item) ->
+        match block with
+        | Doc _ -> false
+        | String | Section _ | Comment _ -> true)
+      c.docs.lead
+  in
+  lead Banner { c.docs with lead = listing }
+  @
+  match List.concat (Registry.about c) with
+  | [] -> []
+  | said -> [ T.Doc_prose said ]
+
+(* Each operation with its lead and trailing note. *)
+let with_docs make =
+  List.map (fun (o : R.operations_item) ->
+      make ~about:(lead Rule o.docs) ~trailing:o.docs.trailing o)
 
 let schemas = T.T_index (T_name "components", str "schemas")
 let component_name = T.T_keyof schemas
@@ -84,16 +97,6 @@ let payload_type (c : Registry.channel) : T.type_ =
   | Void -> T_name "void"
   | Empty -> T_generic ("Record", [ T_name "string"; T_name "never" ])
 
-let payload_schema (c : Registry.channel) =
-  let one name schema =
-    T.Object
-      { layout = Inline; entries = [ T.entry (Ident name) (word schema) ] }
-  in
-  match Registry.carried c.shape with
-  | Component component -> one "payload" component
-  | Response component -> one "response" component
-  | Nothing -> T.Object { layout = Inline; entries = [] }
-
 let protocol (bus : Registry.t) =
   let reg = bus.registry in
   let mapped ?(layout = T.Rows) key in_ value =
@@ -114,8 +117,7 @@ let protocol (bus : Registry.t) =
                    name and";
                   "its payload type is defined here — domain events, commands, \
                    reads,";
-                  "results, SSE stream payloads, and Browser UI events. What \
-                   TypeScript";
+                  "results, SSE stream payloads, and UI events. What TypeScript";
                   "narrows in a payload is bus-refinements.ts's.";
                   "";
                   "Organized by flow (verb), then by category within each flow.";
@@ -137,11 +139,10 @@ let protocol (bus : Registry.t) =
             ~about:[ Doc "Each channel's payload as the registry states it." ]
             (T_object
                ( Rows,
-                 with_docs Banner
-                   (fun (c : Registry.channel) -> c.docs)
-                   (fun ~about ~trailing (c : Registry.channel) ->
-                     T.member ~about ~trailing (channel_key c.name)
-                       (payload_type c))
+                 List.map
+                   (fun (c : Registry.channel) ->
+                     T.member ~about:(channel_lead c) ~trailing:c.docs.trailing
+                       (channel_key c.name) (payload_type c))
                    bus.channels ));
           T.type_alias "EventMap"
             ~about:
@@ -175,114 +176,47 @@ let protocol (bus : Registry.t) =
                     else_ = T_index (T_name "StatedEventMap", T_name "K");
                   }));
           T.type_alias "EventName"
-            ~about:[ Doc_prose (Registry.prose reg.docs.event_name) ]
+            ~about:
+              [
+                Block
+                  [
+                    "Any valid channel name on the EventBus — `keyof \
+                     EventMap`, the root channel";
+                    "type. A name being valid says neither who may emit on it \
+                     nor who hears it,";
+                    "and confusing the three is a silent-failure trap:";
+                    "";
+                    "- `CHANNEL_FACTS[channel].mayEmit` \
+                     (bus-classification.ts) is who may emit it.";
+                    "  The gateway refuses an emit from anyone else.";
+                    "- `BridgedChannel` (bridged-channels.ts) is what a full \
+                     client's transport";
+                    "  subscribes to.";
+                    "";
+                    "`Bus.request` takes no reply channels: it looks them up \
+                     in `BUS_OPERATIONS`,";
+                    "where each is a `BridgedChannel`, and refuses a request \
+                     whose replies its";
+                    "transport is not subscribed to, as `bus.unsubscribed`.";
+                  ];
+              ]
             (T_keyof (T_name "EventMap"));
           channel_list "ENRICHED_EVENT_TYPES"
             ~about:[ Doc_prose (Registry.prose reg.docs.enriched_events) ]
             ~of_:"PersistedEventType"
-            (List.filter_map
-               (fun (event, (stored : Registry.stored_event)) ->
-                 if stored.enriched then Some event else None)
-               (Registry.recorded bus));
+            (Registry.names_of bus Registry.enriched);
           T.type_alias "EnrichedEventType"
             (T_index (T_typeof "ENRICHED_EVENT_TYPES", T_name "number"));
-          T.const "CHANNEL_SCHEMAS" ~as_const:true
-            ~about:[ Doc_prose (Registry.prose reg.docs.channel_schemas) ]
-            ~satisfies:
-              (satisfies_channels (T_union [ component_name; T_name "null" ]))
-            (T.rows
-               (with_docs Rule
-                  (fun (c : Registry.channel) -> c.schema_docs)
-                  (fun ~about ~trailing (c : Registry.channel) ->
-                    T.entry ~about ~trailing (channel_key c.name)
-                      (match c.validate with
-                      | None -> Null
-                      | Some validate -> word validate))
-                  (Registry.in_schemas_order bus)));
-          T.type_alias "EmittableChannel"
-            ~about:[ Doc_prose (Registry.prose reg.docs.emittable_channel) ]
-            (T_index
-               ( mapped "K" (T_name "EventName")
-                   (T_conditional
-                      {
-                        layout = Inline;
-                        check = T_index (T_typeof "CHANNEL_SCHEMAS", T_name "K");
-                        extends = T_name "null";
-                        then_ = T_name "never";
-                        else_ = T_name "K";
-                      }),
-                 T_name "EventName" ));
           T.const "TRACE_FIELD" ~about:[ Doc reg.trace.meaning ]
             (word reg.trace.field);
           T.const "USER_FIELD" ~about:[ Doc User_stamp.about ]
             (word bus.user_field);
-          T.const "CHANNEL_STAMPS" ~as_const:true
-            ~about:
-              [
-                Block
-                  [
-                    "The stamps a gateway puts on a payload (`_userId`, \
-                     `_roles`) that each";
-                    "channel's payload type declares, and so reads. Any other \
-                     is the bus's, not";
-                    "the payload's, and is left out of what the SDK delivers.";
-                  ];
-              ]
-            ~satisfies:
-              (satisfies_channels (T_readonly (T_array (T_name "string"))))
-            (T.rows
-               (List.map
-                  (fun (c : Registry.channel) ->
-                    T.entry (channel_key c.name) (T.strings c.stamps))
-                  bus.channels));
-          T.const "CHANNEL_PAYLOADS" ~as_const:true
-            ~about:
-              [
-                Block
-                  [
-                    "What each channel's payload is, as a reader holds it: the \
-                     component schema";
-                    "it is (`payload`), a `{ response }` whose response is one \
-                     (`response`), or";
-                    "nothing a schema states (`{}`). A stored event is its \
-                     stored form; what it";
-                    "records is the channel's own. A payload read off the wire \
-                     with a fault as";
-                    "its schema's, a member it lacks or one that is malformed, \
-                     is not its";
-                    "channel's.";
-                  ];
-              ]
-            ~satisfies:
-              (satisfies_channels
-                 (T_union
-                    [
-                      T_object
-                        ( Inline,
-                          [
-                            T.member ~readonly:true (Ident "payload")
-                              component_name;
-                          ] );
-                      T_object
-                        ( Inline,
-                          [
-                            T.member ~readonly:true (Ident "response")
-                              component_name;
-                          ] );
-                      T_generic ("Record", [ T_name "string"; T_name "never" ]);
-                    ]))
-            (T.rows
-               (List.map
-                  (fun (c : Registry.channel) ->
-                    T.entry (channel_key c.name) (payload_schema c))
-                  bus.channels));
         ];
     }
 
 (* The catalog is the channels of the record, in their order: the payload
    each names, and which are in no resource's stream. *)
 let persisted (bus : Registry.t) =
-  let recorded = Registry.recorded bus in
   let catalog_k = T.T_index (T_name "PersistedEventCatalog", T_name "K") in
   let event members =
     T.T_intersection [ T_name "EventBase"; T_object (Inline, members) ]
@@ -299,10 +233,8 @@ let persisted (bus : Registry.t) =
                   "Persisted Events";
                   "";
                   "The event types that get appended to the JSONL event log, \
-                   each with the";
-                  "component schema of its payload. The PersistedEvent union \
-                   derives from this";
-                  "catalog.";
+                   each with its";
+                  "payload. The PersistedEvent union derives from this catalog.";
                 ];
             ];
           T.Adjacent
@@ -310,36 +242,22 @@ let persisted (bus : Registry.t) =
               T.import ~type_only:true [ "components"; "ResourceId" ] "./types";
               T.import ~type_only:true [ "EventBase" ] "./event-base";
             ];
-          T.const "PERSISTED_EVENT_PAYLOADS" ~as_const:true
+          T.type_alias "PersistedEventCatalog" ~export:false
             ~about:
               [
                 Doc
-                  "Each persisted event type and the component schema of the \
-                   payload the registry states it carries.";
+                  "Each persisted event type and the payload the registry \
+                   states it carries.";
               ]
-            ~satisfies:
-              (T_generic ("Record", [ T_name "string"; component_name ]))
-            (T.rows
-               (List.map
-                  (fun (event, (stored : Registry.stored_event)) ->
-                    T.entry (channel_key event) (word stored.payload))
-                  recorded));
-          T.type_alias "PersistedEventCatalog" ~export:false
-            ~about:
-              [ Doc "Each persisted event type and the payload it carries." ]
-            (T_mapped
-               {
-                 layout = Rows;
-                 readonly = false;
-                 key = "K";
-                 in_ = T_keyof (T_typeof "PERSISTED_EVENT_PAYLOADS");
-                 value =
-                   T_index
-                     ( schemas,
-                       T_index
-                         ( T_paren (T_typeof "PERSISTED_EVENT_PAYLOADS"),
-                           T_name "K" ) );
-               });
+            (T_object
+               ( Rows,
+                 List.filter_map
+                   (fun (c : Registry.channel) ->
+                     match c.shape with
+                     | Stored_event { payload; _ } ->
+                         Some (T.member (channel_key c.name) (T.schema payload))
+                     | Schema _ | Envelope _ | Void | Empty -> None)
+                   bus.channels ));
           T.type_alias "EventTypeOfNoResource" ~export:false
             ~about:
               [
@@ -348,11 +266,7 @@ let persisted (bus : Registry.t) =
                    have no resourceId.";
               ]
             (T_union
-               (List.filter_map
-                  (fun (event, (stored : Registry.stored_event)) ->
-                    if stored.stream.kind = Resource then None
-                    else Some (str event))
-                  recorded));
+               (List.map str (Registry.names_of bus Registry.in_no_resource)));
           T.type_alias "EventOfType"
             ~about:
               [
@@ -412,7 +326,8 @@ let persisted (bus : Registry.t) =
                   "Every persisted event type, for code that enumerates them \
                    at runtime.";
               ]
-            ~of_:"PersistedEventType" (List.map fst recorded);
+            ~of_:"PersistedEventType"
+            (Registry.names_of bus Registry.persisted);
           T.type_alias "EventInput"
             ~about:
               [
@@ -437,9 +352,13 @@ let operations (bus : Registry.t) =
       banner;
       body =
         [
-          T.import ~type_only:true
-            [ "EventMap"; "EventName"; "EmittableChannel" ]
-            "./bus-protocol";
+          T.Adjacent
+            [
+              T.import ~type_only:true
+                [ "EventMap"; "EventName" ]
+                "./bus-protocol";
+              T.import ~type_only:true [ "BridgedChannel" ] "./bridged-channels";
+            ];
           T.Interface
             {
               about =
@@ -452,34 +371,22 @@ let operations (bus : Registry.t) =
                        three facts are";
                       "stated together rather than maintained independently \
                        across call sites:";
-                      "  - the request channel (the key — an \
-                       `EmittableChannel`),";
+                      "  - the request channel (the key),";
                       "  - the `result` channel (success reply),";
                       "  - and the `failure` channel.";
                       "";
-                      "`BridgedChannel` / `BRIDGED_CHANNELS` are DERIVED from \
-                       this map";
-                      "(bridging.ts): every reply lands in the bridged fan-in \
-                       set by";
-                      "construction, so \"a reply channel forgotten from \
-                       BRIDGED_CHANNELS\" is not";
-                      "representable.";
-                      "";
-                      "`Partial<Record<EmittableChannel, …>>` enforces that \
-                       every key is a real";
-                      "emittable request. `result`/`failure` stay `EventName` \
-                       rather than";
-                      "`BridgedChannel` to avoid a circular reference \
-                       (BridgedChannel derives from";
-                      "this map); the derivation closes the loop instead.";
+                      "Each reply is a `BridgedChannel`: a full client is \
+                       always subscribed to it, so";
+                      "\"a reply channel no client hears\" is not \
+                       representable.";
                     ];
                 ];
               export = true;
               name = "BusOperationSpec";
               members =
                 [
-                  T.member (Ident "result") (T_name "EventName");
-                  T.member (Ident "failure") (T_name "EventName");
+                  T.member (Ident "result") (T_name "BridgedChannel");
+                  T.member (Ident "failure") (T_name "BridgedChannel");
                 ];
             };
           T.const "BUS_OPERATIONS" ~as_const:true
@@ -489,13 +396,10 @@ let operations (bus : Registry.t) =
                    [
                      T_generic
                        ( "Record",
-                         [
-                           T_name "EmittableChannel"; T_name "BusOperationSpec";
-                         ] );
+                         [ T_name "EventName"; T_name "BusOperationSpec" ] );
                    ] ))
             (T.rows
-               (with_docs Rule
-                  (fun (o : R.operations_item) -> o.docs)
+               (with_docs
                   (fun ~about ~trailing (o : R.operations_item) ->
                     T.entry ~about ~trailing (channel_key o.request)
                       (Object
@@ -635,6 +539,21 @@ let operations (bus : Registry.t) =
                   (fun (request, names) ->
                     T.entry (channel_key request) (T.strings names))
                   bus.failure_names));
+          channel_list "LIMITS_OPERATIONS"
+            ~about:
+              [
+                Doc_prose
+                  [
+                    Words
+                      "The operations that report the limits of the models a \
+                       service holds credentials for.";
+                  ];
+              ]
+            ~of_:"BusOperationKey"
+            (let first, rest = bus.limits in
+             List.map (fun (o : R.operations_item) -> o.request) (first :: rest));
+          T.type_alias "LimitsOperation"
+            (T_index (T_paren (T_typeof "LIMITS_OPERATIONS"), T_name "number"));
         ];
     }
 
@@ -646,9 +565,31 @@ let bridged (bus : Registry.t) =
       body =
         [
           T.import ~type_only:true [ "EventName" ] "./bus-protocol";
+          channel_list "BRIDGED_CHANNELS"
+            ~about:
+              [
+                Doc_prose
+                  [
+                    Words
+                      "What a full client's transport delivers into its bus \
+                       through `bridgeInto`: every operation's result and \
+                       failure, and every broadcast. Every `ITransport` is \
+                       given the same set, over SSE or in process. It is what \
+                       a client hears, not what it may emit. The channels a \
+                       resource's scope carries are apart from it: a transport \
+                       joins those by `subscribeToResource`.";
+                  ];
+              ]
+            ~of_:"EventName"
+            (Registry.names_of bus Registry.bridged);
+          T.type_alias "BridgedChannel"
+            ~about:
+              [ Doc "A channel every full client's transport subscribes to." ]
+            (T_index (T_paren (T_typeof "BRIDGED_CHANNELS"), T_name "number"));
           channel_list "BRIDGED_BROADCASTS"
             ~about:[ Doc_prose (Registry.prose reg.audience.doc) ]
-            ~of_:"EventName" reg.audience.everyone;
+            ~of_:"EventName"
+            (Registry.names_of bus Registry.broadcast);
           channel_list "RESOURCE_SCOPED_CHANNELS"
             ~about:
               [
@@ -660,7 +601,8 @@ let bridged (bus : Registry.t) =
                      the registry.";
                   ];
               ]
-            ~of_:"EventName" reg.audience.scoped;
+            ~of_:"EventName"
+            (Registry.names_of bus Registry.resource_scoped);
           T.type_alias "ResourceScopedChannel"
             ~about:
               [
@@ -679,135 +621,229 @@ let bridged (bus : Registry.t) =
         ];
     }
 
-(* Where a channel sits relative to the hub: emitted toward it, the channels
-   with an effect, the requests and the commands; never on the wire; or
-   delivered from it, every other channel. *)
-let direction (c : Registry.channel) =
-  match (c.effect_, c.in_process) with
-  | Some _, _ -> "outbound"
-  | None, true -> "in-process"
-  | None, false -> "inbound"
+(* What TypeScript says of each channel: every fact of its record. *)
 
-let delivery : Registry.delivery -> string = function
-  | Positioned -> "positioned"
-  | Correlated -> "correlated"
-  | Passing -> "passing"
+let said text = [ T.Doc_prose [ Words text ] ]
 
-let classification (bus : Registry.t) =
-  let reg = bus.registry in
-  let attrs (c : Registry.channel) =
-    let field name value = T.entry (Ident name) value in
+(* A fact that is one of a few values: the words the registry writes them in. *)
+type 'value words = { type_ : string; axis : 'value Fact_words.axis }
+
+let stream_kind = { type_ = "RecordStreamKind"; axis = Fact_words.stream_kind }
+let kind = { type_ = "ChannelKind"; axis = Fact_words.kind }
+let audience = { type_ = "ChannelAudience"; axis = Fact_words.audience }
+let effect_ = { type_ = "ChannelEffect"; axis = Fact_words.effect_ }
+let delivery = { type_ = "ChannelDelivery"; axis = Fact_words.delivery }
+
+let words_type { type_; axis } =
+  T.type_alias type_ ~about:(said axis.about)
+    (T_cases
+       (List.map
+          (fun value ->
+            let { Fact_words.wire; meaning } = axis.in_words value in
+            T.case ~about:(said meaning) (str wire))
+          axis.values))
+
+let fact (name, type_, about) =
+  T.member ~about:(said about) ~readonly:true (Ident name) type_
+
+(* A fact whose cases may carry a value, each told apart by its [kind]. *)
+let cases ~about name cases =
+  T.type_alias name ~about:(said about)
+    (T_cases
+       (List.map
+          (fun (case, about, values) ->
+            T.case ~about:(said about)
+              (match values with
+              | [] ->
+                  T_object
+                    ( Inline,
+                      [ T.member ~readonly:true (Ident "kind") (str case) ] )
+              | _ ->
+                  T_object
+                    ( Rows,
+                      T.member ~readonly:true (Ident "kind") (str case)
+                      :: List.map fact values )))
+          cases))
+
+let or_null type_ = T.T_union [ type_; T_name "null" ]
+let text = T.T_name "string"
+let boolean = T.T_name "boolean"
+
+let shape_cases =
+  let open Fact_words.Shape in
+  let component = ("component", component_name, "The component's name.") in
+  cases ~about "ChannelShape"
+    [
+      ("schema", schema, [ component ]);
+      ("envelope", envelope, [ component ]);
+      ( "storedEvent",
+        stored_event,
+        let open Fact_words.Stored_event in
+        [
+          ("payload", component_name, payload);
+          ("enriched", boolean, enriched);
+          ("stream", T.T_name "RecordStream", stream);
+        ] );
+      ("void", void, []);
+      ("empty", empty, []);
+    ]
+
+let may_emit_cases =
+  let open Fact_words.Emitters in
+  cases ~about "MayEmit"
+    [
+      ("anyone", anyone, []);
+      ("role", role, [ ("role", text, "The role, as a token names it.") ]);
+      ("nobody", nobody, []);
+    ]
+
+let interface ~about name facts =
+  T.Interface
+    { about = said about; export = true; name; members = List.map fact facts }
+
+(* The writer's half of the census that codegen/test/groups.ml holds the
+   record to Protocol's registry by, as Rust's [Facts] is: each pattern names
+   every field of what it reads, and a field or a case the record gains fails
+   this file's build until TypeScript prints it, or until it is bound to [_]
+   with why TypeScript does not. *)
+module Facts = struct
+  [@@@ocaml.warning "@8@9@27"]
+
+  let made fields =
     T.Object
       {
         layout = Inline;
         entries =
-          [
-            field "recorded" (Bool (Option.is_some (Registry.recorded_event c)));
-            field "direction" (word (direction c));
-          ]
-          @ Option.to_list
-              (Option.map
-                 (fun effect_ ->
-                   field "writes" (Bool (effect_ = Registry.Writes)))
-                 c.effect_)
-          @ Option.to_list
-              (Option.map
-                 (fun d -> field "delivery" (word (delivery d)))
-                 c.delivery);
+          List.map (fun (name, value) -> T.entry (Ident name) value) fields;
       }
-  in
+
+  let case kind values = made (("kind", word kind) :: values)
+  let option f = function Some value -> f value | None -> T.Null
+  let one_of { axis; _ } value = word (axis.in_words value).Fact_words.wire
+
+  let may_emit : May_emit.t -> T.expr = function
+    | Anyone -> case "anyone" []
+    | Role role -> case "role" [ ("role", word role) ]
+    | Nobody -> case "nobody" []
+
+  let shape : Registry.shape -> T.expr = function
+    | Schema { component } -> case "schema" [ ("component", word component) ]
+    | Envelope { component } ->
+        case "envelope" [ ("component", word component) ]
+    | Stored_event { payload; enriched; stream = { kind; named_by } } ->
+        case "storedEvent"
+          [
+            ("payload", word payload);
+            ("enriched", Bool enriched);
+            ( "stream",
+              made
+                [
+                  ("kind", one_of stream_kind kind);
+                  ("namedBy", option word named_by);
+                ] );
+          ]
+    | Void -> case "void" []
+    | Empty -> case "empty" []
+
+  (* A channel's name, by which the table gives its facts, and those facts. *)
+  let row
+      ({
+         name;
+         shape = carries;
+         validate;
+         kind = is;
+         audience = hears;
+         effect_ = does;
+         in_process;
+         may_emit = emitter;
+         instrument;
+         delivery = delivered;
+         stamps;
+         docs = _;
+         schema_docs = _;
+       (* StatedEventMap, a listing of the channels one to a line, has [docs],
+            and what [schema_docs] says of the channel itself. The rest of
+            [schema_docs] is of a listing of the channels' schemas, and no
+            TypeScript file has one. *)
+       } :
+        Registry.channel) =
+    T.entry (channel_key name)
+      (made
+         [
+           ("shape", shape carries);
+           ("validate", option word validate);
+           ("kind", option (one_of kind) is);
+           ("audience", option (one_of audience) hears);
+           ("effect", option (one_of effect_) does);
+           ("inProcess", Bool in_process);
+           ("mayEmit", may_emit emitter);
+           ("instrument", Bool instrument);
+           ("delivery", option (one_of delivery) delivered);
+           ("stamps", T.strings stamps);
+         ])
+end
+
+let classification (bus : Registry.t) =
+  let module W = Fact_words.Channel in
+  let one_of (words : _ words) = or_null (T.T_name words.type_) in
   T.text
     {
       banner;
       body =
         [
-          T.import ~type_only:true [ "EventName" ] "./bus-protocol";
-          T.type_alias "ChannelDirection"
+          T.Adjacent
+            [
+              T.import ~type_only:true [ "components" ] "./types";
+              T.import ~type_only:true [ "EventName" ] "./bus-protocol";
+            ];
+          interface
+            ~about:(W.about ^ " What is absent is null.")
+            "ChannelFacts"
+            [
+              ("shape", T.T_name "ChannelShape", W.shape);
+              ("validate", or_null component_name, W.validate);
+              ("kind", one_of kind, W.kind);
+              ("audience", one_of audience, W.audience);
+              ("effect", one_of effect_, W.effect_);
+              ("inProcess", boolean, W.in_process);
+              ("mayEmit", T.T_name "MayEmit", W.may_emit);
+              ("instrument", boolean, W.instrument bus.registry);
+              ("delivery", one_of delivery, W.delivery);
+              ("stamps", T.T_readonly (T_array text), W.stamps bus.registry);
+            ];
+          shape_cases;
+          interface ~about:Fact_words.Stream.about "RecordStream"
+            [
+              ("kind", T.T_name stream_kind.type_, Fact_words.Stream.kind);
+              ("namedBy", or_null text, Fact_words.Stream.named_by);
+            ];
+          words_type stream_kind;
+          words_type kind;
+          words_type audience;
+          words_type effect_;
+          words_type delivery;
+          may_emit_cases;
+          T.const "CHANNEL_FACTS" ~as_const:true
+            ~about:(said "Each channel's facts, by its name.")
+            ~satisfies:(satisfies_channels (T_name "ChannelFacts"))
+            (T.rows (List.map Facts.row bus.channels));
+          T.const "STORED_EVENT_COMPONENTS" ~as_const:true
             ~about:
-              [
-                Block
-                  [
-                    "Where a channel sits relative to the hub: emitted toward \
-                     it, delivered";
-                    "from it (the fan-in set — BRIDGED_CHANNELS, by \
-                     construction), or never on";
-                    "the wire at all.";
-                  ];
-              ]
-            (T_union [ str "outbound"; str "inbound"; str "in-process" ]);
-          T.type_alias "ChannelDelivery"
-            ~about:
-              [
-                Block
-                  [
-                    "A channel's delivery class: what a subscriber is promised \
-                     about a frame on";
-                    "it when its stream drops, or is handed to another. The \
-                     promise comes from";
-                    "the frame's identity \
-                     (protocol/contract/TRANSPORT-CONTRACT.md § Delivery).";
-                    "";
-                    "  positioned — a recorded event delivered on its \
-                     resource's scope. Its id";
-                    "               is its place in that resource's record: a \
-                     subscriber that";
-                    "               names the last one it holds is sent what \
-                     it missed.";
-                    "  correlated — the reply to a claimed request, routed to \
-                     the client that";
-                    "               asked. Its id is the request's: it is \
-                     recognised when it";
-                    "               arrives twice, and sent again while it is \
-                     retained.";
-                    "  passing    — every other frame. Nothing replays it.";
-                    "";
-                    "Derived from the registry's axes, never declared: an \
-                     operation's replies";
-                    "are correlated; a recorded event whose audience is \
-                     `scoped` is positioned;";
-                    "everything else that crosses the wire is passing. Who \
-                     RECEIVES a frame is";
-                    "the audience axis, and a different question.";
-                  ];
-              ]
-            (T_union [ str "positioned"; str "correlated"; str "passing" ]);
-          T.Interface
-            {
-              about = [];
-              export = true;
-              name = "ChannelAttrs";
-              members =
-                [
-                  T.member ~readonly:true (Ident "recorded")
-                    ~about:
-                      [
-                        Doc
-                          "In PERSISTED_EVENT_TYPES — lands in the event log, \
-                           the system of record.";
-                      ]
-                    (T_name "boolean");
-                  T.member ~readonly:true (Ident "direction")
-                    (T_name "ChannelDirection");
-                  T.member ~readonly:true ~optional:true (Ident "writes")
-                    ~about:[ Doc_prose (Registry.prose reg.effect_.doc) ]
-                    (T_name "boolean");
-                  T.member ~readonly:true ~optional:true (Ident "delivery")
-                    ~about:
-                      [
-                        Doc
-                          "Absent exactly when the channel never crosses the \
-                           wire (`in-process`).";
-                      ]
-                    (T_name "ChannelDelivery");
-                ];
-            };
-          T.const "CHANNEL_ATTRS" ~as_const:true
-            ~satisfies:(satisfies_channels (T_name "ChannelAttrs"))
+              (said
+                 "The component schema of an event of the record as its \
+                  channel carries it: as it is stored, and as it is where it \
+                  is `enriched`.")
+            ~satisfies:
+              (T_generic
+                 ( "Record",
+                   [ T_union [ str "stored"; str "enriched" ]; component_name ]
+                 ))
             (T.rows
                (List.map
-                  (fun (c : Registry.channel) ->
-                    T.entry (channel_key c.name) (attrs c))
-                  bus.channels));
+                  (fun (name, enriched) ->
+                    T.entry (Ident name)
+                      (word (Registry.stored_event_component ~enriched)))
+                  [ ("stored", false); ("enriched", true) ]));
         ];
     }
 

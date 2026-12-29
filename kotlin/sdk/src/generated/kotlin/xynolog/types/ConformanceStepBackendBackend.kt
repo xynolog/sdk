@@ -32,8 +32,8 @@ public enum class ConformanceStepBackendBackend(
     @SerialName("annotations")
     Annotations("annotations"),
 
-    @SerialName("anchored-text")
-    AnchoredText("anchored-text"),
+    @SerialName("representation")
+    Representation("representation"),
 
     @SerialName("conversation")
     Conversation("conversation"),

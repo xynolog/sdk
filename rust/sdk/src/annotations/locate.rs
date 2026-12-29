@@ -2,7 +2,7 @@
 //!
 //! An annotation of a PDF is anchored by rectangles on its pages, not by
 //! offsets, so a span found in the PDF's text is located: one rectangle for
-//! each line of each page it touches, each written as an RFC 3778 fragment.
+//! each line of each page it touches.
 //! protocol/specs/src/annotations/pdf-locate-cases.json holds the rule in its `cases`,
 //! for this and for every other implementation. A span, like an item's
 //! `start` and `end`, is two offsets, which count Unicode code points:
@@ -10,15 +10,6 @@
 
 use crate::types::{AnchoredText, PdfCoordinate, PdfTextItem};
 use std::cmp::Ordering;
-
-/// A rectangle as an RFC 3778 fragment, each number written as the shortest
-/// decimal that reads back as that number.
-pub(crate) fn fragment(rect: &PdfCoordinate) -> String {
-    format!(
-        "page={}&viewrect={},{},{},{}",
-        rect.page, rect.x, rect.y, rect.width, rect.height
-    )
-}
 
 /// Where a span is: the items it overlaps, in the order the anchored text
 /// has them, and one rectangle for each line of each page it touches.
@@ -114,6 +105,7 @@ pub(crate) fn locate(anchored: &AnchoredText, start: u64, end: u64) -> Located<'
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::annotations::pdf_fragment;
 
     #[test]
     fn every_span_of_the_table_is_located_where_the_table_says() {
@@ -153,7 +145,11 @@ mod tests {
                 .collect();
             assert_eq!(located.rects, rects, "{why}");
 
-            let fragments: Vec<String> = located.rects.iter().map(fragment).collect();
+            let fragments: Vec<String> = located
+                .rects
+                .iter()
+                .map(|rect| pdf_fragment(rect).expect("on a page").value)
+                .collect();
             assert_eq!(fragments, case.fragments, "{why}");
         }
     }

@@ -465,6 +465,126 @@ export function annotationsMediaFragmentCases(
   );
 }
 
+export type AnnotationsPdfFragmentCasesPdfCoordinate = {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type AnnotationsPdfFragmentCasesReadItem = {
+  why: string;
+  selector: Json;
+  rectangle: AnnotationsPdfFragmentCasesPdfCoordinate | null;
+};
+
+export type AnnotationsPdfFragmentCasesWritten = {
+  why: string;
+  rectangle: AnnotationsPdfFragmentCasesPdfCoordinate;
+  selector: Json;
+};
+
+export type AnnotationsPdfFragmentCasesRefused = {
+  why: string;
+  rectangle: Json;
+  refused: true;
+};
+
+export type AnnotationsPdfFragmentCasesWrittenItem =
+  AnnotationsPdfFragmentCasesWritten | AnnotationsPdfFragmentCasesRefused;
+
+export type AnnotationsPdfFragmentCasesTable = {
+  $comment: string;
+  functions: string[];
+  read: AnnotationsPdfFragmentCasesReadItem[];
+  written: AnnotationsPdfFragmentCasesWrittenItem[];
+};
+
+const annotationsPdfFragmentCasesPdfCoordinateShape: Shape = {
+  kinds: ['object'],
+  required: ['page', 'x', 'y', 'width', 'height'],
+  members: {
+    page: { kinds: ['integer'] },
+    x: { kinds: ['number'] },
+    y: { kinds: ['number'] },
+    width: { kinds: ['number'] },
+    height: { kinds: ['number'] },
+  },
+  closed: ['page', 'x', 'y', 'width', 'height'],
+};
+
+const annotationsPdfFragmentCasesReadItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'selector', 'rectangle'],
+  members: {
+    why: { kinds: ['string'] },
+    selector: {},
+    rectangle: {
+      oneOf: [
+        annotationsPdfFragmentCasesPdfCoordinateShape,
+        { kinds: ['null'] },
+      ],
+    },
+  },
+  closed: ['why', 'selector', 'rectangle'],
+};
+
+const annotationsPdfFragmentCasesWrittenShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'rectangle', 'selector'],
+  members: {
+    why: { kinds: ['string'] },
+    rectangle: annotationsPdfFragmentCasesPdfCoordinateShape,
+    selector: {},
+  },
+  closed: ['why', 'rectangle', 'selector'],
+};
+
+const annotationsPdfFragmentCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'rectangle', 'refused'],
+  members: {
+    why: { kinds: ['string'] },
+    rectangle: {},
+    refused: { enum: [true] },
+  },
+  closed: ['why', 'rectangle', 'refused'],
+};
+
+const annotationsPdfFragmentCasesWrittenItemShape: Shape = {
+  oneOf: [
+    annotationsPdfFragmentCasesWrittenShape,
+    annotationsPdfFragmentCasesRefusedShape,
+  ],
+};
+
+const annotationsPdfFragmentCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'functions', 'read', 'written'],
+  members: {
+    $comment: { kinds: ['string'] },
+    functions: { kinds: ['array'], items: { kinds: ['string'] } },
+    read: { kinds: ['array'], items: annotationsPdfFragmentCasesReadItemShape },
+    written: {
+      kinds: ['array'],
+      items: annotationsPdfFragmentCasesWrittenItemShape,
+    },
+  },
+  closed: ['$comment', 'functions', 'read', 'written'],
+};
+
+/** protocol/specs/src/annotations/pdf-fragment-cases.json, read as its table's model. */
+export function annotationsPdfFragmentCases(
+  root: string,
+): AnnotationsPdfFragmentCasesTable {
+  return printed<AnnotationsPdfFragmentCasesTable>(
+    root,
+    'specs/src/annotations/pdf-fragment-cases.json',
+    annotationsPdfFragmentCasesTableShape,
+  );
+}
+
 export type AnnotationsPdfLocateCasesSpan = {
   start: number;
   end: number;
@@ -836,25 +956,10 @@ export type AnnotationsRegionCasesWrittenItem = {
   svg: string;
 };
 
-export type AnnotationsRegionCasesPdfCoordinate = {
-  page: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-export type AnnotationsRegionCasesFragmentsItem = {
-  why: string;
-  fragment: string;
-  region: AnnotationsRegionCasesPdfCoordinate | null;
-};
-
 export type AnnotationsRegionCasesTable = {
   $comment: string;
   shapes: AnnotationsRegionCasesShapesItem[];
   written: AnnotationsRegionCasesWrittenItem[];
-  fragments: AnnotationsRegionCasesFragmentsItem[];
 };
 
 const annotationsRegionCasesRectShape: Shape = {
@@ -929,35 +1034,9 @@ const annotationsRegionCasesWrittenItemShape: Shape = {
   closed: ['why', 'shape', 'svg'],
 };
 
-const annotationsRegionCasesPdfCoordinateShape: Shape = {
-  kinds: ['object'],
-  required: ['page', 'x', 'y', 'width', 'height'],
-  members: {
-    page: { kinds: ['integer'] },
-    x: { kinds: ['number'] },
-    y: { kinds: ['number'] },
-    width: { kinds: ['number'] },
-    height: { kinds: ['number'] },
-  },
-  closed: ['page', 'x', 'y', 'width', 'height'],
-};
-
-const annotationsRegionCasesFragmentsItemShape: Shape = {
-  kinds: ['object'],
-  required: ['why', 'fragment', 'region'],
-  members: {
-    why: { kinds: ['string'] },
-    fragment: { kinds: ['string'] },
-    region: {
-      oneOf: [annotationsRegionCasesPdfCoordinateShape, { kinds: ['null'] }],
-    },
-  },
-  closed: ['why', 'fragment', 'region'],
-};
-
 const annotationsRegionCasesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'shapes', 'written', 'fragments'],
+  required: ['$comment', 'shapes', 'written'],
   members: {
     $comment: { kinds: ['string'] },
     shapes: { kinds: ['array'], items: annotationsRegionCasesShapesItemShape },
@@ -965,12 +1044,8 @@ const annotationsRegionCasesTableShape: Shape = {
       kinds: ['array'],
       items: annotationsRegionCasesWrittenItemShape,
     },
-    fragments: {
-      kinds: ['array'],
-      items: annotationsRegionCasesFragmentsItemShape,
-    },
   },
-  closed: ['$comment', 'shapes', 'written', 'fragments'],
+  closed: ['$comment', 'shapes', 'written'],
 };
 
 /** protocol/specs/src/annotations/region-cases.json, read as its table's model. */
@@ -1043,6 +1118,246 @@ export function annotationsSvgSizeCases(
     root,
     'specs/src/annotations/svg-size-cases.json',
     annotationsSvgSizeCasesTableShape,
+  );
+}
+
+export type AnnotationsTextUnderCasesPdfCoordinate = {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type AnnotationsTextUnderCasesAnswered = {
+  why: string;
+  anchored: Json;
+  rect: AnnotationsTextUnderCasesPdfCoordinate;
+  under: string;
+};
+
+export type AnnotationsTextUnderCasesRefused = {
+  why: string;
+  anchored: Json;
+  rect: AnnotationsTextUnderCasesPdfCoordinate;
+  refused: string;
+};
+
+export type AnnotationsTextUnderCasesCasesItem =
+  AnnotationsTextUnderCasesAnswered | AnnotationsTextUnderCasesRefused;
+
+export type AnnotationsTextUnderCasesTable = {
+  $comment: string;
+  cases: AnnotationsTextUnderCasesCasesItem[];
+};
+
+const annotationsTextUnderCasesPdfCoordinateShape: Shape = {
+  kinds: ['object'],
+  required: ['page', 'x', 'y', 'width', 'height'],
+  members: {
+    page: { kinds: ['integer'] },
+    x: { kinds: ['number'] },
+    y: { kinds: ['number'] },
+    width: { kinds: ['number'] },
+    height: { kinds: ['number'] },
+  },
+  closed: ['page', 'x', 'y', 'width', 'height'],
+};
+
+const annotationsTextUnderCasesAnsweredShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'anchored', 'rect', 'under'],
+  members: {
+    why: { kinds: ['string'] },
+    anchored: {},
+    rect: annotationsTextUnderCasesPdfCoordinateShape,
+    under: { kinds: ['string'] },
+  },
+  closed: ['why', 'anchored', 'rect', 'under'],
+};
+
+const annotationsTextUnderCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'anchored', 'rect', 'refused'],
+  members: {
+    why: { kinds: ['string'] },
+    anchored: {},
+    rect: annotationsTextUnderCasesPdfCoordinateShape,
+    refused: { kinds: ['string'] },
+  },
+  closed: ['why', 'anchored', 'rect', 'refused'],
+};
+
+const annotationsTextUnderCasesCasesItemShape: Shape = {
+  oneOf: [
+    annotationsTextUnderCasesAnsweredShape,
+    annotationsTextUnderCasesRefusedShape,
+  ],
+};
+
+const annotationsTextUnderCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: annotationsTextUnderCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/annotations/text-under-cases.json, read as its table's model. */
+export function annotationsTextUnderCases(
+  root: string,
+): AnnotationsTextUnderCasesTable {
+  return printed<AnnotationsTextUnderCasesTable>(
+    root,
+    'specs/src/annotations/text-under-cases.json',
+    annotationsTextUnderCasesTableShape,
+  );
+}
+
+export type ArchivistAcceptCasesRepresentationRel =
+  | 'display'
+  | 'source'
+  | 'thumbnail'
+  | 'preview'
+  | 'optimized'
+  | 'anchored-text'
+  | 'other';
+
+export type ArchivistAcceptCasesRepresentationsItem = {
+  name: string;
+  rel: ArchivistAcceptCasesRepresentationRel;
+  mediaType: string;
+};
+
+export type ArchivistAcceptCasesGiven = {
+  given: string;
+};
+
+export type ArchivistAcceptCasesDescribed = {
+  described: true;
+};
+
+export type ArchivistAcceptCasesRepresentationNotAcceptableCode =
+  'not-yet' | 'no-such-type';
+
+export type ArchivistAcceptCasesRefused = {
+  refused: ArchivistAcceptCasesRepresentationNotAcceptableCode;
+};
+
+export type ArchivistAcceptCasesAnswer =
+  | ArchivistAcceptCasesGiven
+  | ArchivistAcceptCasesDescribed
+  | ArchivistAcceptCasesRefused;
+
+export type ArchivistAcceptCasesCasesItem = {
+  why: string;
+  representations: ArchivistAcceptCasesRepresentationsItem[];
+  accept: string[];
+  answer: ArchivistAcceptCasesAnswer;
+};
+
+export type ArchivistAcceptCasesTable = {
+  $comment: string;
+  cases: ArchivistAcceptCasesCasesItem[];
+};
+
+const archivistAcceptCasesRepresentationRelShape: Shape = {
+  kinds: ['string'],
+  enum: [
+    'display',
+    'source',
+    'thumbnail',
+    'preview',
+    'optimized',
+    'anchored-text',
+    'other',
+  ],
+};
+
+const archivistAcceptCasesRepresentationsItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'rel', 'mediaType'],
+  members: {
+    name: { kinds: ['string'] },
+    rel: archivistAcceptCasesRepresentationRelShape,
+    mediaType: { kinds: ['string'] },
+  },
+  closed: ['name', 'rel', 'mediaType'],
+};
+
+const archivistAcceptCasesGivenShape: Shape = {
+  kinds: ['object'],
+  required: ['given'],
+  members: {
+    given: { kinds: ['string'] },
+  },
+  closed: ['given'],
+};
+
+const archivistAcceptCasesDescribedShape: Shape = {
+  kinds: ['object'],
+  required: ['described'],
+  members: {
+    described: { enum: [true] },
+  },
+  closed: ['described'],
+};
+
+const archivistAcceptCasesRepresentationNotAcceptableCodeShape: Shape = {
+  kinds: ['string'],
+  enum: ['not-yet', 'no-such-type'],
+};
+
+const archivistAcceptCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['refused'],
+  members: {
+    refused: archivistAcceptCasesRepresentationNotAcceptableCodeShape,
+  },
+  closed: ['refused'],
+};
+
+const archivistAcceptCasesAnswerShape: Shape = {
+  oneOf: [
+    archivistAcceptCasesGivenShape,
+    archivistAcceptCasesDescribedShape,
+    archivistAcceptCasesRefusedShape,
+  ],
+};
+
+const archivistAcceptCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'representations', 'accept', 'answer'],
+  members: {
+    why: { kinds: ['string'] },
+    representations: {
+      kinds: ['array'],
+      items: archivistAcceptCasesRepresentationsItemShape,
+    },
+    accept: { kinds: ['array'], items: { kinds: ['string'] } },
+    answer: archivistAcceptCasesAnswerShape,
+  },
+  closed: ['why', 'representations', 'accept', 'answer'],
+};
+
+const archivistAcceptCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: archivistAcceptCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/archivist/accept-cases.json, read as its table's model. */
+export function archivistAcceptCases(root: string): ArchivistAcceptCasesTable {
+  return printed<ArchivistAcceptCasesTable>(
+    root,
+    'specs/src/archivist/accept-cases.json',
+    archivistAcceptCasesTableShape,
   );
 }
 
@@ -1173,9 +1488,21 @@ export function archivistDefaultEntityTypes(
   );
 }
 
+const archivistLayoutStackShape: Shape = {
+  kinds: ['object'],
+  required: ['directory', 'knowledgeBase', 'knowledgeIndex', 'inference'],
+  members: {
+    directory: { kinds: ['string'] },
+    knowledgeBase: { kinds: ['string'] },
+    knowledgeIndex: { kinds: ['string'] },
+    inference: { kinds: ['string'] },
+  },
+  closed: ['directory', 'knowledgeBase', 'knowledgeIndex', 'inference'],
+};
+
 const archivistLayoutTreeShape: Shape = {
   kinds: ['string'],
-  enum: ['root', 'stateHome', 'anchoredTextDir'],
+  enum: ['root', 'stateHome'],
 };
 
 const archivistLayoutResourceShape: Shape = {
@@ -1254,14 +1581,25 @@ const archivistLayoutGivenTextShape: Shape = {
   closed: ['tree', 'path'],
 };
 
+const archivistLayoutAnchoredTextShape: Shape = {
+  kinds: ['object'],
+  required: ['tree', 'path'],
+  members: {
+    tree: archivistLayoutTreeShape,
+    path: { kinds: ['string'] },
+  },
+  closed: ['tree', 'path'],
+};
+
 const archivistLayoutChosenFilesShape: Shape = {
   kinds: ['object'],
-  required: ['message', 'givenText'],
+  required: ['message', 'givenText', 'anchoredText'],
   members: {
     message: archivistLayoutMessageShape,
     givenText: archivistLayoutGivenTextShape,
+    anchoredText: archivistLayoutAnchoredTextShape,
   },
-  closed: ['message', 'givenText'],
+  closed: ['message', 'givenText', 'anchoredText'],
 };
 
 const archivistLayoutEventFileShape: Shape = {
@@ -1319,31 +1657,13 @@ const archivistLayoutStorageUriIndexShape: Shape = {
   closed: ['tree', 'path', 'schema'],
 };
 
-const archivistLayoutAnchoredTextEntryShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path', 'schema'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-    schema: { kinds: ['object', 'boolean'] },
-  },
-  closed: ['tree', 'path', 'schema'],
-};
-
-const archivistLayoutAnchoredTextStampShape: Shape = {
-  kinds: ['object'],
-  required: ['tree', 'path'],
-  members: {
-    tree: archivistLayoutTreeShape,
-    path: { kinds: ['string'] },
-  },
-  closed: ['tree', 'path'],
-};
-
 const archivistLayoutTableShape: Shape = {
   kinds: ['object'],
   required: [
     '$comment',
+    'folder',
+    'projectFile',
+    'stack',
     'streams',
     'chosenFiles',
     'eventFile',
@@ -1351,11 +1671,12 @@ const archivistLayoutTableShape: Shape = {
     'view',
     'projections',
     'storageUriIndex',
-    'anchoredTextEntry',
-    'anchoredTextStamp',
   ],
   members: {
     $comment: { kinds: ['string'] },
+    folder: { kinds: ['string'] },
+    projectFile: { kinds: ['string'] },
+    stack: archivistLayoutStackShape,
     streams: archivistLayoutStreamsShape,
     chosenFiles: archivistLayoutChosenFilesShape,
     eventFile: archivistLayoutEventFileShape,
@@ -1363,11 +1684,12 @@ const archivistLayoutTableShape: Shape = {
     view: archivistLayoutViewShape,
     projections: archivistLayoutProjectionsShape,
     storageUriIndex: archivistLayoutStorageUriIndexShape,
-    anchoredTextEntry: archivistLayoutAnchoredTextEntryShape,
-    anchoredTextStamp: archivistLayoutAnchoredTextStampShape,
   },
   closed: [
     '$comment',
+    'folder',
+    'projectFile',
+    'stack',
     'streams',
     'chosenFiles',
     'eventFile',
@@ -1375,8 +1697,6 @@ const archivistLayoutTableShape: Shape = {
     'view',
     'projections',
     'storageUriIndex',
-    'anchoredTextEntry',
-    'anchoredTextStamp',
   ],
 };
 
@@ -1413,7 +1733,7 @@ const archivistMessagesUnsentItemShape: Shape = {
 
 const archivistMessagesCommandErrorCodeShape: Shape = {
   kinds: ['string'],
-  enum: ['peer-unavailable', 'not-found', 'unauthorized', 'none-pending'],
+  enum: ['peer-unavailable', 'not-found', 'not-registered', 'none-pending'],
 };
 
 const archivistMessagesRefusalsItemShape: Shape = {
@@ -1582,11 +1902,16 @@ export type BusAnswerCasesOperationName =
   | 'gather:referenced-by-requested'
   | 'gather:limits-requested'
   | 'job:create'
+  | 'job:ask'
   | 'job:status-requested'
   | 'job:list-requested'
-  | 'job:limits-requested'
-  | 'job:cancel-requested'
+  | 'job:take'
   | 'job:claim'
+  | 'job:settle'
+  | 'job:cancel-requested'
+  | 'job:register-workers'
+  | 'job:workers-requested'
+  | 'job:append'
   | 'conversation:start-run'
   | 'conversation:call-tools'
   | 'conversation:return-tool'
@@ -1602,7 +1927,6 @@ export type BusAnswerCasesOperationName =
   | 'match:resources-requested'
   | 'match:limits-requested'
   | 'weave:rebuild'
-  | 'smelt:rebuild-anchors'
   | 'yield:create'
   | 'yield:clone-persist'
   | 'yield:update'
@@ -1670,11 +1994,16 @@ const busAnswerCasesOperationNameShape: Shape = {
     'gather:referenced-by-requested',
     'gather:limits-requested',
     'job:create',
+    'job:ask',
     'job:status-requested',
     'job:list-requested',
-    'job:limits-requested',
-    'job:cancel-requested',
+    'job:take',
     'job:claim',
+    'job:settle',
+    'job:cancel-requested',
+    'job:register-workers',
+    'job:workers-requested',
+    'job:append',
     'conversation:start-run',
     'conversation:call-tools',
     'conversation:return-tool',
@@ -1690,7 +2019,6 @@ const busAnswerCasesOperationNameShape: Shape = {
     'match:resources-requested',
     'match:limits-requested',
     'weave:rebuild',
-    'smelt:rebuild-anchors',
     'yield:create',
     'yield:clone-persist',
     'yield:update',
@@ -2285,7 +2613,6 @@ export type BusRegistryTrace = {
 export type BusRegistryStamps = {
   meaning: string;
   emitter: string;
-  roles: string;
 };
 
 export type BusRegistryTable = {
@@ -2635,13 +2962,12 @@ const busRegistryTraceShape: Shape = {
 
 const busRegistryStampsShape: Shape = {
   kinds: ['object'],
-  required: ['meaning', 'emitter', 'roles'],
+  required: ['meaning', 'emitter'],
   members: {
     meaning: { kinds: ['string'] },
     emitter: { kinds: ['string'] },
-    roles: { kinds: ['string'] },
   },
-  closed: ['meaning', 'emitter', 'roles'],
+  closed: ['meaning', 'emitter'],
 };
 
 const busRegistryTableShape: Shape = {
@@ -2762,7 +3088,6 @@ export function busReplyBounds(root: string): tables['BusReplyBounds'] {
 export type ClientClockCasesSubject =
   | 'degradedStream'
   | 'deviceGrant'
-  | 'discovery'
   | 'handoffLinger'
   | 'heldJobStall'
   | 'invalidationWindow'
@@ -2830,7 +3155,6 @@ const clientClockCasesSubjectShape: Shape = {
   enum: [
     'degradedStream',
     'deviceGrant',
-    'discovery',
     'handoffLinger',
     'heldJobStall',
     'invalidationWindow',
@@ -2955,17 +3279,6 @@ export function clientConnectionStates(
     root,
     'specs/src/client/connection-states.json',
     { ref: 'ClientConnectionStates' },
-  );
-}
-
-/** protocol/specs/src/client/discovery-absent.json, read as its table's model. */
-export function clientDiscoveryAbsent(
-  root: string,
-): components['schemas']['ClientDiscoveryAbsent'] {
-  return printed<components['schemas']['ClientDiscoveryAbsent']>(
-    root,
-    'specs/src/client/discovery-absent.json',
-    { ref: 'ClientDiscoveryAbsent' },
   );
 }
 
@@ -3101,7 +3414,7 @@ export type ClientStateUnitsFixtures = {
   generation: Json;
 };
 
-export type ClientStateUnitsAnswers = 'refuses' | 'never' | 'jobs';
+export type ClientStateUnitsAnswers = 'refuses' | 'never';
 
 export type ClientStateUnitsTransport = {
   answers: ClientStateUnitsAnswers;
@@ -3261,7 +3574,7 @@ const clientStateUnitsFixturesShape: Shape = {
 
 const clientStateUnitsAnswersShape: Shape = {
   kinds: ['string'],
-  enum: ['refuses', 'never', 'jobs'],
+  enum: ['refuses', 'never'],
 };
 
 const clientStateUnitsTransportShape: Shape = {
@@ -3673,6 +3986,12 @@ export type ClientSurfaceValue = {
   refused?: ClientSurfaceReference;
 };
 
+export type ClientSurfaceHanded = {
+  parameter: string;
+  handed: string;
+  schema: ClientSurfaceSchema;
+};
+
 export type ClientSurfaceCallback = {
   parameter: string;
   calls: ClientSurfaceSchema;
@@ -3681,7 +4000,7 @@ export type ClientSurfaceCallback = {
 };
 
 export type ClientSurfaceParametersItem =
-  ClientSurfaceValue | ClientSurfaceCallback;
+  ClientSurfaceValue | ClientSurfaceHanded | ClientSurfaceCallback;
 
 export type ClientSurfaceThenItemRequest = {
   request: string;
@@ -3750,7 +4069,7 @@ export type ClientSurfaceCancels = {
   form: 'cancels';
 };
 
-export type ClientSurfaceHanded = {
+export type ClientSurfaceReturnsHanded = {
   handed: string;
 };
 
@@ -3772,7 +4091,7 @@ export type ClientSurfaceReturns =
   | ClientSurfaceScalar
   | ClientSurfaceValueSchema
   | ClientSurfaceItemValueSchema
-  | ClientSurfaceHanded
+  | ClientSurfaceReturnsHanded
   | ClientSurfaceReturnsFunction
   | ClientSurfaceReturnsStream
   | ClientSurfaceItems;
@@ -4169,6 +4488,17 @@ const clientSurfaceValueShape: Shape = {
   closed: ['parameter', 'schema', 'required', 'absent', 'refused'],
 };
 
+const clientSurfaceHandedShape: Shape = {
+  kinds: ['object'],
+  required: ['parameter', 'handed', 'schema'],
+  members: {
+    parameter: { kinds: ['string'] },
+    handed: { kinds: ['string'] },
+    schema: clientSurfaceSchemaShape,
+  },
+  closed: ['parameter', 'handed', 'schema'],
+};
+
 const clientSurfaceCallbackShape: Shape = {
   kinds: ['object'],
   required: ['parameter', 'calls', 'required', 'returns'],
@@ -4182,7 +4512,11 @@ const clientSurfaceCallbackShape: Shape = {
 };
 
 const clientSurfaceParametersItemShape: Shape = {
-  oneOf: [clientSurfaceValueShape, clientSurfaceCallbackShape],
+  oneOf: [
+    clientSurfaceValueShape,
+    clientSurfaceHandedShape,
+    clientSurfaceCallbackShape,
+  ],
 };
 
 const clientSurfaceThenItemRequestShape: Shape = {
@@ -4308,7 +4642,7 @@ const clientSurfaceCancelsShape: Shape = {
   closed: ['form'],
 };
 
-const clientSurfaceHandedShape: Shape = {
+const clientSurfaceReturnsHandedShape: Shape = {
   kinds: ['object'],
   required: ['handed'],
   members: {
@@ -4351,7 +4685,7 @@ const clientSurfaceReturnsShape: Shape = {
     clientSurfaceScalarShape,
     clientSurfaceValueSchemaShape,
     clientSurfaceItemValueSchemaShape,
-    clientSurfaceHandedShape,
+    clientSurfaceReturnsHandedShape,
     clientSurfaceReturnsFunctionShape,
     clientSurfaceReturnsStreamShape,
     clientSurfaceItemsShape,
@@ -4972,7 +5306,6 @@ const controlServiceGroupsServiceRoleShape: Shape = {
     'vectors',
     'identity',
     'identity-store',
-    'browser',
     'worker',
     'inference',
     'embedding',
@@ -5015,20 +5348,20 @@ export function controlServiceGroups(
 
 const dispatcherMessagesCommandErrorCodeShape: Shape = {
   kinds: ['string'],
-  enum: ['peer-unavailable', 'not-found', 'unauthorized', 'none-pending'],
+  enum: ['peer-unavailable', 'not-found', 'not-registered', 'none-pending'],
 };
 
 const dispatcherMessagesRefusalsItemShape: Shape = {
   kinds: ['object'],
-  required: ['name', 'operation', 'situation', 'message'],
+  required: ['name', 'operations', 'situation', 'message'],
   members: {
     name: { kinds: ['string'] },
-    operation: { kinds: ['string'] },
+    operations: { kinds: ['array'], items: { kinds: ['string'] } },
     code: dispatcherMessagesCommandErrorCodeShape,
     situation: { kinds: ['string'] },
     message: { kinds: ['string'] },
   },
-  closed: ['name', 'operation', 'code', 'situation', 'message'],
+  closed: ['name', 'operations', 'code', 'situation', 'message'],
 };
 
 const dispatcherMessagesFailureClassShape: Shape = {
@@ -7558,14 +7891,20 @@ const jobsBudgetsJobTypeShape: Shape = {
   enum: ['mark', 'yield'],
 };
 
+const jobsBudgetsJobYieldShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'anchored-text'],
+};
+
 const jobsBudgetsBudgetsItemShape: Shape = {
   kinds: ['object'],
   required: ['jobType', 'maxRetries'],
   members: {
     jobType: jobsBudgetsJobTypeShape,
+    yields: jobsBudgetsJobYieldShape,
     maxRetries: { kinds: ['integer'] },
   },
-  closed: ['jobType', 'maxRetries'],
+  closed: ['jobType', 'yields', 'maxRetries'],
 };
 
 const jobsBudgetsTableShape: Shape = {
@@ -7592,8 +7931,12 @@ export type JobsFilterCasesJobType = 'mark' | 'yield';
 export type JobsFilterCasesMotivation =
   'assessing' | 'commenting' | 'highlighting' | 'linking' | 'tagging';
 
+export type JobsFilterCasesJobYield = 'resource' | 'anchored-text';
+
 export type JobsFilterCasesParams = {
   motivation?: JobsFilterCasesMotivation;
+  yields?: JobsFilterCasesJobYield;
+  mediaType?: 'application/pdf';
   schemaId?: string;
   categories?: string[];
   title?: string;
@@ -7632,10 +7975,17 @@ const jobsFilterCasesMotivationShape: Shape = {
   enum: ['assessing', 'commenting', 'highlighting', 'linking', 'tagging'],
 };
 
+const jobsFilterCasesJobYieldShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'anchored-text'],
+};
+
 const jobsFilterCasesParamsShape: Shape = {
   kinds: ['object'],
   members: {
     motivation: jobsFilterCasesMotivationShape,
+    yields: jobsFilterCasesJobYieldShape,
+    mediaType: { enum: ['application/pdf'] },
     schemaId: { kinds: ['string'] },
     categories: { kinds: ['array'], items: { kinds: ['string'] } },
     title: { kinds: ['string'] },
@@ -7648,6 +7998,8 @@ const jobsFilterCasesParamsShape: Shape = {
   },
   closed: [
     'motivation',
+    'yields',
+    'mediaType',
     'schemaId',
     'categories',
     'title',
@@ -7701,6 +8053,51 @@ export function jobsFilterCases(root: string): JobsFilterCasesTable {
   );
 }
 
+export type JobsIdCasesCasesItem = {
+  why: string;
+  requester: string;
+  resourceId: string;
+  key: string;
+  id: string;
+};
+
+export type JobsIdCasesTable = {
+  $comment: string;
+  cases: JobsIdCasesCasesItem[];
+};
+
+const jobsIdCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'requester', 'resourceId', 'key', 'id'],
+  members: {
+    why: { kinds: ['string'] },
+    requester: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+    key: { kinds: ['string'] },
+    id: { kinds: ['string'] },
+  },
+  closed: ['why', 'requester', 'resourceId', 'key', 'id'],
+};
+
+const jobsIdCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: jobsIdCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/jobs/id-cases.json, read as its table's model. */
+export function jobsIdCases(root: string): JobsIdCasesTable {
+  return printed<JobsIdCasesTable>(
+    root,
+    'specs/src/jobs/id-cases.json',
+    jobsIdCasesTableShape,
+  );
+}
+
 export type JobsRetryCasesFailureClass =
   'transient' | 'deterministic' | 'withheld';
 
@@ -7709,6 +8106,8 @@ export type JobsRetryCasesCasesItem = {
   retryCount: number;
   maxRetries: number;
   failureClass?: JobsRetryCasesFailureClass;
+  stopAsked?: true;
+  resourceMade?: true;
   retries: boolean;
 };
 
@@ -7730,9 +8129,19 @@ const jobsRetryCasesCasesItemShape: Shape = {
     retryCount: { kinds: ['integer'] },
     maxRetries: { kinds: ['integer'] },
     failureClass: jobsRetryCasesFailureClassShape,
+    stopAsked: { enum: [true] },
+    resourceMade: { enum: [true] },
     retries: { kinds: ['boolean'] },
   },
-  closed: ['why', 'retryCount', 'maxRetries', 'failureClass', 'retries'],
+  closed: [
+    'why',
+    'retryCount',
+    'maxRetries',
+    'failureClass',
+    'stopAsked',
+    'resourceMade',
+    'retries',
+  ],
 };
 
 const jobsRetryCasesTableShape: Shape = {
@@ -7766,11 +8175,12 @@ const jobsStorageStreamShape: Shape = {
 
 const jobsStorageConsumerShape: Shape = {
   kinds: ['object'],
-  required: ['durableName'],
+  required: ['durableName', 'maxAckPending'],
   members: {
     durableName: { kinds: ['string'] },
+    maxAckPending: { kinds: ['integer'] },
   },
-  closed: ['durableName'],
+  closed: ['durableName', 'maxAckPending'],
 };
 
 const jobsStorageBucketShape: Shape = {
@@ -7783,16 +8193,27 @@ const jobsStorageBucketShape: Shape = {
   closed: ['name', 'record'],
 };
 
+const jobsStorageWorkersShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'record'],
+  members: {
+    name: { kinds: ['string'] },
+    record: { kinds: ['string'] },
+  },
+  closed: ['name', 'record'],
+};
+
 const jobsStorageTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'stream', 'consumer', 'bucket'],
+  required: ['$comment', 'stream', 'consumer', 'bucket', 'workers'],
   members: {
     $comment: { kinds: ['string'] },
     stream: jobsStorageStreamShape,
     consumer: jobsStorageConsumerShape,
     bucket: jobsStorageBucketShape,
+    workers: jobsStorageWorkersShape,
   },
-  closed: ['$comment', 'stream', 'consumer', 'bucket'],
+  closed: ['$comment', 'stream', 'consumer', 'bucket', 'workers'],
 };
 
 /** protocol/specs/src/jobs/storage.json, read as its table's model. */
@@ -7801,6 +8222,124 @@ export function jobsStorage(root: string): tables['JobsStorage'] {
     root,
     'specs/src/jobs/storage.json',
     jobsStorageTableShape,
+  );
+}
+
+export type JobsTurnCasesJobType = 'mark' | 'yield';
+
+export type JobsTurnCasesJobYield = 'resource' | 'anchored-text';
+
+export type JobsTurnCasesStatus =
+  'pending' | 'running' | 'complete' | 'failed' | 'cancelled';
+
+export type JobsTurnCasesAskedOf = 'claimant' | 'another';
+
+export type JobsTurnCasesQueueItem = {
+  id: string;
+  jobType: JobsTurnCasesJobType;
+  yields?: JobsTurnCasesJobYield;
+  resourceId: string;
+  status: JobsTurnCasesStatus;
+  created: string;
+  rule?: true;
+  askedOf?: JobsTurnCasesAskedOf;
+  byHand?: true;
+  makes?: string;
+  replaces?: true;
+  stopAsked?: true;
+};
+
+export type JobsTurnCasesCasesItem = {
+  why: string;
+  queue: JobsTurnCasesQueueItem[];
+  turns: string[];
+};
+
+export type JobsTurnCasesTable = {
+  $comment: string;
+  cases: JobsTurnCasesCasesItem[];
+};
+
+const jobsTurnCasesJobTypeShape: Shape = {
+  kinds: ['string'],
+  enum: ['mark', 'yield'],
+};
+
+const jobsTurnCasesJobYieldShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'anchored-text'],
+};
+
+const jobsTurnCasesStatusShape: Shape = {
+  kinds: ['string'],
+  enum: ['pending', 'running', 'complete', 'failed', 'cancelled'],
+};
+
+const jobsTurnCasesAskedOfShape: Shape = {
+  kinds: ['string'],
+  enum: ['claimant', 'another'],
+};
+
+const jobsTurnCasesQueueItemShape: Shape = {
+  kinds: ['object'],
+  required: ['id', 'jobType', 'resourceId', 'status', 'created'],
+  members: {
+    id: { kinds: ['string'] },
+    jobType: jobsTurnCasesJobTypeShape,
+    yields: jobsTurnCasesJobYieldShape,
+    resourceId: { kinds: ['string'] },
+    status: jobsTurnCasesStatusShape,
+    created: { kinds: ['string'] },
+    rule: { enum: [true] },
+    askedOf: jobsTurnCasesAskedOfShape,
+    byHand: { enum: [true] },
+    makes: { kinds: ['string'] },
+    replaces: { enum: [true] },
+    stopAsked: { enum: [true] },
+  },
+  closed: [
+    'id',
+    'jobType',
+    'yields',
+    'resourceId',
+    'status',
+    'created',
+    'rule',
+    'askedOf',
+    'byHand',
+    'makes',
+    'replaces',
+    'stopAsked',
+  ],
+};
+
+const jobsTurnCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'queue', 'turns'],
+  members: {
+    why: { kinds: ['string'] },
+    queue: { kinds: ['array'], items: jobsTurnCasesQueueItemShape },
+    turns: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['why', 'queue', 'turns'],
+};
+
+const jobsTurnCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: jobsTurnCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/jobs/turn-cases.json, read as its table's model. */
+export function jobsTurnCases(root: string): JobsTurnCasesTable {
+  return printed<JobsTurnCasesTable>(
+    root,
+    'specs/src/jobs/turn-cases.json',
+    jobsTurnCasesTableShape,
   );
 }
 
@@ -9941,6 +10480,49 @@ export function localesRegistry(root: string): LocalesRegistryTable {
     root,
     'specs/src/locales/registry.json',
     localesRegistryTableShape,
+  );
+}
+
+export type LocalesTagCasesCasesItem = {
+  why: string;
+  tag: string;
+  language: string | null;
+  traditionalChinese: boolean;
+};
+
+export type LocalesTagCasesTable = {
+  $comment: string;
+  cases: LocalesTagCasesCasesItem[];
+};
+
+const localesTagCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'tag', 'language', 'traditionalChinese'],
+  members: {
+    why: { kinds: ['string'] },
+    tag: { kinds: ['string'] },
+    language: { oneOf: [{ kinds: ['string'] }, { kinds: ['null'] }] },
+    traditionalChinese: { kinds: ['boolean'] },
+  },
+  closed: ['why', 'tag', 'language', 'traditionalChinese'],
+};
+
+const localesTagCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: localesTagCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/locales/tag-cases.json, read as its table's model. */
+export function localesTagCases(root: string): LocalesTagCasesTable {
+  return printed<LocalesTagCasesTable>(
+    root,
+    'specs/src/locales/tag-cases.json',
+    localesTagCasesTableShape,
   );
 }
 
@@ -13724,213 +14306,6 @@ export function smelterApplied(root: string): tables['SmelterApplied'] {
   );
 }
 
-export type SmelterExtractionCasesHeldBeside = {
-  encrypted: string;
-  legibleScan: string;
-};
-
-export type SmelterExtractionCasesPdfClass = 'A' | 'B' | 'C' | 'D' | 'E';
-
-export type SmelterExtractionCasesExtractionMethod =
-  'text-passthrough' | 'pdf-text-layer' | 'table' | 'form' | 'ocr';
-
-export type SmelterExtractionCasesRead = {
-  why: string;
-  fixture: string;
-  pdfClass: SmelterExtractionCasesPdfClass;
-  method: SmelterExtractionCasesExtractionMethod;
-  pagesWithItems: number;
-  words: string[];
-  onPage?: { [key: string]: number };
-  absent?: string[];
-  rows?: string[][];
-  unreadPages?: number[];
-};
-
-export type SmelterExtractionCasesExtractionDeclinedReason =
-  'no-text-layer' | 'encrypted' | 'corrupt' | 'too-large';
-
-export type SmelterExtractionCasesFileDeclined = {
-  why: string;
-  fixture: string;
-  declined: SmelterExtractionCasesExtractionDeclinedReason;
-};
-
-export type SmelterExtractionCasesUtf8 = {
-  utf8: string;
-};
-
-export type SmelterExtractionCasesLength = {
-  length: number;
-};
-
-export type SmelterExtractionCasesBytes =
-  SmelterExtractionCasesUtf8 | SmelterExtractionCasesLength;
-
-export type SmelterExtractionCasesBytesDeclined = {
-  why: string;
-  bytes: SmelterExtractionCasesBytes;
-  declined: SmelterExtractionCasesExtractionDeclinedReason;
-};
-
-export type SmelterExtractionCasesCasesItem =
-  | SmelterExtractionCasesRead
-  | SmelterExtractionCasesFileDeclined
-  | SmelterExtractionCasesBytesDeclined;
-
-export type SmelterExtractionCasesTable = {
-  $comment: string;
-  fixtures: string;
-  heldBeside: SmelterExtractionCasesHeldBeside;
-  largestPdfBytes: number;
-  cases: SmelterExtractionCasesCasesItem[];
-};
-
-const smelterExtractionCasesHeldBesideShape: Shape = {
-  kinds: ['object'],
-  required: ['encrypted', 'legibleScan'],
-  members: {
-    encrypted: { kinds: ['string'] },
-    legibleScan: { kinds: ['string'] },
-  },
-  closed: ['encrypted', 'legibleScan'],
-};
-
-const smelterExtractionCasesPdfClassShape: Shape = {
-  kinds: ['string'],
-  enum: ['A', 'B', 'C', 'D', 'E'],
-};
-
-const smelterExtractionCasesExtractionMethodShape: Shape = {
-  kinds: ['string'],
-  enum: ['text-passthrough', 'pdf-text-layer', 'table', 'form', 'ocr'],
-};
-
-const smelterExtractionCasesReadShape: Shape = {
-  kinds: ['object'],
-  required: ['why', 'fixture', 'pdfClass', 'method', 'pagesWithItems', 'words'],
-  members: {
-    why: { kinds: ['string'] },
-    fixture: { kinds: ['string'] },
-    pdfClass: smelterExtractionCasesPdfClassShape,
-    method: smelterExtractionCasesExtractionMethodShape,
-    pagesWithItems: { kinds: ['integer'] },
-    words: { kinds: ['array'], items: { kinds: ['string'] } },
-    onPage: { kinds: ['object'], values: { kinds: ['integer'] } },
-    absent: { kinds: ['array'], items: { kinds: ['string'] } },
-    rows: {
-      kinds: ['array'],
-      items: { kinds: ['array'], items: { kinds: ['string'] } },
-    },
-    unreadPages: { kinds: ['array'], items: { kinds: ['integer'] } },
-  },
-  closed: [
-    'why',
-    'fixture',
-    'pdfClass',
-    'method',
-    'pagesWithItems',
-    'words',
-    'onPage',
-    'absent',
-    'rows',
-    'unreadPages',
-  ],
-};
-
-const smelterExtractionCasesExtractionDeclinedReasonShape: Shape = {
-  kinds: ['string'],
-  enum: ['no-text-layer', 'encrypted', 'corrupt', 'too-large'],
-};
-
-const smelterExtractionCasesFileDeclinedShape: Shape = {
-  kinds: ['object'],
-  required: ['why', 'fixture', 'declined'],
-  members: {
-    why: { kinds: ['string'] },
-    fixture: { kinds: ['string'] },
-    declined: smelterExtractionCasesExtractionDeclinedReasonShape,
-  },
-  closed: ['why', 'fixture', 'declined'],
-};
-
-const smelterExtractionCasesUtf8Shape: Shape = {
-  kinds: ['object'],
-  required: ['utf8'],
-  members: {
-    utf8: { kinds: ['string'] },
-  },
-  closed: ['utf8'],
-};
-
-const smelterExtractionCasesLengthShape: Shape = {
-  kinds: ['object'],
-  required: ['length'],
-  members: {
-    length: { kinds: ['integer'] },
-  },
-  closed: ['length'],
-};
-
-const smelterExtractionCasesBytesShape: Shape = {
-  oneOf: [smelterExtractionCasesUtf8Shape, smelterExtractionCasesLengthShape],
-};
-
-const smelterExtractionCasesBytesDeclinedShape: Shape = {
-  kinds: ['object'],
-  required: ['why', 'bytes', 'declined'],
-  members: {
-    why: { kinds: ['string'] },
-    bytes: smelterExtractionCasesBytesShape,
-    declined: smelterExtractionCasesExtractionDeclinedReasonShape,
-  },
-  closed: ['why', 'bytes', 'declined'],
-};
-
-const smelterExtractionCasesCasesItemShape: Shape = {
-  oneOf: [
-    smelterExtractionCasesReadShape,
-    smelterExtractionCasesFileDeclinedShape,
-    smelterExtractionCasesBytesDeclinedShape,
-  ],
-};
-
-const smelterExtractionCasesTableShape: Shape = {
-  kinds: ['object'],
-  required: ['$comment', 'fixtures', 'heldBeside', 'largestPdfBytes', 'cases'],
-  members: {
-    $comment: { kinds: ['string'] },
-    fixtures: { kinds: ['string'] },
-    heldBeside: smelterExtractionCasesHeldBesideShape,
-    largestPdfBytes: { kinds: ['integer'] },
-    cases: { kinds: ['array'], items: smelterExtractionCasesCasesItemShape },
-  },
-  closed: ['$comment', 'fixtures', 'heldBeside', 'largestPdfBytes', 'cases'],
-};
-
-/** protocol/specs/src/smelter/extraction-cases.json, read as its table's model. */
-export function smelterExtractionCases(
-  root: string,
-): SmelterExtractionCasesTable {
-  return printed<SmelterExtractionCasesTable>(
-    root,
-    'specs/src/smelter/extraction-cases.json',
-    smelterExtractionCasesTableShape,
-  );
-}
-
-const smelterMessagesRefusalsItemShape: Shape = {
-  kinds: ['object'],
-  required: ['name', 'operation', 'situation', 'message'],
-  members: {
-    name: { kinds: ['string'] },
-    operation: { kinds: ['string'] },
-    situation: { kinds: ['string'] },
-    message: { kinds: ['string'] },
-  },
-  closed: ['name', 'operation', 'situation', 'message'],
-};
-
 const smelterMessagesLogLevelShape: Shape = {
   kinds: ['string'],
   enum: ['error', 'warn', 'info', 'http', 'debug'],
@@ -13952,13 +14327,12 @@ const smelterMessagesLoggedItemShape: Shape = {
 
 const smelterMessagesTableShape: Shape = {
   kinds: ['object'],
-  required: ['$comment', 'refusals', 'logged'],
+  required: ['$comment', 'logged'],
   members: {
     $comment: { kinds: ['string'] },
-    refusals: { kinds: ['array'], items: smelterMessagesRefusalsItemShape },
     logged: { kinds: ['array'], items: smelterMessagesLoggedItemShape },
   },
-  closed: ['$comment', 'refusals', 'logged'],
+  closed: ['$comment', 'logged'],
 };
 
 /** protocol/specs/src/smelter/messages.json, read as its table's model. */
@@ -13974,6 +14348,7 @@ export type SmelterReconcileCasesResourcesItem = {
   id: string;
   checksum?: string;
   mediaType?: string;
+  anchoredTextChecksum?: string;
   entityTypes: string[];
 };
 
@@ -13981,6 +14356,7 @@ export type SmelterReconcileCasesDeclinedItem = {
   id: string;
   checksum: string;
   mediaType: string;
+  anchoredTextChecksum?: string;
 };
 
 export type SmelterReconcileCasesAnnotationsItem = {
@@ -13994,6 +14370,11 @@ export type SmelterReconcileCasesIndex = {
   annotations: SmelterReconcileCasesAnnotationsItem[];
 };
 
+export type SmelterReconcileCasesAnchoredText = {
+  checksum: string;
+  contentChecksum: string;
+};
+
 export type SmelterReconcileCasesItemAnnotationsItem = {
   id: string;
   quote: string;
@@ -14004,6 +14385,7 @@ export type SmelterReconcileCasesCatalogItem = {
   id: string;
   mediaType?: string;
   checksum?: string;
+  anchoredText?: SmelterReconcileCasesAnchoredText;
   entityTypes: string[];
   annotations: SmelterReconcileCasesItemAnnotationsItem[];
 };
@@ -14015,11 +14397,6 @@ export type SmelterReconcileCasesEmbed = {
 
 export type SmelterReconcileCasesRestamp = {
   kind: 'restamp';
-  resource: string;
-};
-
-export type SmelterReconcileCasesReanchor = {
-  kind: 'reanchor';
   resource: string;
 };
 
@@ -14048,7 +14425,6 @@ export type SmelterReconcileCasesRestampAnnotation = {
 export type SmelterReconcileCasesWorkItem =
   | SmelterReconcileCasesEmbed
   | SmelterReconcileCasesRestamp
-  | SmelterReconcileCasesReanchor
   | SmelterReconcileCasesPurge
   | SmelterReconcileCasesEmbedAnnotation
   | SmelterReconcileCasesPurgeAnnotation
@@ -14057,7 +14433,6 @@ export type SmelterReconcileCasesWorkItem =
 export type SmelterReconcileCasesCasesItem = {
   why: string;
   index: SmelterReconcileCasesIndex;
-  anchored: string[];
   catalog: SmelterReconcileCasesCatalogItem[];
   work: SmelterReconcileCasesWorkItem[];
 };
@@ -14074,9 +14449,16 @@ const smelterReconcileCasesResourcesItemShape: Shape = {
     id: { kinds: ['string'] },
     checksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
   },
-  closed: ['id', 'checksum', 'mediaType', 'entityTypes'],
+  closed: [
+    'id',
+    'checksum',
+    'mediaType',
+    'anchoredTextChecksum',
+    'entityTypes',
+  ],
 };
 
 const smelterReconcileCasesDeclinedItemShape: Shape = {
@@ -14086,8 +14468,9 @@ const smelterReconcileCasesDeclinedItemShape: Shape = {
     id: { kinds: ['string'] },
     checksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
   },
-  closed: ['id', 'checksum', 'mediaType'],
+  closed: ['id', 'checksum', 'mediaType', 'anchoredTextChecksum'],
 };
 
 const smelterReconcileCasesAnnotationsItemShape: Shape = {
@@ -14120,6 +14503,16 @@ const smelterReconcileCasesIndexShape: Shape = {
   closed: ['resources', 'declined', 'annotations'],
 };
 
+const smelterReconcileCasesAnchoredTextShape: Shape = {
+  kinds: ['object'],
+  required: ['checksum', 'contentChecksum'],
+  members: {
+    checksum: { kinds: ['string'] },
+    contentChecksum: { kinds: ['string'] },
+  },
+  closed: ['checksum', 'contentChecksum'],
+};
+
 const smelterReconcileCasesItemAnnotationsItemShape: Shape = {
   kinds: ['object'],
   required: ['id', 'quote', 'entityTypes'],
@@ -14138,13 +14531,21 @@ const smelterReconcileCasesCatalogItemShape: Shape = {
     id: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     checksum: { kinds: ['string'] },
+    anchoredText: smelterReconcileCasesAnchoredTextShape,
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     annotations: {
       kinds: ['array'],
       items: smelterReconcileCasesItemAnnotationsItemShape,
     },
   },
-  closed: ['id', 'mediaType', 'checksum', 'entityTypes', 'annotations'],
+  closed: [
+    'id',
+    'mediaType',
+    'checksum',
+    'anchoredText',
+    'entityTypes',
+    'annotations',
+  ],
 };
 
 const smelterReconcileCasesEmbedShape: Shape = {
@@ -14162,16 +14563,6 @@ const smelterReconcileCasesRestampShape: Shape = {
   required: ['kind', 'resource'],
   members: {
     kind: { enum: ['restamp'] },
-    resource: { kinds: ['string'] },
-  },
-  closed: ['kind', 'resource'],
-};
-
-const smelterReconcileCasesReanchorShape: Shape = {
-  kinds: ['object'],
-  required: ['kind', 'resource'],
-  members: {
-    kind: { enum: ['reanchor'] },
     resource: { kinds: ['string'] },
   },
   closed: ['kind', 'resource'],
@@ -14223,7 +14614,6 @@ const smelterReconcileCasesWorkItemShape: Shape = {
   oneOf: [
     smelterReconcileCasesEmbedShape,
     smelterReconcileCasesRestampShape,
-    smelterReconcileCasesReanchorShape,
     smelterReconcileCasesPurgeShape,
     smelterReconcileCasesEmbedAnnotationShape,
     smelterReconcileCasesPurgeAnnotationShape,
@@ -14233,15 +14623,14 @@ const smelterReconcileCasesWorkItemShape: Shape = {
 
 const smelterReconcileCasesCasesItemShape: Shape = {
   kinds: ['object'],
-  required: ['why', 'index', 'anchored', 'catalog', 'work'],
+  required: ['why', 'index', 'catalog', 'work'],
   members: {
     why: { kinds: ['string'] },
     index: smelterReconcileCasesIndexShape,
-    anchored: { kinds: ['array'], items: { kinds: ['string'] } },
     catalog: { kinds: ['array'], items: smelterReconcileCasesCatalogItemShape },
     work: { kinds: ['array'], items: smelterReconcileCasesWorkItemShape },
   },
-  closed: ['why', 'index', 'anchored', 'catalog', 'work'],
+  closed: ['why', 'index', 'catalog', 'work'],
 };
 
 const smelterReconcileCasesTableShape: Shape = {
@@ -14266,7 +14655,6 @@ export function smelterReconcileCases(
 }
 
 export type StackCasesSchema =
-  | 'Browser'
   | 'Inference'
   | 'Issuer'
   | 'KnowledgeIndex'
@@ -14330,7 +14718,6 @@ export type StackCasesTable = {
 const stackCasesSchemaShape: Shape = {
   kinds: ['string'],
   enum: [
-    'Browser',
     'Inference',
     'Issuer',
     'KnowledgeIndex',
@@ -14431,6 +14818,896 @@ export function stackCases(root: string): StackCasesTable {
     root,
     'specs/src/stack/cases.json',
     stackCasesTableShape,
+  );
+}
+
+const stewardFollowedTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'events'],
+  members: {
+    $comment: { kinds: ['string'] },
+    events: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['$comment', 'events'],
+};
+
+/** protocol/specs/src/steward/followed.json, read as its table's model. */
+export function stewardFollowed(root: string): tables['StewardFollowed'] {
+  return printed<tables['StewardFollowed']>(
+    root,
+    'specs/src/steward/followed.json',
+    stewardFollowedTableShape,
+  );
+}
+
+export type StewardIdCasesCasesItem = {
+  why: string;
+  rule: string;
+  resourceId: string;
+  checksum: string;
+  number: number;
+  id: string;
+};
+
+export type StewardIdCasesTable = {
+  $comment: string;
+  cases: StewardIdCasesCasesItem[];
+};
+
+const stewardIdCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'rule', 'resourceId', 'checksum', 'number', 'id'],
+  members: {
+    why: { kinds: ['string'] },
+    rule: { kinds: ['string'] },
+    resourceId: { kinds: ['string'] },
+    checksum: { kinds: ['string'] },
+    number: { kinds: ['integer'] },
+    id: { kinds: ['string'] },
+  },
+  closed: ['why', 'rule', 'resourceId', 'checksum', 'number', 'id'],
+};
+
+const stewardIdCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: stewardIdCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/steward/id-cases.json, read as its table's model. */
+export function stewardIdCases(root: string): StewardIdCasesTable {
+  return printed<StewardIdCasesTable>(
+    root,
+    'specs/src/steward/id-cases.json',
+    stewardIdCasesTableShape,
+  );
+}
+
+export type StewardLookCasesResource = {
+  textSource: string;
+  archived: boolean;
+  text: boolean;
+};
+
+export type StewardLookCasesStatus =
+  'pending' | 'running' | 'complete' | 'failed' | 'cancelled';
+
+export type StewardLookCasesFailureClass =
+  'transient' | 'deterministic' | 'withheld';
+
+export type StewardLookCasesAbout = 'these' | 'others';
+
+export type StewardLookCasesQueueItem = {
+  job: string;
+  status: StewardLookCasesStatus;
+  byName?: true;
+  byHand?: true;
+  stopAsked?: true;
+  completedAt?: string;
+  failureClass?: StewardLookCasesFailureClass;
+  about?: StewardLookCasesAbout;
+};
+
+export type StewardLookCasesEvent =
+  | 'job:assigned'
+  | 'job:released'
+  | 'job:completed'
+  | 'job:failed'
+  | 'job:cancelled';
+
+export type StewardLookCasesLogItem = {
+  job: string;
+  event: StewardLookCasesEvent;
+  at: string;
+  failureClass?: StewardLookCasesFailureClass;
+  willRetry?: boolean;
+  about?: StewardLookCasesAbout;
+};
+
+export type StewardLookCasesNothing = {
+  nothing: true;
+};
+
+export type StewardLookCasesWaits = {
+  waits: string;
+};
+
+export type StewardLookCasesAsks = {
+  asks: string;
+};
+
+export type StewardLookCasesLater = {
+  later: string;
+};
+
+export type StewardLookCasesGivesUp = {
+  givesUp: string;
+};
+
+export type StewardLookCasesDoes =
+  | StewardLookCasesNothing
+  | StewardLookCasesWaits
+  | StewardLookCasesAsks
+  | StewardLookCasesLater
+  | StewardLookCasesGivesUp;
+
+export type StewardLookCasesCasesItem = {
+  why: string;
+  rule: string;
+  resource?: StewardLookCasesResource;
+  queue: StewardLookCasesQueueItem[];
+  log: StewardLookCasesLogItem[];
+  does: StewardLookCasesDoes;
+};
+
+export type StewardLookCasesTable = {
+  $comment: string;
+  now: string;
+  cases: StewardLookCasesCasesItem[];
+};
+
+const stewardLookCasesResourceShape: Shape = {
+  kinds: ['object'],
+  required: ['textSource', 'archived', 'text'],
+  members: {
+    textSource: { kinds: ['string'] },
+    archived: { kinds: ['boolean'] },
+    text: { kinds: ['boolean'] },
+  },
+  closed: ['textSource', 'archived', 'text'],
+};
+
+const stewardLookCasesStatusShape: Shape = {
+  kinds: ['string'],
+  enum: ['pending', 'running', 'complete', 'failed', 'cancelled'],
+};
+
+const stewardLookCasesFailureClassShape: Shape = {
+  kinds: ['string'],
+  enum: ['transient', 'deterministic', 'withheld'],
+};
+
+const stewardLookCasesAboutShape: Shape = {
+  kinds: ['string'],
+  enum: ['these', 'others'],
+};
+
+const stewardLookCasesQueueItemShape: Shape = {
+  kinds: ['object'],
+  required: ['job', 'status'],
+  members: {
+    job: { kinds: ['string'] },
+    status: stewardLookCasesStatusShape,
+    byName: { enum: [true] },
+    byHand: { enum: [true] },
+    stopAsked: { enum: [true] },
+    completedAt: { kinds: ['string'] },
+    failureClass: stewardLookCasesFailureClassShape,
+    about: stewardLookCasesAboutShape,
+  },
+  closed: [
+    'job',
+    'status',
+    'byName',
+    'byHand',
+    'stopAsked',
+    'completedAt',
+    'failureClass',
+    'about',
+  ],
+};
+
+const stewardLookCasesEventShape: Shape = {
+  kinds: ['string'],
+  enum: [
+    'job:assigned',
+    'job:released',
+    'job:completed',
+    'job:failed',
+    'job:cancelled',
+  ],
+};
+
+const stewardLookCasesLogItemShape: Shape = {
+  kinds: ['object'],
+  required: ['job', 'event', 'at'],
+  members: {
+    job: { kinds: ['string'] },
+    event: stewardLookCasesEventShape,
+    at: { kinds: ['string'] },
+    failureClass: stewardLookCasesFailureClassShape,
+    willRetry: { kinds: ['boolean'] },
+    about: stewardLookCasesAboutShape,
+  },
+  closed: ['job', 'event', 'at', 'failureClass', 'willRetry', 'about'],
+};
+
+const stewardLookCasesNothingShape: Shape = {
+  kinds: ['object'],
+  required: ['nothing'],
+  members: {
+    nothing: { enum: [true] },
+  },
+  closed: ['nothing'],
+};
+
+const stewardLookCasesWaitsShape: Shape = {
+  kinds: ['object'],
+  required: ['waits'],
+  members: {
+    waits: { kinds: ['string'] },
+  },
+  closed: ['waits'],
+};
+
+const stewardLookCasesAsksShape: Shape = {
+  kinds: ['object'],
+  required: ['asks'],
+  members: {
+    asks: { kinds: ['string'] },
+  },
+  closed: ['asks'],
+};
+
+const stewardLookCasesLaterShape: Shape = {
+  kinds: ['object'],
+  required: ['later'],
+  members: {
+    later: { kinds: ['string'] },
+  },
+  closed: ['later'],
+};
+
+const stewardLookCasesGivesUpShape: Shape = {
+  kinds: ['object'],
+  required: ['givesUp'],
+  members: {
+    givesUp: { kinds: ['string'] },
+  },
+  closed: ['givesUp'],
+};
+
+const stewardLookCasesDoesShape: Shape = {
+  oneOf: [
+    stewardLookCasesNothingShape,
+    stewardLookCasesWaitsShape,
+    stewardLookCasesAsksShape,
+    stewardLookCasesLaterShape,
+    stewardLookCasesGivesUpShape,
+  ],
+};
+
+const stewardLookCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'rule', 'queue', 'log', 'does'],
+  members: {
+    why: { kinds: ['string'] },
+    rule: { kinds: ['string'] },
+    resource: stewardLookCasesResourceShape,
+    queue: { kinds: ['array'], items: stewardLookCasesQueueItemShape },
+    log: { kinds: ['array'], items: stewardLookCasesLogItemShape },
+    does: stewardLookCasesDoesShape,
+  },
+  closed: ['why', 'rule', 'resource', 'queue', 'log', 'does'],
+};
+
+const stewardLookCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'now', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    now: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: stewardLookCasesCasesItemShape },
+  },
+  closed: ['$comment', 'now', 'cases'],
+};
+
+/** protocol/specs/src/steward/look-cases.json, read as its table's model. */
+export function stewardLookCases(root: string): StewardLookCasesTable {
+  return printed<StewardLookCasesTable>(
+    root,
+    'specs/src/steward/look-cases.json',
+    stewardLookCasesTableShape,
+  );
+}
+
+export type StewardPauseCasesStatus =
+  'pending' | 'running' | 'complete' | 'failed' | 'cancelled';
+
+export type StewardPauseCasesFailureClass =
+  'transient' | 'deterministic' | 'withheld';
+
+export type StewardPauseCasesQueueItem = {
+  rule?: string;
+  status: StewardPauseCasesStatus;
+  stopAsked?: true;
+  completedAt?: string;
+  failureClass?: StewardPauseCasesFailureClass;
+};
+
+export type StewardPauseCasesAsksFor = 'everything' | 'one' | 'nothing';
+
+export type StewardPauseCasesRulesItem = {
+  rule: string;
+  asksFor: StewardPauseCasesAsksFor;
+};
+
+export type StewardPauseCasesCasesItem = {
+  why: string;
+  queue: StewardPauseCasesQueueItem[];
+  rules: StewardPauseCasesRulesItem[];
+};
+
+export type StewardPauseCasesTable = {
+  $comment: string;
+  cases: StewardPauseCasesCasesItem[];
+};
+
+const stewardPauseCasesStatusShape: Shape = {
+  kinds: ['string'],
+  enum: ['pending', 'running', 'complete', 'failed', 'cancelled'],
+};
+
+const stewardPauseCasesFailureClassShape: Shape = {
+  kinds: ['string'],
+  enum: ['transient', 'deterministic', 'withheld'],
+};
+
+const stewardPauseCasesQueueItemShape: Shape = {
+  kinds: ['object'],
+  required: ['status'],
+  members: {
+    rule: { kinds: ['string'] },
+    status: stewardPauseCasesStatusShape,
+    stopAsked: { enum: [true] },
+    completedAt: { kinds: ['string'] },
+    failureClass: stewardPauseCasesFailureClassShape,
+  },
+  closed: ['rule', 'status', 'stopAsked', 'completedAt', 'failureClass'],
+};
+
+const stewardPauseCasesAsksForShape: Shape = {
+  kinds: ['string'],
+  enum: ['everything', 'one', 'nothing'],
+};
+
+const stewardPauseCasesRulesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['rule', 'asksFor'],
+  members: {
+    rule: { kinds: ['string'] },
+    asksFor: stewardPauseCasesAsksForShape,
+  },
+  closed: ['rule', 'asksFor'],
+};
+
+const stewardPauseCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'queue', 'rules'],
+  members: {
+    why: { kinds: ['string'] },
+    queue: { kinds: ['array'], items: stewardPauseCasesQueueItemShape },
+    rules: { kinds: ['array'], items: stewardPauseCasesRulesItemShape },
+  },
+  closed: ['why', 'queue', 'rules'],
+};
+
+const stewardPauseCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: stewardPauseCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/steward/pause-cases.json, read as its table's model. */
+export function stewardPauseCases(root: string): StewardPauseCasesTable {
+  return printed<StewardPauseCasesTable>(
+    root,
+    'specs/src/steward/pause-cases.json',
+    stewardPauseCasesTableShape,
+  );
+}
+
+export type StewardRuleCasesStewardRulesWord =
+  'resource' | 'archived' | 'content' | 'textual' | 'text';
+
+export type StewardRuleCasesStewardRulesWhereItem = {
+  not?: true;
+  word: StewardRuleCasesStewardRulesWord;
+  of: string[];
+};
+
+export type StewardRuleCasesStewardRulesHolds = {
+  word: StewardRuleCasesStewardRulesWord;
+  of: string[];
+};
+
+export type StewardRuleCasesJobType = 'mark' | 'yield';
+
+export type StewardRuleCasesJobYield = 'resource' | 'anchored-text';
+
+export type StewardRuleCasesStewardRulesMake = {
+  jobType: StewardRuleCasesJobType;
+  yields?: StewardRuleCasesJobYield;
+  of: string[];
+};
+
+export type StewardRuleCasesStewardRulesFor = {
+  word: 'creator';
+  of: string[];
+};
+
+export type StewardRuleCasesStewardRulesRetry = {
+  count: number;
+  everyMs: number;
+};
+
+export type StewardRuleCasesStewardRulesRulesItem = {
+  name: string;
+  where: StewardRuleCasesStewardRulesWhereItem[];
+  holds: StewardRuleCasesStewardRulesHolds;
+  make: StewardRuleCasesStewardRulesMake;
+  for: StewardRuleCasesStewardRulesFor;
+  retry: StewardRuleCasesStewardRulesRetry;
+};
+
+export type StewardRuleCasesDisplay = {
+  mediaType: string;
+  checksum: string;
+};
+
+export type StewardRuleCasesRecordItem = {
+  resourceId: string;
+  archived: boolean;
+  creator: string;
+  display?: StewardRuleCasesDisplay;
+  texts: string[];
+};
+
+export type StewardRuleCasesLacksItem = {
+  rule: string;
+  requester: string;
+  contentChecksum: string;
+  job: Json;
+};
+
+export type StewardRuleCasesCasesItem = {
+  why: string;
+  record: StewardRuleCasesRecordItem[];
+  lacks: StewardRuleCasesLacksItem[];
+};
+
+export type StewardRuleCasesTable = {
+  $comment: string;
+  rules: StewardRuleCasesStewardRulesRulesItem[];
+  cases: StewardRuleCasesCasesItem[];
+};
+
+const stewardRuleCasesStewardRulesWordShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'archived', 'content', 'textual', 'text'],
+};
+
+const stewardRuleCasesStewardRulesWhereItemShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of'],
+  members: {
+    not: { enum: [true] },
+    word: stewardRuleCasesStewardRulesWordShape,
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['not', 'word', 'of'],
+};
+
+const stewardRuleCasesStewardRulesHoldsShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of'],
+  members: {
+    word: stewardRuleCasesStewardRulesWordShape,
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['word', 'of'],
+};
+
+const stewardRuleCasesJobTypeShape: Shape = {
+  kinds: ['string'],
+  enum: ['mark', 'yield'],
+};
+
+const stewardRuleCasesJobYieldShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'anchored-text'],
+};
+
+const stewardRuleCasesStewardRulesMakeShape: Shape = {
+  kinds: ['object'],
+  required: ['jobType', 'of'],
+  members: {
+    jobType: stewardRuleCasesJobTypeShape,
+    yields: stewardRuleCasesJobYieldShape,
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['jobType', 'yields', 'of'],
+};
+
+const stewardRuleCasesStewardRulesForShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of'],
+  members: {
+    word: { enum: ['creator'] },
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['word', 'of'],
+};
+
+const stewardRuleCasesStewardRulesRetryShape: Shape = {
+  kinds: ['object'],
+  required: ['count', 'everyMs'],
+  members: {
+    count: { kinds: ['integer'] },
+    everyMs: { kinds: ['integer'] },
+  },
+  closed: ['count', 'everyMs'],
+};
+
+const stewardRuleCasesStewardRulesRulesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'where', 'holds', 'make', 'for', 'retry'],
+  members: {
+    name: { kinds: ['string'] },
+    where: {
+      kinds: ['array'],
+      items: stewardRuleCasesStewardRulesWhereItemShape,
+    },
+    holds: stewardRuleCasesStewardRulesHoldsShape,
+    make: stewardRuleCasesStewardRulesMakeShape,
+    for: stewardRuleCasesStewardRulesForShape,
+    retry: stewardRuleCasesStewardRulesRetryShape,
+  },
+  closed: ['name', 'where', 'holds', 'make', 'for', 'retry'],
+};
+
+const stewardRuleCasesDisplayShape: Shape = {
+  kinds: ['object'],
+  required: ['mediaType', 'checksum'],
+  members: {
+    mediaType: { kinds: ['string'] },
+    checksum: { kinds: ['string'] },
+  },
+  closed: ['mediaType', 'checksum'],
+};
+
+const stewardRuleCasesRecordItemShape: Shape = {
+  kinds: ['object'],
+  required: ['resourceId', 'archived', 'creator', 'texts'],
+  members: {
+    resourceId: { kinds: ['string'] },
+    archived: { kinds: ['boolean'] },
+    creator: { kinds: ['string'] },
+    display: stewardRuleCasesDisplayShape,
+    texts: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['resourceId', 'archived', 'creator', 'display', 'texts'],
+};
+
+const stewardRuleCasesLacksItemShape: Shape = {
+  kinds: ['object'],
+  required: ['rule', 'requester', 'contentChecksum', 'job'],
+  members: {
+    rule: { kinds: ['string'] },
+    requester: { kinds: ['string'] },
+    contentChecksum: { kinds: ['string'] },
+    job: {},
+  },
+  closed: ['rule', 'requester', 'contentChecksum', 'job'],
+};
+
+const stewardRuleCasesCasesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'record', 'lacks'],
+  members: {
+    why: { kinds: ['string'] },
+    record: { kinds: ['array'], items: stewardRuleCasesRecordItemShape },
+    lacks: { kinds: ['array'], items: stewardRuleCasesLacksItemShape },
+  },
+  closed: ['why', 'record', 'lacks'],
+};
+
+const stewardRuleCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'rules', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    rules: {
+      kinds: ['array'],
+      items: stewardRuleCasesStewardRulesRulesItemShape,
+    },
+    cases: { kinds: ['array'], items: stewardRuleCasesCasesItemShape },
+  },
+  closed: ['$comment', 'rules', 'cases'],
+};
+
+/** protocol/specs/src/steward/rule-cases.json, read as its table's model. */
+export function stewardRuleCases(root: string): StewardRuleCasesTable {
+  return printed<StewardRuleCasesTable>(
+    root,
+    'specs/src/steward/rule-cases.json',
+    stewardRuleCasesTableShape,
+  );
+}
+
+const stewardRulesWordShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'archived', 'content', 'textual', 'text'],
+};
+
+const stewardRulesWhereItemShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of'],
+  members: {
+    not: { enum: [true] },
+    word: stewardRulesWordShape,
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['not', 'word', 'of'],
+};
+
+const stewardRulesHoldsShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of'],
+  members: {
+    word: stewardRulesWordShape,
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['word', 'of'],
+};
+
+const stewardRulesJobTypeShape: Shape = {
+  kinds: ['string'],
+  enum: ['mark', 'yield'],
+};
+
+const stewardRulesJobYieldShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'anchored-text'],
+};
+
+const stewardRulesMakeShape: Shape = {
+  kinds: ['object'],
+  required: ['jobType', 'of'],
+  members: {
+    jobType: stewardRulesJobTypeShape,
+    yields: stewardRulesJobYieldShape,
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['jobType', 'yields', 'of'],
+};
+
+const stewardRulesForShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of'],
+  members: {
+    word: { enum: ['creator'] },
+    of: { kinds: ['array'], items: { kinds: ['string'] } },
+  },
+  closed: ['word', 'of'],
+};
+
+const stewardRulesRetryShape: Shape = {
+  kinds: ['object'],
+  required: ['count', 'everyMs'],
+  members: {
+    count: { kinds: ['integer'] },
+    everyMs: { kinds: ['integer'] },
+  },
+  closed: ['count', 'everyMs'],
+};
+
+const stewardRulesRulesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['name', 'where', 'holds', 'make', 'for', 'retry'],
+  members: {
+    name: { kinds: ['string'] },
+    where: { kinds: ['array'], items: stewardRulesWhereItemShape },
+    holds: stewardRulesHoldsShape,
+    make: stewardRulesMakeShape,
+    for: stewardRulesForShape,
+    retry: stewardRulesRetryShape,
+  },
+  closed: ['name', 'where', 'holds', 'make', 'for', 'retry'],
+};
+
+const stewardRulesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'rules', 'pauseAfterCount'],
+  members: {
+    $comment: { kinds: ['string'] },
+    rules: { kinds: ['array'], items: stewardRulesRulesItemShape },
+    pauseAfterCount: { kinds: ['integer'] },
+  },
+  closed: ['$comment', 'rules', 'pauseAfterCount'],
+};
+
+/** protocol/specs/src/steward/rules.json, read as its table's model. */
+export function stewardRules(root: string): tables['StewardRules'] {
+  return printed<tables['StewardRules']>(
+    root,
+    'specs/src/steward/rules.json',
+    stewardRulesTableShape,
+  );
+}
+
+const stewardWordsWordShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'archived', 'content', 'textual', 'text'],
+};
+
+const stewardWordsOfItemShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'content'],
+};
+
+const stewardWordsJobTypeShape: Shape = {
+  kinds: ['string'],
+  enum: ['mark', 'yield'],
+};
+
+const stewardWordsJobYieldShape: Shape = {
+  kinds: ['string'],
+  enum: ['resource', 'anchored-text'],
+};
+
+const stewardWordsMadeByShape: Shape = {
+  kinds: ['object'],
+  required: ['jobType'],
+  members: {
+    jobType: stewardWordsJobTypeShape,
+    yields: stewardWordsJobYieldShape,
+  },
+  closed: ['jobType', 'yields'],
+};
+
+const stewardWordsPredicatesItemShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of', 'means'],
+  members: {
+    word: stewardWordsWordShape,
+    of: { kinds: ['array'], items: stewardWordsOfItemShape },
+    means: { kinds: ['string'] },
+    madeBy: stewardWordsMadeByShape,
+  },
+  closed: ['word', 'of', 'means', 'madeBy'],
+};
+
+const stewardWordsPeopleItemShape: Shape = {
+  kinds: ['object'],
+  required: ['word', 'of', 'means'],
+  members: {
+    word: { enum: ['creator'] },
+    of: { kinds: ['array'], items: stewardWordsOfItemShape },
+    means: { kinds: ['string'] },
+  },
+  closed: ['word', 'of', 'means'],
+};
+
+const stewardWordsTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'predicates', 'people'],
+  members: {
+    $comment: { kinds: ['string'] },
+    predicates: { kinds: ['array'], items: stewardWordsPredicatesItemShape },
+    people: { kinds: ['array'], items: stewardWordsPeopleItemShape },
+  },
+  closed: ['$comment', 'predicates', 'people'],
+};
+
+/** protocol/specs/src/steward/words.json, read as its table's model. */
+export function stewardWords(root: string): tables['StewardWords'] {
+  return printed<tables['StewardWords']>(
+    root,
+    'specs/src/steward/words.json',
+    stewardWordsTableShape,
+  );
+}
+
+export type TextAnchoredTextCasesTaken = {
+  why: string;
+  resource: Json;
+  taken: string;
+};
+
+export type TextAnchoredTextCasesAbsentAbsent = 'not-yet' | 'no-map';
+
+export type TextAnchoredTextCasesAbsent = {
+  why: string;
+  resource: Json;
+  absent: TextAnchoredTextCasesAbsentAbsent;
+};
+
+export type TextAnchoredTextCasesCasesItem =
+  TextAnchoredTextCasesTaken | TextAnchoredTextCasesAbsent;
+
+export type TextAnchoredTextCasesTable = {
+  $comment: string;
+  cases: TextAnchoredTextCasesCasesItem[];
+};
+
+const textAnchoredTextCasesTakenShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'resource', 'taken'],
+  members: {
+    why: { kinds: ['string'] },
+    resource: {},
+    taken: { kinds: ['string'] },
+  },
+  closed: ['why', 'resource', 'taken'],
+};
+
+const textAnchoredTextCasesAbsentAbsentShape: Shape = {
+  kinds: ['string'],
+  enum: ['not-yet', 'no-map'],
+};
+
+const textAnchoredTextCasesAbsentShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'resource', 'absent'],
+  members: {
+    why: { kinds: ['string'] },
+    resource: {},
+    absent: textAnchoredTextCasesAbsentAbsentShape,
+  },
+  closed: ['why', 'resource', 'absent'],
+};
+
+const textAnchoredTextCasesCasesItemShape: Shape = {
+  oneOf: [textAnchoredTextCasesTakenShape, textAnchoredTextCasesAbsentShape],
+};
+
+const textAnchoredTextCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: textAnchoredTextCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/text/anchored-text-cases.json, read as its table's model. */
+export function textAnchoredTextCases(
+  root: string,
+): TextAnchoredTextCasesTable {
+  return printed<TextAnchoredTextCasesTable>(
+    root,
+    'specs/src/text/anchored-text-cases.json',
+    textAnchoredTextCasesTableShape,
   );
 }
 
@@ -14768,6 +16045,71 @@ export function textOffsetCases(root: string): TextOffsetCasesTable {
   );
 }
 
+export type TextUnpackCasesUnpacked = {
+  why: string;
+  packed: string;
+  unpacked: Json;
+};
+
+export type TextUnpackCasesRefused = {
+  why: string;
+  packed: string;
+  refused: true;
+};
+
+export type TextUnpackCasesCasesItem =
+  TextUnpackCasesUnpacked | TextUnpackCasesRefused;
+
+export type TextUnpackCasesTable = {
+  $comment: string;
+  cases: TextUnpackCasesCasesItem[];
+};
+
+const textUnpackCasesUnpackedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'packed', 'unpacked'],
+  members: {
+    why: { kinds: ['string'] },
+    packed: { kinds: ['string'] },
+    unpacked: {},
+  },
+  closed: ['why', 'packed', 'unpacked'],
+};
+
+const textUnpackCasesRefusedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'packed', 'refused'],
+  members: {
+    why: { kinds: ['string'] },
+    packed: { kinds: ['string'] },
+    refused: { enum: [true] },
+  },
+  closed: ['why', 'packed', 'refused'],
+};
+
+const textUnpackCasesCasesItemShape: Shape = {
+  oneOf: [textUnpackCasesUnpackedShape, textUnpackCasesRefusedShape],
+};
+
+const textUnpackCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: ['$comment', 'cases'],
+  members: {
+    $comment: { kinds: ['string'] },
+    cases: { kinds: ['array'], items: textUnpackCasesCasesItemShape },
+  },
+  closed: ['$comment', 'cases'],
+};
+
+/** protocol/specs/src/text/unpack-cases.json, read as its table's model. */
+export function textUnpackCases(root: string): TextUnpackCasesTable {
+  return printed<TextUnpackCasesTable>(
+    root,
+    'specs/src/text/unpack-cases.json',
+    textUnpackCasesTableShape,
+  );
+}
+
 export type VectorsPayloadCasesResources = {
   distance: 'Cosine';
   indexes: { [key: string]: string };
@@ -14796,6 +16138,7 @@ export type VectorsPayloadCasesPayload = {
   chunkIndex: number;
   text: string;
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   entityTypes: string[];
   machineRead?: true;
@@ -14817,6 +16160,7 @@ export type VectorsPayloadCasesPointsItem = {
 
 export type VectorsPayloadCasesStamp = {
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   entityTypes: string[];
   machineRead?: true;
@@ -14826,6 +16170,7 @@ export type VectorsPayloadCasesResourceStoredResourceStored = {
   resourceId: string;
   chunks: VectorsPayloadCasesChunksItem[];
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   entityTypes: string[];
   machineRead?: boolean;
@@ -14884,6 +16229,7 @@ export type VectorsPayloadCasesAnnotationStored = {
 export type VectorsPayloadCasesDeclineStoredPointPayload = {
   resourceId: string;
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   reason: string;
 };
@@ -14896,6 +16242,7 @@ export type VectorsPayloadCasesDeclineStoredPoint = {
 export type VectorsPayloadCasesDeclineStoredDeclineStored = {
   resourceId: string;
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   reason: string;
   point: VectorsPayloadCasesDeclineStoredPoint;
@@ -14911,6 +16258,7 @@ export type VectorsPayloadCasesStampReadPayload = {
   chunkIndex: number;
   text: string;
   contentChecksum?: string;
+  anchoredTextChecksum?: string;
   mediaType?: string;
   entityTypes?: string[];
   machineRead?: true;
@@ -14918,6 +16266,7 @@ export type VectorsPayloadCasesStampReadPayload = {
 
 export type VectorsPayloadCasesStampReadStamp = {
   contentChecksum?: string;
+  anchoredTextChecksum?: string;
   mediaType?: string;
   entityTypes: string[];
   machineRead?: true;
@@ -14964,6 +16313,7 @@ export type VectorsPayloadCasesResultReadPayload = {
   chunkIndex?: number;
   text: string;
   contentChecksum?: string;
+  anchoredTextChecksum?: string;
   mediaType?: string;
   entityTypes: string[];
   annotationId?: string;
@@ -15081,6 +16431,7 @@ const vectorsPayloadCasesPayloadShape: Shape = {
     chunkIndex: { kinds: ['integer'] },
     text: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     machineRead: { enum: [true] },
@@ -15090,6 +16441,7 @@ const vectorsPayloadCasesPayloadShape: Shape = {
     'chunkIndex',
     'text',
     'contentChecksum',
+    'anchoredTextChecksum',
     'mediaType',
     'entityTypes',
     'machineRead',
@@ -15125,11 +16477,18 @@ const vectorsPayloadCasesStampShape: Shape = {
   required: ['contentChecksum', 'mediaType', 'entityTypes'],
   members: {
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     machineRead: { enum: [true] },
   },
-  closed: ['contentChecksum', 'mediaType', 'entityTypes', 'machineRead'],
+  closed: [
+    'contentChecksum',
+    'anchoredTextChecksum',
+    'mediaType',
+    'entityTypes',
+    'machineRead',
+  ],
 };
 
 const vectorsPayloadCasesResourceStoredResourceStoredShape: Shape = {
@@ -15147,6 +16506,7 @@ const vectorsPayloadCasesResourceStoredResourceStoredShape: Shape = {
     resourceId: { kinds: ['string'] },
     chunks: { kinds: ['array'], items: vectorsPayloadCasesChunksItemShape },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     machineRead: { kinds: ['boolean'] },
@@ -15157,6 +16517,7 @@ const vectorsPayloadCasesResourceStoredResourceStoredShape: Shape = {
     'resourceId',
     'chunks',
     'contentChecksum',
+    'anchoredTextChecksum',
     'mediaType',
     'entityTypes',
     'machineRead',
@@ -15282,10 +16643,17 @@ const vectorsPayloadCasesDeclineStoredPointPayloadShape: Shape = {
   members: {
     resourceId: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     reason: { kinds: ['string'] },
   },
-  closed: ['resourceId', 'contentChecksum', 'mediaType', 'reason'],
+  closed: [
+    'resourceId',
+    'contentChecksum',
+    'anchoredTextChecksum',
+    'mediaType',
+    'reason',
+  ],
 };
 
 const vectorsPayloadCasesDeclineStoredPointShape: Shape = {
@@ -15304,11 +16672,19 @@ const vectorsPayloadCasesDeclineStoredDeclineStoredShape: Shape = {
   members: {
     resourceId: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     reason: { kinds: ['string'] },
     point: vectorsPayloadCasesDeclineStoredPointShape,
   },
-  closed: ['resourceId', 'contentChecksum', 'mediaType', 'reason', 'point'],
+  closed: [
+    'resourceId',
+    'contentChecksum',
+    'anchoredTextChecksum',
+    'mediaType',
+    'reason',
+    'point',
+  ],
 };
 
 const vectorsPayloadCasesDeclineStoredShape: Shape = {
@@ -15329,6 +16705,7 @@ const vectorsPayloadCasesStampReadPayloadShape: Shape = {
     chunkIndex: { kinds: ['integer'] },
     text: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     machineRead: { enum: [true] },
@@ -15338,6 +16715,7 @@ const vectorsPayloadCasesStampReadPayloadShape: Shape = {
     'chunkIndex',
     'text',
     'contentChecksum',
+    'anchoredTextChecksum',
     'mediaType',
     'entityTypes',
     'machineRead',
@@ -15349,11 +16727,18 @@ const vectorsPayloadCasesStampReadStampShape: Shape = {
   required: ['entityTypes'],
   members: {
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     machineRead: { enum: [true] },
   },
-  closed: ['contentChecksum', 'mediaType', 'entityTypes', 'machineRead'],
+  closed: [
+    'contentChecksum',
+    'anchoredTextChecksum',
+    'mediaType',
+    'entityTypes',
+    'machineRead',
+  ],
 };
 
 const vectorsPayloadCasesStampReadStampReadShape: Shape = {
@@ -15441,6 +16826,7 @@ const vectorsPayloadCasesResultReadPayloadShape: Shape = {
     chunkIndex: { kinds: ['integer'] },
     text: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     annotationId: { kinds: ['string'] },
@@ -15452,6 +16838,7 @@ const vectorsPayloadCasesResultReadPayloadShape: Shape = {
     'chunkIndex',
     'text',
     'contentChecksum',
+    'anchoredTextChecksum',
     'mediaType',
     'entityTypes',
     'annotationId',
@@ -15577,6 +16964,7 @@ export type VectorsStoreCasesResourcePut = {
   resourceId: string;
   chunks: VectorsStoreCasesChunksItem[];
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   entityTypes: string[];
   machineRead?: true;
@@ -15627,6 +17015,7 @@ export type VectorsStoreCasesResourceDeclined = {
   write: 'resourceDeclined';
   resourceId: string;
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   reason: string;
 };
@@ -15713,6 +17102,7 @@ export type VectorsStoreCasesCounted = {
 
 export type VectorsStoreCasesAnswersValue = {
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   entityTypes: string[];
   machineRead?: true;
@@ -15743,6 +17133,7 @@ export type VectorsStoreCasesAnnotationStampsListed = {
 
 export type VectorsStoreCasesDeclinedListedAnswersValue = {
   contentChecksum: string;
+  anchoredTextChecksum?: string;
   mediaType: string;
   reason: string;
 };
@@ -15805,6 +17196,7 @@ const vectorsStoreCasesResourcePutShape: Shape = {
     resourceId: { kinds: ['string'] },
     chunks: { kinds: ['array'], items: vectorsStoreCasesChunksItemShape },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     machineRead: { enum: [true] },
@@ -15814,6 +17206,7 @@ const vectorsStoreCasesResourcePutShape: Shape = {
     'resourceId',
     'chunks',
     'contentChecksum',
+    'anchoredTextChecksum',
     'mediaType',
     'entityTypes',
     'machineRead',
@@ -15917,10 +17310,18 @@ const vectorsStoreCasesResourceDeclinedShape: Shape = {
     write: { enum: ['resourceDeclined'] },
     resourceId: { kinds: ['string'] },
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     reason: { kinds: ['string'] },
   },
-  closed: ['write', 'resourceId', 'contentChecksum', 'mediaType', 'reason'],
+  closed: [
+    'write',
+    'resourceId',
+    'contentChecksum',
+    'anchoredTextChecksum',
+    'mediaType',
+    'reason',
+  ],
 };
 
 const vectorsStoreCasesMadeAnewShape: Shape = {
@@ -16082,11 +17483,18 @@ const vectorsStoreCasesAnswersValueShape: Shape = {
   required: ['contentChecksum', 'mediaType', 'entityTypes'],
   members: {
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     entityTypes: { kinds: ['array'], items: { kinds: ['string'] } },
     machineRead: { enum: [true] },
   },
-  closed: ['contentChecksum', 'mediaType', 'entityTypes', 'machineRead'],
+  closed: [
+    'contentChecksum',
+    'anchoredTextChecksum',
+    'mediaType',
+    'entityTypes',
+    'machineRead',
+  ],
 };
 
 const vectorsStoreCasesStampsListedShape: Shape = {
@@ -16138,10 +17546,11 @@ const vectorsStoreCasesDeclinedListedAnswersValueShape: Shape = {
   required: ['contentChecksum', 'mediaType', 'reason'],
   members: {
     contentChecksum: { kinds: ['string'] },
+    anchoredTextChecksum: { kinds: ['string'] },
     mediaType: { kinds: ['string'] },
     reason: { kinds: ['string'] },
   },
-  closed: ['contentChecksum', 'mediaType', 'reason'],
+  closed: ['contentChecksum', 'anchoredTextChecksum', 'mediaType', 'reason'],
 };
 
 const vectorsStoreCasesDeclinedListedShape: Shape = {
@@ -17161,6 +18570,238 @@ export function workerCitationCases(root: string): WorkerCitationCasesTable {
   );
 }
 
+export type WorkerExtractionCasesHeldBeside = {
+  encrypted: string;
+  legibleScan: string;
+  legibleGermanScan: string;
+};
+
+export type WorkerExtractionCasesPdfClass = 'A' | 'B' | 'C' | 'D' | 'E';
+
+export type WorkerExtractionCasesExtractionMethod =
+  'pdf-text-layer' | 'table' | 'form' | 'ocr' | 'transcribed';
+
+export type WorkerExtractionCasesRead = {
+  why: string;
+  fixture: string;
+  language?: string;
+  pdfClass: WorkerExtractionCasesPdfClass;
+  method: WorkerExtractionCasesExtractionMethod;
+  pagesWithItems: number;
+  words: string[];
+  onPage?: { [key: string]: number };
+  absent?: string[];
+  rows?: string[][];
+  unreadPages?: number[];
+};
+
+export type WorkerExtractionCasesExtractionDeclinedReason =
+  | 'no-text-layer'
+  | 'encrypted'
+  | 'corrupt'
+  | 'too-large'
+  | 'language-not-taken';
+
+export type WorkerExtractionCasesFileDeclined = {
+  why: string;
+  fixture: string;
+  language?: string;
+  declined: WorkerExtractionCasesExtractionDeclinedReason;
+};
+
+export type WorkerExtractionCasesUtf8 = {
+  utf8: string;
+};
+
+export type WorkerExtractionCasesLength = {
+  length: number;
+};
+
+export type WorkerExtractionCasesBytes =
+  WorkerExtractionCasesUtf8 | WorkerExtractionCasesLength;
+
+export type WorkerExtractionCasesBytesDeclined = {
+  why: string;
+  bytes: WorkerExtractionCasesBytes;
+  declined: WorkerExtractionCasesExtractionDeclinedReason;
+};
+
+export type WorkerExtractionCasesCasesItem =
+  | WorkerExtractionCasesRead
+  | WorkerExtractionCasesFileDeclined
+  | WorkerExtractionCasesBytesDeclined;
+
+export type WorkerExtractionCasesTable = {
+  $comment: string;
+  fixtures: string;
+  heldBeside: WorkerExtractionCasesHeldBeside;
+  largestPdfBytes: number;
+  largestTextWords: number;
+  largestTextCharacters: number;
+  cases: WorkerExtractionCasesCasesItem[];
+};
+
+const workerExtractionCasesHeldBesideShape: Shape = {
+  kinds: ['object'],
+  required: ['encrypted', 'legibleScan', 'legibleGermanScan'],
+  members: {
+    encrypted: { kinds: ['string'] },
+    legibleScan: { kinds: ['string'] },
+    legibleGermanScan: { kinds: ['string'] },
+  },
+  closed: ['encrypted', 'legibleScan', 'legibleGermanScan'],
+};
+
+const workerExtractionCasesPdfClassShape: Shape = {
+  kinds: ['string'],
+  enum: ['A', 'B', 'C', 'D', 'E'],
+};
+
+const workerExtractionCasesExtractionMethodShape: Shape = {
+  kinds: ['string'],
+  enum: ['pdf-text-layer', 'table', 'form', 'ocr', 'transcribed'],
+};
+
+const workerExtractionCasesReadShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'fixture', 'pdfClass', 'method', 'pagesWithItems', 'words'],
+  members: {
+    why: { kinds: ['string'] },
+    fixture: { kinds: ['string'] },
+    language: { kinds: ['string'] },
+    pdfClass: workerExtractionCasesPdfClassShape,
+    method: workerExtractionCasesExtractionMethodShape,
+    pagesWithItems: { kinds: ['integer'] },
+    words: { kinds: ['array'], items: { kinds: ['string'] } },
+    onPage: { kinds: ['object'], values: { kinds: ['integer'] } },
+    absent: { kinds: ['array'], items: { kinds: ['string'] } },
+    rows: {
+      kinds: ['array'],
+      items: { kinds: ['array'], items: { kinds: ['string'] } },
+    },
+    unreadPages: { kinds: ['array'], items: { kinds: ['integer'] } },
+  },
+  closed: [
+    'why',
+    'fixture',
+    'language',
+    'pdfClass',
+    'method',
+    'pagesWithItems',
+    'words',
+    'onPage',
+    'absent',
+    'rows',
+    'unreadPages',
+  ],
+};
+
+const workerExtractionCasesExtractionDeclinedReasonShape: Shape = {
+  kinds: ['string'],
+  enum: [
+    'no-text-layer',
+    'encrypted',
+    'corrupt',
+    'too-large',
+    'language-not-taken',
+  ],
+};
+
+const workerExtractionCasesFileDeclinedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'fixture', 'declined'],
+  members: {
+    why: { kinds: ['string'] },
+    fixture: { kinds: ['string'] },
+    language: { kinds: ['string'] },
+    declined: workerExtractionCasesExtractionDeclinedReasonShape,
+  },
+  closed: ['why', 'fixture', 'language', 'declined'],
+};
+
+const workerExtractionCasesUtf8Shape: Shape = {
+  kinds: ['object'],
+  required: ['utf8'],
+  members: {
+    utf8: { kinds: ['string'] },
+  },
+  closed: ['utf8'],
+};
+
+const workerExtractionCasesLengthShape: Shape = {
+  kinds: ['object'],
+  required: ['length'],
+  members: {
+    length: { kinds: ['integer'] },
+  },
+  closed: ['length'],
+};
+
+const workerExtractionCasesBytesShape: Shape = {
+  oneOf: [workerExtractionCasesUtf8Shape, workerExtractionCasesLengthShape],
+};
+
+const workerExtractionCasesBytesDeclinedShape: Shape = {
+  kinds: ['object'],
+  required: ['why', 'bytes', 'declined'],
+  members: {
+    why: { kinds: ['string'] },
+    bytes: workerExtractionCasesBytesShape,
+    declined: workerExtractionCasesExtractionDeclinedReasonShape,
+  },
+  closed: ['why', 'bytes', 'declined'],
+};
+
+const workerExtractionCasesCasesItemShape: Shape = {
+  oneOf: [
+    workerExtractionCasesReadShape,
+    workerExtractionCasesFileDeclinedShape,
+    workerExtractionCasesBytesDeclinedShape,
+  ],
+};
+
+const workerExtractionCasesTableShape: Shape = {
+  kinds: ['object'],
+  required: [
+    '$comment',
+    'fixtures',
+    'heldBeside',
+    'largestPdfBytes',
+    'largestTextWords',
+    'largestTextCharacters',
+    'cases',
+  ],
+  members: {
+    $comment: { kinds: ['string'] },
+    fixtures: { kinds: ['string'] },
+    heldBeside: workerExtractionCasesHeldBesideShape,
+    largestPdfBytes: { kinds: ['integer'] },
+    largestTextWords: { kinds: ['integer'] },
+    largestTextCharacters: { kinds: ['integer'] },
+    cases: { kinds: ['array'], items: workerExtractionCasesCasesItemShape },
+  },
+  closed: [
+    '$comment',
+    'fixtures',
+    'heldBeside',
+    'largestPdfBytes',
+    'largestTextWords',
+    'largestTextCharacters',
+    'cases',
+  ],
+};
+
+/** protocol/specs/src/worker/extraction-cases.json, read as its table's model. */
+export function workerExtractionCases(
+  root: string,
+): WorkerExtractionCasesTable {
+  return printed<WorkerExtractionCasesTable>(
+    root,
+    'specs/src/worker/extraction-cases.json',
+    workerExtractionCasesTableShape,
+  );
+}
+
 export type WorkerFailureClassCasesStatus = number | string;
 
 export type WorkerFailureClassCasesVerdict = {
@@ -18022,11 +19663,14 @@ export const TABLES = {
   annotationsBuilderCases: annotationsBuilderCases,
   annotationsIdCases: annotationsIdCases,
   annotationsMediaFragmentCases: annotationsMediaFragmentCases,
+  annotationsPdfFragmentCases: annotationsPdfFragmentCases,
   annotationsPdfLocateCases: annotationsPdfLocateCases,
   annotationsReaderCases: annotationsReaderCases,
   annotationsReconcileCases: annotationsReconcileCases,
   annotationsRegionCases: annotationsRegionCases,
   annotationsSvgSizeCases: annotationsSvgSizeCases,
+  annotationsTextUnderCases: annotationsTextUnderCases,
+  archivistAcceptCases: archivistAcceptCases,
   archivistConversationFileCases: archivistConversationFileCases,
   archivistDefaultEntityTypes: archivistDefaultEntityTypes,
   archivistLayout: archivistLayout,
@@ -18040,7 +19684,6 @@ export const TABLES = {
   busReplyBounds: busReplyBounds,
   clientClockCases: clientClockCases,
   clientConnectionStates: clientConnectionStates,
-  clientDiscoveryAbsent: clientDiscoveryAbsent,
   clientOptionDefaults: clientOptionDefaults,
   clientRefresh: clientRefresh,
   clientRegistry: clientRegistry,
@@ -18071,8 +19714,10 @@ export const TABLES = {
   inferenceProviderKeys: inferenceProviderKeys,
   jobsBudgets: jobsBudgets,
   jobsFilterCases: jobsFilterCases,
+  jobsIdCases: jobsIdCases,
   jobsRetryCases: jobsRetryCases,
   jobsStorage: jobsStorage,
+  jobsTurnCases: jobsTurnCases,
   jsonBinaryCases: jsonBinaryCases,
   jsonNumberCases: jsonNumberCases,
   kbIdentityCases: kbIdentityCases,
@@ -18088,6 +19733,7 @@ export const TABLES = {
   librarianSearchCases: librarianSearchCases,
   librarianWindowCases: librarianWindowCases,
   localesRegistry: localesRegistry,
+  localesTagCases: localesTagCases,
   mcpTools: mcpTools,
   mediaTypesCases: mediaTypesCases,
   mediaTypesRegistry: mediaTypesRegistry,
@@ -18118,14 +19764,22 @@ export const TABLES = {
   signInStoreNames: signInStoreNames,
   signInStoreOwnerOnly: signInStoreOwnerOnly,
   smelterApplied: smelterApplied,
-  smelterExtractionCases: smelterExtractionCases,
   smelterMessages: smelterMessages,
   smelterReconcileCases: smelterReconcileCases,
   stackCases: stackCases,
+  stewardFollowed: stewardFollowed,
+  stewardIdCases: stewardIdCases,
+  stewardLookCases: stewardLookCases,
+  stewardPauseCases: stewardPauseCases,
+  stewardRuleCases: stewardRuleCases,
+  stewardRules: stewardRules,
+  stewardWords: stewardWords,
+  textAnchoredTextCases: textAnchoredTextCases,
   textChunkCases: textChunkCases,
   textDecodeCases: textDecodeCases,
   textEncodingCases: textEncodingCases,
   textOffsetCases: textOffsetCases,
+  textUnpackCases: textUnpackCases,
   vectorsPayloadCases: vectorsPayloadCases,
   vectorsStoreCases: vectorsStoreCases,
   vectorsTokenCases: vectorsTokenCases,
@@ -18135,6 +19789,7 @@ export const TABLES = {
   workerAnswerFormats: workerAnswerFormats,
   workerChunkPlanCases: workerChunkPlanCases,
   workerCitationCases: workerCitationCases,
+  workerExtractionCases: workerExtractionCases,
   workerFailureClassCases: workerFailureClassCases,
   workerGenerationChoices: workerGenerationChoices,
   workerMessages: workerMessages,
@@ -18150,17 +19805,14 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationsBuilderCases.json',
   'https://xynolog.org/protocol/AnnotationsIdCases.json',
   'https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json',
+  'https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json',
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json',
   'https://xynolog.org/protocol/AnnotationsReaderCases.json',
   'https://xynolog.org/protocol/AnnotationsReconcileCases.json',
   'https://xynolog.org/protocol/AnnotationsRegionCases.json',
   'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json',
-  'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json',
-  'https://xynolog.org/protocol/AnchoredTextEntries.json',
-  'https://xynolog.org/protocol/AnchoredTextEntry.json',
-  'https://xynolog.org/protocol/AnchoredTextExtractedEntry.json',
-  'https://xynolog.org/protocol/AnchoredTextStamp.json',
-  'https://xynolog.org/protocol/AnchoredTextWrite.json',
+  'https://xynolog.org/protocol/AnnotationsTextUnderCases.json',
+  'https://xynolog.org/protocol/ArchivistAcceptCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json',
   'https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json',
@@ -18172,7 +19824,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ArchivistStream.json',
   'https://xynolog.org/protocol/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json',
-  'https://xynolog.org/protocol/RepresentationNotFound.json',
   'https://xynolog.org/protocol/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json',
   'https://xynolog.org/protocol/BusFrameCases.json',
@@ -18181,7 +19832,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/BusReplyBounds.json',
   'https://xynolog.org/protocol/ClientClockCases.json',
   'https://xynolog.org/protocol/ClientConnectionStates.json',
-  'https://xynolog.org/protocol/ClientDiscoveryAbsent.json',
   'https://xynolog.org/protocol/ClientFaultWords.json',
   'https://xynolog.org/protocol/ClientOptionDefaults.json',
   'https://xynolog.org/protocol/ClientRefresh.json',
@@ -18210,13 +19860,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/DelegationFailureCode.json',
   'https://xynolog.org/protocol/Delivered.json',
   'https://xynolog.org/protocol/DeviceCode.json',
-  'https://xynolog.org/protocol/DiscoveryAbsent.json',
-  'https://xynolog.org/protocol/DiscoveryAbsentReason.json',
-  'https://xynolog.org/protocol/DiscoveryDiff.json',
-  'https://xynolog.org/protocol/DiscoveryManaged.json',
-  'https://xynolog.org/protocol/DiscoveryRead.json',
-  'https://xynolog.org/protocol/DiscoveryState.json',
-  'https://xynolog.org/protocol/DiscoveryUnchanged.json',
   'https://xynolog.org/protocol/EngineWithLimits.json',
   'https://xynolog.org/protocol/EnginesWithLimits.json',
   'https://xynolog.org/protocol/Envelope.json',
@@ -18228,12 +19871,11 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/HeldJobStall.json',
   'https://xynolog.org/protocol/IssuedTokens.json',
   'https://xynolog.org/protocol/JobCheckpoint.json',
-  'https://xynolog.org/protocol/JobEvent.json',
-  'https://xynolog.org/protocol/JobEventKind.json',
   'https://xynolog.org/protocol/JobFailure.json',
   'https://xynolog.org/protocol/JobReached.json',
   'https://xynolog.org/protocol/JobsState.json',
   'https://xynolog.org/protocol/KbIdentityConflict.json',
+  'https://xynolog.org/protocol/MarkAnnotationRequest.json',
   'https://xynolog.org/protocol/MatchQuality.json',
   'https://xynolog.org/protocol/MatchSearchOptions.json',
   'https://xynolog.org/protocol/MediaUrl.json',
@@ -18241,6 +19883,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/PdfCoordinate.json',
   'https://xynolog.org/protocol/PendingAnnotation.json',
   'https://xynolog.org/protocol/PermissionDenied.json',
+  'https://xynolog.org/protocol/PutAnchoredTextRequest.json',
   'https://xynolog.org/protocol/PutBinaryRequest.json',
   'https://xynolog.org/protocol/PutGivenTextRequest.json',
   'https://xynolog.org/protocol/PutMessageRequest.json',
@@ -18269,6 +19912,11 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnchoredText.json',
   'https://xynolog.org/protocol/AnchoredTextAbsent.json',
   'https://xynolog.org/protocol/AnchoredTextAnswer.json',
+  'https://xynolog.org/protocol/AnchoredTextFields.json',
+  'https://xynolog.org/protocol/AnchoredTextJobDone.json',
+  'https://xynolog.org/protocol/AnchoredTextJobParams.json',
+  'https://xynolog.org/protocol/AnchoredTextMade.json',
+  'https://xynolog.org/protocol/AnchoredTextUpload.json',
   'https://xynolog.org/protocol/Annotation.json',
   'https://xynolog.org/protocol/AnnotationAddedPayload.json',
   'https://xynolog.org/protocol/AnnotationBodies.json',
@@ -18279,8 +19927,10 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/AnnotationRemovedPayload.json',
   'https://xynolog.org/protocol/AnnotationSelector.json',
   'https://xynolog.org/protocol/AnnotationTarget.json',
+  'https://xynolog.org/protocol/AnnotationsMade.json',
   'https://xynolog.org/protocol/ArchivistEngines.json',
   'https://xynolog.org/protocol/AssessingJobParams.json',
+  'https://xynolog.org/protocol/AssignedJobAppend.json',
   'https://xynolog.org/protocol/AttributedEvent.json',
   'https://xynolog.org/protocol/BeckonFocusEvent.json',
   'https://xynolog.org/protocol/BeckonHoverEvent.json',
@@ -18341,10 +19991,13 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/BusStreamMessage.json',
   'https://xynolog.org/protocol/BusSubscribeRequest.json',
   'https://xynolog.org/protocol/CallId.json',
-  'https://xynolog.org/protocol/CancelledJobConclusion.json',
+  'https://xynolog.org/protocol/CancelAcceptedJobAppend.json',
+  'https://xynolog.org/protocol/CancelledJobAppend.json',
   'https://xynolog.org/protocol/CloneResourceWithTokenResponse.json',
   'https://xynolog.org/protocol/CommandError.json',
   'https://xynolog.org/protocol/CommentingJobParams.json',
+  'https://xynolog.org/protocol/CompletedJobAppend.json',
+  'https://xynolog.org/protocol/CompletedJobSettleCommand.json',
   'https://xynolog.org/protocol/ContentFormat.json',
   'https://xynolog.org/protocol/ContextualSummaryResponse.json',
   'https://xynolog.org/protocol/Conversation.json',
@@ -18363,6 +20016,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/CreateAnnotationRequest.json',
   'https://xynolog.org/protocol/CreateResourceResponse.json',
   'https://xynolog.org/protocol/CursorsPath.json',
+  'https://xynolog.org/protocol/DerivedTextMediaType.json',
   'https://xynolog.org/protocol/DirEntry.json',
   'https://xynolog.org/protocol/DirectoryEntry.json',
   'https://xynolog.org/protocol/Engine.json',
@@ -18380,7 +20034,8 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ExtractionDeclinedReason.json',
   'https://xynolog.org/protocol/ExtractionMethod.json',
   'https://xynolog.org/protocol/ExtractionOutcome.json',
-  'https://xynolog.org/protocol/FailedJobConclusion.json',
+  'https://xynolog.org/protocol/FailedJobAppend.json',
+  'https://xynolog.org/protocol/FailedJobSettleCommand.json',
   'https://xynolog.org/protocol/FailureClass.json',
   'https://xynolog.org/protocol/FileEntry.json',
   'https://xynolog.org/protocol/FragmentSelector.json',
@@ -18428,32 +20083,39 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Instrument.json',
   'https://xynolog.org/protocol/Job.json',
   'https://xynolog.org/protocol/JobAnnouncement.json',
-  'https://xynolog.org/protocol/JobAssignCommand.json',
+  'https://xynolog.org/protocol/JobAppendCommand.json',
+  'https://xynolog.org/protocol/JobAppendEvent.json',
+  'https://xynolog.org/protocol/JobAppendOk.json',
+  'https://xynolog.org/protocol/JobAppendOkResponse.json',
+  'https://xynolog.org/protocol/JobAskCommand.json',
   'https://xynolog.org/protocol/JobAssignedPayload.json',
-  'https://xynolog.org/protocol/JobCancelCommand.json',
+  'https://xynolog.org/protocol/JobAttempt.json',
+  'https://xynolog.org/protocol/JobCancelAcceptedPayload.json',
   'https://xynolog.org/protocol/JobCancelRequest.json',
   'https://xynolog.org/protocol/JobCancelResult.json',
   'https://xynolog.org/protocol/JobCancelled.json',
   'https://xynolog.org/protocol/JobCancelledPayload.json',
   'https://xynolog.org/protocol/JobCheckpointCommand.json',
   'https://xynolog.org/protocol/JobClaimCommand.json',
+  'https://xynolog.org/protocol/JobClaimReply.json',
   'https://xynolog.org/protocol/JobClaimedResult.json',
   'https://xynolog.org/protocol/JobComplete.json',
-  'https://xynolog.org/protocol/JobCompleteCommand.json',
   'https://xynolog.org/protocol/JobCompletedPayload.json',
-  'https://xynolog.org/protocol/JobConclusion.json',
   'https://xynolog.org/protocol/JobCreateCommand.json',
   'https://xynolog.org/protocol/JobCreatedResult.json',
-  'https://xynolog.org/protocol/JobCreatedResultResponse.json',
   'https://xynolog.org/protocol/JobDeclined.json',
-  'https://xynolog.org/protocol/JobFailCommand.json',
+  'https://xynolog.org/protocol/JobDescription.json',
+  'https://xynolog.org/protocol/JobError.json',
   'https://xynolog.org/protocol/JobFailed.json',
   'https://xynolog.org/protocol/JobFailedPayload.json',
   'https://xynolog.org/protocol/JobFilter.json',
+  'https://xynolog.org/protocol/JobHeld.json',
   'https://xynolog.org/protocol/JobId.json',
+  'https://xynolog.org/protocol/JobLastAttempt.json',
   'https://xynolog.org/protocol/JobListRequest.json',
   'https://xynolog.org/protocol/JobListResponse.json',
   'https://xynolog.org/protocol/JobListResult.json',
+  'https://xynolog.org/protocol/JobMade.json',
   'https://xynolog.org/protocol/JobMetadata.json',
   'https://xynolog.org/protocol/JobParams.json',
   'https://xynolog.org/protocol/JobPending.json',
@@ -18470,18 +20132,32 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/JobProgressGeneratingResource.json',
   'https://xynolog.org/protocol/JobProgressLoading.json',
   'https://xynolog.org/protocol/JobProgressMessage.json',
-  'https://xynolog.org/protocol/JobQueuedEvent.json',
   'https://xynolog.org/protocol/JobRecord.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersCommand.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersResult.json',
+  'https://xynolog.org/protocol/JobReleasedPayload.json',
+  'https://xynolog.org/protocol/JobReply.json',
   'https://xynolog.org/protocol/JobReportProgressCommand.json',
   'https://xynolog.org/protocol/JobResult.json',
+  'https://xynolog.org/protocol/JobRule.json',
   'https://xynolog.org/protocol/JobRunning.json',
-  'https://xynolog.org/protocol/JobStartCommand.json',
-  'https://xynolog.org/protocol/JobStartedPayload.json',
+  'https://xynolog.org/protocol/JobSettleCommand.json',
+  'https://xynolog.org/protocol/JobSettleResult.json',
   'https://xynolog.org/protocol/JobStatusRequest.json',
   'https://xynolog.org/protocol/JobStatusResult.json',
+  'https://xynolog.org/protocol/JobStopRequested.json',
   'https://xynolog.org/protocol/JobStoredProgress.json',
-  'https://xynolog.org/protocol/JobStoredResult.json',
+  'https://xynolog.org/protocol/JobTakeCommand.json',
+  'https://xynolog.org/protocol/JobTakeReply.json',
+  'https://xynolog.org/protocol/JobTakeResult.json',
   'https://xynolog.org/protocol/JobType.json',
+  'https://xynolog.org/protocol/JobWorker.json',
+  'https://xynolog.org/protocol/JobWorkerId.json',
+  'https://xynolog.org/protocol/JobWorkersOfAccount.json',
+  'https://xynolog.org/protocol/JobWorkersRecord.json',
+  'https://xynolog.org/protocol/JobWorkersRequest.json',
+  'https://xynolog.org/protocol/JobWorkersResult.json',
+  'https://xynolog.org/protocol/JobYield.json',
   'https://xynolog.org/protocol/KbDescription.json',
   'https://xynolog.org/protocol/KbDid.json',
   'https://xynolog.org/protocol/KbEndpoint.json',
@@ -18505,15 +20181,12 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/MarkCreateOk.json',
   'https://xynolog.org/protocol/MarkCreateOkResponse.json',
   'https://xynolog.org/protocol/MarkCreateRequest.json',
-  'https://xynolog.org/protocol/MarkDelegateTimeoutEvent.json',
   'https://xynolog.org/protocol/MarkDeleteCommand.json',
   'https://xynolog.org/protocol/MarkDeleteOk.json',
-  'https://xynolog.org/protocol/MarkJobCompleteCommand.json',
-  'https://xynolog.org/protocol/MarkJobCreateCommand.json',
+  'https://xynolog.org/protocol/MarkJobDescription.json',
   'https://xynolog.org/protocol/MarkJobDone.json',
   'https://xynolog.org/protocol/MarkJobFilter.json',
   'https://xynolog.org/protocol/MarkJobParams.json',
-  'https://xynolog.org/protocol/MarkJobQueuedEvent.json',
   'https://xynolog.org/protocol/MarkJobResult.json',
   'https://xynolog.org/protocol/MarkNameConversationCommand.json',
   'https://xynolog.org/protocol/MarkRequestedEvent.json',
@@ -18537,6 +20210,9 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/OneOrMoreStrings.json',
   'https://xynolog.org/protocol/OneOrMoreUris.json',
   'https://xynolog.org/protocol/OriginLearned.json',
+  'https://xynolog.org/protocol/PageAnchoredText.json',
+  'https://xynolog.org/protocol/PageAnchoredTextDeclined.json',
+  'https://xynolog.org/protocol/PageAnchoredTextExtracted.json',
   'https://xynolog.org/protocol/PdfClass.json',
   'https://xynolog.org/protocol/PdfTextItem.json',
   'https://xynolog.org/protocol/PersistedEventId.json',
@@ -18546,10 +20222,14 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/Profile.json',
   'https://xynolog.org/protocol/ProfilesProjection.json',
   'https://xynolog.org/protocol/ProtectedResourceMetadata.json',
+  'https://xynolog.org/protocol/ReleasedJobAppend.json',
+  'https://xynolog.org/protocol/ReleasedJobSettleCommand.json',
   'https://xynolog.org/protocol/ReplyEventId.json',
   'https://xynolog.org/protocol/Representation.json',
   'https://xynolog.org/protocol/RepresentationAddedPayload.json',
   'https://xynolog.org/protocol/RepresentationFields.json',
+  'https://xynolog.org/protocol/RepresentationNotAcceptable.json',
+  'https://xynolog.org/protocol/RepresentationNotFound.json',
   'https://xynolog.org/protocol/RepresentationRemovedPayload.json',
   'https://xynolog.org/protocol/RepresentationUpload.json',
   'https://xynolog.org/protocol/ResourceAnnotations.json',
@@ -18560,6 +20240,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ResourceDescriptor.json',
   'https://xynolog.org/protocol/ResourceErrorEvent.json',
   'https://xynolog.org/protocol/ResourceId.json',
+  'https://xynolog.org/protocol/ResourceMade.json',
   'https://xynolog.org/protocol/ResourceMovedPayload.json',
   'https://xynolog.org/protocol/ResourceOrigin.json',
   'https://xynolog.org/protocol/ResourceUnarchivedPayload.json',
@@ -18580,7 +20261,6 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/SettingsHoverDelayChangedEvent.json',
   'https://xynolog.org/protocol/SettingsLocaleChangedEvent.json',
   'https://xynolog.org/protocol/SettingsThemeChangedEvent.json',
-  'https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json',
   'https://xynolog.org/protocol/SmeltSettled.json',
   'https://xynolog.org/protocol/SpecificResource.json',
   'https://xynolog.org/protocol/StatusResponse.json',
@@ -18622,11 +20302,11 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/YieldCloneTokenRequest.json',
   'https://xynolog.org/protocol/YieldCreateCommand.json',
   'https://xynolog.org/protocol/YieldCreateOk.json',
-  'https://xynolog.org/protocol/YieldJobCompleteCommand.json',
-  'https://xynolog.org/protocol/YieldJobCreateCommand.json',
+  'https://xynolog.org/protocol/YieldJobDescription.json',
   'https://xynolog.org/protocol/YieldJobDone.json',
   'https://xynolog.org/protocol/YieldJobFilter.json',
-  'https://xynolog.org/protocol/YieldJobQueuedEvent.json',
+  'https://xynolog.org/protocol/YieldJobParams.json',
+  'https://xynolog.org/protocol/YieldJobRequest.json',
   'https://xynolog.org/protocol/YieldJobResult.json',
   'https://xynolog.org/protocol/YieldUpdateCommand.json',
   'https://xynolog.org/protocol/YieldUpdateOk.json',
@@ -18654,6 +20334,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/ControlRpcCodes.json',
   'https://xynolog.org/protocol/ControlSender.json',
   'https://xynolog.org/protocol/ControlServiceGroups.json',
+  'https://xynolog.org/protocol/DiscoveredKB.json',
   'https://xynolog.org/protocol/ErrorData.json',
   'https://xynolog.org/protocol/FieldFault.json',
   'https://xynolog.org/protocol/IdentityUser.json',
@@ -18661,12 +20342,20 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/IdentityUseraddResult.json',
   'https://xynolog.org/protocol/IdentityUsersListParams.json',
   'https://xynolog.org/protocol/IdentityUsersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorker.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersListParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersRevokeParams.json',
+  'https://xynolog.org/protocol/KbPlacement.json',
   'https://xynolog.org/protocol/KnowledgeBaseStatus.json',
   'https://xynolog.org/protocol/LocalRoot.json',
   'https://xynolog.org/protocol/LocalTarget.json',
   'https://xynolog.org/protocol/LogRecord.json',
   'https://xynolog.org/protocol/LogsFollowParams.json',
   'https://xynolog.org/protocol/LogsFollowResult.json',
+  'https://xynolog.org/protocol/MachineWorker.json',
   'https://xynolog.org/protocol/OutputStream.json',
   'https://xynolog.org/protocol/Progress.json',
   'https://xynolog.org/protocol/RequestId.json',
@@ -18716,10 +20405,14 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/StatusSnapshotResult.json',
   'https://xynolog.org/protocol/Target.json',
   'https://xynolog.org/protocol/UserAction.json',
+  'https://xynolog.org/protocol/WorkerKnowledgeBase.json',
+  'https://xynolog.org/protocol/WorkersAddParams.json',
+  'https://xynolog.org/protocol/WorkersGiveParams.json',
+  'https://xynolog.org/protocol/WorkersListParams.json',
+  'https://xynolog.org/protocol/WorkersListResult.json',
+  'https://xynolog.org/protocol/WorkersRemoveParams.json',
+  'https://xynolog.org/protocol/WorkersWithdrawParams.json',
   'https://xynolog.org/protocol/WorkloadStatus.json',
-  'https://xynolog.org/protocol/DiscoveredKB.json',
-  'https://xynolog.org/protocol/DiscoveryDocument.json',
-  'https://xynolog.org/protocol/KbPlacement.json',
   'https://xynolog.org/protocol/DispatcherConfig.json',
   'https://xynolog.org/protocol/DispatcherHealth.json',
   'https://xynolog.org/protocol/DispatcherMessages.json',
@@ -18749,8 +20442,10 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/InferenceProviderKeys.json',
   'https://xynolog.org/protocol/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json',
+  'https://xynolog.org/protocol/JobsIdCases.json',
   'https://xynolog.org/protocol/JobsRetryCases.json',
   'https://xynolog.org/protocol/JobsStorage.json',
+  'https://xynolog.org/protocol/JobsTurnCases.json',
   'https://xynolog.org/protocol/JsonBinaryCases.json',
   'https://xynolog.org/protocol/JsonNumberCases.json',
   'https://xynolog.org/protocol/KbIdentityCases.json',
@@ -18774,6 +20469,7 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/LibrarianPromptScore.json',
   'https://xynolog.org/protocol/LibrarianPromptSuggestion.json',
   'https://xynolog.org/protocol/LocalesRegistry.json',
+  'https://xynolog.org/protocol/LocalesTagCases.json',
   'https://xynolog.org/protocol/McpTools.json',
   'https://xynolog.org/protocol/MediaTypesCases.json',
   'https://xynolog.org/protocol/MediaTypesRegistry.json',
@@ -18812,16 +20508,15 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/SmelterApplied.json',
   'https://xynolog.org/protocol/SmelterChunking.json',
   'https://xynolog.org/protocol/SmelterConfig.json',
-  'https://xynolog.org/protocol/SmelterExtractionCases.json',
   'https://xynolog.org/protocol/SmelterHealth.json',
   'https://xynolog.org/protocol/SmelterMessages.json',
   'https://xynolog.org/protocol/SmelterReconcileCases.json',
   'https://xynolog.org/protocol/SmelterReconcileSummary.json',
-  'https://xynolog.org/protocol/Browser.json',
   'https://xynolog.org/protocol/HostPort.json',
   'https://xynolog.org/protocol/Image.json',
   'https://xynolog.org/protocol/Inference.json',
   'https://xynolog.org/protocol/Issuer.json',
+  'https://xynolog.org/protocol/JobEngines.json',
   'https://xynolog.org/protocol/KnowledgeIndex.json',
   'https://xynolog.org/protocol/MemoryLimit.json',
   'https://xynolog.org/protocol/Metadata.json',
@@ -18833,11 +20528,21 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/StackCases.json',
   'https://xynolog.org/protocol/StackKnowledgeBase.json',
   'https://xynolog.org/protocol/VectorStore.json',
+  'https://xynolog.org/protocol/WorkerName.json',
   'https://xynolog.org/protocol/WorkerPool.json',
+  'https://xynolog.org/protocol/StewardFollowed.json',
+  'https://xynolog.org/protocol/StewardIdCases.json',
+  'https://xynolog.org/protocol/StewardLookCases.json',
+  'https://xynolog.org/protocol/StewardPauseCases.json',
+  'https://xynolog.org/protocol/StewardRuleCases.json',
+  'https://xynolog.org/protocol/StewardRules.json',
+  'https://xynolog.org/protocol/StewardWords.json',
+  'https://xynolog.org/protocol/TextAnchoredTextCases.json',
   'https://xynolog.org/protocol/TextChunkCases.json',
   'https://xynolog.org/protocol/TextDecodeCases.json',
   'https://xynolog.org/protocol/TextEncodingCases.json',
   'https://xynolog.org/protocol/TextOffsetCases.json',
+  'https://xynolog.org/protocol/TextUnpackCases.json',
   'https://xynolog.org/protocol/MemoryVectorsConfig.json',
   'https://xynolog.org/protocol/QdrantVectorsConfig.json',
   'https://xynolog.org/protocol/VectorsConfig.json',
@@ -18856,14 +20561,17 @@ export const SCHEMAS = [
   'https://xynolog.org/protocol/WorkerConfig.json',
   'https://xynolog.org/protocol/WorkerEngineConfig.json',
   'https://xynolog.org/protocol/WorkerEngineHealth.json',
+  'https://xynolog.org/protocol/WorkerExtractionCases.json',
   'https://xynolog.org/protocol/WorkerFailureClassCases.json',
   'https://xynolog.org/protocol/WorkerGenerationChoices.json',
   'https://xynolog.org/protocol/WorkerHealth.json',
   'https://xynolog.org/protocol/WorkerKnowledgeBaseConfig.json',
   'https://xynolog.org/protocol/WorkerKnowledgeBaseHealth.json',
   'https://xynolog.org/protocol/WorkerMessages.json',
+  'https://xynolog.org/protocol/WorkerModelEngineConfig.json',
   'https://xynolog.org/protocol/WorkerParserCases.json',
   'https://xynolog.org/protocol/WorkerPromptCases.json',
+  'https://xynolog.org/protocol/WorkerReaderEngineConfig.json',
 ] as const;
 
 export type SchemaId = (typeof SCHEMAS)[number];
@@ -18878,6 +20586,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsIdCases.json',
   'https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json':
     'specs/src/annotations/AnnotationsMediaFragmentCases.json',
+  'https://xynolog.org/protocol/AnnotationsPdfFragmentCases.json':
+    'specs/src/annotations/AnnotationsPdfFragmentCases.json',
   'https://xynolog.org/protocol/AnnotationsPdfLocateCases.json':
     'specs/src/annotations/AnnotationsPdfLocateCases.json',
   'https://xynolog.org/protocol/AnnotationsReaderCases.json':
@@ -18888,18 +20598,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/annotations/AnnotationsRegionCases.json',
   'https://xynolog.org/protocol/AnnotationsSvgSizeCases.json':
     'specs/src/annotations/AnnotationsSvgSizeCases.json',
-  'https://xynolog.org/protocol/AnchoredTextDeclinedEntry.json':
-    'specs/src/archivist/AnchoredTextDeclinedEntry.json',
-  'https://xynolog.org/protocol/AnchoredTextEntries.json':
-    'specs/src/archivist/AnchoredTextEntries.json',
-  'https://xynolog.org/protocol/AnchoredTextEntry.json':
-    'specs/src/archivist/AnchoredTextEntry.json',
-  'https://xynolog.org/protocol/AnchoredTextExtractedEntry.json':
-    'specs/src/archivist/AnchoredTextExtractedEntry.json',
-  'https://xynolog.org/protocol/AnchoredTextStamp.json':
-    'specs/src/archivist/AnchoredTextStamp.json',
-  'https://xynolog.org/protocol/AnchoredTextWrite.json':
-    'specs/src/archivist/AnchoredTextWrite.json',
+  'https://xynolog.org/protocol/AnnotationsTextUnderCases.json':
+    'specs/src/annotations/AnnotationsTextUnderCases.json',
+  'https://xynolog.org/protocol/ArchivistAcceptCases.json':
+    'specs/src/archivist/ArchivistAcceptCases.json',
   'https://xynolog.org/protocol/ArchivistConfig.json':
     'specs/src/archivist/ArchivistConfig.json',
   'https://xynolog.org/protocol/ArchivistConversationFileCases.json':
@@ -18922,8 +20624,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/archivist/ArchivistStreamName.json',
   'https://xynolog.org/protocol/ArchivistStreamsResponse.json':
     'specs/src/archivist/ArchivistStreamsResponse.json',
-  'https://xynolog.org/protocol/RepresentationNotFound.json':
-    'specs/src/archivist/RepresentationNotFound.json',
   'https://xynolog.org/protocol/BusAnswerCases.json':
     'specs/src/bus/BusAnswerCases.json',
   'https://xynolog.org/protocol/BusEventIdCases.json':
@@ -18940,8 +20640,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/ClientClockCases.json',
   'https://xynolog.org/protocol/ClientConnectionStates.json':
     'specs/src/client/ClientConnectionStates.json',
-  'https://xynolog.org/protocol/ClientDiscoveryAbsent.json':
-    'specs/src/client/ClientDiscoveryAbsent.json',
   'https://xynolog.org/protocol/ClientFaultWords.json':
     'specs/src/client/ClientFaultWords.json',
   'https://xynolog.org/protocol/ClientOptionDefaults.json':
@@ -18998,20 +20696,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/Delivered.json',
   'https://xynolog.org/protocol/DeviceCode.json':
     'specs/src/client/types/DeviceCode.json',
-  'https://xynolog.org/protocol/DiscoveryAbsent.json':
-    'specs/src/client/types/DiscoveryAbsent.json',
-  'https://xynolog.org/protocol/DiscoveryAbsentReason.json':
-    'specs/src/client/types/DiscoveryAbsentReason.json',
-  'https://xynolog.org/protocol/DiscoveryDiff.json':
-    'specs/src/client/types/DiscoveryDiff.json',
-  'https://xynolog.org/protocol/DiscoveryManaged.json':
-    'specs/src/client/types/DiscoveryManaged.json',
-  'https://xynolog.org/protocol/DiscoveryRead.json':
-    'specs/src/client/types/DiscoveryRead.json',
-  'https://xynolog.org/protocol/DiscoveryState.json':
-    'specs/src/client/types/DiscoveryState.json',
-  'https://xynolog.org/protocol/DiscoveryUnchanged.json':
-    'specs/src/client/types/DiscoveryUnchanged.json',
   'https://xynolog.org/protocol/EngineWithLimits.json':
     'specs/src/client/types/EngineWithLimits.json',
   'https://xynolog.org/protocol/EnginesWithLimits.json':
@@ -19034,10 +20718,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/IssuedTokens.json',
   'https://xynolog.org/protocol/JobCheckpoint.json':
     'specs/src/client/types/JobCheckpoint.json',
-  'https://xynolog.org/protocol/JobEvent.json':
-    'specs/src/client/types/JobEvent.json',
-  'https://xynolog.org/protocol/JobEventKind.json':
-    'specs/src/client/types/JobEventKind.json',
   'https://xynolog.org/protocol/JobFailure.json':
     'specs/src/client/types/JobFailure.json',
   'https://xynolog.org/protocol/JobReached.json':
@@ -19046,6 +20726,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/JobsState.json',
   'https://xynolog.org/protocol/KbIdentityConflict.json':
     'specs/src/client/types/KbIdentityConflict.json',
+  'https://xynolog.org/protocol/MarkAnnotationRequest.json':
+    'specs/src/client/types/MarkAnnotationRequest.json',
   'https://xynolog.org/protocol/MatchQuality.json':
     'specs/src/client/types/MatchQuality.json',
   'https://xynolog.org/protocol/MatchSearchOptions.json':
@@ -19060,6 +20742,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/client/types/PendingAnnotation.json',
   'https://xynolog.org/protocol/PermissionDenied.json':
     'specs/src/client/types/PermissionDenied.json',
+  'https://xynolog.org/protocol/PutAnchoredTextRequest.json':
+    'specs/src/client/types/PutAnchoredTextRequest.json',
   'https://xynolog.org/protocol/PutBinaryRequest.json':
     'specs/src/client/types/PutBinaryRequest.json',
   'https://xynolog.org/protocol/PutGivenTextRequest.json':
@@ -19116,6 +20800,16 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/AnchoredTextAbsent.json',
   'https://xynolog.org/protocol/AnchoredTextAnswer.json':
     'specs/src/components/schemas/AnchoredTextAnswer.json',
+  'https://xynolog.org/protocol/AnchoredTextFields.json':
+    'specs/src/components/schemas/AnchoredTextFields.json',
+  'https://xynolog.org/protocol/AnchoredTextJobDone.json':
+    'specs/src/components/schemas/AnchoredTextJobDone.json',
+  'https://xynolog.org/protocol/AnchoredTextJobParams.json':
+    'specs/src/components/schemas/AnchoredTextJobParams.json',
+  'https://xynolog.org/protocol/AnchoredTextMade.json':
+    'specs/src/components/schemas/AnchoredTextMade.json',
+  'https://xynolog.org/protocol/AnchoredTextUpload.json':
+    'specs/src/components/schemas/AnchoredTextUpload.json',
   'https://xynolog.org/protocol/Annotation.json':
     'specs/src/components/schemas/Annotation.json',
   'https://xynolog.org/protocol/AnnotationAddedPayload.json':
@@ -19136,10 +20830,14 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/AnnotationSelector.json',
   'https://xynolog.org/protocol/AnnotationTarget.json':
     'specs/src/components/schemas/AnnotationTarget.json',
+  'https://xynolog.org/protocol/AnnotationsMade.json':
+    'specs/src/components/schemas/AnnotationsMade.json',
   'https://xynolog.org/protocol/ArchivistEngines.json':
     'specs/src/components/schemas/ArchivistEngines.json',
   'https://xynolog.org/protocol/AssessingJobParams.json':
     'specs/src/components/schemas/AssessingJobParams.json',
+  'https://xynolog.org/protocol/AssignedJobAppend.json':
+    'specs/src/components/schemas/AssignedJobAppend.json',
   'https://xynolog.org/protocol/AttributedEvent.json':
     'specs/src/components/schemas/AttributedEvent.json',
   'https://xynolog.org/protocol/BeckonFocusEvent.json':
@@ -19260,14 +20958,20 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/BusSubscribeRequest.json',
   'https://xynolog.org/protocol/CallId.json':
     'specs/src/components/schemas/CallId.json',
-  'https://xynolog.org/protocol/CancelledJobConclusion.json':
-    'specs/src/components/schemas/CancelledJobConclusion.json',
+  'https://xynolog.org/protocol/CancelAcceptedJobAppend.json':
+    'specs/src/components/schemas/CancelAcceptedJobAppend.json',
+  'https://xynolog.org/protocol/CancelledJobAppend.json':
+    'specs/src/components/schemas/CancelledJobAppend.json',
   'https://xynolog.org/protocol/CloneResourceWithTokenResponse.json':
     'specs/src/components/schemas/CloneResourceWithTokenResponse.json',
   'https://xynolog.org/protocol/CommandError.json':
     'specs/src/components/schemas/CommandError.json',
   'https://xynolog.org/protocol/CommentingJobParams.json':
     'specs/src/components/schemas/CommentingJobParams.json',
+  'https://xynolog.org/protocol/CompletedJobAppend.json':
+    'specs/src/components/schemas/CompletedJobAppend.json',
+  'https://xynolog.org/protocol/CompletedJobSettleCommand.json':
+    'specs/src/components/schemas/CompletedJobSettleCommand.json',
   'https://xynolog.org/protocol/ContentFormat.json':
     'specs/src/components/schemas/ContentFormat.json',
   'https://xynolog.org/protocol/ContextualSummaryResponse.json':
@@ -19304,6 +21008,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/CreateResourceResponse.json',
   'https://xynolog.org/protocol/CursorsPath.json':
     'specs/src/components/schemas/CursorsPath.json',
+  'https://xynolog.org/protocol/DerivedTextMediaType.json':
+    'specs/src/components/schemas/DerivedTextMediaType.json',
   'https://xynolog.org/protocol/DirEntry.json':
     'specs/src/components/schemas/DirEntry.json',
   'https://xynolog.org/protocol/DirectoryEntry.json':
@@ -19338,8 +21044,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ExtractionMethod.json',
   'https://xynolog.org/protocol/ExtractionOutcome.json':
     'specs/src/components/schemas/ExtractionOutcome.json',
-  'https://xynolog.org/protocol/FailedJobConclusion.json':
-    'specs/src/components/schemas/FailedJobConclusion.json',
+  'https://xynolog.org/protocol/FailedJobAppend.json':
+    'specs/src/components/schemas/FailedJobAppend.json',
+  'https://xynolog.org/protocol/FailedJobSettleCommand.json':
+    'specs/src/components/schemas/FailedJobSettleCommand.json',
   'https://xynolog.org/protocol/FailureClass.json':
     'specs/src/components/schemas/FailureClass.json',
   'https://xynolog.org/protocol/FileEntry.json':
@@ -19434,12 +21142,22 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/Job.json',
   'https://xynolog.org/protocol/JobAnnouncement.json':
     'specs/src/components/schemas/JobAnnouncement.json',
-  'https://xynolog.org/protocol/JobAssignCommand.json':
-    'specs/src/components/schemas/JobAssignCommand.json',
+  'https://xynolog.org/protocol/JobAppendCommand.json':
+    'specs/src/components/schemas/JobAppendCommand.json',
+  'https://xynolog.org/protocol/JobAppendEvent.json':
+    'specs/src/components/schemas/JobAppendEvent.json',
+  'https://xynolog.org/protocol/JobAppendOk.json':
+    'specs/src/components/schemas/JobAppendOk.json',
+  'https://xynolog.org/protocol/JobAppendOkResponse.json':
+    'specs/src/components/schemas/JobAppendOkResponse.json',
+  'https://xynolog.org/protocol/JobAskCommand.json':
+    'specs/src/components/schemas/JobAskCommand.json',
   'https://xynolog.org/protocol/JobAssignedPayload.json':
     'specs/src/components/schemas/JobAssignedPayload.json',
-  'https://xynolog.org/protocol/JobCancelCommand.json':
-    'specs/src/components/schemas/JobCancelCommand.json',
+  'https://xynolog.org/protocol/JobAttempt.json':
+    'specs/src/components/schemas/JobAttempt.json',
+  'https://xynolog.org/protocol/JobCancelAcceptedPayload.json':
+    'specs/src/components/schemas/JobCancelAcceptedPayload.json',
   'https://xynolog.org/protocol/JobCancelRequest.json':
     'specs/src/components/schemas/JobCancelRequest.json',
   'https://xynolog.org/protocol/JobCancelResult.json':
@@ -19452,40 +21170,44 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/JobCheckpointCommand.json',
   'https://xynolog.org/protocol/JobClaimCommand.json':
     'specs/src/components/schemas/JobClaimCommand.json',
+  'https://xynolog.org/protocol/JobClaimReply.json':
+    'specs/src/components/schemas/JobClaimReply.json',
   'https://xynolog.org/protocol/JobClaimedResult.json':
     'specs/src/components/schemas/JobClaimedResult.json',
   'https://xynolog.org/protocol/JobComplete.json':
     'specs/src/components/schemas/JobComplete.json',
-  'https://xynolog.org/protocol/JobCompleteCommand.json':
-    'specs/src/components/schemas/JobCompleteCommand.json',
   'https://xynolog.org/protocol/JobCompletedPayload.json':
     'specs/src/components/schemas/JobCompletedPayload.json',
-  'https://xynolog.org/protocol/JobConclusion.json':
-    'specs/src/components/schemas/JobConclusion.json',
   'https://xynolog.org/protocol/JobCreateCommand.json':
     'specs/src/components/schemas/JobCreateCommand.json',
   'https://xynolog.org/protocol/JobCreatedResult.json':
     'specs/src/components/schemas/JobCreatedResult.json',
-  'https://xynolog.org/protocol/JobCreatedResultResponse.json':
-    'specs/src/components/schemas/JobCreatedResultResponse.json',
   'https://xynolog.org/protocol/JobDeclined.json':
     'specs/src/components/schemas/JobDeclined.json',
-  'https://xynolog.org/protocol/JobFailCommand.json':
-    'specs/src/components/schemas/JobFailCommand.json',
+  'https://xynolog.org/protocol/JobDescription.json':
+    'specs/src/components/schemas/JobDescription.json',
+  'https://xynolog.org/protocol/JobError.json':
+    'specs/src/components/schemas/JobError.json',
   'https://xynolog.org/protocol/JobFailed.json':
     'specs/src/components/schemas/JobFailed.json',
   'https://xynolog.org/protocol/JobFailedPayload.json':
     'specs/src/components/schemas/JobFailedPayload.json',
   'https://xynolog.org/protocol/JobFilter.json':
     'specs/src/components/schemas/JobFilter.json',
+  'https://xynolog.org/protocol/JobHeld.json':
+    'specs/src/components/schemas/JobHeld.json',
   'https://xynolog.org/protocol/JobId.json':
     'specs/src/components/schemas/JobId.json',
+  'https://xynolog.org/protocol/JobLastAttempt.json':
+    'specs/src/components/schemas/JobLastAttempt.json',
   'https://xynolog.org/protocol/JobListRequest.json':
     'specs/src/components/schemas/JobListRequest.json',
   'https://xynolog.org/protocol/JobListResponse.json':
     'specs/src/components/schemas/JobListResponse.json',
   'https://xynolog.org/protocol/JobListResult.json':
     'specs/src/components/schemas/JobListResult.json',
+  'https://xynolog.org/protocol/JobMade.json':
+    'specs/src/components/schemas/JobMade.json',
   'https://xynolog.org/protocol/JobMetadata.json':
     'specs/src/components/schemas/JobMetadata.json',
   'https://xynolog.org/protocol/JobParams.json':
@@ -19518,30 +21240,58 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/JobProgressLoading.json',
   'https://xynolog.org/protocol/JobProgressMessage.json':
     'specs/src/components/schemas/JobProgressMessage.json',
-  'https://xynolog.org/protocol/JobQueuedEvent.json':
-    'specs/src/components/schemas/JobQueuedEvent.json',
   'https://xynolog.org/protocol/JobRecord.json':
     'specs/src/components/schemas/JobRecord.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersCommand.json':
+    'specs/src/components/schemas/JobRegisterWorkersCommand.json',
+  'https://xynolog.org/protocol/JobRegisterWorkersResult.json':
+    'specs/src/components/schemas/JobRegisterWorkersResult.json',
+  'https://xynolog.org/protocol/JobReleasedPayload.json':
+    'specs/src/components/schemas/JobReleasedPayload.json',
+  'https://xynolog.org/protocol/JobReply.json':
+    'specs/src/components/schemas/JobReply.json',
   'https://xynolog.org/protocol/JobReportProgressCommand.json':
     'specs/src/components/schemas/JobReportProgressCommand.json',
   'https://xynolog.org/protocol/JobResult.json':
     'specs/src/components/schemas/JobResult.json',
+  'https://xynolog.org/protocol/JobRule.json':
+    'specs/src/components/schemas/JobRule.json',
   'https://xynolog.org/protocol/JobRunning.json':
     'specs/src/components/schemas/JobRunning.json',
-  'https://xynolog.org/protocol/JobStartCommand.json':
-    'specs/src/components/schemas/JobStartCommand.json',
-  'https://xynolog.org/protocol/JobStartedPayload.json':
-    'specs/src/components/schemas/JobStartedPayload.json',
+  'https://xynolog.org/protocol/JobSettleCommand.json':
+    'specs/src/components/schemas/JobSettleCommand.json',
+  'https://xynolog.org/protocol/JobSettleResult.json':
+    'specs/src/components/schemas/JobSettleResult.json',
   'https://xynolog.org/protocol/JobStatusRequest.json':
     'specs/src/components/schemas/JobStatusRequest.json',
   'https://xynolog.org/protocol/JobStatusResult.json':
     'specs/src/components/schemas/JobStatusResult.json',
+  'https://xynolog.org/protocol/JobStopRequested.json':
+    'specs/src/components/schemas/JobStopRequested.json',
   'https://xynolog.org/protocol/JobStoredProgress.json':
     'specs/src/components/schemas/JobStoredProgress.json',
-  'https://xynolog.org/protocol/JobStoredResult.json':
-    'specs/src/components/schemas/JobStoredResult.json',
+  'https://xynolog.org/protocol/JobTakeCommand.json':
+    'specs/src/components/schemas/JobTakeCommand.json',
+  'https://xynolog.org/protocol/JobTakeReply.json':
+    'specs/src/components/schemas/JobTakeReply.json',
+  'https://xynolog.org/protocol/JobTakeResult.json':
+    'specs/src/components/schemas/JobTakeResult.json',
   'https://xynolog.org/protocol/JobType.json':
     'specs/src/components/schemas/JobType.json',
+  'https://xynolog.org/protocol/JobWorker.json':
+    'specs/src/components/schemas/JobWorker.json',
+  'https://xynolog.org/protocol/JobWorkerId.json':
+    'specs/src/components/schemas/JobWorkerId.json',
+  'https://xynolog.org/protocol/JobWorkersOfAccount.json':
+    'specs/src/components/schemas/JobWorkersOfAccount.json',
+  'https://xynolog.org/protocol/JobWorkersRecord.json':
+    'specs/src/components/schemas/JobWorkersRecord.json',
+  'https://xynolog.org/protocol/JobWorkersRequest.json':
+    'specs/src/components/schemas/JobWorkersRequest.json',
+  'https://xynolog.org/protocol/JobWorkersResult.json':
+    'specs/src/components/schemas/JobWorkersResult.json',
+  'https://xynolog.org/protocol/JobYield.json':
+    'specs/src/components/schemas/JobYield.json',
   'https://xynolog.org/protocol/KbDescription.json':
     'specs/src/components/schemas/KbDescription.json',
   'https://xynolog.org/protocol/KbDid.json':
@@ -19588,24 +21338,18 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/MarkCreateOkResponse.json',
   'https://xynolog.org/protocol/MarkCreateRequest.json':
     'specs/src/components/schemas/MarkCreateRequest.json',
-  'https://xynolog.org/protocol/MarkDelegateTimeoutEvent.json':
-    'specs/src/components/schemas/MarkDelegateTimeoutEvent.json',
   'https://xynolog.org/protocol/MarkDeleteCommand.json':
     'specs/src/components/schemas/MarkDeleteCommand.json',
   'https://xynolog.org/protocol/MarkDeleteOk.json':
     'specs/src/components/schemas/MarkDeleteOk.json',
-  'https://xynolog.org/protocol/MarkJobCompleteCommand.json':
-    'specs/src/components/schemas/MarkJobCompleteCommand.json',
-  'https://xynolog.org/protocol/MarkJobCreateCommand.json':
-    'specs/src/components/schemas/MarkJobCreateCommand.json',
+  'https://xynolog.org/protocol/MarkJobDescription.json':
+    'specs/src/components/schemas/MarkJobDescription.json',
   'https://xynolog.org/protocol/MarkJobDone.json':
     'specs/src/components/schemas/MarkJobDone.json',
   'https://xynolog.org/protocol/MarkJobFilter.json':
     'specs/src/components/schemas/MarkJobFilter.json',
   'https://xynolog.org/protocol/MarkJobParams.json':
     'specs/src/components/schemas/MarkJobParams.json',
-  'https://xynolog.org/protocol/MarkJobQueuedEvent.json':
-    'specs/src/components/schemas/MarkJobQueuedEvent.json',
   'https://xynolog.org/protocol/MarkJobResult.json':
     'specs/src/components/schemas/MarkJobResult.json',
   'https://xynolog.org/protocol/MarkNameConversationCommand.json':
@@ -19652,6 +21396,12 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/OneOrMoreUris.json',
   'https://xynolog.org/protocol/OriginLearned.json':
     'specs/src/components/schemas/OriginLearned.json',
+  'https://xynolog.org/protocol/PageAnchoredText.json':
+    'specs/src/components/schemas/PageAnchoredText.json',
+  'https://xynolog.org/protocol/PageAnchoredTextDeclined.json':
+    'specs/src/components/schemas/PageAnchoredTextDeclined.json',
+  'https://xynolog.org/protocol/PageAnchoredTextExtracted.json':
+    'specs/src/components/schemas/PageAnchoredTextExtracted.json',
   'https://xynolog.org/protocol/PdfClass.json':
     'specs/src/components/schemas/PdfClass.json',
   'https://xynolog.org/protocol/PdfTextItem.json':
@@ -19670,6 +21420,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ProfilesProjection.json',
   'https://xynolog.org/protocol/ProtectedResourceMetadata.json':
     'specs/src/components/schemas/ProtectedResourceMetadata.json',
+  'https://xynolog.org/protocol/ReleasedJobAppend.json':
+    'specs/src/components/schemas/ReleasedJobAppend.json',
+  'https://xynolog.org/protocol/ReleasedJobSettleCommand.json':
+    'specs/src/components/schemas/ReleasedJobSettleCommand.json',
   'https://xynolog.org/protocol/ReplyEventId.json':
     'specs/src/components/schemas/ReplyEventId.json',
   'https://xynolog.org/protocol/Representation.json':
@@ -19678,6 +21432,10 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/RepresentationAddedPayload.json',
   'https://xynolog.org/protocol/RepresentationFields.json':
     'specs/src/components/schemas/RepresentationFields.json',
+  'https://xynolog.org/protocol/RepresentationNotAcceptable.json':
+    'specs/src/components/schemas/RepresentationNotAcceptable.json',
+  'https://xynolog.org/protocol/RepresentationNotFound.json':
+    'specs/src/components/schemas/RepresentationNotFound.json',
   'https://xynolog.org/protocol/RepresentationRemovedPayload.json':
     'specs/src/components/schemas/RepresentationRemovedPayload.json',
   'https://xynolog.org/protocol/RepresentationUpload.json':
@@ -19698,6 +21456,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/ResourceErrorEvent.json',
   'https://xynolog.org/protocol/ResourceId.json':
     'specs/src/components/schemas/ResourceId.json',
+  'https://xynolog.org/protocol/ResourceMade.json':
+    'specs/src/components/schemas/ResourceMade.json',
   'https://xynolog.org/protocol/ResourceMovedPayload.json':
     'specs/src/components/schemas/ResourceMovedPayload.json',
   'https://xynolog.org/protocol/ResourceOrigin.json':
@@ -19738,8 +21498,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/SettingsLocaleChangedEvent.json',
   'https://xynolog.org/protocol/SettingsThemeChangedEvent.json':
     'specs/src/components/schemas/SettingsThemeChangedEvent.json',
-  'https://xynolog.org/protocol/SmeltRebuildAnchorsCommand.json':
-    'specs/src/components/schemas/SmeltRebuildAnchorsCommand.json',
   'https://xynolog.org/protocol/SmeltSettled.json':
     'specs/src/components/schemas/SmeltSettled.json',
   'https://xynolog.org/protocol/SpecificResource.json':
@@ -19822,16 +21580,16 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/components/schemas/YieldCreateCommand.json',
   'https://xynolog.org/protocol/YieldCreateOk.json':
     'specs/src/components/schemas/YieldCreateOk.json',
-  'https://xynolog.org/protocol/YieldJobCompleteCommand.json':
-    'specs/src/components/schemas/YieldJobCompleteCommand.json',
-  'https://xynolog.org/protocol/YieldJobCreateCommand.json':
-    'specs/src/components/schemas/YieldJobCreateCommand.json',
+  'https://xynolog.org/protocol/YieldJobDescription.json':
+    'specs/src/components/schemas/YieldJobDescription.json',
   'https://xynolog.org/protocol/YieldJobDone.json':
     'specs/src/components/schemas/YieldJobDone.json',
   'https://xynolog.org/protocol/YieldJobFilter.json':
     'specs/src/components/schemas/YieldJobFilter.json',
-  'https://xynolog.org/protocol/YieldJobQueuedEvent.json':
-    'specs/src/components/schemas/YieldJobQueuedEvent.json',
+  'https://xynolog.org/protocol/YieldJobParams.json':
+    'specs/src/components/schemas/YieldJobParams.json',
+  'https://xynolog.org/protocol/YieldJobRequest.json':
+    'specs/src/components/schemas/YieldJobRequest.json',
   'https://xynolog.org/protocol/YieldJobResult.json':
     'specs/src/components/schemas/YieldJobResult.json',
   'https://xynolog.org/protocol/YieldUpdateCommand.json':
@@ -19886,6 +21644,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/ControlSender.json',
   'https://xynolog.org/protocol/ControlServiceGroups.json':
     'specs/src/control/ControlServiceGroups.json',
+  'https://xynolog.org/protocol/DiscoveredKB.json':
+    'specs/src/control/DiscoveredKB.json',
   'https://xynolog.org/protocol/ErrorData.json':
     'specs/src/control/ErrorData.json',
   'https://xynolog.org/protocol/FieldFault.json':
@@ -19900,6 +21660,20 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/IdentityUsersListParams.json',
   'https://xynolog.org/protocol/IdentityUsersListResult.json':
     'specs/src/control/IdentityUsersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorker.json':
+    'specs/src/control/IdentityWorker.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantParams.json':
+    'specs/src/control/IdentityWorkersGrantParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersGrantResult.json':
+    'specs/src/control/IdentityWorkersGrantResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersListParams.json':
+    'specs/src/control/IdentityWorkersListParams.json',
+  'https://xynolog.org/protocol/IdentityWorkersListResult.json':
+    'specs/src/control/IdentityWorkersListResult.json',
+  'https://xynolog.org/protocol/IdentityWorkersRevokeParams.json':
+    'specs/src/control/IdentityWorkersRevokeParams.json',
+  'https://xynolog.org/protocol/KbPlacement.json':
+    'specs/src/control/KbPlacement.json',
   'https://xynolog.org/protocol/KnowledgeBaseStatus.json':
     'specs/src/control/KnowledgeBaseStatus.json',
   'https://xynolog.org/protocol/LocalRoot.json':
@@ -19912,6 +21686,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/control/LogsFollowParams.json',
   'https://xynolog.org/protocol/LogsFollowResult.json':
     'specs/src/control/LogsFollowResult.json',
+  'https://xynolog.org/protocol/MachineWorker.json':
+    'specs/src/control/MachineWorker.json',
   'https://xynolog.org/protocol/OutputStream.json':
     'specs/src/control/OutputStream.json',
   'https://xynolog.org/protocol/Progress.json':
@@ -20005,14 +21781,22 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
   'https://xynolog.org/protocol/Target.json': 'specs/src/control/Target.json',
   'https://xynolog.org/protocol/UserAction.json':
     'specs/src/control/UserAction.json',
+  'https://xynolog.org/protocol/WorkerKnowledgeBase.json':
+    'specs/src/control/WorkerKnowledgeBase.json',
+  'https://xynolog.org/protocol/WorkersAddParams.json':
+    'specs/src/control/WorkersAddParams.json',
+  'https://xynolog.org/protocol/WorkersGiveParams.json':
+    'specs/src/control/WorkersGiveParams.json',
+  'https://xynolog.org/protocol/WorkersListParams.json':
+    'specs/src/control/WorkersListParams.json',
+  'https://xynolog.org/protocol/WorkersListResult.json':
+    'specs/src/control/WorkersListResult.json',
+  'https://xynolog.org/protocol/WorkersRemoveParams.json':
+    'specs/src/control/WorkersRemoveParams.json',
+  'https://xynolog.org/protocol/WorkersWithdrawParams.json':
+    'specs/src/control/WorkersWithdrawParams.json',
   'https://xynolog.org/protocol/WorkloadStatus.json':
     'specs/src/control/WorkloadStatus.json',
-  'https://xynolog.org/protocol/DiscoveredKB.json':
-    'specs/src/discovery/DiscoveredKB.json',
-  'https://xynolog.org/protocol/DiscoveryDocument.json':
-    'specs/src/discovery/DiscoveryDocument.json',
-  'https://xynolog.org/protocol/KbPlacement.json':
-    'specs/src/discovery/KbPlacement.json',
   'https://xynolog.org/protocol/DispatcherConfig.json':
     'specs/src/dispatcher/DispatcherConfig.json',
   'https://xynolog.org/protocol/DispatcherHealth.json':
@@ -20070,10 +21854,14 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/jobs/JobsBudgets.json',
   'https://xynolog.org/protocol/JobsFilterCases.json':
     'specs/src/jobs/JobsFilterCases.json',
+  'https://xynolog.org/protocol/JobsIdCases.json':
+    'specs/src/jobs/JobsIdCases.json',
   'https://xynolog.org/protocol/JobsRetryCases.json':
     'specs/src/jobs/JobsRetryCases.json',
   'https://xynolog.org/protocol/JobsStorage.json':
     'specs/src/jobs/JobsStorage.json',
+  'https://xynolog.org/protocol/JobsTurnCases.json':
+    'specs/src/jobs/JobsTurnCases.json',
   'https://xynolog.org/protocol/JsonBinaryCases.json':
     'specs/src/json/JsonBinaryCases.json',
   'https://xynolog.org/protocol/JsonNumberCases.json':
@@ -20120,6 +21908,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/librarian/elements/LibrarianPromptSuggestion.json',
   'https://xynolog.org/protocol/LocalesRegistry.json':
     'specs/src/locales/LocalesRegistry.json',
+  'https://xynolog.org/protocol/LocalesTagCases.json':
+    'specs/src/locales/LocalesTagCases.json',
   'https://xynolog.org/protocol/McpTools.json': 'specs/src/mcp/McpTools.json',
   'https://xynolog.org/protocol/MediaTypesCases.json':
     'specs/src/media-types/MediaTypesCases.json',
@@ -20195,8 +21985,6 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/smelter/SmelterChunking.json',
   'https://xynolog.org/protocol/SmelterConfig.json':
     'specs/src/smelter/SmelterConfig.json',
-  'https://xynolog.org/protocol/SmelterExtractionCases.json':
-    'specs/src/smelter/SmelterExtractionCases.json',
   'https://xynolog.org/protocol/SmelterHealth.json':
     'specs/src/smelter/SmelterHealth.json',
   'https://xynolog.org/protocol/SmelterMessages.json':
@@ -20205,12 +21993,13 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/smelter/SmelterReconcileCases.json',
   'https://xynolog.org/protocol/SmelterReconcileSummary.json':
     'specs/src/smelter/SmelterReconcileSummary.json',
-  'https://xynolog.org/protocol/Browser.json': 'specs/src/stack/Browser.json',
   'https://xynolog.org/protocol/HostPort.json': 'specs/src/stack/HostPort.json',
   'https://xynolog.org/protocol/Image.json': 'specs/src/stack/Image.json',
   'https://xynolog.org/protocol/Inference.json':
     'specs/src/stack/Inference.json',
   'https://xynolog.org/protocol/Issuer.json': 'specs/src/stack/Issuer.json',
+  'https://xynolog.org/protocol/JobEngines.json':
+    'specs/src/stack/JobEngines.json',
   'https://xynolog.org/protocol/KnowledgeIndex.json':
     'specs/src/stack/KnowledgeIndex.json',
   'https://xynolog.org/protocol/MemoryLimit.json':
@@ -20230,8 +22019,26 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/stack/StackKnowledgeBase.json',
   'https://xynolog.org/protocol/VectorStore.json':
     'specs/src/stack/VectorStore.json',
+  'https://xynolog.org/protocol/WorkerName.json':
+    'specs/src/stack/WorkerName.json',
   'https://xynolog.org/protocol/WorkerPool.json':
     'specs/src/stack/WorkerPool.json',
+  'https://xynolog.org/protocol/StewardFollowed.json':
+    'specs/src/steward/StewardFollowed.json',
+  'https://xynolog.org/protocol/StewardIdCases.json':
+    'specs/src/steward/StewardIdCases.json',
+  'https://xynolog.org/protocol/StewardLookCases.json':
+    'specs/src/steward/StewardLookCases.json',
+  'https://xynolog.org/protocol/StewardPauseCases.json':
+    'specs/src/steward/StewardPauseCases.json',
+  'https://xynolog.org/protocol/StewardRuleCases.json':
+    'specs/src/steward/StewardRuleCases.json',
+  'https://xynolog.org/protocol/StewardRules.json':
+    'specs/src/steward/StewardRules.json',
+  'https://xynolog.org/protocol/StewardWords.json':
+    'specs/src/steward/StewardWords.json',
+  'https://xynolog.org/protocol/TextAnchoredTextCases.json':
+    'specs/src/text/TextAnchoredTextCases.json',
   'https://xynolog.org/protocol/TextChunkCases.json':
     'specs/src/text/TextChunkCases.json',
   'https://xynolog.org/protocol/TextDecodeCases.json':
@@ -20240,6 +22047,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/text/TextEncodingCases.json',
   'https://xynolog.org/protocol/TextOffsetCases.json':
     'specs/src/text/TextOffsetCases.json',
+  'https://xynolog.org/protocol/TextUnpackCases.json':
+    'specs/src/text/TextUnpackCases.json',
   'https://xynolog.org/protocol/MemoryVectorsConfig.json':
     'specs/src/vectors/MemoryVectorsConfig.json',
   'https://xynolog.org/protocol/QdrantVectorsConfig.json':
@@ -20276,6 +22085,8 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/worker/WorkerEngineConfig.json',
   'https://xynolog.org/protocol/WorkerEngineHealth.json':
     'specs/src/worker/WorkerEngineHealth.json',
+  'https://xynolog.org/protocol/WorkerExtractionCases.json':
+    'specs/src/worker/WorkerExtractionCases.json',
   'https://xynolog.org/protocol/WorkerFailureClassCases.json':
     'specs/src/worker/WorkerFailureClassCases.json',
   'https://xynolog.org/protocol/WorkerGenerationChoices.json':
@@ -20288,10 +22099,14 @@ const schemaFiles: { readonly [id in SchemaId]: string } = {
     'specs/src/worker/WorkerKnowledgeBaseHealth.json',
   'https://xynolog.org/protocol/WorkerMessages.json':
     'specs/src/worker/WorkerMessages.json',
+  'https://xynolog.org/protocol/WorkerModelEngineConfig.json':
+    'specs/src/worker/WorkerModelEngineConfig.json',
   'https://xynolog.org/protocol/WorkerParserCases.json':
     'specs/src/worker/WorkerParserCases.json',
   'https://xynolog.org/protocol/WorkerPromptCases.json':
     'specs/src/worker/WorkerPromptCases.json',
+  'https://xynolog.org/protocol/WorkerReaderEngineConfig.json':
+    'specs/src/worker/WorkerReaderEngineConfig.json',
 };
 
 /** Whether [id] is the $id of a schema of the printed tree. */
@@ -20318,6 +22133,7 @@ export function archivistOpenapi(root: string): Json {
 export const SDK_SUITE = [
   'attach-gate',
   'chunked-stream',
+  'content-add-anchored-text',
   'content-add-representation',
   'content-read',
   'content-upload',
@@ -20383,6 +22199,7 @@ export const SDK_SUITE = [
   'upload-unanswered',
   'upload-unsized-progress',
   'upload-unsized-unanswered',
+  'anchored-text-read',
   'body-updated-appends',
   'closed-read',
   'closed-while-fetching',
@@ -20399,19 +22216,22 @@ export const SDK_SUITE = [
   'invalidation',
   'job-across-drop',
   'job-announced',
+  'job-asked-to-stop',
   'job-cancelled',
   'job-cancelled-unheard',
   'job-created',
   'job-failed',
   'job-failed-unheard',
-  'job-refused-completion',
-  'job-refused-progress',
-  'job-stalled',
-  'job-swept',
+  'job-given-back',
+  'job-let-go',
+  'job-refused-announcement',
   'keys-are-independent',
   'missed-while-down',
   'patch-while-fetching',
   'reconnect',
+  'recorded-before-the-scope',
+  'recorded-while-away',
+  'recorded-while-down',
   'refresh-failure-keeps-value',
   'rehydration',
   'removed',
@@ -20427,6 +22247,8 @@ export type SdkSuiteCase = (typeof SDK_SUITE)[number];
 const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   'attach-gate': 'conformance/sdk/wire/attach-gate.json',
   'chunked-stream': 'conformance/sdk/wire/chunked-stream.json',
+  'content-add-anchored-text':
+    'conformance/sdk/wire/content-add-anchored-text.json',
   'content-add-representation':
     'conformance/sdk/wire/content-add-representation.json',
   'content-read': 'conformance/sdk/wire/content-read.json',
@@ -20508,6 +22330,7 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
     'conformance/sdk/wire/upload-unsized-progress.json',
   'upload-unsized-unanswered':
     'conformance/sdk/wire/upload-unsized-unanswered.json',
+  'anchored-text-read': 'conformance/sdk/live/anchored-text-read.json',
   'body-updated-appends': 'conformance/sdk/live/body-updated-appends.json',
   'closed-read': 'conformance/sdk/live/closed-read.json',
   'closed-while-fetching': 'conformance/sdk/live/closed-while-fetching.json',
@@ -20526,19 +22349,24 @@ const sdkSuiteFiles: { readonly [name in SdkSuiteCase]: string } = {
   invalidation: 'conformance/sdk/live/invalidation.json',
   'job-across-drop': 'conformance/sdk/live/job-across-drop.json',
   'job-announced': 'conformance/sdk/live/job-announced.json',
+  'job-asked-to-stop': 'conformance/sdk/live/job-asked-to-stop.json',
   'job-cancelled': 'conformance/sdk/live/job-cancelled.json',
   'job-cancelled-unheard': 'conformance/sdk/live/job-cancelled-unheard.json',
   'job-created': 'conformance/sdk/live/job-created.json',
   'job-failed': 'conformance/sdk/live/job-failed.json',
   'job-failed-unheard': 'conformance/sdk/live/job-failed-unheard.json',
-  'job-refused-completion': 'conformance/sdk/live/job-refused-completion.json',
-  'job-refused-progress': 'conformance/sdk/live/job-refused-progress.json',
-  'job-stalled': 'conformance/sdk/live/job-stalled.json',
-  'job-swept': 'conformance/sdk/live/job-swept.json',
+  'job-given-back': 'conformance/sdk/live/job-given-back.json',
+  'job-let-go': 'conformance/sdk/live/job-let-go.json',
+  'job-refused-announcement':
+    'conformance/sdk/live/job-refused-announcement.json',
   'keys-are-independent': 'conformance/sdk/live/keys-are-independent.json',
   'missed-while-down': 'conformance/sdk/live/missed-while-down.json',
   'patch-while-fetching': 'conformance/sdk/live/patch-while-fetching.json',
   reconnect: 'conformance/sdk/live/reconnect.json',
+  'recorded-before-the-scope':
+    'conformance/sdk/live/recorded-before-the-scope.json',
+  'recorded-while-away': 'conformance/sdk/live/recorded-while-away.json',
+  'recorded-while-down': 'conformance/sdk/live/recorded-while-down.json',
   'refresh-failure-keeps-value':
     'conformance/sdk/live/refresh-failure-keeps-value.json',
   rehydration: 'conformance/sdk/live/rehydration.json',
@@ -20557,9 +22385,7 @@ export function sdkSuite(root: string): SuiteCase<SdkSuiteCase>[] {
 
 /** Every case of the conformance corpus's worker suite, by its name. */
 export const WORKER_SUITE = [
-  'anchored-job',
   'announcement-while-held',
-  'cancel',
   'checkpoint-read',
   'claim-on-announcement',
   'claim-on-refused-announcement',
@@ -20570,7 +22396,6 @@ export const WORKER_SUITE = [
   'commit-ack-unreadable',
   'commit-ack-unreadable-twice',
   'commit-acknowledged',
-  'commit-cancel-requested',
   'commit-empty',
   'commit-forbidden',
   'commit-gateway-unavailable',
@@ -20579,34 +22404,50 @@ export const WORKER_SUITE = [
   'commit-peer-unavailable',
   'commit-refused',
   'commit-refused-at-last',
+  'commit-stop-asked',
   'commit-stopped',
   'commit-time-spent',
-  'fail-final',
-  'fail-will-retry',
+  'end-not-found',
+  'end-owed',
+  'end-refused',
+  'end-said-again',
+  'fail',
   'handover',
+  'held-before',
   'job-trace',
   'job-trace-dropped',
   'job-trace-elsewhere',
   'job-trace-traceless',
   'job-trace-untraced',
   'lifecycle',
+  'limits',
   'malformed-params',
   'malformed-reply',
+  'no-longer-held',
   'none-pending',
+  'not-registered',
   'one-claim-in-flight',
   'refusal',
+  'registration-refused',
+  'resource-job',
   'stall',
+  'stop-asked',
+  'stop-asked-before',
+  'stop-missed',
+  'stop-unanswered',
+  'stop-while-claiming',
+  'stop-while-ending',
   'stop-while-held',
+  'stop-while-idle',
+  'text-job',
   'vitals',
 ] as const;
 
 export type WorkerSuiteCase = (typeof WORKER_SUITE)[number];
 
 const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
-  'anchored-job': 'conformance/worker/cases/anchored-job.json',
   'announcement-while-held':
     'conformance/worker/cases/announcement-while-held.json',
-  cancel: 'conformance/worker/cases/cancel.json',
   'checkpoint-read': 'conformance/worker/cases/checkpoint-read.json',
   'claim-on-announcement':
     'conformance/worker/cases/claim-on-announcement.json',
@@ -20621,8 +22462,6 @@ const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
   'commit-ack-unreadable-twice':
     'conformance/worker/cases/commit-ack-unreadable-twice.json',
   'commit-acknowledged': 'conformance/worker/cases/commit-acknowledged.json',
-  'commit-cancel-requested':
-    'conformance/worker/cases/commit-cancel-requested.json',
   'commit-empty': 'conformance/worker/cases/commit-empty.json',
   'commit-forbidden': 'conformance/worker/cases/commit-forbidden.json',
   'commit-gateway-unavailable':
@@ -20635,24 +22474,42 @@ const workerSuiteFiles: { readonly [name in WorkerSuiteCase]: string } = {
   'commit-refused': 'conformance/worker/cases/commit-refused.json',
   'commit-refused-at-last':
     'conformance/worker/cases/commit-refused-at-last.json',
+  'commit-stop-asked': 'conformance/worker/cases/commit-stop-asked.json',
   'commit-stopped': 'conformance/worker/cases/commit-stopped.json',
   'commit-time-spent': 'conformance/worker/cases/commit-time-spent.json',
-  'fail-final': 'conformance/worker/cases/fail-final.json',
-  'fail-will-retry': 'conformance/worker/cases/fail-will-retry.json',
+  'end-not-found': 'conformance/worker/cases/end-not-found.json',
+  'end-owed': 'conformance/worker/cases/end-owed.json',
+  'end-refused': 'conformance/worker/cases/end-refused.json',
+  'end-said-again': 'conformance/worker/cases/end-said-again.json',
+  fail: 'conformance/worker/cases/fail.json',
   handover: 'conformance/worker/cases/handover.json',
+  'held-before': 'conformance/worker/cases/held-before.json',
   'job-trace': 'conformance/worker/cases/job-trace.json',
   'job-trace-dropped': 'conformance/worker/cases/job-trace-dropped.json',
   'job-trace-elsewhere': 'conformance/worker/cases/job-trace-elsewhere.json',
   'job-trace-traceless': 'conformance/worker/cases/job-trace-traceless.json',
   'job-trace-untraced': 'conformance/worker/cases/job-trace-untraced.json',
   lifecycle: 'conformance/worker/cases/lifecycle.json',
+  limits: 'conformance/worker/cases/limits.json',
   'malformed-params': 'conformance/worker/cases/malformed-params.json',
   'malformed-reply': 'conformance/worker/cases/malformed-reply.json',
+  'no-longer-held': 'conformance/worker/cases/no-longer-held.json',
   'none-pending': 'conformance/worker/cases/none-pending.json',
+  'not-registered': 'conformance/worker/cases/not-registered.json',
   'one-claim-in-flight': 'conformance/worker/cases/one-claim-in-flight.json',
   refusal: 'conformance/worker/cases/refusal.json',
+  'registration-refused': 'conformance/worker/cases/registration-refused.json',
+  'resource-job': 'conformance/worker/cases/resource-job.json',
   stall: 'conformance/worker/cases/stall.json',
+  'stop-asked': 'conformance/worker/cases/stop-asked.json',
+  'stop-asked-before': 'conformance/worker/cases/stop-asked-before.json',
+  'stop-missed': 'conformance/worker/cases/stop-missed.json',
+  'stop-unanswered': 'conformance/worker/cases/stop-unanswered.json',
+  'stop-while-claiming': 'conformance/worker/cases/stop-while-claiming.json',
+  'stop-while-ending': 'conformance/worker/cases/stop-while-ending.json',
   'stop-while-held': 'conformance/worker/cases/stop-while-held.json',
+  'stop-while-idle': 'conformance/worker/cases/stop-while-idle.json',
+  'text-job': 'conformance/worker/cases/text-job.json',
   vitals: 'conformance/worker/cases/vitals.json',
 };
 

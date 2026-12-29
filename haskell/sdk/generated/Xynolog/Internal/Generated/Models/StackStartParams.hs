@@ -12,6 +12,7 @@ import Xynolog.Internal.Generated.Models.ApiVersion
 import Xynolog.Internal.Generated.Models.Runtime
 import Xynolog.Internal.Generated.Models.ServiceGroup
 import Xynolog.Internal.Generated.Models.Target
+import Xynolog.Internal.Generated.Models.WorkerName
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data StackStartParams = StackStartParams
@@ -21,6 +22,7 @@ data StackStartParams = StackStartParams
     stackStartParamsConfig :: Maybe Text,
     stackStartParamsService :: Maybe Text,
     stackStartParamsGroup :: Maybe ServiceGroup,
+    stackStartParamsWorker :: Maybe WorkerName,
     stackStartParamsCodespaceName :: Maybe Text,
     stackStartParamsMachine :: Maybe Text,
     stackStartParamsIdleTimeout :: Maybe Text,
@@ -31,9 +33,9 @@ data StackStartParams = StackStartParams
   }
   deriving (Eq, Show)
 
-instance FromJSON StackStartParams where parseJSON = checked "StackStartParams" $ withObject "StackStartParams" (\fields -> StackStartParams <$> (fields .: "apiVersion") <*> optional fields "target" <*> optional fields "runtime" <*> optional fields "config" <*> optional fields "service" <*> optional fields "group" <*> optional fields "codespaceName" <*> optional fields "machine" <*> optional fields "idleTimeout" <*> optional fields "retentionPeriod" <*> optional fields "observe" <*> optional fields "ollamaCache" <*> optional fields "dryRun")
+instance FromJSON StackStartParams where parseJSON = checked "StackStartParams" $ withObject "StackStartParams" (\fields -> StackStartParams <$> (fields .: "apiVersion") <*> optional fields "target" <*> optional fields "runtime" <*> optional fields "config" <*> optional fields "service" <*> optional fields "group" <*> optional fields "worker" <*> optional fields "codespaceName" <*> optional fields "machine" <*> optional fields "idleTimeout" <*> optional fields "retentionPeriod" <*> optional fields "observe" <*> optional fields "ollamaCache" <*> optional fields "dryRun")
 
-instance ToJSON StackStartParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (stackStartParamsApiVersion value))], optionalPair "target" (stackStartParamsTarget value), optionalPair "runtime" (stackStartParamsRuntime value), optionalPair "config" (stackStartParamsConfig value), optionalPair "service" (stackStartParamsService value), optionalPair "group" (stackStartParamsGroup value), optionalPair "codespaceName" (stackStartParamsCodespaceName value), optionalPair "machine" (stackStartParamsMachine value), optionalPair "idleTimeout" (stackStartParamsIdleTimeout value), optionalPair "retentionPeriod" (stackStartParamsRetentionPeriod value), optionalPair "observe" (stackStartParamsObserve value), optionalPair "ollamaCache" (stackStartParamsOllamaCache value), optionalPair "dryRun" (stackStartParamsDryRun value)]))
+instance ToJSON StackStartParams where toJSON value = Object (KM.fromList (concat [[("apiVersion", toJSON (stackStartParamsApiVersion value))], optionalPair "target" (stackStartParamsTarget value), optionalPair "runtime" (stackStartParamsRuntime value), optionalPair "config" (stackStartParamsConfig value), optionalPair "service" (stackStartParamsService value), optionalPair "group" (stackStartParamsGroup value), optionalPair "worker" (stackStartParamsWorker value), optionalPair "codespaceName" (stackStartParamsCodespaceName value), optionalPair "machine" (stackStartParamsMachine value), optionalPair "idleTimeout" (stackStartParamsIdleTimeout value), optionalPair "retentionPeriod" (stackStartParamsRetentionPeriod value), optionalPair "observe" (stackStartParamsObserve value), optionalPair "ollamaCache" (stackStartParamsOllamaCache value), optionalPair "dryRun" (stackStartParamsDryRun value)]))
 
 instance Held StackStartParams where heldAs _ = Component "StackStartParams"
 

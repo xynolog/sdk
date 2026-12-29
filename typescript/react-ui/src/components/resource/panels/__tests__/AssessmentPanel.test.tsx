@@ -107,12 +107,10 @@ vi.mock('../AssessmentEntry', () => ({
 
 // Mock DelegateSection component — just render a simplified version.
 vi.mock('../DelegateSection', () => ({
-  DelegateSection: ({
-    isDelegating,
-  }: React.ComponentProps<typeof DelegateSection>) => (
+  DelegateSection: ({ job }: React.ComponentProps<typeof DelegateSection>) => (
     <div data-testid="detect-section">
       <button>Start Detection</button>
-      {isDelegating && <div>Detecting...</div>}
+      {job && <div>Detecting...</div>}
     </div>
   ),
 }));
@@ -187,8 +185,8 @@ describe('AssessmentPanel Component', () => {
     resourceId: resourceId('res-1'),
     annotations: mockAssessments.empty,
     pendingAnnotation: null,
-    jobId: null,
-    cancelled: false,
+    job: null,
+    failure: null,
   };
 
   beforeEach(() => {

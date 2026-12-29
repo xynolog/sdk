@@ -10,8 +10,13 @@ public sealed record JobFailed
     [global::Xynolog.Serialization.Wire("status")] public global::Xynolog.Types.JobFailedStatus Status => global::Xynolog.Types.JobFailedStatus.Failed;
     [global::Xynolog.Serialization.Wire("metadata")] public required global::Xynolog.Types.JobMetadata Metadata { get; init; }
     [global::Xynolog.Serialization.Wire("params")] public required global::Xynolog.Types.JobParams Params { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public global::Xynolog.Types.JobAttempt? Attempt { get; init; }
+    [global::Xynolog.Serialization.Wire("holder")] public global::Xynolog.Identifiers.UserId? Holder { get; init; }
     [global::Xynolog.Serialization.Wire("startedAt")] public string? StartedAt { get; init; }
+    [global::Xynolog.Serialization.Wire("progress")] public global::Xynolog.Types.JobStoredProgress? Progress { get; init; }
     [global::Xynolog.Serialization.Wire("completedAt")] public required string CompletedAt { get; init; }
-    [global::Xynolog.Serialization.Wire("error")] public required string Error { get; init; }
+    [global::Xynolog.Serialization.Wire("cancelRequested")] public global::Xynolog.Types.JobStopRequested? CancelRequested { get; init; }
+    [global::Xynolog.Serialization.Wire("made")] public global::Xynolog.Types.JobMade? Made { get; init; }
+    [global::Xynolog.Serialization.Wire("error")] public required global::Xynolog.Types.JobError Error { get; init; }
     [global::Xynolog.Serialization.Wire("failureClass")] public global::Xynolog.Types.FailureClass? FailureClass { get; init; }
 }

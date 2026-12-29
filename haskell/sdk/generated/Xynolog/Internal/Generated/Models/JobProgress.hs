@@ -2,35 +2,32 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.JobProgress (JobProgress (..), JobProgressCompletedItemsItem (..), JobProgressCompletedItemsItemUnderReported (..), JobProgressCurrent (..), JobProgressCurrentKind (..), jobProgressCurrentKindText, JobProgressRequestParamsItem (..), JobProgressRequestParamsItemLabel (..), jobProgressRequestParamsItemLabelText) where
+module Xynolog.Internal.Generated.Models.JobProgress (JobProgress (..), JobProgressCompletedItemsItem (..), JobProgressCompletedItemsItemUnderReported (..), JobProgressCurrent (..), JobProgressCurrentKind (..), jobProgressCurrentKindText) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Data.Scientific (Scientific)
 import Data.Text (Text)
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.AnnotationId
 import Xynolog.Internal.Generated.Models.JobProgressMessage
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data JobProgress = JobProgress
   { jobProgressPercentage :: Scientific,
     jobProgressMessage :: Maybe JobProgressMessage,
-    jobProgressAnnotationId :: Maybe AnnotationId,
     jobProgressCurrent :: Maybe JobProgressCurrent,
     jobProgressProcessed :: Maybe Integer,
     jobProgressTotal :: Maybe Integer,
     jobProgressEntitiesFound :: Maybe Integer,
     jobProgressEntitiesExpected :: Maybe Integer,
     jobProgressEntitiesEmitted :: Maybe Integer,
-    jobProgressCompletedItems :: Maybe [JobProgressCompletedItemsItem],
-    jobProgressRequestParams :: Maybe [JobProgressRequestParamsItem]
+    jobProgressCompletedItems :: Maybe [JobProgressCompletedItemsItem]
   }
   deriving (Eq, Show)
 
-instance FromJSON JobProgress where parseJSON = checked "JobProgress" $ withObject "JobProgress" (\fields -> JobProgress <$> (fields .: "percentage") <*> optional fields "message" <*> optional fields "annotationId" <*> optional fields "current" <*> optional fields "processed" <*> optional fields "total" <*> optional fields "entitiesFound" <*> optional fields "entitiesExpected" <*> optional fields "entitiesEmitted" <*> optional fields "completedItems" <*> optional fields "requestParams")
+instance FromJSON JobProgress where parseJSON = checked "JobProgress" $ withObject "JobProgress" (\fields -> JobProgress <$> (fields .: "percentage") <*> optional fields "message" <*> optional fields "current" <*> optional fields "processed" <*> optional fields "total" <*> optional fields "entitiesFound" <*> optional fields "entitiesExpected" <*> optional fields "entitiesEmitted" <*> optional fields "completedItems")
 
-instance ToJSON JobProgress where toJSON value = Object (KM.fromList (concat [[("percentage", toJSON (jobProgressPercentage value))], optionalPair "message" (jobProgressMessage value), optionalPair "annotationId" (jobProgressAnnotationId value), optionalPair "current" (jobProgressCurrent value), optionalPair "processed" (jobProgressProcessed value), optionalPair "total" (jobProgressTotal value), optionalPair "entitiesFound" (jobProgressEntitiesFound value), optionalPair "entitiesExpected" (jobProgressEntitiesExpected value), optionalPair "entitiesEmitted" (jobProgressEntitiesEmitted value), optionalPair "completedItems" (jobProgressCompletedItems value), optionalPair "requestParams" (jobProgressRequestParams value)]))
+instance ToJSON JobProgress where toJSON value = Object (KM.fromList (concat [[("percentage", toJSON (jobProgressPercentage value))], optionalPair "message" (jobProgressMessage value), optionalPair "current" (jobProgressCurrent value), optionalPair "processed" (jobProgressProcessed value), optionalPair "total" (jobProgressTotal value), optionalPair "entitiesFound" (jobProgressEntitiesFound value), optionalPair "entitiesExpected" (jobProgressEntitiesExpected value), optionalPair "entitiesEmitted" (jobProgressEntitiesEmitted value), optionalPair "completedItems" (jobProgressCompletedItems value)]))
 
 instance Held JobProgress where heldAs _ = Component "JobProgress"
 
@@ -78,29 +75,3 @@ instance ToJSON JobProgressCurrentKind where
 jobProgressCurrentKindText :: JobProgressCurrentKind -> Text
 jobProgressCurrentKindText JobProgressCurrentKindEntityType = "entity-type"
 jobProgressCurrentKindText JobProgressCurrentKindCategory = "category"
-
-data JobProgressRequestParamsItem = JobProgressRequestParamsItem
-  { jobProgressRequestParamsItemLabel :: JobProgressRequestParamsItemLabel,
-    jobProgressRequestParamsItemValue :: Text
-  }
-  deriving (Eq, Show)
-
-instance FromJSON JobProgressRequestParamsItem where parseJSON = withObject "JobProgressRequestParamsItem" (\fields -> JobProgressRequestParamsItem <$> (fields .: "label") <*> (fields .: "value"))
-
-instance ToJSON JobProgressRequestParamsItem where toJSON value = Object (KM.fromList (concat [[("label", toJSON (jobProgressRequestParamsItemLabel value))], [("value", toJSON (jobProgressRequestParamsItemValue value))]]))
-
-data JobProgressRequestParamsItemLabel = JobProgressRequestParamsItemLabelEntityTypes | JobProgressRequestParamsItemLabelInstructions | JobProgressRequestParamsItemLabelTone | JobProgressRequestParamsItemLabelDensity deriving (Eq, Show)
-
-instance FromJSON JobProgressRequestParamsItemLabel where parseJSON = \value -> if value == String "entity-types" then pure JobProgressRequestParamsItemLabelEntityTypes else if value == String "instructions" then pure JobProgressRequestParamsItemLabelInstructions else if value == String "tone" then pure JobProgressRequestParamsItemLabelTone else if value == String "density" then pure JobProgressRequestParamsItemLabelDensity else fail "unknown enumeration member"
-
-instance ToJSON JobProgressRequestParamsItemLabel where
-  toJSON JobProgressRequestParamsItemLabelEntityTypes = String "entity-types"
-  toJSON JobProgressRequestParamsItemLabelInstructions = String "instructions"
-  toJSON JobProgressRequestParamsItemLabelTone = String "tone"
-  toJSON JobProgressRequestParamsItemLabelDensity = String "density"
-
-jobProgressRequestParamsItemLabelText :: JobProgressRequestParamsItemLabel -> Text
-jobProgressRequestParamsItemLabelText JobProgressRequestParamsItemLabelEntityTypes = "entity-types"
-jobProgressRequestParamsItemLabelText JobProgressRequestParamsItemLabelInstructions = "instructions"
-jobProgressRequestParamsItemLabelText JobProgressRequestParamsItemLabelTone = "tone"
-jobProgressRequestParamsItemLabelText JobProgressRequestParamsItemLabelDensity = "density"

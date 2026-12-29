@@ -5,10 +5,10 @@
 //! a followed job's, which failed for good or went silent; and the three
 //! together, as a caller meets them. Beside them, what makes a session
 //! unusable, a knowledge base a registry was asked for and does not hold,
-//! what keeps a person from being signed in, and why no annotation is built
-//! of a span.
+//! what keeps a person from being signed in, why no annotation is built of a
+//! span, and a rectangle that is on no page of a PDF.
 
-use crate::types::{DelegationFailureCode, FailureClass, JobId, RequestFailureCode};
+use crate::types::{DelegationFailureCode, FailureClass, JobId, PdfCoordinate, RequestFailureCode};
 use serde_json::{Map, Value};
 use std::fmt;
 use std::sync::Arc;
@@ -257,6 +257,34 @@ impl fmt::Display for SpanRefusal {
 }
 
 impl std::error::Error for SpanRefusal {}
+
+/// A rectangle [`pdf_fragment`](crate::annotations::pdf_fragment) writes no
+/// selector of, since no reader would find it on a page of a PDF: its page is
+/// not one from 1 to 9007199254740991, or one of its numbers is not finite. It
+/// is the caller's mistake, and has no code.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InvalidRectangle {
+    pub rectangle: PdfCoordinate,
+}
+
+impl fmt::Display for InvalidRectangle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let PdfCoordinate {
+            page,
+            x,
+            y,
+            width,
+            height,
+        } = &self.rectangle;
+        write!(
+            f,
+            "{x},{y},{width},{height} on page {page} is no rectangle on a page of a PDF: \
+             the first page is 1 and the last 9007199254740991, and its numbers are finite"
+        )
+    }
+}
+
+impl std::error::Error for InvalidRectangle {}
 
 /// A knowledge base a registry was asked to activate or sign in to and holds
 /// no entry of: an id is all it was given, and an entry is an address and a

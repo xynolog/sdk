@@ -3,7 +3,8 @@
    record, a module of it holding [S], what holds one has, and [Make], which,
    given how to read the record from what holds it, makes [record] and a
    function per field of the record as records.ml declares it, reading it
-   from the record. *)
+   from the record. The file opens [Records], so a field's type is written as
+   Records writes it. *)
 
 module O = Ocaml_syntax
 module Table = Held_job.Table
@@ -63,7 +64,7 @@ let file (spec : Spec.t) (_, tabled) =
              (Banner.ocaml
                 ~from_:("protocol/specs/src/" ^ Table.file ^ " and client/types")
                 __FILE__)
-           modules)
+           (O.open_ "Records" :: modules))
   | exception Definitions.Refused message ->
       Error
         [

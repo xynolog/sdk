@@ -565,45 +565,8 @@
   cursor: pointer;
 }
 
-/* A grid that wants exactly two columns rather than the auto-fill default,
-   collapsing to one when there is no room for two. */
-.xynolog-card-grid--two-columns {
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-}
-
 .xynolog-delete-confirmation__text {
   margin: 0 0 1.5rem;
   color: var(--xynolog-text-secondary);
   font-size: var(--xynolog-text-sm);
-}
-
-/* Page-level loading: the whole route, before any panel exists. */
-.xynolog-page__loading {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 1.5rem;
-}
-
-.xynolog-page__loading-text {
-  margin: 0;
-  color: var(--xynolog-text-secondary);
-  font-size: var(--xynolog-text-sm);
-}
-
-/* An image resource fills its viewport without overflowing it. */
-.xynolog-image-viewer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  overflow: auto;
-  background-color: var(--xynolog-bg-secondary);
-}
-
-.xynolog-image-viewer__image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
 }

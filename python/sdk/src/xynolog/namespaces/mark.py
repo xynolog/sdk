@@ -11,7 +11,7 @@ from typing import Final, final
 
 from xynolog._instrument import carried
 from xynolog.channels import MARK_DELETE_ERROR, MARK_REQUESTED, MARK_SUBMIT
-from xynolog.identifiers import AnnotationId, ConversationId, ResourceId
+from xynolog.identifiers import AnnotationId, ConversationId, ResourceId, UserId
 from xynolog.model import stated
 from xynolog.namespaces.follow import Delegation, follow
 from xynolog.namespaces.links import Links
@@ -27,12 +27,12 @@ from xynolog.types import (
     AnnotationSelector,
     CreateAnnotationRequest,
     Instrument,
+    MarkAnnotationRequest,
     MarkArchiveCommand,
     MarkCreateOkResponse,
     MarkCreateRequest,
     MarkDeleteCommand,
-    MarkJobCompleteCommand,
-    MarkJobCreateCommand,
+    MarkJobDescription,
     MarkJobParams,
     MarkNameConversationCommand,
     MarkRequestedEvent,
@@ -53,13 +53,20 @@ class MarkNamespace:
     def __init__(self, links: Links) -> None:
         self._links: Final = links
 
-    async def annotation(self, input: CreateAnnotationRequest, instrument: Sequence[Instrument] | None = None) -> MarkCreateOkResponse:
+    async def annotation(self, input: MarkAnnotationRequest, instrument: Sequence[Instrument] | None = None) -> MarkCreateOkResponse:
         """Create an annotation on the resource its target names.
 
-        `instrument` is said beside the annotation, never in it: one that says so itself is refused.
+        `instrument` is said beside the annotation, never in it, and so is the job it is for, where it is for one.
         """
         created = await self._links.request(
-            MARK_CREATE_REQUEST, MarkCreateRequest(resource_id=input.target.source, request=input, instrument=carried(instrument))
+            MARK_CREATE_REQUEST,
+            MarkCreateRequest(
+                resource_id=input.target.source,
+                request=stated(CreateAnnotationRequest(motivation=input.motivation, target=input.target, body=input.body)),
+                instrument=carried(instrument),
+                job_id=input.job_id,
+                attempt=input.attempt,
+            ),
         )
         return created.response
 
@@ -98,15 +105,15 @@ class MarkNamespace:
             MarkNameConversationCommand(conversation_id=conversation_id, name=name, instrument=carried(instrument)),
         )
 
-    def delegate(self, resource_id: ResourceId, params: MarkJobParams) -> Delegation[MarkJobCompleteCommand]:
-        """Delegate the annotating of a resource, as a `mark` job: its progress, any attempt that will be tried again, and its completion.
+    def delegate(self, resource_id: ResourceId, params: MarkJobParams, asked_of: UserId | None = None) -> Delegation:
+        """Delegate the annotating of a resource, as a `mark` job: the job at each change of it, until it is complete.
 
         `params` is the job's parameters, one shape for each motivation, and
         its `motivation` says which. An option of it given as `None` is an
-        option not given.
+        option not given. `asked_of` is whom it is asked of, by their DID; left
+        out, it is anybody's.
         """
-        create = MarkJobCreateCommand(job_type="mark", resource_id=resource_id, params=stated(params))
-        return follow(self._links, create, MarkJobCompleteCommand, stall_ms=None)
+        return follow(self._links, MarkJobDescription(job_type="mark", resource_id=resource_id, params=stated(params)), asked_of)
 
     def request(self, source: ResourceId, selector: AnnotationSelector, motivation: Motivation) -> None:
         """Signal: a new annotation is wanted on `source`."""

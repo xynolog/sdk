@@ -1,8 +1,7 @@
 //! Signing a person in, and their sessions over a gateway: the issuer's
 //! grants, a stored session's renewal, a session built over HTTP, a
-//! registry's sign-in landing on the knowledge base that answered, the
-//! launcher's discovery document over HTTP, and the loopback redirect. And
-//! an agent's sign-in, as its account.
+//! registry's sign-in landing on the knowledge base that answered, and the
+//! loopback redirect. And an agent's sign-in, as its account.
 //!
 //! One stand-in serves as the gateway and as the issuer it trusts. A test
 //! says what each answers and reads what each was asked.
@@ -17,7 +16,7 @@ use axum::extract::{Path as Named, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use base64::Engine;
+use base64::Engine as _;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use bytes::Bytes;
 use futures::FutureExt;
@@ -35,12 +34,11 @@ use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use xynolog::annotations::{annotation_of_span, reconcile};
 use xynolog::channels::BRIDGED_CHANNELS;
-use xynolog::claims::{HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS};
+use xynolog::claims::{HeldJob, JOB_CLAIM_CHANNELS, JOB_COMMIT_CHANNELS, Worker};
 use xynolog::client::{ClientOptions, ClientTiming};
-use xynolog::discovery::{DISCOVERY_URL_PATH, DiscoveryTransport};
 use xynolog::errors::{
-    BusRequestErrorCode, IdentityUnverifiable, IdentityUnverifiableReason, SessionError,
-    SessionErrorCode, SessionSaid, SignInError, SignInErrorCode,
+    IdentityUnverifiable, IdentityUnverifiableReason, SessionError, SessionErrorCode, SessionSaid,
+    SignInError, SignInErrorCode,
 };
 use xynolog::gateway_http::{
     EMIT_ON_BUS, GET_CURRENT_USER, GET_PROTECTED_RESOURCE_METADATA, GET_RESOURCE_REPRESENTATION,
@@ -65,19 +63,17 @@ use xynolog::testing::examples::{assert_blocks_are_examples, assert_readme_shows
 use xynolog::timing::{DEVICE_SLOW_DOWN, REFRESH_RETRY, SAVE_DEBOUNCE};
 use xynolog::transport::{BoxFuture, Events, Lagged};
 use xynolog::types::CacheState;
-use xynolog::types::{AccessToken, ClaimOptions, SessionEndReason, StoredSession};
+use xynolog::types::{AccessToken, SessionEndReason, StoredSession};
 use xynolog::types::{
-    Annotation, BeginAuthorizationOptions, DeviceCode, FailureClass, HttpEndpoint,
-    HttpEndpointProtocol, Instrument, JobCompleteCommand, JobProgress, KbEndpoint, KbTarget,
-    KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter, MarkJobFilterParams, Motivation,
-    PendingAuthorization, PutBinaryRequest, QuotedText, TextSpan, byte_source_of,
+    Annotation, BeginAuthorizationOptions, DeviceCode, Engine, FailureClass, HttpEndpoint,
+    HttpEndpointProtocol, InferenceProvider, Instrument, Job, JobComplete, JobFailure, JobProgress,
+    KbEndpoint, KbTarget, KnowledgeBase, LocalEndpoint, MarkJobDone, MarkJobFilter,
+    MarkJobFilterParams, Motivation, PendingAuthorization, PutBinaryRequest, QuotedText, TextSpan,
+    byte_source_of,
 };
-use xynolog::types::{DiscoveryAbsentReason, JobFailure};
-use xynolog::types::{DiscoveryManaged, DiscoveryRead, DiscoveryUnchanged};
 use xynolog_http_transport::agent::{AgentSignInError, AgentToken};
 use xynolog_http_transport::client::client;
 use xynolog_http_transport::client_assertion::{JWT_BEARER, LIFETIME_SECONDS, thumbprint};
-use xynolog_http_transport::discovery::http_discovery;
 use xynolog_http_transport::loopback::LoopbackRedirect;
 use xynolog_http_transport::oauth::{
     PENDING_AUTHORIZATION_KEY, begin_authorization, code_challenge, complete_authorization,
@@ -159,9 +155,6 @@ struct Staged {
     subscriptions: Mutex<Vec<Value>>,
     subscribed_with: Mutex<Vec<String>>,
     streams: Mutex<Vec<mpsc::UnboundedSender<Bytes>>>,
-    /// The discovery document: its status, content type, body and tag.
-    discovery: Mutex<(u16, String, String, Option<String>)>,
-    discovery_reads: Mutex<usize>,
 }
 
 fn form(body: &str) -> HashMap<String, String> {
@@ -380,7 +373,23 @@ async fn emit(
     let asked = sent["channel"].as_str().unwrap_or_default();
     let answer = if asked == "job:claim" {
         let next = staged.claimable.lock().unwrap().pop_front();
-        next.map(|job| ("job:claimed".to_owned(), json!({ "response": job })))
+        next.map(|job| {
+            (
+                "job:claimed".to_owned(),
+                json!({ "response": { "job": job } }),
+            )
+        })
+    } else if asked == "job:register-workers" {
+        Some((
+            "job:register-workers-ok".to_owned(),
+            json!({ "response": { "held": [] } }),
+        ))
+    } else if asked == "job:settle" {
+        // Every end is accepted, and the job is complete.
+        Some((
+            "job:settle-ok".to_owned(),
+            json!({ "response": { "accepted": true, "job": completed_job() } }),
+        ))
     } else if asked == "mark:commit" {
         // The record's acknowledgement: the batch as it was sent.
         let ids: Vec<Value> = sent["payload"]["annotations"]
@@ -436,30 +445,6 @@ async fn upload(State(staged): State<Arc<Staged>>) -> Response {
     staged.holding.notify_one();
     tokio::time::sleep(takes).await;
     json_answer(201, json!({ "resourceId": "res-new" }))
-}
-
-async fn discovery(State(staged): State<Arc<Staged>>, headers: HeaderMap) -> Response {
-    *staged.discovery_reads.lock().unwrap() += 1;
-    staged.held("document").await;
-    let (status, content_type, body, etag) = staged.discovery.lock().unwrap().clone();
-    let known = headers
-        .get(header::IF_NONE_MATCH)
-        .and_then(|value| value.to_str().ok());
-    if etag.is_some() && known == etag.as_deref() {
-        return StatusCode::NOT_MODIFIED.into_response();
-    }
-    let mut response = (
-        StatusCode::from_u16(status).expect("a status"),
-        [(header::CONTENT_TYPE, content_type)],
-        body,
-    )
-        .into_response();
-    if let Some(etag) = etag {
-        response
-            .headers_mut()
-            .insert(header::ETAG, etag.parse().expect("a tag"));
-    }
-    response
 }
 
 struct World {
@@ -621,8 +606,6 @@ impl World {
             subscriptions: Mutex::default(),
             subscribed_with: Mutex::default(),
             streams: Mutex::default(),
-            discovery: Mutex::new((404, "text/plain".to_owned(), String::new(), None)),
-            discovery_reads: Mutex::default(),
         });
         let app = Router::new()
             .route(GET_PROTECTED_RESOURCE_METADATA.path, get(resource_metadata))
@@ -638,7 +621,6 @@ impl World {
             .route("/realms/xynolog/token", post(token))
             .route("/realms/xynolog/device", post(device))
             .route("/realms/xynolog/revoke", post(revoke))
-            .route(DISCOVERY_URL_PATH, get(discovery))
             .with_state(staged.clone());
         let server = tokio::spawn(async move {
             let _ = match served {
@@ -3091,118 +3073,6 @@ async fn a_registrys_session_resumes_its_stream_from_the_place_its_storage_kept(
     browser.close().await.expect("closed");
 }
 
-// ── The launcher's document over HTTP ───────────────────────────────────
-
-fn serving(world: &World, status: u16, content_type: &str, body: &str, etag: Option<&str>) {
-    *world.staged.discovery.lock().unwrap() = (
-        status,
-        content_type.to_owned(),
-        body.to_owned(),
-        etag.map(str::to_owned),
-    );
-}
-
-fn absent_for(read: &DiscoveryRead) -> Option<DiscoveryAbsentReason> {
-    match read {
-        DiscoveryRead::DiscoveryAbsent(absent) => Some(absent.reason),
-        _ => None,
-    }
-}
-
-#[tokio::test]
-async fn a_document_that_has_not_changed_is_not_read_again() {
-    let world = World::start().await;
-    let document = json!({ "version": 1, "kbs": [{
-        "host": "localhost", "port": 4000, "placement": "local",
-        "managedBy": "xynolog-launcher", "did": DID_A,
-    }] })
-    .to_string();
-    serving(&world, 200, "application/json", &document, Some("\"v1\""));
-    let discovery = http_discovery(
-        &format!("{}{DISCOVERY_URL_PATH}", world.origin),
-        world.http.clone(),
-        &TransportTiming::default(),
-    );
-
-    match discovery.read().await {
-        DiscoveryRead::DiscoveryManaged(managed) => assert_eq!(managed.kbs.len(), 1),
-        other => panic!("a managed state was expected, not {other:?}"),
-    }
-    assert_eq!(
-        discovery.read().await,
-        DiscoveryRead::DiscoveryUnchanged(DiscoveryUnchanged::new())
-    );
-
-    // A new document has a new tag, and is read.
-    serving(
-        &world,
-        200,
-        "application/json; charset=utf-8",
-        &json!({ "version": 1, "kbs": [] }).to_string(),
-        Some("\"v2\""),
-    );
-    assert_eq!(
-        discovery.read().await,
-        DiscoveryRead::DiscoveryManaged(DiscoveryManaged::new(vec![]))
-    );
-    assert_eq!(*world.staged.discovery_reads.lock().unwrap(), 3);
-}
-
-#[tokio::test]
-async fn what_is_not_a_document_at_the_address_is_absent() {
-    let world = World::start().await;
-    let discovery = http_discovery(
-        &format!("{}{DISCOVERY_URL_PATH}", world.origin),
-        world.http.clone(),
-        &TransportTiming::default(),
-    );
-
-    // A server that answers every path with its own page.
-    serving(
-        &world,
-        200,
-        "text/html",
-        "<!doctype html>",
-        Some("\"page\""),
-    );
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotFound)
-    );
-    // Its tag was not kept: it is not believed the next time.
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotFound)
-    );
-
-    serving(&world, 404, "text/plain", "", None);
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotFound)
-    );
-
-    serving(&world, 200, "application/json", "{", Some("\"bad\""));
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotJson)
-    );
-    serving(&world, 200, "application/json", "{", Some("\"bad\""));
-    assert_eq!(
-        absent_for(&discovery.read().await),
-        Some(DiscoveryAbsentReason::NotJson)
-    );
-
-    let nowhere = http_discovery(
-        &format!("http://127.0.0.1:9{DISCOVERY_URL_PATH}"),
-        world.http.clone(),
-        &TransportTiming::default(),
-    );
-    assert_eq!(
-        absent_for(&nowhere.read().await),
-        Some(DiscoveryAbsentReason::Unreadable)
-    );
-}
-
 // ── The loopback redirect ───────────────────────────────────────────────
 
 #[tokio::test]
@@ -4618,30 +4488,6 @@ async fn a_service_whose_sign_in_is_never_answered_fails_at_the_callers_deadline
     );
 }
 
-#[tokio::test(start_paused = true)]
-async fn a_launchers_document_that_is_never_served_is_unreadable_at_the_callers_deadline() {
-    let world = World::on_a_still_clock().await;
-    let timing = slow_issuer();
-    let deadline = timing.http_request_timeout;
-    world.never_answers("document");
-    let reader = http_discovery(
-        &format!("{}{DISCOVERY_URL_PATH}", world.origin),
-        world.http.clone(),
-        &timing,
-    );
-
-    let read = world.held_for(reader.read(), deadline).await;
-
-    assert_eq!(absent_for(&read), Some(DiscoveryAbsentReason::Unreadable));
-    match read {
-        DiscoveryRead::DiscoveryAbsent(absent) => assert_eq!(
-            absent.diagnostic.as_deref(),
-            Some("the document was not served within 7500ms")
-        ),
-        other => panic!("{other:?}"),
-    }
-}
-
 // ── The README's examples ───────────────────────────────────────────────
 //
 // Each fenced Rust block of README.md is one of the regions marked below,
@@ -4728,7 +4574,7 @@ async fn a_daemon(
     gateway: &str,
     credential: Credential,
     http: reqwest::Client,
-    mut done: impl FnMut(JobCompleteCommand),
+    mut done: impl FnMut(JobComplete),
 ) -> Result<(), Box<dyn Error>> {
     // <readme:daemon>
     // A service signs in as itself, an agent with an account at the issuer,
@@ -4759,14 +4605,37 @@ async fn a_daemon(
     );
 
     // Every job that completes, from now on.
-    let mut completed = client.job.complete();
-    while let Some(event) = completed.next().await {
-        if let Ok(job) = event {
-            done(job.payload);
+    let mut announced = client.job.announce();
+    while let Some(event) = announced.next().await {
+        // An announcement has the job as it stands.
+        if let Ok(said) = event
+            && let Some(Job::JobComplete(job)) = said.payload.job
+        {
+            done(job);
         }
     }
     // </readme:daemon>
     Ok(())
+}
+
+/// `job-1` as the queue has it once its worker has done it.
+fn completed_job() -> Value {
+    json!({
+        "status": "complete",
+        "metadata": {
+            "id": "job-1", "type": "mark", "userId": "did:web:kb.example:users:u",
+            "created": "2026-01-01T00:00:00.000Z", "revision": 3, "retryCount": 0,
+            "maxRetries": 1,
+        },
+        "params": { "resourceId": "res-1", "motivation": "highlighting" },
+        "attempt": 1,
+        "holder": "did:web:kb.example:agents:worker",
+        "startedAt": "2026-01-01T00:00:01.000Z",
+        "progress": {},
+        "completedAt": "2026-01-01T00:00:02.000Z",
+        "made": { "annotations": 1 },
+        "result": { "found": 1 },
+    })
 }
 
 /// The example's model: the passages of a text it would highlight, each as
@@ -4834,20 +4703,24 @@ async fn a_worker(
         },
     );
 
-    // What it accepts: the `mark` jobs of one motivation.
+    // The worker: what it takes, the `mark` jobs of one motivation, and the
+    // engine it does them with. A program makes each of its workers once,
+    // when it starts, and gives it to whatever client it has.
     let highlighting = MarkJobFilter::new(MarkJobFilterParams {
         motivation: Motivation::Highlighting,
     });
-    let claims = client
-        .job
-        .claim(ClaimOptions::new(vec![highlighting.into()]));
+    let engine = Engine {
+        provider: InferenceProvider::Ollama,
+        model: "gemma3:4b".to_owned(),
+    };
+    let highlighter = Worker::new(vec![highlighting.into()], Some(engine), None);
+    let claims = client.job.claim(&highlighter, None);
 
     // Each job the worker comes to hold, one at a time. The next is claimed
-    // when this one settles.
+    // once the queue has this one's end.
     while let Some(handed) = claims.next().await {
         match handed {
             Ok(HeldJob::Mark(job)) => {
-                job.start(Some(used.clone())).await?;
                 // Your work: read the resource, have its passages quoted,
                 // and commit a highlight of each one the text has.
                 let resource_id = job.resource_id().clone();
@@ -4874,11 +4747,11 @@ async fn a_worker(
                         highlights.push(built);
                     }
                 }
-                let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
                 job.commit(&resource_id, highlights, Some(used.clone()))
                     .await?;
-                // A settle takes the job, so it cannot be settled twice. A
-                // job dropped unsettled is failed, and the queue retries it.
+                // An end takes the job, so it cannot be ended twice. A job
+                // dropped with no end said is failed.
+                let result = MarkJobDone::new(quoted.len() as u64);
                 job.complete(result.into(), Some(used.clone())).await?;
             }
             Ok(HeldJob::Yield(job)) => {
@@ -4890,17 +4763,12 @@ async fn a_worker(
                 job.fail("this worker runs no yield job", never, None)
                     .await?;
             }
-            Err(refusal) => {
-                eprintln!("claim refused: {}", refusal.message);
-                // This credential can never claim. Stop, so that whoever
-                // runs the worker sees it.
-                if refusal.code == Some(BusRequestErrorCode::Unauthorized) {
-                    break;
-                }
-            }
+            // The queue refused, or did not answer. The worker goes on.
+            Err(refusal) => eprintln!("refused: {}", refusal.message),
         }
     }
-    // Stopping fails a job the worker still holds.
+    // Stopping lets go of a job the worker still holds: it waits for
+    // somebody again.
     claims.stop().await;
     // </readme:worker>
     Ok(())
@@ -5078,9 +4946,7 @@ async fn the_daemon_signs_in_as_an_agent_and_is_given_each_completion() {
                 }),
                 http,
                 move |job| {
-                    if let JobCompleteCommand::MarkJobCompleteCommand(job) = job {
-                        let _ = seen.send(job.job_id);
-                    }
+                    let _ = seen.send(job.metadata.id);
                 },
             )
             .await
@@ -5092,8 +4958,8 @@ async fn the_daemon_signs_in_as_an_agent_and_is_given_each_completion() {
     })
     .await;
 
-    let frame = json!({ "channel": "job:complete", "payload": {
-        "resourceId": "res-1", "jobId": "job-1", "jobType": "mark",
+    let frame = json!({ "channel": "job:announce", "payload": {
+        "jobId": "job-1", "job": completed_job(),
     }});
     let event = Bytes::from(format!("event: bus-event\nid: e-1\ndata: {frame}\n\n"));
     for stream in world.staged.streams.lock().unwrap().iter() {
@@ -5114,7 +4980,7 @@ async fn the_daemon_signs_in_as_an_agent_and_is_given_each_completion() {
 }
 
 #[tokio::test]
-async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_handed_and_claims_again()
+async fn the_worker_says_it_is_there_claims_as_its_agent_does_the_job_it_is_handed_and_claims_again()
  {
     let world = World::start().await;
     world.answers([granted(
@@ -5129,8 +4995,11 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
             "maxRetries": 1,
         },
         "params": { "resourceId": "res-1", "motivation": "highlighting" },
+        "attempt": 1,
+        "holder": "did:web:kb.example:agents:worker",
         "startedAt": "2026-01-01T00:00:01.000Z",
         "progress": {},
+        "heardAt": "2026-01-01T00:00:01.000Z",
     }));
     let running = tokio::spawn({
         let (gateway, issuer, http) = (world.origin.clone(), world.issuer(), world.http.clone());
@@ -5153,7 +5022,7 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
             .map(|emit| emit["channel"].as_str().unwrap_or_default().to_owned())
             .collect()
     };
-    // Settling the job is an idle moment, and so the next claim.
+    // The end of the job is an idle moment, and so the next claim.
     until("the worker's second claim", || {
         said()
             .iter()
@@ -5166,11 +5035,11 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
     assert_eq!(
         said(),
         [
+            "job:register-workers",
             "job:claim",
-            "job:start",
             "job:report-progress",
             "mark:commit",
-            "job:complete",
+            "job:settle",
             "job:claim"
         ]
     );
@@ -5180,19 +5049,26 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
         assertion_form(&assertion_table())
     );
     let emitted = world.staged.emitted.lock().unwrap().clone();
+    // It says first which worker it runs, and claims as that one.
+    let listed = &emitted[0]["payload"]["workers"];
+    let id = &listed[0]["id"];
     assert_eq!(
-        emitted[0]["payload"],
-        json!({ "accepts": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }] })
+        listed,
+        &json!([{
+            "id": id,
+            "accepts": [{ "jobType": "mark", "params": { "motivation": "highlighting" } }],
+            "engine": { "provider": "ollama", "model": "gemma3:4b" },
+        }])
     );
-    assert_eq!(emitted[1]["payload"]["jobId"], "job-1");
-    // It says what it did the work with as it starts, commits and completes.
+    assert_eq!(emitted[1]["payload"], json!({ "worker": id }));
+    // It says what it did the work with as it commits and completes.
     let used = json!([{ "name": "gemma3:4b", "provider": "ollama" }]);
-    assert_eq!(emitted[1]["payload"]["instrument"], used);
     // What it committed: one highlight, of the first line of the bytes the
     // gateway served, for the job it holds.
     let commit = &emitted[3]["payload"];
     assert_eq!(commit["instrument"], used);
     assert_eq!(commit["jobId"], "job-1");
+    assert_eq!(commit["attempt"], 1);
     assert_eq!(commit["resourceId"], "res-1");
     let highlights = commit["annotations"].as_array().expect("a batch");
     assert_eq!(highlights.len(), 1);
@@ -5208,12 +5084,12 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
     for set in ["creator", "generator", "wasAttributedTo", "instrument"] {
         assert_eq!(highlights[0].get(set), None, "{set}");
     }
-    // And it reports what it proposed and what the record holds.
+    // And it reports what it found: the record has what it made.
     assert_eq!(
         emitted[4]["payload"],
         json!({
-            "resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1,
-            "result": { "found": 1, "persisted": 1 }, "instrument": used,
+            "jobId": "job-1", "attempt": 1, "outcome": "completed",
+            "result": { "found": 1 }, "instrument": used,
         })
     );
     // Its stream names what claiming and committing read, and nothing else.
@@ -5225,10 +5101,8 @@ async fn the_worker_claims_as_its_agent_says_the_lifecycle_of_the_job_it_is_hand
         world.staged.subscriptions.lock().unwrap()[0]["global"],
         json!(named)
     );
-    // Stopped while it holds nothing, it has failed nothing.
     assert!(!running.is_finished());
     running.abort();
-    assert!(!said().iter().any(|channel| channel == "job:fail"));
 }
 
 #[tokio::test]

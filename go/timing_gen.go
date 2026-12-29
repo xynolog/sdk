@@ -31,12 +31,13 @@ type ClientTiming struct {
 	// end. Each refetch is a request the session's principal pays for, and
 	// another principal's bulk write invalidates an observed key once per event.
 	InvalidationWindow time.Duration
-	// JobAskAgain is jobAskAgainMs: How long a client waits before it asks again
-	// about its jobs, after an ask that failed and may yet be answered (`follow`
+	// JobAskAgain is jobAskAgainMs: How long a client waits before it asks the
+	// queue again, after a request that failed and may yet be answered (`follow`
 	// in definitions/tables/retry/rules.ml): a job's follower for the job's
-	// status, and one that follows every job for the list of them. A client is
-	// told of every change of a job, and asks on no other clock
-	// (contract/JOBS.md § Following a job).
+	// status, one that follows every job for the list of them, and one that
+	// takes jobs to claim, to say who works there or to end an attempt. A client
+	// is told of every change of a job, and asks on no other clock
+	// (contract/JOBS.md § Following a job, contract/WORKER-CONTRACT.md).
 	JobAskAgain time.Duration
 }
 
@@ -64,22 +65,19 @@ type TransportTiming struct {
 	// request that is neither the stream nor an emit: one of the gateway's own
 	// operations (who a token is, a media token, the resource metadata, health,
 	// status), the wait for a resource's bytes to begin arriving, a read of a
-	// resource's description or of its anchored text, a request to the issuer
-	// (its discovery, a grant, a revocation), and a read of a launcher's
-	// discovery document. Unanswered here, the request fails as one that got no
-	// answer. It bounds the read of a refusal's body too, of such a request or
-	// of the request that opens the stream (`streamOpenTimeoutMs`): a body not
-	// read by then is the refusal with none of the gateway's words, refused,
+	// resource's description, and a request to the issuer (its discovery, a
+	// grant, a revocation). Unanswered here, the request fails as one that got
+	// no answer. It bounds the read of a refusal's body too, of such a request
+	// or of the request that opens the stream (`streamOpenTimeoutMs`): a body
+	// not read by then is the refusal with none of the gateway's words, refused,
 	// renewed or retried as any refusal is. Without it, a gateway or an issuer
 	// that accepts a connection and never answers holds a session's start, and
 	// every renewal after it, for as long as the process lives. An upload has no
-	// deadline: how long it takes is how large the resource is. A read of
-	// anchored text may be held by the Archivist while the Smelter reads the
-	// content, and the gateway waits for the Archivist as the Archivist's
-	// document states (definitions/archivist/openapi.ml): this deadline is
-	// longer than its `connectSeconds` and `readSeconds` together, and the hold
-	// is shorter than `readSeconds`, which the compiler's protocol rules
-	// (`compiler/lib/protocol_rules.ml`) hold.
+	// deadline: how long it takes is how large the resource is. The gateway
+	// waits for the Archivist as the Archivist's document states
+	// (definitions/archivist/openapi.ml): this deadline is longer than its
+	// `connectSeconds` and `readSeconds` together, which the compiler's protocol
+	// rules (`compiler/lib/protocol_rules.ml`) hold.
 	HttpRequestTimeout time.Duration
 	// StreamOpenTimeout is streamOpenTimeoutMs: How long a client waits for the
 	// gateway to answer the request that opens its stream (POST /bus/subscribe):

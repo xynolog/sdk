@@ -304,7 +304,7 @@ public sealed partial class TransportTests
             })
             .OfType<BusFrameCasesBusFrame>()
             .First(stated => stated.Channel == BusChannels.BeckonFocus.Name);
-        Assert.False(frame.Payload.TryGetProperty(ProtocolFacts.TraceField, out _), "the case's frame carries a trace");
+        Assert.False(frame.Payload.TryGetProperty(BusChannels.TraceField, out _), "the case's frame carries a trace");
         var received = TelemetrySpans.BusRecv.Replace(TelemetrySpans.Channel, BusChannels.BeckonFocus.Name, StringComparison.Ordinal);
         var begun = new List<Activity>();
         using var listener = decision is { } sampled
@@ -655,9 +655,9 @@ public sealed partial class TransportTests
         Assert.Equal(message, error.Message);
     }
 
-    // sdk/wire/job-cancel-outcomes, played on a request as the wire driver makes one and on the job namespace's cancel: a
-    // cancellation the dispatcher did not act on resolves with `cancelled: false`, and one its store failed, answered
-    // with a message and no code, is rejected (errors/codes.json busRequest).
+    // sdk/wire/job-cancel-outcomes, played on a request as the wire driver makes one and on the job namespace's cancel: an
+    // ask resolves with whether the job is asked to stop and with the job as it stands, and one the dispatcher cannot act
+    // on, answered with a message and no code, is rejected (errors/codes.json busRequest).
     [Fact]
     public async Task ACancellationsOutcomesAreItsReplies()
     {
@@ -694,8 +694,8 @@ public sealed partial class TransportTests
             var typed = client.Job.CancelAsync(requests[at].GetProperty("payload").GetProperty("jobId").Deserialize<JobId>());
             if (settled.TryGetProperty("returns", out var returns))
             {
-                Assert.True(JsonElement.DeepEquals(returns.GetProperty("response"), await asked ?? throw new InvalidOperationException("No response")));
-                Assert.Equal(returns.GetProperty("response").GetProperty("cancelled").GetBoolean(), await typed);
+                Js.Same(returns.GetProperty("response"), await asked);
+                Js.Same(returns.GetProperty("response"), await typed);
             }
             else
             {
@@ -1659,6 +1659,7 @@ public sealed partial class TransportTests
                 new Instrument { Name = "notes-app", Version = "3.1" },
             ],
             JobId = JobId.Parse("j1"),
+            Attempt = new JobAttempt(2),
             IsDraft = true,
             CloneToken = "t1",
             ArchiveOriginal = false,
@@ -1676,7 +1677,7 @@ public sealed partial class TransportTests
         Assert.Equal(form.Except([ResourceUploadField.File, ResourceUploadField.Representation]), texts.Select(part => part.Name));
         Assert.Equal(
             ["A name", "[" + described + "]", "text/plain", "file://a.txt", "en", "[\"Person\"]", "a1", "r1", "Write it.", "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}",
-                """[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.2}},{"name":"notes-app","version":"3.1"}]""", "j1", "true", "t1", "false"],
+                """[{"name":"gemma3:27b","provider":"ollama","settings":{"temperature":0.2}},{"name":"notes-app","version":"3.1"}]""", "j1", "2", "true", "t1", "false"],
             texts.Select(part => part.Text));
 
         var addedForm = MembersOf(typeof(RepresentationUploadField));
@@ -2111,9 +2112,8 @@ public sealed partial class TransportTests
                 "/api/status" => "{\"status\":\"ready\",\"message\":\"ready\",\"version\":\"1\",\"features\":{\"semanticContent\":\"ready\",\"collaboration\":\"ready\"}}",
                 "/api/users/me" => "{\"did\":\"did:web:example.org:users:u\",\"email\":null,\"name\":null,\"image\":null,\"domain\":\"example.org\"}",
                 "/.well-known/oauth-protected-resource" => "{\"resource\":\"http://unit.test\",\"authorization_servers\":[],\"bearer_methods_supported\":[]}",
-                "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
+                "/resources/r1" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
-                "/resources/r1/anchored-text" => "{\"kind\":\"no-map\"}",
                 _ => throw new InvalidOperationException("Unexpected path"),
             };
             if (request.RequestUri?.AbsolutePath == "/.well-known/oauth-protected-resource") Assert.Null(request.Headers.Authorization);
@@ -2129,7 +2129,6 @@ public sealed partial class TransportTests
         using var content = new HttpContentTransport(transport);
         Assert.Equal("one", (await content.GetResourceGraphAsync(ResourceId.Parse("r1"))).Resource.Name);
         Assert.Equal(0, (await content.GetAnnotationsAsync(ResourceId.Parse("r1"))).Total);
-        Assert.NotNull(await content.GetAnchoredTextAsync(ResourceId.Parse("r1")));
     }
 
     [Theory]

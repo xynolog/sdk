@@ -30,7 +30,6 @@ import Xynolog.Internal.Generated.TimingValues (timingValues)
 import Xynolog.Internal.StateTasks qualified as Tasks
 import Xynolog.Internal.Transport qualified as Local
 import Xynolog.ProtocolData qualified as ProtocolData
-import Xynolog.Retry (RetryOptions (..))
 import Xynolog.State.Beckon qualified as Beckon
 import Xynolog.State.Gather qualified as Gather
 import Xynolog.State.Jobs qualified as Jobs
@@ -51,26 +50,6 @@ member _ _ = error "actor case member of nonobject"
 
 decode :: (FromJSON result) => Value -> IO result
 decode value = case fromJSON value of Error diagnostic -> ioError (userError diagnostic); Success result -> pure result
-
--- | The mark job of the id given, as the queue holds it running.
-runningJob :: Value -> Value
-runningJob identity =
-  object
-    [ "status" .= ("running" :: Text),
-      "metadata"
-        .= object
-          [ "id" .= identity,
-            "type" .= ("mark" :: Text),
-            "userId" .= ("did:web:example.org:users:alice" :: Text),
-            "created" .= ("2026-10-01T00:00:00.000Z" :: Text),
-            "revision" .= (2 :: Integer),
-            "retryCount" .= (0 :: Integer),
-            "maxRetries" .= (1 :: Integer)
-          ],
-      "params" .= object ["resourceId" .= ("res-1" :: Text)],
-      "startedAt" .= ("2026-10-01T00:00:01.000Z" :: Text),
-      "progress" .= object []
-    ]
 
 objectFields :: Value -> KM.KeyMap Value
 objectFields (Object fields) = fields
@@ -103,6 +82,10 @@ acts step = case step of
   ProtocolData.ClientStateUnitsStepsItemDispose _ -> True
   ProtocolData.ClientStateUnitsStepsItemReopen _ -> True
   _ -> False
+
+calls :: ProtocolData.ClientStateUnitsStepsItem -> Bool
+calls (ProtocolData.ClientStateUnitsStepsItemInvoke _) = True
+calls _ = False
 
 data Unit = Unit (Map.Map Text (STM Value)) (Map.Map Text (IO Bool)) (Text -> Value -> IO ()) (IO ())
 
@@ -168,13 +151,13 @@ transportValue failed = errorValue ["code" .= Code.transportCode (transportError
 
 jobValue :: Delegation.JobError -> Value
 jobValue failed =
-  errorValue ([("code", String (Code.jobCode (Delegation.jobErrorCode failed)))] ++ maybe [] (\message -> [("message", String message)]) (Delegation.jobErrorMessage failed))
+  errorValue ["code" .= Code.jobCode (Delegation.jobErrorCode failed), "message" .= Delegation.jobErrorMessage failed]
 
 unitOf :: [(Text, STM Value, IO Bool)] -> (Text -> Value -> IO ()) -> IO () -> Unit
 unitOf properties invoke close = Unit (Map.fromList [(name, value) | (name, value, _) <- properties]) (Map.fromList [(name, end) | (name, _, end) <- properties]) invoke close
 
-makeUnit :: Client.Client -> Time.ControlledTime -> Text -> ProtocolData.ClientStateUnitsMadeValue -> IO Unit
-makeUnit client time kind inputs = case kind of
+makeUnit :: Client.Client -> Text -> ProtocolData.ClientStateUnitsMadeValue -> IO Unit
+makeUnit client kind inputs = case kind of
   "beckon" -> do
     unit <- needed "resourceId" (ProtocolData.clientStateUnitsMadeValueResourceId inputs) >>= decode >>= Beckon.newBeckonStateUnit client
     pure
@@ -215,30 +198,28 @@ makeUnit client time kind inputs = case kind of
     unit <- needed "locale" (ProtocolData.clientStateUnitsMadeValueLocale inputs) >>= decode >>= Yield.newYieldStateUnit client
     pure
       ( unitOf
-          [property "isGenerating" (Yield.isGenerating unit), property "progress" (Yield.progress unit), property "outcome" (Yield.outcome unit), delegationProperty "failure" (Yield.failure unit), property "jobId" (Yield.jobId unit)]
+          [property "isGenerating" (Yield.isGenerating unit), property "job" (Yield.job unit), delegationProperty "failure" (Yield.failure unit)]
           ( \name args -> case name of
-              "generate" -> do params <- decode (member "params" args); deadline <- traverse decode (KM.lookup "stallDeadlineMs" (objectFields args)); Yield.generate unit params deadline
-              "dismissProgress" -> atomically (Yield.dismissProgress unit)
+              "generate" -> do params <- decode (member "params" args); askedOf <- traverse decode (KM.lookup "askedOf" (objectFields args)); Yield.generate unit params askedOf
+              "dismissJob" -> atomically (Yield.dismissJob unit)
               _ -> unknown
           )
           (Yield.dispose unit)
       )
   "mark" -> do
     identity <- needed "resourceId" (ProtocolData.clientStateUnitsMadeValueResourceId inputs) >>= decode
-    unit <- Mark.newMarkStateUnit client identity (RetryOptions (Time.now time) (Time.waitUntil time) (pure 0))
+    unit <- Mark.newMarkStateUnit client identity
     pure
       ( unitOf
           [ property "pendingAnnotation" (Mark.pendingAnnotation unit),
             property "delegatingMotivation" (Mark.delegatingMotivation unit),
-            property "progress" (Mark.progress unit),
-            property "progressMotivation" (Mark.progressMotivation unit),
-            delegationProperty "failure" (Mark.failure unit),
-            property "jobId" (Mark.jobId unit)
+            property "job" (Mark.job unit),
+            delegationProperty "failure" (Mark.failure unit)
           ]
           ( \name args -> case name of
-              "requestDelegate" -> decode (member "params" args) >>= Mark.requestDelegate unit
+              "requestDelegate" -> do params <- decode (member "params" args); askedOf <- traverse decode (KM.lookup "askedOf" (objectFields args)); Mark.requestDelegate unit params askedOf
               "cancelPending" -> atomically (Mark.cancelPending unit)
-              "dismissProgress" -> atomically (Mark.dismissProgress unit)
+              "dismissJob" -> atomically (Mark.dismissJob unit)
               _ -> unknown
           )
           (Mark.dispose unit)
@@ -285,7 +266,7 @@ makeRig time expanded config = do
   inputCell <- newEmptyTMVarIO
   serial <- newTVarIO (0 :: Integer)
   let clock = Bus.BusOptions (Time.now time) (Time.waitUntil time) (atomically $ do modifyTVar' serial (+ 1); Text.pack . show <$> readTVar serial)
-      content = Content.ContentTransport (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ _ _ _ -> unexpected) (\_ _ -> unexpected) (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ _ -> unexpected) (pure ())
+      content = Content.ContentTransport (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ _ _ -> unexpected) (\_ _ _ _ -> unexpected) (\_ _ -> unexpected) (\_ _ -> unexpected) (\_ _ _ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ -> unexpected) (\_ _ -> unexpected) (pure ())
       send envelope = do
         atomically (modifyTVar' sent (++ [envelope]))
         queued <- atomically $ do
@@ -294,15 +275,7 @@ makeRig time expanded config = do
           case Map.findWithDefault [] channel allReplies of
             [] -> pure Nothing
             first : rest -> writeTVar replies (Map.insert channel rest allReplies) >> pure (Just first)
-        let input = Object (busFramePayloadAdditionalProperties (busFramePayload envelope))
-            channel = busFrameChannel envelope
-            jobs = ProtocolData.clientStateUnitsTransportAnswers config == ProtocolData.ClientStateUnitsAnswersJobs
-            auto
-              | Just reply <- queued = Just reply
-              | jobs && channel == Channel.channelName Channel.JobCreate = Just (object ["jobId" .= ("job-1" :: Text)])
-              | jobs && channel == Channel.channelName Channel.JobStatusRequested = Just (runningJob (member "jobId" input))
-              | otherwise = Nothing
-        case auto of
+        case queued of
           Nothing | ProtocolData.clientStateUnitsTransportAnswers config == ProtocolData.ClientStateUnitsAnswersNever -> pure ()
           Nothing -> throwIO (BusRequestError Code.BusRequestRejected "scripted refusal" Nothing)
           Just reply -> Tasks.fork tasks $ do
@@ -351,7 +324,7 @@ actorCases protocol = do
               (busFrameChannel (Local.wireFrame frame) `elem` channels)
               (modifyTVar' notes (++ [Local.wireFrame frame]))
           Local.FrameRejected _ -> throwSTM (userError "valid actor signal was refused")
-        units <- traverse (makeUnit client time (ProtocolData.clientStateUnitsCasesItemUnit row)) (ProtocolData.clientStateUnitsCasesItemMade row)
+        units <- traverse (makeUnit client (ProtocolData.clientStateUnitsCasesItemUnit row)) (ProtocolData.clientStateUnitsCasesItemMade row)
         let lookupUnit name = maybe (ioError (userError "unknown named actor")) pure (KM.lookup (Key.fromText name) units)
             closeUnits = foldr finally detach [end | Unit _ _ _ end <- KM.elems units]
             requested channel nth = do
@@ -365,13 +338,16 @@ actorCases protocol = do
                   (ProtocolData.clientStateUnitsCorrelationIdObjectSent earlier)
                   (fromInteger (ProtocolData.clientStateUnitsCorrelationIdObjectNth earlier))
             frameOf name correlation payload = BusFrame name correlation (BusFramePayload (objectFields (expanded payload))) Nothing
-            run = forM_ (ProtocolData.clientStateUnitsCasesItemSteps row) $ \step -> do
+            steps = ProtocolData.clientStateUnitsCasesItemSteps row
+            run = forM_ (zip (False : map calls steps) steps) $ \(afterACall, step) -> do
               when (acts step) (atomically (writeTVar settled False))
               case step of
                 ProtocolData.ClientStateUnitsStepsItemString -> Time.settle >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemPass passed ->
                   Time.advance time (round (duration (ProtocolData.clientStateUnitsStepsItemPassPass passed) * 1000000)) >> atomically (writeTVar settled True)
                 ProtocolData.ClientStateUnitsStepsItemInvoke invoked -> do
+                  -- The table states what was sent in order, and a unit promises none between two calls.
+                  when afterACall Time.settle
                   Unit _ _ invoke _ <- lookupUnit (ProtocolData.clientStateUnitsInvokeOf invoked)
                   invoke (ProtocolData.clientStateUnitsInvokeInvoke invoked) (Object (fmap expanded (ProtocolData.clientStateUnitsInvokeArgs invoked)))
                 ProtocolData.ClientStateUnitsStepsItemSay said ->

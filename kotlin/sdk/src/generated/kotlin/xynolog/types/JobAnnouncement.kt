@@ -11,7 +11,7 @@ import xynolog.Generated
 import xynolog.identifiers.JobId
 import xynolog.identifiers.UserId
 
-/** How a job stands, which the dispatcher tells every client each time it has written a change of one: created, claimed, its progress recorded, asked to stop, put back to `pending`, or ended; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it. */
+/** How a job stands, which the dispatcher tells every client each time it has written a change of one: asked for, taken, its progress recorded, asked to stop, waiting again, or ended; when a job that waits may be claimed that was passed over; and when the queue lets go of one. It says what a status would. One may be said more than once, and two that carry a job may arrive in either order: the one whose job has the higher `metadata.revision` is the later. That the queue has let go of a job is the last said of it. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys
@@ -23,7 +23,7 @@ public data class JobAnnouncement(
     /** The job's id, its `metadata.id`. */
     @get:JvmExposeBoxed
     public val jobId: JobId,
-    /** The job as `job:status-result` gives it: a `yield` job's params are without their `context`. Absent: the queue has let go of the job, and has it no longer. */
+    /** The job. Absent: the queue has let go of it, or never had one of this id, and has it no longer. */
     public val job: Job? = null,
 ) {
     /** How Java makes a `JobAnnouncement`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

@@ -22,6 +22,7 @@ public data class YieldCloneCreateCommand(
     /** What the emitter does this with, each thing by its name, when they say: a model, an application, a pen. The knowledge base records it on each event this command appends, beside the emitter's DID, as their own word. Unlike `_userId`, which the gateway sets, nothing checks it. */
     public val instrument: kotlin.collections.List<Instrument>? = null,
     public val token: String,
+    /** What the copy is called. Not empty, and at most 1024 code points. */
     public val name: String,
     /** Where the caller already wrote the clone's bytes — an instruction, not a copy of the stored fact (that lives on the clone's display). It names a file that is there already and that no resource holds, by whatever name of the place, though the file be gone. Working-tree URI, only file:// is supported. */
     public val storageUri: String,

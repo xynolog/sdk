@@ -329,13 +329,16 @@ fn the_module_builds_with_what_the_table_names_and_with_nothing_else() {
     );
     let readers = xynolog_protocol_data::annotations_reader_cases(&protocol::root())
         .expect("the table reads as its type");
-    let readers = names(&readers.readers);
-    // A public function of the module that is no reader is a builder.
+    let of_a_rectangle = xynolog_protocol_data::annotations_pdf_fragment_cases(&protocol::root())
+        .expect("the table reads as its type");
+    let others = [names(&readers.readers), names(&of_a_rectangle.functions)].concat();
+    // A public function of the module that is no reader, and neither of the two
+    // of a rectangle on a page of a PDF, is a builder.
     let mut builders: Vec<&str> = source
         .lines()
         .filter_map(|line| line.strip_prefix("pub fn "))
         .map(|rest| rest.split(['(', '<']).next().expect("a name"))
-        .filter(|name| !readers.iter().any(|reader| reader == name))
+        .filter(|name| !others.iter().any(|other| other == name))
         .collect();
     builders.sort_unstable();
     assert_eq!(builders, names(&table().builders));

@@ -179,8 +179,8 @@ describe('CommentsPanel Component', () => {
     resourceId: resourceId('res-1'),
     annotations: mockComments.empty,
     pendingAnnotation: null,
-    jobId: null,
-    cancelled: false,
+    job: null,
+    failure: null,
   };
 
   beforeEach(() => {

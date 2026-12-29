@@ -3,6 +3,7 @@
 module Main (main) where
 
 import ActorCases (actorCases)
+import AnchoredTextCases (anchoredTextCases)
 import AnnotationCases (annotationCases)
 import AnswerCases (answerCases)
 import BinaryCases (binaryCases)
@@ -10,8 +11,9 @@ import BusCases (busCases)
 import BusLogCases (busLogCases)
 import CacheCases (cacheCases)
 import CacheDocumentCases (cacheDocumentCases)
+import ChannelFactsCases (channelFactsCases)
 import ClientAssertionCases (clientAssertionCases)
-import ClockCases (cacheClockCases, clientClockCases, clockCensus, discoveryClockCases, httpClockCases)
+import ClockCases (cacheClockCases, clientClockCases, clockCensus, httpClockCases)
 import Control.Monad (forM, forM_, unless)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', parseJSON, toJSON)
 import Data.Aeson.Key qualified as Key
@@ -22,7 +24,7 @@ import Data.ByteString.Char8 qualified as Char8
 import Data.Either (isLeft)
 import Data.Foldable (toList)
 import Data.IORef (modifyIORef', newIORef, readIORef)
-import Data.List (find, isPrefixOf, isSuffixOf)
+import Data.List (isPrefixOf, isSuffixOf)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -30,14 +32,13 @@ import Data.Text qualified as T
 import Data.Vector qualified as V
 import DelegationCases (delegationCases)
 import DeriveViewsCases (deriveViewsCases)
-import Discovery (discoveryCases)
 import FlowCases (flowCases)
 import FrameCases (frameCases)
 import GHC.IO.Encoding (setFileSystemEncoding)
 import GatewayCases (gatewayCases)
 import HeldCases (heldCases, heldClockCases)
+import HeldTraceCases (heldTraceCases)
 import HttpCases (httpCases)
-import HttpDiscoveryCases (httpDiscoveryCases)
 import IdentityCases (identityCases)
 import IssuerCases (accountTokenClockCases, agentClockCases, deviceClockCases, issuerCases, serviceTokenCases)
 import JobsCases (jobsCases)
@@ -54,6 +55,7 @@ import RegistryRuntimeCases (registryRuntimeCases)
 import ResourceCases (resourceCases)
 import Runtime (runtimeCases)
 import SessionCases (sessionCases, sessionClockCases)
+import SettleCases (settleCases)
 import ShapeCases (shapeCases)
 import SignInStoreCases (signInStoreCases, storeWriter)
 import StateUnitCases (stateUnitCases)
@@ -70,7 +72,7 @@ import VocabularyCases (vocabularyCases)
 import WorkerCases (workerCases)
 import Xynolog.Channels qualified as Channels
 import Xynolog.Internal.Codec (Kind (..), Signature (..), admittedBy, readMember)
-import Xynolog.Internal.Generated.ChannelRoundTrip (channelMetadata, roundTripChannel)
+import Xynolog.Internal.Generated.ChannelRoundTrip (roundTripChannel)
 import Xynolog.Internal.Generated.ErrorRoundTrip (roundTripError)
 import Xynolog.Internal.Generated.FaultSaidRows (faultSaidRows)
 import Xynolog.Internal.Generated.RoundTrip (enumerationCases, holdingUnnamed, roundTrip, unionMembers)
@@ -81,7 +83,7 @@ import Xynolog.ProtocolData qualified as ProtocolData
 import Xynolog.Refusals (said)
 import Xynolog.Retry qualified as Retry
 import Xynolog.ServiceTables (serviceTables)
-import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutStreamsResourcePath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
+import Xynolog.ServiceTexts (archivistLayoutEventFileName, archivistLayoutViewPath, archivistMessagesRefusalsUnassignedJob, gatewayMessagesMessagesNotFound)
 import Xynolog.Timing.Settings qualified as Settings
 import Xynolog.Types qualified as Types
 import Xynolog.WireJson (wireJson)
@@ -216,7 +218,7 @@ serviceTextCases = do
         == "mark:commit refused: cites job job-1, but the log of res-1 holds no assignment of it, and the job did not make it"
     )
   require "a text with no placeholder was not its text" (gatewayMessagesMessagesNotFound == "Not found")
-  require "a path was not filled" (archivistLayoutStreamsResourcePath "2b/bb" "res-1" == ".xynolog/events/2b/bb/res-1")
+  require "a path was not filled" (archivistLayoutViewPath "2b/bb" "res-1" == "resources/2b/bb/res-1.json")
   require "an event file's number was not written in its digits" (archivistLayoutEventFileName 7 == "events-000007.jsonl")
   require "an event file's number past its digits was cut" (archivistLayoutEventFileName 1234567 == "events-1234567.jsonl")
   forM_ serviceTextRows $ \(function, table, place, filled) ->
@@ -363,28 +365,18 @@ corpusCases protocol = do
 -- as stated.
 numbersWrittenBack :: FilePath -> IO ()
 numbersWrittenBack protocol = do
-  sdk <- ProtocolData.sdkSuite protocol
-  worker <- ProtocolData.workerSuite protocol
-  let stated suite caseName name = do
-        value <- maybe (ioError (userError ("the corpus has no case " ++ T.unpack caseName))) (pure . ProtocolData.corpusCaseJson) (find ((== caseName) . ProtocolData.corpusCaseName) suite)
-        case [bound | Object step <- steps value, Just bound <- [KM.lookup name (object (at "let" (Object step)))]] of
-          bound : _ -> pure bound
-          [] -> ioError (userError (T.unpack caseName ++ " lets no " ++ T.unpack (Key.toText name)))
-      steps value = case at "steps" value of
-        Array items -> toList items
-        _ -> []
-  anchored <- stated sdk "content-read" "anchored"
-  expectRoundTrip "ExtractedText" anchored
-  job <- stated worker "claim-on-start" "job"
-  -- The job's params less JobParams' resourceId, which the verb's params do not hold.
-  expectRoundTrip "HighlightingJobParams" (Object (KM.delete "resourceId" (object (at "params" job))))
+  unpackCases <- ProtocolData.textUnpackCasesTableCases <$> ProtocolData.textUnpackCases protocol
+  let confidentlyRead = [text | ProtocolData.TextUnpackCasesCasesItemUnpacked row <- unpackCases, let text = ProtocolData.textUnpackCasesUnpackedUnpacked row, Object fields <- [text], KM.member "ocrConfidence" fields]
+  require "no text of the table states its confidence" (not (null confidentlyRead))
+  mapM_ (expectRoundTrip "ExtractedText") confidentlyRead
   putStrLn "PASS corpus numbers written back as stated"
 
 -- | The names a case uses that its driver binds, not its steps: the resources
--- and annotations it writes, and who signs in.
+-- and annotations it writes, who signs in, and the ids a worker's program
+-- makes, for itself and for each worker.
 corpusBound :: KM.KeyMap Value
 corpusBound =
-  KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2"]]
+  KM.fromList [(Key.fromText key, String key) | key <- ["r1", "r2", "r3", "a1", "a2", "run", "worker"]]
     <> KM.fromList [(Key.fromText key, String ("did:web:example.org:users:" <> key)) | key <- ["client", "participant"]]
 
 -- | Each channel of the bus registry, by its name, with what its corpus
@@ -434,7 +426,7 @@ timingRecordCases timing held table = do
 
 -- | Each error vocabulary refuses a code it does not hold; each timing record
 -- holds the table's rows it is the home of, each overridable, and refuses a
--- malformed override; and the discovery reason refuses one it does not hold.
+-- malformed override.
 factCases :: FilePath -> IO ()
 factCases protocol = do
   errors <- toJSON <$> ProtocolData.errorsCodes protocol
@@ -457,10 +449,7 @@ factCases protocol = do
     ]
     $ \invalid ->
       require "malformed timing override was accepted" (isLeft (Settings.withOverrides Settings.protocolTransportTiming invalid))
-  require
-    "unknown discovery reason was accepted"
-    (isLeft (roundTrip "DiscoveryAbsentReason" (String "__unknown_test_reason")))
-  putStrLn "PASS every error vocabulary and the discovery reason refuse what they do not hold, and each timing record holds its rows"
+  putStrLn "PASS every error vocabulary refuses what it does not hold, and each timing record holds its rows"
 
 -- | A row of the retry table, as its rule's decision is asked it.
 data Decision = Decision
@@ -614,6 +603,7 @@ runCases root = do
   identityCases protocol
   annotationCases protocol
   deriveViewsCases protocol
+  settleCases
   stateUnitCases protocol
   flowCases protocol
   actorCases protocol
@@ -630,6 +620,7 @@ runCases root = do
   requiredWalkerCases
   putStrLn "PASS Required-table samples, null presence, open members, exact numbers and enums"
   resourceCases protocol
+  anchoredTextCases protocol
   frameCases protocol
   shapeCases protocol
   textCases protocol
@@ -642,22 +633,11 @@ runCases root = do
   faultSaidCases
   putStrLn "PASS each text of the services' tables filled by its function"
   channelCases
+  channelFactsCases protocol
   factCases protocol
   retryCases protocol
-  metadata <-
-    either (ioError . userError) pure (sampleNamed "JobMetadata")
-      >>= either (ioError . userError) pure . parseEither parseJSON
-  workerCases protocol metadata
+  workerCases protocol
   gatewayCases protocol
-  kb <-
-    either (ioError . userError) pure (sampleNamed "DiscoveredKB")
-      >>= either (ioError . userError) pure . parseEither parseJSON
-  document <-
-    either (ioError . userError) pure (sampleNamed "DiscoveryDocument")
-      >>= either (ioError . userError) pure . parseEither parseJSON
-  discoveryCases kb document
-  httpDiscoveryCases document
-  discoveryClock <- discoveryClockCases protocol kb
   command <-
     either (ioError . userError) pure (sampleNamed "FrameAddEntityTypeCommand")
       >>= either (ioError . userError) pure . parseEither parseJSON
@@ -674,11 +654,7 @@ runCases root = do
   busCases protocol command browse event (failureRows ++ [(Nothing, fallback, Nothing), (Just "__unknown_test_code", fallback, Nothing)])
   answerCases protocol
   schemaFixtures <- traverse (either (ioError . userError) pure . sample 0) schemaShapes
-  -- A payload a channel names by no component schema, an envelope or the
-  -- empty payload, is sampled from the channel's own shape.
-  channelFixtures <- forM Channels.channelNames $ \name -> do
-    (_, named, _) <- either (ioError . userError) pure (channelMetadata name)
-    (named,) <$> either (ioError . userError) pure (sample 0 (channelShape name))
+  channelFixtures <- forM Channels.channelNames $ \name -> (name,) <$> either (ioError . userError) pure (sample 0 (channelShape name))
   let fixtures = Map.union schemaFixtures (Map.fromList channelFixtures)
   registryRuntimeCases fixtures
   testingCases fixtures
@@ -695,14 +671,15 @@ runCases root = do
   accountTokenClock <- accountTokenClockCases protocol fixtures
   sessionCases protocol fixtures
   sessionClock <- sessionClockCases protocol fixtures
-  delegationCases fixtures
+  delegationCases
   surfaceCases root protocol fixtures
   vocabularyCases
   clientClock <- clientClockCases protocol fixtures
   refreshCases protocol fixtures
-  heldCases protocol corpusBound [(stated, code) | (Just stated, code, _) <- failureRows] fixtures
-  heldClock <- heldClockCases protocol fixtures
-  clockCensus protocol (concat [saveClock, httpClock, discoveryClock, deviceClock, agentClock, accountTokenClock, sessionClock, clientClock, heldClock])
+  heldCases protocol [(stated, code) | (Just stated, code, _) <- failureRows]
+  heldTraceCases
+  heldClock <- heldClockCases protocol
+  clockCensus protocol (concat [saveClock, httpClock, deviceClock, agentClock, accountTokenClock, sessionClock, clientClock, heldClock])
   httpCases root protocol fixtures
   corpusCases protocol
   numbersWrittenBack protocol

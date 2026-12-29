@@ -8,7 +8,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A job waiting for a worker to claim it. */
+/** A job that waits for somebody to take it. */
 @Generated
 @Serializable
 public data class JobPending(
@@ -16,13 +16,19 @@ public data class JobPending(
     public val status: JobPendingStatus = JobPendingStatus.Pending,
     public val metadata: JobMetadata,
     public val params: JobParams,
+    /** Absent while nobody has taken the job before. */
+    public val lastAttempt: JobLastAttempt? = null,
 ) : Job {
     /** How Java makes a `JobPending`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val metadata: JobMetadata,
         private val params: JobParams,
     ) {
-        public fun build(): JobPending = JobPending(metadata = metadata, params = params)
+        private var lastAttempt: JobLastAttempt? = null
+
+        public fun lastAttempt(lastAttempt: JobLastAttempt?): Builder = apply { this.lastAttempt = lastAttempt }
+
+        public fun build(): JobPending = JobPending(metadata = metadata, params = params, lastAttempt = lastAttempt)
     }
 
     public companion object {

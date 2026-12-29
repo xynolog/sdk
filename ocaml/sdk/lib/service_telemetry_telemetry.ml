@@ -441,12 +441,10 @@ let table : t =
        [
          ((Dispatcher : services_item), [ "bus" ]);
          ((Archivist : services_item), [ "bus" ]);
-         ( (Worker : services_item),
-           [ "bus"; "content.put"; "content.get"; "content.get_anchored_text" ]
-         );
+         ((Worker : services_item), [ "bus"; "content.put"; "content.get" ]);
          ((Weaver : services_item), [ "bus" ]);
          ((Smelter : services_item), [ "bus" ]);
-         ((Librarian : services_item), [ "bus"; "content.get_anchored_text" ]);
+         ((Librarian : services_item), [ "bus"; "content.get" ]);
        ];
      resource =
        [
@@ -499,11 +497,11 @@ let table : t =
               "The DID of the knowledge base the service serves: `kb_did` of \
                its document's `kb.domain`, or, for the Archivist, which reads \
                what the knowledge base says of itself from its tree, of the \
-               `site.domain` its committed `.xynolog/config.yaml` names. A \
-               service that serves several knowledge bases names none in its \
-               resource, and carries `xynolog.kb` instead on each span and \
-               data point of its own rows that list it: the DID of the \
-               knowledge base whose job the work was.";
+               `site.domain` its committed project file names. A service that \
+               serves several knowledge bases names none in its resource, and \
+               carries `xynolog.kb` instead on each span and data point of its \
+               own rows that list it: the DID of the knowledge base whose job \
+               the work was.";
             default = None;
           }
            : resource_item);
@@ -553,7 +551,7 @@ let table : t =
             services = [ (Gateway : services_item) ];
             kind = (Server : kind);
             when_ = (Traffic : when_);
-            meaning = "A read of a resource's bytes.";
+            meaning = "A read of a resource's bytes, or of its description.";
             attributes =
               [
                 ({ key = "resource.id"; only = None; values = None }
@@ -588,45 +586,11 @@ let table : t =
           }
            : spans_item);
          ({
-            name = "archivist.resources.describe";
-            services = [ (Gateway : services_item) ];
-            kind = (Client : kind);
-            when_ = (Traffic : when_);
-            meaning = "A JSON-LD description asked of the Archivist.";
-            attributes =
-              [
-                ({
-                   key = "peer.service";
-                   only = None;
-                   values = Some [ (String "archivist" : values_item) ];
-                 }
-                  : attributes_item);
-              ];
-          }
-           : spans_item);
-         ({
             name = "archivist.resources.annotations";
             services = [ (Gateway : services_item) ];
             kind = (Client : kind);
             when_ = (Traffic : when_);
             meaning = "A resource's annotations asked of the Archivist.";
-            attributes =
-              [
-                ({
-                   key = "peer.service";
-                   only = None;
-                   values = Some [ (String "archivist" : values_item) ];
-                 }
-                  : attributes_item);
-              ];
-          }
-           : spans_item);
-         ({
-            name = "archivist.resources.anchored_text";
-            services = [ (Gateway : services_item) ];
-            kind = (Client : kind);
-            when_ = (Traffic : when_);
-            meaning = "A resource's anchored text asked of the Archivist.";
             attributes =
               [
                 ({
@@ -660,7 +624,8 @@ let table : t =
             services = [ (Gateway : services_item) ];
             kind = (Client : kind);
             when_ = (Traffic : when_);
-            meaning = "Bytes read from the Archivist.";
+            meaning =
+              "A resource's bytes, or its description, read from the Archivist.";
             attributes =
               [
                 ({
@@ -678,7 +643,9 @@ let table : t =
             kind = (Client : kind);
             when_ = (Traffic : when_);
             meaning =
-              "A scope's persisted events read from the Archivist for a replay.";
+              "A scope's persisted events read from the Archivist: those a \
+               replay sends, or none and the number of the last, which is \
+               where the scope begins.";
             attributes =
               [
                 ({
@@ -696,8 +663,8 @@ let table : t =
             kind = (Consumer : kind);
             when_ = (Traffic : when_);
             meaning =
-              "A job a worker held, from the claim that handed it over to its \
-               conclusion.";
+              "A job a worker held, from the claim that handed it over to the \
+               end of its attempt.";
             attributes =
               [
                 ({
@@ -722,6 +689,17 @@ let table : t =
                          (String "assessing" : values_item);
                          (String "linking" : values_item);
                          (String "tagging" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+                ({
+                   key = "job.yields";
+                   only = Some "on a yield job";
+                   values =
+                     Some
+                       [
+                         (String "resource" : values_item);
+                         (String "anchored-text" : values_item);
                        ];
                  }
                   : attributes_item);
@@ -871,7 +849,7 @@ let table : t =
             unit = None;
             when_ = (Traffic : when_);
             planes = None;
-            meaning = "Resumes answered with a gap, by the gap's reason.";
+            meaning = "Gaps the streams' scopes were sent, by the gap's reason.";
             attributes =
               [
                 ({ key = "bus.resume_gap.reason"; only = None; values = None }
@@ -1162,6 +1140,41 @@ let table : t =
           }
            : metrics_item);
          ({
+            name = "xynolog.steward.resources";
+            services = [ (Dispatcher : services_item) ];
+            instrument = (Gauge : instrument);
+            unit = None;
+            when_ = (Export : when_);
+            planes = None;
+            meaning =
+              "The resources that lack what a rule says must hold, by what the \
+               Steward last found of each. `waits`: a job that makes it so is \
+               open. `later`: it is asked for again, by the rule's `retry` or \
+               once the rule goes on. `gives-up`: it is not asked for again, \
+               which is the number to watch. `unread`: what the rule wants to \
+               know of it could not be read, and is read again after \
+               `askAgainMs`.";
+            attributes =
+              [
+                ({ key = "job.rule"; only = None; values = None }
+                  : attributes_item);
+                ({
+                   key = "job.rule.outcome";
+                   only = None;
+                   values =
+                     Some
+                       [
+                         (String "waits" : values_item);
+                         (String "later" : values_item);
+                         (String "gives-up" : values_item);
+                         (String "unread" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+              ];
+          }
+           : metrics_item);
+         ({
             name = "xynolog.vector.index.size";
             services = [ (Smelter : services_item) ];
             instrument = (Gauge : instrument);
@@ -1246,7 +1259,7 @@ let table : t =
             unit = None;
             when_ = (Traffic : when_);
             planes = None;
-            meaning = "The jobs a worker concluded, by how.";
+            meaning = "The attempts a worker ended, by how.";
             attributes =
               [
                 ({
@@ -1275,6 +1288,17 @@ let table : t =
                  }
                   : attributes_item);
                 ({
+                   key = "job.yields";
+                   only = Some "on a yield job";
+                   values =
+                     Some
+                       [
+                         (String "resource" : values_item);
+                         (String "anchored-text" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+                ({
                    key = "job.outcome";
                    only = None;
                    values =
@@ -1282,7 +1306,7 @@ let table : t =
                        [
                          (String "completed" : values_item);
                          (String "failed" : values_item);
-                         (String "cancelled" : values_item);
+                         (String "released" : values_item);
                        ];
                  }
                   : attributes_item);
@@ -1327,6 +1351,17 @@ let table : t =
                  }
                   : attributes_item);
                 ({
+                   key = "job.yields";
+                   only = Some "on a yield job";
+                   values =
+                     Some
+                       [
+                         (String "resource" : values_item);
+                         (String "anchored-text" : values_item);
+                       ];
+                 }
+                  : attributes_item);
+                ({
                    key = "job.outcome";
                    only = None;
                    values =
@@ -1334,7 +1369,7 @@ let table : t =
                        [
                          (String "completed" : values_item);
                          (String "failed" : values_item);
-                         (String "cancelled" : values_item);
+                         (String "released" : values_item);
                        ];
                  }
                   : attributes_item);

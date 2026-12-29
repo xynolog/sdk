@@ -177,6 +177,107 @@ let identity_users_list :
     result_schema = "https://xynolog.org/protocol/IdentityUsersListResult.json";
   }
 
+let identity_workers_list :
+    ([ `IdentityWorkersListParams ], [ `IdentityWorkersListResult ]) Method.t =
+  {
+    Method.name = "identity.workers.list";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.identity_workers_list_params;
+    result = Models.identity_workers_list_result;
+    params_schema =
+      "https://xynolog.org/protocol/IdentityWorkersListParams.json";
+    result_schema =
+      "https://xynolog.org/protocol/IdentityWorkersListResult.json";
+  }
+
+let identity_workers_grant :
+    ([ `IdentityWorkersGrantParams ], [ `IdentityWorkersGrantResult ]) Method.t
+    =
+  {
+    Method.name = "identity.workers.grant";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.identity_workers_grant_params;
+    result = Models.identity_workers_grant_result;
+    params_schema =
+      "https://xynolog.org/protocol/IdentityWorkersGrantParams.json";
+    result_schema =
+      "https://xynolog.org/protocol/IdentityWorkersGrantResult.json";
+  }
+
+let identity_workers_revoke :
+    ([ `IdentityWorkersRevokeParams ], [ `IdentityWorkersListResult ]) Method.t
+    =
+  {
+    Method.name = "identity.workers.revoke";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.identity_workers_revoke_params;
+    result = Models.identity_workers_list_result;
+    params_schema =
+      "https://xynolog.org/protocol/IdentityWorkersRevokeParams.json";
+    result_schema =
+      "https://xynolog.org/protocol/IdentityWorkersListResult.json";
+  }
+
+let workers_list : ([ `WorkersListParams ], [ `WorkersListResult ]) Method.t =
+  {
+    Method.name = "workers.list";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.workers_list_params;
+    result = Models.workers_list_result;
+    params_schema = "https://xynolog.org/protocol/WorkersListParams.json";
+    result_schema = "https://xynolog.org/protocol/WorkersListResult.json";
+  }
+
+let workers_add : ([ `WorkersAddParams ], [ `MachineWorker ]) Method.t =
+  {
+    Method.name = "workers.add";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.workers_add_params;
+    result = Models.machine_worker;
+    params_schema = "https://xynolog.org/protocol/WorkersAddParams.json";
+    result_schema = "https://xynolog.org/protocol/MachineWorker.json";
+  }
+
+let workers_remove : ([ `WorkersRemoveParams ], [ `WorkersListResult ]) Method.t
+    =
+  {
+    Method.name = "workers.remove";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.workers_remove_params;
+    result = Models.workers_list_result;
+    params_schema = "https://xynolog.org/protocol/WorkersRemoveParams.json";
+    result_schema = "https://xynolog.org/protocol/WorkersListResult.json";
+  }
+
+let workers_give : ([ `WorkersGiveParams ], [ `MachineWorker ]) Method.t =
+  {
+    Method.name = "workers.give";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.workers_give_params;
+    result = Models.machine_worker;
+    params_schema = "https://xynolog.org/protocol/WorkersGiveParams.json";
+    result_schema = "https://xynolog.org/protocol/MachineWorker.json";
+  }
+
+let workers_withdraw : ([ `WorkersWithdrawParams ], [ `MachineWorker ]) Method.t
+    =
+  {
+    Method.name = "workers.withdraw";
+    exclusive = true;
+    sends = [ "notifications/progress" ];
+    params = Models.workers_withdraw_params;
+    result = Models.machine_worker;
+    params_schema = "https://xynolog.org/protocol/WorkersWithdrawParams.json";
+    result_schema = "https://xynolog.org/protocol/MachineWorker.json";
+  }
+
 let logs_follow : ([ `LogsFollowParams ], [ `LogsFollowResult ]) Method.t =
   {
     Method.name = "logs.follow";

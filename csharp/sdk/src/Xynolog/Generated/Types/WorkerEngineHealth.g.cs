@@ -7,7 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record WorkerEngineHealth
 {
-    [global::Xynolog.Serialization.Wire("engine")] public required global::Xynolog.Types.Engine Engine { get; init; }
+    [global::Xynolog.Serialization.Wire("engine")] public global::Xynolog.Types.Engine? Engine { get; init; }
     [global::Xynolog.Serialization.Wire("jobs")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.JobFilter> Jobs { get; init; }
     [global::Xynolog.Serialization.Wire("lastQueuedEventAt")] public required string? LastQueuedEventAt { get; init; }
     [global::Xynolog.Serialization.Wire("lastClaimAt")] public required string? LastClaimAt { get; init; }

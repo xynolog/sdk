@@ -17,8 +17,6 @@ public class Channel<P> internal constructor(
     /** The channel's name, as the registry and the wire spell it. */
     public val name: String,
     internal val payload: KSerializer<P>,
-    /** The members beginning `_` that its payload declares: what the gateway stamps on a frame that is the payload's own. */
-    internal val stamps: Set<String>,
 ) {
     override fun toString(): String = name
 }
@@ -33,8 +31,6 @@ public class ScopedChannel<P> internal constructor(
     /** The channel's name, as the registry and the wire spell it. */
     public val name: String,
     internal val payload: KSerializer<P>,
-    /** The members beginning `_` that its payload declares. */
-    internal val stamps: Set<String>,
 ) {
     override fun toString(): String = name
 }

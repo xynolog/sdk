@@ -3,8 +3,7 @@ package annotations
 // Where a span of a PDF's text is on its pages.
 //
 // An annotation of a PDF is anchored by rectangles on its pages, so a span of
-// the PDF's anchored text is located: one rectangle for each line it touches,
-// each written as an RFC 3778 fragment.
+// the PDF's anchored text is located: one rectangle for each line it touches.
 // protocol/specs/src/annotations/pdf-locate-cases.json holds the rule, for this and for
 // every other SDK.
 //
@@ -13,10 +12,8 @@ package annotations
 
 import (
 	"cmp"
-	"fmt"
 	"math"
 	"slices"
-	"strconv"
 
 	"github.com/xynolog/sdk/go/api"
 )
@@ -98,19 +95,4 @@ func locate(anchored api.AnchoredText, start, end int) ([]api.PdfTextItem, []api
 		}
 	}
 	return overlapping, rectangles
-}
-
-// decimal is a number as the shortest decimal that reads back as it, with no
-// exponent: a whole number has no point.
-func decimal(number float64) string {
-	if number == math.Trunc(number) && math.Abs(number) < 1<<53 {
-		return strconv.FormatInt(int64(number), 10)
-	}
-	return strconv.FormatFloat(number, 'f', -1, 64)
-}
-
-// fragmentOf is a rectangle as the value of a FragmentSelector:
-// page=P&viewrect=X,Y,W,H.
-func fragmentOf(at api.PdfCoordinate) string {
-	return fmt.Sprintf("page=%d&viewrect=%s,%s,%s,%s", at.Page, decimal(at.X), decimal(at.Y), decimal(at.Width), decimal(at.Height))
 }

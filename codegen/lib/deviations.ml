@@ -54,8 +54,8 @@ let haskell_enumeration (s : Schema.schema) = Option.is_some s.enum
    where [Typing] has a type constructed by its name. *)
 
 (* Haskell holds a type parameter of a generic union its tag tells apart
-   unbounded ([JobEvent]'s [c]), where [Typing] bounds it by a schema
-   ([JobCompleteCommand]): Haskell bounds no type by a schema. *)
+   unbounded, where [Typing] bounds it by a schema: Haskell bounds no type by
+   a schema. *)
 
 (* Haskell holds a schema in place that states one [allOf] as that [allOf]'s
    schema, dropping what it states beside it ([KnowledgeIndex]'s

@@ -9,7 +9,7 @@ pub enum BusRequestErrorCode {
     /// The peer answered with a failure that states no code, or one CommandError does not list, which is read as none.
     #[serde(rename = "bus.rejected")]
     Rejected,
-    /// The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when the job is settled or its worker stops before the record has answered.
+    /// The bus stopped before a reply came: its client was disposed, or its transport closed. A held job's commit fails so too, when its attempt is over or its worker stops before the record has answered.
     #[serde(rename = "bus.closed")]
     Closed,
     /// The peer says that what it was asked for is not there: a resource, or an annotation, its knowledge base does not have, or a job the queue has no record of.
@@ -18,13 +18,13 @@ pub enum BusRequestErrorCode {
     /// THIS transport is not subscribed to the reply channel: a local misconfiguration, caught before emitting. Not to be confused with `bus.peer-unavailable`, which is the opposite end.
     #[serde(rename = "bus.unsubscribed")]
     Unsubscribed,
-    /// The service that answers this channel is not connected. Transient by nature, a peer still starting, and therefore the one failure on this list worth retrying.
+    /// The service that answers this channel is not connected, or could not reach or write what it needs for an answer. Transient by nature, and therefore the one failure on this list worth retrying.
     #[serde(rename = "bus.peer-unavailable")]
     PeerUnavailable,
-    /// The peer says this caller may not do what it asked: authenticated, not permitted. Retrying under the same credential cannot succeed, so a consumer surfaces it and never spins on it.
-    #[serde(rename = "bus.unauthorized")]
-    Unauthorized,
-    /// The peer declined and nothing went wrong: a `job:claim` found no pending job of the requested types. The one member a consumer parks on.
+    /// The dispatcher has no such worker of this account: a `job:claim` named one that the account's registration does not have. A client that registers its workers again is given jobs again.
+    #[serde(rename = "bus.not-registered")]
+    NotRegistered,
+    /// The peer declined and nothing went wrong: a `job:claim` found no job that the worker takes. The one member a consumer parks on.
     #[serde(rename = "bus.none-pending")]
     NonePending,
 }
@@ -38,7 +38,7 @@ impl BusRequestErrorCode {
         BusRequestErrorCode::NotFound,
         BusRequestErrorCode::Unsubscribed,
         BusRequestErrorCode::PeerUnavailable,
-        BusRequestErrorCode::Unauthorized,
+        BusRequestErrorCode::NotRegistered,
         BusRequestErrorCode::NonePending,
     ];
 
@@ -51,7 +51,7 @@ impl BusRequestErrorCode {
             BusRequestErrorCode::NotFound => "bus.not-found",
             BusRequestErrorCode::Unsubscribed => "bus.unsubscribed",
             BusRequestErrorCode::PeerUnavailable => "bus.peer-unavailable",
-            BusRequestErrorCode::Unauthorized => "bus.unauthorized",
+            BusRequestErrorCode::NotRegistered => "bus.not-registered",
             BusRequestErrorCode::NonePending => "bus.none-pending",
         }
     }
@@ -65,7 +65,9 @@ impl BusRequestErrorCode {
                 BusRequestErrorCode::PeerUnavailable
             }
             Some(crate::types::CommandErrorCode::NotFound) => BusRequestErrorCode::NotFound,
-            Some(crate::types::CommandErrorCode::Unauthorized) => BusRequestErrorCode::Unauthorized,
+            Some(crate::types::CommandErrorCode::NotRegistered) => {
+                BusRequestErrorCode::NotRegistered
+            }
             Some(crate::types::CommandErrorCode::NonePending) => BusRequestErrorCode::NonePending,
             None => BusRequestErrorCode::Rejected,
         }
@@ -78,7 +80,9 @@ impl BusRequestErrorCode {
             BusRequestErrorCode::PeerUnavailable => {
                 Some(crate::types::CommandErrorCode::PeerUnavailable)
             }
-            BusRequestErrorCode::Unauthorized => Some(crate::types::CommandErrorCode::Unauthorized),
+            BusRequestErrorCode::NotRegistered => {
+                Some(crate::types::CommandErrorCode::NotRegistered)
+            }
             BusRequestErrorCode::NonePending => Some(crate::types::CommandErrorCode::NonePending),
             _ => None,
         }
@@ -164,34 +168,26 @@ impl TransportErrorCode {
     }
 }
 
-/// Why a job its client follows ended without a result. A failure the queue will retry is not one of these: the job goes on, and its follower is told of the setback and keeps following.
+/// Why a job its client follows ended without a result. A failure after which the job waits again is not one of these: the job goes on, and its follower is told of the setback and keeps following.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum JobErrorCode {
-    /// The job failed and will not be tried again: the failure its worker reported, the one the dispatcher's `job:conclude` carries, or the one the job states as the queue holds it, announced or asked for.
+    /// The job failed and is not tried again. The failure is the one the job states.
     #[serde(rename = "job.failed")]
     Failed,
-    /// The job was cancelled before it ended, as the dispatcher's `job:conclude` says, or the job as the queue holds it, announced or asked for.
+    /// The job stopped before it was done, as somebody asked.
     #[serde(rename = "job.cancelled")]
     Cancelled,
-    /// The job ran and said nothing for longer than its follower allows. The follower has asked for that job to be cancelled.
-    #[serde(rename = "job.stalled")]
-    Stalled,
 }
 
 impl JobErrorCode {
     /// Every code of the vocabulary, in the table's order.
-    pub const ALL: [JobErrorCode; 3] = [
-        JobErrorCode::Failed,
-        JobErrorCode::Cancelled,
-        JobErrorCode::Stalled,
-    ];
+    pub const ALL: [JobErrorCode; 2] = [JobErrorCode::Failed, JobErrorCode::Cancelled];
 
     /// The code as every SDK reports it.
     pub const fn as_str(self) -> &'static str {
         match self {
             JobErrorCode::Failed => "job.failed",
             JobErrorCode::Cancelled => "job.cancelled",
-            JobErrorCode::Stalled => "job.stalled",
         }
     }
 }
@@ -327,7 +323,7 @@ impl IdentityUnverifiableReason {
     }
 }
 
-/// Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. definitions/tables/annotations/builder_cases.ml holds when each is given.
+/// Why no annotation was built of a span: the span is not the text's, or, for a PDF, is nowhere on its pages, or the PDF's anchored text does not hold together. The last is also why no text was found under a rectangle. definitions/tables/annotations/builder_cases.ml holds when each is given, and definitions/tables/annotations/text_under_cases.ml when that one is given of a rectangle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize)]
 pub enum SpanRefusal {
     /// The span's offsets are not two whole numbers from 0, the second no less than the first, within the text.
@@ -348,7 +344,7 @@ pub enum SpanRefusal {
     /// The items of the PDF's anchored text that hold the span do not have its words.
     #[serde(rename = "exact-not-covered")]
     ExactNotCovered,
-    /// An item of the PDF's anchored text is no stretch of that text: its offsets are not two whole numbers from 0, the second no less than the first, within the text. This one is said of the anchored text and not of the span: the items are what say where the text is on a page, and no span is built on an anchored text one of whose items cannot be.
+    /// An item of the PDF's anchored text is no stretch of that text: its offsets are not two whole numbers from 0, the second no less than the first, within the text. This one is said of the anchored text and not of the span: the items are what say where the text is on a page, and on an anchored text one of whose items cannot be, no span is built and no text is found under a rectangle.
     #[serde(rename = "item-out-of-range")]
     ItemOutOfRange,
 }
@@ -400,13 +396,19 @@ pub enum ControlErrorCode {
     /// The request names a setting the launcher does not keep.
     #[serde(rename = "control.unknown-setting")]
     UnknownSetting,
+    /// The request names a worker there is none of: on this machine, or, for identity.workers.revoke, among those the knowledge base lets in. Nothing was done.
+    #[serde(rename = "control.unknown-worker")]
+    UnknownWorker,
+    /// The request would call a worker by a name another has: on this machine, in a knowledge base's documents, or at the knowledge base's issuer. Nothing was done.
+    #[serde(rename = "control.worker-name-taken")]
+    WorkerNameTaken,
     /// Several stacks could be meant and the request names none of them. The error's choices name each; nothing was done.
     #[serde(rename = "control.target-required")]
     TargetRequired,
     /// The root the request names is the basename of several registered roots. The error's choices name each by its path; nothing was done.
     #[serde(rename = "control.target-ambiguous")]
     TargetAmbiguous,
-    /// The root the request names is not a knowledge base's clone: no such directory, no .xynolog/ in it, or a project file the launcher refuses.
+    /// The root the request names is not a knowledge base's clone: no such directory, no knowledge base's folder in it, or a project file the launcher refuses.
     #[serde(rename = "control.root-not-found")]
     RootNotFound,
     /// The root the request names is not in the registry.
@@ -470,13 +472,15 @@ pub enum ControlErrorCode {
 
 impl ControlErrorCode {
     /// Every code of the vocabulary, in the table's order.
-    pub const ALL: [ControlErrorCode; 28] = [
+    pub const ALL: [ControlErrorCode; 30] = [
         ControlErrorCode::InvalidParams,
         ControlErrorCode::UnsupportedApiVersion,
         ControlErrorCode::InvalidRequest,
         ControlErrorCode::InvalidService,
         ControlErrorCode::InvalidValue,
         ControlErrorCode::UnknownSetting,
+        ControlErrorCode::UnknownWorker,
+        ControlErrorCode::WorkerNameTaken,
         ControlErrorCode::TargetRequired,
         ControlErrorCode::TargetAmbiguous,
         ControlErrorCode::RootNotFound,
@@ -510,6 +514,8 @@ impl ControlErrorCode {
             ControlErrorCode::InvalidService => "control.invalid-service",
             ControlErrorCode::InvalidValue => "control.invalid-value",
             ControlErrorCode::UnknownSetting => "control.unknown-setting",
+            ControlErrorCode::UnknownWorker => "control.unknown-worker",
+            ControlErrorCode::WorkerNameTaken => "control.worker-name-taken",
             ControlErrorCode::TargetRequired => "control.target-required",
             ControlErrorCode::TargetAmbiguous => "control.target-ambiguous",
             ControlErrorCode::RootNotFound => "control.root-not-found",
@@ -559,6 +565,8 @@ impl ControlErrorCode {
             ControlErrorCode::InvalidService => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::InvalidValue => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::UnknownSetting => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::UnknownWorker => CONTROL_RPC_OPERATION_FAILED,
+            ControlErrorCode::WorkerNameTaken => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::TargetRequired => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::TargetAmbiguous => CONTROL_RPC_OPERATION_FAILED,
             ControlErrorCode::RootNotFound => CONTROL_RPC_OPERATION_FAILED,
@@ -593,6 +601,8 @@ impl ControlErrorCode {
             ControlErrorCode::InvalidService => false,
             ControlErrorCode::InvalidValue => false,
             ControlErrorCode::UnknownSetting => false,
+            ControlErrorCode::UnknownWorker => false,
+            ControlErrorCode::WorkerNameTaken => false,
             ControlErrorCode::TargetRequired => false,
             ControlErrorCode::TargetAmbiguous => false,
             ControlErrorCode::RootNotFound => false,
@@ -630,7 +640,7 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "bus.not-found",
             "bus.unsubscribed",
             "bus.peer-unavailable",
-            "bus.unauthorized",
+            "bus.not-registered",
             "bus.none-pending",
         ],
     ),
@@ -648,7 +658,7 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "error",
         ],
     ),
-    ("job", &["job.failed", "job.cancelled", "job.stalled"]),
+    ("job", &["job.failed", "job.cancelled"]),
     (
         "session",
         &[
@@ -695,6 +705,8 @@ pub const CODE_VOCABULARIES: [(&str, &[&str]); 8] = [
             "control.invalid-service",
             "control.invalid-value",
             "control.unknown-setting",
+            "control.unknown-worker",
+            "control.worker-name-taken",
             "control.target-required",
             "control.target-ambiguous",
             "control.root-not-found",

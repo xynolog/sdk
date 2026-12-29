@@ -234,7 +234,7 @@ type live struct {
 }
 
 func (l *live) Operations() []string {
-	return []string{"open", "close", "observe", "unobserve", "fresh", "invalidate", "markDelegate", "yieldDelegate", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "sync"}
+	return []string{"open", "close", "observe", "unobserve", "fresh", "invalidate", "markDelegate", "yieldDelegate", "anchoredText", "delete", "addEntityType", "addEntityTypes", "addTagSchema", "sync"}
 }
 
 func (l *live) opened() (*xynolog.Client, error) {
@@ -296,6 +296,20 @@ func (l *live) Run(ctx context.Context, _ uint64, op string, args protocol.Argum
 		return nil, l.markDelegate(args)
 	case "yieldDelegate":
 		return nil, l.yieldDelegate(args)
+	case "anchoredText":
+		c, err := l.opened()
+		if err != nil {
+			return nil, err
+		}
+		resource, err := protocol.ID(args, "resource", api.ParseResourceId)
+		if err != nil {
+			return nil, err
+		}
+		read, err := c.Browse.ResourceAnchoredText(ctx, resource)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"value": read}, nil
 	case "delete":
 		c, err := l.opened()
 		if err != nil {
@@ -503,16 +517,16 @@ func (l *live) unobserve(args protocol.Arguments) error {
 }
 
 // following reports a delegated job, followed to its end, as an observer:
-// each event it reports a ready state, its failure a failed one, its end a
+// each copy of the job a ready state, its failure a failed one, its end a
 // completion.
-func following[C api.JobCompleteCommandMember](observer string, job *xynolog.Delegation[C], done func()) {
+func following(observer string, delegation *xynolog.Delegation, done func()) {
 	defer done()
-	for event, failure := range job.Events(context.Background()) {
+	for job, failure := range delegation.Events(context.Background()) {
 		if failure != nil {
 			emission(observer, failed(failure))
 			break
 		}
-		emission(observer, ready(event))
+		emission(observer, ready(job))
 	}
 	protocol.Say(api.ConformanceDriverLineCompleted{Completed: observer})
 }
@@ -551,7 +565,7 @@ func (l *live) markDelegate(args protocol.Arguments) error {
 	if err != nil {
 		return err
 	}
-	job := c.Mark.Delegate(resource, params)
+	job := c.Mark.Delegate(resource, params, nil)
 	l.reporters.Add(1)
 	go following(observer, job, func() { l.reporters.Done() })
 	return nil
@@ -566,15 +580,11 @@ func (l *live) yieldDelegate(args protocol.Arguments) error {
 	if raw, given := args["params"]; !given || json.Unmarshal(raw, &params) != nil {
 		return protocol.Misused("params must be what a yield job is created with")
 	}
-	stall, err := protocol.Count(args, "stallDeadlineMs")
-	if err != nil {
-		return err
-	}
 	observer, _, err := l.free(args)
 	if err != nil {
 		return err
 	}
-	job := c.Yield.Delegate(params, new(int(stall)))
+	job := c.Yield.Delegate(params, nil)
 	l.reporters.Add(1)
 	go following(observer, job, func() { l.reporters.Done() })
 	return nil

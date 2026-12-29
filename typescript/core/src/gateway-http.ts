@@ -73,6 +73,12 @@ export const gatewayRoutes = {
     keyed: false,
     answers: '*/*',
   },
+  getResourceRepresentationAsLdJson: {
+    method: 'GET',
+    path: '/resources/{id}',
+    keyed: false,
+    answers: 'application/ld+json',
+  },
   uploadRepresentation: {
     method: 'POST',
     path: '/resources/{id}/representations',
@@ -80,21 +86,9 @@ export const gatewayRoutes = {
     sends: 'multipart/form-data',
     answers: 'application/json',
   },
-  getResourceJsonLd: {
-    method: 'GET',
-    path: '/resources/{id}/jsonld',
-    keyed: false,
-    answers: 'application/ld+json',
-  },
   getResourceAnnotations: {
     method: 'GET',
     path: '/resources/{id}/annotations',
-    keyed: false,
-    answers: 'application/json',
-  },
-  getResourceAnchoredText: {
-    method: 'GET',
-    path: '/resources/{id}/anchored-text',
     keyed: false,
     answers: 'application/json',
   },
@@ -103,6 +97,12 @@ export const gatewayRoutes = {
     path: '/api/resources/{id}',
     keyed: false,
     answers: '*/*',
+  },
+  getResourceRepresentationWithMediaTokenAsLdJson: {
+    method: 'GET',
+    path: '/api/resources/{id}',
+    keyed: false,
+    answers: 'application/ld+json',
   },
   getConversation: {
     method: 'GET',
@@ -146,9 +146,10 @@ export const gatewayResponseHeaders = {
   acceptRanges: 'Accept-Ranges',
   cacheControl: 'Cache-Control',
   contentLength: 'Content-Length',
+  contentLocation: 'Content-Location',
   contentRange: 'Content-Range',
-  link: 'Link',
   retryAfter: 'Retry-After',
+  vary: 'Vary',
   wwwAuthenticate: 'WWW-Authenticate',
 } as const;
 

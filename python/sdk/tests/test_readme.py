@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from gateway_server import GatewayServer
 from issuer import ALICE, ME, PENDING, SECRET, TOKEN, agent_named, issuer_of, minted, says, trusting
 from json_values import JsonObject, objects
-from kb import answer, asked_for, knowing_content, recorded, silent
+from kb import HOLDER, answer, asked_for, job_held, knowing_content, recorded, silent
 from pydantic import JsonValue
 from readme import (
     a_first_program,
@@ -85,6 +85,11 @@ STATUS: JsonObject = {
     "features": {"semanticContent": "on", "collaboration": "on"},
     "message": "serving",
 }
+
+
+def announced(job_id: str, job: JsonObject) -> JsonObject:
+    """The dispatcher's word that the job `job_id` stands as `job`."""
+    return {"jobId": job_id, "job": job}
 
 
 def python_blocks(markdown: str) -> list[str]:
@@ -219,9 +224,6 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
         "metadata": {},
     }
 
-    def completion(job: str, job_type: str, result: JsonObject) -> Frame:
-        return Frame(channel="job:complete", payload={"resourceId": "test-content-1", "jobId": job, "jobType": job_type, "result": result})
-
     async def scenario() -> None:
         # The test answers each request itself, so it says when each step is allowed to end.
         made = create_test_client(timing=ClientTiming(), transport=silent())
@@ -234,26 +236,26 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
             summarizing = asyncio.ensure_future(a_first_program.summarize(client, paper))
 
             linking = await asked("job:create", 1)
-            answer(made.transport, linking, {"jobId": "job-1"})
+            answer(made.transport, linking, job_held("pending", revision=1))
             # Nothing is gathered until the model has finished marking.
             await turns()
             assert asked_for(made.transport, "gather:resource-requested") == []
-            linked: JsonObject = {"found": 3, "persisted": 3}
-            made.transport.deliver(completion("job-1", "mark", linked))
+            linked = job_held("complete", result={"found": 3}, made={"annotations": 3})
+            made.transport.deliver(Frame(channel="job:announce", payload=announced("job-1", linked)))
 
             gather = await asked("gather:resource-requested", 1)
             answer(made.transport, gather, gathered)
 
             generation = await asked("job:create", 2)
-            answer(made.transport, generation, {"jobId": "job-2"})
-            generated: JsonObject = {
-                "resourceId": "res-summary",
-                "resourceName": "A summary",
-                "truncated": False,
-                "citations": 0,
-                "citationsDropped": 0,
-            }
-            made.transport.deliver(completion("job-2", "yield", generated))
+            answer(made.transport, generation, job_held("pending", "yield", job_id="job-2", revision=1))
+            generated = job_held(
+                "complete",
+                "yield",
+                job_id="job-2",
+                result={"truncated": False, "citations": 0, "citationsDropped": 0},
+                made={"resourceId": "res-summary", "resourceName": "A summary"},
+            )
+            made.transport.deliver(Frame(channel="job:announce", payload=announced("job-2", generated)))
             assert await soon(summarizing) == ResourceId("res-summary")
 
         # The paper was uploaded as it was given, under the name and the place the program states.
@@ -261,12 +263,15 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
         assert (uploaded.data, uploaded.request.format) == (paper, "application/pdf")
         assert uploaded.request.storage_uri == "file://papers/attention-is-all-you-need.pdf"
         # It asked for concepts to be linked in that paper, gathered around it, and asked for a summary of what it gathered.
-        assert (linking.payload["jobType"], linking.payload["resourceId"]) == ("mark", "test-content-1")
-        assert linking.payload["params"] == {"motivation": "linking", "entityTypes": ["Concept"]}
+        assert linking.payload["job"] == {
+            "jobType": "mark",
+            "resourceId": "test-content-1",
+            "params": {"motivation": "linking", "entityTypes": ["Concept"]},
+        }
         assert gather.payload["resourceId"] == "test-content-1"
-        assert generation.payload["jobType"] == "yield"
-        params = generation.payload["params"]
-        assert isinstance(params, dict)
+        (asked_to_make,) = objects([generation.payload["job"]], "the job asked for")
+        assert asked_to_make["jobType"] == "yield"
+        (params,) = objects([asked_to_make["params"]], "its params")
         assert (params["title"], params["task"]) == ("Attention Is All You Need: a summary", "summary")
         assert params["storageUri"] == "file://generated/attention-summary.md"
         assert params["context"] == gathered
@@ -276,30 +281,23 @@ def test_a_first_program_ingests_a_paper_has_it_annotated_gathers_its_context_an
 
 
 def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.CaptureFixture[str]) -> None:
-    progress: JsonObject = {
-        "resourceId": "res-1",
-        "jobId": "job-1",
-        "jobType": "mark",
-        "percentage": 50,
-        "progress": {"percentage": 50},
-    }
-    complete: JsonObject = {
-        "resourceId": "res-1",
-        "jobId": "job-1",
-        "jobType": "mark",
-        "result": {"found": 3, "persisted": 2},
-    }
+    waiting = job_held("pending", revision=1)
+    went = [
+        announced("job-1", job_held("running")),
+        announced("job-1", job_held("running", revision=3, progress={"percentage": 50})),
+        announced("job-1", job_held("complete", revision=4, result={"found": 3}, made={"annotations": 2})),
+    ]
 
     async def over_the_doubles() -> None:
         made = create_test_client(timing=ClientTiming())
         made.transport.queue_reply("browse:resource-requested", [DESCRIBED])
-        made.transport.queue_reply("job:create", [{"jobId": "job-1"}])
+        made.transport.queue_reply("job:create", [waiting])
         made.content.seed(RESOURCE, ResourceRepresentation(data=b"some text", content_type="text/plain"))
         async with made.client as client:
             annotating = asyncio.ensure_future(the_client.annotate(client, RESOURCE, ANNOTATION))
             await until(lambda: any(asked.channel == "job:create" for asked in made.transport.request_log))
-            made.transport.deliver(Frame(channel="job:report-progress", payload=progress))
-            made.transport.deliver(Frame(channel="job:complete", payload=complete))
+            for stands in went:
+                made.transport.deliver(Frame(channel="job:announce", payload=stands))
             clicked = client.bus.frames_on("browse:click")
             await soon(annotating)
             assert (await soon(anext(clicked))).payload == {"annotationId": "ann-1"}
@@ -319,10 +317,10 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
                 elif emit["channel"] == "job:create":
                     gateway.send(
                         None,
-                        {"channel": "job:created", "payload": {"response": {"jobId": "job-1"}}, "correlationId": emit["correlationId"]},
+                        {"channel": "job:created", "payload": {"response": waiting}, "correlationId": emit["correlationId"]},
                     )
-                    gateway.send("e-1", {"channel": "job:report-progress", "payload": progress})
-                    gateway.send("e-2", {"channel": "job:complete", "payload": complete})
+                    for stands in went:
+                        gateway.send(None, {"channel": "job:announce", "payload": stands})
 
             gateway.on_emit = answering
             await soon(the_client.over_http(gateway.origin, "a-token", RESOURCE, ANNOTATION))
@@ -331,11 +329,9 @@ def test_the_client_annotates_over_the_doubles_and_over_http(capsys: pytest.Capt
     run(over_the_doubles())
     doubled = capsys.readouterr().out.splitlines()
     run(over_http())
-    # The same five things said, whichever transport the client is over.
+    # The same six things said, whichever transport the client is over.
     assert capsys.readouterr().out.splitlines() == doubled
-    described, named, half, done, reached = doubled
-    assert (described, named, half, reached) == ("A resource 9", "to cancel it: job-1", "50.0", "1")
-    assert done.startswith("found=3 persisted=2 ")
+    assert doubled == ["A resource 9", "waiting: job-1", f"taken by {HOLDER}", "under way: 50.0", "made: annotations=2", "1"]
 
 
 def test_conversations_puts_a_question_and_records_what_the_model_is_given_before_its_answer_ends_the_run() -> None:
@@ -438,7 +434,7 @@ def test_an_agent_opens_its_stream_as_its_account_with_the_token_its_issuer_gran
     assert capsys.readouterr().out.splitlines() == [f"working as {agent_did('example.org', 'xynolog-smelter')}", "open"]
 
 
-def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job_s_lifecycle_and_claims_again(
+def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_how_each_job_ended_and_claims_again(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     printed = printing(capsys)
@@ -452,22 +448,8 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
 
     def handing_out(job_id: str, resource_id: str) -> tuple[str, JsonObject]:
         """The dispatcher's answer to a claim that is handed the job of highlighting a resource."""
-        job: JsonObject = {
-            "status": "running",
-            "metadata": {
-                "id": job_id,
-                "type": "mark",
-                "userId": "did:web:kb.example:users:u",
-                "created": "2026-01-01T00:00:00.000Z",
-                "revision": 2,
-                "retryCount": 0,
-                "maxRetries": 1,
-            },
-            "params": {"resourceId": resource_id, "motivation": "highlighting"},
-            "startedAt": "2026-01-01T00:00:01.000Z",
-            "progress": {},
-        }
-        return "job:claimed", {"response": job}
+        job = job_held("running", job_id=job_id, params={"resourceId": resource_id, "motivation": "highlighting"})
+        return "job:claimed", {"response": {"job": job}}
 
     async def scenario() -> None:
         async with GatewayServer() as gateway:
@@ -477,18 +459,29 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
             # Who the gateway says the bearer of the issuer's token is: the worker's account.
             gateway.answers[ME] = agent_named("my-worker")
             gateway.stored["res-1"] = ("text/plain", page.encode())
-            # The dispatcher: the first claim is handed a job, the second the job of a resource nobody stored, the third is refused,
-            # and no other is answered.
+            # The dispatcher: the client's list of its workers is answered, and each end is taken. The first claim is handed a job,
+            # the second the job of a resource nobody stored, the third is refused, and no other is answered.
             answers: list[tuple[str, JsonObject]] = [
                 handing_out("job-1", "res-1"),
                 handing_out("job-2", "res-2"),
                 ("job:claim-failed", {"code": "rejected", "message": "the queue is being moved"}),
             ]
 
+            ends: list[JsonObject] = [
+                {"accepted": True, "job": job_held("complete", revision=3)},
+                {"accepted": True, "job": job_held("failed", job_id="job-2", revision=3)},
+            ]
+
             def dispatching(emit: JsonObject) -> None:
-                if emit["channel"] == "job:claim" and answers:
+                if emit["channel"] == "job:register-workers":
+                    listed: JsonObject = {"response": {"held": []}}
+                    gateway.send(None, {"channel": "job:register-workers-ok", "payload": listed, "correlationId": emit["correlationId"]})
+                elif emit["channel"] == "job:claim" and answers:
                     channel, payload = answers.pop(0)
                     gateway.send(None, {"channel": channel, "payload": payload, "correlationId": emit["correlationId"]})
+                elif emit["channel"] == "job:settle" and ends:
+                    taken: JsonObject = {"response": ends.pop(0)}
+                    gateway.send(None, {"channel": "job:settle-ok", "payload": taken, "correlationId": emit["correlationId"]})
                 elif emit["channel"] == "mark:commit":
                     # The record: it has the batch, and says so.
                     batch = emit["payload"]
@@ -505,30 +498,36 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
             def said() -> list[str]:
                 return [str(emit["channel"]) for emit in gateway.emits]
 
-            # Settling a job is an idle moment, and so the next claim: the last is the one that is refused, and says so.
+            # A job that has ended is an idle moment, and so the next claim: the last is the one that is refused, and says so.
             await until(lambda: said().count("job:claim") == 3 and len(printed()) == 2)
             assert said() == [
+                "job:register-workers",
                 "job:claim",
-                "job:start",
                 "job:report-progress",
                 "mark:commit",
-                "job:complete",
+                "job:settle",
                 "job:claim",
-                "job:start",
-                "job:fail",
+                "job:settle",
                 "job:claim",
             ]
-            claim, start, progress, commit, complete, _, _, failed, _ = gateway.emits
-            assert claim["payload"] == {"accepts": [{"jobType": "mark", "params": {"motivation": "highlighting"}}]}
-            # Every message of the lifecycle names the job and the attempt it is, and each of its acts says what it was done with.
-            identity: JsonObject = {"resourceId": "res-1", "jobId": "job-1", "jobType": "mark", "attempt": 1}
+            listing, claim, progress, commit, complete, _, failed, _ = gateway.emits
+            # The queue is told of the one worker, and that is who claims.
+            (list_of_workers,) = objects([listing["payload"]], "the list")
+            (listed_worker,) = objects(list_of_workers["workers"], "the workers it lists")
+            assert listed_worker == {
+                "id": listed_worker["id"],
+                "accepts": [{"jobType": "mark", "params": {"motivation": "highlighting"}}],
+                "engine": {"provider": "ollama", "model": "gemma3:4b"},
+            }
+            assert claim["payload"] == {"worker": listed_worker["id"]}
+            # Every message of a job names it and the attempt, and each of the worker's acts says what it was done with.
+            attempt: JsonObject = {"jobId": "job-1", "attempt": 1}
             used: JsonValue = [{"name": "gemma3:4b", "provider": "ollama"}]
-            assert start["payload"] == {**identity, "instrument": used}
-            assert progress["payload"] == {**identity, "percentage": 50, "progress": {"percentage": 50}}
+            assert progress["payload"] == {**attempt, "progress": {"percentage": 50}}
             # It commits the one highlight, for the job: of the first line, as the text has it.
             batch = commit["payload"]
             assert isinstance(batch, dict)
-            assert (batch["resourceId"], batch["jobId"], batch["instrument"]) == ("res-1", "job-1", used)
+            assert (batch["resourceId"], batch["jobId"], batch["attempt"], batch["instrument"]) == ("res-1", "job-1", 1, used)
             (highlight,) = objects(batch["annotations"], "the batch's annotations")
             assert (highlight["id"], highlight["motivation"]) == (stated.id, "highlighting")
             # Who made it, and with what, is not the annotation's to say.
@@ -540,16 +539,14 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
                 {"type": "TextPositionSelector", "start": 0, "end": 12},
                 {"type": "TextQuoteSelector", "exact": "Ada Lovelace", "suffix": "\nwrote the first algorithm.\n"},
             ]
-            # And it reports what it proposed and what the record holds.
-            assert complete["payload"] == {**identity, "result": {"found": 1, "persisted": 1}, "instrument": used}
+            # And it says how many passages it found.
+            assert complete["payload"] == {**attempt, "outcome": "completed", "result": {"found": 1}, "instrument": used}
             # The other job's resource cannot be read: its failure says what the work that failed was done with.
             assert failed["payload"] == {
-                "resourceId": "res-2",
                 "jobId": "job-2",
-                "jobType": "mark",
                 "attempt": 1,
+                "outcome": "failed",
                 "error": "The gateway has no such thing",
-                "willRetry": True,
                 "instrument": used,
             }
             # It signs in by its key: the grant carries the client assertion's fields, and no secret.
@@ -562,14 +559,14 @@ def test_a_worker_claims_as_its_agent_commits_a_highlight_it_built_says_each_job
             assert named.headers["authorization"] == subscribed.headers["authorization"] == f"Bearer {issued}"
             assert subscribed.json()["global"] == [*JOB_CLAIM_CHANNELS, *JOB_COMMIT_CHANNELS]
 
-            # Stopped while it holds nothing, it says nothing more.
+            # Stopped while it holds nothing, it ends no job.
             assert not working.done()
             working.cancel()
             await asyncio.gather(working, return_exceptions=True)
-            assert said().count("job:fail") == 1
+            assert said().count("job:settle") == 2
 
     run(scenario())
-    assert printed() == [f"working as {did}", "claim refused: the queue is being moved"]
+    assert printed() == [f"working as {did}", "refused: the queue is being moved"]
 
 
 def test_a_person_signs_in_by_the_device_grant_once_and_is_that_person_from_then_on(

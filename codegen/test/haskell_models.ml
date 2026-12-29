@@ -20,7 +20,7 @@ let ids = Result.get_ok (Decode.ids [])
 let generated definitions =
   M.generate ~banner:[] ~ids ~sources:[]
     ~referred:(fun _ -> false)
-    ~identifiers:[] ~value_docs:[] ~held:(List.map fst definitions)
+    ~identifiers:[] ~held:(List.map fst definitions)
     (List.map
        (fun (name, schema) -> (name, Fixture.written "Fixture" schema))
        definitions)

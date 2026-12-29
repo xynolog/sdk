@@ -3,6 +3,8 @@
 # arguments ends no script.
 
 # ci_image copy NAME: the reference of a pulled image's copy.
+# ci_image pulled NAME: that reference, of a copy the engine has once this
+# returns.
 # ci_image built NAME: the reference of an image built once, which the engine
 # has once this returns.
 ci_image() {

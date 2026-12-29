@@ -4,17 +4,20 @@
 
 module SurfaceCases (surfaceCases) where
 
-import Control.Concurrent.Async (async, wait)
+import Control.Concurrent.Async (async, wait, withAsync)
 import Control.Concurrent.MVar
 import Control.Concurrent.STM
 import Control.Exception (IOException, bracket, catch, displayException, try)
-import Control.Monad (forM_, unless, void)
+import Control.Monad (forM_, unless, void, zipWithM)
 import Crypto.Hash (Digest, SHA256, hash)
 import Data.Aeson (FromJSON, ToJSON, Value (..), eitherDecodeStrict', object, toJSON, withObject, (.:), (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Types (parseEither, parseJSON)
 import Data.ByteString qualified as Bytes
+import Data.Foldable (toList)
+import Data.IORef (IORef, newIORef, readIORef, writeIORef)
+import Data.List (find)
 import Data.Map.Strict qualified as Map
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -76,7 +79,9 @@ data Called = Called Text Value deriving (Eq, Show)
 
 data Rig = Rig Client.Client Transport.TransportInput Bus.BusOptions (TQueue Called)
 
-withAnswers :: Map.Map Text Value -> Maybe Value -> (Rig -> IO result) -> IO result
+-- | A client whose requests are answered with what the case states, for those
+-- the row names, and a sample of the answer otherwise.
+withAnswers :: Map.Map Text Value -> Maybe (Text, Value) -> (Rig -> IO result) -> IO result
 withAnswers fixtures answerOverride action = do
   calls <- newTQueueIO
   ids <- newTVarIO (0 :: Integer)
@@ -105,7 +110,7 @@ withAnswers fixtures answerOverride action = do
       sizeOf = toInteger . Bytes.length
       contents =
         Content.ContentTransport
-          ( \(PutBinaryRequest name file format storageUri language representations entityTypes sourceAnnotation sourceResource generationPrompt originatedFrom instrument job isDraft token archiveOriginal) progress -> do
+          ( \(PutBinaryRequest name file format storageUri language representations entityTypes sourceAnnotation sourceResource generationPrompt originatedFrom instrument job attempt isDraft token archiveOriginal) progress -> do
               bytes <- bytesOf file
               further <- traverse (traverse added) representations
               record
@@ -120,6 +125,7 @@ withAnswers fixtures answerOverride action = do
                     <> stating "originatedFrom" originatedFrom
                     <> stating "instrument" instrument
                     <> stating "jobId" job
+                    <> stating "attempt" attempt
                     <> stating "isDraft" isDraft
                     <> stating "cloneToken" token
                     <> stating "archiveOriginal" archiveOriginal
@@ -132,6 +138,20 @@ withAnswers fixtures answerOverride action = do
               record "putRepresentation" ("resourceId" .= identity : "content" .= decodeUtf8 bytes : stated)
               representation <- decode (object ("mediaType" .= putRepresentationRequestFormat asked : "checksum" .= show (hash bytes :: Digest SHA256) : "byteSize" .= sizeOf bytes : filter ((/= "format") . fst) stated))
               uploading progress (sizeOf bytes) identity (AddRepresentationResponse representation)
+          )
+          ( \identity (PutAnchoredTextRequest file instrument job attempt content replaces language) progress -> do
+              bytes <- bytesOf file
+              record
+                "putAnchoredText"
+                ( ["resourceId" .= identity, "content" .= decodeUtf8 bytes, "contentChecksum" .= content]
+                    <> stating "replaces" replaces
+                    <> stating "jobId" job
+                    <> stating "attempt" attempt
+                    <> stating "language" language
+                    <> stating "instrument" instrument
+                )
+              answer <- fixture fixtures "AddRepresentationResponse"
+              uploading progress (sizeOf bytes) identity answer
           )
           ( \within identity (PutMessageRequest name file format prior run instrument) progress -> do
               bytes <- bytesOf file
@@ -173,25 +193,19 @@ withAnswers fixtures answerOverride action = do
         atomically (writeTQueue calls (Called ("request:" <> busFrameChannel frame) (Object (busFramePayloadAdditionalProperties (busFramePayload frame)))))
         input <- atomically (readTMVar inputCell)
         let answer [] = pure ()
-            answer (SomeOperation operation : rest) = do
-              let (asked, answered, _) = operationChannels operation
-              if channelName asked /= busFrameChannel frame
-                then answer rest
-                else do
-                  value <- maybe (ioError (userError "missing operation answer fixture")) pure (Map.lookup (channelSchema answered) fixtures)
-                  let completed = case (answerOverride, channelSchema answered, value) of
-                        (Just Null, "EmptyBusPayload", _) -> value
-                        (Just Null, _, _) -> error "surface void answer names a nonempty reply"
-                        (Just output, _, _) -> Object (KM.singleton "response" output)
-                        -- A claimed job's params are its job type's (WORKER-CONTRACT R3): the sample's mark job highlights.
-                        (Nothing, "JobClaimedResult", Object outer) -> case KM.lookup "response" outer of
-                          Just (Object response) | Just (Object sent) <- KM.lookup "params" response -> Object (KM.insert "response" (Object (KM.insert "params" (Object (KM.insert "motivation" (String "highlighting") sent)) response)) outer)
-                          _ -> error "JobClaimedResult fixture has no response params"
-                        _ -> value
-                  payload <- either (ioError . userError) pure (decodePayload answered completed)
+            answer (SomeOperation operation : rest)
+              | channelName asked /= busFrameChannel frame = answer rest
+              -- No job waits: a claim that has no answer is the client's to let go of.
+              | JobClaimOperation <- operation = pure ()
+              | otherwise = do
+                  value <- maybe (ioError (userError "missing operation answer fixture")) pure (Map.lookup (channelName answered) fixtures)
+                  let stated = snd <$> find ((== channelName asked) . fst) answerOverride
+                  payload <- either (ioError . userError) pure (decodePayload answered (maybe value (Object . KM.singleton "response") stated))
                   case encodePayload answered payload of
                     Object fields -> Transport.receive input (BusFrame (channelName answered) (busFrameCorrelationId frame) (BusFramePayload fields) Nothing)
                     _ -> ioError (userError "answer is not an object")
+              where
+                (asked, answered, _) = operationChannels operation
         answer allOperations
         pure (Just 37)
   bracket
@@ -211,6 +225,7 @@ surfaceCases root protocol fixtures = do
   result <- timeout 15000000 $ do
     surface <- ProtocolData.clientSurface protocol
     examples <- decode (toJSON (ProtocolData.clientSurfaceTableFixtures surface)) :: IO (Map.Map Text Value)
+    made <- Made <$> newIORef Set.empty <*> newIORef Map.empty
     let expand value = case value of
           Object fields
             | KM.size fields == 1,
@@ -231,7 +246,7 @@ surfaceCases root protocol fixtures = do
         let member = ProtocolData.clientSurfaceMethodsItemMethod method
             via = expand (toJSON (ProtocolData.clientSurfaceMethodsItemVia method))
         forM_ (map (expand . toJSON) (ProtocolData.clientSurfaceMethodsItemCases method)) $ \row ->
-          runCase fixtures name member via row
+          (writeIORef (madeInCase made) Map.empty >> runCase made fixtures name member via row)
             `catch` ( \(problem :: IOException) ->
                         ioError (userError (T.unpack name ++ "." ++ T.unpack member ++ ": " ++ displayException problem ++ "; " ++ show row))
                     )
@@ -240,10 +255,48 @@ surfaceCases root protocol fixtures = do
   where
     requireReached reached name = unless (Set.member name reached) (ioError (userError (T.unpack name ++ " is a namespace of client/surface.json that Xynolog.Client does not give")))
 
-runCase :: Map.Map Text Value -> Text -> Text -> Value -> Value -> IO ()
-runCase fixtures namespace member via row = do
-  answerOverride <- optional "answers" row
-  withAnswers fixtures answerOverride $ \rigValue@(Rig client input _ calls) -> do
+-- | The values the client makes for itself, which a case states as
+-- @{"$fresh": name}@: a name stands for one value in a case, and no two cases,
+-- nor two names, are given the same.
+data Made = Made {everMade :: IORef (Set.Set Text), madeInCase :: IORef (Map.Map Text Text)}
+
+-- | What a case states, with each fresh value of it read as the one that was
+-- sent in its place, once that is held to be one.
+readIn :: Made -> Value -> Maybe Value -> IO Value
+readIn made stated sent = case stated of
+  Object fields
+    | [("$fresh", String name)] <- KM.toList fields -> String <$> fresh made name sent
+    | otherwise -> Object <$> KM.traverseWithKey (\key value -> readIn made value (member' key)) fields
+  Array items -> toJSON <$> zipWithM (readIn made) (toList items) (map Just members ++ repeat Nothing)
+  other -> pure other
+  where
+    member' key = case sent of Just (Object fields) -> KM.lookup key fields; _ -> Nothing
+    members = case sent of Just (Array items) -> toList items; _ -> []
+
+fresh :: Made -> Text -> Maybe Value -> IO Text
+fresh made name sent = case sent of
+  Just (String value) | not (T.null value) -> do
+    known <- readIORef (madeInCase made)
+    case Map.lookup name known of
+      Just earlier -> pure earlier
+      Nothing -> do
+        ever <- readIORef (everMade made)
+        require (T.unpack name ++ " was made before: " ++ T.unpack value) (Set.notMember value ever)
+        writeIORef (everMade made) (Set.insert value ever)
+        value <$ writeIORef (madeInCase made) (Map.insert name value known)
+  other -> ioError (userError ("no " ++ T.unpack name ++ " was made: " ++ show other))
+
+-- | Holds what was sent to what a case states of it.
+requireSent :: Made -> String -> Called -> Called -> IO ()
+requireSent made label actual@(Called _ sent) (Called route stated) = do
+  expected <- Called route <$> readIn made stated (Just sent)
+  require (label ++ ": " ++ show actual ++ " /= " ++ show expected) (actual == expected)
+
+runCase :: Made -> Map.Map Text Value -> Text -> Text -> Value -> Value -> IO ()
+runCase made fixtures namespace member via row = do
+  requested <- optional "request" via
+  answers <- optional "answers" row
+  withAnswers fixtures ((,) <$> requested <*> answers) $ \rigValue@(Rig client input _ calls) -> do
     args <- field "args" row
     expected <- field "sends" row
     local <- optional "local" via
@@ -270,18 +323,17 @@ runCase fixtures namespace member via row = do
         require "job observation differs from surface table" (actual == expected)
       _ -> do
         invoke rigValue namespace member args
-        request <- optional "request" via
         emit <- optional "emit" via
         gateway <- optional "gateway" via
         content <- optional "content" via
-        prefix <- case (request, emit, gateway, content) of
+        prefix <- case (requested, emit, gateway, content) of
           (Just channel, _, _, _) -> pure ("request:" <> channel)
           (_, Just channel, _, _) -> pure ("request:" <> channel)
           (_, _, Just name, _) -> pure ("gateway:" <> name)
           (_, _, _, Just name) -> pure ("content:" <> name)
           _ -> ioError (userError "unhandled surface operation route")
         actual <- atomically (readTQueue calls)
-        require ("first effect differs for " ++ T.unpack namespace ++ "." ++ T.unpack member) (actual == Called prefix expected)
+        requireSent made "its first effect differs" actual (Called prefix expected)
         remaining <- maybe [] id <$> optional "then" row
         forM_ remaining $ \step -> do
           continuedRequest <- optional "request" step
@@ -292,7 +344,7 @@ runCase fixtures namespace member via row = do
             _ -> ioError (userError "surface continuation has no single operation")
           payload <- field "sends" step
           received <- atomically (readTQueue calls)
-          require "surface continuation differs" (received == Called continuationPrefix payload)
+          requireSent made "surface continuation differs" received (Called continuationPrefix payload)
         if namespace == "browse" && member == "engines"
           then
             forM_
@@ -303,12 +355,14 @@ runCase fixtures namespace member via row = do
                   require "engine limits lost their derived operation" (received == Called ("request:" <> channelName channel) (Object mempty))
               )
           else pure ()
-        -- A claims reader may be stopped after it has received a job; its
-        -- shutdown failure is checked by the worker suite, not this first-effect table.
-        unless (namespace == "job" && member == "claim") (atomically (isEmptyTQueue calls) >>= require "surface method performed an unlisted extra effect")
+        -- A worker that stops says so.
+        if namespace == "job" && member == "claim"
+          then atomically (readTQueue calls) >>= \(Called route _) -> require "a worker that stopped did not say so" (route == "request:" <> channelName JobRegisterWorkers)
+          else pure ()
+        atomically (isEmptyTQueue calls) >>= require "surface method performed an unlisted extra effect"
 
 invoke :: Rig -> Text -> Text -> Value -> IO ()
-invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
+invoke (Rig client _ _ calls) namespace member args = case (namespace, member) of
   ("frame", "addEntityType") -> field "type" args >>= doneWith . Frame.addEntityType (Client.frame client)
   ("frame", "addEntityTypes") -> field "types" args >>= doneWith . Frame.addEntityTypes (Client.frame client)
   ("frame", "addTagSchema") -> field "schema" args >>= doneWith . Frame.addTagSchema (Client.frame client)
@@ -366,6 +420,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     sort <- optional "sort" args
     void (Browse.files (Client.browse client) path sort)
   ("browse", "kb") -> void (Browse.kb (Client.browse client))
+  ("browse", "profiles") -> optional "dids" args >>= void . Browse.profiles (Client.browse client)
   ("browse", "click") -> do
     annotation <- field "annotationId" args
     anchorRect <- optional "anchorRect" args
@@ -418,7 +473,8 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("mark", "delegate") -> do
     identity <- field "resourceId" args
     params <- field "params" args
-    operation <- Mark.delegate (Client.mark client) identity params
+    askedOf <- optional "askedOf" args
+    operation <- Mark.delegate (Client.mark client) identity params askedOf
     Running.withReports operation (Stream.effects . Stream.take 1)
   ("mark", "request") -> do
     identity <- field "source" args
@@ -444,6 +500,7 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
         <*> optional "originatedFrom" input
         <*> optional "instrument" input
         <*> optional "jobId" input
+        <*> optional "attempt" input
         <*> optional "isDraft" input
         <*> optional "cloneToken" input
         <*> optional "archiveOriginal" input
@@ -452,6 +509,19 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     identity <- field "resourceId" args
     upload <- field "data" args >>= addedFile
     Yield.representation (Client.yield client) identity upload >>= void . Running.await
+  ("yield", "anchoredText") -> do
+    identity <- field "resourceId" args
+    input <- field "data" args
+    upload <-
+      PutAnchoredTextRequest
+        <$> (Content.byteSourceOf . encodeUtf8 <$> field "file" input)
+        <*> optional "instrument" input
+        <*> optional "jobId" input
+        <*> optional "attempt" input
+        <*> field "contentChecksum" input
+        <*> optional "replaces" input
+        <*> optional "language" input
+    Yield.anchoredText (Client.yield client) identity upload >>= void . Running.await
   ("yield", "message") -> do
     within <- field "conversationId" args
     identity <- field "turnId" args
@@ -478,8 +548,14 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
     Yield.givenText (Client.yield client) upload >>= void . Running.await
   ("yield", "delegate") -> do
     params <- field "params" args
-    stall <- optional "stallDeadlineMs" args
-    operation <- Yield.delegate (Client.yield client) params stall
+    askedOf <- optional "askedOf" args
+    operation <- Yield.delegate (Client.yield client) params askedOf
+    Running.withReports operation (Stream.effects . Stream.take 1)
+  ("yield", "delegateAnchoredText") -> do
+    identity <- field "resourceId" args
+    params <- field "params" args
+    askedOf <- optional "askedOf" args
+    operation <- Yield.delegateAnchoredText (Client.yield client) identity params askedOf
     Running.withReports operation (Stream.effects . Stream.take 1)
   ("yield", "cloneToken") -> field "resourceId" args >>= void . Yield.cloneToken (Client.yield client)
   ("yield", "fromToken") -> field "token" args >>= void . Yield.fromToken (Client.yield client)
@@ -488,11 +564,34 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("yield", "clone") -> atomically (Yield.clone (Client.yield client))
   ("job", "status") -> field "jobId" args >>= void . Job.status (Client.job client)
   ("job", "list") -> field "page" args >>= void . Job.list (Client.job client)
-  ("job", "cancel") -> field "jobId" args >>= void . Job.cancel (Client.job client)
+  ("job", "create") -> do
+    job <- field "job" args
+    askedOf <- optional "askedOf" args
+    void (Job.create (Client.job client) job askedOf)
+  ("job", "take") -> field "job" args >>= doneWith . Job.take (Client.job client)
+  ("job", "complete") -> do
+    job <- field "job" args
+    result <- optional "result" args
+    doneWith (Job.complete (Client.job client) job result)
+  ("job", "release") -> do
+    job <- field "job" args
+    reached <- optional "reached" args
+    doneWith (Job.release (Client.job client) job reached)
+  ("job", "cancel") -> field "jobId" args >>= doneWith . Job.cancel (Client.job client)
+  ("job", "workers") -> void (Job.workers (Client.job client))
   ("job", "claim") -> do
-    options <- field "options" args
-    bracket (Job.claim (Client.job client) options) Worker.stop $ \claims ->
-      void (Worker.next claims)
+    worker <-
+      field "worker" args >>= \stated -> do
+        accepts <- field "accepts" stated
+        engine <- optional "engine" stated
+        Worker.newWorker accepts engine Nothing
+    options <- optional "options" args
+    bracket (Job.claim (Client.job client) worker options) Worker.stop $ \claims ->
+      withAsync (Worker.next claims (const (pure ()))) $ \_ ->
+        atomically $ do
+          sent <- flushTQueue calls
+          mapM_ (writeTQueue calls) sent
+          check (length sent == 2)
   ("conversation", "startRun") -> do
     within <- field "conversationId" args
     run <- field "runId" args
@@ -504,9 +603,9 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
   ("conversation", "callTools") -> do
     within <- field "conversationId" args
     run <- field "runId" args
-    calls <- field "calls" args
+    called <- field "calls" args
     said <- optional "said" args
-    doneWith (Conversation.callTools (Client.conversation client) within run calls said)
+    doneWith (Conversation.callTools (Client.conversation client) within run called said)
   ("conversation", "returnTool") -> do
     within <- field "conversationId" args
     run <- field "runId" args
@@ -547,11 +646,6 @@ invoke (Rig client _ _ _) namespace member args = case (namespace, member) of
 
 readEvent :: Client.Client -> Text -> IO () -> IO Value
 readEvent client member ready = case member of
-  "queued" -> Job.queued (Client.job client) consume
-  "progress" -> Job.progress (Client.job client) consume
-  "complete" -> Job.complete (Client.job client) consume
-  "fail" -> Job.fail (Client.job client) consume
-  "conclude" -> Job.conclude (Client.job client) consume
   "announce" -> Job.announce (Client.job client) consume
   _ -> ioError (userError "unhandled job event")
   where

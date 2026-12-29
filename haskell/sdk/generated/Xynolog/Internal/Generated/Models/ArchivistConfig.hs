@@ -19,7 +19,6 @@ data ArchivistConfig = ArchivistConfig
     archivistConfigIdentity :: ServiceIdentity,
     archivistConfigRoot :: Text,
     archivistConfigStateHome :: Text,
-    archivistConfigAnchoredTextDir :: Text,
     archivistConfigEngines :: ArchivistEngines,
     archivistConfigPort :: Integer,
     archivistConfigSkipRebuild :: Bool,
@@ -29,9 +28,9 @@ data ArchivistConfig = ArchivistConfig
   }
   deriving (Eq, Show)
 
-instance FromJSON ArchivistConfig where parseJSON = checked "ArchivistConfig" $ withObject "ArchivistConfig" (\fields -> ArchivistConfig <$> (fields .: "gatewayUrl") <*> (fields .: "identity") <*> (fields .: "root") <*> (fields .: "stateHome") <*> (fields .: "anchoredTextDir") <*> (fields .: "engines") <*> (fields .: "port") <*> (fields .: "skipRebuild") <*> (fields .: "staging") <*> (fields .: "logLevel") <*> (fields .: "logFormat"))
+instance FromJSON ArchivistConfig where parseJSON = checked "ArchivistConfig" $ withObject "ArchivistConfig" (\fields -> ArchivistConfig <$> (fields .: "gatewayUrl") <*> (fields .: "identity") <*> (fields .: "root") <*> (fields .: "stateHome") <*> (fields .: "engines") <*> (fields .: "port") <*> (fields .: "skipRebuild") <*> (fields .: "staging") <*> (fields .: "logLevel") <*> (fields .: "logFormat"))
 
-instance ToJSON ArchivistConfig where toJSON value = Object (KM.fromList (concat [[("gatewayUrl", toJSON (archivistConfigGatewayUrl value))], [("identity", toJSON (archivistConfigIdentity value))], [("root", toJSON (archivistConfigRoot value))], [("stateHome", toJSON (archivistConfigStateHome value))], [("anchoredTextDir", toJSON (archivistConfigAnchoredTextDir value))], [("engines", toJSON (archivistConfigEngines value))], [("port", toJSON (archivistConfigPort value))], [("skipRebuild", toJSON (archivistConfigSkipRebuild value))], [("staging", toJSON (archivistConfigStaging value))], [("logLevel", toJSON (archivistConfigLogLevel value))], [("logFormat", toJSON (archivistConfigLogFormat value))]]))
+instance ToJSON ArchivistConfig where toJSON value = Object (KM.fromList (concat [[("gatewayUrl", toJSON (archivistConfigGatewayUrl value))], [("identity", toJSON (archivistConfigIdentity value))], [("root", toJSON (archivistConfigRoot value))], [("stateHome", toJSON (archivistConfigStateHome value))], [("engines", toJSON (archivistConfigEngines value))], [("port", toJSON (archivistConfigPort value))], [("skipRebuild", toJSON (archivistConfigSkipRebuild value))], [("staging", toJSON (archivistConfigStaging value))], [("logLevel", toJSON (archivistConfigLogLevel value))], [("logFormat", toJSON (archivistConfigLogFormat value))]]))
 
 instance Held ArchivistConfig where heldAs _ = Component "ArchivistConfig"
 

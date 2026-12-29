@@ -10,4 +10,5 @@ public sealed record JobPending
     [global::Xynolog.Serialization.Wire("status")] public global::Xynolog.Types.JobPendingStatus Status => global::Xynolog.Types.JobPendingStatus.Pending;
     [global::Xynolog.Serialization.Wire("metadata")] public required global::Xynolog.Types.JobMetadata Metadata { get; init; }
     [global::Xynolog.Serialization.Wire("params")] public required global::Xynolog.Types.JobParams Params { get; init; }
+    [global::Xynolog.Serialization.Wire("lastAttempt")] public global::Xynolog.Types.JobLastAttempt? LastAttempt { get; init; }
 }

@@ -14,16 +14,19 @@ byteSourceOf bytes = Produced (Just (fromIntegral (Bytes.length bytes))) $ \cons
   remaining <- newIORef bytes
   consume (atomicModifyIORef' remaining (\value -> (Bytes.empty, value)))
 
--- An upload, of a resource with all its files, of one file more, of a message
--- with its turn or of a text a model is given, reports its files' size together
+-- An upload, of a resource with all its files, of one file more, of a
+-- resource's anchored text, of a message with its turn or of a text a model is
+-- given, reports its files' size together
 -- before any bytes are sent, how much of them is sent as it goes, and the
 -- resource they are of once the gateway has answered. An upload that fails
 -- reports no resource. A read is of the resource's display, or of the
 -- representation whose checksum it is given; a conversation is read whole, and
--- a run of one alone.
+-- a run of one alone. A resource's anchored text is unpacked: the one read from
+-- its display's present bytes, or why there is none.
 data ContentTransport = ContentTransport
   { putBinary :: PutBinaryRequest -> (UploadProgress -> IO ()) -> IO CreateResourceResponse,
     putRepresentation :: ResourceId -> PutRepresentationRequest -> (UploadProgress -> IO ()) -> IO AddRepresentationResponse,
+    putAnchoredText :: ResourceId -> PutAnchoredTextRequest -> (UploadProgress -> IO ()) -> IO AddRepresentationResponse,
     putMessage :: ConversationId -> TurnId -> PutMessageRequest -> (UploadProgress -> IO ()) -> IO CreateResourceResponse,
     putGivenText :: PutGivenTextRequest -> (UploadProgress -> IO ()) -> IO CreateResourceResponse,
     getBinary :: ResourceId -> Maybe Text -> IO ResourceRepresentation,

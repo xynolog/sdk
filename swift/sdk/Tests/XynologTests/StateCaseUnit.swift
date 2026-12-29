@@ -45,7 +45,7 @@ struct StateReading: Sendable {
 private func stateCaseError(_ error: any Error) -> JSONValue {
   let code: String? =
     switch error {
-    case let error as JobError: error.code
+    case let error as DelegatedJobError: error.code
     case let error as BusRequestError: error.code
     case let error as TransportError: error.code
     default: nil
@@ -99,17 +99,14 @@ struct StateCaseUnit {
       reading = [
         "pendingAnnotation": StateReading(mark.pendingAnnotation),
         "delegatingMotivation": StateReading(mark.delegatingMotivation),
-        "progress": StateReading(mark.progress),
-        "progressMotivation": StateReading(mark.progressMotivation),
-        "failure": StateReading(mark.failure), "jobId": StateReading(mark.jobId),
+        "job": StateReading(mark.job), "failure": StateReading(mark.failure),
       ]
     case "yield":
       let yield = YieldStateUnit(client: client, locale: try required(options, "locale").text)
       unit = yield
       reading = [
-        "isGenerating": StateReading(yield.isGenerating), "progress": StateReading(yield.progress),
-        "outcome": StateReading(yield.outcome), "failure": StateReading(yield.failure),
-        "jobId": StateReading(yield.jobId),
+        "isGenerating": StateReading(yield.isGenerating), "job": StateReading(yield.job),
+        "failure": StateReading(yield.failure),
       ]
     case "gather":
       let gather = GatherStateUnit(client: client, resourceId: try resourceId())
@@ -166,14 +163,16 @@ struct StateCaseUnit {
 
     switch (unit, method) {
     case (let mark as MarkStateUnit, "requestDelegate"):
-      mark.requestDelegate(try argument(MarkJobParams.self, "params"))
+      mark.requestDelegate(
+        try argument(MarkJobParams.self, "params"),
+        askedOf: try args["askedOf"].map { try decoded(UserId.self, $0) })
     case (let mark as MarkStateUnit, "cancelPending"): mark.cancelPending()
-    case (let mark as MarkStateUnit, "dismissProgress"): mark.dismissProgress()
+    case (let mark as MarkStateUnit, "dismissJob"): mark.dismissJob()
     case (let yield as YieldStateUnit, "generate"):
       yield.generate(
         try argument(GenerationJobParams.self, "params"),
-        stallDeadlineMs: try args["stallDeadlineMs"].map(stateCaseInteger))
-    case (let yield as YieldStateUnit, "dismissProgress"): yield.dismissProgress()
+        askedOf: try args["askedOf"].map { try decoded(UserId.self, $0) })
+    case (let yield as YieldStateUnit, "dismissJob"): yield.dismissJob()
     case (let gather as GatherStateUnit, "gatherAnnotation"):
       gather.gatherAnnotation(
         try argument(AnnotationId.self, "annotationId"),

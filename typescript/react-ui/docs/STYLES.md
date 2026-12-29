@@ -25,7 +25,7 @@ Three gates enforce it, so this is a build failure rather than a convention:
   and markdown classes)
 
 **Hosts are unconstrained.** The policy binds this package, not the app
-consuming it — `images/browser` uses Tailwind. A host adopts the styles by
+consuming it, which may use Tailwind. A host adopts the styles by
 importing `@xynolog/react-ui/styles`, or takes only the tokens from
 `@xynolog/react-ui/styles/variables.css`.
 
@@ -100,15 +100,11 @@ typescript/react-ui/src/
     │   └── motivation-tag.css        # Tagging (orange/amber gradient)
     ├── panels/
     │   ├── history-panel.css      # History panel
-    │   └── user-panel.css         # User panel
     ├── features/                  # Feature-specific styles
     │   ├── compose.css            # Resource composition
-    │   ├── entity-tags.css        # Entity tag management
-    │   ├── recent-docs.css        # Recent documents
     │   ├── resource.css           # Core resource styles
     │   ├── resource-discovery.css # Resource discovery
-    │   ├── resource-viewer.css    # Resource viewing/editing
-    │   └── schemas.css            # Tag schemas
+    │   └── resource-viewer.css    # Resource viewing/editing
     └── patterns/                  # Reusable design-system patterns
         ├── panels-base.css        # Base panel styles
         ├── panel-helpers.css      # Annotation-prompt helpers

@@ -3,7 +3,6 @@ module Xynolog.Internal.Mark (MarkNamespace, newMark, annotation, delete, archiv
 import Control.Monad (void)
 import Xynolog.Bus qualified as Bus
 import Xynolog.Channels hiding (MarkCreateRequest)
-import Xynolog.Internal.DelegatedVerbs qualified as Verb
 import Xynolog.Internal.Delegation qualified as Delegation
 import Xynolog.Internal.Generated.Namespaces (MarkNamespaceAnnotation, MarkNamespaceArchive, MarkNamespaceDelegate, MarkNamespaceDelete, MarkNamespaceNameConversation, MarkNamespaceReportDeleteError, MarkNamespaceRequest, MarkNamespaceSubmit, MarkNamespaceUnarchive, MarkNamespaceUpdateEntityTypes)
 import Xynolog.Internal.Local qualified as Local
@@ -15,10 +14,27 @@ data MarkNamespace = MarkNamespace Bus.Bus LocalBus.EventBus Delegation.Follower
 newMark :: Bus.Bus -> LocalBus.EventBus -> Delegation.Follower -> MarkNamespace
 newMark = MarkNamespace
 
+-- | Records an annotation on the resource its target names, for the job and the
+-- attempt it is made in, where it is made in one.
 annotation :: MarkNamespace -> MarkNamespaceAnnotation
 annotation (MarkNamespace wire _ _) input instrument =
   markCreateOkResponse
-    <$> Bus.request wire MarkCreateRequestOperation (MarkCreateRequest {markCreateRequestRequest = input, markCreateRequestInstrument = instrument, markCreateRequestResourceId = (annotationTargetSource (createAnnotationRequestTarget input))}) Nothing
+    <$> Bus.request
+      wire
+      MarkCreateRequestOperation
+      MarkCreateRequest
+        { markCreateRequestResourceId = annotationTargetSource (markAnnotationRequestTarget input),
+          markCreateRequestRequest =
+            CreateAnnotationRequest
+              { createAnnotationRequestMotivation = markAnnotationRequestMotivation input,
+                createAnnotationRequestTarget = markAnnotationRequestTarget input,
+                createAnnotationRequestBody = markAnnotationRequestBody input
+              },
+          markCreateRequestInstrument = instrument,
+          markCreateRequestJobId = markAnnotationRequestJobId input,
+          markCreateRequestAttempt = markAnnotationRequestAttempt input
+        }
+      Nothing
 
 delete :: MarkNamespace -> MarkNamespaceDelete
 delete (MarkNamespace wire _ _) resource mark instrument =
@@ -40,13 +56,13 @@ nameConversation :: MarkNamespace -> MarkNamespaceNameConversation
 nameConversation (MarkNamespace wire _ _) conversation name instrument =
   void (Bus.request wire MarkNameConversationOperation (MarkNameConversationCommand {markNameConversationCommandUserId = Nothing, markNameConversationCommandInstrument = instrument, markNameConversationCommandConversationId = conversation, markNameConversationCommandName = name}) Nothing)
 
+-- | Asks for the resource to be annotated, of one person alone where somebody
+-- is named, and follows the job.
 delegate :: MarkNamespace -> MarkNamespaceDelegate
 delegate (MarkNamespace _ _ follower) resource params =
   Delegation.follow
     follower
-    (JobCreateCommandMarkJobCreateCommand (MarkJobCreateCommand {markJobCreateCommandRoles = Nothing, markJobCreateCommandUserId = Nothing, markJobCreateCommandJobType = MarkJobCreateCommandJobTypeMark, markJobCreateCommandParams = params, markJobCreateCommandResourceId = resource}))
-    Verb.mark
-    Nothing
+    (JobDescriptionMarkJobDescription (MarkJobDescription {markJobDescriptionJobType = MarkJobDescriptionJobTypeMark, markJobDescriptionResourceId = resource, markJobDescriptionParams = params}))
 
 request :: MarkNamespace -> MarkNamespaceRequest
 request (MarkNamespace _ local _) resource selector motivation = Local.signal local MarkRequested (MarkRequestedEvent {markRequestedEventMotivation = motivation, markRequestedEventSelector = selector, markRequestedEventSource = resource}) NoScope

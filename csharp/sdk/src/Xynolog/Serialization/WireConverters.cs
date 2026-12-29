@@ -211,9 +211,7 @@ internal sealed class WireObjectConverter<T> : JsonConverter<T>
 /// A union held to the Required table as its schema (<see cref="Required.Held"/>), read as the one member whose
 /// signature admits the value (<see cref="Signature.Member"/>), and written as the member it holds. A value one member names but does not admit is refused as
 /// that member says, and one none names is refused. Its cases are the records nested in it, one per member, each
-/// holding its member as <c>Value</c>, given in the members' order, and its <c>Signatures</c> each one's signatures. A
-/// generic union names its cases unbound, each read as the case of the union's own type arguments, and each case is its
-/// member, a model read and written as itself.
+/// holding its member as <c>Value</c>, given in the members' order, and its <c>Signatures</c> each one's signatures.
 /// </summary>
 internal sealed class WireUnionConverter<T> : JsonConverter<T>
     where T : class
@@ -226,8 +224,7 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
 
     public WireUnionConverter(Type[] cases)
     {
-        cases = cases.Select(Bound).ToArray();
-        var nested = typeof(T).GetNestedTypes().Select(Bound).Where(type => type.BaseType == typeof(T)).ToHashSet();
+        var nested = typeof(T).GetNestedTypes().Where(type => type.BaseType == typeof(T)).ToHashSet();
         if (!nested.SetEquals(cases) || nested.Count != cases.Length)
         {
             throw new InvalidOperationException("The cases of " + Schema + " are not the records nested in it.");
@@ -245,12 +242,12 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
         var root = Required.Held(Schema, document.RootElement);
         var (at, admitted) = Signature.Member(root, Signatures) ?? throw new JsonException(Signature.NoneOf(Schema, Signatures));
         var held = cases[at];
-        var value = WireJson.Read(root, Holds ? ValueOf(held).PropertyType : held, options);
+        var value = WireJson.Read(root, ValueOf(held).PropertyType, options);
         if (!admitted)
         {
             throw new JsonException("a " + Schema + " its member " + held.Name + " does not admit");
         }
-        return (Holds ? Activator.CreateInstance(held, value) : value) as T ?? throw new JsonException("Cannot make a " + Schema + ".");
+        return Activator.CreateInstance(held, value) as T ?? throw new JsonException("Cannot make a " + Schema + ".");
     }
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
@@ -260,20 +257,9 @@ internal sealed class WireUnionConverter<T> : JsonConverter<T>
         {
             throw new JsonException("Unknown union variant.");
         }
-        if (!Holds)
-        {
-            JsonSerializer.Serialize(writer, value, held, options);
-            return;
-        }
         var property = ValueOf(held);
         JsonSerializer.Serialize(writer, property.GetValue(value), property.PropertyType, options);
     }
-
-    // Whether each case holds its member as its Value: a generic union's case is its member.
-    private static readonly bool Holds = !typeof(T).IsGenericType;
-
-    private static Type Bound(Type held) =>
-        held.IsGenericTypeDefinition ? held.MakeGenericType(typeof(T).GetGenericArguments()) : held;
 
     private static PropertyInfo ValueOf(Type held) =>
         held.GetProperty("Value") ?? throw new JsonException(held.Name + " holds no Value.");
@@ -327,9 +313,22 @@ internal sealed class WireNumberConverter : JsonConverter<double>
     internal static string Text(double value)
     {
         if (!double.IsFinite(value)) throw new JsonException(value.ToString(CultureInfo.InvariantCulture) + " is no JSON number.");
+        return LaidOut(value, (digits, point) => -6 < point && point <= 21
+            ? WithNoExponent(digits, point)
+            : digits[..1] + (digits.Length == 1 ? "" : "." + digits[1..]) + (point > 0 ? "e+" : "e-")
+                + Math.Abs(point - 1).ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary><paramref name="value"/>, which is finite, in the digits a payload writes it in, and never with an
+    /// exponent: what a fragment's <c>viewrect</c> holds, which has no form for one.</summary>
+    internal static string DecimalText(double value) => LaidOut(value, WithNoExponent);
+
+    /// <summary><paramref name="value"/>, which is finite, as <paramref name="layout"/> lays out the shortest digits that
+    /// read back as it and the point that makes it 0.digits × 10^point. Zero has none, and is <c>0</c>.</summary>
+    private static string LaidOut(double value, Func<string, int, string> layout)
+    {
         if (value == 0) return "0";
-        // .NET writes the shortest digits that read back as the double, with or without an exponent; the value is
-        // 0.digits × 10^point.
+        // .NET writes the shortest digits that read back as the double, with or without an exponent.
         var shortest = Math.Abs(value).ToString("R", CultureInfo.InvariantCulture);
         var e = shortest.IndexOf('E');
         var mantissa = e < 0 ? shortest : shortest[..e];
@@ -339,15 +338,14 @@ internal sealed class WireNumberConverter : JsonConverter<double>
         var significant = spelled.TrimStart('0');
         var point = whole.Length - (spelled.Length - significant.Length)
             + (e < 0 ? 0 : int.Parse(shortest[(e + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
-        var digits = significant.TrimEnd('0');
-        var count = digits.Length;
-        var text = count <= point && point <= 21 ? digits + new string('0', point - count)
-            : 0 < point && point <= 21 ? digits[..point] + "." + digits[point..]
-            : -6 < point && point <= 0 ? "0." + new string('0', -point) + digits
-            : digits[..1] + (count == 1 ? "" : "." + digits[1..]) + (point > 0 ? "e+" : "e-")
-                + Math.Abs(point - 1).ToString(CultureInfo.InvariantCulture);
-        return value < 0 ? "-" + text : text;
+        return (value < 0 ? "-" : "") + layout(significant.TrimEnd('0'), point);
     }
+
+    /// <summary>0.digits × 10^point as its digits, with zeros before them or after them as far as the point.</summary>
+    private static string WithNoExponent(string digits, int point) =>
+        digits.Length <= point ? digits + new string('0', point - digits.Length)
+        : 0 < point ? digits[..point] + "." + digits[point..]
+        : "0." + new string('0', -point) + digits;
 }
 
 /// <summary>

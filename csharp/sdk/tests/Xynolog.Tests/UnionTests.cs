@@ -23,23 +23,14 @@ public sealed class UnionTests
         Assert.True(unions.Length > 10, unions.Length + " unions");
         foreach (var union in unions)
         {
-            var members = AtItsBounds(union).GetField("Signatures", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as Signature[][];
+            var members = union.GetField("Signatures", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null) as Signature[][];
             Assert.NotNull(members);
-            Assert.Equal(union.GetNestedTypes().Count(type => Definition(type.BaseType) == union), members.Length);
+            Assert.Equal(union.GetNestedTypes().Count(type => type.BaseType == union), members.Length);
             Assert.All(members, signatures => Assert.NotEmpty(signatures));
         }
     }
 
     /// <summary>A generic union closed at each parameter's bound, or at object where it states none, so its static members can be read.</summary>
-    private static Type AtItsBounds(Type union) =>
-        union.IsGenericTypeDefinition
-            ? union.MakeGenericType(union.GetGenericArguments()
-                .Select(parameter => parameter.GetGenericParameterConstraints().FirstOrDefault() ?? typeof(object))
-                .ToArray())
-            : union;
-
-    private static Type? Definition(Type? type) => type is { IsGenericType: true } ? type.GetGenericTypeDefinition() : type;
-
     [Fact]
     public void AUnionIsReadAsTheOneMemberThatAdmitsAValue()
     {
@@ -49,20 +40,6 @@ public sealed class UnionTests
         Assert.Equal(
             "a AnchoredTextAnswer where it has no `text`",
             Assert.Throws<JsonException>(() => Answer("{\"kind\":\"later\"}")).Message);
-    }
-
-    [Fact]
-    public void AGenericUnionsCaseIsReadAndWrittenAsItsMember()
-    {
-        const string wire = "{\"kind\":\"refused\",\"data\":{\"channel\":\"job:complete\",\"member\":\"payload.jobId\",\"reason\":\"lacks\"}}";
-        JobEvent<MarkJobCompleteCommand> refused = new JobEvent<MarkJobCompleteCommand>.Refused
-        {
-            Data = new JobEventRefusedData { Channel = "job:complete", Member = "payload.jobId", Reason = FrameRefusalReason.Lacks },
-        };
-        Assert.Equal(wire, JsonSerializer.Serialize(refused));
-        Assert.Equal(refused, JsonSerializer.Deserialize<JobEvent<MarkJobCompleteCommand>>(wire));
-        Assert.Equal("a JobEvent where it has no `data.member`", Assert.Throws<JsonException>(() =>
-            JsonSerializer.Deserialize<JobEvent<MarkJobCompleteCommand>>("{\"kind\":\"refused\",\"data\":{\"channel\":\"job:complete\"}}")).Message);
     }
 
     [Fact]

@@ -71,12 +71,32 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Typescript ->
           Absent
             "react-ui plays a recording, and neither marks nor draws a span of \
-             one; parseFragmentSelector reads a PDF's fragment alone."
-      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+             one; pdfRectangle reads a PDF's fragment alone."
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml ->
           Absent
             "Marking and drawing a span of a recording is a viewer's; this SDK \
-             reads no FragmentSelector's value, and writes a fragment only of \
-             a span it locates in a PDF (pdf-locate-cases.json)." );
+             reads and writes a PDF's fragments alone \
+             (pdf-fragment-cases.json)."
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/MediaFragmentTests.swift" ] );
+    ( "annotations/pdf-fragment-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/pdf-coordinates.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_pdf_fragment.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/pdf_fragment_cases.rs" ]
+      | Go -> Run_by [ "go/annotations/pdffragment_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/PdfFragmentTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnnotationCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/annotations/PdfFragmentTest.kt";
+            ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/pdf_fragment_behavior.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/PDFFragmentTests.swift" ] );
     ( "annotations/pdf-locate-cases.json",
       function
       | Typescript ->
@@ -149,11 +169,17 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       function
       | Typescript ->
           Run_by [ "typescript/core/src/__tests__/region-cases.test.ts" ]
-      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml ->
           Absent
             "Drawing a selector's region is a viewer's; this SDK reads no \
-             SvgSelector's markup and no FragmentSelector's value, and writes \
-             a fragment only of a span it locates (pdf-locate-cases.json)." );
+             SvgSelector's markup, and of a FragmentSelector the rectangle \
+             alone (pdf-fragment-cases.json)."
+      | Swift ->
+          Absent
+            "Drawing a selector's region is a viewer's; this SDK reads no \
+             SvgSelector's markup, and of a FragmentSelector a PDF's rectangle \
+             (pdf-fragment-cases.json) and the part of a recording \
+             (media-fragment-cases.json)." );
     ( "annotations/svg-size-cases.json",
       function
       | Typescript ->
@@ -165,6 +191,30 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "An SVG's size is for drawing a region on it, which is a viewer's; \
              this SDK shows no picture." );
+    ( "annotations/text-under-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/text-under.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_anchored_text.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/anchored_text.rs" ]
+      | Go -> Run_by [ "go/annotations/textunder_test.go" ]
+      | Csharp -> Run_by [ "csharp/sdk/tests/Xynolog.Tests/TextUnderTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnnotationCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/annotations/TextUnderTest.kt";
+            ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/text_under_behavior.ml" ]
+      | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/TextUnderTests.swift" ]
+    );
+    ( "archivist/accept-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist chooses the representation a read's `Accept` is \
+             answered with; no SDK weighs one." );
     ( "archivist/conversation-file-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -329,20 +379,23 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/worker_filters.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/WorkerTablesTests.swift" ] );
+    ( "jobs/id-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The dispatcher's own: no SDK makes the id of a job." );
     ( "jobs/retry-cases.json",
       function
-      | Typescript ->
-          Run_by [ "typescript/sdk/src/__tests__/job-claims.test.ts" ]
-      | Python -> Run_by [ "python/sdk/tests/test_claims.py" ]
-      | Rust -> Run_by [ "rust/sdk/tests/job_retry_cases.rs" ]
-      | Go -> Run_by [ "go/claims_test.go" ]
-      | Csharp -> Run_by [ "csharp/sdk/tests/Xynolog.Tests/WorkerTests.cs" ]
-      | Haskell -> Run_by [ "haskell/sdk/test/WorkerCases.hs" ]
-      | Kotlin ->
-          Run_by [ "kotlin/sdk/src/test/kotlin/xynolog/jobs/JobTablesTest.kt" ]
-      | Ocaml -> Run_by [ "ocaml/sdk/test/helper_behavior.ml" ]
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
       | Swift ->
-          Run_by [ "swift/sdk/Tests/XynologTests/WorkerTablesTests.swift" ] );
+          Absent
+            "The dispatcher's own: no SDK says whether a failed job is tried \
+             again." );
+    ( "jobs/turn-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The dispatcher's own: no SDK hands out the pending jobs." );
     ( "json/binary-cases.json",
       function
       | Typescript ->
@@ -445,6 +498,11 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Swift ->
           Absent "The Librarian's own: no SDK cuts the text around a selection."
     );
+    ( "locales/tag-cases.json",
+      function
+      | Typescript -> Run_by [ "typescript/core/src/__tests__/locales.test.ts" ]
+      | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+          Absent "This SDK looks no tag up among the languages." );
     ( "media-types/cases.json",
       function
       | Typescript ->
@@ -485,8 +543,8 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Typescript ->
           Absent
             "No TypeScript code reads a DID's kind: the record, in Rust, \
-             attributes every write, and the Browser reads the agents the \
-             record gives it."
+             attributes every write, and an app reads the agents the record \
+             gives it."
       | Python ->
           Absent
             "No Python code reads a DID's kind: the worker states its own \
@@ -766,11 +824,6 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/test/sign_in.ml" ]
       | Swift ->
           Run_by [ "swift/sdk/Tests/XynologTests/SignInStoreTests.swift" ] );
-    ( "smelter/extraction-cases.json",
-      function
-      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
-      | Swift ->
-          Absent "The Smelter's own: no SDK derives a PDF's text." );
     ( "smelter/reconcile-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -781,6 +834,36 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
       | Swift ->
           Absent "The launcher reads the stack's documents; no SDK does." );
+    ( "steward/id-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK makes the id of a job it asks for."
+    );
+    ( "steward/look-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK decides what a resource lacks." );
+    ( "steward/pause-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK waits before it asks again." );
+    ( "steward/rule-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Steward's own: no SDK reads its rules." );
+    ( "text/anchored-text-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/anchored-text.test.ts" ]
+      | Rust -> Run_by [ "rust/sdk/tests/anchored_text.rs" ]
+      | Python | Go | Csharp | Haskell | Kotlin | Ocaml | Swift ->
+          Absent
+            "A reader asks for the text by its media type, and the Archivist \
+             chooses it: this SDK tells it by no descriptor." );
     ( "text/chunk-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -854,6 +937,24 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
       | Ocaml -> Run_by [ "ocaml/sdk/probes/capabilities.ml" ]
       | Swift -> Run_by [ "swift/sdk/Tests/XynologTests/AnnotationTests.swift" ]
     );
+    ( "text/unpack-cases.json",
+      function
+      | Typescript ->
+          Run_by [ "typescript/core/src/__tests__/anchored-text.test.ts" ]
+      | Python -> Run_by [ "python/sdk/tests/test_anchored_text.py" ]
+      | Rust -> Run_by [ "rust/sdk/tests/anchored_text.rs" ]
+      | Go -> Run_by [ "go/anchoredtext_test.go" ]
+      | Csharp ->
+          Run_by [ "csharp/sdk/tests/Xynolog.Tests/AnchoredTextTests.cs" ]
+      | Haskell -> Run_by [ "haskell/sdk/test/AnchoredTextCases.hs" ]
+      | Kotlin ->
+          Run_by
+            [
+              "kotlin/sdk/src/test/kotlin/xynolog/resources/AnchoredTextTest.kt";
+            ]
+      | Ocaml -> Run_by [ "ocaml/sdk/test/anchored_text_behavior.ml" ]
+      | Swift ->
+          Run_by [ "swift/sdk/Tests/XynologTests/AnchoredTextTests.swift" ] );
     ( "vectors/payload-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
@@ -892,6 +993,11 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "Xynolog's worker resolves its own citations; no SDK generates \
              text under cite." );
+    ( "worker/extraction-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent "The Worker's own: no SDK reads a file for its text." );
     ( "worker/failure-class-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

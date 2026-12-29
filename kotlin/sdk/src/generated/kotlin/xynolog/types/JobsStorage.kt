@@ -20,6 +20,8 @@ public data class JobsStorage(
     public val consumer: JobsStorageConsumer,
     /** The KV bucket that keeps one record per job, keyed by the job's id. */
     public val bucket: JobsStorageBucket,
+    /** The KV bucket that keeps what each account said last of its workers, keyed by the SHA-256 of the account's DID. */
+    public val workers: JobsStorageWorkers,
 ) {
     /** How Java makes a `JobsStorage`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
@@ -27,13 +29,14 @@ public data class JobsStorage(
         private val stream: JobsStorageStream,
         private val consumer: JobsStorageConsumer,
         private val bucket: JobsStorageBucket,
+        private val workers: JobsStorageWorkers,
     ) {
-        public fun build(): JobsStorage = JobsStorage(comment = comment, stream = stream, consumer = consumer, bucket = bucket)
+        public fun build(): JobsStorage = JobsStorage(comment = comment, stream = stream, consumer = consumer, bucket = bucket, workers = workers)
     }
 
     public companion object {
         /** A builder of a `JobsStorage` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, stream: JobsStorageStream, consumer: JobsStorageConsumer, bucket: JobsStorageBucket): Builder = Builder(comment, stream, consumer, bucket)
+        public fun builder(comment: String, stream: JobsStorageStream, consumer: JobsStorageConsumer, bucket: JobsStorageBucket, workers: JobsStorageWorkers): Builder = Builder(comment, stream, consumer, bucket, workers)
     }
 }

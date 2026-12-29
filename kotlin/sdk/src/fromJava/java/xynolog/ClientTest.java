@@ -26,12 +26,12 @@ import xynolog.http.HttpTransport;
 import xynolog.identifiers.AnnotationId;
 import xynolog.identifiers.JobId;
 import xynolog.identifiers.ResourceId;
+import xynolog.identifiers.UserId;
 import xynolog.mediatypes.MediaTypes;
 import xynolog.transport.Heard;
 import xynolog.transport.Upload;
 import xynolog.types.Annotation;
 import xynolog.types.BeckonHoverEvent;
-import xynolog.types.ByteSource;
 import xynolog.types.ByteSources;
 import xynolog.types.CacheState;
 import xynolog.types.CreateFromTokenOptions;
@@ -39,10 +39,11 @@ import xynolog.types.CreateResourceResponse;
 import xynolog.types.Delivered;
 import xynolog.types.GatherAnnotationComplete;
 import xynolog.types.HighlightingJobParams;
-import xynolog.types.JobCompleteCommand;
-import xynolog.types.JobEvent;
-import xynolog.types.JobEventKind;
-import xynolog.types.MarkJobCompleteCommand;
+import xynolog.types.Job;
+import xynolog.types.JobAnnouncement;
+import xynolog.types.JobComplete;
+import xynolog.types.JobPending;
+import xynolog.types.JobRunning;
 import xynolog.types.Motivation;
 import xynolog.types.PutBinaryRequest;
 import xynolog.types.QuotedText;
@@ -170,12 +171,17 @@ final class ClientTest {
         }
     }
 
+    /** The frame that announces job-1 in the state `status` at `revision`. */
+    private static String announcing(String status, int revision) {
+        return "{\"channel\":\"job:announce\",\"payload\":" + Jobs.announcement(Jobs.marking(status, revision)) + "}";
+    }
+
     @Test
     void anEventIsReadThroughItsPublisher() throws Exception {
-        try (Opened opened = new Opened(); Typed<JobCompleteCommand> completions = opened.client.getJob().complete()) {
-            CompletableFuture<Heard<JobCompleteCommand>> completed = first(completions.asPublisher());
-            opened.gateway.send("{\"channel\":\"job:complete\",\"payload\":{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\"}}");
-            assertEquals(new JobId("job-1"), assertInstanceOf(MarkJobCompleteCommand.class, delivered(completed.get(10, SECONDS)).getPayload()).getJobId());
+        try (Opened opened = new Opened(); Typed<JobAnnouncement> announcements = opened.client.getJob().announce()) {
+            CompletableFuture<Heard<JobAnnouncement>> announced = first(announcements.asPublisher());
+            opened.gateway.send(announcing("running", 2));
+            assertInstanceOf(JobRunning.class, delivered(announced.get(10, SECONDS)).getPayload().getJob());
         }
     }
 
@@ -193,19 +199,20 @@ final class ClientTest {
     @Test
     void aDelegationIsFollowedFromJava() throws Exception {
         try (Opened opened = new Opened()) {
-            opened.gateway.answer = body -> body.contains("\"channel\":\"job:create\"") ? reply("job:created", "{\"response\":{\"jobId\":\"job-1\"}}", body) : null;
-            CompletableFuture<List<JobEvent<MarkJobCompleteCommand>>> events =
-                    everything(opened.client.getMark().delegate(new ResourceId("res-1"), HighlightingJobParams.builder().build()).asPublisher());
+            opened.gateway.answer = body -> body.contains("\"channel\":\"job:create\"") ? reply("job:created", "{\"response\":" + Jobs.marking("pending", 1) + "}", body) : null;
+            CompletableFuture<List<Job>> stood = everything(opened.client.getMark().delegate(new ResourceId("res-1"), HighlightingJobParams.builder().build(), null).asPublisher());
             assertTrue(opened.gateway.next().contains("\"jobType\":\"mark\""));
-            opened.gateway.send("{\"channel\":\"job:complete\",\"payload\":{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\"}}");
-            List<JobEvent<MarkJobCompleteCommand>> followed = events.get(10, SECONDS);
-            assertEquals(List.of(JobEventKind.Created, JobEventKind.Complete), followed.stream().map(DelegationKt::getKind).toList());
-            assertEquals(new JobId("job-1"), assertInstanceOf(JobEvent.Created.class, followed.get(0)).getData().getJobId());
+            opened.gateway.send(announcing("complete", 2));
+            List<Job> followed = stood.get(10, SECONDS);
+            assertInstanceOf(JobPending.class, followed.get(0));
+            assertInstanceOf(JobComplete.class, followed.get(1));
+            assertEquals(2, followed.size());
 
-            CompletableFuture<MarkJobCompleteCommand> awaited = opened.client.getMark().delegate(new ResourceId("res-1"), HighlightingJobParams.builder().build()).awaitFuture();
-            opened.gateway.next();
-            opened.gateway.send("{\"channel\":\"job:complete\",\"payload\":{\"resourceId\":\"res-1\",\"jobId\":\"job-1\",\"jobType\":\"mark\"}}");
-            assertEquals(new ResourceId("res-1"), awaited.get(10, SECONDS).getResourceId());
+            CompletableFuture<JobComplete> awaited =
+                    opened.client.getMark().delegate(new ResourceId("res-1"), HighlightingJobParams.builder().build(), new UserId("did:web:kb.example:users:w")).awaitFuture();
+            assertTrue(opened.gateway.next().contains("\"askedOf\":\"did:web:kb.example:users:w\""));
+            opened.gateway.send(announcing("complete", 2));
+            assertEquals(new JobId("job-1"), awaited.get(10, SECONDS).getMetadata().getId());
         }
     }
 

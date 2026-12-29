@@ -19,8 +19,7 @@ use xynolog::types::{
     ServiceTelemetryTelemetrySpansItemKind, TraceCarrier,
 };
 use xynolog_telemetry::{
-    bus_emit, content_get, content_get_anchored_text, content_get_annotations, content_get_graph,
-    content_put, in_span_now,
+    bus_emit, content_get, content_get_annotations, content_get_graph, content_put, in_span_now,
 };
 
 /// The active span's trace id, when a span is active.
@@ -126,7 +125,6 @@ async fn every_row_of_the_sdk_telemetry_table_is_what_a_function_here_records() 
     content_get(SCOPE, true, async {}).await;
     content_get_graph(SCOPE, async {}).await;
     content_get_annotations(SCOPE, async {}).await;
-    content_get_anchored_text(SCOPE, async {}).await;
 
     let table = table();
     let finished = spans.get_finished_spans().expect("the spans exported");

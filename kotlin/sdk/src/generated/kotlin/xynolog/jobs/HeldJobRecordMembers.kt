@@ -7,6 +7,7 @@ package xynolog.jobs
 import xynolog.identifiers.JobId
 import xynolog.identifiers.ResourceId
 import xynolog.types.HeldJobRecord
+import xynolog.types.JobAttempt
 import xynolog.types.JobParams
 import xynolog.types.JobType
 import xynolog.types.UnitCursor
@@ -26,6 +27,10 @@ public abstract class HeldJobRecordMembers internal constructor(
 
     public val params: JobParams get() = record.params
 
+    /** The attempt in which the worker holds it. Everything it says or writes for the job names it. */
+    @get:JvmExposeBoxed
+    public val attempt: JobAttempt get() = record.attempt
+
     /** The units a worker has finished, merged across checkpoints and failures as a set. */
     public val completedUnits: kotlin.collections.List<String> get() = record.completedUnits
 
@@ -34,6 +39,6 @@ public abstract class HeldJobRecordMembers internal constructor(
 
     public val retryCount: Long get() = record.retryCount
 
-    /** How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type. */
+    /** How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job. */
     public val maxRetries: Long get() = record.maxRetries
 }

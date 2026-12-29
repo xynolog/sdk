@@ -13,6 +13,10 @@ impl<V> Held<V> {
     pub fn params(&self) -> &JobParams {
         &self.record().params
     }
+    /// The attempt in which the worker holds it. Everything it says or writes for the job names it.
+    pub fn attempt(&self) -> JobAttempt {
+        self.record().attempt
+    }
     /// The units a worker has finished, merged across checkpoints and failures as a set.
     pub fn completed_units(&self) -> &[String] {
         &self.record().completed_units
@@ -24,7 +28,7 @@ impl<V> Held<V> {
     pub fn retry_count(&self) -> u64 {
         self.record().retry_count
     }
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.
     pub fn max_retries(&self) -> u64 {
         self.record().max_retries
     }
@@ -43,6 +47,10 @@ impl HeldJob {
     pub fn params(&self) -> &JobParams {
         &self.record().params
     }
+    /// The attempt in which the worker holds it. Everything it says or writes for the job names it.
+    pub fn attempt(&self) -> JobAttempt {
+        self.record().attempt
+    }
     /// The units a worker has finished, merged across checkpoints and failures as a set.
     pub fn completed_units(&self) -> &[String] {
         &self.record().completed_units
@@ -54,7 +62,7 @@ impl HeldJob {
     pub fn retry_count(&self) -> u64 {
         self.record().retry_count
     }
-    /// How many transient failures the queue retries: 0 for generation, whose re-run produces different content; 1 for every other type.
+    /// How many transient failures the queue retries, which definitions/tables/jobs/budgets.ml states for each kind of job.
     pub fn max_retries(&self) -> u64 {
         self.record().max_retries
     }

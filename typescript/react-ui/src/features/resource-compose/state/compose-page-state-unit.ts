@@ -13,6 +13,7 @@ import {
   decodeWithCharset,
   extensionForMediaType,
   folderOf,
+  getPrimaryRepresentation,
   getStorageUri,
 } from '@xynolog/core';
 import type { UploadProgress } from '@xynolog/sdk';
@@ -95,7 +96,10 @@ export function createComposePageStateUnit(
         if (tokenResult && auth) {
           const rId = tokenResult['@id'];
           const { data, contentType } =
-            await client.browse.resourceRepresentation(rId);
+            await client.browse.resourceRepresentation(
+              rId,
+              getPrimaryRepresentation(tokenResult)?.checksum,
+            );
           const content = decodeWithCharset(data, contentType);
           const { entries } = await client.browse.files(
             folderOf(getStorageUri(tokenResult)) || undefined,

@@ -58,6 +58,8 @@ type expr =
   | Do of statement list  (** A statement a line, indented past [do]. *)
   | Construct of string * (string * expr) list
       (** [C { f = e, g = e' }]: a record built by its fields' names. *)
+  | Rows of string * expr list
+      (** [f [e, e']], an element a line: only a value's whole body. *)
 
 and statement = Bind of string * expr  (** [x <- e] *) | Run of expr
 
@@ -104,6 +106,8 @@ type decl =
       params : string list;
       constructor : string;
       fields : (string * type_) list;
+      documented : (string * string list) list;
+          (** The doc comment's lines of each field that has one. *)
       deriving : string list;
     }  (** A type of one constructor, with named fields. *)
   | Newtype of {
@@ -122,6 +126,8 @@ type decl =
       params : (string * string option) list;
           (** Each type variable, and the kind it is of if stated. *)
       constructors : (string * type_) list;
+      documented : (string * string list) list;
+          (** The doc comment's lines of each constructor that has one. *)
     }  (** A type whose constructors each state their own type. *)
   | Reexport of string
       (** Every name the module exports, which this one imports. *)
@@ -187,9 +193,9 @@ let partial_selectors = function
 let data ?(about = []) ?(params = []) ?(deriving = []) name constructors =
   Data { about; name; params; constructors; deriving }
 
-let record ?(about = []) ?(params = []) ?(deriving = []) ~constructor name
-    fields =
-  Record { about; name; params; constructor; fields; deriving }
+let record ?(about = []) ?(params = []) ?(deriving = []) ?(documented = [])
+    ~constructor name fields =
+  Record { about; name; params; constructor; fields; documented; deriving }
 
 let instance ?(context = []) class_ instance methods =
   Instance { context; class_; instance; methods }
@@ -328,6 +334,10 @@ let rec expr ~depth = function
   | Section (op, e) ->
       let op = if identifier op then "`" ^ op ^ "`" else operator op in
       "(" ^ op ^ " " ^ operand ~depth e ^ ")"
+  | Rows (f, _) ->
+      invalid_arg
+        (Printf.sprintf
+           "Haskell_syntax: the rows %S takes are no value's whole body" f)
   | Construct (name, fields) ->
       checked name ^ " {"
       ^ String.concat ", "
@@ -474,17 +484,40 @@ let exports = function
 let deriving_ classes = "deriving " ^ tuple (List.map checked classes)
 let deriving_clause = function [] -> "" | classes -> " " ^ deriving_ classes
 
-(* A record's fields a line each, [indent] in, ended by a comma but the
-   last. *)
-let record_lines ~indent fields =
+(* The doc comment of [name] among those [documented]. *)
+let documentation documented name =
+  match List.assoc_opt name documented with
+  | None -> []
+  | Some about -> doc about
+
+(* Refuses a doc comment of what [names] does not hold. *)
+let check_documented ~of_ documented names =
+  List.iter
+    (fun (name, _) ->
+      if not (List.mem name names) then
+        invalid_arg
+          (Printf.sprintf "Haskell_syntax: %S, documented, is none of %S" name
+             of_))
+    documented
+
+(* A record's fields a line each, [indent] in, ended by a comma but the last,
+   each under its doc comment where [documented] has one. *)
+let record_lines ?(documented = []) ~indent fields =
   let last = List.length fields - 1 in
-  List.mapi
-    (fun i (field, t) ->
-      indent
-      ^ (if i = 0 then "{ " else "  ")
-      ^ variable field ^ " :: " ^ type_ t
-      ^ if i = last then "" else ",")
-    fields
+  List.concat
+    (List.mapi
+       (fun i (field, t) ->
+         let lines =
+           documentation documented field
+           @ [
+               (variable field ^ " :: " ^ type_ t ^ if i = last then "" else ",");
+             ]
+         in
+         List.mapi
+           (fun j line ->
+             indent ^ (if i = 0 && j = 0 then "{ " else "  ") ^ line)
+           lines)
+       fields)
   @ [ indent ^ "}" ]
 
 let deriving_lines = function
@@ -494,9 +527,24 @@ let deriving_lines = function
 let head name params =
   String.concat " " (checked name :: List.map variable params)
 
-let clause_line name { patterns; body } =
-  String.concat " " (checked name :: List.map pattern patterns)
-  ^ " = " ^ expr ~depth:0 body
+let clause_lines name { patterns; body } =
+  let head = String.concat " " (checked name :: List.map pattern patterns) in
+  match body with
+  | Rows (f, []) ->
+      invalid_arg (Printf.sprintf "Haskell_syntax: %S takes no rows" f)
+  | Rows (f, rows) ->
+      let last = List.length rows - 1 in
+      (head ^ " =")
+      :: (indentation 1 ^ checked f)
+      :: List.mapi
+           (fun i row ->
+             indentation 2
+             ^ (if i = 0 then "[ " else "  ")
+             ^ expr ~depth:0 row
+             ^ if i = last then "" else ",")
+           rows
+      @ [ indentation 2 ^ "]" ]
+  | body -> [ head ^ " = " ^ expr ~depth:0 body ]
 
 let rec decl = function
   | Private d -> decl d
@@ -547,10 +595,11 @@ let rec decl = function
   | Record { name; fields = []; _ } ->
       invalid_arg
         (Printf.sprintf "Haskell_syntax: the record %S has no fields" name)
-  | Record { about; name; params; constructor; fields; deriving } ->
+  | Record { about; name; params; constructor; fields; documented; deriving } ->
+      check_documented ~of_:name documented (List.map fst fields);
       doc about
       @ ("data " ^ head name params ^ " = " ^ checked constructor)
-        :: record_lines ~indent:"  " fields
+        :: record_lines ~documented ~indent:"  " fields
       @ deriving_lines deriving
   | Newtype { about; name; constructor; field; type_ = t; deriving; _ } ->
       doc about
@@ -564,7 +613,8 @@ let rec decl = function
   | Gadt { name; constructors = []; _ } ->
       invalid_arg
         (Printf.sprintf "Haskell_syntax: the type %S has no constructors" name)
-  | Gadt { about; name; params; constructors } ->
+  | Gadt { about; name; params; constructors; documented } ->
+      check_documented ~of_:name documented (List.map fst constructors);
       doc about
       @ ("data "
         ^ String.concat " "
@@ -576,9 +626,12 @@ let rec decl = function
                        "(" ^ variable v ^ " :: " ^ checked kind ^ ")")
                  params)
         ^ " where")
-        :: List.map
+        :: List.concat_map
              (fun (constructor, t) ->
-               indentation 1 ^ checked constructor ^ " :: " ^ type_ t)
+               List.map
+                 (fun line -> indentation 1 ^ line)
+                 (documentation documented constructor
+                 @ [ checked constructor ^ " :: " ^ type_ t ]))
              constructors
   | Reexport _ -> []
   | Alias { about; name; params; type_ = t } ->
@@ -586,7 +639,7 @@ let rec decl = function
   | Value { about; name; type_ = t; clauses } ->
       doc about
       @ (checked name ^ " :: " ^ type_ t)
-        :: List.map (clause_line name) clauses
+        :: List.concat_map (clause_lines name) clauses
   | Values { about; type_ = t; values } ->
       doc about
       @ (String.concat ", " (List.map (fun (name, _) -> checked name) values)
@@ -692,6 +745,9 @@ let uses body =
         expr e
     | Do statements ->
         List.iter (function Bind (_, e) | Run e -> expr e) statements
+    | Rows (f, rows) ->
+        use f;
+        List.iter expr rows
     | Construct (name, fields) ->
         use name;
         List.iter

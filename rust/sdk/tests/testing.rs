@@ -20,13 +20,18 @@ use xynolog::errors::{
     SessionError, SessionErrorCode, SessionSaid, TransportError, TransportErrorCode, XynologError,
 };
 use xynolog::prelude::*;
+use xynolog::service_texts::{
+    archivist_messages_http_representation_text_not_derived,
+    archivist_messages_http_representation_text_of_other_content,
+    archivist_messages_http_representation_text_replaced,
+};
 use xynolog::session::{SessionFactory, SessionFactoryOptions, SessionSignals, store_session};
 use xynolog::state_unit::StateUnit;
 use xynolog::storage::InMemorySessionStorage;
 use xynolog::testing::as_id;
 use xynolog::testing::{
-    FaultyTransport, InMemoryContent, ScriptedSessions, StubGateway, TestClientOptions,
-    TestSessionOptions, create_test_client, create_test_session,
+    ContentCall, FaultyTransport, InMemoryContent, ScriptedSessions, StubGateway,
+    TestClientOptions, TestSessionOptions, create_test_client, create_test_session,
 };
 use xynolog::timing::{ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming};
 use xynolog::transport::{ContentTransport, Events, Failures, GatewayOperations, Transport};
@@ -35,10 +40,10 @@ use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession}
 use xynolog::types::{
     AddedRepresentationRole, AnchoredTextAnswer, ByteSource, Conversation, ConversationRunDetail,
     GivenTextKind, HttpEndpoint, HttpEndpointProtocol, Instrument, KbEndpoint, KbTarget,
-    KnowledgeBase, MediaUrl, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
-    PutRepresentationRequest, Representation, RepresentationRel, ResourceId, UploadProgress,
-    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
-    byte_source_of,
+    KnowledgeBase, MediaUrl, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest,
+    PutMessageRequest, PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
+    UploadProgress, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted,
+    UserResponse, byte_source_of,
 };
 
 fn message(error: XynologError) -> String {
@@ -175,40 +180,6 @@ async fn a_test_client_is_built_over_what_the_test_gives_it() {
     let started = tokio::time::Instant::now();
     impatient.client.browse.kb().await.expect_err("no answer");
     assert_eq!(started.elapsed(), Duration::from_secs(3));
-}
-
-#[tokio::test(start_paused = true)]
-async fn an_anchored_text_is_read_from_the_content_as_the_test_seeded_it() {
-    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
-    let resource: ResourceId = as_id("res-1");
-
-    // One nobody seeded is refused by name, and not answered as unknown.
-    let unread = test
-        .client
-        .browse
-        .resource_anchored_text(&resource)
-        .await
-        .expect_err("nothing was seeded");
-    assert!(message(unread).contains("anchored text stored for res-1"));
-
-    for answer in [
-        json!({ "kind": "not-yet" }),
-        json!({ "kind": "declined", "declined": "no-text-layer" }),
-        json!({ "kind": "extracted", "method": "pdf-text-layer", "text": "Hi", "items": [] }),
-    ] {
-        let seeded: AnchoredTextAnswer = serde_json::from_value(answer).expect("an answer");
-        test.content.seed_anchored_text(&resource, seeded.clone());
-        let read = test
-            .client
-            .browse
-            .resource_anchored_text(&resource)
-            .await
-            .expect("it was seeded");
-        assert_eq!(read, seeded);
-    }
-
-    // It is a read of content: nothing was asked of the bus.
-    assert!(test.transport.emitted().is_empty());
 }
 
 // ── A session ───────────────────────────────────────────────────────────
@@ -1144,6 +1115,214 @@ async fn a_file_added_for_any_role_is_a_representation_for_that_role() {
             Some(role.as_str())
         );
     }
+}
+
+/// A text of a PDF is one of the PDF's files, and the PDF's description names
+/// it.
+#[tokio::test(start_paused = true)]
+async fn an_anchored_text_put_to_the_content_double_is_described() {
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
+    let resource_id: ResourceId = as_id("res-1");
+    let display = seed_paper(&test.content, &resource_id);
+
+    let added = test
+        .client
+        .yield_
+        .anchored_text(
+            &resource_id,
+            PutAnchoredTextRequest {
+                language: Some("en".to_owned()),
+                instrument: Some(vec![Instrument::new("a reader")]),
+                ..a_text(NO_TEXT, &display)
+            },
+        )
+        .await
+        .expect("it was stored")
+        .representation;
+    assert_eq!(added.rel, Some(RepresentationRel::AnchoredText));
+    assert_eq!(added.content_checksum.as_ref(), Some(&display));
+    assert_eq!(added.byte_size, Some(NO_TEXT.len() as u64));
+    assert_eq!(added.language.as_deref(), Some("en"));
+    assert_eq!(added.instrument, Some(vec![Instrument::new("a reader")]));
+    // Nobody names where it is kept.
+    assert_eq!(added.storage_uri, None);
+
+    let held = test.content.representations(&resource_id);
+    assert_eq!(held.len(), 2);
+    assert_eq!(held[1], added);
+}
+
+/// A read of a text comes to what a test seeded, in the one call it makes.
+#[tokio::test(start_paused = true)]
+async fn the_content_double_gives_the_anchored_text_it_was_seeded_with() {
+    let test = create_test_client(TestClientOptions::new(ClientTiming::default()));
+    let resource_id: ResourceId = as_id("res-1");
+    let refused = test
+        .client
+        .browse
+        .resource_anchored_text(&resource_id)
+        .await
+        .expect_err("none was seeded");
+    assert!(
+        matches!(&refused, XynologError::Transport(refused) if refused.code == TransportErrorCode::NotFound),
+        "{refused}"
+    );
+    let answer: AnchoredTextAnswer =
+        serde_json::from_value(json!({ "kind": "declined", "declined": "no-text-layer" }))
+            .expect("an answer");
+    test.content
+        .seed_anchored_text(&resource_id, answer.clone());
+    let read = test
+        .client
+        .browse
+        .resource_anchored_text(&resource_id)
+        .await
+        .expect("it is read");
+    assert_eq!(read, answer);
+    assert!(matches!(
+        &test.content.calls()[..],
+        [ContentCall::GetAnchoredText(first), ContentCall::GetAnchoredText(second)]
+            if *first == resource_id && *second == resource_id
+    ));
+    assert!(test.transport.request_log().is_empty());
+}
+
+/// The bytes of a display have at most one text. Another takes its place
+/// where the upload names the one that is there, and one sent again is there
+/// already, whatever it names.
+#[tokio::test]
+async fn an_anchored_text_takes_the_place_of_the_one_it_names_alone() {
+    let content = InMemoryContent::new();
+    let resource_id: ResourceId = as_id("res-1");
+    let display = seed_paper(&content, &resource_id);
+    let first = content
+        .put_anchored_text(&resource_id, a_text(NO_TEXT, &display))
+        .await
+        .expect("it has none")
+        .representation;
+    let of_first = first.checksum.clone().expect("the double states it");
+
+    for replaces in [None, Some("a text that was never there".to_owned())] {
+        let refused = content
+            .put_anchored_text(
+                &resource_id,
+                PutAnchoredTextRequest {
+                    replaces: replaces.clone(),
+                    ..a_text(LOCKED, &display)
+                },
+            )
+            .await
+            .expect_err("it has another");
+        assert_eq!(refused.status, Some(409));
+        assert_eq!(
+            refused.message,
+            archivist_messages_http_representation_text_replaced(&of_first)
+        );
+        let again = content
+            .put_anchored_text(
+                &resource_id,
+                PutAnchoredTextRequest {
+                    replaces,
+                    ..a_text(NO_TEXT, &display)
+                },
+            )
+            .await
+            .expect("it is there");
+        assert_eq!(again.representation, first);
+    }
+
+    let second = content
+        .put_anchored_text(
+            &resource_id,
+            PutAnchoredTextRequest {
+                replaces: Some(of_first.clone()),
+                ..a_text(LOCKED, &display)
+            },
+        )
+        .await
+        .expect("it names the one that is there")
+        .representation;
+    assert_eq!(content.representations(&resource_id)[1..], [second]);
+    let gone = content.get_binary(&resource_id, Some(&of_first)).await;
+    assert_eq!(gone.expect_err("it was replaced").status, Some(404));
+}
+
+/// Refused as a knowledge base refuses it, and nothing is stored.
+#[tokio::test]
+async fn an_anchored_text_that_is_none_or_is_of_another_content_is_refused() {
+    let content = InMemoryContent::new();
+    let (paper, picture): (ResourceId, ResourceId) = (as_id("res-1"), as_id("res-2"));
+    let display = seed_paper(&content, &paper);
+    content.seed(
+        &picture,
+        ResourceRepresentation {
+            data: Binary("test".into()),
+            content_type: "image/png".to_owned(),
+        },
+    );
+    for (resource_id, text, status, says) in [
+        (
+            &paper,
+            a_text("no text", &display),
+            400,
+            "The file is not an anchored text: it is no JSON".to_owned(),
+        ),
+        (
+            &picture,
+            a_text(NO_TEXT, CHECKSUM_OF_TEST),
+            400,
+            archivist_messages_http_representation_text_not_derived("image/png"),
+        ),
+        (
+            &paper,
+            a_text(NO_TEXT, CHECKSUM_OF_TEST),
+            400,
+            archivist_messages_http_representation_text_of_other_content(),
+        ),
+        (
+            &paper,
+            PutAnchoredTextRequest {
+                replaces: Some(CHECKSUM_OF_TEST.to_owned()),
+                ..a_text(NO_TEXT, &display)
+            },
+            409,
+            archivist_messages_http_representation_text_replaced("none"),
+        ),
+        (
+            &as_id("res-3"),
+            a_text(NO_TEXT, &display),
+            404,
+            "InMemoryContent: no content stored for res-3".to_owned(),
+        ),
+    ] {
+        let refused = content
+            .put_anchored_text(resource_id, text)
+            .await
+            .expect_err(&says);
+        assert_eq!((refused.status, refused.message), (Some(status), says));
+        assert!(content.representations(resource_id).len() <= 1);
+    }
+}
+
+/// Two anchored texts, each the smallest there is.
+const NO_TEXT: &str = r#"{"declined":"no-text-layer"}"#;
+const LOCKED: &str = r#"{"declined":"encrypted"}"#;
+
+/// A PDF, and the checksum of its bytes.
+fn seed_paper(content: &InMemoryContent, resource_id: &ResourceId) -> String {
+    content.seed(
+        resource_id,
+        ResourceRepresentation {
+            data: Binary("paper".into()),
+            content_type: "application/pdf".to_owned(),
+        },
+    );
+    let display = content.representations(resource_id).remove(0);
+    display.checksum.expect("the double states it")
+}
+
+fn a_text(packed: &str, of: &str) -> PutAnchoredTextRequest {
+    PutAnchoredTextRequest::new(byte_source_of(packed.to_owned()), of)
 }
 
 /// An upload sends no empty language, so a file added with one has none.

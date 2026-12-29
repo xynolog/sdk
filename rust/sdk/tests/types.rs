@@ -1,25 +1,24 @@
 //! The generated protocol types decode what the wire carries: each state of a
-//! job, the empty object beside a progress report or a result, the params a
-//! job is held with, a job description and the three results a job reports,
-//! and the registry's operations.
+//! job, the empty object beside a progress report, the params a job is held
+//! with, a job description and the four results a job reports, and the
+//! registry's operations.
 
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use xynolog::bus::operation;
 use xynolog::types::{
-    Agent, AgentPerson, AgentSoftware, AnchoredTextAnswer, AnchoredTextDeclinedEntry,
-    AnchoredTextDeclinedEntryV, AnchoredTextEntry, AnchoredTextExtractedEntry, BodyOperation,
-    BodyOperationAdd, BodyOperationRemove, BodyOperationReplace, BusEventMessage, BusPingMessage,
-    BusStreamMessage, ConformanceBusFetch, ConformanceHttpFetch, ConformanceStep,
-    ConformanceStepFetchesFetchesItem, ExtractionDeclinedReason, GraphAnnotationNode,
-    GraphResourceNode, HighlightingJobParams, Job, JobCancelled, JobComplete, JobCreateCommand,
-    JobDeclined, JobDeclinedReason, JobFailed, JobFilter, JobPending, JobProgressAnalyzing,
-    JobProgressAnalyzingTags, JobProgressCompleteCreated, JobProgressCompleteGenerated,
-    JobProgressCreatingAnnotations, JobProgressCreatingResource, JobProgressCreatingTagAnnotations,
-    JobProgressDetectingEntities, JobProgressGeneratingResource, JobProgressLoading,
-    JobProgressMessage, JobQueuedEvent, JobResult, JobRunning, JobStoredProgress, JobStoredResult,
-    KnowledgeGraphNodesItem, LinkingJobParams, MarkJobCreateCommand, MarkJobFilter,
-    MarkJobFilterParams, MarkJobParams, Motivation, Signature, TaggingJobParams, YieldJobFilter,
+    Agent, AgentPerson, AgentSoftware, AnchoredTextAnswer, BodyOperation, BodyOperationAdd,
+    BodyOperationRemove, BodyOperationReplace, BusEventMessage, BusPingMessage, BusStreamMessage,
+    ConformanceBusFetch, ConformanceHttpFetch, ConformanceStep, ConformanceStepFetchesFetchesItem,
+    GraphAnnotationNode, GraphResourceNode, HighlightingJobParams, Job, JobCancelled, JobComplete,
+    JobDeclined, JobDeclinedReason, JobDescription, JobFailed, JobFilter, JobPending,
+    JobProgressAnalyzing, JobProgressAnalyzingTags, JobProgressCompleteCreated,
+    JobProgressCompleteGenerated, JobProgressCreatingAnnotations, JobProgressCreatingResource,
+    JobProgressCreatingTagAnnotations, JobProgressDetectingEntities, JobProgressGeneratingResource,
+    JobProgressLoading, JobProgressMessage, JobResult, JobRunning, JobStoredProgress, JobYield,
+    KnowledgeGraphNodesItem, MarkJobDescription, MarkJobFilter, MarkJobFilterParams, MarkJobParams,
+    Motivation, PageAnchoredText, PageAnchoredTextDeclined, PageAnchoredTextExtracted, Signature,
+    TaggingJobParams, YieldJobFilter, YieldJobFilterParams,
 };
 
 fn metadata() -> Value {
@@ -44,8 +43,11 @@ fn a_claimed_job_is_running_with_no_progress_yet_and_keeps_its_params() {
         "status": "running",
         "metadata": metadata(),
         "params": params(),
+        "attempt": 1,
+        "holder": "did:web:example.org:users:bob",
         "startedAt": "2026-09-30T12:00:01.000Z",
-        "progress": {}
+        "progress": {},
+        "heardAt": "2026-09-30T12:00:01.000Z"
     });
     let Job::JobRunning(job) = serde_json::from_value(wire.clone()).expect("a running job decodes")
     else {
@@ -69,62 +71,62 @@ fn a_reported_progress_is_a_report_not_the_empty_object() {
 }
 
 #[test]
-fn a_completed_job_carries_its_result_or_the_empty_object() {
-    let complete = |result: Value| {
-        json!({
+fn a_completed_job_carries_the_result_its_holder_said_and_none_where_none_was() {
+    let complete = |more: Value| {
+        let mut job = json!({
             "status": "complete",
             "metadata": metadata(),
             "params": params(),
+            "attempt": 1,
+            "holder": "did:web:example.org:users:bob",
             "startedAt": "2026-09-30T12:00:01.000Z",
-            "completedAt": "2026-09-30T12:00:02.000Z",
-            "result": result
-        })
+            "progress": {},
+            "completedAt": "2026-09-30T12:00:02.000Z"
+        });
+        job.as_object_mut()
+            .expect("an object")
+            .extend(more.as_object().expect("an object").clone());
+        job
     };
     let Job::JobComplete(reported) =
-        serde_json::from_value(complete(json!({ "found": 2, "persisted": 2 })))
+        serde_json::from_value(complete(json!({ "result": { "found": 2 } })))
             .expect("a completed job decodes")
     else {
         panic!("a completed job decoded as another state");
     };
-    assert!(matches!(
-        reported.result,
-        JobStoredResult::JobResult(JobResult::MarkJobDone(_))
-    ));
+    assert!(matches!(reported.result, Some(JobResult::MarkJobDone(_))));
     let Job::JobComplete(bare) = serde_json::from_value(complete(json!({}))).expect("it decodes")
     else {
         panic!("a completed job decoded as another state");
     };
-    assert!(matches!(bare.result, JobStoredResult::Empty(_)));
+    assert_eq!(bare.result, None);
+    assert!(serde_json::from_value::<Job>(complete(json!({ "result": {} }))).is_err());
 }
 
-/// The three results share no member, and each is closed: a result is told
+/// The four results share no member, and each is closed: a result is told
 /// from the others by what it alone carries, and one that mixes them, or
 /// carries anything else, is none.
 #[test]
-fn a_result_is_one_of_three_told_apart_by_what_each_alone_carries() {
+fn a_result_is_one_of_four_told_apart_by_what_each_alone_carries() {
     let result = |wire: Value| serde_json::from_value::<JobResult>(wire);
     let detection = result(json!({
-        "found": 7, "persisted": 5, "errors": 2, "byCategory": { "Issue": 3, "Rule": 2 }, "underReportedPieces": 1
+        "found": 7, "errors": 2, "byCategory": { "Issue": 3, "Rule": 2 }, "underReportedPieces": 1
     }))
     .expect("a mark job's counts decode");
     let JobResult::MarkJobDone(counts) = &detection else {
         panic!("counts decoded as {detection:?}");
     };
     assert_eq!(
-        (
-            counts.found,
-            counts.persisted,
-            counts.errors,
-            counts.under_reported_pieces
-        ),
-        (7, 5, Some(2), Some(1))
+        (counts.found, counts.errors, counts.under_reported_pieces),
+        (7, Some(2), Some(1))
     );
     assert!(matches!(
-        result(json!({
-            "resourceId": "res-made", "resourceName": "Made", "truncated": false,
-            "citations": 2, "citationsDropped": 1
-        })),
+        result(json!({ "truncated": false, "citations": 2, "citationsDropped": 1 })),
         Ok(JobResult::YieldJobDone(_))
+    ));
+    assert!(matches!(
+        result(json!({ "anchoredText": "added" })),
+        Ok(JobResult::AnchoredTextJobDone(_))
     ));
     assert!(matches!(
         result(json!({ "declined": true, "reason": "no-text-layer" })),
@@ -133,14 +135,12 @@ fn a_result_is_one_of_three_told_apart_by_what_each_alone_carries() {
 
     for none in [
         json!({ "highlightsFound": 2, "highlightsCreated": 2 }),
-        json!({ "kind": "highlight-annotation", "found": 2, "persisted": 2 }),
-        json!({
-            "found": 2, "persisted": 2, "resourceId": "res-made", "resourceName": "Made",
-            "truncated": false, "citations": 0, "citationsDropped": 0
-        }),
-        json!({ "resourceId": "res-made", "resourceName": "Made", "truncated": false }),
-        json!({ "found": 2, "persisted": 2, "declined": true, "reason": "empty" }),
-        json!({ "found": 2 }),
+        json!({ "kind": "highlight-annotation", "found": 2 }),
+        json!({ "found": 2, "truncated": false, "citations": 0, "citationsDropped": 0 }),
+        json!({ "found": 2, "persisted": 2 }),
+        json!({ "truncated": false }),
+        json!({ "found": 2, "declined": true, "reason": "empty" }),
+        json!({}),
     ] {
         assert!(result(none.clone()).is_err(), "{none} decoded as a result");
     }
@@ -169,20 +169,6 @@ fn a_property_of_one_value_is_written_as_it_and_read_from_it_alone() {
         .is_err(),
         "a decline whose `declined` is text is read"
     );
-
-    let entry = AnchoredTextDeclinedEntry::new("stamp", ExtractionDeclinedReason::NoTextLayer);
-    let wire = serde_json::to_value(&entry).expect("an entry writes");
-    assert_eq!(wire["v"], json!(AnchoredTextDeclinedEntryV::VALUE));
-    assert_eq!(
-        serde_json::from_value::<AnchoredTextDeclinedEntry>(wire.clone()).expect("an entry reads"),
-        entry
-    );
-    let mut other = wire;
-    other["v"] = json!(AnchoredTextDeclinedEntryV::VALUE + 1);
-    assert!(
-        serde_json::from_value::<AnchoredTextDeclinedEntry>(other).is_err(),
-        "an entry of another format is read"
-    );
 }
 
 /// A union whose members state several values of the property that tells
@@ -208,7 +194,7 @@ fn a_union_is_decoded_as_the_one_member_that_admits_a_value() {
         .expect_err("an answer of no kind")
         .to_string();
     assert!(
-        unnamed.contains("`extracted`, `declined`, `not-yet`, `no-map`, `unknown`"),
+        unnamed.contains("`extracted`, `declined`, `not-yet`, `no-map`"),
         "{unnamed}"
     );
 }
@@ -218,14 +204,14 @@ fn a_union_is_decoded_as_the_one_member_that_admits_a_value() {
 /// member.
 #[test]
 fn a_job_description_decodes_as_the_member_its_job_type_and_motivation_name() {
-    let command: JobCreateCommand = serde_json::from_value(json!({
+    let described: JobDescription = serde_json::from_value(json!({
         "jobType": "mark", "resourceId": "res-1",
         "params": { "motivation": "tagging", "schemaId": "irac", "categories": ["Issue"] },
     }))
     .expect("a mark job's description decodes");
     assert_eq!(
-        command,
-        MarkJobCreateCommand::new(
+        described,
+        MarkJobDescription::new(
             "res-1".parse().expect("a resource id"),
             TaggingJobParams::new("irac", vec!["Issue".to_owned()]).into(),
         )
@@ -256,7 +242,7 @@ fn a_job_description_decodes_as_the_member_its_job_type_and_motivation_name() {
         "{unnamed}"
     );
     assert!(
-        serde_json::from_value::<JobCreateCommand>(json!({
+        serde_json::from_value::<JobDescription>(json!({
             "jobType": "yield", "resourceId": "res-1", "params": {},
         }))
         .is_err()
@@ -264,24 +250,10 @@ fn a_job_description_decodes_as_the_member_its_job_type_and_motivation_name() {
 }
 
 #[test]
-fn an_announcement_and_a_filter_decode_as_the_member_their_job_type_names() {
-    let announced: JobQueuedEvent = serde_json::from_value(json!({
-        "jobId": "job-1", "jobType": "mark", "resourceId": "res-1",
-        "userId": "did:web:example.org:users:alice",
-        "params": { "motivation": "linking", "entityTypes": ["Person"] },
-    }))
-    .expect("an announcement decodes");
-    let JobQueuedEvent::MarkJobQueuedEvent(mark) = &announced else {
-        panic!("a mark job's announcement decoded as {announced:?}");
-    };
-    assert_eq!(
-        mark.params,
-        LinkingJobParams::new(vec!["Person".to_owned()]).into()
-    );
-
+fn a_filter_decodes_as_the_member_its_job_type_names() {
     let filters: Vec<JobFilter> = serde_json::from_value(json!([
         { "jobType": "mark", "params": { "motivation": "tagging" } },
-        { "jobType": "yield" },
+        { "jobType": "yield", "params": { "yields": "anchored-text" } },
     ]))
     .expect("filters decode");
     assert_eq!(
@@ -291,11 +263,15 @@ fn an_announcement_and_a_filter_decode_as_the_member_their_job_type_names() {
                 motivation: Motivation::Tagging
             })
             .into(),
-            YieldJobFilter::new().into(),
+            YieldJobFilter::new(YieldJobFilterParams::new(JobYield::AnchoredText)).into(),
         ]
     );
-    // A mark filter always states its motivation.
-    assert!(serde_json::from_value::<JobFilter>(json!({ "jobType": "mark" })).is_err());
+    // A mark filter always states its motivation, and a yield filter what the
+    // job yields.
+    for job_type in ["mark", "yield"] {
+        let lacking = serde_json::from_value::<JobFilter>(json!({ "jobType": job_type }));
+        assert!(lacking.is_err(), "{job_type}");
+    }
 }
 
 /// A value of `M`, and the union `U` that member is wherever `U` is wanted.
@@ -350,23 +326,33 @@ fn each_member_of_a_union_is_read_and_written_as_itself() {
     };
     let started = "2026-09-30T12:00:01.000Z";
     let ended = "2026-09-30T12:00:02.000Z";
+    let holder = "did:web:example.org:users:bob";
     each_member::<Job>(
         Job::MEMBERS,
         vec![
             member::<JobPending, _>(job("pending", json!({}))),
             member::<JobRunning, _>(job(
                 "running",
-                json!({ "startedAt": started, "progress": {} }),
+                json!({
+                    "attempt": 1, "holder": holder, "startedAt": started, "progress": {},
+                    "heardAt": started,
+                }),
             )),
             member::<JobComplete, _>(job(
                 "complete",
-                json!({ "startedAt": started, "completedAt": ended, "result": {} }),
+                json!({
+                    "attempt": 1, "holder": holder, "startedAt": started, "progress": {},
+                    "completedAt": ended,
+                }),
             )),
             member::<JobFailed, _>(job(
                 "failed",
                 json!({ "completedAt": ended, "error": "broken" }),
             )),
-            member::<JobCancelled, _>(job("cancelled", json!({ "completedAt": ended }))),
+            member::<JobCancelled, _>(job(
+                "cancelled",
+                json!({ "completedAt": ended, "cancelRequested": { "by": holder, "at": started } }),
+            )),
         ],
     );
     each_member::<JobProgressMessage>(
@@ -464,16 +450,14 @@ fn each_member_of_a_union_is_read_and_written_as_itself() {
             })),
         ],
     );
-    each_member::<AnchoredTextEntry>(
-        AnchoredTextEntry::MEMBERS,
+    each_member::<PageAnchoredText>(
+        PageAnchoredText::MEMBERS,
         vec![
-            member::<AnchoredTextExtractedEntry, _>(json!({
-                "v": 3, "stamp": "s", "text": "a", "method": "ocr",
-                "lines": [{ "p": 1, "y": 0.5, "h": 0.25, "words": [[0, 0.5]] }],
+            member::<PageAnchoredTextExtracted, _>(json!({
+                "text": "a", "method": "ocr",
+                "lines": [{ "p": 1, "y": 0.5, "h": 0.25, "words": [[0, 0.5, 0, 1]] }],
             })),
-            member::<AnchoredTextDeclinedEntry, _>(
-                json!({ "v": 3, "stamp": "s", "declined": "encrypted" }),
-            ),
+            member::<PageAnchoredTextDeclined, _>(json!({ "declined": "encrypted" })),
         ],
     );
 }
@@ -516,7 +500,12 @@ fn each_state_decodes_as_itself() {
     assert!(matches!(
         base(
             "cancelled",
-            json!({ "completedAt": "2026-09-30T12:00:02.000Z" })
+            json!({
+                "completedAt": "2026-09-30T12:00:02.000Z",
+                "cancelRequested": {
+                    "by": "did:web:example.org:users:alice", "at": "2026-09-30T12:00:01.000Z",
+                },
+            })
         ),
         Job::JobCancelled(_)
     ));
@@ -536,8 +525,8 @@ fn the_registry_names_each_operation_its_reply_and_its_failure() {
         ("job:claimed", "job:claim-failed")
     );
     assert!(
-        operation("job:complete").is_none(),
-        "job:complete is not answered"
+        operation("job:report-progress").is_none(),
+        "job:report-progress is not answered"
     );
 }
 

@@ -7,7 +7,7 @@ using Xynolog.Types;
 
 public static class GatherAndDelegate
 {
-    public static async Task<YieldJobCompleteCommand> RunAsync(
+    public static async Task<JobComplete> RunAsync(
         string endpoint, string token, ResourceId source, string storageUri,
         HttpClient? http = null, CancellationToken cancellation = default)
     {

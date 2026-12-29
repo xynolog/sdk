@@ -19,8 +19,8 @@ use crate::cached::{Cached, Keyed, Observed, Source};
 use crate::channels::{
     BrowseAnnotationHistoryRequested, BrowseAnnotationRequested, BrowseClick,
     BrowseConversationsRequested, BrowseDirectoryRequested, BrowseEnginesRequested,
-    BrowseEntityTypesRequested, BrowseEventsRequested, BrowseKbRequested, BrowseResourceOpen,
-    BrowseResourceRequested, BrowseResourceViewed, BrowseResourcesRequested,
+    BrowseEntityTypesRequested, BrowseEventsRequested, BrowseKbRequested, BrowseProfilesRequested,
+    BrowseResourceOpen, BrowseResourceRequested, BrowseResourceViewed, BrowseResourcesRequested,
     BrowseTagSchemasRequested,
 };
 use crate::client::{CachePersistence, Links, Owner};
@@ -35,10 +35,11 @@ use crate::session::{WHOLE_KEY, cache_key};
 use crate::state_unit::StateUnit;
 use crate::transport::{BoxFuture, ContentTransport};
 use crate::types::{
-    AnchorRect, AnchoredTextAnswer, Annotation, AttributedEvent, BrowseAnnotationHistoryRequest,
-    BrowseAnnotationRequest, BrowseClickEvent, BrowseConversationsRequest, BrowseDirectoryRequest,
-    BrowseDirectoryRequestSort, BrowseDirectoryResultResponse, BrowseEnginesRequest,
-    BrowseEntityTypesRequest, BrowseEventsRequest, BrowseKbRequest, BrowseResourceOpenEvent,
+    Agent, AnchorRect, AnchoredTextAnswer, Annotation, AttributedEvent,
+    BrowseAnnotationHistoryRequest, BrowseAnnotationRequest, BrowseClickEvent,
+    BrowseConversationsRequest, BrowseDirectoryRequest, BrowseDirectoryRequestSort,
+    BrowseDirectoryResultResponse, BrowseEnginesRequest, BrowseEntityTypesRequest,
+    BrowseEventsRequest, BrowseKbRequest, BrowseProfilesRequest, BrowseResourceOpenEvent,
     BrowseResourceRequest, BrowseResourceViewedEvent, BrowseResourcesRequest,
     BrowseTagSchemasRequest, CacheState, Conversation, ConversationRunDetail, EngineEntry,
     EngineLimits, EngineWithLimits, EnginesWithLimits, Envelope, GetAnnotationHistoryResponse,
@@ -46,7 +47,9 @@ use crate::types::{
     ListConversationsResponse, ListResourcesResponse, ResourceDescriptor,
     ResourceRepresentationStream, TagSchema,
 };
-use crate::types::{AnnotationId, ConversationId, ResourceId, ResourceRepresentation, RunId};
+use crate::types::{
+    AnnotationId, ConversationId, ResourceId, ResourceRepresentation, RunId, UserId,
+};
 use futures_core::Stream;
 use serde::de::{DeserializeOwned, Error as _, Unexpected};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -97,7 +100,6 @@ fn joined(engines: Vec<EngineEntry>, reported: &[EngineLimits]) -> EnginesWithLi
                     .map(|report| report.limits.clone());
                 EngineWithLimits {
                     engine: entry.engine,
-                    jobs: entry.jobs,
                     limits,
                 }
             })
@@ -998,9 +1000,18 @@ impl BrowseNamespace for Browse {
         Ok(self.content.get_resource_graph(resource_id).await?)
     }
 
-    /// A resource's recovered text and the runs that index it, or the named
-    /// reason there is none. Read as content is, and not over the bus: it is
-    /// as large as the resource.
+    /// A resource's anchored text, the one read from its display's present
+    /// bytes: the text with the place of each word, or a decline that says why
+    /// it has none. Where nobody has added one yet, or the resource can have
+    /// none, the answer says that.
+    ///
+    /// It is one read, which asks for the text by its media type: which of the
+    /// resource's files that is, the knowledge base says. Bytes that are no
+    /// anchored text fail, and are not read again.
+    ///
+    /// It never waits for a text. Whoever wants to know when one is there
+    /// reads again as the resource's `yield:representation-added` and
+    /// `yield:updated` arrive.
     async fn resource_anchored_text(
         &self,
         resource_id: &ResourceId,
@@ -1071,6 +1082,16 @@ impl BrowseNamespace for Browse {
             })
             .await?;
         Ok(answer.response)
+    }
+
+    /// Everybody the knowledge base knows by name, or those of `dids`: whom a
+    /// job can be asked of, and who somebody is that a job or an event names.
+    async fn profiles(&self, dids: Option<Vec<UserId>>) -> Result<Vec<Agent>, XynologError> {
+        let answer = self
+            .links
+            .request::<BrowseProfilesRequested>(&BrowseProfilesRequest { dids })
+            .await?;
+        Ok(answer.response.profiles)
     }
 
     /// What the knowledge base says of itself: its name and domain, and its

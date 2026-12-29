@@ -55,14 +55,24 @@ let refused form why () =
 
 let in_place =
   "states its form in place, or states more of it than its schema's name, \
-   which is an upload's"
+   which is an upload's, or a choice of such names"
+
+(* The schema [name] beside the one [form] names. *)
+let naming name form =
+  let s = stated form in
+  let beside (r : Decode.reference) =
+    {
+      r with
+      target = Filename.concat (Filename.dirname r.target) (name ^ ".json");
+    }
+  in
+  Schema.Schema { s with ref_ = Option.map beside s.ref_ }
 
 let uploads =
   [
     case "an upload is its schema's name and members" (fun () ->
         match or_fail (M.upload spec (with_form Fun.id)) with
-        | None -> Alcotest.fail "the operation is sent no upload"
-        | Some { schema; fields } ->
+        | [ { schema; fields } ] ->
             Alcotest.(check string) "schema" "ResourceUpload" schema;
             Alcotest.(check (list string))
               "required"
@@ -70,7 +80,29 @@ let uploads =
               (List.filter_map
                  (fun (f : M.upload_field) ->
                    if f.required then Some f.field else None)
-                 fields));
+                 fields)
+        | _ -> Alcotest.fail "the operation is sent no one upload");
+    case "a choice of uploads is each of them" (fun () ->
+        let choice form =
+          Author.schema
+            ~one_of:[ form; naming "MessageUpload" form ]
+            ~discriminator:{ Schema.property_name = "format"; mapping = None }
+            ()
+        in
+        Alcotest.(check (list string))
+          "schemas"
+          [ "ResourceUpload"; "MessageUpload" ]
+          (List.map
+             (fun (u : M.upload) -> u.schema)
+             (or_fail (M.upload spec (with_form choice)))));
+    case "a choice of an upload and a form stated in place is refused"
+      (refused
+         (fun form ->
+           Author.schema
+             ~one_of:[ form; Author.schema ~type_:[ Object ] () ]
+             ~discriminator:{ Schema.property_name = "format"; mapping = None }
+             ())
+         in_place);
     case "a form stated in place is refused"
       (refused
          (fun _ ->
@@ -84,18 +116,7 @@ let uploads =
            Schema.Schema { (stated form) with required = Some [ "language" ] })
          in_place);
     case "a form that is no record is refused"
-      (refused
-         (fun form ->
-           let s = stated form in
-           let other (r : Decode.reference) =
-             {
-               r with
-               target =
-                 Filename.concat (Filename.dirname r.target) "ResourceId.json";
-             }
-           in
-           Schema.Schema { s with ref_ = Option.map other s.ref_ })
-         "is an upload's form, and no record");
+      (refused (naming "ResourceId") "is an upload's form, and no record");
   ]
 
 let names =
@@ -278,8 +299,7 @@ let keyed =
           "keyed"
           [ "emitOnBus"; "uploadResource"; "uploadRepresentation" ]
           (List.filter_map
-             (fun (r : M.route) ->
-               if r.keyed then Some r.operation_id else None)
+             (fun (r : M.route) -> if r.keyed then Some r.name else None)
              model.routes));
   ]
 

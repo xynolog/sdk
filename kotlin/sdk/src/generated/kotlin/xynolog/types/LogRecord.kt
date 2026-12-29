@@ -1,5 +1,6 @@
 // Generated from the component schemas in protocol/specs/src; do not edit.
 // Regenerate: make generate (codegen/lib/kotlin_sdk/kotlin_sdk.ml)
+@file:OptIn(kotlin.ExperimentalStdlibApi::class)
 
 package xynolog.types
 
@@ -13,6 +14,9 @@ public data class LogRecord(
     public val requestId: RequestId,
     /** The role whose container wrote the line. */
     public val service: ServiceRole,
+    /** For the role worker: which of the machine's workers wrote the line. */
+    @get:JvmExposeBoxed
+    public val worker: WorkerName? = null,
     /** Which of the container's streams the line was on. */
     public val stream: OutputStream,
     /** The line, without its newline. */
@@ -28,7 +32,12 @@ public data class LogRecord(
         private val line: String,
         private val receivedAt: String,
     ) {
-        public fun build(): LogRecord = LogRecord(requestId = requestId, service = service, stream = stream, line = line, receivedAt = receivedAt)
+        private var worker: WorkerName? = null
+
+        @JvmExposeBoxed
+        public fun worker(worker: WorkerName?): Builder = apply { this.worker = worker }
+
+        public fun build(): LogRecord = LogRecord(requestId = requestId, service = service, worker = worker, stream = stream, line = line, receivedAt = receivedAt)
     }
 
     public companion object {

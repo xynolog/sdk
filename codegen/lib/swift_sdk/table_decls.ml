@@ -31,7 +31,7 @@ let constant ?(doc = []) modifiers n type_ value =
 let string_enumeration modifiers n values =
   M.enumeration ~modifiers n
     (List.map (fun v -> Schema.String_literal v) values)
-    None ~text:true ~key:false
+    ~text:true ~key:false
 
 (* A schema without its null, and whether it allows null. *)
 let nonnull = function
@@ -788,12 +788,12 @@ let rec shape_literal : Shape.shape -> S.expr = function
              part "names" shape_literal names;
            ])
 
-(* A table of shapes by name, built one entry to a statement: the type
-   checker takes one dictionary literal of every shape as a single
+(* A table of values by name, built one entry to a statement: the type
+   checker takes one dictionary literal of every value as a single
    expression, which outgrows its time and memory. *)
-let shape_table n entries =
-  let shape_type = M.dictionary_of (S.Named "Shape") in
-  constant [ "internal" ] n (Some shape_type)
+let built_table ?doc modifiers n ~of_ entries =
+  let type_ = M.dictionary_of (S.Named of_) in
+  constant ?doc modifiers n (Some type_)
     (call
        (S.Closure
           {
@@ -803,21 +803,25 @@ let shape_table n entries =
               S.Let
                 {
                   var = true;
-                  name = "shapes";
-                  type_ = Some shape_type;
+                  name = "table";
+                  type_ = Some type_;
                   value = S.Dictionary (S.Inline, []);
                 }
               :: List.map
-                   (fun (key, shape) ->
+                   (fun (key, value) ->
                      M.assign
                        (S.Subscript
-                          ( name "shapes",
+                          ( name "table",
                             [ { label = None; value = S.String key } ] ))
-                       shape)
-                   (List.sort (fun (a, _) (b, _) -> String.compare a b) entries)
-              @ [ S.Return (Some (name "shapes")) ];
+                       value)
+                   entries
+              @ [ S.Return (Some (name "table")) ];
           })
        [])
+
+let shape_table n shapes =
+  built_table [ "internal" ] n ~of_:"Shape"
+    (List.sort (fun (a, _) (b, _) -> String.compare a b) shapes)
 
 let channel_types =
   let payload_generic n =
@@ -843,11 +847,7 @@ let channel_types =
   in
   let channel n =
     structure n [ "Payload" ] [ S.Named "Sendable" ]
-      [
-        field ~modifiers:[ "public" ] "name" string_type;
-        field ~modifiers:[ "public" ] "stamps"
-          (S.Generic ("Set", [ string_type ]));
-      ]
+      [ field ~modifiers:[ "public" ] "name" string_type ]
   in
   [
     channel "Channel";
@@ -869,12 +869,10 @@ let channel_types =
       ];
   ]
 
-type row = { payload : S.type_; schema : D.t option; stamps : string list }
+type row = { payload : S.type_; schema : D.t option }
 
-let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
+let channels models ~shapes (bus : Bus.Registry.t) =
   let registry = bus.registry in
-  let scoped = registry.audience.scoped
-  and everyone = registry.audience.everyone in
   let component n =
     if not (List.mem_assoc n shapes) then
       refuse "%s is in no table of what a schema requires" n;
@@ -893,20 +891,17 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
     List.map
       (fun (c : Bus.Registry.channel) ->
         let n = c.name in
-        if Hashtbl.mem rows n then refuse "duplicate channel %s" n;
         let row, shape =
           match c.shape with
           | Schema { component = schema } ->
               let s = M.schema models schema in
               ignore (M.named models schema);
-              ( { payload = S.Named schema; schema = Some s; stamps = c.stamps },
-                component schema )
+              ({ payload = S.Named schema; schema = Some s }, component schema)
           | Envelope { component = schema } ->
               ignore (M.named models schema);
               ( {
                   payload = S.Generic ("ResponseEnvelope", [ S.Named schema ]);
                   schema = None;
-                  stamps = c.stamps;
                 },
                 labelled (name "Shape")
                   [
@@ -921,14 +916,9 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
               ignore (M.schema models payload);
               let p = Bus.Registry.stored_event_component ~enriched in
               ignore (M.named models p);
-              ( { payload = S.Named p; schema = None; stamps = c.stamps },
-                component p )
+              ({ payload = S.Named p; schema = None }, component p)
           | Void | Empty ->
-              ( {
-                  payload = S.Named "BusEmptyPayload";
-                  schema = None;
-                  stamps = c.stamps;
-                },
+              ( { payload = S.Named "BusEmptyPayload"; schema = None },
                 labelled (name "Shape")
                   [
                     arg "kinds"
@@ -937,77 +927,27 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
         in
         Hashtbl.replace rows n row;
         payload_shapes := (n, shape) :: !payload_shapes;
-        decl [ "public"; "static" ]
-          (S.Property
-             {
-               var = false;
-               name = M.member_name n;
-               type_ =
-                 Some
-                   (S.Generic
-                      ( (if c.audience = Some Bus.Registry.Scoped then
-                           "ScopedChannel"
-                         else "Channel"),
-                        [ row.payload ] ));
-               value =
-                 Some
-                   (labelled (S.Implicit_member "init")
-                      [
-                        arg "name" (S.String n);
-                        arg "stamps" (call (name "Set") [ strings row.stamps ]);
-                      ]);
-             }))
+        Channel_facts.value c ~payload:row.payload)
       bus.channels
   in
-  if List.exists (fun n -> not (Hashtbl.mem rows n)) (scoped @ everyone) then
-    refuse "audience names an unknown channel";
-  let row n =
-    match Hashtbl.find_opt rows n with
-    | Some r when (bus.channel n).audience <> Some Bus.Registry.Scoped -> r
-    | _ -> refuse "operation channel %s is missing or scoped" n
-  in
+  let row = Hashtbl.find rows in
   let channel_of n = member (name "Channels") (M.member_name n) in
-  let replies = ref [] and limits = ref [] in
+  let operation_type (op : Tables.Bus_registry.operations_item) =
+    S.Generic
+      ( "Operation",
+        List.map
+          (fun channel -> (row channel).payload)
+          [ op.request; op.result; op.failure ] )
+  in
   let operation_decls =
     List.map
       (fun (op : Tables.Bus_registry.operations_item) ->
-        let request = row op.request
-        and result = row op.result
-        and failure = row op.failure in
-        replies := op.result :: op.failure :: !replies;
-        if String.ends_with ~suffix:":limits-requested" op.request then
-          limits := name (M.member_name op.request) :: !limits;
-        let answer = Option.map D.meant result.schema in
-        (match answer with
-        | Some (D.Node { one_of = Some _; _ } | D.Node { any_of = Some _; _ })
-          ->
-            refuse "union reply needs explicit reply-name handling"
-        | _ -> ());
-        let reply_names =
-          List.filter (( <> ) "response")
-            (Option.fold ~none:[] ~some:required_of answer)
-        in
-        (if reply_names <> [] then
-           let request_schema =
-             match request.schema with
-             | Some s -> s
-             | None -> refuse "reply names without request schema"
-           in
-           let properties = properties_of (D.meant request_schema) in
-           if
-             not
-               (List.for_all (fun r -> List.mem_assoc r properties) reply_names)
-           then refuse "reply names missing from request");
         decl [ "public"; "static" ]
           (S.Property
              {
                var = false;
                name = M.member_name op.request;
-               type_ =
-                 Some
-                   (S.Generic
-                      ( "Operation",
-                        [ request.payload; result.payload; failure.payload ] ));
+               type_ = Some (operation_type op);
                value =
                  Some
                    (labelled (S.Implicit_member "init")
@@ -1015,9 +955,10 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
                         arg "request" (channel_of op.request);
                         arg "result" (channel_of op.result);
                         arg "failure" (channel_of op.failure);
-                        arg "replyNames" (strings reply_names);
+                        arg "replyNames"
+                          (strings (List.assoc op.request bus.reply_names));
                         arg "failureNames"
-                          (strings (List.assoc op.request failure_names));
+                          (strings (List.assoc op.request bus.failure_names));
                       ]);
              }))
       registry.operations
@@ -1025,10 +966,9 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
   let wire_operations =
     List.map
       (fun (op : Tables.Bus_registry.operations_item) ->
-        let request = Hashtbl.find rows op.request
-        and response = Hashtbl.find rows op.result in
+        let request = row op.request and response = row op.result in
         let failure_schema =
-          match (Hashtbl.find rows op.failure).schema with
+          match (row op.failure).schema with
           | Some s -> D.meant s
           | None -> refuse "failure channel has no schema"
         in
@@ -1038,7 +978,6 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
                && is_type Schema.String (fst (nonnull message)) ->
             ()
         | _ -> refuse "failure message must be a required string");
-        let stamps_of n = member (channel_of n) "stamps" in
         let project (r : row) n =
           S.Closure
             {
@@ -1052,7 +991,7 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
                           [
                             { label = None; value = M.type_self r.payload };
                             { label = None; value = name "$0" };
-                            arg "stamps" (stamps_of n);
+                            arg "on" (S.String n);
                           ]));
                 ];
             }
@@ -1061,42 +1000,36 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
           labelled (name "WireOperation")
             [
               arg "result" (S.String op.result);
-              arg "resultStamps" (stamps_of op.result);
               arg "failure" (S.String op.failure);
-              arg "failureStamps" (stamps_of op.failure);
               arg "request" (project request op.request);
               arg "response" (project response op.result);
             ] ))
       registry.operations
   in
-  let replies = !replies in
-  if List.exists (fun n -> List.mem n everyone || List.mem n replies) scoped
-  then refuse "channel delivered both scoped and everywhere";
   let enum n members =
     decl [ "public" ]
       (S.Enum
          { name = n; generics = []; inherits = []; layout = S.Lines; members })
   in
   let limits_decl =
+    let first, rest = bus.limits in
     decl [ "public"; "static" ]
       (S.Property
          {
            var = false;
            name = "limits";
-           type_ =
+           type_ = Some (S.Array_of (operation_type first));
+           value =
              Some
-               (S.Array_of
-                  (S.Generic
-                     ( "Operation",
-                       [
-                         S.Named "InferenceLimitsRequest";
-                         S.Named "InferenceLimitsResult";
-                         S.Named "CommandError";
-                       ] )));
-           value = Some (S.Array (S.Inline, List.rev !limits));
+               (S.Array
+                  ( S.Inline,
+                    List.map
+                      (fun (op : Tables.Bus_registry.operations_item) ->
+                        name (M.member_name op.request))
+                      (first :: rest) ));
          })
   in
-  ( channel_types
+  ( channel_types @ Channel_facts.types bus
     @ [
         enum "Channels" channel_decls;
         enum "Operations" (operation_decls @ [ limits_decl ]);
@@ -1111,48 +1044,21 @@ let channels models ~shapes ~failure_names (bus : Bus.Registry.t) =
                channels.";
             ]
           [ "public" ] "bridgedChannels" None
-          (strings (List.sort_uniq String.compare (everyone @ replies)));
+          (strings (Bus.Registry.names_of bus Bus.Registry.bridged));
         constant
           ~doc:
             [
               "The channels delivered to a transport for each resource whose \
-               scope it holds, as the registry orders them.";
+               scope it holds.";
             ]
-          [ "public" ] "resourceScopedChannels" None (strings scoped);
+          [ "public" ] "resourceScopedChannels" None
+          (strings (Bus.Registry.names_of bus Bus.Registry.resource_scoped));
         constant [ "public" ] "persistedEventTypes" None
-          (strings (List.map fst (Bus.Registry.recorded bus)));
-        constant
-          ~doc:
-            [
-              "Each event of the record, by its type, and the component schema \
-               of the payload it carries.";
-            ]
-          [ "public" ] "persistedEventPayloads"
-          (Some (M.dictionary_of M.string_type))
-          (S.Dictionary
-             ( S.Lines,
-               List.map
-                 (fun (event, (stored : Bus.Registry.stored_event)) ->
-                   (S.String event, S.String stored.payload))
-                 (Bus.Registry.recorded bus) ));
-        constant
-          ~doc:
-            [
-              "Each channel, by its name, and the component schema the gateway \
-               validates a payload emitted on it against: nil where it \
-               validates none.";
-            ]
-          [ "public" ] "channelSchemas"
-          (Some (M.dictionary_of (S.Optional M.string_type)))
-          (S.Dictionary
-             ( S.Lines,
-               List.map
-                 (fun (c : Bus.Registry.channel) ->
-                   ( S.String c.name,
-                     match c.validate with
-                     | Some schema -> S.String schema
-                     | None -> S.Nil ))
-                 (Bus.Registry.in_schemas_order bus) ));
+          (strings (Bus.Registry.names_of bus Bus.Registry.persisted));
+        built_table
+          ~doc:[ "Each channel's facts, by its name." ]
+          [ "public" ] "channelFacts" ~of_:"ChannelFacts"
+          (List.map Channel_facts.Facts.row bus.channels);
         shape_table "requiredSchemas"
           (List.map (fun (n, s) -> (n, shape_literal s)) shapes);
         shape_table "requiredPayloadShapes" !payload_shapes;
@@ -1278,27 +1184,13 @@ let cache_refresh (refresh : Tables.Client_refresh.t) ~channels =
         (Some (S.Array_of (S.Named "CacheRefreshRow")))
         (S.Array (S.Lines, rows));
       constant
-        ~doc:
-          [
-            "The triggers that are channels of the bus, with the stamps each \
-             payload declares.";
-          ]
+        ~doc:[ "The triggers that are channels of the bus." ]
         [ "internal" ] "cacheRefreshChannels"
-        (Some
-           (S.Dictionary_of
-              (S.Named "CacheRefreshTrigger", S.Generic ("Set", [ string_type ]))))
-        (S.Dictionary
+        (Some (S.Generic ("Set", [ S.Named "CacheRefreshTrigger" ])))
+        (S.Array
            ( S.Lines,
-             List.filter_map
-               (fun trigger ->
-                 if List.mem trigger channels then
-                   Some
-                     ( case trigger,
-                       member
-                         (member (name "Channels") (M.member_name trigger))
-                         "stamps" )
-                 else None)
-               triggers ));
+             List.map case (List.filter (fun t -> List.mem t channels) triggers)
+           ));
     ]
 
 (* What a client keeps, as Sources/Xynolog/CachePersistence.swift reads it *)
@@ -1714,7 +1606,21 @@ let declarations models ~(spec : Spec.t) ~view ~shapes ~timing ~codes
   let text_source =
     vocabulary models "TextSource" tables.media_types_registry.text_source
   in
-  let typed = [ ("mediaTypes", typing_rows ~key:"textSource" text_source) ] in
+  let anchoring =
+    vocabulary models "AnchoringModel" tables.media_types_registry.anchoring
+  in
+  let render =
+    vocabulary models "RenderMode" tables.media_types_registry.render
+  in
+  let typed =
+    [
+      ( "mediaTypes",
+        fun rows ->
+          typing_rows ~key:"render" render
+            (typing_rows ~key:"anchoring" anchoring
+               (typing_rows ~key:"textSource" text_source rows)) );
+    ]
+  in
   let values =
     List.map
       (fun (_, _, n, value) ->
@@ -1752,9 +1658,7 @@ let declarations models ~(spec : Spec.t) ~view ~shapes ~timing ~codes
         refuse "%s"
           (String.concat "; " (List.map Decode.error_to_string problems))
   in
-  let channel_decls, channels =
-    channels models ~shapes ~failure_names:bus.failure_names bus
-  in
+  let channel_decls, channels = channels models ~shapes bus in
   let refresh = cache_refresh tables.client_refresh ~channels in
   let kept_decls =
     kept models ~shapes tables.client_refresh tables.session_stored

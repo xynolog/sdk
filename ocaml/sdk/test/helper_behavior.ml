@@ -52,10 +52,6 @@ module Locate = Protocol_data.Annotations_pdf_locate_cases
 let annotations_pdf_locate_cases =
   Protocol_data.annotations_pdf_locate_cases Protocol_root.root
 
-module Job_retry = Protocol_data.Jobs_retry_cases
-
-let jobs_retry_cases = Protocol_data.jobs_retry_cases Protocol_root.root
-
 let request_routing ~request ~member source =
   let open Eio.Std in
   match request with
@@ -288,13 +284,12 @@ let heard_as_its_channel () =
     List.map (Bus.heard Bus_registry.Channels.beckon_focus) (focus_carried ())
   with
   | [ Ok delivered; Error unread; Error refused ] ->
-      (* The gateway's stamp is the payload's as its channel reads it. *)
+      (* The payload of beckon:focus declares no stamp, so the gateway's is
+         none of it. *)
       check "payload"
         (`Assoc
            [
-             ("resourceId", `String "res-1");
-             ("annotationId", `String "ann-1");
-             ("_userId", `String "did:web:example.org:users:alice");
+             ("resourceId", `String "res-1"); ("annotationId", `String "ann-1");
            ])
         (Yojson.Safe.from_string (Bus_registry.encode delivered.payload));
       Alcotest.(check (option string))
@@ -633,21 +628,9 @@ let pdf (row : Locate.cases_item) =
     (List.map actual rectangles);
   Alcotest.(check (list string))
     "fragments" row.fragments
-    (List.map A.fragment rectangles)
-
-(* Shared failure retry decisions from jobs/retry-cases.json. *)
-let retry (row : Job_retry.cases_item) =
-  let classification =
-    Option.map
-      (fun c ->
-        Enums.Failure_class.of_string (Job_retry.failure_class_value c)
-        |> Option.get)
-      row.failure_class
-  in
-  Alcotest.(check bool)
-    "retries" row.retries
-    (Claims.will_retry_after ~retry_count:row.retry_count
-       ~max_retries:row.max_retries classification)
+    (List.map
+       (fun rectangle -> (A.pdf_fragment rectangle).Selector.value)
+       rectangles)
 
 (* Each row, a test case by its why. *)
 let cases rows why test =
@@ -712,8 +695,4 @@ let () =
         cases annotations_pdf_locate_cases.cases
           (fun (r : Locate.cases_item) -> r.why)
           pdf );
-      ( "job retry",
-        cases jobs_retry_cases.cases
-          (fun (r : Job_retry.cases_item) -> r.why)
-          retry );
     ]

@@ -14,7 +14,6 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
     Http_wire.make ~timing:transport_timing ?telemetry ~clock ~session ~key
       ~on_error:report ~gateway ~call ()
   in
-  let follower = ref None in
   let live = ref None in
   let listeners = ref [] in
   let deliver frame =
@@ -46,9 +45,6 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
       (Http_wire.subscribe http)
   in
   let on_event frame =
-    Option.iter
-      (fun delegation -> Delegation.on_frame delegation frame)
-      !follower;
     Option.iter (fun cache -> Client_query.on_frame cache frame) !live;
     deliver frame
   in
@@ -56,11 +52,9 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
     Subscription.start ~timing:transport_timing ?telemetry ~sw ~clock ~client_id
       ~global ~scopes:[] ~connect ~on_event ()
   in
-  let delegation =
-    Delegation.make ~timing:client_timing ~sw ~clock ~subscription:bus ~http
-      ~client_id ~correlation_id:key ()
+  let links =
+    { Links.sw; clock; timing = client_timing; http; bus; client_id; key }
   in
-  follower := Some delegation;
   let task = State_task.make () in
   (* protocol/contract/CACHE-SEMANTICS.md, B17: a storage's write returns or
      throws, and a write it refuses stays owed. *)
@@ -151,43 +145,37 @@ let connect ~client_timing ~transport_timing ?telemetry ?persistence ~sw ~clock
       in
       monitor Enums.Connection_state.Initial false);
   {
-    sw;
-    clock;
-    timing = client_timing;
+    links;
+    roster = Roster.make links;
     cache;
     flush_cache;
     keep;
     session;
-    http;
-    bus;
-    delegation;
-    client_id;
-    key;
     on_event = deliver;
     listeners;
     said;
   }
 
-let clock t = t.clock
-let switch t = t.sw
-let client_id t = t.client_id
-let next_key t = t.key ()
+let clock t = t.links.clock
+let switch t = t.links.sw
+let client_id t = t.links.client_id
+let next_key t = t.links.key ()
 let session t = t.session
-let http t = t.http
-let subscription t = t.bus
-let delegation t = t.delegation
+let http t = t.links.http
+let subscription t = t.links.bus
 
 let emit t ?scope ?correlation_id channel payload =
-  Http_wire.emit t.http ~client_id:t.client_id ?scope ?correlation_id channel
+  Http_wire.emit t.links.http ~client_id:t.links.client_id ?scope
+    ?correlation_id channel
     (Bus_registry.encode payload)
 
-let request t ?(timeout_ms = t.timing.bus_request_timeout_ms) operation payload
-    =
-  let correlation_id = t.key () in
+let request t ?(timeout_ms = t.links.timing.bus_request_timeout_ms) operation
+    payload =
+  let correlation_id = t.links.key () in
   let send () =
     ignore (emit t ~correlation_id (Bus_registry.request operation) payload)
   in
-  Subscription.request t.bus ~timeout_ms ~correlation_id operation ~send
+  Subscription.request t.links.bus ~timeout_ms ~correlation_id operation ~send
 
 let errors t = Kept_for_first_reader.read t.said
 
@@ -199,19 +187,16 @@ let close t =
         ~finally:(fun () -> Kept_for_first_reader.close t.said)
         (fun () ->
           Live_query.close t.cache;
-          Fun.protect
-            ~finally:(fun () -> Subscription.close t.bus)
-            (fun () -> Delegation.close t.delegation)))
+          Subscription.close t.links.bus))
     t.flush_cache
 
-let await_closed t = Subscription.await_closed t.bus
+let await_closed t = Subscription.await_closed t.links.bus
 
 let ask t operation payload =
-  try Request_outcome.of_reply (request t operation payload)
-  with Http_wire.Failed failure -> Error (Request_outcome.of_http failure)
+  Result.map fst (Links.request t.links operation payload)
 
 let publish t ?correlation_id channel payload =
-  if Subscription.state t.bus <> Enums.Connection_state.Closed then
+  if Subscription.state t.links.bus <> Enums.Connection_state.Closed then
     t.on_event
       (Ok
          (Wire_stream.Frame
@@ -310,13 +295,7 @@ let read_list item = function
   | _ -> Request_outcome.unreadable "a list"
 
 let read_member name item value = item (Yojson.Safe.Util.member name value)
-
-let held channel value =
-  match Bus_registry.decode channel (Yojson.Raw.to_string value) with
-  | Ok payload -> payload
-  | Error _ ->
-      invalid_arg
-        ("a payload of " ^ Bus_registry.name channel ^ " out of its range")
+let held = Links.held
 
 let answer t operation request read =
   Result.bind
@@ -330,7 +309,7 @@ type unsubscribe = unit -> unit
 
 let on_frame t receive : unsubscribe =
   let handler = ref receive in
-  if Subscription.state t.bus <> Enums.Connection_state.Closed then
+  if Subscription.state t.links.bus <> Enums.Connection_state.Closed then
     t.listeners := handler :: !(t.listeners);
   fun () ->
     t.listeners := List.filter (fun other -> other != handler) !(t.listeners)

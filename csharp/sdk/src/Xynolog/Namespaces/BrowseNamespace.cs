@@ -74,7 +74,13 @@ internal sealed class BrowseNamespace : IBrowseNamespace
     public Task<GetResourceResponse> ResourceGraphAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
         content.GetResourceGraphAsync(resourceId, cancellation);
 
-    /// <summary>Fetches the resource's text with the page locations of its items, as a PDF has them.</summary>
+    /// <summary>
+    /// A resource's anchored text, of what it shows now: the text of a PDF, or of another file whose text is not its bytes,
+    /// with where each word is; the decline that says why there is none; or that there is no such text here
+    /// (<c>no-map</c>) or none yet (<c>not-yet</c>). It never waits for one.
+    /// <para>The text is one of the resource's files, and this is one request for it, by its media type: the knowledge base
+    /// gives the text that was read from the bytes the resource shows now.</para>
+    /// </summary>
     public Task<AnchoredTextAnswer> ResourceAnchoredTextAsync(ResourceId resourceId, CancellationToken cancellation = default) =>
         content.GetAnchoredTextAsync(resourceId, cancellation);
 
@@ -99,6 +105,12 @@ internal sealed class BrowseNamespace : IBrowseNamespace
         (await wire.RequestAsync(BusOperations.BrowseAnnotationHistoryRequested,
             new BrowseAnnotationHistoryRequest { ResourceId = resourceId, AnnotationId = annotationId },
             cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
+
+    /// <summary>Asks for everybody the knowledge base knows by name, or for those of <paramref name="dids"/>: whom a job can
+    /// be asked of, and who somebody is that a job or an event names.</summary>
+    public async Task<IReadOnlyList<Agent>> ProfilesAsync(IReadOnlyList<UserId>? dids = null, CancellationToken cancellation = default) =>
+        (await wire.RequestAsync(BusOperations.BrowseProfilesRequested, new BrowseProfilesRequest { Dids = dids },
+            cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response.Profiles;
 
     /// <summary>Lists a directory of the knowledge base's working tree, in the order asked for: the root, and by name, where
     /// either is left out.</summary>

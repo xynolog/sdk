@@ -1,23 +1,24 @@
 (* The Haskell SDK's bus: a constructor of Channel for each of the registry's
    channels, typed by its scope and its payload's model, and of Operation for
    each operation, typed by what it asks, answers and fails with, and what
-   its reply states beside its response; each
-   failure's words and code, the code read as one of the bus request codes as
-   errors/codes.json reads it; and the round trips the tests drive. A
+   its reply states beside its response; each failure's words and code, the
+   code read as one of the bus request codes as errors/codes.json reads it;
+   and the round trips the tests drive. Channel_facts writes what the registry
+   says of each channel, which this module of Haskell's exports. A
    channel's payload is its schema's model, a stored event's the stored or
    enriched event response, an envelope's a model of the one response it
    holds, and an empty one's EmptyBusPayload. *)
 
 module H = Haskell_syntax
 module R = Tables.Bus_registry
+module Registry = Bus.Registry
 
 let ( let* ) = Result.bind
 
 type channel = {
-  name : string;
+  record : Registry.channel;
   constructor : string;
   payload : string;  (** Its model's name. *)
-  scoped : bool;
 }
 
 type operation = { request : channel; result : channel; failure : channel }
@@ -25,7 +26,7 @@ type operation = { request : channel; result : channel; failure : channel }
 type t = {
   channels : channel list;
   operations : operation list;
-  bus : Bus.Registry.t;
+  bus : Registry.t;
   envelopes : (string * Schema.t) list;
 }
 
@@ -67,59 +68,45 @@ let empty_payload =
       additional_properties = Some (Boolean_schema false);
     }
 
-let derive (bus : Bus.Registry.t) =
-  let registry = bus.registry in
+let derive (bus : Registry.t) =
   let typed =
     List.map
-      (fun (c : Bus.Registry.channel) ->
+      (fun (record : Registry.channel) ->
         let payload, extra =
-          match Bus.Registry.carried c.shape with
+          match Registry.carried record.shape with
           | Component component -> (component, [])
           | Response schema ->
               let name = schema ^ "BusEnvelope" in
               (name, [ (name, envelope schema) ])
           | Nothing -> ("EmptyBusPayload", [])
         in
-        ( {
-            name = c.name;
-            constructor = member c.name;
-            payload;
-            scoped = c.audience = Some Bus.Registry.Scoped;
-          },
-          extra ))
+        ({ record; constructor = member record.name; payload }, extra))
       bus.channels
   in
   let channels = List.map fst typed in
-  let distinct xs =
-    List.length (List.sort_uniq String.compare xs) = List.length xs
-  in
+  let constructors = List.map (fun c -> c.constructor) channels in
   let* () =
-    if not (distinct (List.map (fun c -> c.name) channels)) then
-      Error "duplicate bus channel"
-    else if not (distinct (List.map (fun c -> c.constructor) channels)) then
-      Error "colliding Haskell channel names"
-    else Ok ()
+    if
+      List.compare_lengths
+        (List.sort_uniq String.compare constructors)
+        constructors
+      = 0
+    then Ok ()
+    else Error "colliding Haskell channel names"
   in
-  let find name =
-    match List.find_opt (fun c -> c.name = name) channels with
-    | Some c -> Ok c
-    | None -> Error ("operation names missing channel: " ^ name)
-  in
-  let* operations =
-    each
-      (fun (o : R.operations_item) ->
-        let* request = find o.request in
-        let* result = find o.result in
-        let* failure = find o.failure in
-        if request.scoped || result.scoped || failure.scoped then
-          Error "operation channel unexpectedly needs resource scope"
-        else Ok { request; result; failure })
-      registry.operations
-  in
+  let find name = List.find (fun c -> c.record.name = name) channels in
   Ok
     {
       channels;
-      operations;
+      operations =
+        List.map
+          (fun (o : R.operations_item) ->
+            {
+              request = find o.request;
+              result = find o.result;
+              failure = find o.failure;
+            })
+          bus.registry.operations;
       bus;
       envelopes =
         List.concat_map snd typed @ [ ("EmptyBusPayload", empty_payload) ];
@@ -131,30 +118,13 @@ let check t ~models =
   | Some c -> Error ("unknown bus payload schema: " ^ c.payload)
   | None -> Ok ()
 
-let limits t =
-  let asked =
-    List.filter
-      (fun o ->
-        o.request.payload = "InferenceLimitsRequest"
-        && o.result.payload = "InferenceLimitsResult"
-        && o.failure.payload = "CommandError")
-      t.operations
-  in
-  let named =
-    List.filter
-      (fun c -> String.ends_with ~suffix:":limits-requested" c.name)
-      t.channels
-  in
-  let sorted xs = List.sort String.compare xs in
-  if
-    sorted (List.map (fun o -> o.request.constructor) asked)
-    = sorted (List.map (fun c -> c.constructor) named)
-  then Ok asked
-  else Error "inference limits operations changed shape"
-
 let t_name n = H.T_name n
 let types n = H.T_name ("Types." ^ n)
-let scope_of c = H.T_promoted (if c.scoped then "Scoped" else "Global")
+
+let scope_of c =
+  H.T_promoted
+    (if Registry.resource_scoped c.record then "Scoped" else "Global")
+
 let channel_type scope payload = H.T_apply ("Channel", [ scope; payload ])
 let any_channel = channel_type (t_name "scope") (t_name "payload")
 
@@ -179,18 +149,20 @@ let dispatch name type_ channels body =
 let texts values = H.List (List.map (fun v -> H.Str v) values)
 let extensions = [ "DataKinds"; "GADTs"; "KindSignatures"; "OverloadedStrings" ]
 
-let channels_file ~banner t ~limits ~reply_names ~failure_names =
-  let registry = t.bus.registry in
-  let globals =
-    List.fold_left
-      (fun kept n -> if List.mem n kept then kept else kept @ [ n ])
-      []
-      (registry.audience.everyone
-      @ List.concat_map
-          (fun (o : R.operations_item) -> [ o.result; o.failure ])
-          registry.operations)
+let channels_file ~banner t =
+  let names channels = texts (List.map (fun c -> c.record.name) channels) in
+  let set about name holds =
+    H.value ~about name
+      (T_list (t_name "Text"))
+      (texts (Registry.names_of t.bus holds))
   in
-  let events = Bus.Registry.recorded t.bus in
+  let first_limits, more_limits =
+    let own (o : R.operations_item) =
+      List.find (fun own -> own.request.record.name = o.request) t.operations
+    in
+    let first, rest = t.bus.limits in
+    (own first, List.map own rest)
+  in
   let body =
     [
       H.data "Scope" [ H.constructor "Global"; H.constructor "Scoped" ];
@@ -207,6 +179,7 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
                   ( types "ResourceId",
                     T_apply ("ScopeArg", [ T_promoted "Scoped" ]) ) );
             ];
+          documented = [];
         };
       Gadt
         {
@@ -218,64 +191,32 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
               (fun c ->
                 (c.constructor, channel_type (scope_of c) (types c.payload)))
               t.channels;
+          documented =
+            List.filter_map
+              (fun c ->
+                match Channel_facts.about c.record with
+                | [] -> None
+                | about -> Some (c.constructor, about))
+              t.channels;
         };
       dispatch "channelName"
         (T_fun (any_channel, t_name "Text"))
         t.channels
-        (fun c -> Str c.name);
-      H.value "channelNames"
-        (T_list (t_name "Text"))
-        (texts (List.map (fun c -> c.name) t.channels));
-      H.value "globalChannels" (T_list (t_name "Text")) (texts globals);
-      H.value "scopedChannels"
-        (T_list (t_name "Text"))
-        (texts registry.audience.scoped);
-      dispatch "channelSchema"
-        (T_fun (any_channel, t_name "Text"))
-        t.channels
-        (fun c -> Str c.payload);
-      H.value "persistedEventTypes"
-        (T_list (t_name "Text"))
-        (texts (List.map fst events));
-      H.value
-        ~about:
-          [
-            "Each event of the record, by its type, and the component schema \
-             of the payload it carries.";
-          ]
-        "persistedEventPayloads"
-        (T_list (T_tuple [ t_name "Text"; t_name "Text" ]))
-        (H.List
-           (List.map
-              (fun (event, (stored : Bus.Registry.stored_event)) ->
-                H.Tuple [ H.Str event; H.Str stored.payload ])
-              events));
-      H.value
-        ~about:
-          [
-            "Each channel, by its name, and the component schema the gateway \
-             validates a payload emitted on it against: Nothing where it \
-             validates none. Not channelSchema, which names the component a \
-             channel's payload is read as.";
-          ]
-        "channelSchemas"
-        (T_list
-           (T_tuple [ t_name "Text"; T_apply ("Maybe", [ t_name "Text" ]) ]))
-        (H.List
-           (List.map
-              (fun (c : Bus.Registry.channel) ->
-                H.Tuple
-                  [
-                    H.Str c.name;
-                    (match c.validate with
-                    | Some schema -> H.Apply (H.Name "Just", [ H.Str schema ])
-                    | None -> H.Name "Nothing");
-                  ])
-              (Bus.Registry.in_schemas_order t.bus)));
-      dispatch "channelIsScoped"
-        (T_fun (any_channel, t_name "Bool"))
-        t.channels
-        (fun c -> Name (if c.scoped then "True" else "False"));
+        (fun c -> Str c.record.name);
+      H.value "channelNames" (T_list (t_name "Text")) (names t.channels);
+      Reexport Channel_facts.module_name;
+      set
+        [
+          "The global channels a full client subscribes to: the replies to its \
+           requests, and what every client is told.";
+        ]
+        "globalChannels" Registry.bridged;
+      set
+        [ "The channels a subscriber hears by holding their resource's scope." ]
+        "scopedChannels" Registry.resource_scoped;
+      set
+        [ "The types of the events of the record." ]
+        "persistedEventTypes" Registry.persisted;
       dispatch "encodePayload"
         (T_fun (any_channel, T_fun (t_name "payload", t_name "Value")))
         t.channels
@@ -310,6 +251,7 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
                         types o.failure.payload;
                       ] ) ))
               t.operations;
+          documented = [];
         };
       Gadt
         {
@@ -320,6 +262,7 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
             [
               ("SomeOperation", T_fun (operation_type, t_name "SomeOperation"));
             ];
+          documented = [];
         };
       H.value "allOperations"
         (T_list (t_name "SomeOperation"))
@@ -333,11 +276,14 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
            (T_apply
               ( "Operation",
                 [
-                  types "InferenceLimitsRequest";
-                  types "InferenceLimitsResult";
-                  types "CommandError";
+                  types first_limits.request.payload;
+                  types first_limits.result.payload;
+                  types first_limits.failure.payload;
                 ] )))
-        (List (List.map (fun o -> H.Name (constructor_of o)) limits));
+        (List
+           (List.map
+              (fun o -> H.Name (constructor_of o))
+              (first_limits :: more_limits)));
       Value
         {
           about = [];
@@ -384,7 +330,7 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
                     List
                       (List.map
                          (fun name -> H.Str name)
-                         (List.assoc o.request.name reply_names));
+                         (List.assoc o.request.record.name t.bus.reply_names));
                 })
               t.operations;
         };
@@ -408,7 +354,7 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
                     List
                       (List.map
                          (fun name -> H.Str name)
-                         (List.assoc o.request.name failure_names));
+                         (List.assoc o.request.record.name t.bus.failure_names));
                 })
               t.operations;
         };
@@ -424,63 +370,16 @@ let channels_file ~banner t ~limits ~reply_names ~failure_names =
           ~items:[ Plain "Value"; Plain "toJSON"; Plain "parseJSON" ];
         H.import "Data.Aeson.Types" ~items:[ Plain "parseEither" ];
         H.import "Data.Text" ~items:[ Plain "Text" ];
+        H.import Channel_facts.module_name;
         H.import "Xynolog.Internal.Required" ~qualified:"Required";
         H.import "Xynolog.Types" ~qualified:"Types";
       ];
     body;
   }
 
+(* A channel's payload read and written again by the channel's name, for the
+   tests to drive. *)
 let round_trip_file ~banner t =
-  let name_and_value = [ H.Var "name"; Var "value" ] in
-  let by_name result fallback alternative =
-    H.Case
-      ( Name "name",
-        List.map (fun c -> (H.Literal c.name, alternative c)) t.channels
-        @ [ (H.Otherwise, H.Apply (Name "Left", [ Str fallback ])) ] )
-    |> fun body -> (result, body)
-  in
-  let round_type, round_body =
-    by_name
-      (H.T_fun
-         ( t_name "Text",
-           T_fun
-             ( t_name "Value",
-               T_apply ("Either", [ t_name "String"; t_name "Value" ]) ) ))
-      "unknown channel in round-trip dispatcher"
-      (fun c ->
-        Infix
-          ( Apply (Name "encodePayload", [ Name c.constructor ]),
-            [
-              ( "<$>",
-                Apply
-                  (Name "decodePayload", [ Name c.constructor; Name "value" ])
-              );
-            ] ))
-  in
-  let metadata_type, metadata_body =
-    by_name
-      (H.T_fun
-         ( t_name "Text",
-           T_apply
-             ( "Either",
-               [
-                 t_name "String";
-                 T_tuple [ t_name "Text"; t_name "Text"; t_name "Bool" ];
-               ] ) ))
-      "unknown channel in metadata dispatcher"
-      (fun c ->
-        Apply
-          ( Name "Right",
-            [
-              Tuple
-                [
-                  Apply (Name "channelName", [ Name c.constructor ]);
-                  Apply (Name "channelSchema", [ Name c.constructor ]);
-                  Apply (Name "channelIsScoped", [ Name c.constructor ]);
-                ];
-            ] ))
-  in
-  let name_of c = H.Apply (Name "channelName", [ Name c.constructor ]) in
   {
     H.banner;
     extensions;
@@ -497,24 +396,47 @@ let round_trip_file ~banner t =
           {
             about = [];
             name = "roundTripChannel";
-            type_ = round_type;
-            clauses = [ { patterns = name_and_value; body = round_body } ];
+            type_ =
+              T_fun
+                ( t_name "Text",
+                  T_fun
+                    ( t_name "Value",
+                      T_apply ("Either", [ t_name "String"; t_name "Value" ]) )
+                );
+            clauses =
+              [
+                {
+                  patterns = [ Var "name"; Var "value" ];
+                  body =
+                    Case
+                      ( Name "name",
+                        List.map
+                          (fun c ->
+                            ( H.Literal c.record.name,
+                              H.Infix
+                                ( Apply
+                                    ( Name "encodePayload",
+                                      [ Name c.constructor ] ),
+                                  [
+                                    ( "<$>",
+                                      Apply
+                                        ( Name "decodePayload",
+                                          [ Name c.constructor; Name "value" ]
+                                        ) );
+                                  ] ) ))
+                          t.channels
+                        @ [
+                            ( Otherwise,
+                              Apply
+                                ( Name "Left",
+                                  [
+                                    Str
+                                      "unknown channel in round-trip dispatcher";
+                                  ] ) );
+                          ] );
+                };
+              ];
           };
-        Value
-          {
-            about = [];
-            name = "channelMetadata";
-            type_ = metadata_type;
-            clauses = [ { patterns = [ Var "name" ]; body = metadata_body } ];
-          };
-        H.value "operationMetadata"
-          (T_list (T_tuple [ t_name "Text"; t_name "Text"; t_name "Text" ]))
-          (List
-             (List.map
-                (fun o ->
-                  H.Tuple
-                    [ name_of o.request; name_of o.result; name_of o.failure ])
-                t.operations));
       ];
   }
 

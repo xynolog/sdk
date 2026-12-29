@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
 using Xynolog.Types;
@@ -13,12 +14,12 @@ namespace Xynolog.Tests;
 public sealed partial class TransportTests
 {
     [Theory]
-    [InlineData("resourceContent", "")]
-    [InlineData("resourceGraph", "/jsonld")]
-    [InlineData("resourceAnchoredText", "/anchored-text")]
-    [InlineData("resourceRepresentation", "")]
-    [InlineData("resourceRepresentationStream", "")]
-    public async Task BrowseContentFollowsItsSurfaceCases(string method, string suffix)
+    [InlineData("resourceAnchoredText", "application/vnd.xynolog.anchored-text+json")]
+    [InlineData("resourceContent", "*/*")]
+    [InlineData("resourceGraph", "application/ld+json")]
+    [InlineData("resourceRepresentation", "*/*")]
+    [InlineData("resourceRepresentationStream", "*/*")]
+    public async Task BrowseContentFollowsItsSurfaceCases(string method, string accept)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var row = SurfaceStated("browse", method);
@@ -27,31 +28,37 @@ public sealed partial class TransportTests
         {
             using var server = new Handler();
             using var http = new HttpClient(server);
+            // Which of a resource's files a read gives is never the application's client's to choose.
+            http.DefaultRequestHeaders.Add("Accept", "application/json");
             using var client = new XynologClient("http://unit.test", new ClientTiming(), new TransportTiming(), "token", http);
             var args = example.Args;
             var resource = args.GetProperty("resourceId").Deserialize<ResourceId>();
             var checksum = args.TryGetProperty("checksum", out _) ? Text(args, "checksum") : null;
-            var expected = "/resources/" + Text(example.Sends, "resourceId") + suffix
+            var expected = "/resources/" + Text(example.Sends, "resourceId")
                 + (example.Sends.TryGetProperty("checksum", out _) ? "?checksum=" + Text(example.Sends, "checksum") : "");
             var calls = 0;
             server.Other = (request, _) =>
             {
                 Assert.Equal(HttpMethod.Get, request.Method);
                 Assert.Equal(expected, request.RequestUri?.PathAndQuery);
+                Assert.Equal(accept, Assert.Single(request.Headers.GetValues("Accept")));
                 calls++;
                 HttpContent body = method switch
                 {
+                    "resourceAnchoredText" => new StringContent("""{"declined":"encrypted"}""", Encoding.UTF8, AnchoredTextFormat),
                     "resourceGraph" => JsonContent.Create(new GetResourceResponse { Resource = SourceResource(), Annotations = [] }),
-                    "resourceAnchoredText" => new StringContent("""{"kind":"no-map"}""", Encoding.UTF8, "application/json"),
                     _ => new StringContent("hello", Encoding.UTF8, "text/plain"),
                 };
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = body });
             };
             switch (method)
             {
+                case "resourceAnchoredText":
+                    Assert.Equal(new AnchoredTextAnswer.ExtractionDeclined(new ExtractionDeclined { Declined = ExtractionDeclinedReason.Encrypted }),
+                        await client.Browse.ResourceAnchoredTextAsync(resource, deadline.Token));
+                    break;
                 case "resourceContent": Assert.Equal("hello", await client.Browse.ResourceContentAsync(resource, deadline.Token)); break;
                 case "resourceGraph": Assert.Equal(resource, (await client.Browse.ResourceGraphAsync(resource, deadline.Token)).Resource.Id); break;
-                case "resourceAnchoredText": Assert.IsType<AnchoredTextAnswer.AnchoredTextAbsent>(await client.Browse.ResourceAnchoredTextAsync(resource, deadline.Token)); break;
                 case "resourceRepresentation":
                     var bytes = await client.Browse.ResourceRepresentationAsync(resource, checksum, deadline.Token);
                     Assert.StartsWith("text/plain", bytes.ContentType);
@@ -79,6 +86,7 @@ public sealed partial class TransportTests
     [InlineData("browse", "annotationHistory")]
     [InlineData("browse", "files")]
     [InlineData("browse", "kb")]
+    [InlineData("browse", "profiles")]
     [InlineData("yield", "cloneToken")]
     [InlineData("yield", "fromToken")]
     [InlineData("yield", "createFromToken")]
@@ -135,6 +143,13 @@ public sealed partial class TransportTests
                     server.Answer = sent => Reply(server, sent, BusOperations.BrowseKbRequested.Result.Name,
                         new BrowseKbResult { Response = new KbDescription { Domain = "example.org", Name = "Test KB" } });
                     Assert.Equal("example.org", (await client.Browse.KbAsync(deadline.Token)).Domain);
+                    break;
+                case "profiles":
+                    Agent[] profiles = [new Agent.AgentPerson(new AgentPerson { Id = "did:web:kb.example.org:users:alice", Name = "Alice" })];
+                    server.Answer = sent => Reply(server, sent, BusOperations.BrowseProfilesRequested.Result.Name,
+                        new BrowseProfilesResult { Response = new BrowseProfilesResultResponse { Profiles = profiles } });
+                    var dids = args.TryGetProperty("dids", out var named) ? Required<UserId[]>(named) : null;
+                    Js.Same(profiles, await client.Browse.ProfilesAsync(dids, deadline.Token));
                     break;
                 case "cloneToken":
                     server.Answer = sent => Reply(server, sent, BusOperations.YieldCloneTokenRequested.Result.Name,
@@ -248,6 +263,7 @@ public sealed partial class TransportTests
     [Theory]
     [InlineData("resource")]
     [InlineData("representation")]
+    [InlineData("anchoredText")]
     [InlineData("message")]
     [InlineData("givenText")]
     public async Task AYieldUploadStartsImmediatelyReportsItsProgressOnceAndGivesItsAnswer(string method)
@@ -306,6 +322,20 @@ public sealed partial class TransportTests
                     await VerifyAsync(example, () => client.Yield.Representation(resource, RepresentationOf(data), deadline.Token), resource,
                         new AddRepresentationResponse { Representation = new Representation { MediaType = Text(data, "format"), Rel = RepresentationRel.Source, Checksum = "9f86d081" } });
                     break;
+                case "anchoredText":
+                    var read = example.Args.GetProperty("resourceId").Deserialize<ResourceId>();
+                    await VerifyAsync(example, () => client.Yield.AnchoredText(read, new PutAnchoredTextRequest
+                    {
+                        File = FileOf(data),
+                        ContentChecksum = Text(data, "contentChecksum"),
+                        Replaces = data.TryGetProperty("replaces", out _) ? Text(data, "replaces") : null,
+                        JobId = data.TryGetProperty("jobId", out var job) ? job.Deserialize<JobId>() : null,
+                        Attempt = data.TryGetProperty("attempt", out var attempt) ? attempt.Deserialize<JobAttempt>() : null,
+                        Language = data.TryGetProperty("language", out _) ? Text(data, "language") : null,
+                        Instrument = SurfaceInstrument(data),
+                    }, deadline.Token), read,
+                        new AddRepresentationResponse { Representation = new Representation { MediaType = AnchoredTextFormat, Rel = RepresentationRel.AnchoredText, Checksum = "9f86d081" } });
+                    break;
                 case "message":
                     await VerifyAsync(example, () => client.Yield.Message(example.Args.GetProperty("conversationId").Deserialize<ConversationId>(),
                         example.Args.GetProperty("turnId").Deserialize<TurnId>(), new PutMessageRequest
@@ -361,12 +391,16 @@ public sealed partial class TransportTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => upload.CompleteAsync().WaitAsync(deadline.Token));
     }
 
+    private const string AnchoredTextFormat = "application/vnd.xynolog.anchored-text+json";
+
     private static ResourceDescriptor SourceResource() => Required<ResourceDescriptor>(
         SurfaceFixture("context").GetProperty("focus").GetProperty("resource"));
 
     /// <summary>Holds an upload to what a surface case says it sends: the text members under their own names, an
-    /// instrument as the JSON its text is, each file's bytes as <c>content</c> beside what is stated of it, and the
+    /// instrument and an attempt as the JSON its text is, each file's bytes as <c>content</c> beside what is stated of it, and the
     /// resource a file is added to, or the conversation and the turn a message is of, by the ids its path names.</summary>
+    /// <remarks>An anchored text's format and role are no caller's to say, and the case does not state them: its form's
+    /// are held to what they always are.</remarks>
     private static async Task VerifyUploadAsync(HttpRequestMessage request, JsonElement expected, CancellationToken cancellation)
     {
         var actual = new JsonObject();
@@ -385,15 +419,18 @@ public sealed partial class TransportTests
             else Assert.Equal(given is null ? "/resources" : "/given-texts", path);
         }
         var parts = await ReadPartsAsync(request, cancellation);
+        var anchored = expected.TryGetProperty("contentChecksum", out _);
         var further = new Queue<SentPart>(parts.Where(part => part.Name == "representation"));
         foreach (var part in parts)
         {
             switch (part.Name)
             {
                 case "file":
-                    Assert.Equal(given is { } kind ? GivenTextFormat.Of(kind) : Text(expected, "format"), part.MediaType);
+                    Assert.Equal(given is { } kind ? GivenTextFormat.Of(kind) : anchored ? AnchoredTextFormat : Text(expected, "format"), part.MediaType);
                     actual["content"] = part.Text;
                     break;
+                case "format" when anchored: Assert.Equal(AnchoredTextFormat, part.Text); break;
+                case "rel" when anchored: Assert.Equal("anchored-text", part.Text); break;
                 case "representation": break;
                 case "representationFields":
                     var described = Assert.IsType<JsonArray>(JsonNode.Parse(part.Text));
@@ -406,7 +443,7 @@ public sealed partial class TransportTests
                     }
                     actual["representations"] = described;
                     break;
-                case "instrument": actual[part.Name] = JsonNode.Parse(part.Text); break;
+                case "instrument" or "attempt": actual[part.Name] = JsonNode.Parse(part.Text); break;
                 default: actual[part.Name] = part.Text; break;
             }
         }

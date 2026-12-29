@@ -85,7 +85,7 @@ pub enum RefreshTrigger {
     Reopened,
     /// A frame on a channel of this table that its reading refuses, or one a member of which the row names is present and is not what it names: something changed and nothing says what, so every key held is asked for again, as after a gap.
     Unreadable,
-    /// The gateway could not replay what a scope missed: everything held of that resource, and of its annotations, is asked for again.
+    /// The gateway could not replay what a scope missed, or the stream carries the scope for the first time and something may have been recorded before it did: everything held of that resource, and of its annotations, is asked for again.
     BusResumeGap,
     /// An annotation was added to the resource.
     MarkAdded,

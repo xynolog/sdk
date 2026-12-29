@@ -1,20 +1,15 @@
 'use client';
 
-import type {
-  AnchoredTextAnswer,
-  JobId,
-  ResourceId,
-  YieldJobDone,
-  Agent,
-  Instrument,
-  JobProgress,
-} from '@xynolog/core';
-import { useCallback, useEffect, useState } from 'react';
+import type { Agent, Instrument, Job, ResourceId } from '@xynolog/core';
 import { useTranslations } from '../../../contexts/TranslationContext';
-import { readyValue, type XynologSession } from '@xynolog/sdk';
+import {
+  readyValue,
+  type DelegationFailure,
+  type XynologSession,
+} from '@xynolog/sdk';
 import { formatLocaleDisplay } from '@xynolog/core';
 import { type components } from '@xynolog/core';
-import { useEventSubscription } from '../../../contexts/useEventSubscription';
+import { useAnchoredTextReading } from '../../../hooks/useAnchoredText';
 import { useObservable } from '../../../hooks/useObservable';
 import { renderAgentLabel } from './agent-label';
 import { renderInstrumentLabel } from './instrument-label';
@@ -46,27 +41,16 @@ interface Props {
    */
   onGenerate?: () => void;
   /**
-   * Generation lifecycle, page-held (`yield.isGenerating$` / `yield.progress$`
-   * / `yield.outcome$`): this panel is generation's progress surface — the
-   * run reports where it was started.
+   * The job that generates from this resource, page-held (`yield.job$`): this
+   * panel is generation's display, so the job is shown where it was asked for.
+   * Once complete, the resource it made is linked by its name. Null before the
+   * queue has the job, and once it is dismissed.
    */
-  isGenerating?: boolean;
-  generationProgress?: JobProgress | null;
-  /**
-   * The id of the generation job (`yield.jobId$`): what the cancel control
-   * names. Null until the queue has answered the job's creation and once the
-   * job is over, and then there is no control.
-   */
-  generationJobId?: JobId | null;
-  /** The finished run's result; the ended frame links it by name. */
-  generationOutcome?: YieldJobDone | null;
-  /**
-   * The run ended cancelled (`yield.failure$` holds a `JobCancelledError`):
-   * its display stays, in its cancelled form, until dismissed.
-   */
-  generationCancelled?: boolean;
-  /** Clear the finished display — wires `yield.dismissProgress()`. */
-  onDismissProgress?: () => void;
+  generationJob?: Job | null;
+  /** Why that job is followed no further (`yield.failure$`). */
+  generationFailure?: DelegationFailure | null;
+  /** Show the job no more, once it is over — wires `yield.dismissJob()`. */
+  onDismissJob?: () => void;
 }
 
 /**
@@ -92,41 +76,26 @@ export function ResourceInfoPanel({
   wasDerivedFrom,
   instrument,
   onGenerate,
-  isGenerating = false,
-  generationProgress = null,
-  generationJobId = null,
-  generationOutcome = null,
-  generationCancelled = false,
-  onDismissProgress,
+  generationJob = null,
+  generationFailure = null,
+  onDismissJob,
 }: Props) {
   const t = useTranslations('ResourceInfoPanel');
   const ta = useTranslations('DelegateProgress');
 
-  // The text layer's standing — the user-facing face of `smelt:settled`. The
-  // row renders the wire's own vocabulary, translated; `unknown` and
-  // not-yet-asked render NO row: no claim, no invented state. The bridged
-  // settle for THIS resource refreshes in place.
-  const [textLayerKind, setTextLayerKind] = useState<
-    AnchoredTextAnswer['kind'] | null
-  >(null);
-  const refreshTextLayer = useCallback(() => {
-    if (!session) return;
-    session.client.browse.resourceAnchoredText(resourceId).then(
-      (answer) => setTextLayerKind(answer.kind),
-      () => {
-        /* transport failure: keep whatever stood — no claim */
-      },
-    );
-  }, [session, resourceId]);
-  useEffect(() => {
-    setTextLayerKind(null);
-    refreshTextLayer();
-  }, [refreshTextLayer]);
-  useEventSubscription('smelt:settled', (settled) => {
-    if (settled.resourceId === resourceId) refreshTextLayer();
-  });
-  const showTextLayerRow =
-    textLayerKind !== null && textLayerKind !== 'unknown';
+  // Where the text layer stands, in the wire's own vocabulary, translated.
+  // A read under way and one that failed render NO row: no claim, no invented
+  // state. A text that is there says who added it, with what, and when: it may
+  // be anybody's, and another may take its place.
+  const reading = useAnchoredTextReading(session, resourceId);
+  const textLayer = reading.status === 'answered' ? reading : null;
+  const textLayerKind = textLayer?.answer.kind;
+  const { generator, instrument: readWith, created } = textLayer?.file ?? {};
+  const textLayerMaking: Array<[label: string, value: string | undefined]> = [
+    [t('attributedTo'), generator && renderAgentLabel(generator)],
+    [t('madeWith'), renderInstrumentLabel(readWith)],
+    [t('createdAt'), created && new Date(created).toLocaleString()],
+  ];
 
   const attribution: Agent[] = wasAttributedTo
     ? Array.isArray(wasAttributedTo)
@@ -155,9 +124,7 @@ export function ResourceInfoPanel({
       </div>
 
       {/* Representation Section */}
-      {(primaryMediaType ||
-        primaryByteSize !== undefined ||
-        showTextLayerRow) && (
+      {(primaryMediaType || primaryByteSize !== undefined || textLayerKind) && (
         <div className="xynolog-resource-info-panel__section">
           <h3 className="xynolog-resource-info-panel__heading">
             {t('representation')}
@@ -183,7 +150,7 @@ export function ResourceInfoPanel({
                 </span>
               </div>
             )}
-            {showTextLayerRow && (
+            {textLayerKind && (
               <div>
                 <span className="xynolog-resource-info-panel__label">
                   {t('textLayer')}
@@ -201,6 +168,22 @@ export function ResourceInfoPanel({
                         : t('textLayerNotApplicable')}
                 </span>
               </div>
+            )}
+            {textLayerMaking.map(
+              ([label, value]) =>
+                value && (
+                  <div
+                    key={label}
+                    className="xynolog-resource-info-panel__detail"
+                  >
+                    <span className="xynolog-resource-info-panel__label">
+                      {label}
+                    </span>
+                    <span className="xynolog-resource-info-panel__value">
+                      {value}
+                    </span>
+                  </div>
+                ),
             )}
             {storageUri && (
               <div>
@@ -307,39 +290,19 @@ export function ResourceInfoPanel({
         </div>
       )}
 
-      {/* Generate — the run reports where it was started: the same DelegateShell
-          every delegated job uses, its form the Generate control, the progress frame
-          in its place while a generation runs. */}
+      {/* Generate — the job is shown where it was asked for: the same DelegateShell
+          every delegated job uses, its form the Generate control, the job's display
+          in its place once there is one. */}
       {onGenerate && (
         <DelegateShell
           delegateType="generation"
           title={t('generate')}
-          isDelegating={isGenerating}
-          cancelled={generationCancelled}
-          progress={generationProgress}
-          controls={delegatedJobControls(
-            session,
-            generationJobId ?? null,
-            onDismissProgress,
-          )}
+          session={session}
+          job={generationJob}
+          failure={generationFailure}
+          controls={delegatedJobControls(session, generationJob, onDismissJob)}
           progressProps={{
-            ...(generationOutcome
-              ? {
-                  outcome: {
-                    label: generationOutcome.resourceName,
-                    onOpen: () =>
-                      session?.client.browse.openResource(
-                        generationOutcome.resourceId,
-                      ),
-                  },
-                  // The terminal sentence derives from the OUTCOME, not the final
-                  // progress frame — whose fire-and-forget emit can lose the race
-                  // with job:complete and leave "creating…" beside a ✅.
-                  endedMessage: generationOutcome.truncated
-                    ? ta('codeCompleteGeneratedTruncated')
-                    : ta('codeCompleteGenerated'),
-                }
-              : {}),
+            onOpenResource: (made) => session?.client.browse.openResource(made),
             translations: delegateProgressTranslations(ta),
           }}
           form={

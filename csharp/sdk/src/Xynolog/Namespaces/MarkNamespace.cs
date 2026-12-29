@@ -19,13 +19,15 @@ internal sealed class MarkNamespace : IMarkNamespace
         this.follower = follower;
     }
 
-    /// <summary>Creates the annotation on the resource its target names.</summary>
-    public async Task<MarkCreateOkResponse> AnnotationAsync(CreateAnnotationRequest input, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
+    /// <summary>Creates the annotation on the resource its target names. The job it is for, where it is for one, goes beside the annotation.</summary>
+    public async Task<MarkCreateOkResponse> AnnotationAsync(MarkAnnotationRequest input, IReadOnlyList<Instrument>? instrument = null, CancellationToken cancellation = default) =>
         (await wire.RequestAsync(BusOperations.MarkCreateRequest, new MarkCreateRequest
         {
-            Request = input,
+            Request = new CreateAnnotationRequest { Motivation = input.Motivation, Target = input.Target, Body = input.Body },
             ResourceId = input.Target.Source,
             Instrument = instrument,
+            JobId = input.JobId,
+            Attempt = input.Attempt,
         }, cancellation: cancellation).ConfigureAwait(Spawning.Captures)).Response;
 
     /// <summary>Deletes the annotation from the resource.</summary>
@@ -65,13 +67,10 @@ internal sealed class MarkNamespace : IMarkNamespace
             Instrument = instrument,
         }, cancellation: cancellation);
 
-    /// <summary>Follows the job that annotates a resource.</summary>
-    public Delegation<MarkJobCompleteCommand> Delegate(ResourceId resourceId, MarkJobParams params_) =>
-        follower.Follow(new JobCreateCommand.MarkJobCreateCommand(new MarkJobCreateCommand
-        {
-            ResourceId = resourceId,
-            Params = params_,
-        }), JobCompletion.Mark);
+    /// <summary>Asks for the annotating of a resource as a job, of <paramref name="askedOf"/> alone where somebody is named,
+    /// and follows it: the job at each change, and as it ended.</summary>
+    public Delegation Delegate(ResourceId resourceId, MarkJobParams params_, UserId? askedOf = null) =>
+        follower.Follow(new JobDescription.MarkJobDescription(new MarkJobDescription { ResourceId = resourceId, Params = params_ }), askedOf);
 
     /// <summary>Asks, on this client's own bus, for a new annotation of the selection, for the resource's viewer to compose.</summary>
     public void Request(ResourceId source, AnnotationSelector selector, Motivation motivation) =>

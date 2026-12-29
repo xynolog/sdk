@@ -3,20 +3,18 @@
 use crate::bus::Typed;
 use crate::cached::Cached;
 use crate::channels::JobAnnounce;
-use crate::channels::JobComplete;
-use crate::channels::JobConclude;
-use crate::channels::JobFail;
-use crate::channels::JobQueued;
-use crate::channels::JobReportProgress;
 use crate::claims::Claims;
+use crate::claims::Worker;
 use crate::errors::XynologError;
 use crate::event_bus::BusFrames;
 use crate::namespaces::Delegation;
 use crate::running::Running;
 use crate::transport::Upload;
 use crate::types::AddRepresentationResponse;
+use crate::types::Agent;
 use crate::types::AnchorRect;
 use crate::types::AnchoredTextAnswer;
+use crate::types::AnchoredTextJobParams;
 use crate::types::Annotation;
 use crate::types::AnnotationId;
 use crate::types::AnnotationSelector;
@@ -33,7 +31,6 @@ use crate::types::CloneResourceWithTokenResponse;
 use crate::types::Conversation;
 use crate::types::ConversationId;
 use crate::types::ConversationRunDetail;
-use crate::types::CreateAnnotationRequest;
 use crate::types::CreateFromTokenOptions;
 use crate::types::CreateResourceResponse;
 use crate::types::EnginesWithLimits;
@@ -48,14 +45,21 @@ use crate::types::GetResourceResponse;
 use crate::types::HealthResponse;
 use crate::types::Instrument;
 use crate::types::Job;
+use crate::types::JobDescription;
 use crate::types::JobId;
 use crate::types::JobListRequest;
 use crate::types::JobListResponse;
+use crate::types::JobReached;
+use crate::types::JobReply;
+use crate::types::JobResult;
+use crate::types::JobRunning;
+use crate::types::JobTakeReply;
+use crate::types::JobWorkersOfAccount;
 use crate::types::KbDescription;
 use crate::types::ListConversationsResponse;
 use crate::types::ListResourcesResponse;
+use crate::types::MarkAnnotationRequest;
 use crate::types::MarkCreateOkResponse;
-use crate::types::MarkJobCompleteCommand;
 use crate::types::MarkJobParams;
 use crate::types::MarkSubmitEvent;
 use crate::types::MatchResourcesResponse;
@@ -65,6 +69,7 @@ use crate::types::MatchSearchResult;
 use crate::types::MediaUrl;
 use crate::types::Motivation;
 use crate::types::ProtectedResourceMetadata;
+use crate::types::PutAnchoredTextRequest;
 use crate::types::PutBinaryRequest;
 use crate::types::PutGivenTextRequest;
 use crate::types::PutMessageRequest;
@@ -83,8 +88,8 @@ use crate::types::TagSchema;
 use crate::types::ToolCall;
 use crate::types::ToolCallOutcome;
 use crate::types::TurnId;
+use crate::types::UserId;
 use crate::types::UserResponse;
-use crate::types::YieldJobCompleteCommand;
 
 /// The knowledge base's vocabulary: what kinds of things exist.
 pub trait FrameNamespace {
@@ -128,6 +133,10 @@ pub trait BrowseNamespace {
     fn entity_types(&self) -> Cached<Vec<String>>;
     fn tag_schemas(&self) -> Cached<Vec<TagSchema>>;
     fn engines(&self) -> Cached<EnginesWithLimits>;
+    fn profiles(
+        &self,
+        dids: Option<Vec<UserId>>,
+    ) -> impl Future<Output = Result<Vec<Agent>, XynologError>> + Send;
     fn events(&self, resource_id: &ResourceId) -> Cached<Vec<AttributedEvent>>;
     fn resource_content(
         &self,
@@ -179,7 +188,7 @@ pub trait BrowseNamespace {
 pub trait MarkNamespace {
     fn annotation(
         &self,
-        input: CreateAnnotationRequest,
+        input: MarkAnnotationRequest,
         instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<MarkCreateOkResponse, XynologError>> + Send;
     fn delete(
@@ -215,7 +224,8 @@ pub trait MarkNamespace {
         &self,
         resource_id: &ResourceId,
         params: MarkJobParams,
-    ) -> Delegation<MarkJobCompleteCommand>;
+        asked_of: Option<&UserId>,
+    ) -> Delegation;
     fn request(
         &self,
         source: &ResourceId,
@@ -288,6 +298,11 @@ pub trait YieldNamespace {
         resource_id: &ResourceId,
         data: PutRepresentationRequest,
     ) -> Upload<AddRepresentationResponse>;
+    fn anchored_text(
+        &self,
+        resource_id: &ResourceId,
+        data: PutAnchoredTextRequest,
+    ) -> Upload<AddRepresentationResponse>;
     fn message(
         &self,
         conversation_id: &ConversationId,
@@ -304,11 +319,13 @@ pub trait YieldNamespace {
         instrument: Option<Vec<Instrument>>,
     ) -> impl Future<Output = Result<(), XynologError>> + Send;
     fn given_text(&self, data: PutGivenTextRequest) -> Upload<CreateResourceResponse>;
-    fn delegate(
+    fn delegate(&self, params: GenerationJobParams, asked_of: Option<&UserId>) -> Delegation;
+    fn delegate_anchored_text(
         &self,
-        params: GenerationJobParams,
-        stall_deadline_ms: Option<u64>,
-    ) -> Delegation<YieldJobCompleteCommand>;
+        resource_id: &ResourceId,
+        params: AnchoredTextJobParams,
+        asked_of: Option<&UserId>,
+    ) -> Delegation;
     fn clone_token(
         &self,
         resource_id: &ResourceId,
@@ -347,21 +364,45 @@ pub trait BeckonNamespace {
     fn sparkle(&self, annotation_id: &AnnotationId) -> Result<(), XynologError>;
 }
 
-/// Jobs: their lifecycle as it is announced, their status, the list of those the queue has, their cancellation, and, for a worker, the claiming of them.
+/// Jobs: asking for one, taking one and ending one's attempt at it, asking for one to be stopped, how each stands, by itself, in a list and as it is announced, who takes which, and, for a worker, the claiming of them.
 pub trait JobNamespace {
-    fn queued(&self) -> Typed<JobQueued, BusFrames>;
-    fn progress(&self) -> Typed<JobReportProgress, BusFrames>;
-    fn complete(&self) -> Typed<JobComplete, BusFrames>;
-    fn fail(&self) -> Typed<JobFail, BusFrames>;
-    fn conclude(&self) -> Typed<JobConclude, BusFrames>;
     fn announce(&self) -> Typed<JobAnnounce, BusFrames>;
     fn status(&self, job_id: &JobId) -> impl Future<Output = Result<Job, XynologError>> + Send;
     fn list(
         &self,
         page: JobListRequest,
     ) -> impl Future<Output = Result<JobListResponse, XynologError>> + Send;
-    fn cancel(&self, job_id: &JobId) -> impl Future<Output = Result<bool, XynologError>> + Send;
-    fn claim(&self, options: ClaimOptions) -> Claims;
+    fn create(
+        &self,
+        job: JobDescription,
+        asked_of: Option<&UserId>,
+    ) -> impl Future<Output = Result<Job, XynologError>> + Send;
+    fn take(
+        &self,
+        job: Job,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<JobTakeReply, XynologError>> + Send;
+    fn complete(
+        &self,
+        job: JobRunning,
+        result: Option<JobResult>,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<JobReply, XynologError>> + Send;
+    fn release(
+        &self,
+        job: JobRunning,
+        reached: Option<JobReached>,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<JobReply, XynologError>> + Send;
+    fn cancel(
+        &self,
+        job_id: &JobId,
+        instrument: Option<Vec<Instrument>>,
+    ) -> impl Future<Output = Result<JobReply, XynologError>> + Send;
+    fn workers(
+        &self,
+    ) -> impl Future<Output = Result<Vec<JobWorkersOfAccount>, XynologError>> + Send;
+    fn claim(&self, worker: &Worker, options: Option<ClaimOptions>) -> Claims;
 }
 
 /// Running a model over a conversation: what is recorded of a run before the model is asked, of each tool it calls before that is run, and of a run that ends with no answer. A run that answers is ended by its turn (`yield.message`).

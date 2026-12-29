@@ -12,6 +12,7 @@ import type {
 import { decodeRepresentation } from '@xynolog/core';
 import type { AnchoredTextAnswer } from '@xynolog/core';
 import type {
+  Agent,
   Annotation,
   Bus,
   EventBus,
@@ -25,6 +26,7 @@ import type {
   ConversationRunDetail,
   RunId,
   TagSchema,
+  UserId,
   EngineEntry,
   KbDescription,
   LimitsOperation,
@@ -297,13 +299,7 @@ export class Browse implements BrowseNamespace {
     const resource = createPersistableCache<
       ResourceId,
       CacheValues['resource']
-    >(async (id) => {
-      const { response: result } = await this.wire.request(
-        'browse:resource-requested',
-        { resourceId: id },
-      );
-      return result.resource as ResourceDescriptor;
-    });
+    >((id) => this.descriptionOf(id));
     this.resourceCache = resource.cache;
 
     this.resourceListCache = createCache<string, CacheValues['resources']>(
@@ -399,8 +395,6 @@ export class Browse implements BrowseNamespace {
           'browse:engines-requested',
           {},
         );
-        // Entries pass through unreshaped: `{ engine, jobs? }` — the jobs are
-        // the point of the wrapper.
         return result.engines;
       },
     );
@@ -655,22 +649,19 @@ export class Browse implements BrowseNamespace {
   }
 
   /**
-   * A resource's coordinate map — its recovered text plus the runs that index
-   * it — a stored decline, or a named absence. Never `null`.
+   * A resource's anchored text: the text of a file whose bytes are not its
+   * text, such as a PDF, with the place of each word; a decline that says why
+   * there is none to read; or why there is none yet. Never `null`.
    *
-   * A derived, server-computed view and not the resource's bytes, yet as
-   * large as its document, so it is a read of content: the content
-   * transport's `getAnchoredText` (over HTTP, the gateway's
-   * `GET /resources/:id/anchored-text`). One-shot and uncached.
-   * Whole-resource, because a consumer analysing a document needs all of it,
-   * not whichever page is on screen.
+   * It is one of the resource's files, and this is one request for it by its
+   * media type: the knowledge base gives the text that was read from the
+   * display's present bytes. Bytes that are no anchored text are a failure, and
+   * are not read again.
    *
-   * An absence is not an error, and its `kind` says whether to come back:
-   * `not-yet` (the Smelter has not read this content yet; ask again),
-   * `no-map` (the media type has no derived text: there is none to wait
-   * for) or `unknown` (no such resource is held, or its content has no
-   * checksum). A quote is cut from this text when an annotation is made and
-   * never again, so a viewer annotates only once it holds the text.
+   * An absence is an answer and no failure: `not-yet` where nobody has added a
+   * text of these bytes, and `no-map` where the media type has none to add. It
+   * never waits for one: `yield.delegateAnchoredText` asks a worker for it,
+   * and its follower says when it is there. One-shot and uncached.
    */
   async resourceAnchoredText(
     resourceId: ResourceId,
@@ -678,9 +669,20 @@ export class Browse implements BrowseNamespace {
     return this.content.getAnchoredText(resourceId);
   }
 
+  /** A resource's description as the knowledge base has it now, kept nowhere. */
+  private async descriptionOf(
+    resourceId: ResourceId,
+  ): Promise<ResourceDescriptor> {
+    const { response: result } = await this.wire.request(
+      'browse:resource-requested',
+      { resourceId },
+    );
+    return result.resource as ResourceDescriptor;
+  }
+
   /**
    * Fetch the resource's JSON-LD metadata graph (descriptor + annotations).
-   * One-shot, uncached, dereferenced via the transport's HTTP `/jsonld` face
+   * One-shot, uncached, asked for as `application/ld+json` over HTTP
    * (bus-free) — the LD view an external linked-data client gets.
    */
   async resourceGraph(resourceId: ResourceId): Promise<GetResourceResponse> {
@@ -736,6 +738,18 @@ export class Browse implements BrowseNamespace {
         sort: sort ?? BROWSE_FILES_SORT,
       })
     ).response;
+  }
+
+  /**
+   * Everybody the knowledge base knows by name, or those of `dids`: whom a job
+   * can be asked of, and who somebody is that a job or an event names.
+   */
+  async profiles(dids?: UserId[]): Promise<Agent[]> {
+    return (
+      await this.wire.request('browse:profiles-requested', {
+        ...(dids === undefined ? {} : { dids }),
+      })
+    ).response.profiles;
   }
 
   async kb(): Promise<KbDescription> {

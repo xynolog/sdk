@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record BrowseProfilesRequest
 {
-    [global::Xynolog.Serialization.Wire("dids")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Identifiers.UserId> Dids { get; init; }
+    [global::Xynolog.Serialization.Wire("dids")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Identifiers.UserId>? Dids { get; init; }
 }

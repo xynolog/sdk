@@ -128,26 +128,6 @@ public data class AnnotationsRegionCasesWrittenItem(
     public val svg: String,
 )
 
-/** `pdf_coordinate` of the model of AnnotationsRegionCases. */
-@Generated
-@Serializable
-public data class AnnotationsRegionCasesPdfCoordinate(
-    public val page: Long,
-    public val x: WireNumber,
-    public val y: WireNumber,
-    public val width: WireNumber,
-    public val height: WireNumber,
-)
-
-/** `fragments_item` of the model of AnnotationsRegionCases. */
-@Generated
-@Serializable
-public data class AnnotationsRegionCasesFragmentsItem(
-    public val why: String,
-    public val fragment: String,
-    public val region: AnnotationsRegionCasesPdfCoordinate?,
-)
-
 /** The table, as its schema's model states it. */
 @Generated
 @Serializable
@@ -156,5 +136,4 @@ public data class AnnotationsRegionCasesTable(
     public val comment: String,
     public val shapes: List<AnnotationsRegionCasesShapesItem>,
     public val written: List<AnnotationsRegionCasesWrittenItem>,
-    public val fragments: List<AnnotationsRegionCasesFragmentsItem>,
 )

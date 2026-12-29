@@ -212,6 +212,114 @@ export const CONTROL_METHODS = {
     sends: ['notifications/progress'],
   },
   /**
+   * List the workers other people run that one local knowledge base's
+   * launcher-managed Keycloak realm lets in: xynolog identity workers. A worker
+   * is not listed as a person, and no key is returned.
+   */
+  'identity.workers.list': {
+    params: 'IdentityWorkersListParams',
+    result: 'IdentityWorkersListResult',
+    paramsSchema: 'https://xynolog.org/protocol/IdentityWorkersListParams.json',
+    resultSchema: 'https://xynolog.org/protocol/IdentityWorkersListResult.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
+   * Let in a worker somebody else runs, by the public half of its key: xynolog
+   * identity grant. Granting a name again gives its account the key stated.
+   */
+  'identity.workers.grant': {
+    params: 'IdentityWorkersGrantParams',
+    result: 'IdentityWorkersGrantResult',
+    paramsSchema:
+      'https://xynolog.org/protocol/IdentityWorkersGrantParams.json',
+    resultSchema:
+      'https://xynolog.org/protocol/IdentityWorkersGrantResult.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
+   * Take a worker somebody else runs out of the realm, account and all, and
+   * answer those that remain: xynolog identity revoke.
+   */
+  'identity.workers.revoke': {
+    params: 'IdentityWorkersRevokeParams',
+    result: 'IdentityWorkersListResult',
+    paramsSchema:
+      'https://xynolog.org/protocol/IdentityWorkersRevokeParams.json',
+    resultSchema: 'https://xynolog.org/protocol/IdentityWorkersListResult.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
+   * The workers this machine can run, whoever defines each, with the knowledge
+   * bases each is switched on for: xynolog worker list.
+   */
+  'workers.list': {
+    params: 'WorkersListParams',
+    result: 'WorkersListResult',
+    paramsSchema: 'https://xynolog.org/protocol/WorkersListParams.json',
+    resultSchema: 'https://xynolog.org/protocol/WorkersListResult.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
+   * Add a worker this machine provides, with a key of its own and the models it
+   * is given: xynolog worker add. It does not run yet, and is off at every
+   * knowledge base that has started before: xynolog worker kb add switches it
+   * on.
+   */
+  'workers.add': {
+    params: 'WorkersAddParams',
+    result: 'MachineWorker',
+    paramsSchema: 'https://xynolog.org/protocol/WorkersAddParams.json',
+    resultSchema: 'https://xynolog.org/protocol/MachineWorker.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
+   * Remove a worker this machine provides, and answer those that remain:
+   * xynolog worker remove. It is stopped, gives back what it holds wherever a
+   * stack runs, its accounts here are locked, and its key is destroyed. What it
+   * did stays in each record under its name.
+   */
+  'workers.remove': {
+    params: 'WorkersRemoveParams',
+    result: 'WorkersListResult',
+    paramsSchema: 'https://xynolog.org/protocol/WorkersRemoveParams.json',
+    resultSchema: 'https://xynolog.org/protocol/WorkersListResult.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
+   * Switch a worker on for one local knowledge base: xynolog worker kb add.
+   * Where that stack runs, the worker has its account and works there when this
+   * is answered; where it does not, from its next start.
+   */
+  'workers.give': {
+    params: 'WorkersGiveParams',
+    result: 'MachineWorker',
+    paramsSchema: 'https://xynolog.org/protocol/WorkersGiveParams.json',
+    resultSchema: 'https://xynolog.org/protocol/MachineWorker.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
+   * Switch a worker off for one local knowledge base: xynolog worker kb remove.
+   * It gives back what it holds there and its account there is locked, at once
+   * where that stack runs, and otherwise when it next starts. At an issuer
+   * somebody else runs, its account is theirs to lock, and a warning in the
+   * progress says so. Switched on again, it is the same worker in the record.
+   */
+  'workers.withdraw': {
+    params: 'WorkersWithdrawParams',
+    result: 'MachineWorker',
+    paramsSchema: 'https://xynolog.org/protocol/WorkersWithdrawParams.json',
+    resultSchema: 'https://xynolog.org/protocol/MachineWorker.json',
+    exclusive: true,
+    sends: ['notifications/progress'],
+  },
+  /**
    * Follow a stack's service logs until the client cancels or every source
    * ends: xynolog logs. Exclusive while it finds the containers; the follow is
    * not.
@@ -304,7 +412,7 @@ export const CONTROL_METHODS = {
     ],
   },
   /**
-   * Send a run's instance SIGTERM, then SIGKILL if it outlives 15 seconds, or
+   * Send a run's instance SIGTERM, then SIGKILL if it outlives 30 seconds, or
    * SIGKILL at once: xynolog signal.
    */
   'service.signal': {

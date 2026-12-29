@@ -10,8 +10,7 @@ public static class BusRegistry
 
     /// <summary>The channels a full client's transport is given: every channel whose audience is everyone, and every
     /// operation's replies.</summary>
-    public static readonly IReadOnlyList<string> BridgedChannels =
-        [.. BusChannels.Everyone, .. ReplyChannelsFor(BusOperations.Replies.Select(operation => operation.Request))];
+    public static readonly IReadOnlyList<string> BridgedChannels = BusChannels.Bridged;
 
     /// <summary>The result and failure channels of every operation that one of the request channels starts, each named
     /// once.</summary>

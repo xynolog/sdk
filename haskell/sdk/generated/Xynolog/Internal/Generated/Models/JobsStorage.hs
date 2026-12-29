@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.JobsStorage (JobsStorage (..), JobsStorageBucket (..), JobsStorageConsumer (..), JobsStorageStream (..)) where
+module Xynolog.Internal.Generated.Models.JobsStorage (JobsStorage (..), JobsStorageBucket (..), JobsStorageConsumer (..), JobsStorageStream (..), JobsStorageWorkers (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -12,13 +12,14 @@ data JobsStorage = JobsStorage
   { jobsStorageComment :: Text,
     jobsStorageStream :: JobsStorageStream,
     jobsStorageConsumer :: JobsStorageConsumer,
-    jobsStorageBucket :: JobsStorageBucket
+    jobsStorageBucket :: JobsStorageBucket,
+    jobsStorageWorkers :: JobsStorageWorkers
   }
   deriving (Eq, Show)
 
-instance FromJSON JobsStorage where parseJSON = withObject "JobsStorage" (\fields -> JobsStorage <$> (fields .: "$comment") <*> (fields .: "stream") <*> (fields .: "consumer") <*> (fields .: "bucket"))
+instance FromJSON JobsStorage where parseJSON = withObject "JobsStorage" (\fields -> JobsStorage <$> (fields .: "$comment") <*> (fields .: "stream") <*> (fields .: "consumer") <*> (fields .: "bucket") <*> (fields .: "workers"))
 
-instance ToJSON JobsStorage where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (jobsStorageComment value))], [("stream", toJSON (jobsStorageStream value))], [("consumer", toJSON (jobsStorageConsumer value))], [("bucket", toJSON (jobsStorageBucket value))]]))
+instance ToJSON JobsStorage where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (jobsStorageComment value))], [("stream", toJSON (jobsStorageStream value))], [("consumer", toJSON (jobsStorageConsumer value))], [("bucket", toJSON (jobsStorageBucket value))], [("workers", toJSON (jobsStorageWorkers value))]]))
 
 data JobsStorageBucket = JobsStorageBucket
   { jobsStorageBucketName :: Text,
@@ -31,13 +32,14 @@ instance FromJSON JobsStorageBucket where parseJSON = withObject "JobsStorageBuc
 instance ToJSON JobsStorageBucket where toJSON value = Object (KM.fromList (concat [[("name", toJSON (jobsStorageBucketName value))], [("record", toJSON (jobsStorageBucketRecord value))]]))
 
 data JobsStorageConsumer = JobsStorageConsumer
-  { jobsStorageConsumerDurableName :: Text
+  { jobsStorageConsumerDurableName :: Text,
+    jobsStorageConsumerMaxAckPending :: Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON JobsStorageConsumer where parseJSON = withObject "JobsStorageConsumer" (\fields -> JobsStorageConsumer <$> (fields .: "durableName"))
+instance FromJSON JobsStorageConsumer where parseJSON = withObject "JobsStorageConsumer" (\fields -> JobsStorageConsumer <$> (fields .: "durableName") <*> (fields .: "maxAckPending"))
 
-instance ToJSON JobsStorageConsumer where toJSON value = Object (KM.fromList (concat [[("durableName", toJSON (jobsStorageConsumerDurableName value))]]))
+instance ToJSON JobsStorageConsumer where toJSON value = Object (KM.fromList (concat [[("durableName", toJSON (jobsStorageConsumerDurableName value))], [("maxAckPending", toJSON (jobsStorageConsumerMaxAckPending value))]]))
 
 data JobsStorageStream = JobsStorageStream
   { jobsStorageStreamName :: Text,
@@ -48,3 +50,13 @@ data JobsStorageStream = JobsStorageStream
 instance FromJSON JobsStorageStream where parseJSON = withObject "JobsStorageStream" (\fields -> JobsStorageStream <$> (fields .: "name") <*> (fields .: "subjectRoot"))
 
 instance ToJSON JobsStorageStream where toJSON value = Object (KM.fromList (concat [[("name", toJSON (jobsStorageStreamName value))], [("subjectRoot", toJSON (jobsStorageStreamSubjectRoot value))]]))
+
+data JobsStorageWorkers = JobsStorageWorkers
+  { jobsStorageWorkersName :: Text,
+    jobsStorageWorkersRecord :: Text
+  }
+  deriving (Eq, Show)
+
+instance FromJSON JobsStorageWorkers where parseJSON = withObject "JobsStorageWorkers" (\fields -> JobsStorageWorkers <$> (fields .: "name") <*> (fields .: "record"))
+
+instance ToJSON JobsStorageWorkers where toJSON value = Object (KM.fromList (concat [[("name", toJSON (jobsStorageWorkersName value))], [("record", toJSON (jobsStorageWorkersRecord value))]]))

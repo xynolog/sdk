@@ -20,7 +20,7 @@ func joined(entries []api.EngineEntry, reported []api.EngineLimits) api.EnginesW
 	}
 	engines := make(api.EnginesWithLimits, 0, len(entries))
 	for _, entry := range entries {
-		engine := api.EngineWithLimits{Engine: entry.Engine, Jobs: entry.Jobs}
+		engine := api.EngineWithLimits{Engine: entry.Engine}
 		if limits, ok := byEngine[entry.Engine]; ok {
 			engine.Limits = &limits
 		}
@@ -86,6 +86,14 @@ func (n *browseNamespace) Engines() *Cached[api.EnginesWithLimits] {
 	return n.live.enginesWithLimits()
 }
 
+// Profiles is what the knowledge base calls its principals, each a person or a
+// program, by their DIDs, or everybody when dids is nil. A reader that has more
+// DIDs than one asking may name asks in parts.
+func (n *browseNamespace) Profiles(ctx context.Context, dids *[]api.UserId) ([]api.Agent, error) {
+	answer, err := Request(ctx, n.links.wire, bus.BrowseProfilesRequested, api.BrowseProfilesRequest{Dids: dids})
+	return answer.Response.Profiles, err
+}
+
 // Events is a resource's events, each with who it is attributed to.
 // Watching it holds the resource's scope.
 func (n *browseNamespace) Events(resourceID api.ResourceId) *Cached[[]api.AttributedEvent] {
@@ -131,8 +139,14 @@ func (n *browseNamespace) ResourceGraph(ctx context.Context, resourceID api.Reso
 	return n.content.GetResourceGraph(ctx, resourceID)
 }
 
-// ResourceAnchoredText is a resource's anchored text: the text read out of
-// its content, with where each run of it is on a page.
+// ResourceAnchoredText is a resource's anchored text, of what it shows now:
+// the text of a PDF, or of another file whose text is not its bytes, with where
+// each word is; the decline that says why there is none; or that there is no
+// such text here (no-map) or none yet (not-yet). It never waits for one.
+//
+// The text is one of the resource's files, and this is one request for it, by
+// its media type: the knowledge base gives the text that was read from the
+// bytes the resource shows now.
 func (n *browseNamespace) ResourceAnchoredText(ctx context.Context, resourceID api.ResourceId) (api.AnchoredTextAnswer, error) {
 	return n.content.GetAnchoredText(ctx, resourceID)
 }

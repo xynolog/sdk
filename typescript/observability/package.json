@@ -1,6 +1,6 @@
 {
   "name": "@xynolog/observability",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "description": "OpenTelemetry tracing and metrics for Xynolog's TypeScript transport. Node process-init helpers, a withSpan wrapper, W3C trace-context propagation across the bus, and the count of the emits a client sent. No-op when no exporter is configured.",
   "type": "module",
   "main": "dist/index.js",
@@ -49,7 +49,7 @@
   "license": "Apache-2.0",
   "devDependencies": {
     "@vitest/coverage-v8": "^5.0.5",
-    "rollup": "^4.67.5",
+    "rollup": "^5.1.0",
     "rollup-plugin-dts": "^6.4.1",
     "tsup": "^9.0.0",
     "typescript": "^6.0.2",
@@ -59,8 +59,8 @@
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/context-async-hooks": "^3.0.0",
     "@opentelemetry/core": "^3.0.0",
-    "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
-    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
     "@opentelemetry/resources": "^3.0.0",
     "@opentelemetry/sdk-metrics": "^3.0.0",
     "@opentelemetry/sdk-trace": "^3.0.0",

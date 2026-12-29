@@ -1,10 +1,10 @@
 (* The Haskell SDK's modules that no other group's table owns: the models of
    every schema it reads or writes, with the module that exports them and
    the round trips its tests drive; its HTTP routes; its transport's facts;
-   its bus's channels and operations, with each operation's failure and what
-   its reply states beside its response; the launcher's control API; and its
-   namespaces' methods' types ([Namespaces]). Each group that owns a table
-   writes the Haskell SDK's module of it itself. *)
+   its bus's channels, with every fact of each, and its operations, with each
+   one's failure and what its reply states beside its response; the launcher's
+   control API; and its namespaces' methods' types ([Namespaces]). Each group
+   that owns a table writes the Haskell SDK's module of it itself. *)
 
 module Models = Models
 module Companions = Companions
@@ -12,6 +12,7 @@ module Definitions = Definitions
 module Http = Http
 module Transport = Transport
 module Channels = Channels
+module Channel_facts = Channel_facts
 module Marker = Marker
 module Constants = Constants
 module Worker = Worker
@@ -126,7 +127,6 @@ let files ~root (protocol : Protocol.t) =
            Models.generate
              ~banner:(banner "protocol/specs/src")
              ~ids:spec.ids ~sources:spec.schemas ~referred ~identifiers
-             ~value_docs:(Typing.D.value_docs spec)
              ~held:(List.map fst derivation.shapes)
              definitions))
   in
@@ -149,7 +149,6 @@ let files ~root (protocol : Protocol.t) =
         definition (Definitions.referenced r))
   in
   let* () = within "bus/registry.json" (Channels.check bus ~models:named) in
-  let* limits = within "bus/registry.json" (Channels.limits bus) in
   let* readers =
     within "bus/registry.json"
       (Channels.readers bus ~normalize ~definition ~typing:models.typing
@@ -256,8 +255,11 @@ let files ~root (protocol : Protocol.t) =
         H.file ~under:"src"
           (Channels.channels_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")
-             bus ~limits ~reply_names:registry.reply_names
-             ~failure_names:registry.failure_names);
+             bus);
+        H.file ~under:"generated"
+          (Channel_facts.file
+             ~banner:(banner "protocol/specs/src/bus/registry.json")
+             registry);
         H.file ~under:"test"
           (Channels.round_trip_file
              ~banner:(banner "protocol/specs/src/bus/registry.json")

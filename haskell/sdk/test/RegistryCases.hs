@@ -244,6 +244,7 @@ scriptedOver fixtures store = do
           ( Content.ContentTransport
               (\_ _ -> unread)
               (\_ _ _ -> unread)
+              (\_ _ _ -> unread)
               (\_ _ _ _ -> unread)
               (\_ _ -> unread)
               (\_ _ -> unread)

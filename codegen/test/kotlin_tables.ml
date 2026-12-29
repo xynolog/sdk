@@ -28,7 +28,7 @@ let ids = Result.get_ok (Decode.ids [])
 let types schemas =
   Typing.make
     (Fixture.definitions schemas)
-    ~roots:(List.map fst schemas) ~identifiers:[] ~value_docs:[]
+    ~roots:(List.map fst schemas) ~identifiers:[]
 
 (* ── The channels ──────────────────────────────────────────────────────── *)
 
@@ -37,13 +37,20 @@ module R = Tables.Bus_registry
 let docs : R.docs = { lead = []; trailing = "" }
 let prose : R.event_name_item list = [ String "P." ]
 
-let channel name schema : R.channels_item =
+let channel ?(said = docs) name schema : R.channels_item =
   Schema
-    { channel = name; schema; validate = Some schema; docs; schema_docs = docs }
+    {
+      channel = name;
+      schema;
+      validate = Some schema;
+      docs = said;
+      schema_docs = docs;
+    }
 
 (* A registry of one limits operation and the events [events], each a channel
-   and its payload's schema, which every client hears. *)
-let registry events : R.t =
+   and its payload's schema, which every client hears, of which the registry
+   says [said]. *)
+let registry ?said events : R.t =
   let names = List.map fst events in
   let operation =
     [ "demo:limits-requested"; "demo:limits-result"; "demo:limits-failed" ]
@@ -54,7 +61,7 @@ let registry events : R.t =
     channels =
       List.map2 channel operation
         [ "DemoRequest"; "DemoResult"; "CommandError" ]
-      @ List.map (fun (name, schema) -> channel name schema) events;
+      @ List.map (fun (name, schema) -> channel ?said name schema) events;
     operations =
       [
         {
@@ -94,7 +101,6 @@ let registry events : R.t =
       {
         meaning = "The members of a payload the gateway writes.";
         emitter = "_userId";
-        roles = "_roles";
       };
   }
 
@@ -134,12 +140,13 @@ let schemas =
 
 (* The Channels.kt of a registry of [events], whose payloads are of
    [schemas]: written when it is called. *)
-let channels_file ?(schemas = schemas) events () =
+let channels_file ?(schemas = schemas) ?said events () =
   let component name =
     Option.map (Fixture.written "schema.json") (List.assoc_opt name schemas)
   in
   match
-    Bus.Registry.derive ~ids ~component ~user_field:"_userId" (registry events)
+    Bus.Registry.derive ~ids ~component ~user_field:"_userId"
+      (registry ?said events)
   with
   | Error errors ->
       Alcotest.fail
@@ -150,11 +157,55 @@ let channels =
   [
     case "a channel carries the stamps its payload declares" (fun () ->
         let text = channels_file [ ("x:a", "A"); ("x:b", "B") ] () in
+        contains ~sub:{|Channel<A> = Channel("x:a", A.serializer())|} text;
+        let stamps channel =
+          let rec of_row = function
+            | line :: rest when String.trim line = ")," -> of_row rest
+            | line :: _
+              when String.starts_with ~prefix:"stamps = " (String.trim line) ->
+                String.trim line
+            | _ :: rest -> of_row rest
+            | [] -> Alcotest.failf "%s has no facts:\n%s" channel text
+          in
+          let rec row = function
+            | line :: rest
+              when String.trim line
+                   = Printf.sprintf "%S to ChannelFacts(" channel ->
+                of_row rest
+            | _ :: rest -> row rest
+            | [] -> Alcotest.failf "%s has no row:\n%s" channel text
+          in
+          row (String.split_on_char '\n' text)
+        in
+        Alcotest.(check (list string))
+          "stamps"
+          [ {|stamps = listOf("_userId"),|}; "stamps = emptyList()," ]
+          (List.map stamps [ "x:a"; "x:b" ]));
+    case "a channel's constant says what the registry says of it" (fun () ->
+        let said : R.docs =
+          {
+            docs with
+            lead =
+              [
+                Doc
+                  {
+                    doc =
+                      [ String "Of it."; Object { items = [ "One."; "Two." ] } ];
+                  };
+              ];
+          }
+        in
         contains
-          ~sub:{|Channel<A> = Channel("x:a", A.serializer(), setOf("_userId"))|}
-          text;
-        contains
-          ~sub:{|Channel<B> = Channel("x:b", B.serializer(), emptySet())|} text);
+          ~sub:
+            "    /**\n\
+            \     * Of it.\n\
+            \     *\n\
+            \     * - One.\n\
+            \     * - Two.\n\
+            \     */\n\
+            \    @JvmField\n\
+            \    public val X_A: Channel<A> = "
+          (channels_file ~said [ ("x:a", "A") ] ()));
     case "a payload named as a type of xynolog.channels is refused" (fun () ->
         refuses
           ~sub:

@@ -159,7 +159,9 @@ let linger () =
     | [ _successor; retired ] -> retired
     | _ -> Alcotest.fail "the handoff opened no successor"
   in
-  let reply = `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] in
+  let reply =
+    `Assoc [ ("response", `Assoc [ ("annotationId", `String "ann-1") ]) ]
+  in
   let correlation_id = "linger-0123456789" in
   let lines =
     captured (fun () ->
@@ -168,7 +170,7 @@ let linger () =
           ^ Yojson.Safe.to_string
               (`Assoc
                  [
-                   ("channel", `String "job:created");
+                   ("channel", `String "mark:create-ok");
                    ("payload", reply);
                    ("correlationId", `String correlation_id);
                  ])
@@ -181,16 +183,13 @@ let linger () =
   Alcotest.(check (list string))
     "RECV, then the head with LINGER and the table's lingerNote"
     [
-      Bus_log.line Lines.Recv ~channel:"job:created" ~correlation_id reply;
-      head Lines.Linger "job:created" ^ " " ^ bus.linger_note;
+      Bus_log.line Lines.Recv ~channel:"mark:create-ok" ~correlation_id reply;
+      head Lines.Linger "mark:create-ok" ^ " " ^ bus.linger_note;
     ]
     lines
 
-(* A frame that carried no trace, received while a tracer records the root
-   bus.recv span it begins, is written in that span's trace. *)
-let received_traced () =
-  Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
-  @@ fun recorded ->
+(* The bus log lines a client writes as its stream carries it [frame]. *)
+let received frame =
   Eio_mock.Backend.run @@ fun () ->
   Switch.run @@ fun sw ->
   let clock =
@@ -225,50 +224,87 @@ let received_traced () =
     | [ stream ] -> stream
     | _ -> Alcotest.fail "the client opened no single stream"
   in
-  let reply = `Assoc [ ("response", `Assoc [ ("jobId", `String "job-1") ]) ] in
-  let correlation_id = "received-0123456789" in
   let lines =
     captured (fun () ->
         Eio.Stream.add stream
           ("event: bus-event\ndata: "
-          ^ Yojson.Safe.to_string
-              (`Assoc
-                 [
-                   ("channel", `String "job:created");
-                   ("payload", reply);
-                   ("correlationId", `String correlation_id);
-                 ])
+          ^ Yojson.Safe.to_string (`Assoc frame)
           ^ "\n\n");
         settle ())
   in
   Client.close client;
   Session.close session;
   settle ();
+  lines
+
+(* A frame that carried no trace, received while a tracer records the root
+   bus.recv span it begins, is written in that span's trace. *)
+let received_traced () =
+  Recorded_tracer.with_tracer Opentelemetry.Trace_sampler.always_on
+  @@ fun recorded ->
+  let reply =
+    `Assoc [ ("response", `Assoc [ ("annotationId", `String "ann-1") ]) ]
+  in
+  let correlation_id = "received-0123456789" in
+  let lines =
+    received
+      [
+        ("channel", `String "mark:create-ok");
+        ("payload", reply);
+        ("correlationId", `String correlation_id);
+      ]
+  in
   match
     List.filter
       (fun span ->
-        Opentelemetry.Proto.Trace.(span.name) = "bus.recv:job:created")
+        Opentelemetry.Proto.Trace.(span.name) = "bus.recv:mark:create-ok")
       (recorded ())
   with
   | [ span ] ->
       Alcotest.(check (list string))
         "RECV, in the trace of the bus.recv span recorded for the frame"
         [
-          Bus_log.line Lines.Recv ~channel:"job:created" ~correlation_id
+          Bus_log.line Lines.Recv ~channel:"mark:create-ok" ~correlation_id
             ~trace:
               (Opentelemetry.Trace_id.to_hex (Opentelemetry.Span.trace_id span))
             reply;
         ]
         lines
   | spans ->
-      Alcotest.failf "%d bus.recv:job:created spans were recorded"
+      Alcotest.failf "%d bus.recv:mark:create-ok spans were recorded"
         (List.length spans)
+
+(* A frame's line shows the payload the frame carried, with the stamps its
+   channel does not declare, which a reader is not given, and without its trace,
+   which the line's own part shows. *)
+let received_stamped () =
+  let trace = "4bf92f3577b34da6a3ce929d0e0e4736" in
+  let carried =
+    [
+      ("annotationId", `String "ann-1");
+      ("resourceId", `String "res-1");
+      ("_userId", `String "did:web:example.org:users:alice");
+      ("_roles", `List [ `String "xynolog-user" ]);
+    ]
+  in
+  let sent_under =
+    `Assoc [ ("traceparent", `String ("00-" ^ trace ^ "-00f067aa0ba902b7-01")) ]
+  in
+  Alcotest.(check (list string))
+    "RECV, with the gateway's stamps"
+    [ Bus_log.line Lines.Recv ~channel:"beckon:focus" ~trace (`Assoc carried) ]
+    (received
+       [
+         ("channel", `String "beckon:focus");
+         ( "payload",
+           `Assoc (carried @ [ (Bus_registry.trace_field, sent_under) ]) );
+       ])
 
 let conversation = Result.get_ok (Identifiers.Conversation_id.of_string "c-1")
 let run = Result.get_ok (Identifiers.Run_id.of_string "run-1")
 
 (* An emit given no trace, uploads, then a read of a resource's content whole,
-   as a stream, and as its graph, annotations and anchored text. *)
+   as a stream, and as its anchored text, its graph and its annotations. *)
 let spanned http =
   let request : Records.Put_binary_request.t =
     {
@@ -285,6 +321,7 @@ let spanned http =
       originated_from = None;
       instrument = None;
       job_id = None;
+      attempt = None;
       is_draft = None;
       clone_token = Some "credential-not-for-bus-log";
       archive_original = None;
@@ -301,6 +338,17 @@ let spanned http =
       rel = Source;
       storage_uri = "file://uploads/a-name.md";
       language = None;
+      instrument = None;
+    }
+  in
+  let its_text file : Records.Put_anchored_text_request.t =
+    {
+      file;
+      content_checksum = "9f86d081";
+      replaces = None;
+      job_id = None;
+      attempt = None;
+      language = Some "es";
       instrument = None;
     }
   in
@@ -333,6 +381,9 @@ let spanned http =
         (Http_wire.put_representation http resource (outline source)
            ~on_progress:ignore);
       ignore
+        (Http_wire.put_anchored_text http resource (its_text source)
+           ~on_progress:ignore);
+      ignore
         (Http_wire.put_message http conversation turn (message source)
            ~on_progress:ignore);
       ignore
@@ -347,9 +398,10 @@ let spanned http =
       Http_wire.with_content http ~streaming:true ?checksum resource
         (fun ~content_type:_ _ -> ()))
     [ None; Some "9f86d081" ];
+  (match Http_wire.anchored_text http resource with
+  | _ | (exception Http_wire.Failed _) -> ());
   ignore (Http_wire.graph http resource);
-  ignore (Http_wire.annotations http resource);
-  ignore (Http_wire.anchored_text http resource)
+  ignore (Http_wire.annotations http resource)
 
 (* The requests [made] makes of a gateway that answers each, where [around]
    runs them: the traceparent each was sent with, in turn, and the bus log
@@ -395,7 +447,8 @@ let requests ?(around = fun made -> made ()) made =
 
 (* What each line of [spanned] says, on its channel: an emit's payload; an
    upload's name, or, for a file added to a resource, the resource and the
-   file's rel, or, for a message, its conversation and turn, or, for a text a
+   file's rel, and, for its anchored text, what that was read from in place of
+   where it is stored, or, for a message, its conversation and turn, or, for a text a
    model is given, which one it is, then its format, where it is stored and the
    size of its files together, when the source of each states its own; and a
    read's resource, which read it is, and the checksum it names. *)
@@ -428,6 +481,18 @@ let said =
          ]
         @ size) )
   in
+  let its_text size =
+    ( Lines.Put,
+      "content",
+      `Assoc
+        ([
+           ("resourceId", `String "res-1");
+           ("format", `String "application/vnd.xynolog.anchored-text+json");
+           ("rel", `String "anchored-text");
+           ("contentChecksum", `String "9f86d081");
+         ]
+        @ size) )
+  in
   let message size =
     ( Lines.Put,
       "content",
@@ -455,19 +520,21 @@ let said =
     (Lines.Emit, "beckon:sparkle", `Assoc [ ("annotationId", `String "ann-1") ]);
     put [ ("sizeBytes", `Int 27) ];
     added outline;
+    its_text outline;
     message outline;
     given outline;
     put [];
     added [];
+    its_text [];
     message [];
     given [];
     read [];
     kind "stream";
     read [ checksum ];
     read [ ("stream", `Bool true); checksum ];
+    read [ ("accept", `String "application/vnd.xynolog.anchored-text+json") ];
     kind "graph";
     kind "annotations";
-    kind "anchoredText";
   ]
 
 (* Each request is written once, on its channel, in the trace it is sent with,
@@ -482,6 +549,27 @@ let written_in said sent lines =
            payload)
        said sent)
     lines
+
+(* An emit on a channel nobody may emit fails with what is wrong, sends nothing
+   and writes no line. *)
+let refused () =
+  let said = ref [] in
+  let sent, lines =
+    requests (fun http ->
+        match
+          Http_wire.emit http ~client_id:"requests-test"
+            Bus_registry.Channels.panel_toggle {|{"panel":"history"}|}
+        with
+        | exception Http_wire.Failed { code; message; _ } ->
+            said := [ (Error_codes.Transport.code code, message) ]
+        | _ -> ())
+  in
+  Alcotest.(check (list (pair string string)))
+    "the emit's failure"
+    [ ("bad-request", "Nobody may emit panel:toggle") ]
+    !said;
+  Alcotest.(check int) "requests" 0 (List.length sent);
+  Alcotest.(check (list string)) "lines" [] lines
 
 (* With no OpenTelemetry tracer installed, an emit given no trace and a content
    request are sent in no trace, and their lines show none. *)
@@ -597,9 +685,11 @@ let () =
       ( "received",
         [
           Alcotest.test_case "in its recorded root span" `Quick received_traced;
+          Alcotest.test_case "with the gateway's stamps" `Quick received_stamped;
         ] );
       ( "requests",
         [
+          Alcotest.test_case "refused" `Quick refused;
           Alcotest.test_case "untraced" `Quick untraced;
           Alcotest.test_case "traced" `Quick traced;
           Alcotest.test_case "dropped" `Quick dropped;

@@ -1,11 +1,18 @@
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { EventBus } from '@xynolog/core';
+import type { Job } from '@xynolog/core';
+import { JobAttempt, JobError, resourceId } from '@xynolog/core';
 import { useOutcomeToasts } from '../useOutcomeToasts';
 import { createTestXynologWrapper } from '../../test-utils';
+import {
+  ANCHORED_TEXT,
+  A_SUMMARY,
+  GIVEN_BACK,
+  STOP_ASKED,
+  queuedJob,
+} from '../../__tests__/queued-job';
 import { testTiming } from '../../__tests__/test-timing';
 import type { ReactNode } from 'react';
-import { jobId, resourceId, userId } from '@xynolog/core';
 
 // The hook's only dependencies are the toast surface and the bus — spy on the
 // former, drive the latter through the real subscription path (the wiring:
@@ -33,23 +40,36 @@ vi.mock('../../components/Toast', () => ({
 
 const RID = 'res-1';
 
-function setup(): { eventBus: EventBus } {
+function setup() {
   const { XynologWrapper, eventBus } = createTestXynologWrapper(testTiming);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <XynologWrapper>{children}</XynologWrapper>
   );
   renderHook(() => useOutcomeToasts(RID), { wrapper });
-  return { eventBus };
+  return {
+    eventBus,
+    /** Say how each of these jobs stands, one after the other, as the queue does. */
+    announce: (...jobs: Job[]) =>
+      act(() => {
+        for (const job of jobs)
+          eventBus.emit('job:announce', { jobId: job.metadata.id, job });
+      }),
+  };
 }
 
-const jobComplete = (
-  over: { resourceId?: string; jobType?: string; result?: unknown } = {},
-) => ({
-  resourceId: over.resourceId ?? RID,
-  jobId: 'job-1',
-  jobType: (over.jobType ?? 'mark') as never,
-  result: over.result as never,
-});
+const highlighting = queuedJob('job-1');
+const summary = queuedJob('job-1', A_SUMMARY);
+const anchoredText = queuedJob('job-1', ANCHORED_TEXT);
+const MADE = {
+  resourceId: resourceId('res-gen'),
+  resourceName: 'Cell Biology Notes',
+};
+
+const nothingToasted = () => {
+  expect(showSuccess).not.toHaveBeenCalled();
+  expect(showInfo).not.toHaveBeenCalled();
+  expect(showError).not.toHaveBeenCalled();
+};
 
 describe('useOutcomeToasts', () => {
   beforeEach(() => {
@@ -57,85 +77,119 @@ describe('useOutcomeToasts', () => {
   });
 
   it('a clean decline (scanned-PDF no-text-layer) surfaces as info, not success', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit(
-        'job:complete',
-        jobComplete({
-          result: {
-            declined: true,
-            reason: 'no-text-layer',
-            message:
-              'This PDF has no extractable text layer (scanned or image-only); detection is not supported.',
-          },
-        }) as never,
-      );
-    });
+    const { announce } = setup();
+    announce(
+      highlighting.complete({
+        made: { annotations: 0 },
+        result: { declined: true, reason: 'no-text-layer' },
+      }),
+    );
     expect(showInfo).toHaveBeenCalledWith('decline_no-text-layer');
     expect(showSuccess).not.toHaveBeenCalled();
     expect(showError).not.toHaveBeenCalled();
   });
 
   it('a normal annotation completion surfaces as success', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit(
-        'job:complete',
-        jobComplete({
-          result: { found: 3, persisted: 3 },
-        }) as never,
-      );
-    });
+    const { announce } = setup();
+    announce(
+      highlighting.complete({ made: { annotations: 3 }, result: { found: 3 } }),
+    );
     expect(showSuccess).toHaveBeenCalledWith('annotationComplete');
     expect(showInfo).not.toHaveBeenCalled();
   });
 
+  it('a job whose holder gives no account of it is done all the same', () => {
+    const { announce } = setup();
+    announce(highlighting.complete({ made: { annotations: 3 } }));
+    expect(showSuccess).toHaveBeenCalledWith('annotationComplete');
+  });
+
   it('a generation completion surfaces the created resource name', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit(
-        'job:complete',
-        jobComplete({
-          jobType: 'yield',
-          result: { resourceId: 'res-gen', resourceName: 'Cell Biology Notes' },
-        }) as never,
-      );
-    });
+    const { announce } = setup();
+    announce(summary.complete({ made: MADE }));
     expect(showSuccess).toHaveBeenCalledWith(
       'resourceCreatedNamed(name=Cell Biology Notes)',
     );
   });
 
-  it('completions for a different resource are ignored (resourceId filter)', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit(
-        'job:complete',
-        jobComplete({ resourceId: 'other-res' }) as never,
-      );
-      eventBus.emit('job:fail', {
-        resourceId: 'other-res',
-        jobId: 'job-1',
-        jobType: 'mark',
-        error: 'boom',
-      } as never);
-    });
+  it('a generation that is said to be done and made no resource says that', () => {
+    const { announce } = setup();
+    announce(summary.complete());
+    expect(showInfo).toHaveBeenCalledWith('noResourceCreated');
     expect(showSuccess).not.toHaveBeenCalled();
-    expect(showInfo).not.toHaveBeenCalled();
-    expect(showError).not.toHaveBeenCalled();
   });
 
-  it('a job failure surfaces as error with the worker message', () => {
+  it('a job for the anchored text toasts nothing, done or failed', () => {
+    const { announce } = setup();
+    announce(anchoredText.complete({ made: { anchoredText: 'added' } }));
+    announce(queuedJob('job-2', ANCHORED_TEXT).failed());
+    nothingToasted();
+  });
+
+  it('a generation that failed surfaces as an error, whatever other jobs the resource has', () => {
+    const { announce } = setup();
+    announce(
+      anchoredText.running(),
+      queuedJob('job-2', A_SUMMARY).failed({ error: JobError('boom') }),
+    );
+    expect(showError).toHaveBeenCalledExactlyOnceWith(
+      'generationFailed(detail=boom)',
+    );
+  });
+
+  it('jobs of a different resource are ignored (resourceId filter)', () => {
+    const { announce } = setup();
+    const elsewhere = (id: string) =>
+      queuedJob(id, undefined, { resource: 'other-res' });
+    announce(elsewhere('job-1').complete(), elsewhere('job-2').failed());
+    nothingToasted();
+  });
+
+  it("a job failure surfaces as error with its holder's words", () => {
+    const { announce } = setup();
+    announce(highlighting.failed({ error: JobError('inference timed out') }));
+    expect(showError).toHaveBeenCalledWith('inference timed out');
+  });
+
+  it('a job that goes on toasts nothing, however often it changes', () => {
+    const { announce } = setup();
+    announce(
+      highlighting.pending(),
+      highlighting.running(),
+      highlighting.running({ progress: { percentage: 50 } }),
+      highlighting.running({ cancelRequested: STOP_ASKED }),
+    );
+    nothingToasted();
+  });
+
+  it('a job that was cancelled toasts nothing: it ended as somebody asked', () => {
+    const { announce } = setup();
+    announce(highlighting.cancelled());
+    nothingToasted();
+  });
+
+  it('a job the queue has let go of toasts nothing', () => {
     const { eventBus } = setup();
     act(() => {
-      eventBus.emit('job:fail', {
-        resourceId: RID,
-        jobId: 'job-1',
-        jobType: 'mark',
-        error: 'inference timed out',
-      } as never);
+      eventBus.emit('job:announce', {
+        jobId: highlighting.pending().metadata.id,
+      });
     });
-    expect(showError).toHaveBeenCalledWith('inference timed out');
+    nothingToasted();
+  });
+
+  it('the end of a job toasts once, however often it is announced', () => {
+    const { announce } = setup();
+    announce(
+      highlighting.failed(),
+      // An older copy that arrives after the end does not undo it.
+      highlighting.running(),
+      highlighting.failed(),
+    );
+    expect(showError).toHaveBeenCalledTimes(1);
+
+    announce(queuedJob('job-2').failed());
+    expect(showError).toHaveBeenCalledTimes(2);
   });
 
   it('a local create error toasts once, filtered to this resource', () => {
@@ -211,150 +265,63 @@ describe('useOutcomeToasts', () => {
     );
     expect(showError).toHaveBeenCalledTimes(1);
   });
-
-  it('a delegated job gone silent surfaces as INFO, not error — the job is still running', () => {
-    // The client stopping hearing is not the job failing: silence from a
-    // running job is an advisory. A run the UI gives up on can go on to
-    // persist its annotations, so an error toast would tell the user
-    // something untrue.
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit('mark:delegate-timeout', {
-        resourceId: resourceId(RID),
-        motivation: 'highlighting',
-      });
-    });
-    expect(showInfo).toHaveBeenCalledWith('delegateQuiet');
-    expect(showError).not.toHaveBeenCalled();
-  });
-
-  it('a delegated job gone silent on a different resource is ignored (resourceId filter)', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit('mark:delegate-timeout', {
-        resourceId: resourceId('other-res'),
-        motivation: 'highlighting',
-      });
-    });
-    expect(showInfo).not.toHaveBeenCalled();
-    expect(showError).not.toHaveBeenCalled();
-  });
 });
 
 /**
- * Partiality reporting (a detection's partial results stand, and its terminal
- * event says how complete it was) lives HERE, on the ephemeral surface — a
+ * Partiality reporting (a detection's partial results stand, and the job that
+ * ended says how complete it was) lives HERE, on the ephemeral surface — a
  * toast makes no claim of durable resource state, which is all the system can
  * back until the verdict has a schema-named, projected home on the resource
  * (a persistent badge would claim exactly that durable state).
  *
  * The rows mirror the wire's absence discipline: absent underReportedPieces
  * IS the claim of cleanliness (mutation-proven on the emitter) — success copy,
- * never a re-derived count. And a retryable failure toasts NOTHING: the wire
- * calls it "a setback, not an ending", and an error toast on a run that then
- * recovers reports a recovering run as a failed one.
+ * never a re-derived count. And a failure that is tried again toasts NOTHING:
+ * the job waits again, so an error toast would report a job that may yet be
+ * done as a failed one.
  */
 describe('useOutcomeToasts — partiality on the ephemeral surface', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('complete with under-reported pieces → info naming the shortfall, not success', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit(
-        'job:complete',
-        jobComplete({
-          result: { found: 9, persisted: 6, underReportedPieces: 3 },
-        }) as never,
-      );
-    });
+    const { announce } = setup();
+    announce(
+      highlighting.complete({
+        made: { annotations: 6 },
+        result: { found: 9, underReportedPieces: 3 },
+      }),
+    );
     expect(showInfo).toHaveBeenCalledWith(
       'annotationCompletePartial(pieces=3)',
     );
     expect(showSuccess).not.toHaveBeenCalled();
   });
 
-  it('complete with the field ABSENT → plain success; cleanliness is never re-derived', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit(
-        'job:complete',
-        jobComplete({
-          result: { found: 6, persisted: 6 },
-        }) as never,
-      );
-    });
-    expect(showSuccess).toHaveBeenCalledWith('annotationComplete');
-    expect(showInfo).not.toHaveBeenCalled();
+  it('a failure that is tried again toasts nothing, and the end of the job after it does', () => {
+    const { announce } = setup();
+    const lastAttempt = { ...GIVEN_BACK, error: JobError('transient') };
+    announce(
+      highlighting.pending({ lastAttempt }),
+      highlighting.running({ attempt: JobAttempt(2), lastAttempt }),
+    );
+    nothingToasted();
+
+    announce(
+      highlighting.complete({
+        attempt: JobAttempt(2),
+        made: { annotations: 3 },
+      }),
+    );
+    expect(showSuccess).toHaveBeenCalledExactlyOnceWith('annotationComplete');
   });
 
-  it('a RETRYABLE failure toasts nothing — a setback is not an ending', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit('job:fail', {
-        resourceId: RID,
-        jobId: 'job-1',
-        jobType: 'mark',
-        error: 'transient',
-        willRetry: true,
-      } as never);
-    });
-    expect(showError).not.toHaveBeenCalled();
-    expect(showInfo).not.toHaveBeenCalled();
-  });
-
-  it("a silent worker's job toasts once the dispatcher concludes it for good; a retried one and a cancellation toast nothing", () => {
-    const { eventBus } = setup();
-    const concluded = {
-      resourceId: resourceId(RID),
-      jobId: jobId('job-1'),
-      jobType: 'mark',
-      requester: userId('did:web:test:users:u'),
-    } as const;
-    const swept = {
-      ...concluded,
-      outcome: 'failed',
-      attempt: 1,
-      error: 'worker presumed dead',
-      failureClass: 'transient',
-    } as const;
-    act(() => {
-      eventBus.emit('job:conclude', { ...concluded, outcome: 'cancelled' });
-      eventBus.emit('job:conclude', { ...swept, willRetry: true });
-    });
-    expect(showError).not.toHaveBeenCalled();
-    expect(showInfo).not.toHaveBeenCalled();
-    act(() => {
-      eventBus.emit('job:conclude', { ...swept, willRetry: false });
-    });
-    expect(showError).toHaveBeenCalledExactlyOnceWith('worker presumed dead');
-  });
-
-  it('a terminal failure with completed units → error that says the finds were kept', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit('job:fail', {
-        resourceId: RID,
-        jobId: 'job-1',
-        jobType: 'mark',
-        error: 'boom',
-        willRetry: false,
-        completedUnits: ['Person', 'Place'],
-      } as never);
-    });
+  it('a failure with completed units → error that says the finds were kept', () => {
+    const { announce } = setup();
+    announce(
+      queuedJob('job-1', undefined, {
+        metadata: { completedUnits: ['Person', 'Place'] },
+      }).failed(),
+    );
     expect(showError).toHaveBeenCalledWith('annotationFailedPartial(kept=2)');
-  });
-
-  it('a terminal failure with nothing completed → the plain failure path, unchanged', () => {
-    const { eventBus } = setup();
-    act(() => {
-      eventBus.emit('job:fail', {
-        resourceId: RID,
-        jobId: 'job-1',
-        jobType: 'mark',
-        error: 'boom',
-        willRetry: false,
-      } as never);
-    });
-    expect(showError).toHaveBeenCalledWith('boom');
   });
 });

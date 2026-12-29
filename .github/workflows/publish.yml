@@ -231,8 +231,7 @@ jobs:
       - name: The release's Rust image and crate version
         id: rust
         run: |
-          image="$(python3 build-tools/ci-images.py --root . copy rust)"
-          docker pull --quiet "$image"
+          image="$(python3 build-tools/ci-images.py --root . pulled rust)"
           {
             echo "image=$image"
             echo "version=$(python3 scripts/sdk_version.py rust)"

@@ -12,7 +12,8 @@ export interface UseResourceGraphResult {
 /**
  * Fetch a resource's full JSON-LD graph — descriptor + annotations + inbound
  * entity references — by dereferencing the LD face via the client's
- * `browse.resourceGraph` (HTTP `GET /resources/:id/jsonld`).
+ * `browse.resourceGraph` (HTTP `GET /resources/:id`, with
+ * `Accept: application/ld+json`).
  *
  * Sibling to `useResourceContent` / `useMediaUrl`: it owns the
  * session/client access so Views never reach into it. One-shot, uncached,

@@ -1,91 +1,42 @@
-/// Holds generation progress and the outcome until it is dismissed or another run begins.
+/// Generation, as state: whether a resource is being generated, the job, and why it ended without a
+/// result.
+///
+/// A generation is under way from when it is asked for to when its job ends, a wait to be tried again
+/// among it. The job is held as the queue has it, from its creation, and stays once it has ended,
+/// until it is dismissed or the next is asked for: what it made is in the job that is complete, and
+/// how far it came in the one that is not. One asked for while another is under way takes its place
+/// here, and the other goes on.
 public final class YieldStateUnit: StateUnit {
-  public let isGenerating = Watched(false)
-  public let progress = Watched<JobProgress?>(nil)
-  public let outcome = Watched<YieldJobDone?>(nil)
-  public let failure = Watched<(any Error)?>(nil)
-  public let jobId = Watched<JobId?>(nil)
+  /// Whether a generation is under way.
+  public var isGenerating: Watched<Bool> { delegated.underWay }
+  /// The job asked for last, as the queue has it and then as it ended. Nil before the queue has it,
+  /// and once dismissed.
+  public var job: Watched<Job?> { delegated.job }
+  /// Why the last job ended without a result: it failed or was cancelled, or it could be followed no
+  /// further. Nil while one is under way, after one that completed, and once dismissed.
+  public var failure: Watched<(any Error)?> { delegated.failure }
 
   private let yield: any YieldNamespaceProtocol
   private let locale: String
-  private let life = Lifetime()
-  private let turns = DelegationTurns()
+  private let delegated = Delegated(idle: false)
 
+  /// `locale` is the language a generation is written in when its request states none. BCP 47.
   public init(client: XynologClient, locale: String) {
     yield = client.yield
     self.locale = locale
   }
 
-  public func generate(_ params: GenerationJobParams, stallDeadlineMs: Int? = nil) {
-    var input = params
-    if input.language?.isEmpty != false { input.language = locale }
-    let request = input
-    var turn: DelegationTurns.Turn?
-    life.whileOpen {
-      clearDisplay()
-      jobId.set(nil)
-      turn = turns.next()
-    }
-    guard let turn else { return }
-    life.start { [weak self, yield] in
-      defer { turn.releaseNext() }
-      var created: JobId?
-      do {
-        try await turn.wait()
-        let run = try yield.delegate(request, stallDeadlineMs: stallDeadlineMs)
-        for try await event in run {
-          turn.releaseNext()
-          if case .created(let answer) = event { created = answer.jobId }
-          self?.receive(event)
-        }
-        self?.finish(created, failure: nil)
-      } catch {
-        self?.finish(created, failure: error)
-      }
-    }
+  /// Generates a resource from a gathered context, as `client.yield.delegate` does.
+  public func generate(_ params: GenerationJobParams, askedOf: UserId? = nil) {
+    var params = params
+    if params.language?.isEmpty != false { params.language = locale }
+    delegated.show(true) { [yield, params] in try yield.delegate(params, askedOf: askedOf) }
   }
 
-  private func receive(_ event: JobEvent<YieldJobCompleteCommand>) {
-    life.whileOpen {
-      switch event {
-      case .created(let answer): jobId.set(answer.jobId)
-      case .progress(let value):
-        progress.set(value)
-        isGenerating.set(true)
-      case .complete(let answer):
-        if case .yieldJobDone(let result) = answer.result { outcome.set(result) }
-      case .failed, .refused: break
-      }
-    }
-  }
+  /// Shows the last job no more, nor why it ended.
+  public func dismissJob() { delegated.dismiss() }
 
-  private func finish(_ created: JobId?, failure error: (any Error)?) {
-    life.whileOpen {
-      if let error {
-        failure.set(error)
-        if (error as? JobError)?.reason != .jobCancelled { progress.set(nil) }
-      }
-      isGenerating.set(false)
-      if let created, jobId.value == created { jobId.set(nil) }
-    }
-  }
-
-  public func dismissProgress() { life.whileOpen { clearDisplay() } }
-
-  private func clearDisplay() {
-    progress.set(nil)
-    outcome.set(nil)
-    failure.set(nil)
-  }
-
-  public func dispose() {
-    life.end()
-    isGenerating.finish()
-    progress.finish()
-    outcome.finish()
-    failure.finish()
-    jobId.finish()
-  }
+  public func dispose() { delegated.end() }
 
   deinit { dispose() }
 }

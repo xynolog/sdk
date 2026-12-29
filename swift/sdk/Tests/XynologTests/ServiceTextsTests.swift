@@ -20,8 +20,8 @@ import Xynolog
 
 @Test func aPathIsFilledAndAnEventFilesNumberIsWrittenInItsDigits() {
   #expect(
-    archivistLayoutStreamsResourcePath(shard: "2b/bb", resourceId: "res-1")
-      == ".xynolog/events/2b/bb/res-1")
+    archivistLayoutViewPath(shard: "2b/bb", resourceId: "res-1")
+      == "resources/2b/bb/res-1.json")
   #expect(archivistLayoutEventFileName(number: 7) == "events-000007.jsonl")
   #expect(archivistLayoutEventFileName(number: 1_234_567) == "events-1234567.jsonl")
 }

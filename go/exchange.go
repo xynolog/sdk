@@ -36,6 +36,9 @@ type request struct {
 	// unretried.
 	body        func() (io.ReadCloser, int64, *opening.Failure)
 	contentType string
+	// accept is the media type the request asks for; empty for one that asks
+	// for none.
+	accept string
 	// idempotencyKey is the Idempotency-Key every attempt carries, made once
 	// for a request whose route takes one; empty for any other.
 	idempotencyKey string
@@ -61,20 +64,39 @@ func unanswered(method, path string, deadline time.Duration) *TransportError {
 	return transportErrorWithoutResponse(fmt.Sprintf("%s %s got no answer within %s", method, path, deadline), api.TransportErrorCodeUnavailable)
 }
 
-// exchange is one request and its answer. A request whose credential is
+// refusedWith is a refusal of the gateway's: the failure it is, and its body.
+type refusedWith struct {
+	failure *TransportError
+	said    []byte
+}
+
+// exchange is the answer exchanged gets, a refusal among its failures, reported
+// as they are.
+func (s *transportShared) exchange(ctx context.Context, spec request) (answered, error) {
+	got, refused, err := s.exchanged(ctx, spec)
+	if refused != nil {
+		return answered{}, s.failures.Report(refused.failure)
+	}
+	return got, err
+}
+
+// exchanged is one request and what the gateway answered it with: its answer,
+// or its refusal. A request whose credential is
 // refused is sent again once, at once, with a renewed token that is not the
 // one refused, on any method; it is never retried. Any other request is made
 // a second time when that is worth it and safe (RetryRuleTransport): a status
 // that promises recovery, or no answer at all, on a method that cannot cause a
 // second effect or a request that carries an Idempotency-Key, with the same
 // key and a body made afresh; a request whose every answer is final is made
-// again only for want of an answer. A failure is reported on the error stream
-// as it is returned; a request its caller abandoned reports nothing.
+// again only for want of an answer. A request that got no answer is reported on
+// the error stream as it is returned; a request its caller abandoned reports
+// nothing. A refusal is not reported: some are answers, and the caller reports
+// one that is none.
 //
 // An attempt whose answer has not begun by the deadline fails as one that got
 // no answer, and is not made again: the gateway has the request, and may yet
 // act on it.
-func (s *transportShared) exchange(ctx context.Context, spec request) (answered, error) {
+func (s *transportShared) exchanged(ctx context.Context, spec request) (answered, *refusedWith, error) {
 	unavailable := http.StatusServiceUnavailable
 	keyed := spec.idempotencyKey != ""
 	repeatable := RetryRuleTransport.Retryable(RetryFacts{Status: &unavailable, Method: &spec.method, Keyed: keyed})
@@ -96,7 +118,7 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			var failed *opening.Failure
 			if body, length, failed = spec.body(); failed != nil {
 				cancel()
-				return answered{}, s.failures.Report(UploadSourceFailed(spec.method, spec.path, failed))
+				return answered{}, nil, s.failures.Report(UploadSourceFailed(spec.method, spec.path, failed))
 			}
 		}
 		made, err := http.NewRequestWithContext(attempt, spec.method, s.baseURL+spec.path, body)
@@ -105,13 +127,16 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 				body.Close()
 			}
 			cancel()
-			return answered{}, s.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("%s %s cannot be asked: %v", spec.method, spec.path, err), api.TransportErrorCodeError))
+			return answered{}, nil, s.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("%s %s cannot be asked: %v", spec.method, spec.path, err), api.TransportErrorCodeError))
 		}
 		if spec.body != nil {
 			made.ContentLength = length
 		}
 		if spec.contentType != "" {
 			made.Header.Set("Content-Type", spec.contentType)
+		}
+		if spec.accept != "" {
+			made.Header.Set("Accept", spec.accept)
 		}
 		if spec.idempotencyKey != "" {
 			made.Header.Set(RequestHeaderIdempotencyKey, spec.idempotencyKey)
@@ -135,22 +160,22 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 			var failed *opening.Failure
 			switch {
 			case ctx.Err() != nil:
-				return answered{}, ctx.Err()
+				return answered{}, nil, ctx.Err()
 			case errors.As(err, &failed):
-				return answered{}, s.failures.Report(UploadSourceFailed(spec.method, spec.path, failed))
+				return answered{}, nil, s.failures.Report(UploadSourceFailed(spec.method, spec.path, failed))
 			case timedOut.Load():
-				return answered{}, s.failures.Report(unanswered(spec.method, spec.path, spec.deadline))
+				return answered{}, nil, s.failures.Report(unanswered(spec.method, spec.path, spec.deadline))
 			case !retried && repeatable:
 				retried = true
 				if !pause(ctx, timing.RequestRetryPause) {
-					return answered{}, ctx.Err()
+					return answered{}, nil, ctx.Err()
 				}
 				continue
 			}
-			return answered{}, s.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("%s %s got no answer: %v", spec.method, spec.path, err), api.TransportErrorCodeUnavailable))
+			return answered{}, nil, s.failures.Report(transportErrorWithoutResponse(fmt.Sprintf("%s %s got no answer: %v", spec.method, spec.path, err), api.TransportErrorCodeUnavailable))
 		}
 		if response.StatusCode >= 200 && response.StatusCode <= 299 {
-			return answered{response: response, done: func() { response.Body.Close(); cancel() }}, nil
+			return answered{response: response, done: func() { response.Body.Close(); cancel() }}, nil, nil
 		}
 		// A refusal's body is read within the deadline too: one not read by
 		// then is a refusal that says nothing.
@@ -178,14 +203,14 @@ func (s *transportShared) exchange(ctx context.Context, spec request) (answered,
 		} else if status := response.StatusCode; !retried && !spec.everyAnswerFinal && RetryRuleTransport.Retryable(RetryFacts{Status: &status, Method: &spec.method, Keyed: keyed}) {
 			retried = true
 			if !pause(ctx, max(timing.RequestRetryPause, wait)) {
-				return answered{}, ctx.Err()
+				return answered{}, nil, ctx.Err()
 			}
 			continue
 		}
 		if ctx.Err() != nil {
-			return answered{}, ctx.Err()
+			return answered{}, nil, ctx.Err()
 		}
-		return answered{}, s.failures.Report(refused)
+		return answered{}, &refusedWith{failure: refused, said: said}, nil
 	}
 }
 

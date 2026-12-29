@@ -7,9 +7,9 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireEnum]
 public enum ExtractionMethod
 {
-    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("text-passthrough")] TextPassthrough,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("pdf-text-layer")] PdfTextLayer,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("table")] Table,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("form")] Form,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("ocr")] Ocr,
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("transcribed")] Transcribed,
 }

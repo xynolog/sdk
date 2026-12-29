@@ -214,6 +214,7 @@ fn gather_keeps_the_state_unit_axioms() {
 
 fn generation(more: Value) -> GenerationJobParams {
     let mut params = object(json!({
+        "yields": "resource",
         "title": "A title",
         "storageUri": "file://generated.md",
         "context": context(),
@@ -235,17 +236,15 @@ impl AxiomSubject for Yields {
     fn surfaces(&self, unit: &YieldStateUnit) -> Vec<Box<dyn Surface>> {
         vec![
             Box::new(unit.is_generating()),
-            Box::new(unit.progress()),
-            Box::new(unit.outcome()),
+            Box::new(unit.job()),
             Box::new(unit.failure()),
-            Box::new(unit.job_id()),
         ]
     }
 
     fn invocations<'a>(&self, unit: &'a YieldStateUnit) -> Vec<Box<dyn Fn() + 'a>> {
         vec![
             Box::new(|| unit.generate(generation(json!({})), None)),
-            Box::new(|| unit.dismiss_progress()),
+            Box::new(|| unit.dismiss_job()),
         ]
     }
 }
@@ -330,18 +329,16 @@ impl AxiomSubject for Marks {
         vec![
             Box::new(unit.pending_annotation()),
             Box::new(unit.delegating_motivation()),
-            Box::new(unit.progress()),
-            Box::new(unit.progress_motivation()),
+            Box::new(unit.job()),
             Box::new(unit.failure()),
-            Box::new(unit.job_id()),
         ]
     }
 
     fn invocations<'a>(&self, unit: &'a MarkStateUnit) -> Vec<Box<dyn Fn() + 'a>> {
         vec![
-            Box::new(|| unit.request_delegate(highlighting())),
+            Box::new(|| unit.request_delegate(highlighting(), None)),
             Box::new(|| unit.cancel_pending()),
-            Box::new(|| unit.dismiss_progress()),
+            Box::new(|| unit.dismiss_job()),
         ]
     }
 }

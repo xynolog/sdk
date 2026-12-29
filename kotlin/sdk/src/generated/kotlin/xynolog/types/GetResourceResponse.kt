@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import xynolog.Generated
 
+/** A resource's description, in JSON-LD: its descriptor, which lists its representations, and all its annotations. */
 @Generated
 @Serializable
 @JsonIgnoreUnknownKeys

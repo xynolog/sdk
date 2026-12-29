@@ -3,11 +3,11 @@ import {
   resourceContextFor,
   annotationContextFor,
 } from '../../__tests__/fixtures/gathered-context';
+import { queuedJob } from '../../__tests__/fixtures/queued-job';
 import { mockResource } from '../../__tests__/fixtures/resource';
 import {
-  BusRequestError,
   EventBus,
-  Refused,
+  JobAttempt,
   byteSourceOf,
   resourceId,
   annotationId,
@@ -22,25 +22,21 @@ import { Gather } from '../gather';
 import { Match } from '../match';
 import { Yield } from '../yield';
 import { Job } from '../job';
-import { JobFailedError } from '../job-status';
 import type {
   AddRepresentationResponse,
   ByteSource,
   PutBinaryProgress,
   PutRepresentationRequest,
   UploadProgress,
-  FailedJobConclusion,
-  JobCompleteCommand,
-  JobPending,
-  JobType,
+  JobDescription,
 } from '@xynolog/core';
-import type { JobEvent } from '@xynolog/core';
 import type {
   EventMap,
   IGatewayOperations,
   ITransport,
   IContentTransport,
   GatheredContext,
+  GenerationJobParams,
 } from '@xynolog/core';
 import {
   inMemoryTransport,
@@ -51,28 +47,7 @@ import { inMemoryContent } from '../../testing';
 const RID = resourceId('res-1');
 const AID = annotationId('ann-1');
 const JID = jobId('j1');
-const UID = userId('did:web:test:users:u');
-const STARTED = '2026-01-01T00:00:01.000Z';
-const ENDED = '2026-01-01T00:01:00.000Z';
-/** What the queue holds of job `j1`, of this type, whatever its status. */
-const j1 = (type: JobType): Pick<JobPending, 'metadata' | 'params'> => ({
-  metadata: {
-    id: JID,
-    type,
-    userId: UID,
-    created: '2026-01-01T00:00:00.000Z',
-    revision: 1,
-    retryCount: 0,
-    maxRetries: 1,
-  },
-  params: { resourceId: RID },
-});
-const UNREADABLE = new Refused({
-  channel: 'job:announce',
-  member: 'payload.jobId',
-  reason: 'lacks',
-  payload: {},
-});
+const JOB = queuedJob('j1');
 // The job's resource is derived FROM the focus — these fixtures carry RID/AID so
 // the derivation pins below compare against known values.
 const CTX_RES = resourceContextFor('res-1');
@@ -140,13 +115,14 @@ function makeMockContent(): IContentTransport {
   return {
     putBinary: vi.fn().mockResolvedValue({ resourceId: 'res-new' }),
     putRepresentation: vi.fn(),
+    putAnchoredText: vi.fn(),
     putMessage: vi.fn(),
     putGivenText: vi.fn(),
     getBinary: vi.fn(),
     getBinaryStream: vi.fn(),
+    getAnchoredText: vi.fn(),
     getResourceGraph: vi.fn(),
     getAnnotations: vi.fn(),
-    getAnchoredText: vi.fn(),
     getConversation: vi.fn(),
     getConversationRun: vi.fn(),
     dispose: vi.fn(),
@@ -157,26 +133,13 @@ function makeMockContent(): IContentTransport {
 
 describe('Mark', () => {
   let eventBus: EventBus;
-  let mark: Mark;
 
   beforeEach(() => {
     eventBus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    mark = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      eventBus,
-      DEFAULT_CLIENT_TIMING,
-    );
   });
 
   it('annotation() emits mark:create-request on bus', async () => {
     const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
       'mark:create-request': (reply) =>
         reply('mark:create-ok', {
           response: { annotationId: annotationId('ann-new') },
@@ -356,601 +319,6 @@ describe('Mark', () => {
       { correlationId: cid },
     );
     await assertion;
-  });
-
-  it('delegate() returns Observable that emits on job:report-progress', async () => {
-    const progress: JobEvent<JobCompleteCommand>[] = [];
-    const completed = new Promise<void>((resolve) => {
-      mark
-        .delegate(RID, { motivation: 'linking', entityTypes: ['Person'] })
-        .subscribe({
-          next: (p) => progress.push(p),
-          complete: () => resolve(),
-        });
-    });
-
-    await new Promise((r) => setTimeout(r, 10));
-    // Unified lifecycle: filter by the jobId (`j1`) assigned by job:create.
-    // delegate() forwards the inner `progress` field as the Observable's `next`.
-    eventBus.emit('job:report-progress', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'mark',
-      percentage: 50,
-      progress: {
-        percentage: 50,
-        message: { code: 'detecting-entities', entityType: 'Person' },
-      },
-    });
-    eventBus.emit('job:complete', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'mark',
-      result: { found: 3, persisted: 3 },
-    });
-
-    await completed;
-    expect(progress.length).toBeGreaterThan(0);
-  });
-
-  // The id is what `job.cancel` names, so a follower's caller has it before
-  // anything else of the job.
-  it("delegate() gives the job's id first, as the queue answered its creation, ahead of a frame it held", async () => {
-    const events: JobEvent<JobCompleteCommand>[] = [];
-    const completed = new Promise<void>((resolve) => {
-      mark
-        .delegate(RID, { motivation: 'linking', entityTypes: ['Person'] })
-        .subscribe({
-          next: (e) => events.push(e),
-          complete: () => resolve(),
-        });
-    });
-
-    // Published before the creation is answered: held until the id is known.
-    eventBus.emit('job:report-progress', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'mark',
-      percentage: 10,
-      progress: { percentage: 10 },
-    });
-    expect(events).toEqual([]);
-
-    await new Promise((r) => setTimeout(r, 10));
-    eventBus.emit('job:complete', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'mark',
-    });
-    await completed;
-
-    expect(events.map((e) => e.kind)).toEqual([
-      'created',
-      'progress',
-      'complete',
-    ]);
-    expect(events[0]).toEqual({ kind: 'created', data: { jobId: JID } });
-  });
-
-  it("delegate() awaited gives the mark job's completion, its result a mark job's", async () => {
-    const done = mark
-      .delegate(RID, { motivation: 'highlighting' })
-      .run(() => {});
-    await new Promise((r) => setTimeout(r, 10));
-    eventBus.emit('job:complete', {
-      jobId: JID,
-      resourceId: RID,
-      jobType: 'mark',
-      result: { found: 3, persisted: 2, errors: 1 },
-    });
-
-    const completion = await done;
-    // Typed by the verb: a mark job's result is its counts or a decline, so
-    // one narrowing reads the counts.
-    const counts =
-      completion.result && 'found' in completion.result
-        ? completion.result
-        : undefined;
-    expect(counts).toEqual({ found: 3, persisted: 2, errors: 1 });
-  });
-
-  it("delegate() errors when the job is announced with another verb's result: it is not the job that was delegated", async () => {
-    const failed = new Promise<Error>((resolve) => {
-      mark
-        .delegate(RID, { motivation: 'highlighting' })
-        .subscribe({ error: resolve });
-    });
-    await new Promise((r) => setTimeout(r, 10));
-    eventBus.emit('job:announce', {
-      jobId: JID,
-      job: {
-        ...j1('mark'),
-        status: 'complete',
-        startedAt: STARTED,
-        completedAt: ENDED,
-        result: {
-          resourceId: resourceId('res-made'),
-          resourceName: 'Made',
-          truncated: false,
-          citations: 0,
-          citationsDropped: 0,
-        },
-      },
-    });
-
-    // Not a failed job: the transport's code for a failure no other names.
-    expect(await failed).toMatchObject({
-      code: 'error',
-      message: "Job j1, as the queue has it, is not a completed mark job's",
-    });
-  });
-
-  it("delegate() errors on a job:complete of its job that is another verb's", async () => {
-    const failed = new Promise<Error>((resolve) => {
-      mark
-        .delegate(RID, { motivation: 'highlighting' })
-        .subscribe({ error: resolve });
-    });
-    await new Promise((r) => setTimeout(r, 10));
-    eventBus.emit('job:complete', {
-      jobId: JID,
-      resourceId: RID,
-      jobType: 'yield',
-      result: {
-        resourceId: resourceId('res-made'),
-        resourceName: 'Made',
-        truncated: false,
-        citations: 0,
-        citationsDropped: 0,
-      },
-    });
-
-    expect(await failed).toMatchObject({
-      code: 'error',
-      message: "A job:complete of job j1 is not a completed mark job's",
-    });
-  });
-
-  // ── A retryable failure is not the end ───────────────────────────────
-  // The queue re-queues a transient failure while the budget has room, and
-  // the work continues on a fresh worker. A stream that ended on every
-  // `job:fail` would report a RECOVERING run as a failed one — and the
-  // consumer would never see the completion that follows. `willRetry`
-  // (stamped by the worker from the same predicate the queue applies) is
-  // what separates the two.
-
-  it('delegate() survives a retryable failure and completes on the later terminal', async () => {
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const events: string[] = [];
-    let errored: Error | null = null;
-    let completed = false;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      next: (e) => events.push(e.kind),
-      error: (e: Error) => {
-        errored = e;
-      },
-      complete: () => {
-        completed = true;
-      },
-    });
-    await new Promise((r) => setTimeout(r, 0));
-
-    const fail = (willRetry: boolean) =>
-      bus.emit('job:fail', {
-        jobId: JID,
-        resourceId: RID,
-        jobType: 'mark',
-        error: 'transient blip',
-        willRetry,
-      });
-
-    fail(true);
-    expect(errored).toBeNull(); // the run is not over
-    expect(completed).toBe(false);
-
-    // Progress must keep flowing on the retried attempt, too — a
-    // takeUntil(fail$) would silence it even when the stream survives.
-    bus.emit('job:report-progress', {
-      jobId: JID,
-      resourceId: RID,
-      jobType: 'mark',
-      percentage: 20,
-      progress: { percentage: 20 },
-    });
-
-    bus.emit('job:complete', {
-      jobId: JID,
-      resourceId: RID,
-      jobType: 'mark',
-    });
-
-    expect(errored).toBeNull();
-    expect(completed).toBe(true);
-    expect(events).toContain('failed'); // surfaced as an EVENT, not a throw
-    expect(events).toContain('progress'); // and the retry's progress arrived
-    expect(events).toContain('complete');
-
-    bus.destroy();
-  });
-
-  // ── A refused frame of the lifecycle ─────────────────────────────────
-  // It names no job, so it is reported to the follower once its job has an
-  // id, in the order it came, and it is no word of the job.
-
-  it('delegate() reports a refused frame of the lifecycle once its job has an id, and follows on to the completion', async () => {
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const events: JobEvent<JobCompleteCommand>[] = [];
-    let completed = false;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      next: (e) => events.push(e),
-      complete: () => {
-        completed = true;
-      },
-    });
-    // Before the reply to job:create is handled.
-    bus.emit(
-      'job:fail',
-      new Refused({
-        channel: 'job:fail',
-        member: 'payload.error',
-        reason: 'lacks',
-        payload: { jobId: JID },
-      }),
-    );
-    await new Promise((r) => setTimeout(r, 0));
-
-    bus.emit(
-      'job:report-progress',
-      new Refused({
-        channel: 'job:report-progress',
-        member: 'payload.jobId',
-        reason: 'lacks',
-        payload: { percentage: 10 },
-      }),
-    );
-    expect(completed).toBe(false);
-    bus.emit('job:complete', { jobId: JID, resourceId: RID, jobType: 'mark' });
-
-    expect(events.map((e) => e.kind)).toEqual([
-      'created',
-      'refused',
-      'refused',
-      'complete',
-    ]);
-    expect(events[1]).toEqual({
-      kind: 'refused',
-      data: { channel: 'job:fail', member: 'payload.error', reason: 'lacks' },
-    });
-    expect(events[2]).toEqual({
-      kind: 'refused',
-      data: {
-        channel: 'job:report-progress',
-        member: 'payload.jobId',
-        reason: 'lacks',
-      },
-    });
-    expect(completed).toBe(true);
-
-    bus.destroy();
-  });
-
-  it('delegate() still errors when the failure IS terminal', async () => {
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const err = await new Promise<Error>((resolve) => {
-      m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-        error: resolve,
-      });
-      setTimeout(
-        () =>
-          bus.emit('job:fail', {
-            jobId: JID,
-            resourceId: RID,
-            jobType: 'mark',
-            error: 'budget spent',
-            willRetry: false,
-          }),
-        0,
-      );
-    });
-    expect(err.message).toBe('budget spent');
-    // A failure a caller can route on: the code every SDK reports for it.
-    expect(err).toBeInstanceOf(JobFailedError);
-    expect((err as JobFailedError).code).toBe('job.failed');
-    expect((err as JobFailedError).jobId).toBe('j1');
-    bus.destroy();
-  });
-
-  it('delegate() treats an ABSENT willRetry as terminal — an older worker must not hang the stream', async () => {
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const err = await new Promise<Error>((resolve) => {
-      m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-        error: resolve,
-      });
-      setTimeout(
-        () =>
-          bus.emit('job:fail', {
-            jobId: JID,
-            resourceId: RID,
-            jobType: 'mark',
-            error: 'no field',
-          }),
-        0,
-      );
-    });
-    expect(err.message).toBe('no field');
-    bus.destroy();
-  });
-
-  it('delegate() ends as cancelled when the dispatcher announces it of its job, and passes over the cancellation of another', async () => {
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let failure: unknown;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: (e) => {
-        failure = e;
-      },
-    });
-    await new Promise((r) => setTimeout(r, 0));
-
-    const cancelled = (id: string) =>
-      bus.emit('job:conclude', {
-        jobId: jobId(id),
-        jobType: 'mark',
-        resourceId: RID,
-        outcome: 'cancelled',
-        requester: UID,
-        cancelledBy: UID,
-      });
-
-    cancelled('another');
-    expect(failure).toBeUndefined();
-    cancelled('j1');
-    expect(failure).toMatchObject({
-      name: 'JobCancelledError',
-      code: 'job.cancelled',
-      message: 'The job was cancelled',
-      jobId: 'j1',
-    });
-    expect(
-      mock.emitSpy.mock.calls.filter(
-        ([channel]) => channel === 'job:status-requested',
-      ),
-    ).toHaveLength(0);
-    bus.destroy();
-  });
-
-  it("delegate() reads the conclusion of a silent worker's job as the job:fail it stands for", async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    const events: JobEvent<JobCompleteCommand>[] = [];
-    let failure: unknown;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      next: (e) => events.push(e),
-      error: (e) => {
-        failure = e;
-      },
-    });
-    await vi.advanceTimersByTimeAsync(100);
-
-    const swept: FailedJobConclusion = {
-      _userId: userId('did:web:test:services:dispatcher'),
-      jobId: JID,
-      jobType: 'mark',
-      resourceId: RID,
-      outcome: 'failed',
-      requester: UID,
-      attempt: 1,
-      error: 'worker presumed dead',
-      failureClass: 'transient',
-      willRetry: true,
-    };
-    bus.emit('job:conclude', swept);
-
-    expect(failure).toBeUndefined();
-    expect(events).toEqual([
-      { kind: 'created', data: { jobId: JID } },
-      {
-        kind: 'failed',
-        data: {
-          _userId: 'did:web:test:services:dispatcher',
-          jobId: 'j1',
-          jobType: 'mark',
-          resourceId: 'res-1',
-          attempt: 1,
-          error: 'worker presumed dead',
-          failureClass: 'transient',
-          willRetry: true,
-        },
-      },
-    ]);
-    bus.emit('job:conclude', { ...swept, attempt: 2, willRetry: false });
-    expect(failure).toBeInstanceOf(JobFailedError);
-    expect(failure).toMatchObject({
-      code: 'job.failed',
-      message: 'worker presumed dead',
-      jobId: 'j1',
-      failureClass: 'transient',
-    });
-    expect(events).toHaveLength(2);
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
-  it('delegate() reports a failure it learned from an announcement as it does one a worker says', async () => {
-    const failed = new Promise<Error>((resolve) => {
-      mark
-        .delegate(RID, { motivation: 'highlighting' })
-        .subscribe({ error: resolve });
-    });
-    await new Promise((r) => setTimeout(r, 10));
-    eventBus.emit('job:announce', {
-      jobId: JID,
-      job: {
-        ...j1('mark'),
-        status: 'failed',
-        startedAt: STARTED,
-        completedAt: ENDED,
-        error: 'worker gave up',
-        failureClass: 'deterministic',
-      },
-    });
-
-    const failure = await failed;
-    expect(failure).toBeInstanceOf(JobFailedError);
-    expect(failure).toMatchObject({
-      code: 'job.failed',
-      message: 'worker gave up',
-      jobId: 'j1',
-      failureClass: 'deterministic',
-    });
-  });
-
-  it('delegate() ends with what a status ask failed with when the follow rule does not ask again for its code, and cancels nothing', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      // A refusal that states no code: a job's record deleted among them.
-      'job:status-requested': (reply) =>
-        reply('job:status-failed', { message: 'no such job' }),
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let failure: unknown;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: (e) => {
-        failure = e;
-      },
-    });
-    await vi.advanceTimersByTimeAsync(0);
-    // What it cannot read may have been of its job, so it asks.
-    bus.emit('job:announce', UNREADABLE);
-    await vi.advanceTimersByTimeAsync(DEFAULT_CLIENT_TIMING.jobAskAgainMs * 2);
-
-    expect(failure).toBeInstanceOf(BusRequestError);
-    expect((failure as BusRequestError).code).toBe('bus.rejected');
-    const asked = (name: string) =>
-      mock.emitSpy.mock.calls.filter(([channel]) => channel === name);
-    // Asked about once: the follower ended there, and the job was left alone.
-    expect(asked('job:status-requested')).toHaveLength(1);
-    expect(asked('job:cancel-requested')).toHaveLength(0);
-    bus.destroy();
-    vi.useRealTimers();
-  });
-
-  it('delegate() ends with what a status ask failed with when that is no failed request', async () => {
-    vi.useFakeTimers();
-    const bus = new EventBus();
-    const broken = new TypeError('the transport broke');
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-      'job:status-requested': () => {
-        throw broken;
-      },
-    });
-    const m = new Mark(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      DEFAULT_CLIENT_TIMING,
-    );
-
-    let failure: unknown;
-    m.delegate(RID, { motivation: 'highlighting' }).subscribe({
-      error: (e) => {
-        failure = e;
-      },
-    });
-    await vi.advanceTimersByTimeAsync(0);
-    // What it cannot read may have been of its job, so it asks.
-    bus.emit('job:announce', UNREADABLE);
-    await vi.advanceTimersByTimeAsync(DEFAULT_CLIENT_TIMING.jobAskAgainMs * 2);
-
-    expect(failure).toBe(broken);
-    // Asked about once: the follower ended there.
-    expect(
-      mock.emitSpy.mock.calls.filter(
-        ([channel]) => channel === 'job:status-requested',
-      ),
-    ).toHaveLength(1);
-    bus.destroy();
-    vi.useRealTimers();
   });
 });
 
@@ -1171,45 +539,147 @@ describe('Match', () => {
   });
 });
 
-// ── Yield ───────────────────────────────────────────────────────────────────
+// ── Job ─────────────────────────────────────────────────────────────────────
 
 describe('Job', () => {
-  // A cancellation says WHICH job. Awaited: the caller learns whether the
-  // queue acted on it.
-  it('cancel(jobId) targets one job and resolves with whether the queue acted on it', async () => {
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:cancel-requested': (reply) =>
-        reply('job:cancel-ok', { response: { cancelled: true } }),
-    });
-    const j = new Job(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-    );
-
-    await expect(j.cancel(jobId('j-42'))).resolves.toBe(true);
-    expect(mock.emitSpy).toHaveBeenCalledWith(
-      'job:cancel-requested',
-      { jobId: 'j-42' },
-      expect.objectContaining({ correlationId: expect.any(String) }),
-    );
-    bus.destroy();
-  });
-
-  it('cancel(jobId) REJECTS on job:cancel-failed (a queue error is not swallowed)', async () => {
-    const mock = createMockTransport();
+  /** A `job` namespace whose requests are answered by `responses`, and what it sent. */
+  function jobOver(responses: Parameters<typeof createMockTransport>[0]) {
+    const mock = createMockTransport(responses);
     const job = new Job(
       mock.transport,
       new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
       new EventBus(),
+      DEFAULT_CLIENT_TIMING,
     );
+    const sent = (channel: keyof EventMap): unknown[] =>
+      mock.emitSpy.mock.calls
+        .filter(([on]) => on === channel)
+        .map(([, payload]) => payload);
+    return { job, sent, transportBus: mock.transportBus, mock };
+  }
+  const BOB = userId('did:web:test:users:bob');
+  const DESCRIPTION: JobDescription = {
+    jobType: 'mark',
+    resourceId: RID,
+    params: { motivation: 'highlighting' },
+  };
+
+  it('create() asks for the job, of whom it is told, and gives it as the queue has it', async () => {
+    const waits = JOB.pending(1);
+    const { job, sent } = jobOver({
+      'job:create': (reply) => reply('job:created', { response: waits }),
+    });
+
+    await expect(job.create(DESCRIPTION)).resolves.toEqual(waits);
+    await job.create(DESCRIPTION, BOB);
+
+    const [first, second] = sent('job:create');
+    expect(first).toStrictEqual({ key: expect.any(String), job: DESCRIPTION });
+    expect(second).toStrictEqual({
+      key: expect.any(String),
+      askedOf: BOB,
+      job: DESCRIPTION,
+    });
+    expect(second, 'asked twice, two jobs are').not.toHaveProperty(
+      'key',
+      Object(first).key,
+    );
+  });
+
+  // Whoever takes a job says which attempt they saw end last, so that one
+  // taken since is not taken twice.
+  it.each([
+    { seen: 'a job nobody has held', job: JOB.pending(1), lastAttempt: 0 },
+    {
+      seen: 'a job whose second attempt ended',
+      job: JOB.pending(5, {
+        lastAttempt: {
+          attempt: JobAttempt(2),
+          holder: BOB,
+          endedAt: '2026-01-01T00:01:00.000Z',
+        },
+      }),
+      lastAttempt: 2,
+    },
+    {
+      seen: 'a job in its first attempt',
+      job: JOB.running(2),
+      lastAttempt: 0,
+    },
+  ])(
+    'take() of $seen says that attempt $lastAttempt is the last that is over',
+    async ({ job: seen, lastAttempt }) => {
+      const taken = { accepted: true, job: JOB.running(6) };
+      const { job, sent } = jobOver({
+        'job:take': (reply) => reply('job:take-ok', { response: taken }),
+      });
+
+      await expect(job.take(seen)).resolves.toEqual(taken);
+      expect(sent('job:take')).toStrictEqual([{ jobId: 'j1', lastAttempt }]);
+    },
+  );
+
+  it('complete() and release() end the attempt the job names, with what each is given', async () => {
+    const running = JOB.running(4, { attempt: JobAttempt(3) });
+    const { job, sent } = jobOver({
+      'job:settle': (reply) =>
+        reply('job:settle-ok', {
+          response: { accepted: true, job: JOB.complete(5) },
+        }),
+    });
+    const instrument = [{ name: 'gemma3:27b' }];
+
+    await job.complete(running, { found: 2 }, instrument);
+    await job.complete(running);
+    await job.release(running, { completedUnits: ['Person'] });
+    await job.release(running);
+
+    const attempt = { jobId: 'j1', attempt: 3 };
+    expect(sent('job:settle')).toStrictEqual([
+      { ...attempt, outcome: 'completed', result: { found: 2 }, instrument },
+      { ...attempt, outcome: 'completed' },
+      { ...attempt, outcome: 'released', completedUnits: ['Person'] },
+      { ...attempt, outcome: 'released' },
+    ]);
+  });
+
+  it('a call that comes too late is answered, and does not reject: the queue did not do it, and gives the job as it stands', async () => {
+    const late = { accepted: false, job: JOB.cancelled(6) };
+    const { job } = jobOver({
+      'job:take': (reply) => reply('job:take-ok', { response: late }),
+      'job:settle': (reply) => reply('job:settle-ok', { response: late }),
+      'job:cancel-requested': (reply) =>
+        reply('job:cancel-ok', { response: late }),
+    });
+
+    for (const answer of [
+      job.take(JOB.pending(1)),
+      job.complete(JOB.running(2)),
+      job.release(JOB.running(2)),
+      job.cancel(JID),
+    ])
+      await expect(answer).resolves.toEqual(late);
+  });
+
+  it('cancel() names the one job that is to be stopped', async () => {
+    const { job, sent } = jobOver({
+      'job:cancel-requested': (reply) =>
+        reply('job:cancel-ok', {
+          response: { accepted: true, job: JOB.cancelled(2) },
+        }),
+    });
+    await job.cancel(jobId('j-42'));
+    expect(sent('job:cancel-requested')).toStrictEqual([{ jobId: 'j-42' }]);
+  });
+
+  it('cancel() REJECTS on job:cancel-failed (a queue error is not swallowed)', async () => {
+    const { job, mock, transportBus } = jobOver({});
     const assertion = expect(job.cancel(jobId('j-42'))).rejects.toThrow(
       /queue down/,
     );
     await new Promise((r) => setTimeout(r, 10));
     const cid = mock.emitSpy.mock.calls[0]?.[2]?.correlationId as string;
-    mock.transportBus.emit(
+    transportBus.emit(
       'job:cancel-failed',
       { message: 'queue down' },
       { correlationId: cid },
@@ -1217,6 +687,8 @@ describe('Job', () => {
     await assertion;
   });
 });
+
+// ── Yield ───────────────────────────────────────────────────────────────────
 
 describe('Yield', () => {
   let eventBus: EventBus;
@@ -1237,7 +709,7 @@ describe('Yield', () => {
           },
         }),
       'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
+        reply('job:created', { response: JOB.pending(1) }),
     });
     emitSpy = mock.emitSpy;
     yld = new Yield(
@@ -1496,27 +968,55 @@ describe('Yield', () => {
     expect(capturedSignal?.aborted).toBe(true);
   });
 
-  it('delegate(annotation focus) sends NO ids — the context is the wire truth', () => {
-    yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_ANN })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        const call = emitSpy.mock.calls.find(
-          (c: unknown[]) => c[0] === 'job:create',
-        );
-        const payload = call![1] as Record<string, unknown>;
-        expect(payload.jobType).toBe('yield');
-        // The server derives both ids from params.context.focus; a
-        // caller-supplied id is REJECTED there, so the sdk must not send
-        // either.
-        expect('resourceId' in payload).toBe(false);
-        const params = payload.params as Record<string, unknown>;
-        expect('referenceId' in params).toBe(false);
-        expect(params.context).toBe(CTX_ANN);
-        resolve();
-      }, 20),
-    );
+  /** What delegating `params` asks the queue for, beside the key the SDK makes up. */
+  const asked = async (params: GenerationJobParams): Promise<unknown> => {
+    yld.delegate(params).subscribe(() => {});
+    await new Promise((r) => setTimeout(r, 0));
+    const [, payload] =
+      emitSpy.mock.calls.find(([channel]) => channel === 'job:create') ?? [];
+    expect(payload).toHaveProperty('key', expect.any(String));
+    const { key: _key, ...rest } = Object(payload);
+    return rest;
+  };
+
+  // The server derives the job's resource from the context's focus, and
+  // refuses one a caller supplies: the job asked for names none.
+  it.each([
+    { focus: 'a resource', context: CTX_RES },
+    { focus: 'an annotation', context: CTX_ANN },
+  ])(
+    'delegate() from the context of $focus asks for a job of exactly the params it is given, and names no resource',
+    async ({ context }) => {
+      const params: GenerationJobParams = {
+        yields: 'resource',
+        title: 'T',
+        storageUri: 'file://x',
+        outputMediaType: 'text/plain',
+        task: 'translate to French',
+        structure: 'chat',
+        cite: true,
+        entityTypes: ['Character', 'Hero'],
+        context,
+      };
+      expect(await asked(params)).toStrictEqual({
+        job: { jobType: 'yield', params },
+      });
+    },
+  );
+
+  // Unset structure ⇒ the worker gives NO structure directive, and it reads
+  // [[..]] tokens ONLY when cite is set: double-bracketed text is legitimate
+  // content otherwise. That holds only while the SDK leaves both unsaid.
+  it('delegate() makes up no default for what it is not given', async () => {
+    const params: GenerationJobParams = {
+      yields: 'resource',
+      title: 'T',
+      storageUri: 'file://x',
+      context: CTX_RES,
+    };
+    expect(await asked(params)).toStrictEqual({
+      job: { jobType: 'yield', params },
+    });
   });
 
   it('delegate throws loudly on a context with no usable focus — never guesses', () => {
@@ -1524,287 +1024,12 @@ describe('Yield', () => {
     // type history was severed (wire JSON, storage, a hand-built object).
     expect(() =>
       yld.delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         context: {} as GatheredContext,
       }),
     ).toThrow(/gather\.resource|gather\.annotation/);
-  });
-
-  it('delegate(resource focus) sends NO ids; the context rides in params', () => {
-    yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_RES })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        const call = emitSpy.mock.calls.find(
-          (c: unknown[]) => c[0] === 'job:create',
-        );
-        const payload = call![1] as Record<string, unknown>;
-        expect(payload.jobType).toBe('yield');
-        expect('resourceId' in payload).toBe(false);
-        const params = payload.params as Record<string, unknown>;
-        expect('referenceId' in params).toBe(false);
-        expect(params.context).toBe(CTX_RES);
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate({ outputMediaType }) [resource focus] carries outputMediaType into job:create params', () => {
-    yld
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        outputMediaType: 'text/plain',
-        context: CTX_RES,
-      })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        expect(emitSpy).toHaveBeenCalledWith(
-          'job:create',
-          expect.objectContaining({
-            params: expect.objectContaining({ outputMediaType: 'text/plain' }),
-          }),
-          expect.objectContaining({ correlationId: expect.any(String) }),
-        );
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate({ outputMediaType }) [annotation focus] carries outputMediaType into job:create params', () => {
-    yld
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        outputMediaType: 'text/plain',
-        context: CTX_ANN,
-      })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        expect(emitSpy).toHaveBeenCalledWith(
-          'job:create',
-          expect.objectContaining({
-            params: expect.objectContaining({ outputMediaType: 'text/plain' }),
-          }),
-          expect.objectContaining({ correlationId: expect.any(String) }),
-        );
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate({ task, structure }) [resource focus] carries both into job:create params', () => {
-    // The Q&A recipe these options exist for: task frames the ask, structure
-    // forces the shape. The worker's template branches on both.
-    yld
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        task: 'answer',
-        structure: 'prose',
-        context: CTX_RES,
-      })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        expect(emitSpy).toHaveBeenCalledWith(
-          'job:create',
-          expect.objectContaining({
-            params: expect.objectContaining({
-              task: 'answer',
-              structure: 'prose',
-            }),
-          }),
-          expect.objectContaining({ correlationId: expect.any(String) }),
-        );
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate({ task, structure }) [annotation focus] carries both — including an open-union custom string', () => {
-    // structure 'chat' is the third canonical; task exercises the
-    // (string & {}) escape hatch — the SDK must pass it through verbatim.
-    yld
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        task: 'translate to French',
-        structure: 'chat',
-        context: CTX_ANN,
-      })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        expect(emitSpy).toHaveBeenCalledWith(
-          'job:create',
-          expect.objectContaining({
-            params: expect.objectContaining({
-              task: 'translate to French',
-              structure: 'chat',
-            }),
-          }),
-          expect.objectContaining({ correlationId: expect.any(String) }),
-        );
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('unset task/structure reach job:create as undefined — the SDK invents no defaults', () => {
-    // Unset structure ⇒ the worker emits NO structure directive. That
-    // only holds if the SDK leaves the fields untouched (undefined keys
-    // vanish at JSON serialization on the wire).
-    yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_RES })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        const call = emitSpy.mock.calls.find(
-          (c: unknown[]) => c[0] === 'job:create',
-        );
-        const params = (call![1] as { params: Record<string, unknown> }).params;
-        expect(params.task).toBeUndefined();
-        expect(params.structure).toBeUndefined();
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate({ cite: true }) [resource focus] carries cite into job:create params', () => {
-    yld
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        cite: true,
-        context: CTX_RES,
-      })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        expect(emitSpy).toHaveBeenCalledWith(
-          'job:create',
-          expect.objectContaining({
-            params: expect.objectContaining({ cite: true }),
-          }),
-          expect.objectContaining({ correlationId: expect.any(String) }),
-        );
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate({ cite: true }) [annotation focus] carries cite into job:create params', () => {
-    yld
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        cite: true,
-        context: CTX_ANN,
-      })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        expect(emitSpy).toHaveBeenCalledWith(
-          'job:create',
-          expect.objectContaining({
-            params: expect.objectContaining({ cite: true }),
-          }),
-          expect.objectContaining({ correlationId: expect.any(String) }),
-        );
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('unset cite reaches job:create as undefined — the resolver gates on presence', () => {
-    // The worker parses/strips [[..]] tokens ONLY when cite is set: double-
-    // bracketed text is legitimate content otherwise. An SDK-invented
-    // default would corrupt non-citing generations.
-    yld
-      .delegate({ title: 'T', storageUri: 'file://x', context: CTX_RES })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        const call = emitSpy.mock.calls.find(
-          (c: unknown[]) => c[0] === 'job:create',
-        );
-        const params = (call![1] as { params: Record<string, unknown> }).params;
-        expect(params.cite).toBeUndefined();
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate({ entityTypes }) carries entityTypes through into job:create params', () => {
-    // entityTypes must survive from the caller's params to the
-    // bus payload: dropped there, synthesized resources go un-stamped at
-    // schema-layer queries.
-    yld
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        entityTypes: ['Character', 'Hero'],
-        context: CTX_ANN,
-      })
-      .subscribe(() => {});
-    return new Promise<void>((resolve) =>
-      setTimeout(() => {
-        expect(emitSpy).toHaveBeenCalledWith(
-          'job:create',
-          expect.objectContaining({
-            jobType: 'yield',
-            params: expect.objectContaining({
-              entityTypes: ['Character', 'Hero'],
-            }),
-          }),
-          expect.objectContaining({ correlationId: expect.any(String) }),
-        );
-        resolve();
-      }, 20),
-    );
-  });
-
-  it('delegate() emits progress and completes on job:complete', async () => {
-    const progress: JobEvent<JobCompleteCommand>[] = [];
-    const completed = new Promise<void>((resolve) => {
-      yld
-        .delegate({ title: 'T', storageUri: 'file://x', context: CTX_ANN })
-        .subscribe({
-          next: (p) => progress.push(p),
-          complete: () => resolve(),
-        });
-    });
-
-    await new Promise((r) => setTimeout(r, 20));
-    eventBus.emit('job:report-progress', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'yield',
-      percentage: 50,
-      progress: { percentage: 50, message: { code: 'generating-resource' } },
-    });
-    eventBus.emit('job:complete', {
-      jobId: JID,
-      resourceId: RID,
-      _userId: UID,
-      jobType: 'yield',
-      result: {
-        resourceId: resourceId('res-new'),
-        resourceName: 'T',
-        truncated: false,
-        citations: 0,
-        citationsDropped: 0,
-      },
-    });
-
-    await completed;
-    expect(progress.length).toBeGreaterThanOrEqual(1);
   });
 
   it('cloneToken() uses bus request', async () => {
@@ -1814,50 +1039,6 @@ describe('Yield', () => {
       expiresAt: '2026-01-01',
       resource: mockResource('res-1'),
     });
-  });
-
-  it('delegate() completes with the generation its job is announced to have made', async () => {
-    const bus = new EventBus();
-    const mock = createMockTransport({
-      'job:create': (reply) =>
-        reply('job:created', { response: { jobId: JID } }),
-    });
-    const y = new Yield(
-      mock.transport,
-      new Bus(mock.transport, DEFAULT_CLIENT_TIMING),
-      bus,
-      makeMockContent(),
-      DEFAULT_CLIENT_TIMING,
-    );
-    const done = y
-      .delegate({
-        title: 'T',
-        storageUri: 'file://x',
-        context: annotationContextFor('res-1', 'ann-1'),
-      })
-      .run(() => {});
-    await new Promise((r) => setTimeout(r, 10));
-
-    const made = {
-      resourceId: resourceId('res-made'),
-      resourceName: 'T',
-      truncated: false,
-      citations: 0,
-      citationsDropped: 0,
-    };
-    bus.emit('job:announce', {
-      jobId: JID,
-      job: {
-        ...j1('yield'),
-        status: 'complete',
-        startedAt: STARTED,
-        completedAt: ENDED,
-        result: made,
-      },
-    });
-
-    await expect(done).resolves.toMatchObject({ jobId: 'j1', result: made });
-    bus.destroy();
   });
 });
 
@@ -2016,6 +1197,7 @@ describe('late-rejection guards', () => {
     const errors: Error[] = [];
     const sub = yld
       .delegate({
+        yields: 'resource',
         title: 'T',
         storageUri: 'file://x',
         context: annotationContextFor('res-1', 'ann-1'),

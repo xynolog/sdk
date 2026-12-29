@@ -15,17 +15,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Flow;
 import java.util.concurrent.atomic.AtomicInteger;
 import kotlin.jvm.internal.StringCompanionObject;
 import kotlinx.serialization.builtins.BuiltinSerializersKt;
 import org.junit.jupiter.api.Test;
 import xynolog.annotations.AnnotationsKt;
 import xynolog.bus.BusKt;
-import xynolog.discovery.DiscoveryKt;
 import xynolog.errors.BusRequestError;
 import xynolog.errors.IdentityUnverifiableError;
 import xynolog.errors.IdentityUnverifiableReason;
+import xynolog.errors.TransportError;
 import xynolog.http.AuthorizationKt;
 import xynolog.http.ConnectKt;
 import xynolog.http.EndpointKt;
@@ -38,13 +37,13 @@ import xynolog.registry.SessionFactoryOptions;
 import xynolog.registry.StoredKeysKt;
 import xynolog.registry.XynologBrowser;
 import xynolog.registry.XynologBrowserConfig;
+import xynolog.resources.AnchoredTexts;
 import xynolog.resources.Resources;
 import xynolog.retry.RetryKt;
 import xynolog.session.SessionSignals;
 import xynolog.session.TokensKt;
 import xynolog.storage.MemoryStorage;
 import xynolog.storage.StoragePersister;
-import xynolog.transport.Events;
 import xynolog.transport.TransportKt;
 import xynolog.types.AccessToken;
 import xynolog.types.AnchorMethod;
@@ -52,10 +51,9 @@ import xynolog.types.Annotation;
 import xynolog.types.AnnotationSelector;
 import xynolog.types.BeginAuthorizationOptions;
 import xynolog.types.ConnectionIdentity;
-import xynolog.types.DiscoveryDiff;
-import xynolog.types.DiscoveryRead;
-import xynolog.types.DiscoveryUnchanged;
 import xynolog.types.Expected;
+import xynolog.types.ExtractionDeclined;
+import xynolog.types.ExtractionDeclinedReason;
 import xynolog.types.HttpEndpoint;
 import xynolog.types.HttpEndpointProtocol;
 import xynolog.types.KbDescription;
@@ -80,7 +78,7 @@ import xynolog.types.StoredSession;
 
 /**
  * The modules a Java program reaches past the client: an annotation's and a
- * resource's readers, the bus's vocabulary, discovery, a host's name, a
+ * resource's readers, the bus's vocabulary, a host's name, a
  * redirect sign-in, the registry's keeping, retrying, a cache's persistence
  * and a token's claims.
  */
@@ -94,30 +92,6 @@ final class ModulesTest {
     /** Wait for `future` to fail, and give what it failed with. */
     private static Throwable failure(CompletableFuture<?> future) {
         return assertThrows(ExecutionException.class, () -> future.get(10, SECONDS)).getCause();
-    }
-
-    private static <T> CompletableFuture<T> first(Flow.Publisher<T> publisher) {
-        CompletableFuture<T> first = new CompletableFuture<>();
-        publisher.subscribe(new Flow.Subscriber<>() {
-            @Override
-            public void onSubscribe(Flow.Subscription subscription) {
-                subscription.request(1);
-            }
-
-            @Override
-            public void onNext(T item) {
-                first.complete(item);
-            }
-
-            @Override
-            public void onError(Throwable error) {
-                first.completeExceptionally(error);
-            }
-
-            @Override
-            public void onComplete() {}
-        });
-        return first;
     }
 
     @Test
@@ -168,21 +142,17 @@ final class ModulesTest {
     }
 
     @Test
-    void theBussVocabularyIsReadFromJava() {
-        BusRequestError refused = TransportKt.unsubscribed("job:queued");
-        assertEquals("bus.unsubscribed", refused.getCode());
-        assertTrue(BusKt.getPERSISTED_EVENT_TYPES().contains("mark:added"));
+    void anAnchoredTextIsUnpackedFromJava() {
+        ExtractionDeclined declined = assertInstanceOf(ExtractionDeclined.class, AnchoredTexts.unpackAnchoredText("{\"declined\":\"corrupt\"}".getBytes(UTF_8)));
+        assertEquals(ExtractionDeclinedReason.Corrupt, declined.getDeclined());
+        assertThrows(TransportError.class, () -> AnchoredTexts.unpackAnchoredText("no text".getBytes(UTF_8)));
     }
 
     @Test
-    void aLaunchersDocumentIsWatchedFromJava() throws Exception {
-        assertTrue(DiscoveryKt.DISCOVERY_INTERVAL > 0);
-        assertNotNull(xynolog.http.DiscoveryKt.httpDiscovery("http://127.0.0.1:9", new TransportTiming()));
-        assertInstanceOf(DiscoveryRead.class, DiscoveryUnchanged.builder().build());
-        try (Events<DiscoveryDiff> diffs = DiscoveryKt.subscribeDiscovery(DiscoveryKt.textDiscovery(() -> "{\"version\":1,\"kbs\":[]}"), 10)) {
-            DiscoveryDiff first = first(diffs.asPublisher()).get(10, SECONDS);
-            assertEquals(List.of(), first.getAdded());
-        }
+    void theBussVocabularyIsReadFromJava() {
+        BusRequestError refused = TransportKt.unsubscribed("job:announce");
+        assertEquals("bus.unsubscribed", refused.getCode());
+        assertTrue(BusKt.getPERSISTED_EVENT_TYPES().contains("mark:added"));
     }
 
     @Test
@@ -252,7 +222,7 @@ final class ModulesTest {
         AtomicInteger attempts = new AtomicInteger();
         // What is retried is a failure the SDK names: here, a stream that cannot deliver a channel.
         String done = RetryKt.retryWithBackoffFuture(new RetryBudget(3, 1, 2), failed -> failed instanceof BusRequestError, () -> attempts.incrementAndGet() == 1
-                ? CompletableFuture.<String>failedFuture(TransportKt.unsubscribed("job:queued"))
+                ? CompletableFuture.<String>failedFuture(TransportKt.unsubscribed("job:announce"))
                 : CompletableFuture.completedFuture("done")).get(10, SECONDS);
         assertEquals("done", done);
         assertEquals(2, attempts.get());

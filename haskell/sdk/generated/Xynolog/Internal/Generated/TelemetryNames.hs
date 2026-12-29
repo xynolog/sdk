@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/telemetry/telemetry.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.TelemetryNames (telemetryChannel, spanBusEmit, spanBusRecv, spanContentPut, spanContentGet, spanContentGetGraph, spanContentGetAnchoredText, spanContentGetAnnotations, metricXynologBusSent) where
+module Xynolog.Internal.Generated.TelemetryNames (telemetryChannel, spanBusEmit, spanBusRecv, spanContentPut, spanContentGet, spanContentGetGraph, spanContentGetAnnotations, metricXynologBusSent) where
 
 import Data.Text (Text)
 
@@ -27,17 +27,14 @@ spanBusRecv = "bus.recv:{channel}"
 spanContentPut :: Text
 spanContentPut = "content.put"
 
--- | A read of a resource's bytes.
+-- | A read of a resource's bytes, or of its anchored text, which is one of its
+-- files.
 spanContentGet :: Text
 spanContentGet = "content.get"
 
 -- | A read of a resource's description.
 spanContentGetGraph :: Text
 spanContentGetGraph = "content.get_graph"
-
--- | A read of a resource's anchored text.
-spanContentGetAnchoredText :: Text
-spanContentGetAnchoredText = "content.get_anchored_text"
 
 -- | A read of a resource's annotations.
 spanContentGetAnnotations :: Text

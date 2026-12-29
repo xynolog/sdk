@@ -43,15 +43,13 @@ public func textSourceOf(_ format: String) -> TextSource {
   if let row = mediaTypes.first(where: { $0.mediaType == base }) { return row.textSource }
   return base.hasPrefix("text/") ? .decode : TextSource.none
 }
+/// Whether the anchored text of a file of a format says where each word is on its page: whether its
+/// text is derived, and it is annotated by place.
 public func yieldsGeometryOf(_ format: String) -> Bool {
-  switch textSourceOf(format) {
-  case .decode, TextSource.none: false
-  case .pdfTextLayer: true
+  let base = baseMediaType(format)
+  return mediaTypes.contains {
+    $0.mediaType == base && $0.textSource == .derived && $0.anchoring == .spatial
   }
 }
-public func derivesTextOf(_ format: String) -> Bool {
-  switch textSourceOf(format) {
-  case .decode, TextSource.none: false
-  case .pdfTextLayer: true
-  }
-}
+/// Whether a file of a format has its text in another, its anchored text: its bytes are not it.
+public func derivesTextOf(_ format: String) -> Bool { textSourceOf(format) == .derived }

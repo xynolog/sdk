@@ -9,4 +9,5 @@ public sealed record WorkerPoolSpec
 {
     [global::Xynolog.Serialization.Wire("logLevel")] public required global::Xynolog.Types.LogLevel LogLevel { get; init; }
     [global::Xynolog.Serialization.Wire("worker")] public required global::Xynolog.Types.WorkerPoolSpecWorker Worker { get; init; }
+    [global::Xynolog.Serialization.Wire("workers")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.WorkerPoolSpecWorkersItem>? Workers { get; init; }
 }

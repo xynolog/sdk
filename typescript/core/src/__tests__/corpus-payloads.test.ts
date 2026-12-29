@@ -8,7 +8,7 @@
  * A frame's payload is read as a client reads what its transport delivers
  * (`asDeclared`); a recorded event's payload, which a `record` step hands the
  * backend to record, as the schema the registry names for the event's own
- * payload (`PERSISTED_EVENT_PAYLOADS`). What is read is written back as JSON.
+ * payload (`CHANNEL_FACTS`). What is read is written back as JSON.
  * What a payload states is resolved as the suite resolves it
  * (protocol/conformance/sdk/README.md, Values): `$var` is a value the suite
  * binds before a case begins or a `let` step binds, and `$join` the text its
@@ -31,12 +31,8 @@
 
 import { describe, expect, inject, it } from 'vitest';
 import { asDeclared, Refused } from '../bus';
-import {
-  CHANNEL_PAYLOADS,
-  type EventMap,
-  type EventName,
-} from '../bus-protocol';
-import { PERSISTED_EVENT_PAYLOADS } from '../persisted-events';
+import { CHANNEL_FACTS, type ChannelFacts } from '../bus-classification';
+import type { EventMap, EventName } from '../bus-protocol';
 import { said } from '../fault-said';
 import { faultOf, readOfShape } from '../required';
 import type { ConformanceStepBackendTurnedAway, components } from '../types';
@@ -146,13 +142,7 @@ function without(value: Json, back: Json): Json {
 }
 
 const isChannel = (name: string): name is EventName =>
-  Object.hasOwn(CHANNEL_PAYLOADS, name);
-
-/** Whether `channel` carries events of the record, whose own payload a `record` step states. */
-const isRecorded = (
-  channel: EventName,
-): channel is keyof typeof PERSISTED_EVENT_PAYLOADS =>
-  Object.hasOwn(PERSISTED_EVENT_PAYLOADS, channel);
+  Object.hasOwn(CHANNEL_FACTS, name);
 
 /** What is read, written as JSON and read back, as a client hands it on. */
 const written = (read: unknown): Json => JSON.parse(JSON.stringify(read));
@@ -161,11 +151,10 @@ const written = (read: unknown): Json => JSON.parse(JSON.stringify(read));
 type ReadBack = { readonly back: Json } | { readonly not: string };
 
 function readBack(channel: EventName, payload: Json): ReadBack {
-  if (isRecorded(channel)) {
-    const reading = readOfShape(
-      { ref: PERSISTED_EVENT_PAYLOADS[channel] },
-      payload,
-    );
+  const { shape }: ChannelFacts = CHANNEL_FACTS[channel];
+  // A `record` step states the event's own payload.
+  if (shape.kind === 'storedEvent') {
+    const reading = readOfShape({ ref: shape.payload }, payload);
     return 'fault' in reading
       ? { not: said(reading.fault) }
       : { back: written(reading.read) };
@@ -238,7 +227,7 @@ describe('the conformance corpora', () => {
         }
         const { back } = reading;
         held += 1;
-        if (isRecorded(channel)) recorded += 1;
+        if (CHANNEL_FACTS[channel].shape.kind === 'storedEvent') recorded += 1;
         const lost = leftOut(payload, back).filter(
           (way) => !way.slice(way.lastIndexOf('.') + 1).startsWith('_'),
         );

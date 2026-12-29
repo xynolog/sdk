@@ -28,6 +28,12 @@ import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
+import xynolog.jobs.GENERATION_PARAMS
+import xynolog.jobs.ended
+import xynolog.jobs.obj
+import xynolog.jobs.running
+import xynolog.jobs.with
+import xynolog.jobs.without
 import xynolog.testing.Delay
 import xynolog.testing.FaultyTransport
 import xynolog.testing.GetAnnotations
@@ -131,16 +137,16 @@ class ReadmeTest {
         val made = TestClient(ClientTiming(), StandardTestDispatcher(testScheduler), testScheduler.timeSource)
         val transport = made.transport
         transport.queueReply("gather:requested", listOf(CONTEXT))
-        transport.queueReply("job:create", listOf(Json.parseToJsonElement("""{"jobId": "job-1"}""")))
-        val running = async { gatherThenDelegate(made.client, ResourceId("res-1"), AnnotationId("ann-1")) }
+        val held = running("job-1", "yield", params = GENERATION_PARAMS)
+        transport.queueReply("job:create", listOf(held.without("startedAt", "progress", "attempt", "holder", "heardAt").with("status" to "pending")))
+        val following = async { gatherThenDelegate(made.client, ResourceId("res-1"), AnnotationId("ann-1")) }
         runCurrent()
         assertEquals(listOf("gather:requested", "job:create"), transport.requestLog.map { it.channel })
-        transport.deliver(Frame("job:report-progress", Json.parseToJsonElement("""{"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "percentage": 50, "progress": {"percentage": 50}}""").jsonObject))
-        transport.deliver(
-            Frame("job:complete", Json.parseToJsonElement("""{"resourceId": "res-1", "jobId": "job-1", "jobType": "yield", "result": {"resourceId": "res-2", "resourceName": "A summary", "truncated": false, "citations": 0, "citationsDropped": 0}}""").jsonObject),
-        )
+        transport.deliver(Frame("job:announce", obj("jobId" to "job-1", "job" to held.with("progress" to obj("percentage" to 50)))))
+        val complete = ended(held, obj("outcome" to "completed", "result" to obj("truncated" to false, "citations" to 0, "citationsDropped" to 0)))
+        transport.deliver(Frame("job:announce", obj("jobId" to "job-1", "job" to complete.with("made" to obj("resourceId" to "res-2", "resourceName" to "A summary")))))
         runCurrent()
-        running.await()
+        following.await()
         made.client.close()
         transport.close()
     }

@@ -10,13 +10,13 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class Instrument(
-    /** What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5). */
+    /** What the thing is called. A model's is the identifier its provider gives it (e.g. gemma2:27b, claude-sonnet-5). At most 256 code points. */
     public val name: String,
-    /** Who serves the thing, where somebody does (e.g. ollama, anthropic). */
+    /** Who serves the thing, where somebody does (e.g. ollama, anthropic). At most 256 code points. */
     public val provider: String? = null,
-    /** Which version of the thing it was. */
+    /** Which version of the thing it was. At most 256 code points. */
     public val version: String? = null,
-    /** How the thing was set (e.g. temperature, maxTokens): names of the writer's choosing, each with a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is. */
+    /** How the thing was set (e.g. temperature, maxTokens): at most 64 settings, by names of the writer's choosing of at most 64 code points, each a number, true or false, or a text of at most 256 code points. A name a credential goes by is refused; a credential under any other name is recorded as any setting is. */
     public val settings: kotlin.collections.Map<String, InstrumentSettingsValue>? = null,
 ) {
     /** How Java makes a `Instrument`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

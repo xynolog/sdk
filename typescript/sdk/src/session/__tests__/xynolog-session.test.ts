@@ -1155,8 +1155,8 @@ describe('XynologSession — what is kept for the first reader', () => {
 });
 
 describe('XynologSession — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms, and hands out no state that a reader could write', () => {
-    assertStateUnitAxioms<XynologSession>({
+  it('satisfies the StateUnit axioms, and hands out no state that a reader could write', async () => {
+    await assertStateUnitAxioms<XynologSession>({
       // No `refresh` or `validate`: a session of nobody, so nothing it is
       // driven with reaches past it.
       setup: () => newSession({ refresh: undefined, validate: undefined }),

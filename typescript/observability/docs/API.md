@@ -40,7 +40,7 @@ Spans and metrics are exported over OTLP/HTTP. Where to is the exporters' to rea
 
 ## In the browser
 
-The universal API below runs in the Browser as it does in Node: the Browser bundles it through `@xynolog/http-transport`, which is why `index.ts` imports no Node builtins. The Browser's tracer itself — the web SDK and its exporter — is the Browser's own (`images/browser/src/lib/tracing.ts`), so no server that traces carries a browser SDK. Spans created in the SPA propagate to the gateway in the `traceparent` header of each bus emit; the gateway hands trace context back to subscribers in the trace field of each SSE payload.
+The universal API below runs in a browser as it does in Node: a web app bundles it through `@xynolog/http-transport`, which is why `index.ts` imports no Node builtins. The tracer itself — OpenTelemetry's web SDK and its exporter — is the app's own, so no server that traces carries a browser SDK. Spans created in the app propagate to the gateway in the `traceparent` header of each bus emit; the gateway hands trace context back to subscribers in the trace field of each SSE payload.
 
 ## Universal API
 

@@ -41,11 +41,14 @@ public enum class ScopedChannelName(
     @SerialName("mark:unarchived")
     MarkUnarchived("mark:unarchived"),
 
-    @SerialName("job:started")
-    JobStarted("job:started"),
-
     @SerialName("job:assigned")
     JobAssigned("job:assigned"),
+
+    @SerialName("job:cancel-accepted")
+    JobCancelAccepted("job:cancel-accepted"),
+
+    @SerialName("job:released")
+    JobReleased("job:released"),
 
     @SerialName("job:completed")
     JobCompleted("job:completed"),

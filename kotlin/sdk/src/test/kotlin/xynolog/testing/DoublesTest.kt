@@ -36,6 +36,8 @@ import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
 import xynolog.identifiers.TurnId
+import xynolog.resources.checksumOf
+import xynolog.services.ServiceTexts
 import xynolog.transport.Carried
 import xynolog.transport.Frame
 import xynolog.types.AddedRepresentationRole
@@ -44,9 +46,12 @@ import xynolog.types.ByteSource
 import xynolog.types.ConnectionState
 import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
+import xynolog.types.ExtractionDeclined
+import xynolog.types.ExtractionDeclinedReason
 import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
 import xynolog.types.MediaUrl
+import xynolog.types.PutAnchoredTextRequest
 import xynolog.types.PutBinaryRequest
 import xynolog.types.PutGivenTextRequest
 import xynolog.types.PutMessageRequest
@@ -88,6 +93,18 @@ private val ASKED = PutMessageRequest(name = "Asked", file = byteSourceOf(WORDS)
 /** The SHA-256 of [WORDS], and of [STROKES]. */
 private const val WORDS_CHECKSUM = "6ad71a0b2081adc8a0730fab6c56be70cdf99fac2a7e27aa8ff5d49a92490abf"
 private const val STROKES_CHECKSUM = "1cf43c8d781b5d6181bc9f1bb074437e3a75d952be8c46578a1a726f202ad585"
+
+/** Two anchored texts, each the smallest there is. */
+private const val NO_TEXT_LAYER = """{"declined":"no-text-layer"}"""
+private const val ENCRYPTED = """{"declined":"encrypted"}"""
+
+/** The checksum a representation of a file that holds `text` states. */
+private fun sumOf(text: String): String = checksumOf(text.toByteArray())
+
+/** `packed` as an anchored text read from the bytes that hold `of`. */
+private fun textOf(packed: String, of: String) = PutAnchoredTextRequest(file = byteSourceOf(packed.toByteArray()), contentChecksum = sumOf(of))
+
+private fun InMemoryContent.seedPdf() = seed(RESOURCE, ResourceRepresentation(data = Binary("a PDF".toByteArray()), contentType = "application/pdf"))
 
 /** A transport whose replies arrive on the test's clock. */
 private fun TestScope.faulty(channels: Collection<String>, schedule: List<FaultAction> = emptyList(), respond: Respond = REFUSE_UNSCRIPTED): FaultyTransport =
@@ -391,6 +408,100 @@ class DoublesTest {
         assertEquals(listOf(PutRepresentation(RESOURCE, sent), GetBinary(RESOURCE, STROKES_CHECKSUM), GetBinary(RESOURCE, null)), made.content.calls)
         made.client.close()
         made.transport.close()
+    }
+
+    /** A text of a PDF is one of the PDF's files, and what its description has as one of its representations. */
+    @Test
+    fun anAnchoredTextPutInMemoryIsDescribedAndOneSeededIsRead() = runTest(timeout = 10.seconds) {
+        val made = TestClient(ClientTiming(), StandardTestDispatcher(testScheduler), testScheduler.timeSource)
+        made.content.seedPdf()
+        val sent = textOf(NO_TEXT_LAYER, "a PDF").copy(language = "en", instrument = listOf(Instrument(name = "a reader")))
+        val answered = made.client.yield.anchoredText(RESOURCE, sent).await().representation
+        // Nobody names where it is kept.
+        assertEquals(
+            Representation(
+                mediaType = "application/vnd.xynolog.anchored-text+json",
+                rel = RepresentationRel.AnchoredText,
+                checksum = sumOf(NO_TEXT_LAYER),
+                contentChecksum = sumOf("a PDF"),
+                byteSize = NO_TEXT_LAYER.length.toLong(),
+                language = "en",
+                instrument = listOf(Instrument(name = "a reader")),
+            ),
+            answered,
+        )
+        assertEquals(listOf(PutAnchoredText(RESOURCE, sent)), made.content.calls)
+
+        val held = made.content.representations(RESOURCE)
+        assertEquals(listOf(RepresentationRel.Display, RepresentationRel.AnchoredText), held.map { it.rel })
+        assertEquals(answered, held.last())
+        // What is read as the resource's text is what a test seeded: the double unpacks nothing it was given.
+        assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { made.client.browse.resourceAnchoredText(RESOURCE) }.reason)
+        val seeded = ExtractionDeclined(declined = ExtractionDeclinedReason.Encrypted)
+        made.content.seedAnchoredText(RESOURCE, seeded)
+        assertEquals(seeded, made.client.browse.resourceAnchoredText(RESOURCE))
+        assertEquals(List(2) { GetAnchoredText(RESOURCE) }, made.content.calls.drop(1))
+        made.client.close()
+        made.transport.close()
+    }
+
+    /**
+     * The bytes of a display have at most one text. Another takes its place
+     * where the upload names the one that is there, and one sent again is there
+     * already, whatever it names.
+     */
+    @Test
+    fun anAnchoredTextInMemoryTakesThePlaceOfTheOneItNamesAlone() = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+        content.seedPdf()
+        suspend fun put(packed: String, replaces: String?) = content.putAnchoredText(RESOURCE, textOf(packed, "a PDF").copy(replaces = replaces)).await().representation
+        val first = put(NO_TEXT_LAYER, null)
+        for (replaces in listOf(null, sumOf("never there"))) {
+            val refused = assertThrows<TransportError> { put(ENCRYPTED, replaces) }
+            assertEquals(
+                Triple(TransportErrorCode.Conflict, 409, ServiceTexts.archivistMessagesHttpRepresentationTextReplaced(sumOf(NO_TEXT_LAYER))),
+                Triple(refused.reason, refused.status, refused.message),
+            )
+            assertEquals(first, put(NO_TEXT_LAYER, replaces))
+        }
+        val second = put(ENCRYPTED, sumOf(NO_TEXT_LAYER))
+        assertEquals(listOf(sumOf("a PDF"), second.checksum), content.representations(RESOURCE).map { it.checksum })
+        assertEquals(TransportErrorCode.NotFound, assertThrows<TransportError> { content.getBinary(RESOURCE, sumOf(NO_TEXT_LAYER)) }.reason)
+    }
+
+    /** It is refused as a knowledge base refuses it, and nothing is stored. */
+    @Test
+    fun anAnchoredTextInMemoryThatIsNoneOrIsOfAnotherContentIsRefused() = runTest(timeout = 10.seconds) {
+        val content = InMemoryContent()
+        val sketch = ResourceId("res-2")
+        content.seedPdf()
+        content.seed(sketch, ResourceRepresentation(data = Binary("a picture".toByteArray()), contentType = "image/png"))
+        val of = textOf(NO_TEXT_LAYER, "a PDF")
+        val refusals = listOf(
+            Triple(RESOURCE, textOf("no text", "a PDF"), Triple(TransportErrorCode.BadRequest, 400, "The file is not an anchored text: it is no JSON")),
+            Triple(
+                sketch,
+                textOf(NO_TEXT_LAYER, "a picture"),
+                Triple(TransportErrorCode.BadRequest, 400, ServiceTexts.archivistMessagesHttpRepresentationTextNotDerived("image/png")),
+            ),
+            Triple(
+                RESOURCE,
+                textOf(NO_TEXT_LAYER, "a picture"),
+                Triple(TransportErrorCode.BadRequest, 400, ServiceTexts.archivistMessagesHttpRepresentationTextOfOtherContent()),
+            ),
+            Triple(
+                RESOURCE,
+                of.copy(replaces = sumOf("never there")),
+                Triple(TransportErrorCode.Conflict, 409, ServiceTexts.archivistMessagesHttpRepresentationTextReplaced("none")),
+            ),
+            Triple(ResourceId("res-3"), of, Triple(TransportErrorCode.NotFound, 404, "InMemoryContent: no content stored for res-3")),
+        )
+        for ((resource, sent, said) in refusals) {
+            val before = content.representations(resource)
+            val refused = assertThrows<TransportError> { content.putAnchoredText(resource, sent).await() }
+            assertEquals(said, Triple(refused.reason, refused.status, refused.message))
+            assertEquals(before, content.representations(resource))
+        }
     }
 
     @Test

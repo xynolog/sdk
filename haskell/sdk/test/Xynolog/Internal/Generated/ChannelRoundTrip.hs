@@ -5,7 +5,7 @@
 {-# LANGUAGE KindSignatures #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.ChannelRoundTrip (roundTripChannel, channelMetadata, operationMetadata) where
+module Xynolog.Internal.Generated.ChannelRoundTrip (roundTripChannel) where
 
 import Data.Aeson (Value)
 import Data.Text (Text)
@@ -75,7 +75,6 @@ roundTripChannel name value = case name of
   "mark:body-update-failed" -> encodePayload MarkBodyUpdateFailed <$> decodePayload MarkBodyUpdateFailed value
   "mark:requested" -> encodePayload MarkRequested <$> decodePayload MarkRequested value
   "mark:submit" -> encodePayload MarkSubmit <$> decodePayload MarkSubmit value
-  "mark:delegate-timeout" -> encodePayload MarkDelegateTimeout <$> decodePayload MarkDelegateTimeout value
   "mark:create-error" -> encodePayload MarkCreateError <$> decodePayload MarkCreateError value
   "mark:delete-error" -> encodePayload MarkDeleteError <$> decodePayload MarkDeleteError value
   "bind:body-error" -> encodePayload BindBodyError <$> decodePayload BindBodyError value
@@ -169,39 +168,48 @@ roundTripChannel name value = case name of
   "beckon:hover" -> encodePayload BeckonHover <$> decodePayload BeckonHover value
   "beckon:focus" -> encodePayload BeckonFocus <$> decodePayload BeckonFocus value
   "beckon:sparkle" -> encodePayload BeckonSparkle <$> decodePayload BeckonSparkle value
-  "job:started" -> encodePayload JobStarted <$> decodePayload JobStarted value
   "job:assigned" -> encodePayload JobAssigned <$> decodePayload JobAssigned value
+  "job:cancel-accepted" -> encodePayload JobCancelAccepted <$> decodePayload JobCancelAccepted value
+  "job:released" -> encodePayload JobReleased <$> decodePayload JobReleased value
   "job:completed" -> encodePayload JobCompleted <$> decodePayload JobCompleted value
   "job:failed" -> encodePayload JobFailed <$> decodePayload JobFailed value
   "job:cancelled" -> encodePayload JobCancelled <$> decodePayload JobCancelled value
-  "job:start" -> encodePayload JobStart <$> decodePayload JobStart value
-  "job:assign" -> encodePayload JobAssign <$> decodePayload JobAssign value
+  "job:append" -> encodePayload JobAppend <$> decodePayload JobAppend value
+  "job:append-ok" -> encodePayload JobAppendOk <$> decodePayload JobAppendOk value
+  "job:append-failed" -> encodePayload JobAppendFailed <$> decodePayload JobAppendFailed value
   "job:report-progress" -> encodePayload JobReportProgress <$> decodePayload JobReportProgress value
-  "job:complete" -> encodePayload JobComplete <$> decodePayload JobComplete value
-  "job:fail" -> encodePayload JobFail <$> decodePayload JobFail value
   "job:checkpoint" -> encodePayload JobCheckpoint <$> decodePayload JobCheckpoint value
-  "job:queued" -> encodePayload JobQueued <$> decodePayload JobQueued value
-  "job:cancel-requested" -> encodePayload JobCancelRequested <$> decodePayload JobCancelRequested value
-  "job:cancel" -> encodePayload JobCancel <$> decodePayload JobCancel value
-  "job:conclude" -> encodePayload JobConclude <$> decodePayload JobConclude value
   "job:announce" -> encodePayload JobAnnounce <$> decodePayload JobAnnounce value
-  "job:limits-requested" -> encodePayload JobLimitsRequested <$> decodePayload JobLimitsRequested value
-  "job:limits-result" -> encodePayload JobLimitsResult <$> decodePayload JobLimitsResult value
-  "job:limits-failed" -> encodePayload JobLimitsFailed <$> decodePayload JobLimitsFailed value
   "job:status-requested" -> encodePayload JobStatusRequested <$> decodePayload JobStatusRequested value
   "job:list-requested" -> encodePayload JobListRequested <$> decodePayload JobListRequested value
   "job:create" -> encodePayload JobCreate <$> decodePayload JobCreate value
+  "job:ask" -> encodePayload JobAsk <$> decodePayload JobAsk value
+  "job:take" -> encodePayload JobTake <$> decodePayload JobTake value
   "job:claim" -> encodePayload JobClaim <$> decodePayload JobClaim value
+  "job:settle" -> encodePayload JobSettle <$> decodePayload JobSettle value
+  "job:cancel-requested" -> encodePayload JobCancelRequested <$> decodePayload JobCancelRequested value
+  "job:register-workers" -> encodePayload JobRegisterWorkers <$> decodePayload JobRegisterWorkers value
+  "job:workers-requested" -> encodePayload JobWorkersRequested <$> decodePayload JobWorkersRequested value
   "job:status-result" -> encodePayload JobStatusResult <$> decodePayload JobStatusResult value
   "job:status-failed" -> encodePayload JobStatusFailed <$> decodePayload JobStatusFailed value
   "job:list-result" -> encodePayload JobListResult <$> decodePayload JobListResult value
   "job:list-failed" -> encodePayload JobListFailed <$> decodePayload JobListFailed value
   "job:created" -> encodePayload JobCreated <$> decodePayload JobCreated value
   "job:create-failed" -> encodePayload JobCreateFailed <$> decodePayload JobCreateFailed value
+  "job:ask-ok" -> encodePayload JobAskOk <$> decodePayload JobAskOk value
+  "job:ask-failed" -> encodePayload JobAskFailed <$> decodePayload JobAskFailed value
+  "job:take-ok" -> encodePayload JobTakeOk <$> decodePayload JobTakeOk value
+  "job:take-failed" -> encodePayload JobTakeFailed <$> decodePayload JobTakeFailed value
   "job:claimed" -> encodePayload JobClaimed <$> decodePayload JobClaimed value
   "job:claim-failed" -> encodePayload JobClaimFailed <$> decodePayload JobClaimFailed value
+  "job:settle-ok" -> encodePayload JobSettleOk <$> decodePayload JobSettleOk value
+  "job:settle-failed" -> encodePayload JobSettleFailed <$> decodePayload JobSettleFailed value
   "job:cancel-ok" -> encodePayload JobCancelOk <$> decodePayload JobCancelOk value
   "job:cancel-failed" -> encodePayload JobCancelFailed <$> decodePayload JobCancelFailed value
+  "job:register-workers-ok" -> encodePayload JobRegisterWorkersOk <$> decodePayload JobRegisterWorkersOk value
+  "job:register-workers-failed" -> encodePayload JobRegisterWorkersFailed <$> decodePayload JobRegisterWorkersFailed value
+  "job:workers-result" -> encodePayload JobWorkersResult <$> decodePayload JobWorkersResult value
+  "job:workers-failed" -> encodePayload JobWorkersFailed <$> decodePayload JobWorkersFailed value
   "conversation:run-started" -> encodePayload ConversationRunStarted <$> decodePayload ConversationRunStarted value
   "conversation:tools-called" -> encodePayload ConversationToolsCalled <$> decodePayload ConversationToolsCalled value
   "conversation:tool-returned" -> encodePayload ConversationToolReturned <$> decodePayload ConversationToolReturned value
@@ -223,9 +231,6 @@ roundTripChannel name value = case name of
   "weave:rebuild" -> encodePayload WeaveRebuild <$> decodePayload WeaveRebuild value
   "weave:rebuild-ok" -> encodePayload WeaveRebuildOk <$> decodePayload WeaveRebuildOk value
   "weave:rebuild-failed" -> encodePayload WeaveRebuildFailed <$> decodePayload WeaveRebuildFailed value
-  "smelt:rebuild-anchors" -> encodePayload SmeltRebuildAnchors <$> decodePayload SmeltRebuildAnchors value
-  "smelt:rebuild-anchors-ok" -> encodePayload SmeltRebuildAnchorsOk <$> decodePayload SmeltRebuildAnchorsOk value
-  "smelt:rebuild-anchors-failed" -> encodePayload SmeltRebuildAnchorsFailed <$> decodePayload SmeltRebuildAnchorsFailed value
   "settings:theme-changed" -> encodePayload SettingsThemeChanged <$> decodePayload SettingsThemeChanged value
   "settings:line-numbers-toggled" -> encodePayload SettingsLineNumbersToggled <$> decodePayload SettingsLineNumbersToggled value
   "settings:locale-changed" -> encodePayload SettingsLocaleChanged <$> decodePayload SettingsLocaleChanged value
@@ -234,230 +239,3 @@ roundTripChannel name value = case name of
   "session:joined" -> encodePayload SessionJoined <$> decodePayload SessionJoined value
   "session:left" -> encodePayload SessionLeft <$> decodePayload SessionLeft value
   _ -> Left "unknown channel in round-trip dispatcher"
-
-channelMetadata :: Text -> Either String (Text, Text, Bool)
-channelMetadata name = case name of
-  "yield:created" -> Right (channelName YieldCreated, channelSchema YieldCreated, channelIsScoped YieldCreated)
-  "yield:cloned" -> Right (channelName YieldCloned, channelSchema YieldCloned, channelIsScoped YieldCloned)
-  "yield:updated" -> Right (channelName YieldUpdated, channelSchema YieldUpdated, channelIsScoped YieldUpdated)
-  "yield:moved" -> Right (channelName YieldMoved, channelSchema YieldMoved, channelIsScoped YieldMoved)
-  "yield:representation-added" -> Right (channelName YieldRepresentationAdded, channelSchema YieldRepresentationAdded, channelIsScoped YieldRepresentationAdded)
-  "yield:representation-removed" -> Right (channelName YieldRepresentationRemoved, channelSchema YieldRepresentationRemoved, channelIsScoped YieldRepresentationRemoved)
-  "yield:turn-added" -> Right (channelName YieldTurnAdded, channelSchema YieldTurnAdded, channelIsScoped YieldTurnAdded)
-  "yield:create" -> Right (channelName YieldCreate, channelSchema YieldCreate, channelIsScoped YieldCreate)
-  "yield:clone-persist" -> Right (channelName YieldClonePersist, channelSchema YieldClonePersist, channelIsScoped YieldClonePersist)
-  "yield:update" -> Right (channelName YieldUpdate, channelSchema YieldUpdate, channelIsScoped YieldUpdate)
-  "yield:clone" -> Right (channelName YieldClone, channelSchema YieldClone, channelIsScoped YieldClone)
-  "yield:clone-token-requested" -> Right (channelName YieldCloneTokenRequested, channelSchema YieldCloneTokenRequested, channelIsScoped YieldCloneTokenRequested)
-  "yield:clone-resource-requested" -> Right (channelName YieldCloneResourceRequested, channelSchema YieldCloneResourceRequested, channelIsScoped YieldCloneResourceRequested)
-  "yield:clone-create" -> Right (channelName YieldCloneCreate, channelSchema YieldCloneCreate, channelIsScoped YieldCloneCreate)
-  "yield:create-ok" -> Right (channelName YieldCreateOk, channelSchema YieldCreateOk, channelIsScoped YieldCreateOk)
-  "yield:create-failed" -> Right (channelName YieldCreateFailed, channelSchema YieldCreateFailed, channelIsScoped YieldCreateFailed)
-  "yield:clone-persist-ok" -> Right (channelName YieldClonePersistOk, channelSchema YieldClonePersistOk, channelIsScoped YieldClonePersistOk)
-  "yield:clone-persist-failed" -> Right (channelName YieldClonePersistFailed, channelSchema YieldClonePersistFailed, channelIsScoped YieldClonePersistFailed)
-  "yield:update-ok" -> Right (channelName YieldUpdateOk, channelSchema YieldUpdateOk, channelIsScoped YieldUpdateOk)
-  "yield:update-failed" -> Right (channelName YieldUpdateFailed, channelSchema YieldUpdateFailed, channelIsScoped YieldUpdateFailed)
-  "yield:clone-token-generated" -> Right (channelName YieldCloneTokenGenerated, channelSchema YieldCloneTokenGenerated, channelIsScoped YieldCloneTokenGenerated)
-  "yield:clone-token-failed" -> Right (channelName YieldCloneTokenFailed, channelSchema YieldCloneTokenFailed, channelIsScoped YieldCloneTokenFailed)
-  "yield:clone-resource-result" -> Right (channelName YieldCloneResourceResult, channelSchema YieldCloneResourceResult, channelIsScoped YieldCloneResourceResult)
-  "yield:clone-resource-failed" -> Right (channelName YieldCloneResourceFailed, channelSchema YieldCloneResourceFailed, channelIsScoped YieldCloneResourceFailed)
-  "yield:clone-created" -> Right (channelName YieldCloneCreated, channelSchema YieldCloneCreated, channelIsScoped YieldCloneCreated)
-  "yield:clone-create-failed" -> Right (channelName YieldCloneCreateFailed, channelSchema YieldCloneCreateFailed, channelIsScoped YieldCloneCreateFailed)
-  "yield:add-turn" -> Right (channelName YieldAddTurn, channelSchema YieldAddTurn, channelIsScoped YieldAddTurn)
-  "yield:add-turn-ok" -> Right (channelName YieldAddTurnOk, channelSchema YieldAddTurnOk, channelIsScoped YieldAddTurnOk)
-  "yield:add-turn-failed" -> Right (channelName YieldAddTurnFailed, channelSchema YieldAddTurnFailed, channelIsScoped YieldAddTurnFailed)
-  "mark:added" -> Right (channelName MarkAdded, channelSchema MarkAdded, channelIsScoped MarkAdded)
-  "mark:removed" -> Right (channelName MarkRemoved, channelSchema MarkRemoved, channelIsScoped MarkRemoved)
-  "mark:body-updated" -> Right (channelName MarkBodyUpdated, channelSchema MarkBodyUpdated, channelIsScoped MarkBodyUpdated)
-  "mark:entity-tag-added" -> Right (channelName MarkEntityTagAdded, channelSchema MarkEntityTagAdded, channelIsScoped MarkEntityTagAdded)
-  "mark:entity-tag-removed" -> Right (channelName MarkEntityTagRemoved, channelSchema MarkEntityTagRemoved, channelIsScoped MarkEntityTagRemoved)
-  "mark:archived" -> Right (channelName MarkArchived, channelSchema MarkArchived, channelIsScoped MarkArchived)
-  "mark:unarchived" -> Right (channelName MarkUnarchived, channelSchema MarkUnarchived, channelIsScoped MarkUnarchived)
-  "mark:conversation-named" -> Right (channelName MarkConversationNamed, channelSchema MarkConversationNamed, channelIsScoped MarkConversationNamed)
-  "mark:create-request" -> Right (channelName MarkCreateRequest, channelSchema MarkCreateRequest, channelIsScoped MarkCreateRequest)
-  "mark:delete" -> Right (channelName MarkDelete, channelSchema MarkDelete, channelIsScoped MarkDelete)
-  "mark:update-body" -> Right (channelName MarkUpdateBody, channelSchema MarkUpdateBody, channelIsScoped MarkUpdateBody)
-  "mark:archive" -> Right (channelName MarkArchive, channelSchema MarkArchive, channelIsScoped MarkArchive)
-  "mark:unarchive" -> Right (channelName MarkUnarchive, channelSchema MarkUnarchive, channelIsScoped MarkUnarchive)
-  "mark:update-entity-types" -> Right (channelName MarkUpdateEntityTypes, channelSchema MarkUpdateEntityTypes, channelIsScoped MarkUpdateEntityTypes)
-  "mark:create-ok" -> Right (channelName MarkCreateOk, channelSchema MarkCreateOk, channelIsScoped MarkCreateOk)
-  "mark:create-failed" -> Right (channelName MarkCreateFailed, channelSchema MarkCreateFailed, channelIsScoped MarkCreateFailed)
-  "mark:commit" -> Right (channelName MarkCommit, channelSchema MarkCommit, channelIsScoped MarkCommit)
-  "mark:commit-ok" -> Right (channelName MarkCommitOk, channelSchema MarkCommitOk, channelIsScoped MarkCommitOk)
-  "mark:commit-failed" -> Right (channelName MarkCommitFailed, channelSchema MarkCommitFailed, channelIsScoped MarkCommitFailed)
-  "mark:delete-ok" -> Right (channelName MarkDeleteOk, channelSchema MarkDeleteOk, channelIsScoped MarkDeleteOk)
-  "mark:delete-failed" -> Right (channelName MarkDeleteFailed, channelSchema MarkDeleteFailed, channelIsScoped MarkDeleteFailed)
-  "mark:archive-ok" -> Right (channelName MarkArchiveOk, channelSchema MarkArchiveOk, channelIsScoped MarkArchiveOk)
-  "mark:archive-failed" -> Right (channelName MarkArchiveFailed, channelSchema MarkArchiveFailed, channelIsScoped MarkArchiveFailed)
-  "mark:unarchive-ok" -> Right (channelName MarkUnarchiveOk, channelSchema MarkUnarchiveOk, channelIsScoped MarkUnarchiveOk)
-  "mark:unarchive-failed" -> Right (channelName MarkUnarchiveFailed, channelSchema MarkUnarchiveFailed, channelIsScoped MarkUnarchiveFailed)
-  "mark:update-entity-types-ok" -> Right (channelName MarkUpdateEntityTypesOk, channelSchema MarkUpdateEntityTypesOk, channelIsScoped MarkUpdateEntityTypesOk)
-  "mark:update-entity-types-failed" -> Right (channelName MarkUpdateEntityTypesFailed, channelSchema MarkUpdateEntityTypesFailed, channelIsScoped MarkUpdateEntityTypesFailed)
-  "mark:name-conversation" -> Right (channelName MarkNameConversation, channelSchema MarkNameConversation, channelIsScoped MarkNameConversation)
-  "mark:name-conversation-ok" -> Right (channelName MarkNameConversationOk, channelSchema MarkNameConversationOk, channelIsScoped MarkNameConversationOk)
-  "mark:name-conversation-failed" -> Right (channelName MarkNameConversationFailed, channelSchema MarkNameConversationFailed, channelIsScoped MarkNameConversationFailed)
-  "mark:body-update-failed" -> Right (channelName MarkBodyUpdateFailed, channelSchema MarkBodyUpdateFailed, channelIsScoped MarkBodyUpdateFailed)
-  "mark:requested" -> Right (channelName MarkRequested, channelSchema MarkRequested, channelIsScoped MarkRequested)
-  "mark:submit" -> Right (channelName MarkSubmit, channelSchema MarkSubmit, channelIsScoped MarkSubmit)
-  "mark:delegate-timeout" -> Right (channelName MarkDelegateTimeout, channelSchema MarkDelegateTimeout, channelIsScoped MarkDelegateTimeout)
-  "mark:create-error" -> Right (channelName MarkCreateError, channelSchema MarkCreateError, channelIsScoped MarkCreateError)
-  "mark:delete-error" -> Right (channelName MarkDeleteError, channelSchema MarkDeleteError, channelIsScoped MarkDeleteError)
-  "bind:body-error" -> Right (channelName BindBodyError, channelSchema BindBodyError, channelIsScoped BindBodyError)
-  "frame:entity-type-added" -> Right (channelName FrameEntityTypeAdded, channelSchema FrameEntityTypeAdded, channelIsScoped FrameEntityTypeAdded)
-  "frame:tag-schema-added" -> Right (channelName FrameTagSchemaAdded, channelSchema FrameTagSchemaAdded, channelIsScoped FrameTagSchemaAdded)
-  "frame:add-entity-type" -> Right (channelName FrameAddEntityType, channelSchema FrameAddEntityType, channelIsScoped FrameAddEntityType)
-  "frame:add-tag-schema" -> Right (channelName FrameAddTagSchema, channelSchema FrameAddTagSchema, channelIsScoped FrameAddTagSchema)
-  "frame:entity-type-add-ok" -> Right (channelName FrameEntityTypeAddOk, channelSchema FrameEntityTypeAddOk, channelIsScoped FrameEntityTypeAddOk)
-  "frame:entity-type-add-failed" -> Right (channelName FrameEntityTypeAddFailed, channelSchema FrameEntityTypeAddFailed, channelIsScoped FrameEntityTypeAddFailed)
-  "frame:tag-schema-add-ok" -> Right (channelName FrameTagSchemaAddOk, channelSchema FrameTagSchemaAddOk, channelIsScoped FrameTagSchemaAddOk)
-  "frame:tag-schema-add-failed" -> Right (channelName FrameTagSchemaAddFailed, channelSchema FrameTagSchemaAddFailed, channelIsScoped FrameTagSchemaAddFailed)
-  "principal:profiled" -> Right (channelName PrincipalProfiled, channelSchema PrincipalProfiled, channelIsScoped PrincipalProfiled)
-  "principal:profile" -> Right (channelName PrincipalProfile, channelSchema PrincipalProfile, channelIsScoped PrincipalProfile)
-  "bind:initiate" -> Right (channelName BindInitiate, channelSchema BindInitiate, channelIsScoped BindInitiate)
-  "bind:update-body" -> Right (channelName BindUpdateBody, channelSchema BindUpdateBody, channelIsScoped BindUpdateBody)
-  "bind:body-updated" -> Right (channelName BindBodyUpdated, channelSchema BindBodyUpdated, channelIsScoped BindBodyUpdated)
-  "bind:body-update-failed" -> Right (channelName BindBodyUpdateFailed, channelSchema BindBodyUpdateFailed, channelIsScoped BindBodyUpdateFailed)
-  "match:search-requested" -> Right (channelName MatchSearchRequested, channelSchema MatchSearchRequested, channelIsScoped MatchSearchRequested)
-  "match:search-results" -> Right (channelName MatchSearchResults, channelSchema MatchSearchResults, channelIsScoped MatchSearchResults)
-  "match:search-failed" -> Right (channelName MatchSearchFailed, channelSchema MatchSearchFailed, channelIsScoped MatchSearchFailed)
-  "match:resources-requested" -> Right (channelName MatchResourcesRequested, channelSchema MatchResourcesRequested, channelIsScoped MatchResourcesRequested)
-  "match:resources-result" -> Right (channelName MatchResourcesResult, channelSchema MatchResourcesResult, channelIsScoped MatchResourcesResult)
-  "match:resources-failed" -> Right (channelName MatchResourcesFailed, channelSchema MatchResourcesFailed, channelIsScoped MatchResourcesFailed)
-  "match:limits-requested" -> Right (channelName MatchLimitsRequested, channelSchema MatchLimitsRequested, channelIsScoped MatchLimitsRequested)
-  "match:limits-result" -> Right (channelName MatchLimitsResult, channelSchema MatchLimitsResult, channelIsScoped MatchLimitsResult)
-  "match:limits-failed" -> Right (channelName MatchLimitsFailed, channelSchema MatchLimitsFailed, channelIsScoped MatchLimitsFailed)
-  "gather:requested" -> Right (channelName GatherRequested, channelSchema GatherRequested, channelIsScoped GatherRequested)
-  "gather:complete" -> Right (channelName GatherComplete, channelSchema GatherComplete, channelIsScoped GatherComplete)
-  "gather:failed" -> Right (channelName GatherFailed, channelSchema GatherFailed, channelIsScoped GatherFailed)
-  "gather:resource-requested" -> Right (channelName GatherResourceRequested, channelSchema GatherResourceRequested, channelIsScoped GatherResourceRequested)
-  "gather:resource-complete" -> Right (channelName GatherResourceComplete, channelSchema GatherResourceComplete, channelIsScoped GatherResourceComplete)
-  "gather:resource-failed" -> Right (channelName GatherResourceFailed, channelSchema GatherResourceFailed, channelIsScoped GatherResourceFailed)
-  "gather:summary-requested" -> Right (channelName GatherSummaryRequested, channelSchema GatherSummaryRequested, channelIsScoped GatherSummaryRequested)
-  "gather:summary-result" -> Right (channelName GatherSummaryResult, channelSchema GatherSummaryResult, channelIsScoped GatherSummaryResult)
-  "gather:summary-failed" -> Right (channelName GatherSummaryFailed, channelSchema GatherSummaryFailed, channelIsScoped GatherSummaryFailed)
-  "gather:referenced-by-requested" -> Right (channelName GatherReferencedByRequested, channelSchema GatherReferencedByRequested, channelIsScoped GatherReferencedByRequested)
-  "gather:referenced-by-result" -> Right (channelName GatherReferencedByResult, channelSchema GatherReferencedByResult, channelIsScoped GatherReferencedByResult)
-  "gather:referenced-by-failed" -> Right (channelName GatherReferencedByFailed, channelSchema GatherReferencedByFailed, channelIsScoped GatherReferencedByFailed)
-  "gather:limits-requested" -> Right (channelName GatherLimitsRequested, channelSchema GatherLimitsRequested, channelIsScoped GatherLimitsRequested)
-  "gather:limits-result" -> Right (channelName GatherLimitsResult, channelSchema GatherLimitsResult, channelIsScoped GatherLimitsResult)
-  "gather:limits-failed" -> Right (channelName GatherLimitsFailed, channelSchema GatherLimitsFailed, channelIsScoped GatherLimitsFailed)
-  "browse:resource-requested" -> Right (channelName BrowseResourceRequested, channelSchema BrowseResourceRequested, channelIsScoped BrowseResourceRequested)
-  "browse:resource-result" -> Right (channelName BrowseResourceResult, channelSchema BrowseResourceResult, channelIsScoped BrowseResourceResult)
-  "browse:resource-failed" -> Right (channelName BrowseResourceFailed, channelSchema BrowseResourceFailed, channelIsScoped BrowseResourceFailed)
-  "browse:resources-requested" -> Right (channelName BrowseResourcesRequested, channelSchema BrowseResourcesRequested, channelIsScoped BrowseResourcesRequested)
-  "browse:resources-result" -> Right (channelName BrowseResourcesResult, channelSchema BrowseResourcesResult, channelIsScoped BrowseResourcesResult)
-  "browse:resources-failed" -> Right (channelName BrowseResourcesFailed, channelSchema BrowseResourcesFailed, channelIsScoped BrowseResourcesFailed)
-  "browse:annotation-requested" -> Right (channelName BrowseAnnotationRequested, channelSchema BrowseAnnotationRequested, channelIsScoped BrowseAnnotationRequested)
-  "browse:annotation-result" -> Right (channelName BrowseAnnotationResult, channelSchema BrowseAnnotationResult, channelIsScoped BrowseAnnotationResult)
-  "browse:annotation-failed" -> Right (channelName BrowseAnnotationFailed, channelSchema BrowseAnnotationFailed, channelIsScoped BrowseAnnotationFailed)
-  "browse:events-requested" -> Right (channelName BrowseEventsRequested, channelSchema BrowseEventsRequested, channelIsScoped BrowseEventsRequested)
-  "browse:events-result" -> Right (channelName BrowseEventsResult, channelSchema BrowseEventsResult, channelIsScoped BrowseEventsResult)
-  "browse:events-failed" -> Right (channelName BrowseEventsFailed, channelSchema BrowseEventsFailed, channelIsScoped BrowseEventsFailed)
-  "browse:annotation-history-requested" -> Right (channelName BrowseAnnotationHistoryRequested, channelSchema BrowseAnnotationHistoryRequested, channelIsScoped BrowseAnnotationHistoryRequested)
-  "browse:annotation-history-result" -> Right (channelName BrowseAnnotationHistoryResult, channelSchema BrowseAnnotationHistoryResult, channelIsScoped BrowseAnnotationHistoryResult)
-  "browse:annotation-history-failed" -> Right (channelName BrowseAnnotationHistoryFailed, channelSchema BrowseAnnotationHistoryFailed, channelIsScoped BrowseAnnotationHistoryFailed)
-  "browse:entity-types-requested" -> Right (channelName BrowseEntityTypesRequested, channelSchema BrowseEntityTypesRequested, channelIsScoped BrowseEntityTypesRequested)
-  "browse:entity-types-result" -> Right (channelName BrowseEntityTypesResult, channelSchema BrowseEntityTypesResult, channelIsScoped BrowseEntityTypesResult)
-  "browse:entity-types-failed" -> Right (channelName BrowseEntityTypesFailed, channelSchema BrowseEntityTypesFailed, channelIsScoped BrowseEntityTypesFailed)
-  "browse:tag-schemas-requested" -> Right (channelName BrowseTagSchemasRequested, channelSchema BrowseTagSchemasRequested, channelIsScoped BrowseTagSchemasRequested)
-  "browse:tag-schemas-result" -> Right (channelName BrowseTagSchemasResult, channelSchema BrowseTagSchemasResult, channelIsScoped BrowseTagSchemasResult)
-  "browse:tag-schemas-failed" -> Right (channelName BrowseTagSchemasFailed, channelSchema BrowseTagSchemasFailed, channelIsScoped BrowseTagSchemasFailed)
-  "browse:engines-requested" -> Right (channelName BrowseEnginesRequested, channelSchema BrowseEnginesRequested, channelIsScoped BrowseEnginesRequested)
-  "browse:engines-result" -> Right (channelName BrowseEnginesResult, channelSchema BrowseEnginesResult, channelIsScoped BrowseEnginesResult)
-  "browse:engines-failed" -> Right (channelName BrowseEnginesFailed, channelSchema BrowseEnginesFailed, channelIsScoped BrowseEnginesFailed)
-  "browse:profiles-requested" -> Right (channelName BrowseProfilesRequested, channelSchema BrowseProfilesRequested, channelIsScoped BrowseProfilesRequested)
-  "browse:profiles-result" -> Right (channelName BrowseProfilesResult, channelSchema BrowseProfilesResult, channelIsScoped BrowseProfilesResult)
-  "browse:profiles-failed" -> Right (channelName BrowseProfilesFailed, channelSchema BrowseProfilesFailed, channelIsScoped BrowseProfilesFailed)
-  "browse:kb-requested" -> Right (channelName BrowseKbRequested, channelSchema BrowseKbRequested, channelIsScoped BrowseKbRequested)
-  "browse:kb-result" -> Right (channelName BrowseKbResult, channelSchema BrowseKbResult, channelIsScoped BrowseKbResult)
-  "browse:kb-failed" -> Right (channelName BrowseKbFailed, channelSchema BrowseKbFailed, channelIsScoped BrowseKbFailed)
-  "browse:directory-requested" -> Right (channelName BrowseDirectoryRequested, channelSchema BrowseDirectoryRequested, channelIsScoped BrowseDirectoryRequested)
-  "browse:directory-result" -> Right (channelName BrowseDirectoryResult, channelSchema BrowseDirectoryResult, channelIsScoped BrowseDirectoryResult)
-  "browse:directory-failed" -> Right (channelName BrowseDirectoryFailed, channelSchema BrowseDirectoryFailed, channelIsScoped BrowseDirectoryFailed)
-  "browse:conversations-requested" -> Right (channelName BrowseConversationsRequested, channelSchema BrowseConversationsRequested, channelIsScoped BrowseConversationsRequested)
-  "browse:conversations-result" -> Right (channelName BrowseConversationsResult, channelSchema BrowseConversationsResult, channelIsScoped BrowseConversationsResult)
-  "browse:conversations-failed" -> Right (channelName BrowseConversationsFailed, channelSchema BrowseConversationsFailed, channelIsScoped BrowseConversationsFailed)
-  "browse:click" -> Right (channelName BrowseClick, channelSchema BrowseClick, channelIsScoped BrowseClick)
-  "browse:resource-open" -> Right (channelName BrowseResourceOpen, channelSchema BrowseResourceOpen, channelIsScoped BrowseResourceOpen)
-  "browse:resource-viewed" -> Right (channelName BrowseResourceViewed, channelSchema BrowseResourceViewed, channelIsScoped BrowseResourceViewed)
-  "browse:entity-type-clicked" -> Right (channelName BrowseEntityTypeClicked, channelSchema BrowseEntityTypeClicked, channelIsScoped BrowseEntityTypeClicked)
-  "panel:toggle" -> Right (channelName PanelToggle, channelSchema PanelToggle, channelIsScoped PanelToggle)
-  "panel:open" -> Right (channelName PanelOpen, channelSchema PanelOpen, channelIsScoped PanelOpen)
-  "panel:close" -> Right (channelName PanelClose, channelSchema PanelClose, channelIsScoped PanelClose)
-  "shell:sidebar-toggle" -> Right (channelName ShellSidebarToggle, channelSchema ShellSidebarToggle, channelIsScoped ShellSidebarToggle)
-  "tabs:close" -> Right (channelName TabsClose, channelSchema TabsClose, channelIsScoped TabsClose)
-  "tabs:reorder" -> Right (channelName TabsReorder, channelSchema TabsReorder, channelIsScoped TabsReorder)
-  "nav:link-clicked" -> Right (channelName NavLinkClicked, channelSchema NavLinkClicked, channelIsScoped NavLinkClicked)
-  "nav:push" -> Right (channelName NavPush, channelSchema NavPush, channelIsScoped NavPush)
-  "nav:external" -> Right (channelName NavExternal, channelSchema NavExternal, channelIsScoped NavExternal)
-  "beckon:hover" -> Right (channelName BeckonHover, channelSchema BeckonHover, channelIsScoped BeckonHover)
-  "beckon:focus" -> Right (channelName BeckonFocus, channelSchema BeckonFocus, channelIsScoped BeckonFocus)
-  "beckon:sparkle" -> Right (channelName BeckonSparkle, channelSchema BeckonSparkle, channelIsScoped BeckonSparkle)
-  "job:started" -> Right (channelName JobStarted, channelSchema JobStarted, channelIsScoped JobStarted)
-  "job:assigned" -> Right (channelName JobAssigned, channelSchema JobAssigned, channelIsScoped JobAssigned)
-  "job:completed" -> Right (channelName JobCompleted, channelSchema JobCompleted, channelIsScoped JobCompleted)
-  "job:failed" -> Right (channelName JobFailed, channelSchema JobFailed, channelIsScoped JobFailed)
-  "job:cancelled" -> Right (channelName JobCancelled, channelSchema JobCancelled, channelIsScoped JobCancelled)
-  "job:start" -> Right (channelName JobStart, channelSchema JobStart, channelIsScoped JobStart)
-  "job:assign" -> Right (channelName JobAssign, channelSchema JobAssign, channelIsScoped JobAssign)
-  "job:report-progress" -> Right (channelName JobReportProgress, channelSchema JobReportProgress, channelIsScoped JobReportProgress)
-  "job:complete" -> Right (channelName JobComplete, channelSchema JobComplete, channelIsScoped JobComplete)
-  "job:fail" -> Right (channelName JobFail, channelSchema JobFail, channelIsScoped JobFail)
-  "job:checkpoint" -> Right (channelName JobCheckpoint, channelSchema JobCheckpoint, channelIsScoped JobCheckpoint)
-  "job:queued" -> Right (channelName JobQueued, channelSchema JobQueued, channelIsScoped JobQueued)
-  "job:cancel-requested" -> Right (channelName JobCancelRequested, channelSchema JobCancelRequested, channelIsScoped JobCancelRequested)
-  "job:cancel" -> Right (channelName JobCancel, channelSchema JobCancel, channelIsScoped JobCancel)
-  "job:conclude" -> Right (channelName JobConclude, channelSchema JobConclude, channelIsScoped JobConclude)
-  "job:announce" -> Right (channelName JobAnnounce, channelSchema JobAnnounce, channelIsScoped JobAnnounce)
-  "job:limits-requested" -> Right (channelName JobLimitsRequested, channelSchema JobLimitsRequested, channelIsScoped JobLimitsRequested)
-  "job:limits-result" -> Right (channelName JobLimitsResult, channelSchema JobLimitsResult, channelIsScoped JobLimitsResult)
-  "job:limits-failed" -> Right (channelName JobLimitsFailed, channelSchema JobLimitsFailed, channelIsScoped JobLimitsFailed)
-  "job:status-requested" -> Right (channelName JobStatusRequested, channelSchema JobStatusRequested, channelIsScoped JobStatusRequested)
-  "job:list-requested" -> Right (channelName JobListRequested, channelSchema JobListRequested, channelIsScoped JobListRequested)
-  "job:create" -> Right (channelName JobCreate, channelSchema JobCreate, channelIsScoped JobCreate)
-  "job:claim" -> Right (channelName JobClaim, channelSchema JobClaim, channelIsScoped JobClaim)
-  "job:status-result" -> Right (channelName JobStatusResult, channelSchema JobStatusResult, channelIsScoped JobStatusResult)
-  "job:status-failed" -> Right (channelName JobStatusFailed, channelSchema JobStatusFailed, channelIsScoped JobStatusFailed)
-  "job:list-result" -> Right (channelName JobListResult, channelSchema JobListResult, channelIsScoped JobListResult)
-  "job:list-failed" -> Right (channelName JobListFailed, channelSchema JobListFailed, channelIsScoped JobListFailed)
-  "job:created" -> Right (channelName JobCreated, channelSchema JobCreated, channelIsScoped JobCreated)
-  "job:create-failed" -> Right (channelName JobCreateFailed, channelSchema JobCreateFailed, channelIsScoped JobCreateFailed)
-  "job:claimed" -> Right (channelName JobClaimed, channelSchema JobClaimed, channelIsScoped JobClaimed)
-  "job:claim-failed" -> Right (channelName JobClaimFailed, channelSchema JobClaimFailed, channelIsScoped JobClaimFailed)
-  "job:cancel-ok" -> Right (channelName JobCancelOk, channelSchema JobCancelOk, channelIsScoped JobCancelOk)
-  "job:cancel-failed" -> Right (channelName JobCancelFailed, channelSchema JobCancelFailed, channelIsScoped JobCancelFailed)
-  "conversation:run-started" -> Right (channelName ConversationRunStarted, channelSchema ConversationRunStarted, channelIsScoped ConversationRunStarted)
-  "conversation:tools-called" -> Right (channelName ConversationToolsCalled, channelSchema ConversationToolsCalled, channelIsScoped ConversationToolsCalled)
-  "conversation:tool-returned" -> Right (channelName ConversationToolReturned, channelSchema ConversationToolReturned, channelIsScoped ConversationToolReturned)
-  "conversation:run-ended" -> Right (channelName ConversationRunEnded, channelSchema ConversationRunEnded, channelIsScoped ConversationRunEnded)
-  "conversation:start-run" -> Right (channelName ConversationStartRun, channelSchema ConversationStartRun, channelIsScoped ConversationStartRun)
-  "conversation:start-run-ok" -> Right (channelName ConversationStartRunOk, channelSchema ConversationStartRunOk, channelIsScoped ConversationStartRunOk)
-  "conversation:start-run-failed" -> Right (channelName ConversationStartRunFailed, channelSchema ConversationStartRunFailed, channelIsScoped ConversationStartRunFailed)
-  "conversation:call-tools" -> Right (channelName ConversationCallTools, channelSchema ConversationCallTools, channelIsScoped ConversationCallTools)
-  "conversation:call-tools-ok" -> Right (channelName ConversationCallToolsOk, channelSchema ConversationCallToolsOk, channelIsScoped ConversationCallToolsOk)
-  "conversation:call-tools-failed" -> Right (channelName ConversationCallToolsFailed, channelSchema ConversationCallToolsFailed, channelIsScoped ConversationCallToolsFailed)
-  "conversation:return-tool" -> Right (channelName ConversationReturnTool, channelSchema ConversationReturnTool, channelIsScoped ConversationReturnTool)
-  "conversation:return-tool-ok" -> Right (channelName ConversationReturnToolOk, channelSchema ConversationReturnToolOk, channelIsScoped ConversationReturnToolOk)
-  "conversation:return-tool-failed" -> Right (channelName ConversationReturnToolFailed, channelSchema ConversationReturnToolFailed, channelIsScoped ConversationReturnToolFailed)
-  "conversation:end-run" -> Right (channelName ConversationEndRun, channelSchema ConversationEndRun, channelIsScoped ConversationEndRun)
-  "conversation:end-run-ok" -> Right (channelName ConversationEndRunOk, channelSchema ConversationEndRunOk, channelIsScoped ConversationEndRunOk)
-  "conversation:end-run-failed" -> Right (channelName ConversationEndRunFailed, channelSchema ConversationEndRunFailed, channelIsScoped ConversationEndRunFailed)
-  "weave:applied" -> Right (channelName WeaveApplied, channelSchema WeaveApplied, channelIsScoped WeaveApplied)
-  "smelt:settled" -> Right (channelName SmeltSettled, channelSchema SmeltSettled, channelIsScoped SmeltSettled)
-  "weave:rebuild" -> Right (channelName WeaveRebuild, channelSchema WeaveRebuild, channelIsScoped WeaveRebuild)
-  "weave:rebuild-ok" -> Right (channelName WeaveRebuildOk, channelSchema WeaveRebuildOk, channelIsScoped WeaveRebuildOk)
-  "weave:rebuild-failed" -> Right (channelName WeaveRebuildFailed, channelSchema WeaveRebuildFailed, channelIsScoped WeaveRebuildFailed)
-  "smelt:rebuild-anchors" -> Right (channelName SmeltRebuildAnchors, channelSchema SmeltRebuildAnchors, channelIsScoped SmeltRebuildAnchors)
-  "smelt:rebuild-anchors-ok" -> Right (channelName SmeltRebuildAnchorsOk, channelSchema SmeltRebuildAnchorsOk, channelIsScoped SmeltRebuildAnchorsOk)
-  "smelt:rebuild-anchors-failed" -> Right (channelName SmeltRebuildAnchorsFailed, channelSchema SmeltRebuildAnchorsFailed, channelIsScoped SmeltRebuildAnchorsFailed)
-  "settings:theme-changed" -> Right (channelName SettingsThemeChanged, channelSchema SettingsThemeChanged, channelIsScoped SettingsThemeChanged)
-  "settings:line-numbers-toggled" -> Right (channelName SettingsLineNumbersToggled, channelSchema SettingsLineNumbersToggled, channelIsScoped SettingsLineNumbersToggled)
-  "settings:locale-changed" -> Right (channelName SettingsLocaleChanged, channelSchema SettingsLocaleChanged, channelIsScoped SettingsLocaleChanged)
-  "settings:hover-delay-changed" -> Right (channelName SettingsHoverDelayChanged, channelSchema SettingsHoverDelayChanged, channelIsScoped SettingsHoverDelayChanged)
-  "bus:resume-gap" -> Right (channelName BusResumeGap, channelSchema BusResumeGap, channelIsScoped BusResumeGap)
-  "session:joined" -> Right (channelName SessionJoined, channelSchema SessionJoined, channelIsScoped SessionJoined)
-  "session:left" -> Right (channelName SessionLeft, channelSchema SessionLeft, channelIsScoped SessionLeft)
-  _ -> Left "unknown channel in metadata dispatcher"
-
-operationMetadata :: [(Text, Text, Text)]
-operationMetadata = [(channelName BindUpdateBody, channelName BindBodyUpdated, channelName BindBodyUpdateFailed), (channelName BrowseResourceRequested, channelName BrowseResourceResult, channelName BrowseResourceFailed), (channelName BrowseResourcesRequested, channelName BrowseResourcesResult, channelName BrowseResourcesFailed), (channelName BrowseAnnotationRequested, channelName BrowseAnnotationResult, channelName BrowseAnnotationFailed), (channelName BrowseAnnotationHistoryRequested, channelName BrowseAnnotationHistoryResult, channelName BrowseAnnotationHistoryFailed), (channelName BrowseEventsRequested, channelName BrowseEventsResult, channelName BrowseEventsFailed), (channelName BrowseEntityTypesRequested, channelName BrowseEntityTypesResult, channelName BrowseEntityTypesFailed), (channelName BrowseTagSchemasRequested, channelName BrowseTagSchemasResult, channelName BrowseTagSchemasFailed), (channelName BrowseEnginesRequested, channelName BrowseEnginesResult, channelName BrowseEnginesFailed), (channelName BrowseProfilesRequested, channelName BrowseProfilesResult, channelName BrowseProfilesFailed), (channelName BrowseKbRequested, channelName BrowseKbResult, channelName BrowseKbFailed), (channelName BrowseDirectoryRequested, channelName BrowseDirectoryResult, channelName BrowseDirectoryFailed), (channelName BrowseConversationsRequested, channelName BrowseConversationsResult, channelName BrowseConversationsFailed), (channelName FrameAddEntityType, channelName FrameEntityTypeAddOk, channelName FrameEntityTypeAddFailed), (channelName FrameAddTagSchema, channelName FrameTagSchemaAddOk, channelName FrameTagSchemaAddFailed), (channelName GatherRequested, channelName GatherComplete, channelName GatherFailed), (channelName GatherResourceRequested, channelName GatherResourceComplete, channelName GatherResourceFailed), (channelName GatherSummaryRequested, channelName GatherSummaryResult, channelName GatherSummaryFailed), (channelName GatherReferencedByRequested, channelName GatherReferencedByResult, channelName GatherReferencedByFailed), (channelName GatherLimitsRequested, channelName GatherLimitsResult, channelName GatherLimitsFailed), (channelName JobCreate, channelName JobCreated, channelName JobCreateFailed), (channelName JobStatusRequested, channelName JobStatusResult, channelName JobStatusFailed), (channelName JobListRequested, channelName JobListResult, channelName JobListFailed), (channelName JobLimitsRequested, channelName JobLimitsResult, channelName JobLimitsFailed), (channelName JobCancelRequested, channelName JobCancelOk, channelName JobCancelFailed), (channelName JobClaim, channelName JobClaimed, channelName JobClaimFailed), (channelName ConversationStartRun, channelName ConversationStartRunOk, channelName ConversationStartRunFailed), (channelName ConversationCallTools, channelName ConversationCallToolsOk, channelName ConversationCallToolsFailed), (channelName ConversationReturnTool, channelName ConversationReturnToolOk, channelName ConversationReturnToolFailed), (channelName ConversationEndRun, channelName ConversationEndRunOk, channelName ConversationEndRunFailed), (channelName MarkCreateRequest, channelName MarkCreateOk, channelName MarkCreateFailed), (channelName MarkCommit, channelName MarkCommitOk, channelName MarkCommitFailed), (channelName MarkDelete, channelName MarkDeleteOk, channelName MarkDeleteFailed), (channelName MarkArchive, channelName MarkArchiveOk, channelName MarkArchiveFailed), (channelName MarkUnarchive, channelName MarkUnarchiveOk, channelName MarkUnarchiveFailed), (channelName MarkUpdateEntityTypes, channelName MarkUpdateEntityTypesOk, channelName MarkUpdateEntityTypesFailed), (channelName MarkNameConversation, channelName MarkNameConversationOk, channelName MarkNameConversationFailed), (channelName MatchSearchRequested, channelName MatchSearchResults, channelName MatchSearchFailed), (channelName MatchResourcesRequested, channelName MatchResourcesResult, channelName MatchResourcesFailed), (channelName MatchLimitsRequested, channelName MatchLimitsResult, channelName MatchLimitsFailed), (channelName WeaveRebuild, channelName WeaveRebuildOk, channelName WeaveRebuildFailed), (channelName SmeltRebuildAnchors, channelName SmeltRebuildAnchorsOk, channelName SmeltRebuildAnchorsFailed), (channelName YieldCreate, channelName YieldCreateOk, channelName YieldCreateFailed), (channelName YieldClonePersist, channelName YieldClonePersistOk, channelName YieldClonePersistFailed), (channelName YieldUpdate, channelName YieldUpdateOk, channelName YieldUpdateFailed), (channelName YieldCloneCreate, channelName YieldCloneCreated, channelName YieldCloneCreateFailed), (channelName YieldCloneResourceRequested, channelName YieldCloneResourceResult, channelName YieldCloneResourceFailed), (channelName YieldCloneTokenRequested, channelName YieldCloneTokenGenerated, channelName YieldCloneTokenFailed), (channelName YieldAddTurn, channelName YieldAddTurnOk, channelName YieldAddTurnFailed)]

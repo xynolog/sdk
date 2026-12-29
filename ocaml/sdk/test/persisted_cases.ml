@@ -634,8 +634,8 @@ let startup (row : T.startup_item) () =
 
 (* ---- crossTab and inProcess ---- *)
 
-(* Whether jo's resource key holds res-1 as the gateway answered it. *)
-let saved_res_1 storage =
+(* Whether jo's resource key holds [id] as the gateway answered it. *)
+let saved storage id =
   match Storage.get storage jo_resource with
   | None -> false
   | Some document -> (
@@ -645,8 +645,10 @@ let saved_res_1 storage =
           | Some (`List entries) ->
               List.exists
                 (function
-                  | `List [ `String "res-1"; value; _ ] ->
-                      Yojson.Safe.Util.(member "name" value) = `String "fresh"
+                  | `List [ `String kept; value; _ ] ->
+                      kept = id
+                      && Yojson.Safe.Util.(member "name" value)
+                         = `String "fresh"
                   | _ -> false)
                 entries
           | _ -> false)
@@ -688,7 +690,7 @@ let cross_tab (row : T.cross_tab_item) () =
       | Some stored ->
           Storage.set elsewhere (R.session_key "kb-a")
             (Yojson.Safe.to_string (Records.Stored_session.to_json stored)));
-  check (row.why ^ ": saved") row.saved (saved_res_1 here)
+  check (row.why ^ ": saved") row.saved (saved here "res-1")
 
 let in_process (row : T.in_process_item) () =
   let here = Testing.storage_context (Testing.shared_storage ()) in
@@ -707,7 +709,7 @@ let in_process (row : T.in_process_item) () =
       | Some { person_key } ->
           kept.keep
             (sign_in ~access:(unexpired 6) ~refresh:"refresh-held" person_key));
-  check (row.why ^ ": saved") row.saved (saved_res_1 here)
+  check (row.why ^ ": saved") row.saved (saved here "res-1")
 
 (* A write the storage refuses leaves what the session keeps working: the
    save stays owed and the next one makes it, and the session's forget of its
@@ -738,7 +740,7 @@ let refused_write () =
   let _, release_first = first_name client "res-1" in
   until ~mono "the write refused" (fun () -> !refused = 1);
   let _, release_then = first_name client "res-2" in
-  until ~mono "the owed write made" (fun () -> saved_res_1 storage);
+  until ~mono "the owed write made" (fun () -> saved storage "res-1");
   ignore
     (State_units.Session.refresh session ~refused:(unexpired 1) ()
       : string option);
@@ -843,6 +845,69 @@ let resume_from (row : T.resume_from_item) () =
       Alcotest.(check (option string))
         (row.why ^ ": resumes") row.resumes entry.last_event_id
 
+(* ---- where a scope begins ---- *)
+
+(* The gateway's word of where res-1's scope begins makes the client ask again
+   for what it holds of res-1. Its id is the scope's place, kept for the next
+   client only once that is answered: a save made before then writes none. *)
+let scope_begins () =
+  Eio_mock.Backend.run @@ fun () ->
+  Switch.run @@ fun sw ->
+  let mono, clock = mock_clock () in
+  let values = Hashtbl.create 8 in
+  let storage = Table_storage.make values in
+  store_signed_in storage Named (unexpired 1);
+  let gateway = gateway ~sw ~clock ~who_is:(fun _ -> names) in
+  let ((session, client) as made) =
+    session_over ~sw ~clock ~gateway ~issuer:renews storage
+  in
+  State_units.Session.ready session;
+  let places () =
+    Hashtbl.find_opt values (key_row "kb-a" jo.person_key).last_event_id_key
+  in
+  let request = "browse:resource-requested" in
+  let asks () =
+    List.filter
+      (fun (entry : Testing.request_log_entry) ->
+        entry.channel = request
+        && Yojson.Safe.Util.member "resourceId" entry.payload = `String "res-1")
+      (Testing.request_log gateway.transport)
+  in
+  let _, release_first = first_name client "res-1" in
+  until ~mono "res-1's scope subscribed" (fun () ->
+      Option.is_some (scope_entry !(gateway.connects) "res-1"));
+  let asked = List.length (asks ()) in
+  Testing.queue_reply gateway.transport None;
+  let begins : Records.Bus_resume_gap.t =
+    {
+      scope = "res-1";
+      last_seen_id = None;
+      metadata = Some { sequence_number = 5 };
+      reason = No_last_event_id;
+    }
+  in
+  Testing.deliver gateway.transport ~id:"p-res-1-5" ~scope:"res-1"
+    (Bus_registry.name Bus_registry.Channels.bus_resume_gap)
+    (Yojson.Safe.from_string
+       (Yojson.Raw.to_string (Records.Bus_resume_gap.to_json begins)));
+  until "res-1 asked for again" (fun () -> List.length (asks ()) = asked + 1);
+  let _, release_then = first_name client "res-2" in
+  until ~mono "res-2 saved" (fun () -> saved storage "res-2");
+  Alcotest.(check (option string))
+    "no place is kept before the answer" None (places ());
+  let ask = List.nth (asks ()) asked in
+  Option.iter
+    (fun (reply, payload) ->
+      Testing.deliver gateway.transport ?correlation_id:ask.correlation_id reply
+        payload)
+    (respond ~channel:request ask.payload);
+  until ~mono "the place kept" (fun () -> Option.is_some (places ()));
+  Alcotest.(check (option string))
+    "the place kept" (Some {|{"res-1":"p-res-1-5"}|}) (places ());
+  release_first ();
+  release_then ();
+  finish made
+
 let () =
   let cases name rows run why =
     ( name,
@@ -864,6 +929,11 @@ let () =
         (fun row -> row.why);
       cases "resumeFrom" session_persisted_cases.resume_from resume_from
         (fun row -> row.why);
+      ( "where a scope begins",
+        [
+          Alcotest.test_case "is kept once what it asks for is answered" `Quick
+            scope_begins;
+        ] );
       ( "gateway's address",
         [
           Alcotest.test_case "the address of a file is under it" `Quick address;

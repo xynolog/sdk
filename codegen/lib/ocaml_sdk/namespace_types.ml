@@ -16,15 +16,16 @@
    another of the row's required parameters is of too is labelled ([~name]);
    any other is positional, after the optional ones. A row that takes
    optional parameters and nothing positional after them takes [()] last, so
-   they can be left out. A callback is a function to what it returns.
+   they can be left out. A thing the caller made is of the SDK's type of it, and
+   a callback is a function to what it returns.
 
    What a shape gives is the SDK's own: a promise a result of its value (of
    [unit], where the row returns null), or, where the value holds a
    read-once stream, which lives only as long as the reply it is read from,
    the result of the reader it is handed to; a count a result of an optional
    count; a signal nothing; a live query a [Client_core.query] of its value;
-   a stream a [Running.t] of its result; a delegation the job's events, its
-   failure and its end handed to callbacks, until released; an upload an
+   a stream a [Running.t] of its result; a delegation the job each time it
+   changes, its failure and its end handed to callbacks, until released; an upload an
    [Upload.t] of its value, its progress handed to a callback; a worker's
    claims [Claims.t]; and an events row each event handed to a callback,
    until unsubscribed. *)
@@ -36,6 +37,16 @@ module T = Typing
 let ( let* ) = Result.bind
 let path = "ocaml/sdk/lib/namespace_types.ml"
 
+(* The SDK's type of a thing its caller hands a method. *)
+let handed thing =
+  match
+    M.handed_type ~sdk:"OCaml"
+      (function "worker" -> Some (O.type_ "Worker.t") | _ -> None)
+      thing
+  with
+  | type_ -> Ok type_
+  | exception T.D.Refused message -> Error message
+
 (* The module type of each namespace, and the value of each method. *)
 let module_type namespace = Text.pascal namespace
 let value_name method_ = Records.field_name method_
@@ -45,12 +56,12 @@ let result t = O.type_ "result" ~args:[ t; failure ]
 let unit = O.type_ "unit"
 let callback given = O.arrow given unit
 
-(* The record Records writes of the schema [name]: a component's, or a
-   table's. *)
+(* The record Records writes of the schema [name]: a component's, one stated
+   in place within one, or a table's. *)
 let record_of (entries, tabled) name =
   match
     List.find_opt
-      (fun (e : Records.entry) -> e.name = Some name)
+      (fun (e : Records.entry) -> e.module_ = Enums.module_name name)
       (entries : Records.entry list)
   with
   | Some e -> Some (`Entry e)
@@ -73,24 +84,20 @@ let named records (typing : T.t) ~what name =
       Ok (Records.held_type (Records.scalar_of s))
   | _ -> refusal (what ^ ": Records writes no type of " ^ name)
 
-(* The kind of id a member of [record] is, where it is one, and whether it
-   may be null: a record of the components holds one as its text. *)
-let identifier (typing : T.t) record member =
-  match (typing.find record).form with
-  | T.Record { members; _ } -> (
-      let kind = function
-        | T.Named name -> (
-            match (typing.find name).form with
-            | T.Identifier _ -> Some name
-            | _ -> None)
-        | _ -> None
-      in
-      match List.find_opt (fun (m : T.member) -> m.wire = member) members with
-      | Some { ty = T.Nullable ty; required = true; _ } ->
-          Option.map (fun name -> (name, true)) (kind ty)
-      | Some { ty; _ } -> Option.map (fun name -> (name, false)) (kind ty)
-      | None -> None)
-  | _ -> None
+(* The kind of id the member [v] is of [record], where it is one, and whether
+   it may be null: a record of the components holds one as its text. *)
+let identifier (typing : T.t) record member (v : M.value) =
+  let kind = function
+    | T.Named name -> (
+        match (typing.find name).form with
+        | T.Identifier _ -> Some name
+        | _ -> None)
+    | _ -> None
+  in
+  match typing.place { owner = record; part = member } v.view with
+  | T.Nullable ty when v.always ->
+      Option.map (fun name -> (name, true)) (kind ty)
+  | ty -> Option.map (fun name -> (name, false)) (kind ty)
 
 (* How [holder]'s member is held, an enum stated in place named within
    [holder]'s module, where Records writes it. *)
@@ -110,7 +117,7 @@ let held records (typing : T.t) ~what (v : M.value) =
   match v.at with
   | Some (record, member) -> (
       let at = record ^ "." ^ member in
-      match (identifier typing record member, record_of records record) with
+      match (identifier typing record member v, record_of records record) with
       | Some (name, nullable), _ ->
           let* t = named records typing ~what name in
           Ok (if nullable then O.type_ "option" ~args:[ t ] else t)
@@ -197,11 +204,9 @@ let gives records typing (m : M.method_) ~what =
       let* t = returned () in
       Ok ([], O.type_ "Running.t" ~args:[ result t ])
   | Delegation, _ ->
-      let* t = returned () in
       Ok
         ( [
-            ( Asttypes.Labelled "on_report",
-              callback (O.type_ "Job_event.t" ~args:[ t ]) );
+            (Asttypes.Labelled "on_report", callback (O.type_ "Job.t"));
             ( Asttypes.Labelled "on_failure",
               callback (O.type_ "Delegation.failure") );
             (Asttypes.Labelled "on_close", callback unit);
@@ -232,6 +237,7 @@ let method_value records typing (m : M.method_) =
           match p.taken with
           | Value v -> held records typing ~what v
           | Spread { owner; _ } -> named records typing ~what owner
+          | Handed { handed = thing; _ } -> handed thing
           | Callback { calls; returns } ->
               let* called = held records typing ~what calls in
               let* back =

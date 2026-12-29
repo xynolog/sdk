@@ -7,7 +7,7 @@ module Xynolog.Internal.Generated.Models.BrowseProfilesResult (BrowseProfilesRes
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.Profile
+import Xynolog.Internal.Generated.Models.Agent
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data BrowseProfilesResult = BrowseProfilesResult
@@ -22,7 +22,7 @@ instance ToJSON BrowseProfilesResult where toJSON value = Object (KM.fromList (c
 instance Held BrowseProfilesResult where heldAs _ = Component "BrowseProfilesResult"
 
 data BrowseProfilesResultResponse = BrowseProfilesResultResponse
-  { browseProfilesResultResponseProfiles :: KM.KeyMap Profile
+  { browseProfilesResultResponseProfiles :: [Agent]
   }
   deriving (Eq, Show)
 

@@ -44,6 +44,10 @@ export const traceIdOf = (trace: TraceCarrier): string | undefined =>
  * kept; `given` when a span of another trace is active, or none is. A message
  * given no trace is sent in the active trace.
  */
+export function sendingTrace(given: TraceCarrier): TraceCarrier;
+export function sendingTrace(
+  given: TraceCarrier | undefined,
+): TraceCarrier | undefined;
 export function sendingTrace(
   given: TraceCarrier | undefined,
 ): TraceCarrier | undefined {

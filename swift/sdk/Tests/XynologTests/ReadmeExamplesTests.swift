@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import XynologProtocolData
 import XynologTesting
 
 @testable import Xynolog
@@ -38,7 +39,6 @@ import XynologTesting
     }
   }
 
-  let job = try JobId("job-1")
   let transport = ScriptedTransport(channels: bridgedChannels) { operation, _ in
     switch operation {
     case Channels.browseResourceRequested.name:
@@ -48,7 +48,7 @@ import XynologTesting
     case Channels.gatherResourceRequested.name:
       try wirePayload(GatherResourceComplete(resourceId: resource.id, response: context))
     case Channels.jobCreate.name:
-      try wirePayload(JobCreatedResult(response: JobCreatedResultResponse(jobId: job)))
+      try jobCreatedFixture()
     default: throw ShapeFailure.shape("Unexpected README operation \(operation)")
     }
   }
@@ -63,22 +63,18 @@ import XynologTesting
   defer { watching.cancel() }
   try await withinTestDeadline { for await shown in observation where shown { break } }
 
-  let running = Task { try await generate(from: resource.id, using: client) }
-  defer { running.cancel() }
   let completed = try await withinTestDeadline {
+    async let generated = generate(from: resource.id, using: client)
     while !transport.requestLog.contains(where: { $0.channel == Channels.jobCreate.name }) {
       try await Task.sleep(for: .milliseconds(2))
     }
-    let completion = YieldJobCompleteCommand(resourceId: resource.id, jobId: job)
-    transport.deliver(
-      .frame(
-        ReceivedFrame(channel: Channels.jobComplete.name, payload: try wirePayload(completion))))
-    return try await running.value
+    transport.deliver(try announcementFixture(.jobComplete(jobCompleteFixture(type: .yield))))
+    return try await generated
   }
-  #expect(completed.jobId == job)
+  #expect(try completed == jobCompleteFixture(type: .yield))
 
   let probe = ProbeTransport(channels: bridgedChannels)
-  surfaceReplies(probe, cloneAnswer: nil)
+  surfaceReplies(probe, answers: nil)
   let conversing = try await XynologClient(transport: probe, timing: ClientTiming())
   defer { conversing.dispose() }
   try await converse(

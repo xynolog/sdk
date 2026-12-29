@@ -20,11 +20,11 @@
  */
 
 import { annotationIdFor } from './annotation-id';
-import { XynologError } from './errors';
 import { findBestTextMatch, buildContentCache } from './fuzzy-anchor';
 import type { SpanRefusal } from './error-codes';
 import { locate } from './pdf-anchoring';
-import { createFragmentSelector } from './pdf-coordinates';
+import { pdfFragment } from './pdf-coordinates';
+import { isStretchOf, SpanRefusedError, strayItem } from './span-refusal';
 import { contextOf } from './text-context';
 import {
   between,
@@ -43,21 +43,6 @@ import type {
   ReconciledSpan,
   TextSpan,
 } from './types';
-
-/**
- * A span `annotationOfSpan` refused. `code` names the refusal: one of the
- * `spanRefusal` codes of protocol/specs/src/errors/codes.json, the table every SDK's
- * codes are generated from.
- */
-export class SpanRefusedError extends XynologError {
-  constructor(
-    message: string,
-    public readonly code: SpanRefusal,
-  ) {
-    super(message);
-    this.name = 'SpanRefusedError';
-  }
-}
 
 /** A stretch of the text, as two offsets: from `start` up to but not including `end`. */
 interface Place {
@@ -209,14 +194,6 @@ function refuse(
   );
 }
 
-/** Whether two numbers are the offsets of a stretch of a text of `length` code points: whole, in order, inside it. */
-const isStretchOf = (length: number, start: number, end: number): boolean =>
-  Number.isInteger(start) &&
-  Number.isInteger(end) &&
-  0 <= start &&
-  start <= end &&
-  end <= length;
-
 /**
  * Refuse a span that is no span of the text: one given backwards, one that
  * runs past the end, one that starts below zero, one stated in fractions.
@@ -237,30 +214,16 @@ function holdSpanToText(
 }
 
 /**
- * Refuse an anchored text one of whose items is no stretch of it. The items
- * are what say where the text is on a page, and a rectangle is made from an
- * item's own offsets: one that is no stretch of the text shows that the items
- * do not index it, and a rectangle made from any of them may be drawn in the
- * wrong place. So every item is held to the text, whether the span touches
- * it or not, and before the span is. A producer that counts offsets another
- * way than the text is counted is what this finds: its last items run past
- * the end, and every item before them is shifted where nothing would show it.
+ * Refuse an anchored text one of whose items is no stretch of it, whether the
+ * span touches that item or not, and before the span is held to the text.
  */
 function holdItemsToText(
   anchored: AnchoredText,
   offsets: TextOffsets,
   of: Refused,
 ): void {
-  const stray = anchored.items.findIndex(
-    (item) => !isStretchOf(offsets.length, item.start, item.end),
-  );
-  if (stray === -1) return;
-  const { start, end } = anchored.items[stray]!;
-  refuse(
-    'item-out-of-range',
-    `item ${stray} of the anchored text is offsets ${start} to ${end}, which is no stretch of a text of ${offsets.length} code points`,
-    of,
-  );
+  const stray = strayItem(anchored, offsets);
+  if (stray !== undefined) refuse('item-out-of-range', stray, of);
 }
 
 /**
@@ -380,14 +343,7 @@ function selectorsInPdf(
   }
   holdContextToText(anchored.text, offsets, span, of);
 
-  return [
-    ...rects.map((rect) => ({
-      type: 'FragmentSelector' as const,
-      conformsTo: 'http://tools.ietf.org/rfc/rfc3778',
-      value: createFragmentSelector(rect),
-    })),
-    quoteOf(span),
-  ];
+  return [...rects.map(pdfFragment), quoteOf(span)];
 }
 
 /** A span's quote: its words, and its context where it has any. */

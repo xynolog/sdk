@@ -6,7 +6,7 @@ public protocol RequestFailure: Error, Sendable {
   var requestFailureCode: RequestFailureCode { get }
 }
 /// An error a delegated job's follower ends with, without its result, read as Protocol's
-/// `DelegationFailureCode`: how the job ended (a `JobError`), or why a request of the follower
+/// `DelegationFailureCode`: how the job ended (a `DelegatedJobError`), or why a request of the follower
 /// failed (a `BusRequestError` or a `TransportError`).
 public protocol DelegationFailure: Error, Sendable {
   var delegationFailureCode: DelegationFailureCode { get }

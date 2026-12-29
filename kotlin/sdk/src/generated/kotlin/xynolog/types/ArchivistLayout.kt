@@ -8,13 +8,19 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import xynolog.Generated
 
-/** definitions/tables/archivist/layout.ml: where the Archivist keeps the record on disk. */
+/** definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, where each thing in it is, and where the Archivist keeps the record on disk. */
 @Generated
 @Serializable
 public data class ArchivistLayout(
     /** The rule the table states, in prose. */
     @SerialName("\$comment")
     public val comment: String,
+    /** What a knowledge base's folder is called. It is at the top of the working tree. */
+    public val folder: String,
+    /** The project file's path in the working tree, `/`-separated, as each path here is. */
+    public val projectFile: String,
+    /** Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. */
+    public val stack: ArchivistLayoutStack,
     /** Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. */
     public val streams: ArchivistLayoutStreams,
     /** Where the file of a resource is, when the Archivist chooses its place and no sender names one. */
@@ -29,14 +35,13 @@ public data class ArchivistLayout(
     public val projections: ArchivistLayoutProjections,
     /** An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. */
     public val storageUriIndex: ArchivistLayoutStorageUriIndex,
-    /** An entry of the anchored-text store, keyed by the checksum of the content it was extracted from. */
-    public val anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
-    /** The file holding the stamp the anchored-text store's entries are taken under: the stamp, followed by a newline. */
-    public val anchoredTextStamp: ArchivistLayoutAnchoredTextStamp,
 ) {
     /** How Java makes a `ArchivistLayout`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val comment: String,
+        private val folder: String,
+        private val projectFile: String,
+        private val stack: ArchivistLayoutStack,
         private val streams: ArchivistLayoutStreams,
         private val chosenFiles: ArchivistLayoutChosenFiles,
         private val eventFile: ArchivistLayoutEventFile,
@@ -44,15 +49,13 @@ public data class ArchivistLayout(
         private val view: ArchivistLayoutView,
         private val projections: ArchivistLayoutProjections,
         private val storageUriIndex: ArchivistLayoutStorageUriIndex,
-        private val anchoredTextEntry: ArchivistLayoutAnchoredTextEntry,
-        private val anchoredTextStamp: ArchivistLayoutAnchoredTextStamp,
     ) {
-        public fun build(): ArchivistLayout = ArchivistLayout(comment = comment, streams = streams, chosenFiles = chosenFiles, eventFile = eventFile, storedEvent = storedEvent, view = view, projections = projections, storageUriIndex = storageUriIndex, anchoredTextEntry = anchoredTextEntry, anchoredTextStamp = anchoredTextStamp)
+        public fun build(): ArchivistLayout = ArchivistLayout(comment = comment, folder = folder, projectFile = projectFile, stack = stack, streams = streams, chosenFiles = chosenFiles, eventFile = eventFile, storedEvent = storedEvent, view = view, projections = projections, storageUriIndex = storageUriIndex)
     }
 
     public companion object {
         /** A builder of a `ArchivistLayout` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(comment: String, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles, eventFile: ArchivistLayoutEventFile, storedEvent: JsonElement, view: ArchivistLayoutView, projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex, anchoredTextEntry: ArchivistLayoutAnchoredTextEntry, anchoredTextStamp: ArchivistLayoutAnchoredTextStamp): Builder = Builder(comment, streams, chosenFiles, eventFile, storedEvent, view, projections, storageUriIndex, anchoredTextEntry, anchoredTextStamp)
+        public fun builder(comment: String, folder: String, projectFile: String, stack: ArchivistLayoutStack, streams: ArchivistLayoutStreams, chosenFiles: ArchivistLayoutChosenFiles, eventFile: ArchivistLayoutEventFile, storedEvent: JsonElement, view: ArchivistLayoutView, projections: ArchivistLayoutProjections, storageUriIndex: ArchivistLayoutStorageUriIndex): Builder = Builder(comment, folder, projectFile, stack, streams, chosenFiles, eventFile, storedEvent, view, projections, storageUriIndex)
     }
 }

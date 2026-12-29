@@ -40,7 +40,6 @@ type service_role =
   | Vectors
   | Identity
   | Identity_store
-  | Browser
   | Worker
   | Inference
   | Embedding
@@ -60,7 +59,6 @@ let service_role_value = function
   | (Vectors : service_role) -> "vectors"
   | (Identity : service_role) -> "identity"
   | (Identity_store : service_role) -> "identity-store"
-  | (Browser : service_role) -> "browser"
   | (Worker : service_role) -> "worker"
   | (Inference : service_role) -> "inference"
   | (Embedding : service_role) -> "embedding"
@@ -82,7 +80,6 @@ let service_role_of_value = function
   | "vectors" -> Some (Vectors : service_role)
   | "identity" -> Some (Identity : service_role)
   | "identity-store" -> Some (Identity_store : service_role)
-  | "browser" -> Some (Browser : service_role)
   | "worker" -> Some (Worker : service_role)
   | "inference" -> Some (Inference : service_role)
   | "embedding" -> Some (Embedding : service_role)
@@ -147,8 +144,8 @@ let table : t =
         group, in the order status reads them; read in order, the roles are \
         ServiceRole's. A knowledge base is its record and its index. The \
         issuer signs every knowledge base's accounts in. The knowledge workers \
-        are where people and agents work on it. The providers serve its \
-        models, and the telemetry watches them all.";
+        do its jobs. The providers serve its models, and the telemetry watches \
+        them all.";
      groups =
        [
          ({
@@ -182,7 +179,7 @@ let table : t =
            : groups_item);
          ({
             group = (Knowledge_workers : service_group);
-            roles = [ (Browser : service_role); (Worker : service_role) ];
+            roles = [ (Worker : service_role) ];
           }
            : groups_item);
          ({

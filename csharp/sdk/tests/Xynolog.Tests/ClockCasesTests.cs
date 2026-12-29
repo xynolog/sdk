@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using Xynolog.Discovery;
 using Xynolog.Errors;
 using Xynolog.Http;
 using Xynolog.Identifiers;
@@ -35,9 +34,6 @@ public sealed class ClockCasesTests
     private static readonly DateTimeOffset Began = DateTimeOffset.FromUnixTimeSeconds(2000000000);
     private static readonly ResourceId Resource = ResourceId.Parse("res-1");
 
-    /// <summary>A running job as the queue holds it: what a claim is answered with.</summary>
-    private const string RunningJob = """{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice","created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}""";
-
     private static readonly IReadOnlyDictionary<ClientClockCasesSubject, Build> Subjects = new Dictionary<ClientClockCasesSubject, Build>
     {
         [ClientClockCasesSubject.RefusedStream] = RefusedStreamAsync,
@@ -49,7 +45,6 @@ public sealed class ClockCasesTests
         [ClientClockCasesSubject.Renewal] = RenewalAsync,
         [ClientClockCasesSubject.DeviceGrant] = DeviceGrantAsync,
         [ClientClockCasesSubject.HeldJobStall] = HeldJobStallAsync,
-        [ClientClockCasesSubject.Discovery] = DiscoveryAsync,
         [ClientClockCasesSubject.InvalidationWindow] = InvalidationWindowAsync,
         [ClientClockCasesSubject.SaveDebounce] = SaveDebounceAsync,
         [ClientClockCasesSubject.UnansweredRequest] = UnansweredRequestAsync,
@@ -374,14 +369,13 @@ public sealed class ClockCasesTests
 
     private static async Task<Subject> HeldJobStallAsync(ClientClockCasesGiven? given, Case play)
     {
-        var claim = BusOperations.JobClaim.Request.Name;
-        var dispatcher = play.Keep(new FaultyTransport(respond: (operation, _) => operation == claim
-            ? Parsed(RunningJob)
-            : throw Unscripted(operation), timeProvider: play.Clock));
+        var queue = new JobQueue();
+        queue.Offered.Enqueue(Js.Of(new { job = Assert.Single(Jobs.Highlighting("job-1")) }));
+        var dispatcher = play.Keep(new FaultyTransport(respond: queue.Answer, timeProvider: play.Clock) { Refusal = queue.Refusal });
         var http = play.Keep(new HttpClient(dispatcher, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan });
         var client = play.Keep(new XynologClient(new HttpTransport(GatewayUrl, "a-token", WorkerRules.JobClaimChannels,
             new TransportTiming(), httpClient: http, timeProvider: play.Clock, random: play.Random), new ClientTiming()));
-        var claims = client.Job.Claim(new ClaimOptions { Accepts = Read<JobFilter[]>("""[{"jobType":"mark","params":{"motivation":"highlighting"}}]""") });
+        var claims = client.Job.Claim(new Worker([Js.Read<JobFilter>(Js.Of(new { jobType = "mark", @params = new { motivation = "highlighting" } }))]));
         play.Then(claims.StopAsync);
         var job = await claims.NextAsync() ?? throw new CaseFailed("the claims handed no job");
         var stalls = 0;
@@ -390,22 +384,6 @@ public sealed class ClockCasesTests
             await foreach (var _ in claims.Stalled(stop)) Interlocked.Increment(ref stalls);
         });
         return new Subject(() => Volatile.Read(ref stalls), () => job.ProgressAsync(new JobProgress { Percentage = 50 }));
-    }
-
-    // ── Discovery ───────────────────────────────────────────────────────────
-
-    private static Task<Subject> DiscoveryAsync(ClientClockCasesGiven? given, Case play)
-    {
-        var document = new LauncherDocument(new DiscoveryRead.DiscoveryManaged(new DiscoveryManaged
-        {
-            Kbs = [Read<DiscoveredKB>(
-                """{"host":"localhost","port":4000,"placement":"local","managedBy":"xynolog-launcher","did":"did:web:example.org:kb-a"}""")],
-        }));
-        play.Running(async stop =>
-        {
-            await foreach (var _ in LauncherDiscovery.SubscribeDiscovery(document, LauncherDiscovery.DiscoveryInterval, play.Clock, stop)) { }
-        });
-        return Task.FromResult(new Subject(() => document.Reads, null));
     }
 
     // ── A client's queries and caches ───────────────────────────────────────
@@ -832,16 +810,5 @@ public sealed class ClockCasesTests
         }
 
         private static HttpResponseMessage Answer<T>(T body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
-    }
-
-    /// <summary>A launcher's document: <paramref name="first"/> at the first read, and unchanged at every read after it.</summary>
-    private sealed class LauncherDocument(DiscoveryRead.DiscoveryManaged first) : DiscoveryTransport
-    {
-        private int reads;
-
-        internal int Reads => Volatile.Read(ref reads);
-
-        public Task<DiscoveryRead> ReadAsync(CancellationToken cancellation = default) =>
-            Task.FromResult<DiscoveryRead>(Interlocked.Increment(ref reads) == 1 ? first : new DiscoveryRead.DiscoveryUnchanged(new DiscoveryUnchanged()));
     }
 }

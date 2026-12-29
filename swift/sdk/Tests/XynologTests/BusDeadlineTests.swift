@@ -7,7 +7,8 @@ import Testing
 // A request's deadline is its bus's, the client's `busRequestTimeoutMs` unless the request states
 // one, whatever the transport, measured on the client's clock: a request over a transport its
 // caller wrote, which never answers, fails at its deadline and not a millisecond before, in every
-// SDK's words. A worker's claim waits its own deadline, through the same place.
+// SDK's words. The list of a client's workers waits as long as their claims do, through the same
+// place.
 
 /// A transport its caller wrote, which never answers a request until the request is abandoned.
 private func unanswering() -> ProbeTransport {
@@ -62,26 +63,17 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
       == "Bus request timed out after \(waited)ms on \(Operations.browseKbRequested.result.name)")
 }
 
-@Test func aClaimNobodyAnswersIsRefusedAtTheClaimsOwnDeadlineOnTheClientsClock() async throws {
+@Test func aListOfWorkersNobodyAnswersIsRefusedAtTheClaimsDeadlineOnTheClientsClock() async throws {
   let clock = TestClock()
   let client = try await XynologClient(
     transport: unanswering(), timing: ClientTiming(), clock: clock)
   defer { client.dispose() }
   let claimTimeoutMs = 7000
   let claims = client.job.claim(
-    ClaimOptions(
-      accepts: try decoded(
-        [JobFilter].self,
-        .array([
-          .object([
-            "jobType": .string("mark"), "params": .object(["motivation": .string("tagging")]),
-          ])
-        ])), jobClaimTimeoutMs: claimTimeoutMs))
+    Worker(accepts: [try marks("tagging")]),
+    options: ClaimOptions(jobClaimTimeoutMs: claimTimeoutMs))
   let refusals = claims.refused()
-  let reading = Task {
-    var jobs = claims.makeAsyncIterator()
-    _ = await jobs.next()
-  }
+  let reading = Task { _ = await claims.makeAsyncIterator().next() }
   let settled = Watched(false)
   let refused = Task {
     defer { settled.set(true) }
@@ -98,7 +90,9 @@ func aRequestNobodyAnswersFailsAtItsDeadlineOnTheClientsClock(timeoutMs: Int?) a
   #expect(refusal.code == .busTimeout)
   #expect(
     refusal.message
-      == "Bus request timed out after \(claimTimeoutMs)ms on \(Operations.jobClaim.result.name)")
-  reading.cancel()
-  await claims.stop()
+      == "Bus request timed out after \(claimTimeoutMs)ms on \(Operations.jobRegisterWorkers.result.name)"
+  )
+  // The clock moves no more, so nothing here waits for the answer to a stop.
+  client.dispose()
+  try await withinTestDeadline { await reading.value }
 }

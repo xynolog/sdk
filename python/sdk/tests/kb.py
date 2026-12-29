@@ -33,6 +33,7 @@ from xynolog.types import (
     GetAnnotationsResponse,
     GetResourceResponse,
     JobType,
+    PutAnchoredTextRequest,
     PutBinaryRequest,
     PutGivenTextRequest,
     PutMessageRequest,
@@ -48,7 +49,7 @@ CONVERSATION, ANOTHER = ConversationId("c-1"), ConversationId("c-2")
 RUN = RunId("run-1")
 """A run over `CONVERSATION`, and the id of one over `ANOTHER`: a run's id is its own within its conversation."""
 
-LIMITS: Final = ("gather:limits-requested", "job:limits-requested", "match:limits-requested")
+LIMITS: Final = ("gather:limits-requested", "match:limits-requested")
 
 ASKS: Final[dict[CacheQuery, tuple[str, ...]]] = {
     "resource": ("browse:resource-requested",),
@@ -115,27 +116,36 @@ def conversation_run(conversation_id: str, run_id: str) -> JsonObject:
     }
 
 
+HOLDER: Final = "did:web:example.org:users:bob"
+"""Who holds the job `job_held` states, once somebody does."""
+
+_BEGUN: Final[JsonObject] = {"attempt": 1, "holder": HOLDER, "startedAt": "2026-10-01T00:00:01.000Z", "progress": {}}
 _REACHED: Final[Mapping[str, JsonObject]] = {
     "pending": {},
-    "running": {"startedAt": "2026-10-01T00:00:01.000Z", "progress": {}},
-    # A job completed without a result is stored with an empty one.
-    "complete": {"startedAt": "2026-10-01T00:00:01.000Z", "completedAt": "2026-10-01T00:00:05.000Z", "result": {}},
-    "failed": {"completedAt": "2026-10-01T00:00:05.000Z", "error": "the worker gave up"},
-    "cancelled": {"completedAt": "2026-10-01T00:00:05.000Z"},
+    "running": {**_BEGUN, "heardAt": "2026-10-01T00:00:02.000Z"},
+    "complete": {**_BEGUN, "completedAt": "2026-10-01T00:00:05.000Z"},
+    "failed": {**_BEGUN, "completedAt": "2026-10-01T00:00:05.000Z", "error": "the worker gave up"},
+    "cancelled": {
+        "completedAt": "2026-10-01T00:00:05.000Z",
+        "cancelRequested": {"by": "did:web:example.org:users:alice", "at": "2026-10-01T00:00:04.000Z"},
+    },
 }
 """What a job holds beside its status, its metadata and its params, by the status it has reached."""
 
 
-def job_held(status: str, of: JobType = "mark", /, **more: JsonValue) -> JsonObject:
-    """The job `job-1`, an `of` job about `RESOURCE`, as the queue holds it once it has reached `status`, with `more` of its members."""
+def job_held(status: str, of: JobType = "mark", /, *, job_id: str = "job-1", revision: int = 2, **more: JsonValue) -> JsonObject:
+    """The job `job_id`, an `of` job about `RESOURCE`, as the queue holds it at `revision`, once it has reached `status`.
+
+    With `more` of its members, each by its name on the wire.
+    """
     return {
         "status": status,
         "metadata": {
-            "id": "job-1",
+            "id": job_id,
             "type": of,
             "userId": "did:web:example.org:users:alice",
             "created": "2026-10-01T00:00:00.000Z",
-            "revision": 2,
+            "revision": revision,
             "retryCount": 0,
             "maxRetries": 1,
         },
@@ -187,12 +197,61 @@ def knowing_content() -> InMemoryContent:
     return content
 
 
-@final
-class SilentContent(ContentTransport):
-    """A content transport that hears each read a live query makes and answers none: the read waits until it is cancelled.
+class RefusingContent(ContentTransport):
+    """A content transport that refuses every call: a stand-in made from it answers those its test is about."""
 
-    Any other call of the content transport is refused.
-    """
+    @override
+    def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
+        raise AssertionError("no upload of a resource is answered here")
+
+    @override
+    def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
+        raise AssertionError("no upload of a file is answered here")
+
+    @override
+    def put_anchored_text(self, resource_id: ResourceId, request: PutAnchoredTextRequest) -> Upload[AddRepresentationResponse]:
+        raise AssertionError("no upload of an anchored text is answered here")
+
+    @override
+    def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
+        raise AssertionError("no upload of a message is answered here")
+
+    @override
+    def put_given_text(self, request: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
+        raise AssertionError("no upload of a text is answered here")
+
+    @override
+    async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
+        raise AssertionError("no read of bytes is answered here")
+
+    @override
+    async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
+        raise AssertionError("no read of bytes is answered here")
+
+    @override
+    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
+        raise AssertionError("no read of an anchored text is answered here")
+
+    @override
+    async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:
+        raise AssertionError("no read of a description as linked data is answered here")
+
+    @override
+    async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
+        raise AssertionError("no read of annotations is answered here")
+
+    @override
+    async def get_conversation(self, conversation_id: ConversationId) -> Conversation:
+        raise AssertionError("no read of a conversation is answered here")
+
+    @override
+    async def get_conversation_run(self, conversation_id: ConversationId, run_id: RunId) -> ConversationRunDetail:
+        raise AssertionError("no read of a run is answered here")
+
+
+@final
+class SilentContent(RefusingContent):
+    """A content transport that hears each read a live query makes and answers none: the read waits until it is cancelled."""
 
     def __init__(self) -> None:
         self._calls: Final[list[ContentCall]] = []
@@ -208,40 +267,8 @@ class SilentContent(ContentTransport):
         return await unanswered
 
     @override
-    def put_binary(self, request: PutBinaryRequest) -> Upload[CreateResourceResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    def put_representation(self, resource_id: ResourceId, request: PutRepresentationRequest) -> Upload[AddRepresentationResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    def put_message(self, conversation_id: ConversationId, turn_id: TurnId, request: PutMessageRequest) -> Upload[CreateResourceResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    def put_given_text(self, request: PutGivenTextRequest) -> Upload[CreateResourceResponse]:
-        raise AssertionError("a live query uploads nothing")
-
-    @override
-    async def get_binary(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentation:
-        raise AssertionError("a live query reads no bytes")
-
-    @override
-    async def get_binary_stream(self, resource_id: ResourceId, checksum: str | None = None) -> ResourceRepresentationStream:
-        raise AssertionError("a live query reads no bytes")
-
-    @override
-    async def get_resource_graph(self, resource_id: ResourceId) -> GetResourceResponse:
-        raise AssertionError("a live query reads no description as linked data")
-
-    @override
     async def get_annotations(self, resource_id: ResourceId) -> GetAnnotationsResponse:
         return await self._unanswered(GetAnnotations(resource_id), GetAnnotationsResponse)
-
-    @override
-    async def get_anchored_text(self, resource_id: ResourceId) -> AnchoredTextAnswer:
-        raise AssertionError("a live query reads no anchored text")
 
     @override
     async def get_conversation(self, conversation_id: ConversationId) -> Conversation:

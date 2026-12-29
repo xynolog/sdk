@@ -6,11 +6,11 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A message of a conversation. */
+/** A message of a conversation, in the conversation's directory. */
 @Generated
 @Serializable
 public data class ArchivistLayoutChosenFilesMessage(
-    /** The tree the file is in: `root`, the working tree, `stateHome`, the state directory, or `anchoredTextDir`, the anchored-text store. */
+    /** The tree the file is in: `root`, the working tree, or `stateHome`, the state directory. */
     public val tree: ArchivistLayoutStreamsResourceTree,
     /** Its path in its tree, `/`-separated. */
     public val path: String,

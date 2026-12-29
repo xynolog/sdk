@@ -9,11 +9,11 @@ public sealed record JobCompletedPayload
 {
     [global::Xynolog.Serialization.Wire("jobId")] public required global::Xynolog.Identifiers.JobId JobId { get; init; }
     [global::Xynolog.Serialization.Wire("jobType")] public required global::Xynolog.Types.JobType JobType { get; init; }
-    [global::Xynolog.Serialization.Wire("attempt")] public long? Attempt { get; init; }
+    [global::Xynolog.Serialization.Wire("yields")] public global::Xynolog.Types.JobYield? Yields { get; init; }
     [global::Xynolog.Serialization.Wire("annotationId")] public global::Xynolog.Identifiers.AnnotationId? AnnotationId { get; init; }
-    [global::Xynolog.Serialization.Wire("totalSteps")] public long? TotalSteps { get; init; }
-    [global::Xynolog.Serialization.Wire("foundCount")] public long? FoundCount { get; init; }
-    [global::Xynolog.Serialization.Wire("resultResourceId")] public global::Xynolog.Identifiers.ResourceId? ResultResourceId { get; init; }
-    [global::Xynolog.Serialization.Wire("annotationUri")] public string? AnnotationUri { get; init; }
-    [global::Xynolog.Serialization.Wire("result")] public global::System.Text.Json.JsonElement? Result { get; init; }
+    [global::Xynolog.Serialization.Wire("instrument")] public global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.Instrument>? Instrument { get; init; }
+    [global::Xynolog.Serialization.Wire("attempt")] public required global::Xynolog.Types.JobAttempt Attempt { get; init; }
+    [global::Xynolog.Serialization.Wire("holder")] public required global::Xynolog.Identifiers.UserId Holder { get; init; }
+    [global::Xynolog.Serialization.Wire("made")] public global::Xynolog.Types.JobMade? Made { get; init; }
+    [global::Xynolog.Serialization.Wire("result")] public global::Xynolog.Types.JobResult? Result { get; init; }
 }

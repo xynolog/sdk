@@ -39,6 +39,7 @@ import xynolog.frame
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.KbDid
 import xynolog.identifiers.ResourceId
+import xynolog.identifiers.UserId
 import xynolog.protocoldata.ClientStateUnitsAnswers
 import xynolog.protocoldata.ClientStateUnitsCasesItem
 import xynolog.protocoldata.ClientStateUnitsCorrelationId
@@ -253,23 +254,21 @@ private fun Over.gather(made: ClientStateUnitsMadeValue): Made {
     )
 }
 
+/** Whom a case has a unit ask: null where it says nobody. */
+private fun askedOf(args: JsonObject): UserId? = args["askedOf"]?.let { UserId(it.text()) }
+
 private fun Over.yielding(made: ClientStateUnitsMadeValue): Made {
     val unit = YieldStateUnit(client, checkNotNull(made.locale) { "a yield unit is made with no locale" })
     return Made(
         unit,
         mapOf(
             "isGenerating" to flag(unit.isGenerating),
-            "progress" to wire(unit.progress),
-            "outcome" to wire(unit.outcome),
+            "job" to wire(unit.job),
             "failure" to delegationFailure(unit.failure),
-            "jobId" to wire(unit.jobId),
         ),
         mapOf(
-            "generate" to { args ->
-                val stallDeadlineMs = args["stallDeadlineMs"]?.let { durationMs(wireJson.decodeFromJsonElement(ClientStateUnitsPass.serializer(), it)) }
-                unit.generate(wireJson.decodeFromJsonElement(GenerationJobParams.serializer(), args.getValue("params")), stallDeadlineMs)
-            },
-            "dismissProgress" to { _ -> unit.dismissProgress() },
+            "generate" to { args -> unit.generate(wireJson.decodeFromJsonElement(GenerationJobParams.serializer(), args.getValue("params")), askedOf(args)) },
+            "dismissJob" to { _ -> unit.dismissJob() },
         ),
     )
 }
@@ -285,15 +284,13 @@ private fun Over.mark(made: ClientStateUnitsMadeValue): Made {
                 } ?: JsonNull
             },
             "delegatingMotivation" to wire(unit.delegatingMotivation),
-            "progress" to wire(unit.progress),
-            "progressMotivation" to wire(unit.progressMotivation),
+            "job" to wire(unit.job),
             "failure" to delegationFailure(unit.failure),
-            "jobId" to wire(unit.jobId),
         ),
         mapOf(
-            "requestDelegate" to { args -> unit.requestDelegate(wireJson.decodeFromJsonElement(serializer<MarkJobParams>(), args.getValue("params"))) },
+            "requestDelegate" to { args -> unit.requestDelegate(wireJson.decodeFromJsonElement(serializer<MarkJobParams>(), args.getValue("params")), askedOf(args)) },
             "cancelPending" to { _ -> unit.cancelPending() },
-            "dismissProgress" to { _ -> unit.dismissProgress() },
+            "dismissJob" to { _ -> unit.dismissJob() },
         ),
     )
 }

@@ -7,6 +7,7 @@ import OpenTelemetryApi
 import OpenTelemetrySdk
 import Synchronization
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 @testable import XynologTesting
@@ -607,13 +608,15 @@ private let wordsSayingWhatMadeThem = {
     entityTypes: ["Person"], sourceAnnotationId: AnnotationId("ann-1"),
     sourceResourceId: ResourceId("res-1"), generationPrompt: "Write it.",
     originatedFrom: ResourceOrigin(address: "https://example.org/sample?page=1", learned: .read),
-    instrument: modelAndApp, jobId: JobId("job-1"),
+    instrument: modelAndApp, jobId: JobId("job-1"), attempt: JobAttempt(2),
     isDraft: true, cloneToken: "a-token", archiveOriginal: false)
   expectEveryMemberStated(of: request)
   expectEveryMemberStated(of: wordsSayingWhatMadeThem)
   let form = try await formSent(of: request)
   // The generated forms' members, so one either gains fails here until it is sent.
   #expect(form.map(\.member).sorted() == ResourceUploadField.allCases.map(\.rawValue).sorted())
+  #expect(text(of: ResourceUploadField.jobId.rawValue, in: form) == Data("job-1".utf8))
+  #expect(text(of: ResourceUploadField.attempt.rawValue, in: form) == Data("2".utf8))
   let described = try readJSON(
     [[String: JSONValue]].self,
     from: #require(text(of: ResourceUploadField.representationFields.rawValue, in: form)))
@@ -716,6 +719,45 @@ private func formSent(adding request: PutRepresentationRequest) async throws -> 
       ]))
   let alone = try await formSent(adding: unsaid)
   #expect(alone.map(\.member) == ["format", "rel", "storageUri", "file"])
+}
+/// An anchored text's form states its type and its role, which no caller says, and what it was read
+/// from. Its file is named by that role. An empty language is none, and what is not given is not sent.
+@Test func anAnchoredTextIsSentAsTheTextOfWhatItWasReadFrom() async throws {
+  let packed = Data(#"{"declined":"no-text-layer"}"#.utf8)
+  let format = "application/vnd.xynolog.anchored-text+json"
+  func formSent(_ request: PutAnchoredTextRequest) async throws -> [SentPart] {
+    let (_, arrivals) = try await uploading([added]) { transport in
+      try await transport.putAnchoredText(
+        resource: ResourceId("res-1"), request: request
+      ).completed()
+    }
+    let arrival = try #require(arrivals.first)
+    #expect(arrival.path == "/resources/res-1/representations")
+    return try parts(of: arrival.body)
+  }
+  func text(_ member: String, _ value: String) -> SentPart {
+    SentPart(
+      head: "Content-Disposition: form-data; name=\"\(member)\"", bytes: Data(value.utf8))
+  }
+  let stated = [
+    text("format", format), text("rel", "anchored-text"), text("contentChecksum", "9f86d081"),
+  ]
+  let file = SentPart(
+    head: "Content-Disposition: form-data; name=\"file\"; filename=\"anchored-text\"\r\n"
+      + "Content-Type: \(format)", bytes: packed)
+  var request = PutAnchoredTextRequest(
+    file: byteSourceOf(packed), contentChecksum: "9f86d081", language: "")
+  #expect(try await formSent(request) == stated + [file])
+  request.replaces = "60303ae2"
+  request.jobId = try JobId("job-1")
+  request.attempt = JobAttempt(2)
+  request.language = "es"
+  request.instrument = [Instrument(name: "tesseract")]
+  #expect(
+    try await formSent(request) == stated + [
+      text("replaces", "60303ae2"), text("jobId", "job-1"), text("attempt", "2"),
+      text("language", "es"), text("instrument", #"[{"name":"tesseract"}]"#), file,
+    ])
 }
 /// The files' lengths together, and then the whole body's, are more than a length holds.
 @Test(arguments: [Int64.max, Int64.max - 1])
@@ -2072,7 +2114,32 @@ extension HttpTransport {
     start()
     state.set(.open)
   }
-  fileprivate func pendingIDForTest() -> String? { pending.keys.first }
+  /// The correlation id of a request of `operation` that awaits its reply, once there is one.
+  fileprivate nonisolated func awaitedForTest(_ operation: String) async throws -> String {
+    try await withinTestDeadline {
+      while true {
+        if let id = await self.pendingIDForTest(operation) { return id }
+        try await Task.sleep(for: .milliseconds(5))
+      }
+    }
+  }
+  private func pendingIDForTest(_ operation: String) -> String? {
+    guard let result = wireOperations[operation]?.result else { return nil }
+    return pending.first { $0.value.result == result }?.key
+  }
+  /// Tells a worker's client that its list of workers is taken, once it has said it.
+  fileprivate nonisolated func takeWorkersForTest() async throws {
+    let correlation = try await awaitedForTest(Operations.jobRegisterWorkers.request.name)
+    try await deliverForTest(
+      BusFrame(
+        channel: Operations.jobRegisterWorkers.result.name, correlationId: correlation,
+        payload: try noWorkHeld()),
+      id: "e-listed")
+  }
+}
+/// The queue's answer to a client whose workers hold no job.
+private func noWorkHeld() throws -> [String: JSONValue] {
+  try wirePayload(JobRegisterWorkersResult(response: JobRegisterWorkersResultResponse(held: [])))
 }
 // A trace is carried as each SDK carries one: the `traceparent` and `tracestate` W3C trace context
 // writes, and none when it writes no `traceparent`, whatever else is beside them.
@@ -2096,37 +2163,21 @@ private func heldOverHttpUntraced() async throws -> TraceCarrier {
       transport: transport, gateway: transport, timing: ClientTiming())
     defer { client.dispose() }
     await transport.openForTest()
-    let accepts = try decoded(
-      [JobFilter].self,
-      .array([
-        .object([
-          "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
-        ])
-      ]))
-    let claims = client.job.claim(ClaimOptions(accepts: accepts))
-    let reading = Task {
-      var jobs = claims.makeAsyncIterator()
-      return await jobs.next()
-    }
-    let correlation = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
-    }
+    let claims = client.job.claim(Worker(accepts: [try marks("highlighting")]))
+    let reading = Task { await claims.makeAsyncIterator().next() }
+    try await transport.takeWorkersForTest()
+    let correlation = try await transport.awaitedForTest(Operations.jobClaim.request.name)
     try await transport.deliverForTest(
       BusFrame(
         channel: Operations.jobClaim.result.name, correlationId: correlation,
         payload: try jobClaimedFixture("job-1")),
       id: "e-claimed")
-    let job = try #require(try await withinTestDeadline { await reading.value })
-    await claims.stop()
-    return job.trace
+    return try #require(try await withinTestDeadline { await reading.value }).trace
   }
 }
 
 // WORKER-CONTRACT R3 and T1: a claimed job whose params are not its job type's is failed at once,
-// and its job:fail goes out in the trace its claim's reply arrived in. Over the HTTP transport the
+// and its job:settle goes out in the trace its claim's reply arrived in. Over the HTTP transport the
 // trace is read where the gateway reads it: the emit's `traceparent`.
 extension InstalledTelemetry {
   @Test func aJobFailedForItsParamsIsFailedInTheTraceItsClaimsReplyArrivedIn() async throws {
@@ -2139,24 +2190,10 @@ extension InstalledTelemetry {
         transport: transport, gateway: transport, timing: ClientTiming())
       defer { client.dispose() }
       await transport.openForTest()
-      let accepts = try decoded(
-        [JobFilter].self,
-        .array([
-          .object([
-            "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
-          ])
-        ]))
-      let claims = client.job.claim(ClaimOptions(accepts: accepts))
-      let reading = Task {
-        var jobs = claims.makeAsyncIterator()
-        return await jobs.next()?.jobId
-      }
-      let correlation = try await withinTestDeadline {
-        while true {
-          if let id = await transport.pendingIDForTest() { return id }
-          try await Task.sleep(for: .milliseconds(5))
-        }
-      }
+      let claims = client.job.claim(Worker(accepts: [try marks("highlighting")]))
+      let reading = Task { await claims.makeAsyncIterator().next()?.jobId }
+      try await transport.takeWorkersForTest()
+      let correlation = try await transport.awaitedForTest(Operations.jobClaim.request.name)
       let traceId = "4bf92f3577b34da6a3ce929d0e0e4736"
       var claimed = try jobClaimedFixture(
         "job-1", params: ["motivation": .string("highlighting"), "density": .string("many")])
@@ -2169,14 +2206,16 @@ extension InstalledTelemetry {
         id: "e-claimed")
       let failed = try await withinTestDeadline {
         while true {
-          if let failed = log.arrivals.value.first(where: { $0.channel == Channels.jobFail.name }) {
+          if let failed = log.arrivals.value.first(where: {
+            $0.channel == Operations.jobSettle.request.name
+          }) {
             return failed
           }
           try await Task.sleep(for: .milliseconds(5))
         }
       }
       #expect(failed.traceparent?.hasPrefix("00-\(traceId)-") == true, "\(failed)")
-      await claims.stop()
+      client.dispose()
       #expect(try await withinTestDeadline { await reading.value } == nil, "it is never held")
     }
   }
@@ -2265,23 +2304,13 @@ extension InstalledTelemetry {
       OpenTelemetry.registerTracerProvider(tracerProvider: DefaultTracerProvider.instance)
     }
     let transport = ScriptedTransport(channels: jobClaimChannels)
+    transport.queue(Operations.jobRegisterWorkers.request.name, reply: try noWorkHeld())
     transport.queue(Operations.jobClaim.request.name, reply: try jobClaimedFixture("job-1"))
     let client = try await XynologClient(transport: transport, timing: ClientTiming())
     defer { client.dispose() }
-    let accepts = try decoded(
-      [JobFilter].self,
-      .array([
-        .object([
-          "jobType": .string("mark"), "params": .object(["motivation": .string("highlighting")]),
-        ])
-      ]))
-    let claims = client.job.claim(ClaimOptions(accepts: accepts))
-    let reading = Task {
-      var jobs = claims.makeAsyncIterator()
-      return await jobs.next()
-    }
+    let claims = client.job.claim(Worker(accepts: [try marks("highlighting")]))
+    let reading = Task { await claims.makeAsyncIterator().next() }
     let job = try #require(try await withinTestDeadline { await reading.value })
-    await claims.stop()
     let work = await continuing(job.trace) {
       traces.get(instrumentationName: "a worker").spanBuilder(spanName: "the job's work")
         .startSpan()
@@ -2492,12 +2521,8 @@ private final class DropsTheFirstClaimedRecvSpan: Sampler {
       try await Bus(transport, timing: ClientTiming()).request(
         Operations.frameAddEntityType, FrameAddEntityTypeCommand(tag: "Person"))
     }
-    let correlation = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
-    }
+    let correlation = try await transport.awaitedForTest(
+      Operations.frameAddEntityType.request.name)
     try await transport.deliverForTest(
       BusFrame(
         channel: Channels.frameEntityTypeAddOk.name, correlationId: correlation,
@@ -2511,12 +2536,8 @@ private final class DropsTheFirstClaimedRecvSpan: Sampler {
         Operations.browseResourceRequested,
         BrowseResourceRequest(resourceId: ResourceId("resource")))
     }
-    let next = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
-    }
+    let next = try await transport.awaitedForTest(
+      Operations.browseResourceRequested.request.name)
     try await transport.deliverForTest(
       BusFrame(
         channel: Channels.browseResourceResult.name, correlationId: next,
@@ -2571,12 +2592,7 @@ func nativeRequestsReadFailuresByTheirChannelsSchema(failure: String) async thro
         payload: wirePayload(FrameAddEntityTypeCommand(tag: "Person")), trace: nil,
         enqueued: nil)
     }
-    let correlation = try await withinTestDeadline {
-      while true {
-        if let id = await transport.pendingIDForTest() { return id }
-        try await Task.sleep(for: .milliseconds(5))
-      }
-    }
+    let correlation = try await transport.awaitedForTest(operation.request.name)
     let listed = try wirePayload(CommandError(code: .peerUnavailable, message: "still starting"))
     let payload: [String: JSONValue] =
       switch failure {

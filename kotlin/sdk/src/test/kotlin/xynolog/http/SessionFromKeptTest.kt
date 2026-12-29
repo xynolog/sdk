@@ -40,6 +40,7 @@ import xynolog.registry.answersFresh
 import xynolog.registry.cacheKey
 import xynolog.registry.keptIn
 import xynolog.registry.lastEventIdKey
+import xynolog.registry.onAStoppedClock
 import xynolog.registry.personKey
 import xynolog.registry.storeSession
 import xynolog.signin.MemorySignIn
@@ -64,7 +65,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 private val alice = Json.parseToJsonElement(
-    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org","isAdmin":false,"isModerator":false,"termsAcceptedAt":null}""",
+    """{"did":"did:web:example.org:users:alice","email":"alice@example.org","name":"Alice","image":null,"domain":"example.org"}""",
 ).jsonObject
 
 private val refused = buildJsonObject { put("error", "invalid_token") }
@@ -319,10 +320,10 @@ class SessionFromKeptTest {
             val storage = MemoryStorage()
             storeSession(storage, "local", StoredSession(AccessToken(tokenFor("access-1")), "refresh-1", SCRIPT_CLIENT_ID, "${realm.origin}/token", null, ALICE_KEY))
             val kept = keptIn(storage, "local")
-            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage).use { opened ->
+            sessionFromKept(kb(realm), kept, ClientTiming(), TransportTiming(), storage = storage, context = onAStoppedClock()).use { opened ->
                 val shown = withTimeout(5_000) { opened.client.browse.resource(ResourceId("res-1")).first { it is CacheState.Ready } }
                 assertEquals("fresh", (shown as? CacheState.Ready)?.value?.name, "$shown")
-                // What the client holds of res-1 is written after a pause, and nothing here waits: its close owes it.
+                // What the client holds of res-1 is written after a pause, which never ends here: its close owes it.
                 assertNull(storage.get(KEPT_FOR_ALICE.first), "the client wrote res-1 before its sign-in was forgotten")
                 kept.forget()
             }

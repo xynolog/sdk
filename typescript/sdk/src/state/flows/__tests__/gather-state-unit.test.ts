@@ -23,8 +23,8 @@ function withBothGathers(
 }
 
 describe('GatherStateUnit — StateUnit axioms', () => {
-  it('satisfies the StateUnit axioms', () => {
-    assertStateUnitAxioms<GatherStateUnit>({
+  it('satisfies the StateUnit axioms', async () => {
+    await assertStateUnitAxioms<GatherStateUnit>({
       setup: () => {
         // Gathers that never answer: what the unit does with an answer is the behaviour table's.
         const tc = withBothGathers(

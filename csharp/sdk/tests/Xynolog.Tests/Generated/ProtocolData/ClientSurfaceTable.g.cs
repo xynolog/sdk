@@ -200,6 +200,14 @@ public sealed record ClientSurfaceValue
 }
 
 [global::Xynolog.Serialization.WireObject]
+public sealed record ClientSurfaceHanded
+{
+    [global::Xynolog.Serialization.Wire("parameter")] public required string Parameter { get; init; }
+    [global::Xynolog.Serialization.Wire("handed")] public required string Handed { get; init; }
+    [global::Xynolog.Serialization.Wire("schema")] public required global::Xynolog.Tests.ClientSurfaceSchema Schema { get; init; }
+}
+
+[global::Xynolog.Serialization.WireObject]
 public sealed record ClientSurfaceCallback
 {
     [global::Xynolog.Serialization.Wire("parameter")] public required string Parameter { get; init; }
@@ -208,11 +216,12 @@ public sealed record ClientSurfaceCallback
     [global::Xynolog.Serialization.Wire("returns")] public required global::Xynolog.Tests.ClientSurfaceSchema? Returns { get; init; }
 }
 
-[global::Xynolog.Serialization.WireUnion(typeof(ClientSurfaceParametersItem.ValueCase), typeof(ClientSurfaceParametersItem.Callback))]
+[global::Xynolog.Serialization.WireUnion(typeof(ClientSurfaceParametersItem.ValueCase), typeof(ClientSurfaceParametersItem.Handed), typeof(ClientSurfaceParametersItem.Callback))]
 public closed record ClientSurfaceParametersItem
 {
-    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["parameter", "required"], ["parameter", "schema", "required", "absent", "refused"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["parameter", "calls", "returns", "required"], ["parameter", "calls", "required", "returns"], [], null)]];
+    internal static readonly global::Xynolog.Serialization.Signature[][] Signatures = [[new(global::Xynolog.Serialization.Kind.Object, ["parameter", "required"], ["parameter", "schema", "required", "absent", "refused"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["parameter", "handed", "schema"], ["parameter", "handed", "schema"], [], null)], [new(global::Xynolog.Serialization.Kind.Object, ["parameter", "calls", "returns", "required"], ["parameter", "calls", "required", "returns"], [], null)]];
     public sealed record ValueCase(global::Xynolog.Tests.ClientSurfaceValue Value) : ClientSurfaceParametersItem;
+    public sealed record Handed(global::Xynolog.Tests.ClientSurfaceHanded Value) : ClientSurfaceParametersItem;
     public sealed record Callback(global::Xynolog.Tests.ClientSurfaceCallback Value) : ClientSurfaceParametersItem;
 }
 
@@ -311,7 +320,7 @@ public sealed record ClientSurfaceCancels
 }
 
 [global::Xynolog.Serialization.WireObject]
-public sealed record ClientSurfaceHanded
+public sealed record ClientSurfaceReturnsHanded
 {
     [global::Xynolog.Serialization.Wire("handed")] public required string Handed { get; init; }
 }
@@ -343,7 +352,7 @@ public closed record ClientSurfaceReturns
     public sealed record Scalar(global::Xynolog.Tests.ClientSurfaceScalar Value) : ClientSurfaceReturns;
     public sealed record TypeParameter(global::Xynolog.Tests.ClientSurfaceValueSchema Value) : ClientSurfaceReturns;
     public sealed record Decided(global::Xynolog.Tests.ClientSurfaceItemValueSchema Value) : ClientSurfaceReturns;
-    public sealed record Handed(global::Xynolog.Tests.ClientSurfaceHanded Value) : ClientSurfaceReturns;
+    public sealed record Handed(global::Xynolog.Tests.ClientSurfaceReturnsHanded Value) : ClientSurfaceReturns;
     public sealed record Function(global::Xynolog.Tests.ClientSurfaceReturnsFunction Value) : ClientSurfaceReturns;
     public sealed record Stream(global::Xynolog.Tests.ClientSurfaceReturnsStream Value) : ClientSurfaceReturns;
     public sealed record Items(global::Xynolog.Tests.ClientSurfaceItems Value) : ClientSurfaceReturns;

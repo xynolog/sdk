@@ -58,4 +58,23 @@ val locate_pdf :
   int ->
   Records.Pdf_text_item.t list * Records.Pdf_coordinate.t list
 
-val fragment : Records.Pdf_coordinate.t -> string
+val pdf_fragment : Records.Pdf_coordinate.t -> Selector.fragment_selector
+(** The selector of a rectangle on a page of a PDF, for an annotation drawn
+    there. {!pdf_rectangle} reads it back as the same rectangle. Raises
+    [Invalid_argument] for a rectangle that no reader would find: one on a page
+    below 1 or above 9007199254740991, or with a number that is not finite. *)
+
+val pdf_rectangle :
+  Selector.fragment_selector -> Records.Pdf_coordinate.t option
+(** The rectangle on a page of a PDF that a selector finds. [None] where it
+    finds none: a recording's selector, or one whose value lacks a [page] or a
+    [viewrect] or has one that is none. What the selector conforms to is not
+    read. *)
+
+val text_under : Records.Anchored_text.t -> Records.Pdf_coordinate.t -> string
+(** The text under a rectangle on a page of a PDF, for the quote of an
+    annotation drawn there: the items at least half of which it covers, in the
+    text's order, each whole. Between two of them stands the text's own white
+    space, or one space for words the rectangle missed. Empty where it covers
+    none, and then the annotation has no quote. Raises [Span_refused] when an
+    item is no stretch of the text. *)

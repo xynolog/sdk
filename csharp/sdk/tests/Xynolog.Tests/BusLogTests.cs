@@ -131,8 +131,9 @@ public sealed class BusLogTests
         {
             Content = new StringContent(request.RequestUri?.AbsolutePath switch
             {
-                "/resources/r1" => "the bytes",
-                "/resources/r1/jsonld" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
+                "/resources/r1" when request.Headers.Accept.ToString() == "application/vnd.xynolog.anchored-text+json" => """{"declined":"encrypted"}""",
+                "/resources/r1" when request.Headers.Accept.ToString() == "*/*" => "the bytes",
+                "/resources/r1" => "{\"resource\":{\"@context\":\"https://schema.org/\",\"@id\":\"r1\",\"name\":\"one\",\"representations\":[]},\"annotations\":[]}",
                 "/resources/r1/annotations" => "{\"annotations\":[],\"total\":0}",
                 "/conversations/c-1" => TransportTests.ConversationAnswer,
                 "/conversations/c-1/runs/run-1" => TransportTests.ConversationRunAnswer,
@@ -149,6 +150,7 @@ public sealed class BusLogTests
             await content.GetBinaryAsync(resource);
             await content.GetBinaryAsync(resource, "9f86d081");
             (await content.GetBinaryStreamAsync(resource, "9f86d081")).Stream.Dispose();
+            await content.GetAnchoredTextAsync(resource);
             await content.GetResourceGraphAsync(resource);
             await content.GetAnnotationsAsync(resource);
             await content.GetConversationAsync(ConversationId.Parse("c-1"));
@@ -160,6 +162,7 @@ public sealed class BusLogTests
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1"}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","checksum":"9f86d081"}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","checksum":"9f86d081","stream":true}""",
+                Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","accept":"application/vnd.xynolog.anchored-text\u002Bjson"}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","graph":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"resourceId":"r1","annotations":true}""",
                 Head(ServiceTelemetryLogLinesBusOpsItem.GET, "content") + """ {"conversationId":"c-1"}""",
@@ -288,6 +291,7 @@ public sealed class BusLogTests
             File = ByteSources.ByteSourceOf("words"u8.ToArray()),
         };
         var unsized = words with { File = new ByteSource.Produced(() => new MemoryStream("words"u8.ToArray()), null) };
+        var text = new PutAnchoredTextRequest { ContentChecksum = "9f86d081", Language = "es", File = words.File };
         var (conversation, turn) = (ConversationId.Parse("c-1"), TurnId.Parse("t-2"));
         var message = new PutMessageRequest { Name = "In the hills", Format = "text/markdown", File = words.File, PriorTurnId = TurnId.Parse("t-1"), RunId = RunId.Parse("run-1") };
         var given = new PutGivenTextRequest { MadeAs = GivenTextKind.ToolDefinitions, File = words.File };
@@ -298,6 +302,8 @@ public sealed class BusLogTests
             await content.PutBinaryAsync(picture with { Representations = [words, unsized] });
             await content.PutRepresentationAsync(ResourceId.Parse("res-2"), words);
             await content.PutRepresentationAsync(ResourceId.Parse("res-2"), unsized);
+            await content.PutAnchoredTextAsync(ResourceId.Parse("res-2"), text);
+            await content.PutAnchoredTextAsync(ResourceId.Parse("res-2"), text with { File = unsized.File });
             await content.PutMessageAsync(conversation, turn, message);
             await content.PutMessageAsync(conversation, turn, message with { File = unsized.File });
             await content.PutGivenTextAsync(given);
@@ -310,6 +316,8 @@ public sealed class BusLogTests
             """{"name":"A sketch","format":"image/png","storageUri":"file://uploads/sketch.png"}""",
             """{"resourceId":"res-2","format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt","sizeBytes":5}""",
             """{"resourceId":"res-2","format":"text/plain","rel":"other","storageUri":"file://uploads/sketch.txt"}""",
+            """{"resourceId":"res-2","format":"application/vnd.xynolog.anchored-text\u002Bjson","rel":"anchored-text","contentChecksum":"9f86d081","sizeBytes":5}""",
+            """{"resourceId":"res-2","format":"application/vnd.xynolog.anchored-text\u002Bjson","rel":"anchored-text","contentChecksum":"9f86d081"}""",
             """{"conversationId":"c-1","turnId":"t-2","name":"In the hills","format":"text/markdown","sizeBytes":5}""",
             """{"conversationId":"c-1","turnId":"t-2","name":"In the hills","format":"text/markdown"}""",
             """{"madeAs":"tool-definitions","format":"application/json","sizeBytes":5}""",
@@ -320,6 +328,7 @@ public sealed class BusLogTests
         Assert.Equal(
             [
                 ("image/png", 26L), ("image/png", null), ("text/plain", 5L), ("text/plain", null),
+                ("application/vnd.xynolog.anchored-text+json", 5L), ("application/vnd.xynolog.anchored-text+json", null),
                 ("text/markdown", 5L), ("text/markdown", null), ("application/json", 5L), ("application/json", null),
             ],
             spans);

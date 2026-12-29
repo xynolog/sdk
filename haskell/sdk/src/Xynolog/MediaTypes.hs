@@ -24,7 +24,7 @@ baseMediaType = Text.toLower . Text.strip . Text.takeWhile (/= ';')
 
 textSourceOf :: Text -> TextSource
 textSourceOf format = case Map.lookup (baseMediaType format) Fact.mediaTypes of
-  Just (_, source, _) -> source
+  Just (_, source, _, _) -> source
   Nothing
     | "text/" `Text.isPrefixOf` baseMediaType format -> Decode
     | otherwise -> None
@@ -32,27 +32,28 @@ textSourceOf format = case Map.lookup (baseMediaType format) Fact.mediaTypes of
 derivesTextOf :: Text -> Bool
 derivesTextOf format = case textSourceOf format of
   Decode -> False
-  PdfTextLayer -> True
+  Derived -> True
   None -> False
 
+-- | Whether a type's text comes with where each word is on a page: it is
+-- derived, and an annotation is anchored by place.
 yieldsGeometry :: Text -> Bool
-yieldsGeometry format = case textSourceOf format of
-  Decode -> False
-  PdfTextLayer -> True
-  None -> False
+yieldsGeometry format = case Map.lookup (baseMediaType format) Fact.mediaTypes of
+  Just (_, Derived, "spatial", _) -> True
+  _ -> False
 
 cloneFormat :: Maybe Text -> Text
 cloneFormat Nothing = "text/plain"
 cloneFormat (Just format) =
   let base = baseMediaType format
    in case Map.lookup base Fact.mediaTypes of
-        Just (_, _, True) -> base
+        Just (_, _, _, True) -> base
         _ -> "text/plain"
 
 storageFileName :: Text -> Text -> Either Text Text
 storageFileName name format = case Map.lookup (baseMediaType format) Fact.mediaTypes of
   Nothing -> Left "unregistered storage media type"
-  Just (extension, _, _) ->
+  Just (extension, _, _, _) ->
     let wordsOf = filter (not . Text.null) (Text.split (\c -> not ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) (Text.toLower name))
      in Right (Text.intercalate "-" wordsOf <> extension)
 

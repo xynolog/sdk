@@ -140,9 +140,11 @@ withBusLogs live work = do
         ("the propagated emit was not written once, in the trace its request was sent with: " ++ show propagatedEmits)
         (map (Bytes.isInfixOf tracePart) propagatedEmits == [True])
       -- A content line's payload names what it reads or uploads, and nothing
-      -- else: a GET the resource, the checksum it is read by and which read it
-      -- is, or the conversation, and the run of it; a PUT the upload's name, or
+      -- else: a GET the resource, the checksum or the media type it is read by
+      -- and which read it is, or the conversation, and the run of it; a PUT the
+      -- upload's name, or
       -- the resource it adds a file to and what for, its format and storage URI,
+      -- or, of its anchored text, what that was read from,
       -- or a message's turn, name and format, or which given text it is and its
       -- format; and, when each of its files states one, its size.
       let payloadOf line = case eitherDecodeStrict' (Bytes.drop 1 (snd (Bytes.breakSubstring " {" line))) of
@@ -150,9 +152,13 @@ withBusLogs live work = do
             _ -> error "a content line has no JSON object payload"
           contentPayloads op = [payloadOf line | line <- linesSeen, Bytes.isPrefixOf (encodeUtf8 (busLineHead op "content")) line]
           named = Set.fromList . map Key.fromText
-          asked fields = and [value == (if key == "checksum" then String askedChecksum else Bool True) | (key, value) <- KM.toList fields, key `notElem` ["resourceId", "conversationId", "runId"]]
-          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["resourceId", "anchoredText"], named ["conversationId"], named ["conversationId", "runId"]]
-          uploads = concat [[named members, named ("sizeBytes" : members)] | members <- [["name", "format", "storageUri"], ["resourceId", "rel", "format", "storageUri"], ["conversationId", "turnId", "name", "format"], ["madeAs", "format"]]]
+          asked fields = and [value == saidOf key | (key, value) <- KM.toList fields, key `notElem` ["resourceId", "conversationId", "runId"]]
+          saidOf key = case key of
+            "checksum" -> String askedChecksum
+            "accept" -> String "application/vnd.xynolog.anchored-text+json"
+            _ -> Bool True
+          readKinds = [named ["resourceId"], named ["resourceId", "checksum"], named ["resourceId", "stream"], named ["resourceId", "checksum", "stream"], named ["resourceId", "accept"], named ["resourceId", "graph"], named ["resourceId", "annotations"], named ["conversationId"], named ["conversationId", "runId"]]
+          uploads = concat [[named members, named ("sizeBytes" : members)] | members <- [["name", "format", "storageUri"], ["resourceId", "rel", "format", "storageUri"], ["resourceId", "format", "rel", "contentChecksum"], ["conversationId", "turnId", "name", "format"], ["madeAs", "format"]]]
           gets = contentPayloads ServiceTelemetryLogLinesBusOpsItemGET
           puts = contentPayloads ServiceTelemetryLogLinesBusOpsItemPUT
       require
@@ -610,7 +616,6 @@ httpCases root protocol samples = do
               System.status statusNamespace >>= require "typed status changed" . (== fromFixture "StatusResponse")
           Content.getResourceGraph contents resource >>= require "typed resource graph changed" . (== fromFixture "GetResourceResponse")
           Content.getAnnotations contents resource >>= require "typed annotation response changed" . (== fromFixture "GetAnnotationsResponse")
-          Content.getAnchoredText contents resource >>= require "anchored text sum changed" . (== fromFixture "AnchoredTextAnswer")
           contextKey <- Context.newKey "HTTP consumer context"
           beforeContext <- getContext
           bracket (attachContext (Context.insert contextKey ("consumer" :: Text) beforeContext)) detachContext $ \_ ->
@@ -911,6 +916,7 @@ httpCases root protocol samples = do
           removeFile heldPath
           severalFileCases peer client queries fixtures supplied renewals clock waits
           conversationCases peer client fixtures supplied renewals clock waits
+          anchoredTextReads peer client resource
           malformed <- either (ioError . userError) pure (mkResourceId "malformed")
           malformedAnswer <- try (Content.getResourceGraph contents malformed) :: IO (Either TransportError GetResourceResponse)
           require "malformed HTTP JSON was accepted" (either ((== Code.TransportError) . transportErrorCode) (const False) malformedAnswer)
@@ -973,6 +979,7 @@ everyMember =
       putBinaryRequestOriginatedFrom = Just (ResourceOrigin {resourceOriginAddress = "https://example.org/a.txt", resourceOriginLearned = OriginLearnedRead}),
       putBinaryRequestInstrument = Just [Instrument {instrumentName = "gemma3:27b", instrumentProvider = Just "ollama", instrumentVersion = Just "1", instrumentSettings = Just (KM.fromList [("temperature", InstrumentSettingsValueNumber 0.2), ("think", InstrumentSettingsValueBoolean False), ("format", InstrumentSettingsValueText "json λ")])}],
       putBinaryRequestJobId = Just (identified (mkJobId "j1")),
+      putBinaryRequestAttempt = Just (JobAttempt 2),
       putBinaryRequestIsDraft = Just True,
       putBinaryRequestCloneToken = Just "credential-not-for-bus-log",
       putBinaryRequestArchiveOriginal = Just False
@@ -1001,6 +1008,7 @@ everyMemberForm =
       resourceUploadOriginatedFrom = Just "{\"address\":\"https://example.org/a.txt\",\"learned\":\"read\"}",
       resourceUploadInstrument = Just "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"settings\":{\"format\":\"json λ\",\"temperature\":0.2,\"think\":false},\"version\":\"1\"}]",
       resourceUploadJobId = Just (identified (mkJobId "j1")),
+      resourceUploadAttempt = Just "2",
       resourceUploadIsDraft = Just "true",
       resourceUploadCloneToken = Just "credential-not-for-bus-log",
       resourceUploadArchiveOriginal = Just "false"
@@ -1110,12 +1118,63 @@ severalFileCases peer client queries fixtures supplied renewals clock waits = do
     (map sentMembers unspoken == [statedMembers captionForm {representationUploadFormat = "application/vnd.apple.drawing", representationUploadRel = AddedRepresentationRoleSource, representationUploadStorageUri = "file://uploads/sketch.drawing", representationUploadLanguage = Nothing, representationUploadInstrument = Just "[{\"name\":\"Apple Pencil\"}]", representationUploadFile = Binary sketchBytes}])
   void (Content.putRepresentation contents identity sketch {putRepresentationRequestFile = Produced Nothing (openingOf sketchBytes)} (const (pure ())))
 
+  reach peer "a resource's anchored text"
+  let packed = "{\"declined\":\"no-text-layer\"}"
+      readFrom = Text.replicate 8 "9f86d081"
+      another = Text.replicate 8 "60303ae2"
+      least =
+        PutAnchoredTextRequest
+          { putAnchoredTextRequestFile = Content.byteSourceOf packed,
+            putAnchoredTextRequestInstrument = Nothing,
+            putAnchoredTextRequestJobId = Nothing,
+            putAnchoredTextRequestAttempt = Nothing,
+            putAnchoredTextRequestContentChecksum = readFrom,
+            putAnchoredTextRequestReplaces = Nothing,
+            putAnchoredTextRequestLanguage = Just ""
+          }
+      leastForm =
+        AnchoredTextUpload
+          { anchoredTextUploadFormat = AnchoredTextFieldsFormatApplicationVndXynologAnchoredTextPlusJson,
+            anchoredTextUploadRel = AnchoredTextFieldsRelAnchoredText,
+            anchoredTextUploadContentChecksum = readFrom,
+            anchoredTextUploadReplaces = Nothing,
+            anchoredTextUploadJobId = Nothing,
+            anchoredTextUploadAttempt = Nothing,
+            anchoredTextUploadLanguage = Nothing,
+            anchoredTextUploadInstrument = Nothing,
+            anchoredTextUploadFile = Binary packed
+          }
+      whole' =
+        least
+          { putAnchoredTextRequestFile = Produced Nothing (openingOf packed),
+            putAnchoredTextRequestInstrument = Just [Instrument {instrumentName = "tesseract", instrumentProvider = Nothing, instrumentVersion = Just "5.5", instrumentSettings = Nothing}],
+            putAnchoredTextRequestJobId = Just (identified (mkJobId "job-1")),
+            putAnchoredTextRequestAttempt = Just (JobAttempt 3),
+            putAnchoredTextRequestReplaces = Just another,
+            putAnchoredTextRequestLanguage = Just "es"
+          }
+      wholeForm =
+        leastForm
+          { anchoredTextUploadInstrument = Just "[{\"name\":\"tesseract\",\"version\":\"5.5\"}]",
+            anchoredTextUploadJobId = Just (identified (mkJobId "job-1")),
+            anchoredTextUploadAttempt = Just "3",
+            anchoredTextUploadReplaces = Just another,
+            anchoredTextUploadLanguage = Just "es"
+          }
+  (texts, sentTexts) <- withUploads peer (forM [least, whole'] (\asked -> reporting (Content.putAnchoredText contents identity asked)))
+  require "an anchored text's upload did not give the gateway's whole answer" (map fst texts == replicate 2 (fromFixture "AddRepresentationResponse"))
+  require ("an anchored text's upload did not report its count and its resource: " ++ show (map snd texts)) (and (zipWith (\total (_, notices) -> reportsAll total (toInteger (Bytes.length packed)) identity notices) [Just (toInteger (Bytes.length packed)), Nothing] texts))
+  require "an anchored text was not sent to its resource's representations" (map (field "path") sentTexts == replicate 2 (Just (String "/resources/added_to-1/representations")))
+  require ("an anchored text's form does not state its type, its role and what it was given: " ++ show (map sentMembers sentTexts)) (map sentMembers sentTexts == map statedMembers [leastForm, wholeForm])
+  require ("an anchored text was not sent named by its role, as its type: " ++ show (map filesOf sentTexts)) (map filesOf sentTexts == replicate 2 [("file", ("anchored-text", "application/vnd.xynolog.anchored-text+json"))])
+
   reach peer "an instrument that has no JSON text"
   let immense = Just [Instrument {instrumentName = "gemma3:27b", instrumentProvider = Nothing, instrumentVersion = Nothing, instrumentSettings = Just (KM.singleton "temperature" (InstrumentSettingsValueNumber 1e400))}]
   forM_
     [ ("an upload's", void (Content.putBinary contents (bringing Nothing) {putBinaryRequestInstrument = immense} (const (pure ())))),
       ("a further file's", void (Content.putBinary contents (bringing (Just [sketch {putRepresentationRequestInstrument = immense}])) (const (pure ())))),
-      ("an added file's", void (Content.putRepresentation contents identity sketch {putRepresentationRequestInstrument = immense} (const (pure ()))))
+      ("an added file's", void (Content.putRepresentation contents identity sketch {putRepresentationRequestInstrument = immense} (const (pure ())))),
+      ("an anchored text's", void (Content.putAnchoredText contents identity least {putAnchoredTextRequestInstrument = immense} (const (pure ()))))
     ]
     $ \(whose, uploading) -> do
       (outcome, reached) <- withUploads peer (try uploading)
@@ -1230,6 +1289,46 @@ everyMessageForm =
       messageUploadRunId = Just (identified (mkRunId "run-1")),
       messageUploadInstrument = Just "[{\"name\":\"gemma3:27b\",\"provider\":\"ollama\"}]"
     }
+
+-- | A resource's anchored text is one request, for its media type. Why there is none is an answer, and no failure; what
+-- does not say so is a failure of the read, told once. A description is asked for by its media type at the same address.
+anchoredTextReads :: Peer -> Client.Client -> ResourceId -> IO ()
+anchoredTextReads peer client resource = do
+  reach peer "a resource's anchored text by its media type"
+  let contents = Client.content client
+      absent = Right . AnchoredTextAnswerAnchoredTextAbsent . AnchoredTextAbsent
+      said code = object ["error" .= ("No" :: Text), "code" .= (code :: Text)]
+      wordless = object ["error" .= ("No" :: Text)]
+      reads' =
+        [ (200, object ["declined" .= ("no-text-layer" :: Text)], Right (AnchoredTextAnswerExtractionDeclined (ExtractionDeclined ExtractionDeclinedKindDeclined ExtractionDeclinedReasonNoTextLayer))),
+          (406, said "not-yet", absent AnchoredTextAbsentKindNotYet),
+          (406, said "no-such-type", absent AnchoredTextAbsentKindNoMap),
+          (404, said "representation", absent AnchoredTextAbsentKindNoMap),
+          (404, said "resource", Left Code.TransportNotFound),
+          (404, wordless, Left Code.TransportNotFound),
+          (404, String "no such page", Left Code.TransportNotFound),
+          (404, said "not-yet", Left Code.TransportNotFound),
+          (406, wordless, Left Code.TransportError),
+          (403, said "representation", Left Code.TransportForbidden),
+          (200, String "no text at all", Left Code.TransportError)
+        ] ::
+          [(Int, Value, Either Code.TransportCode AnchoredTextAnswer)]
+  asked <- length . values "requests" <$> readState peer
+  postControl peer "/test/config" (object ["textAnswers" .= [(status, answer) | (status, answer, _) <- reads']])
+  Transport.errors (Client.transport client) $ \failures -> do
+    refused <- fmap concat . forM reads' $ \(status, answer, expected) -> do
+      found <- try (Content.getAnchoredText contents resource)
+      require ("an anchored text answered " ++ show (status, answer) ++ " was read otherwise: " ++ show found) (either (Left . transportErrorCode) Right found == expected)
+      pure (either pure (const []) found)
+    told <- Stream.toList_ (Stream.take (length refused) failures)
+    require ("the reads that failed are not the ones told of: " ++ show (refused, told)) (told == refused)
+  _ <- Content.getResourceGraph contents resource
+  sent <- drop asked . values "requests" <$> readState peer
+  require
+    ("a text or a description was asked for otherwise: " ++ show sent)
+    ( [(field "path" request, field "headers" request >>= field "accept") | request <- sent]
+        == [(Just (String ("/resources/" <> resourceIdValue resource)), Just (String accept)) | accept <- map (const "application/vnd.xynolog.anchored-text+json") reads' ++ ["application/ld+json"]]
+    )
 
 -- | The uploads of a message and of a text a model is given, and the reads of a conversation and of a run.
 conversationCases :: Peer -> Client.Client -> Map.Map Text Value -> TVar (Maybe Text) -> IORef [Text] -> TVar Integer -> TVar (Set.Set Integer) -> IO ()

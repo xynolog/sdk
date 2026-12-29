@@ -27,6 +27,7 @@ import type { Observable } from 'rxjs';
 
 import type {
   AddRepresentationResponse,
+  AnchoredTextAnswer,
   Conversation,
   ConversationId,
   ConversationRunDetail,
@@ -34,6 +35,7 @@ import type {
   PutBinaryRequest,
   PutGivenTextRequest,
   PutMessageRequest,
+  PutAnchoredTextRequest,
   PutRepresentationRequest,
   ResourceRepresentationStream,
   UploadProgressProgress,
@@ -45,7 +47,6 @@ import type {
   StatusResponse,
   UserResponse,
   ConnectionState,
-  AnchoredTextAnswer,
   ResourceId,
   ResourceRepresentation,
   RunId,
@@ -307,6 +308,19 @@ export interface IContentTransport {
   ): Promise<AddRepresentationResponse>;
 
   /**
+   * Add the anchored text of a file whose bytes are not its text, such as a
+   * PDF, to the resource that shows it. `request.contentChecksum` names the
+   * bytes it was read from, and `request.replaces` the anchored text of theirs
+   * it takes the place of. The answer is its representation: of a text the
+   * resource held already, the one that held it.
+   */
+  putAnchoredText(
+    resourceId: ResourceId,
+    request: PutAnchoredTextRequest,
+    options?: PutBinaryOptions,
+  ): Promise<AddRepresentationResponse>;
+
+  /**
    * Make a message, and add it to the conversation as the turn. The answer
    * names the resource the message is. The two ids are the upload's name, so
    * the same message put to the same turn again is that turn.
@@ -338,10 +352,19 @@ export interface IContentTransport {
   ): Promise<ResourceRepresentationStream>;
 
   /**
+   * A resource's anchored text, unpacked: the one read from its display's
+   * present bytes, or why there is none. The HTTP transport asks the gateway's
+   * `GET /resources/:id` for it by its media type.
+   */
+  getAnchoredText(
+    resourceId: ResourceId,
+    options?: { auth?: AccessToken },
+  ): Promise<AnchoredTextAnswer>;
+
+  /**
    * Fetch the resource's JSON-LD metadata graph (descriptor + annotations).
-   * The HTTP transport dereferences
-   * `GET /resources/:id/jsonld` (the LD face an external linked-data client
-   * sees).
+   * The HTTP transport asks `GET /resources/:id` for `application/ld+json`, as
+   * an external linked-data client does.
    */
   getResourceGraph(
     resourceId: ResourceId,
@@ -358,19 +381,6 @@ export interface IContentTransport {
     resourceId: ResourceId,
     options?: { auth?: AccessToken },
   ): Promise<GetAnnotationsResponse>;
-
-  /**
-   * Fetch the resource's anchored text: the text extracted from its content,
-   * with where each run of it is on a page, or a stored decline. A read of
-   * content, as large as its document. The HTTP transport asks the gateway's
-   * `GET /resources/:id/anchored-text`. An absence is an answer and never a
-   * failure, and its `kind` says whether to ask again: `not-yet` does,
-   * `no-map` and `unknown` do not.
-   */
-  getAnchoredText(
-    resourceId: ResourceId,
-    options?: { auth?: AccessToken },
-  ): Promise<AnchoredTextAnswer>;
 
   /**
    * Fetch a conversation: its turns, and the runs over it. It grows without a

@@ -5,6 +5,7 @@ import NIOHTTP1
 import NIOPosix
 import Synchronization
 import Testing
+import XynologProtocolData
 
 @testable import Xynolog
 @testable import XynologTesting
@@ -420,8 +421,10 @@ private final class PersonGateway: Sendable {
         state.withLock { state in
           state.subscriptions.append(subscription)
           state.streams.append(respond)
+          // Another connection's event can be written on the stream once the lock is let go, so its
+          // head goes before.
+          respond(.streamOpened)
         }
-        respond(.streamOpened)
       } catch {
         fault("an unreadable subscription: \(error)")
         respond(.json(400, Data()))

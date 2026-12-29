@@ -7,6 +7,7 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireEnum]
 public enum BusResumeGapReason
 {
+    [global::System.Text.Json.Serialization.JsonStringEnumMemberName("no-last-event-id")] NoLastEventId,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("unparseable-last-event-id")] UnparseableLastEventId,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("scope-mismatch")] ScopeMismatch,
     [global::System.Text.Json.Serialization.JsonStringEnumMemberName("retention-exceeded")] RetentionExceeded,

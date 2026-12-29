@@ -66,7 +66,7 @@ interface SvgDrawingCanvasProps {
 /**
  * SVG-based drawing canvas for creating image annotations with shapes
  *
- * The canvas asks for the image's anchored text as soon as it has a session,
+ * The canvas looks for the image's anchored text as soon as it has a session,
  * and takes a drawing only while it holds that text: whatever `drawingMode`
  * it is given, a drag draws nothing until then. It says which it is on its
  * own element, as `data-annotate-deferred`.
@@ -89,8 +89,8 @@ export function SvgDrawingCanvas({
   const { hoverDelayMs } = useHoverDelay();
   // A person may draw only while the canvas holds the image's text. The quote
   // of an annotation is cut from the text when the annotation is made and
-  // never again, so nothing is made before the answer is in. Today an image's
-  // text is empty (its media type has none), so a shape on one has no quote,
+  // never again, so nothing is made before it is known what the text is. Today
+  // an image has none, as its media type says, so a shape on one has no quote,
   // and the canvas reads nothing out of the text it holds.
   const anchoredText = useAnchoredText(session, resourceUri);
   const drawing = anchoredText.status === 'held' ? drawingMode : null;

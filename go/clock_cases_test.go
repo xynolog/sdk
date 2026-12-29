@@ -37,7 +37,6 @@ import (
 	xynolog "github.com/xynolog/sdk/go"
 	"github.com/xynolog/sdk/go/api"
 	"github.com/xynolog/sdk/go/bus"
-	"github.com/xynolog/sdk/go/discovery"
 	"github.com/xynolog/sdk/go/internal/protocolroot"
 	"github.com/xynolog/sdk/go/protocoldata"
 	"github.com/xynolog/sdk/go/xynologtest"
@@ -400,7 +399,7 @@ func unansweredEmit(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSub
 	transport := gateway.transport(t)
 	// Its attempts are cut before the transport closes.
 	background(t, func(ctx context.Context) {
-		_, _, err := transport.Emit(ctx, bus.BeckonHover.Channel(), map[string]any{"annotationId": "ann-1"}, api.Envelope{})
+		_, _, err := transport.Emit(ctx, bus.BeckonSparkle.Channel(), map[string]any{"annotationId": "ann-1"}, api.Envelope{})
 		if ctx.Err() == nil {
 			t.Errorf("the emit ended before the case did: %v", err)
 		}
@@ -765,103 +764,22 @@ func renewalSubject(t *testing.T, given protocoldata.ClientClockCasesGiven) cloc
 
 // ── A worker's claims ───────────────────────────────────────────────────
 
-// claimedJob is the job a dispatcher with one job answers job:claim with.
-const claimedJob = `{"status":"running","metadata":{"id":"job-1","type":"mark","userId":"did:web:example.org:users:alice",` +
-	`"created":"2026-10-01T00:00:00.000Z","revision":2,"retryCount":0,"maxRetries":1},"params":{"resourceId":"res-1","motivation":"highlighting"},` +
-	`"startedAt":"2026-10-01T00:00:01.000Z","progress":{}}`
-
 func heldJobStall(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
-	transport := xynologtest.NewFaultyTransport(xynologtest.FaultyConfig{Channels: xynolog.JobClaimChannels, MakeResponse: func(operation bus.Channel, payload json.RawMessage) (json.RawMessage, error) {
-		if operation == bus.JobClaim.Request().Channel() {
-			return json.RawMessage(claimedJob), nil
-		}
-		return xynologtest.RefuseUnscriptedOperation(operation, payload)
-	}})
-	client, _ := worldOver(t, transport, xynolog.DefaultClientTiming())
-	var marks []api.JobFilter
-	if err := json.Unmarshal([]byte(`[{"jobType":"mark","params":{"motivation":"highlighting"}}]`), &marks); err != nil {
-		t.Fatal(err)
-	}
-	claims := client.Job.Claim(api.ClaimOptions{Accepts: marks})
-	held := make(chan xynolog.HeldJob, 1)
-	ranged := make(chan struct{})
-	t.Cleanup(func() { <-ranged })
+	w := newQueueWorld(t)
+	w.offer(highlightJobs("job-1")...)
+	claims := w.claims(marking("highlighting"))
+	stalled := claims.Stalled()
 	var stalls atomic.Int64
-	heard := make(chan struct{})
-	t.Cleanup(func() { <-heard })
-	t.Cleanup(claims.Close)
-	go func() {
-		defer close(heard)
-		for range claims.Stalled() {
+	background(t, func(context.Context) {
+		for range stalled {
 			stalls.Add(1)
 		}
-	}()
-	go func() {
-		defer close(ranged)
-		for job, err := range claims.All() {
-			if err != nil {
-				t.Errorf("a claim was refused: %v", err)
-				continue
-			}
-			select {
-			case held <- job:
-			default:
-				t.Errorf("a second job was handed out: %s", job.JobId())
-			}
-		}
-	}()
-	synctest.Wait()
-	var job xynolog.HeldJob
-	select {
-	case job = <-held:
-	default:
-		t.Fatal("no job was claimed at the case's start")
-	}
+	})
+	job := readerOf(t, claims).job()
 	return clockSubject{
 		counted: func() int { return int(stalls.Load()) },
 		act:     func() error { return job.Progress(context.Background(), api.JobProgress{Percentage: 50}) },
 	}
-}
-
-// ── Discovery ───────────────────────────────────────────────────────────
-
-// launcherDocument is a launcher's document: one managed knowledge base at
-// the first read, and unchanged at every read after it.
-type launcherDocument struct {
-	reads        atomic.Int64
-	first, after api.DiscoveryRead
-}
-
-func (d *launcherDocument) Read(context.Context) (api.DiscoveryRead, error) {
-	if d.reads.Add(1) == 1 {
-		return d.first, nil
-	}
-	return d.after, nil
-}
-
-func discoverySubject(t *testing.T, _ protocoldata.ClientClockCasesGiven) clockSubject {
-	document := &launcherDocument{}
-	did, err := api.ParseKbDid("did:web:example.org:kb-a")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := document.first.From(api.DiscoveryManaged{Kbs: []api.DiscoveredKB{{
-		Host: "localhost", Port: 4000, Placement: api.KbPlacementLocal, ManagedBy: "xynolog-launcher", Did: did,
-	}}}); err != nil {
-		t.Fatal(err)
-	}
-	if err := document.after.From(api.DiscoveryUnchanged{}); err != nil {
-		t.Fatal(err)
-	}
-	background(t, func(ctx context.Context) {
-		for _, err := range discovery.SubscribeDiscovery(ctx, document, discovery.DiscoveryInterval) {
-			if err != nil {
-				t.Error(err)
-				return
-			}
-		}
-	})
-	return clockSubject{counted: func() int { return int(document.reads.Load()) }}
 }
 
 // ── A client's queries and caches ───────────────────────────────────────
@@ -926,7 +844,6 @@ var clockSubjects = map[protocoldata.ClientClockCasesSubject]func(t *testing.T, 
 	"renewal":                renewalSubject,
 	"deviceGrant":            deviceGrant,
 	"heldJobStall":           heldJobStall,
-	"discovery":              discoverySubject,
 	"invalidationWindow":     invalidationWindow,
 	"saveDebounce":           saveDebounce,
 	"unansweredRequest":      unansweredRequest,

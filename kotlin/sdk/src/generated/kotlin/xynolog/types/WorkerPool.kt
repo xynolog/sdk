@@ -8,7 +8,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** The shared worker that does knowledge bases' jobs: its image, its memory and its log level. They are shared, not any knowledge base's, so its document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's jobs are done when its Inference document gives a job an engine. A worker needs only the Gateway, and an issuer's token with the worker's role. */
+/** The workers that do knowledge bases' jobs on one machine: how each runs, and those the machine itself provides. They are shared, not any knowledge base's, so their document is kept in the launcher's state home, in `stack/workers.yaml`, not in a knowledge base's repository. A knowledge base's Inference documents define the others: `local`, which does its jobs with the one its stack starts on, and one for each other document that gives a job an engine and whose name a worker can have, called by that name. Each worker is a process and an account of its own, and serves the knowledge bases it is switched on for. A worker needs only the Gateway, and an account of its own at each knowledge base's issuer. */
 @Generated
 @Serializable
 public data class WorkerPool(
@@ -16,7 +16,7 @@ public data class WorkerPool(
     @EncodeDefault
     public val kind: WorkerPoolKind = WorkerPoolKind.WorkerPool,
     public val metadata: Metadata,
-    /** How the worker runs. */
+    /** How each worker runs, and the workers this machine provides. */
     public val spec: WorkerPoolSpec,
 ) {
     /** How Java makes a `WorkerPool`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */

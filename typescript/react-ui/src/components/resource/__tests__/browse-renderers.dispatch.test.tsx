@@ -3,7 +3,7 @@
  * and the session.
  *
  * An ImageBrowseRenderer that destructures only content/mimeType and mounts a
- * bare ImageViewer leaves shape annotations invisible in browse mode. The
+ * bare <img> leaves shape annotations invisible in browse mode. The
  * renderer mounts the read-only annotation canvas (drawingMode=null), WITH
  * the session extension on MediaRendererProps — so clicks/hover route in
  * browse mode too, for the PDF renderer as well.

@@ -18,7 +18,7 @@ let json_number_cases = Protocol_data.json_number_cases Protocol_root.root
 module Models = Xynolog.Models
 module Anchor_rect = Xynolog.Records.Anchor_rect
 module Lines = Xynolog.Service_tables.Service_telemetry_log_lines
-module Progress_command = Xynolog.Records.Job_report_progress_command
+module Progress = Xynolog.Records.Job_progress
 module Cache = Xynolog.State_units.Cache
 
 let rect x =
@@ -84,18 +84,18 @@ let refused write () =
 (* A named number member of a generated type, as Worker.progress emits it. *)
 let progress percentage =
   Yojson.Raw.to_string
-    (Progress_command.to_json
-       Progress_command.
-         {
-           field_user_id = None;
-           resource_id = "res-1";
-           job_id = "job-1";
-           job_type = Xynolog.Enums.Job_type.Mark;
-           attempt = None;
-           annotation_id = None;
-           percentage;
-           progress = None;
-         })
+    (Progress.to_json
+       {
+         percentage;
+         message = None;
+         current = None;
+         processed = None;
+         total = None;
+         entities_found = None;
+         entities_expected = None;
+         entities_emitted = None;
+         completed_items = None;
+       })
 
 (* A setting of an instrument, as an upload states it. *)
 let setting value =

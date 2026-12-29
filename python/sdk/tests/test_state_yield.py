@@ -12,19 +12,21 @@ from collections.abc import AsyncIterable, Callable, Mapping, Sequence
 from typing import NoReturn, final, override
 
 from aio import run, soon, turns
+from kb import job_held
 from pydantic import JsonValue
 
 from xynolog.channels import BRIDGED_CHANNELS
-from xynolog.identifiers import JobId
+from xynolog.model import written
 from xynolog.namespaces.yield_ import YieldNamespace
 from xynolog.state import YieldStateUnit
 from xynolog.testing import FaultyTransport, create_test_client
 from xynolog.testing.axioms import AxiomSubject, Fresh, assert_state_unit_axioms
 from xynolog.timing import ClientTiming
 from xynolog.transport import Frame
-from xynolog.types import GatheredContext, GenerationJobParams, JobProgress
+from xynolog.types import GatheredContext, GenerationJobParams
 
 PARAMS = GenerationJobParams(
+    yields="resource",
     title="A title",
     storage_uri="file://generated.md",
     context=GatheredContext.model_validate(
@@ -49,7 +51,7 @@ def test_generate_takes_what_yield_delegate_takes() -> None:
 
 @final
 class Yields(AxiomSubject[YieldStateUnit]):
-    """How the axioms reach a yield unit: five states, a run to begin and its display to dismiss, and its client."""
+    """How the axioms reach a yield unit: three states, a run to begin and its job to dismiss, and its client."""
 
     @override
     def setup(self) -> Fresh[YieldStateUnit]:
@@ -58,11 +60,11 @@ class Yields(AxiomSubject[YieldStateUnit]):
 
     @override
     def surfaces(self, unit: YieldStateUnit) -> Sequence[AsyncIterable[object]]:
-        return (unit.is_generating, unit.progress, unit.outcome, unit.failure, unit.job_id)
+        return (unit.is_generating, unit.job, unit.failure)
 
     @override
     def invocations(self, unit: YieldStateUnit) -> Sequence[Callable[[], object]]:
-        return (lambda: unit.generate(PARAMS), unit.dismiss_progress)
+        return (lambda: unit.generate(PARAMS), unit.dismiss_job)
 
 
 def test_yield_keeps_the_state_unit_axioms() -> None:
@@ -78,34 +80,29 @@ def test_a_run_whose_follower_ends_on_an_error_that_is_no_follower_s_is_ended_al
 
     async def scenario() -> None:
         transport = FaultyTransport([], make_response=unanswerable, channels=BRIDGED_CHANNELS)
-        transport.queue_reply("job:create", [{"jobId": "job-1"}])
+        transport.queue_reply("job:create", [job_held("pending", "yield", revision=1)])
         made = create_test_client(timing=ClientTiming(), transport=transport)
         async with made.client, YieldStateUnit(made.client, "en") as unit:
             before = asyncio.all_tasks()
             unit.generate(PARAMS)
             (following,) = asyncio.all_tasks() - before
             await turns()
-            progress: dict[str, JsonValue] = {
-                "resourceId": "res-1",
-                "jobId": "job-1",
-                "jobType": "yield",
-                "percentage": 5,
-                "progress": {"percentage": 5},
-            }
-            transport.deliver(Frame(channel="job:report-progress", payload=progress))
+            running = job_held("running", "yield")
+            transport.deliver(Frame(channel="job:announce", payload={"jobId": "job-1", "job": running}))
             await turns()
-            under_way = (unit.is_generating.value, unit.progress.value, unit.job_id.value)
-            assert under_way == (True, JobProgress(percentage=5), JobId("job-1"))
+            held, generating = unit.job.value, unit.is_generating.value
+            assert generating
+            assert held is not None
+            assert written(held) == running
 
-            # A report that names no job has the follower ask, and the ask fails with an error that is none of a follower's.
-            transport.deliver(Frame(channel="job:report-progress", payload={name: progress[name] for name in progress if name != "jobId"}))
+            # A stream that opens again has the follower ask, and the ask fails with an error that is none of a follower's.
+            transport.set_state("reconnecting")
+            transport.set_state("open")
             (ended,) = await soon(asyncio.gather(following, return_exceptions=True))
             assert ended is foreign
-            # Ended as a run that failed is, with no failure of a follower's to say why.
+            # Nothing is under way, the job is as it was seen last, and there is no failure of a follower's to say why it ended.
             assert not unit.is_generating.value
-            assert unit.progress.value is None
-            assert unit.outcome.value is None
+            assert unit.job.value is held
             assert unit.failure.value is None
-            assert unit.job_id.value is None
 
     run(scenario())

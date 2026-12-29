@@ -9,9 +9,9 @@ export interface UseEnginesResult {
 }
 
 /**
- * The KB's engines — each a provider and a model, with the jobs the KB's
- * Inference document has it used for and, when discovery could answer, its
- * context and output ceilings.
+ * The KB's engines — each a provider and a model with, when discovery could
+ * answer, its context and output ceilings. What each is used for, the workers
+ * that have it say (`useJobWorkers`).
  *
  * Takes the client explicitly rather than reaching for `useXynolog()`, matching
  * `useMediaUrl`: a bring-your-own-session host can use it with a bare

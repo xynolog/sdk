@@ -6,14 +6,12 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a `mark` job reports when it has done its work, whatever its motivation. */
+/** What a `mark` job reports when it has done its work, whatever its motivation. How many annotations were made is no part of it: the record says that. */
 @Generated
 @Serializable
 public data class MarkJobDone(
     /** How many annotations were proposed, before any was checked against the text. */
     public val found: Long,
-    /** What the log holds: the annotations committed, after the ones that could not be anchored were dropped and repeats were collapsed. */
-    public val persisted: Long,
     /** How many of the proposed could not be anchored in the text. Absent means none. */
     public val errors: Long? = null,
     /** The annotations persisted per category. A tagging job's; absent from every other. */
@@ -27,7 +25,6 @@ public data class MarkJobDone(
     /** How Java makes a `MarkJobDone`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val found: Long,
-        private val persisted: Long,
     ) {
         private var errors: Long? = null
         private var byCategory: kotlin.collections.Map<String, Long>? = null
@@ -39,12 +36,12 @@ public data class MarkJobDone(
         public fun underReportedPieces(underReportedPieces: Long?): Builder = apply { this.underReportedPieces = underReportedPieces }
         public fun uncheckedPieces(uncheckedPieces: Long?): Builder = apply { this.uncheckedPieces = uncheckedPieces }
 
-        public fun build(): MarkJobDone = MarkJobDone(found = found, persisted = persisted, errors = errors, byCategory = byCategory, underReportedPieces = underReportedPieces, uncheckedPieces = uncheckedPieces)
+        public fun build(): MarkJobDone = MarkJobDone(found = found, errors = errors, byCategory = byCategory, underReportedPieces = underReportedPieces, uncheckedPieces = uncheckedPieces)
     }
 
     public companion object {
         /** A builder of a `MarkJobDone` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(found: Long, persisted: Long): Builder = Builder(found, persisted)
+        public fun builder(found: Long): Builder = Builder(found)
     }
 }

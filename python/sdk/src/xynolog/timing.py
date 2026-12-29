@@ -18,21 +18,15 @@ from typing import Final, final
 from xynolog.types import RetryBudget
 
 __all__ = [
-    "ANCHORED_TEXT_REASK_MS",
     "CHECKS_AT_ONCE_COUNT",
     "ClientTiming",
     "DEGRADED_THRESHOLD_MS",
-    "DELEGATE_SILENCE_MS",
     "DEVICE_POLL_FLOOR_MS",
     "DEVICE_POLL_MS",
     "DEVICE_SLOW_DOWN_MS",
-    "DISCOVERY_INTERVAL_MS",
     "EMIT_TIMEOUT_MS",
     "ERRORS_KEPT_FOR_FIRST_READER_COUNT",
-    "GENERATED_TEXT_ASKS_COUNT",
-    "GENERATION_STALL_ASSUMED_TOKENS_COUNT",
-    "GENERATION_STALL_FLOOR_MS",
-    "GENERATION_STALL_PER_TOKEN_MS",
+    "GENERATION_TOKENS_COUNT",
     "HELD_JOB_STALL_CHECK_MS",
     "HELD_JOB_STALL_MS",
     "HOVER_DELAY_MS",
@@ -43,10 +37,12 @@ __all__ = [
     "JOB_CLAIM_TIMEOUT_MS",
     "MARK_COMMIT_AGAIN_MS",
     "MARK_COMMIT_TIMEOUT_MS",
+    "MAX_GENERATED_BYTES_COUNT",
     "MAX_RECONNECT_MS",
     "MAX_STORED_BYTES_COUNT",
     "MIN_REFRESH_DELAY_MS",
     "PDF_COMPILE_TIMEOUT_MS",
+    "READER_TIMEOUT_MS",
     "RECONNECT_DEBOUNCE_MS",
     "REFRESH_BEFORE_EXP_MS",
     "REFRESH_RETRY",
@@ -136,37 +132,21 @@ MAX_STORED_BYTES_COUNT: Final = 2097152
 # for a stream nobody reads, which would otherwise keep everything it says until it ends.
 ERRORS_KEPT_FOR_FIRST_READER_COUNT: Final = 100
 
-# The shortest a client waits, with a generation it follows running and saying nothing, before
-# it asks for the job to be cancelled and gives up on it. The time a job waits for a worker is
-# not counted. A floor, so a job that says nothing at all once it runs is caught whatever its
-# size.
-GENERATION_STALL_FLOOR_MS: Final = 120000
+# The length of a generation whose request states no `maxTokens`: what its worker asks of its
+# model (contract/WORKER-SERVICE.md Y2).
+GENERATION_TOKENS_COUNT: Final = 500
 
-# How long a followed generation that runs may be silent for each token it was asked for. A
-# generation says nothing while its model writes, so the wait grows with the length of what was
-# asked: four thousand tokens allow five minutes. The floor applies below it.
-GENERATION_STALL_PER_TOKEN_MS: Final = 75
-
-# The length assumed of a generation whose request states no `maxTokens`: the worker's own
-# ceiling for one. At this length the floor decides the wait.
-GENERATION_STALL_ASSUMED_TOKENS_COUNT: Final = 500
-
-# How long a delegated job a client's state is following may say nothing before that state says
-# the job has gone quiet (`mark:delegate-timeout`). Not a deadline on the job: the job goes on,
-# the state keeps following it, and a completion that arrives later still ends it. Above
-# `inferenceHeartbeatMs`, so reaching it means silence and not a long call.
-DELEGATE_SILENCE_MS: Final = 180000
-
-# How long a party that takes jobs waits for the answer to one claim (`job:claim`), from the
-# call and its emit included, as `busRequestTimeoutMs` is for any request. A claim is answered
-# at once, with a job or with nothing pending; one still unanswered here is given up and
-# reported as a refusal, and the party asks again at its next idle moment.
+# How long a party that takes jobs waits for the queue's answer: to a claim (`job:claim`), to
+# what it says of its workers (`job:register-workers`) and to the end of an attempt
+# (`job:settle`). It is from the call, its emit included, as `busRequestTimeoutMs` is for any
+# request. The dispatcher answers sooner, also where the record does not answer it. One still
+# unanswered here is given up, and made again after `jobAskAgainMs`.
 JOB_CLAIM_TIMEOUT_MS: Final = 10000
 
-# How long a held job may show no activity (its claim, a progress report, its settle) before
-# whoever holds it calls it stalled. Not a limit on how long a job runs: one that keeps
-# reporting is never stalled. The dispatcher's own sweep of running jobs is the backstop for a
-# holder too wedged to notice.
+# How long a held job may show no activity (its claim, a progress report, a checkpoint, a
+# commit) before the program that holds it calls it stalled. Not a limit on how long a job runs:
+# one that keeps reporting is never stalled. It is a program's watch over its own work: the
+# dispatcher has none.
 HELD_JOB_STALL_MS: Final = 900000
 
 # How often a party that holds a job looks at how long it has shown no activity.
@@ -188,15 +168,6 @@ MARK_COMMIT_TIMEOUT_MS: Final = 60000
 # `bus.timeout` nothing more is waited.
 MARK_COMMIT_AGAIN_MS: Final = 5000
 
-# How many times a worker asks for the anchored text of a PDF it has just yielded (`GET
-# /resources/{id}/anchored-text`) before it gives up on anchoring that PDF's citations. The text
-# is the Smelter's to derive and is not there the moment the resource is. Each ask is answered
-# at once when the text is stored, and otherwise waits at the Archivist for the Smelter to say
-# it has settled the content (`smelt:settled`) before it is answered that the text is not there
-# yet. So the count bounds the whole wait, and a worker that reaches it completes the job with
-# the resource and without the citations.
-GENERATED_TEXT_ASKS_COUNT: Final = 8
-
 # How long a worker lets one run of the `typst` program go on: a compile of the source its model
 # wrote for a PDF, and the asking where that source's marks landed. One still running here is
 # ended, and the source is as one the compiler refused (WORKER-SERVICE.md Y19). Typst is a
@@ -204,6 +175,13 @@ GENERATED_TEXT_ASKS_COUNT: Final = 8
 # prose compiles in under a fifth of a second, so one that reaches this is at fault, and is not
 # only long.
 PDF_COMPILE_TIMEOUT_MS: Final = 30000
+
+# How long a worker lets a process that reads a file for its text go on over what it is asked of
+# one page, or over the words in one image (WORKER-SERVICE.md W6). One still running here is
+# ended. On a server with an AMD EPYC 7763, an ordinary page of a scan took 7 seconds, and the
+# largest image that is read, a newspaper's page full of small print, 80. So one that reaches
+# this is at fault, and is not only large, unless the machine is less than half as fast.
+READER_TIMEOUT_MS: Final = 180000
 
 # How long a worker gives one generation, from its request to the whole of its answer, with
 # every asking again of it and the waits between them (WORKER-SERVICE.md F9). One not answered
@@ -213,20 +191,13 @@ PDF_COMPILE_TIMEOUT_MS: Final = 30000
 # this (definitions/tables/worker/chunk_plan_cases.ml).
 INFERENCE_TIMEOUT_MS: Final = 600000
 
-# How often a worker says again where a job stands (`job:report-progress`) while a detection
-# awaits a generation (WORKER-SERVICE.md F9), and while a commit of a job's annotations awaits
-# the record's answer (F16). A text that is one piece crosses no boundary between pieces, so a
-# job on it would otherwise say nothing from its first asking to its last, and whoever follows
-# it would take minutes of silence for a job that died (`delegateSilenceMs`, `heldJobStallMs`).
+# How often a worker says again where a job stands (`job:report-progress`) while a job awaits a
+# generation (WORKER-SERVICE.md F9), while a commit of a job's annotations awaits the record's
+# answer (F16), and while a file is read for its text (W11, Y15). A text that is one piece
+# crosses no boundary between pieces, so a job on it would otherwise say nothing from its first
+# asking to its last: whoever follows it would not see that anybody is at work, and its own
+# worker would take it for a job that stalled (`heldJobStallMs`).
 INFERENCE_HEARTBEAT_MS: Final = 15000
-
-# How long a viewer waits before it asks again for a resource's anchored text (`GET
-# /resources/{id}/anchored-text`), after an answer that the text is not there yet or an ask that
-# got no answer. The Archivist holds an ask while the Smelter reads the content and answers as
-# soon as it has, so this wait is only for the answers that come at once: a text that is not
-# there and is not being read, and a failure. A viewer does not annotate a resource until it
-# holds the resource's text.
-ANCHORED_TEXT_REASK_MS: Final = 5000
 
 # How long a pointer rests on an annotation before the viewer says it is hovered. Shorter, and a
 # pointer crossing the page hovers everything on its way.
@@ -236,25 +207,26 @@ HOVER_DELAY_MS: Final = 150
 # is not asked for letter by letter.
 SEARCH_DEBOUNCE_MS: Final = 250
 
-# How often a launcher's discovery document is read again, unless a caller says otherwise. A
-# launcher rewrites it on every change to its stack, so a list of the knowledge bases it manages
-# is a few seconds behind at worst, and the document is not read without pause.
-DISCOVERY_INTERVAL_MS: Final = 5000
-
 # How many of the resources open in a knowledge base a registry checks against it at once when
 # its session comes up. A connection that has just opened is not handed every check together.
 CHECKS_AT_ONCE_COUNT: Final = 4
 
 # How long a service asked for its engines' limits waits for what a provider says of one
-# (WORKER-SERVICE.md M4, LIBRARIAN.md § Limits). An engine not heard of by then is left out of
-# the answer, so that one provider that is slow or gone does not keep back what the others said.
-# Whoever asks is choosing a model, and is told of the rest at once.
+# (LIBRARIAN.md § Limits). An engine not heard of by then is left out of the answer, so that one
+# provider that is slow or gone does not keep back what the others said. Whoever asks is
+# choosing a model, and is told of the rest at once.
 INFERENCE_LIMITS_TIMEOUT_MS: Final = 1500
 
 # How long a Librarian that starts waits to learn whether each of its actors' models holds a
 # reply to a schema (LIBRARIAN.md § Boot). A provider not heard of by then does not keep it from
 # starting: it logs that it does not know, and starts.
 INFERENCE_SCHEMA_TIMEOUT_MS: Final = 1500
+
+# The largest document, in bytes, a worker uploads of those it makes (WORKER-SERVICE.md Y14).
+# One larger fails its job. A worker holds what it makes in memory, beside the process that
+# makes a PDF, so this may be less than what it reads of a PDF. No honest document comes near
+# it.
+MAX_GENERATED_BYTES_COUNT: Final = 209715200
 
 # Every entry's name, as the table states it.
 TIMING_NAMES: Final[tuple[str, ...]] = (
@@ -282,26 +254,22 @@ TIMING_NAMES: Final[tuple[str, ...]] = (
     "maxStoredBytesCount",
     "errorsKeptForFirstReaderCount",
     "jobAskAgainMs",
-    "generationStallFloorMs",
-    "generationStallPerTokenMs",
-    "generationStallAssumedTokensCount",
-    "delegateSilenceMs",
+    "generationTokensCount",
     "jobClaimTimeoutMs",
     "heldJobStallMs",
     "heldJobStallCheckMs",
     "markCommitTimeoutMs",
     "markCommitAgainMs",
-    "generatedTextAsksCount",
     "pdfCompileTimeoutMs",
+    "readerTimeoutMs",
     "inferenceTimeoutMs",
     "inferenceHeartbeatMs",
-    "anchoredTextReaskMs",
     "hoverDelayMs",
     "searchDebounceMs",
-    "discoveryIntervalMs",
     "checksAtOnceCount",
     "inferenceLimitsTimeoutMs",
     "inferenceSchemaTimeoutMs",
+    "maxGeneratedBytesCount",
 )
 
 
@@ -315,7 +283,7 @@ class ClientTiming:
     invalidation_window_ms: int = 1000
     """How long bus-driven invalidations of one cache key fold together (CACHE-SEMANTICS B19). The first runs at once; any more inside the window become one refetch at its end. Each refetch is a request the session's principal pays for, and another principal's bulk write invalidates an observed key once per event."""
     job_ask_again_ms: int = 5000
-    """How long a client waits before it asks again about its jobs, after an ask that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, and one that follows every job for the list of them. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job)."""
+    """How long a client waits before it asks the queue again, after a request that failed and may yet be answered (`follow` in definitions/tables/retry/rules.ml): a job's follower for the job's status, one that follows every job for the list of them, and one that takes jobs to claim, to say who works there or to end an attempt. A client is told of every change of a job, and asks on no other clock (contract/JOBS.md § Following a job, contract/WORKER-CONTRACT.md)."""
 
 
 @final
@@ -326,7 +294,7 @@ class TransportTiming:
     emit_retry: RetryBudget = RetryBudget(attempts=4, initial_delay_ms=1000, max_delay_ms=4000)
     """The retry budget of ONE emit. Per request, never per boot pass: re-running a whole catch-up pass to recover from one refusal re-sends hundreds of emits that already succeeded. Small on purpose: an emit a caller awaits must fail while the caller still cares, and the patience for a gateway that is down belongs to the pass above it."""
     http_request_timeout_ms: int = 30000
-    """The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description or of its anchored text, a request to the issuer (its discovery, a grant, a revocation), and a read of a launcher's discovery document. Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. A read of anchored text may be held by the Archivist while the Smelter reads the content, and the gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, and the hold is shorter than `readSeconds`, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold."""
+    """The deadline on one HTTP request that is neither the stream nor an emit: one of the gateway's own operations (who a token is, a media token, the resource metadata, health, status), the wait for a resource's bytes to begin arriving, a read of a resource's description, and a request to the issuer (its discovery, a grant, a revocation). Unanswered here, the request fails as one that got no answer. It bounds the read of a refusal's body too, of such a request or of the request that opens the stream (`streamOpenTimeoutMs`): a body not read by then is the refusal with none of the gateway's words, refused, renewed or retried as any refusal is. Without it, a gateway or an issuer that accepts a connection and never answers holds a session's start, and every renewal after it, for as long as the process lives. An upload has no deadline: how long it takes is how large the resource is. The gateway waits for the Archivist as the Archivist's document states (definitions/archivist/openapi.ml): this deadline is longer than its `connectSeconds` and `readSeconds` together, which the compiler's protocol rules (`compiler/lib/protocol_rules.ml`) hold."""
     stream_open_timeout_ms: int = 30000
     """How long a client waits for the gateway to answer the request that opens its stream (POST /bus/subscribe): for the answer's status and headers. Unanswered here, the open has failed, and the stream is opened again on the backoff (`reconnectMs`), as after any open that failed. Without it, a gateway that accepts the connection and says nothing is waited on for as long as the process lives, and the stream is never opened again. The gateway answers an open as promptly as one of its own operations, so this is as long as `httpRequestTimeoutMs`. Only the answer is bounded here. An answer that refuses the open has its body read within `httpRequestTimeoutMs`, as any refusal's is: one not read by then is the refusal with none of the gateway's words. An open stream that carries nothing for a while has not failed, since a knowledge base where nothing happens has nothing to send."""
     reconnect_ms: int = 5000

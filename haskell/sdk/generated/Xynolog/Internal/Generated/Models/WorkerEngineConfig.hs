@@ -4,24 +4,18 @@
 
 module Xynolog.Internal.Generated.Models.WorkerEngineConfig (WorkerEngineConfig (..)) where
 
-import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
-import Data.Aeson.KeyMap qualified as KM
-import Data.Text (Text)
+import Data.Aeson (FromJSON (..), ToJSON (..))
 import Xynolog.Internal.Codec
-import Xynolog.Internal.Generated.Models.Engine
-import Xynolog.Internal.Generated.Models.JobFilter
+import Xynolog.Internal.Generated.Models.WorkerModelEngineConfig
+import Xynolog.Internal.Generated.Models.WorkerReaderEngineConfig
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
-data WorkerEngineConfig = WorkerEngineConfig
-  { workerEngineConfigEngine :: Engine,
-    workerEngineConfigJobs :: [JobFilter],
-    workerEngineConfigBaseUrl :: Text,
-    workerEngineConfigApiKeyEnv :: Maybe Text
-  }
-  deriving (Eq, Show)
+data WorkerEngineConfig = WorkerEngineConfigWorkerModelEngineConfig WorkerModelEngineConfig | WorkerEngineConfigWorkerReaderEngineConfig WorkerReaderEngineConfig deriving (Eq, Show)
 
-instance FromJSON WorkerEngineConfig where parseJSON = checked "WorkerEngineConfig" $ withObject "WorkerEngineConfig" (\fields -> WorkerEngineConfig <$> (fields .: "engine") <*> (fields .: "jobs") <*> (fields .: "baseUrl") <*> optional fields "apiKeyEnv")
+instance FromJSON WorkerEngineConfig where parseJSON = checked "WorkerEngineConfig" $ \value -> readMember "WorkerEngineConfig" [([Signature {signatureKind = ObjectKind, signatureRequired = ["engine", "jobs", "baseUrl"], signatureAllowed = Just ["engine", "jobs", "baseUrl", "apiKeyEnv"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], WorkerEngineConfigWorkerModelEngineConfig <$> parseJSON value), ([Signature {signatureKind = ObjectKind, signatureRequired = ["reads"], signatureAllowed = Just ["reads"], signatureFixed = [], signatureShape = Nothing, signatureValues = Nothing}], WorkerEngineConfigWorkerReaderEngineConfig <$> parseJSON value)] value
 
-instance ToJSON WorkerEngineConfig where toJSON value = Object (KM.fromList (concat [[("engine", toJSON (workerEngineConfigEngine value))], [("jobs", toJSON (workerEngineConfigJobs value))], [("baseUrl", toJSON (workerEngineConfigBaseUrl value))], optionalPair "apiKeyEnv" (workerEngineConfigApiKeyEnv value)]))
+instance ToJSON WorkerEngineConfig where
+  toJSON (WorkerEngineConfigWorkerModelEngineConfig value) = toJSON value
+  toJSON (WorkerEngineConfigWorkerReaderEngineConfig value) = toJSON value
 
 instance Held WorkerEngineConfig where heldAs _ = Component "WorkerEngineConfig"

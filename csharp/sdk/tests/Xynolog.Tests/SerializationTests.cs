@@ -12,7 +12,6 @@ public sealed class SerializationTests
     [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"parameters\":{\"nested\":[1,null,true,{\"x\":\"y\"}]},\"extension\":{\"value\":null}}")]
     [InlineData("Representation", "{\"mediaType\":\"text/plain\",\"storageUri\":\"s3://bucket/a%2Fb\",\"extension\":[null,3]}")]
     [InlineData("Instrument", "{\"name\":\"gemma3:27b\",\"provider\":\"ollama\",\"version\":\"3\",\"settings\":{\"temperature\":0.2,\"think\":false,\"quantization\":\"Q4_K_M\"}}")]
-    [InlineData("JobStoredResult", "{}")]
     [InlineData("CommandError", "{\"message\":\"no\",\"code\":\"not-found\"}")]
     public void OpenTreesAndWireSpellingRoundTrip(string schema, string source)
     {

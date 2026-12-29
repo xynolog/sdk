@@ -1,41 +1,32 @@
-import { merge } from 'rxjs';
-import { filter, map, takeUntil } from 'rxjs/operators';
 import type {
   Bus,
   ClientTiming,
-  DelegationFailureCode,
   EventBus,
-  EventMap,
-  FailedJobConclusion,
   ITransport,
   Job,
-  JobComplete,
-  JobCompleteCommand,
-  JobFailCommand,
+  JobAnnouncement,
+  JobCreateCommand,
+  JobDescription,
   JobId,
+  UserId,
 } from '@xynolog/core';
-import { BusRequestError, TransportError } from '@xynolog/core';
-import { DelegationObservable } from '../awaitable';
-import { GenerationStallError } from './generation-stall';
 import {
-  JobCancelledError,
-  JobFailedError,
-  JobFrames,
-  JobStatusAsk,
-} from './job-status';
+  BusRequestError,
+  Refused,
+  TransportError,
+  uuidV4,
+} from '@xynolog/core';
+import { DelegationObservable } from '../awaitable';
+import { JobCancelledError, JobFailedError, JobStatusAsk } from './job-status';
 
 /**
  * Why a delegated job's follower ended without its result: how the job ended
- * (a `JobFailedError`, `JobCancelledError` or `GenerationStallError`), or why
- * a request of the follower failed (a `BusRequestError` or a
- * `TransportError`). Each carries its code as a `DelegationFailureCode`.
+ * (a `JobFailedError` or a `JobCancelledError`), or why a request of the
+ * follower failed (a `BusRequestError` or a `TransportError`). Each carries
+ * its code as a `DelegationFailureCode`.
  */
 export type DelegationFailure =
-  | JobFailedError
-  | JobCancelledError
-  | GenerationStallError
-  | BusRequestError
-  | TransportError;
+  JobFailedError | JobCancelledError | BusRequestError | TransportError;
 
 /**
  * The failure a delegation's stream errored with. It errors with nothing
@@ -45,7 +36,6 @@ export function delegationFailure(error: unknown): DelegationFailure {
   if (
     error instanceof JobFailedError ||
     error instanceof JobCancelledError ||
-    error instanceof GenerationStallError ||
     error instanceof BusRequestError ||
     error instanceof TransportError
   ) {
@@ -55,275 +45,155 @@ export function delegationFailure(error: unknown): DelegationFailure {
 }
 
 /**
- * How a follower reads its job's completion as its verb's. A completion is
- * heard as a `job:complete` frame, or learned from the job as the queue has
- * it, announced or asked for. Each verb reads its own, and answers nothing for
- * another's.
+ * The asking for `job`, of `askedOf` where somebody is asked by name. Its key
+ * is made here, a new one for each: asked twice, two jobs are.
  */
-export interface DelegatedVerb<C extends JobCompleteCommand> {
-  /** What `mark` or `yield` this is, for an error's words. */
-  readonly jobType: C['jobType'];
-  /** A `job:complete` frame as this verb's, or nothing when it is another's. */
-  heard(frame: JobCompleteCommand): C | undefined;
-  /** The completion a complete job stands for, or nothing when its type or its result is another verb's. */
-  learned(job: JobComplete): C | undefined;
-}
+export const asking = (
+  job: JobDescription,
+  askedOf: UserId | undefined,
+): JobCreateCommand => ({
+  key: uuidV4(),
+  ...(askedOf === undefined ? {} : { askedOf }),
+  job,
+});
 
 /**
- * The `job:fail` a silent worker's conclusion stands for: all it states but
- * its outcome and its requester, which a `job:fail` does not name.
- */
-function failureOf({
-  outcome: _outcome,
-  requester: _requester,
-  ...failure
-}: FailedJobConclusion): JobFailCommand {
-  return failure;
-}
-
-/**
- * Creates a job and follows it to its end: the one driver behind
- * `mark.delegate` and `yield.delegate`. A follower that ends without its
- * result errors with an error whose code is a `DelegationFailureCode`: how
- * the job ended, or why a request of the follower failed.
+ * Asks for a job and follows it to its end: the one driver behind
+ * `mark.delegate`, `yield.delegate` and `yield.delegateAnchoredText`
+ * (contract/JOBS.md § Following a job).
  *
- * It sends `job:create` with the description given, gives the queue's answer
- * as the `created` event, then gives the job's `job:report-progress` /
- * `job:complete` / `job:fail` / `job:conclude` frames as `JobEvent`s. A
- * `job:conclude` is the dispatcher's word of an end no worker says: a
- * cancellation, which ends the follow, or a silent worker's failure, which is
- * read as the `job:fail` it stands for. A frame refused on one of the
- * channels names no job: it is given as a `refused` event, and the follow
- * goes on.
+ * It gives the job, each time it learns of a change of it. The first is what
+ * the queue answered `job:create` with. It is told how its job goes, and never
+ * asks because time has passed: it reads the job as the queue has it after
+ * each change (`job:announce`), and gives each copy later than the last it
+ * gave, by `metadata.revision`. What there is to say of a job is all in it:
+ * who holds it, how far they are, that an attempt is over and why, that a stop
+ * was asked for, and how it ended.
  *
- * It reads `job:announce` as well, which gives the job as the queue has it
- * after each change, and so learns of an end whose frame was lost. It asks
- * for the job's status only when it may have missed something: its stream
- * opened again after a drop, a frame was refused, or the queue let go of the
- * job. Of the copies of the job it is given, one no later than another, by
- * `metadata.revision`, changes nothing.
+ * An announcement is a passing frame: a stream that is down when one is
+ * published does not carry it later. So the follower asks for the job's status
+ * when it may have missed something: its stream opened again after a drop, an
+ * announcement was refused, or the queue let go of the job (`JobStatusAsk`).
  *
- * The frames reach the client on the always-on global bridge: they are
+ * It listens before it asks for the job: an announcement of the job can be
+ * read from the stream beside the reply that names it. Those that arrive
+ * before the job's id is known are held, and the job's are given after the
+ * reply.
+ *
+ * It ends with its job. One that is complete is given last, and the stream
+ * completes. One that failed, or was cancelled, is given, and then the stream
+ * errors, as `JobFailedError` with the job's error or as `JobCancelledError`.
+ * An attempt that failed and is to be tried again is no end: the job waits
+ * again. A follower gives up on no job by itself, however long nothing is said
+ * of it: whoever has it may be a person, who may need days for it. One that
+ * stops following asks for nothing to be stopped.
+ *
+ * The announcements reach the client on the always-on global bridge: they are
  * emitted to every client. Nothing here joins the resource's scope
- * (`transport.subscribeToResource`): a resource's scope carries none of
- * them, and when nothing else holds that scope, joining and leaving it each
- * change the SSE channel set, which the HTTP transport applies by handing the
- * stream over to a second connection.
- *
- * `verb` reads the job's completion as its verb's. One that is another
- * verb's is not the job that was delegated. It is not a failed job either,
- * so the stream errors under the transport's code for a failure no other
- * names (`error`), as every SDK's follower does.
- *
- * `stallMs`, when given, is the ONE stall guard: it runs only while the job
- * does. A copy of the job that says `running` arms it, and each later one and
- * each report of progress arms it again; a setback, a copy that says `pending`
- * and any ending clear it. A report arms nothing that is not armed: the
- * channels have no order between them, so it may be of an attempt that is
- * over. It lives in this producer so `await`, `.run()` and a state unit's
- * drive all share it. Firing asks for the job to be cancelled, and the stream
- * errors with `GenerationStallError`.
+ * (`transport.subscribeToResource`): a resource's scope carries none of them,
+ * and when nothing else holds that scope, joining and leaving it each change
+ * the SSE channel set, which the HTTP transport applies by handing the stream
+ * over to a second connection.
  */
-export function delegated<C extends JobCompleteCommand>(
+export function delegated(
   transport: ITransport,
   wire: Bus,
   bus: EventBus,
   timing: ClientTiming,
-  job: EventMap['job:create'],
-  verb: DelegatedVerb<C>,
-  stallMs?: number,
-): DelegationObservable<C> {
-  return new DelegationObservable<C>((subscriber) => {
+  job: JobDescription,
+  askedOf: UserId | undefined,
+): DelegationObservable {
+  return new DelegationObservable((subscriber) => {
     let done = false;
-    // The end: the job's completion, read as the verb's.
-    const completed = (completion: C | undefined, from: string) => {
-      if (completion === undefined) {
-        subscriber.error(
-          new TransportError(
-            `${from} is not a completed ${verb.jobType} job's`,
-            'error' satisfies DelegationFailureCode,
-          ),
-        );
-        return;
-      }
-      subscriber.next({ kind: 'complete', data: completion });
-      subscriber.complete();
-    };
-    let stallTimer: ReturnType<typeof setTimeout> | null = null;
-    const clearStall = () => {
-      if (stallTimer) clearTimeout(stallTimer);
-      stallTimer = null;
+    let jobId: JobId | null = null;
+    /** Of the last copy of the job given. */
+    let revision = 0;
+    /** The announcements read before the job's id is known. */
+    let held: JobAnnouncement[] = [];
+
+    const failed = (error: unknown) => {
+      if (done) return;
+      done = true;
+      subscriber.error(error);
     };
 
-    // The latest copy of the job given, announced or asked for.
-    let revision = -1;
-    const given = (copy: Job) => {
+    const give = (copy: Job) => {
       if (done || copy.metadata.revision <= revision) return;
       revision = copy.metadata.revision;
-      const { id } = copy.metadata;
+      subscriber.next(copy);
       switch (copy.status) {
         case 'pending':
-          clearStall();
-          break;
         case 'running':
-          armStall(id);
-          break;
+          return;
         case 'complete':
-          cleanup();
-          completed(verb.learned(copy), `Job ${id}, as the queue has it,`);
-          break;
+          done = true;
+          subscriber.complete();
+          return;
         case 'failed':
-          cleanup();
-          subscriber.error(
-            new JobFailedError(copy.error, id, copy.failureClass),
+          failed(
+            new JobFailedError(copy.error, copy.metadata.id, copy.failureClass),
           );
-          break;
+          return;
         case 'cancelled':
-          cleanup();
-          subscriber.error(new JobCancelledError(id));
+          failed(new JobCancelledError(copy.metadata.id));
       }
     };
 
-    const status = new JobStatusAsk(
-      wire,
-      given,
-      (error) => {
-        if (done) return;
-        cleanup();
-        subscriber.error(error);
-      },
-      timing,
-    );
+    const status = new JobStatusAsk(wire, give, failed, timing);
 
-    const cleanup = () => {
-      done = true;
-      status.stop();
-      clearStall();
-    };
-
-    // Subscribe to the job lifecycle before the job exists: `JobFrames` holds
-    // what arrives until the job's id is known, and delivers only this job's.
-    const frames = new JobFrames(bus);
-    const progress$ = frames.of('job:report-progress');
-    const complete$ = frames.of('job:complete');
-    const conclude$ = frames.of('job:conclude');
-    const fail$ = merge(
-      frames.of('job:fail'),
-      conclude$.pipe(
-        filter((e) => e.outcome === 'failed'),
-        map(failureOf),
-      ),
-    );
-
-    // Only a failure the queue will not try again is an end. `takeUntil(fail$)`
-    // would silence progress on a retryable failure too, so a run that
-    // recovers would go quiet while the stream itself survives.
-    const terminalFail$ = fail$.pipe(filter((e) => e.willRetry !== true));
-
-    const armStall = (jobId: JobId) => {
-      if (stallMs === undefined) return;
-      clearStall();
-      stallTimer = setTimeout(() => {
-        cleanup();
-        void wire.request('job:cancel-requested', { jobId }).catch(() => {});
-        // subscriber.error runs the producer teardown, which unsubscribes
-        // the lifecycle subs — no manual unsubscribe needed here.
-        subscriber.error(new GenerationStallError(stallMs, jobId));
-      }, stallMs);
-    };
-
-    const progressSub = progress$
-      .pipe(takeUntil(merge(complete$, terminalFail$)))
-      .subscribe((e) => {
-        if (e.progress) subscriber.next({ kind: 'progress', data: e.progress });
-        if (stallTimer) armStall(e.jobId);
-      });
-
-    const completeSub = complete$.subscribe((e) => {
-      cleanup();
-      completed(verb.heard(e), `A job:complete of job ${e.jobId}`);
-    });
-
-    const failSub = fail$.subscribe((e) => {
-      // A retryable failure is an EVENT: the queue re-queues the job and a
-      // fresh worker continues it, so ending the stream here would report a
-      // recovering run as a failed one. `willRetry` is the worker's report of
-      // what the queue will do, from the queue's own predicate. Absent reads
-      // as final — the safe direction: a stream that ends early is visible,
-      // one that never ends is not.
-      if (e.willRetry === true) {
-        subscriber.next({ kind: 'failed', data: e });
-        clearStall();
-        return;
-      }
-      cleanup();
-      subscriber.error(new JobFailedError(e.error, e.jobId, e.failureClass));
-    });
-
-    const cancelledSub = conclude$
-      .pipe(filter((e) => e.outcome === 'cancelled'))
-      .subscribe((e) => {
-        cleanup();
-        subscriber.error(new JobCancelledError(e.jobId));
-      });
-
-    // A refusal is no word of the job, but what was refused may have been.
-    const refusedSub = frames.refused$.subscribe(
-      ({ refusal: { channel, member, reason } }) => {
-        if (done) return;
-        subscriber.next({ kind: 'refused', data: { channel, member, reason } });
-        status.ask();
-      },
-    );
-
-    const announcedSub = frames.of('job:announce').subscribe((e) => {
-      if (e.job) given(e.job);
-      // The queue let go of the job, which its status says too, as the end.
+    const announced = (said: JobAnnouncement) => {
+      if (said.jobId !== jobId) return;
+      if (said.job) give(said.job);
+      // The queue let go of the job: an ask for its status fails, which ends
+      // the follower.
       else status.ask();
+    };
+
+    const announcements = bus.on('job:announce').subscribe({
+      next: (said) => {
+        // What was refused may have been of the job.
+        if (said instanceof Refused) status.ask();
+        else if (jobId === null) held.push(said);
+        else announced(said);
+      },
+      complete: () =>
+        failed(
+          new BusRequestError(
+            'The client closed while it was following a job',
+            'bus.closed',
+          ),
+        ),
     });
 
     // An opening after a drop, not a first one, which `job:create` waits for,
     // so that nothing was said of the job before it.
     let wasOpen = false;
     let isOpen = false;
-    const stateSub = transport.state$.subscribe((state) => {
+    const connection = transport.state$.subscribe((state) => {
       const opened = state === 'open' && !isOpen;
       isOpen = state === 'open';
       if (opened && wasOpen) status.ask();
       wasOpen ||= isOpen;
     });
 
-    wire
-      .request('job:create', job)
-      .then(({ response: created }) => {
-        const { jobId } = created;
-        if (jobId && !done) {
-          // Before the frames held for it are let go: the job's id is the
-          // first thing its follower says.
-          subscriber.next({ kind: 'created', data: created });
-          frames.started(jobId);
-          status.started(jobId);
-        }
-      })
-      .catch((error) => {
-        // If the stream has already ended (job:complete arrived before the
-        // creation was answered, or the consumer disposed the client
-        // mid-flight), there is no live subscriber to receive the error, and
-        // RxJS would host it as an uncaught exception.
+    wire.request('job:create', asking(job, askedOf)).then(
+      ({ response: created }) => {
         if (done) return;
-        cleanup();
-        subscriber.error(error);
-      });
+        jobId = created.metadata.id;
+        give(created);
+        const before = held;
+        held = [];
+        for (const said of before) announced(said);
+        status.started(jobId);
+      },
+      (error: unknown) => failed(error),
+    );
 
     return () => {
-      cleanup();
-      progressSub.unsubscribe();
-      completeSub.unsubscribe();
-      failSub.unsubscribe();
-      cancelledSub.unsubscribe();
-      refusedSub.unsubscribe();
-      announcedSub.unsubscribe();
-      stateSub.unsubscribe();
+      done = true;
+      status.stop();
+      announcements.unsubscribe();
+      connection.unsubscribe();
     };
   });
 }

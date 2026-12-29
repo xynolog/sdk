@@ -24,7 +24,6 @@ __all__ = [
     "BUS_EMIT",
     "BUS_RECV",
     "CONTENT_GET",
-    "CONTENT_GET_ANCHORED_TEXT",
     "CONTENT_GET_ANNOTATIONS",
     "CONTENT_GET_GRAPH",
     "CONTENT_PUT",
@@ -98,7 +97,7 @@ CONTENT_PUT: Final = SpanRow(
     always=("content.format",),
 )
 
-# A read of a resource's bytes.
+# A read of a resource's bytes, or of its anchored text, which is one of its files.
 CONTENT_GET: Final = SpanRow(
     name="content.get",
     kind="client",
@@ -109,14 +108,6 @@ CONTENT_GET: Final = SpanRow(
 # A read of a resource's description.
 CONTENT_GET_GRAPH: Final = SpanRow(
     name="content.get_graph",
-    kind="client",
-    attributes=("resource.id", "thread.id"),
-    always=("resource.id",),
-)
-
-# A read of a resource's anchored text.
-CONTENT_GET_ANCHORED_TEXT: Final = SpanRow(
-    name="content.get_anchored_text",
     kind="client",
     attributes=("resource.id", "thread.id"),
     always=("resource.id",),
@@ -144,7 +135,6 @@ SPANS: Final[tuple[SpanRow, ...]] = (
     CONTENT_PUT,
     CONTENT_GET,
     CONTENT_GET_GRAPH,
-    CONTENT_GET_ANCHORED_TEXT,
     CONTENT_GET_ANNOTATIONS,
 )
 

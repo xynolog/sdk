@@ -101,47 +101,46 @@ let records (spec : Spec.t) =
         records
       @ client_types @ [ sign_in ]
 
-(* Each gateway operation's reply: the schema of its one successful
-   response's one content, by its operationId, capitalized. *)
+(* Each gateway operation's reply: the schema of each content of its one
+   successful response, by its answer's name ([Operation_success.answers]),
+   capitalized. *)
 let replies (spec : Spec.t) (derivation : Shape.t) =
   List.concat_map
     (fun (_, (reference : Decode.reference)) ->
       let file, _ = Decode.resolve spec.Spec.ids reference in
       let item = List.assoc file spec.path_items in
-      List.filter_map
+      List.concat_map
         (fun (method_, operation) ->
-          Option.map
-            (fun (operation : Openapi.operation) ->
+          match (operation : Openapi.operation option) with
+          | None -> []
+          | Some operation -> (
               let at = "/" ^ method_ in
-              let name = String.capitalize_ascii operation.operation_id in
+              let refused where message =
+                [ Error (refusal file (at ^ "/responses" ^ where) message) ]
+              in
               match Operation_success.of_operation operation with
               | Some
                   ( status,
-                    Openapi.Inline { content = Some [ (media, content) ]; _ } )
+                    Openapi.Inline { content = Some (_ :: _ as content); _ } )
                 ->
-                  Result.map
-                    (fun shape -> (name, shape))
-                    (derivation.inline ~file
-                       ~pointer:
-                         (Printf.sprintf "%s/responses/%s/content/%s/schema" at
-                            status (Shape.token media))
-                       content.schema)
+                  List.map
+                    (fun (a : Operation_success.answer) ->
+                      Result.map
+                        (fun shape -> (String.capitalize_ascii a.name, shape))
+                        (derivation.inline ~file
+                           ~pointer:
+                             (Printf.sprintf "%s/responses/%s/content/%s/schema"
+                                at status (Shape.token a.media))
+                           a.schema))
+                    (Operation_success.answers operation content)
               | Some (status, Openapi.Inline _) ->
-                  Error
-                    (refusal file
-                       (at ^ "/responses/" ^ status)
-                       "is a success with no one content to hold a reply to")
+                  refused ("/" ^ status)
+                    "is a success with no content to hold a reply to"
               | Some (status, Openapi.Ref _) ->
-                  Error
-                    (refusal file
-                       (at ^ "/responses/" ^ status)
-                       "is a success stated elsewhere, which the table does \
-                        not read")
-              | None ->
-                  Error
-                    (refusal file (at ^ "/responses")
-                       "states no one success to hold a reply to"))
-            operation)
+                  refused ("/" ^ status)
+                    "is a success stated elsewhere, which the table does not \
+                     read"
+              | None -> refused "" "states no one success to hold a reply to"))
         [ ("get", item.get); ("put", item.put); ("post", item.post) ])
     spec.gateway.paths
 

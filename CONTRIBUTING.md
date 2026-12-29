@@ -252,13 +252,13 @@ the real gateway on both planes as well. The live-query driver executes all
 parity cases and table-derived refresh cases.
 All shared state-unit cases execute, with separate cache and session suites.
 All shared clock subjects run in-process at the protocol timings, including
-HTTP waits, scope handoffs, cache saves, discovery, session renewal, device
-polling, delegation, invalidation windows and held-job stalls. Every shared
-session startup/refusal case also runs, including recovery after an unanswered
-renewal. Issuer tests use byte-level HTTP connections for discovery, PKCE,
-one-shot callbacks, atomic grant rotation and revocation.
-`make test-codegen`'s coverage census holds every case table to a Haskell
-test that names it, or to the reason Haskell runs none.
+HTTP waits, scope handoffs, cache saves, session renewal, device polling,
+delegation, invalidation windows and held-job stalls. Every shared session
+startup/refusal case also runs, including recovery after an unanswered renewal.
+Issuer tests use byte-level HTTP connections for discovery, PKCE, one-shot
+callbacks, atomic grant rotation and revocation. `make test-codegen`'s coverage
+census holds every case table to a Haskell test that names it, or to the reason
+Haskell runs none.
 
 Runtime tests also cover atomic publication of raw replies before request
 continuations, channel/correlation matching, tracking cleanup on cancellation,
@@ -310,7 +310,7 @@ A test runs in a sandbox that Dune deletes, so `BISECT_FILE` writes the coverage
 
 ### Swift
 
-`swift/` holds the `Xynolog` and `XynologTesting` products, in `swift/sdk`, and the distribution a release writes to `xynolog/sdk-swift`, in `swift/distribution`. `make swift` builds and stages its packages, and `make test-swift` runs its tests, type checks, lints and format checks, in its toolchain's container.
+`swift/` holds the `Xynolog` and `XynologTesting` products, in `swift/sdk`, and the distribution a release writes to `xynolog/sdk-swift`, in `swift/distribution`. Beside the products, the target `XynologProtocolData` (`swift/sdk/Tests/XynologProtocolData`) is the tests' reader of Protocol's printed tree. No product holds it, and only the SDK's artifact bundle carries it, as the package `protocol-data`. `make swift` builds and stages its packages, and `make test-swift` runs its tests, type checks, lints and format checks, in its toolchain's container.
 
 #### Working on the SDK
 
@@ -331,7 +331,7 @@ Swift 6 language mode and warnings as errors apply to every target. The canary m
 
 The tests round-trip payloads from the three conformance corpora, run every identifier case, and verify nullable members and open objects.
 
-The models, the tables and the tests' dispatch are generated from `protocol/specs/src` by `make generate` (codegen/lib/swift_sdk) and committed under `swift/sdk/Sources/Xynolog/Generated` and `swift/sdk/Tests/XynologTests/Generated`; the generator's own tests, refused schema shapes among them, are the codegen's. Models keep timestamps and URIs as strings, use checked value types for identifiers, and read an optional member as absent or a value. `JSONValue` carries values in open objects. Required nullable members must be present, even when null.
+The models, the tables and the tests' dispatch are generated from `protocol/specs/src` by `make generate` (codegen/lib/swift_sdk) and committed under `swift/sdk/Sources/Xynolog/Generated`, `swift/sdk/Tests/XynologProtocolData/Generated` and `swift/sdk/Tests/XynologTests/Generated`; the generator's own tests, refused schema shapes among them, are the codegen's. Models keep timestamps and URIs as strings, use checked value types for identifiers, and read an optional member as absent or a value. `JSONValue` carries values in open objects. Required nullable members must be present, even when null.
 
 `swift/sdk/Scripts/test.sh` builds instrumented tests and collects their LLVM profiles directly. `swift/sdk/Scripts/coverage.sh` exports the compiled test libraries, leaving out the generated sources and avoiding SwiftPM's automatic JSON export of dependency coverage.
 

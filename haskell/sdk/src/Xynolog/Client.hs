@@ -23,13 +23,14 @@ import Xynolog.Internal.Delegation qualified as Delegation
 import Xynolog.Internal.Gather qualified as Gather
 import Xynolog.Internal.Generated.TimingSettings (settingsOf)
 import Xynolog.Internal.Http (checked)
+import Xynolog.Internal.Job (JobNamespace, newJob)
 import Xynolog.Internal.Kept (lastEventIdKey)
 import Xynolog.Internal.Mark qualified as Mark
 import Xynolog.Internal.Match qualified as Match
 import Xynolog.Internal.Persistence (CachePersistence (..))
 import Xynolog.Internal.Refresh qualified as Refresh
+import Xynolog.Internal.Worker.Roster qualified as Roster
 import Xynolog.Internal.Yield qualified as Yield
-import Xynolog.Job (JobNamespace, newJob)
 import Xynolog.Retry qualified as Retry
 import Xynolog.StateValue (StateValue)
 import Xynolog.System (SystemNamespace, newSystem)
@@ -56,6 +57,7 @@ data Client = Client
     clientYield :: Yield.YieldNamespace,
     clientFollower :: Delegation.Follower,
     clientRefresh :: Refresh.Refresher,
+    clientRoster :: Roster.Roster,
     clientJob :: JobNamespace,
     clientConversation :: ConversationNamespace,
     clientAuth :: Maybe AuthNamespace,
@@ -103,7 +105,8 @@ construct carrier contents gateway options timing transportTiming keeping places
             bracketOnError (Match.newMatch typed local options) Match.dispose $ \matchQueries -> do
               let controls = Browse.controls browseQueries ++ Gather.controls gatherQueries ++ Match.controls matchQueries
               unless (sort (map fst controls) == [minBound .. maxBound]) (ioError (userError "the client does not own every refresh-table query exactly once"))
-              bracketOnError (Refresh.newRefresher local carrier options settings controls) Refresh.dispose $ \refresher ->
+              bracketOnError (Refresh.newRefresher local carrier options settings controls) Refresh.dispose $ \refresher -> do
+                roster <- Roster.newRoster carrier typed options (Timing.jobAskAgainMs timing)
                 pure
                   ( Client
                       carrier
@@ -120,7 +123,8 @@ construct carrier contents gateway options timing transportTiming keeping places
                       (Yield.newYield typed local contents follower)
                       follower
                       refresher
-                      (newJob typed local carrier options timing)
+                      roster
+                      (newJob typed local roster)
                       (newConversation typed)
                       (newAuth <$> gateway)
                       (newSystem <$> gateway)
@@ -238,6 +242,9 @@ dispose client = do
                   `finally` Gather.dispose (gather client)
                   `finally` Match.dispose (match client)
                   `finally` Transport.dispose (transport client)
+                  -- What waits for the end of an attempt sees the transport close,
+                  -- and leaves that end to the worker's next client.
+                  `finally` Roster.dispose (clientRoster client)
               )
     `finally` ( Content.dispose (content client)
                   `finally` (clientDisconnect client `finally` Local.closeEventBus (bus client))

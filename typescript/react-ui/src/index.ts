@@ -7,7 +7,6 @@
 // Types
 export * from './types/annotation-props';
 export * from './types/AnnotationManager';
-export * from './types/navigation';
 export * from './types/TranslationManager';
 
 // Lib utilities
@@ -26,32 +25,27 @@ export * from './lib/annotation-overlay';
 export * from './lib/resource-utils';
 export { interpolateTranslation } from './lib/translation-interpolation';
 export { setPdfWorkerSrc, setPdfWasmUrl } from './lib/browser-pdfjs';
-export * from './lib/validation';
 
 // Hooks
 export * from './hooks/useStateUnit';
 export * from './hooks/useSessionStateUnit';
-export * from './hooks/useDebounce';
 export * from './lib/formatTime';
-export * from './hooks/useKeyboardShortcuts';
 export * from './contexts/LineNumbersContext';
 export * from './hooks/useHoverDelay';
 export * from './hooks/useObservableBrowse';
 export * from './hooks/usePanelWidth';
-export * from './hooks/useRovingTabIndex';
 export * from './hooks/useSessionExpiry';
 export * from './contexts/ThemeContext';
 // Note: useToast is already exported from ./components/Toast
-// Note: useDebounce is already exported from ./hooks/useDebounce
 export { useDropdown, useLoadingState, useLocalStorage } from './hooks/useUI';
 export * from './hooks/useResourceContent';
 export * from './hooks/useResourceLoader';
 export * from './hooks/useMediaUrl';
 export * from './hooks/useEngines';
+export * from './hooks/useJobWorkers';
 export * from './hooks/useSessionEventSubscriptions';
 export * from './hooks/useToolbarPrefs';
 export * from './hooks/usePendingCreation';
-export * from './hooks/useKBDiscovery';
 
 // Session (the React layer — provider + hook + browser storage adapter).
 // All session classes (`XynologSession`, `XynologBrowser`, `SessionSignals`,
@@ -80,7 +74,6 @@ export * from './components/DelegateProgress';
 export * from './components/resource/panels/DelegateShell';
 export * from './lib/delegated-job-controls';
 export * from './components/ErrorBoundary';
-export * from './components/ProtectedErrorBoundary';
 export * from './components/LiveRegion';
 export * from './components/ResizeHandle';
 export * from './components/ResourceTagsInline';
@@ -137,16 +130,9 @@ export * from './components/resource/panels/TagEntry';
 export * from './components/resource/panels/TaggingPanel';
 export * from './components/resource/panels/UnifiedAnnotationsPanel';
 
-// Components - Toolbar
-// (ToolbarPanels is app-specific, located in frontend)
-
-// Components - Viewers
-export * from './components/viewers';
-
 // Components - Navigation
 export * from './components/navigation/NavigationMenu';
 export * from './components/navigation/ObservableLink';
-export * from './components/navigation/SimpleNavigation';
 export * from './components/navigation/CollapsibleResourceNavigation';
 export * from './components/navigation/SortableResourceTab';
 export type {
@@ -179,28 +165,17 @@ export { Button, ButtonGroup } from './components/Button/Button';
 export type { ButtonProps, ButtonGroupProps } from './components/Button/Button';
 
 // Components - Loading States
-export * from './components/loading-states/ComposeLoadingState';
 export * from './components/loading-states/ResourceLoadingState';
 
 // Components - Error States
 export * from './components/error-states/ResourceErrorState';
 
-// Features - Admin
-
-// Features - Moderation
-
 // Features - Auth
 export * from './features/auth/components/AuthErrorDisplay';
-
-// Features - Moderation
-export * from './features/moderate-entity-tags/components/EntityTagsPage';
-export * from './features/moderate-recent/components/RecentDocumentsPage';
-export * from './features/moderate-tag-schemas/components/TagSchemasPage';
 
 // Features - Resources
 export * from './features/resource-compose/components/ResourceComposePage';
 export * from './features/resource-compose/components/UploadProgressBar';
-export * from './features/resource-discovery/components/ResourceDiscoveryPage';
 export * from './features/resource-discovery/components/ResourceCard';
 export * from './features/resource-viewer/components/ResourceViewerPage';
 export * from './hooks/useHoverEmitter';
@@ -229,7 +204,7 @@ export { createJobsStateUnit, type JobsStateUnit } from '@xynolog/sdk';
 // worker-process machinery, not re-exported here.
 
 // Page-shaped state machines live here in `@xynolog/react-ui` because they
-// model the Xynolog web frontend's specific page taxonomy and shell. They
+// model this package's own pages and shell. They
 // are framework-neutral (pure RxJS, no React inside) but not portable to a
 // non-web UI shape.
 export {
@@ -254,18 +229,6 @@ export {
   type WizardState,
   type AnnotationGroups,
 } from './features/resource-viewer/state/resource-viewer-page-state-unit';
-export {
-  createResourceLoaderStateUnit,
-  type ResourceLoaderStateUnit,
-} from './features/resource-viewer/state/resource-loader-state-unit';
-export {
-  createDiscoverStateUnit,
-  type DiscoverStateUnit,
-} from './features/resource-discovery/state/discover-state-unit';
-export {
-  createEntityTagsStateUnit,
-  type EntityTagsStateUnit,
-} from './features/moderate-entity-tags/state/entity-tags-state-unit';
 
 export * from './hooks/useShellStateUnit';
 export * from './hooks/useObservable';

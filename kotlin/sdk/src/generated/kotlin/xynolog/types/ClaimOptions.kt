@@ -6,13 +6,11 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** What a worker's claiming of jobs is told: the jobs it takes, and how long it waits for what it waits on. A wait left out is definitions/tables/client/timing.ml's of the same name. */
+/** How long a worker's claims wait for what they wait on. A wait left out is definitions/tables/client/timing.ml's of the same name. */
 @Generated
 @Serializable
 public data class ClaimOptions(
-    /** The jobs this claim takes. A job is handed over when it matches any one of them. */
-    public val accepts: kotlin.collections.List<JobFilter>,
-    /** How long it waits for the answer to one claim, in milliseconds. */
+    /** How long it waits for the dispatcher's answer to a claim, a registration or an end, in milliseconds. */
     public val jobClaimTimeoutMs: Long? = null,
     /** How long a held job may show no activity before it is called stalled, in milliseconds. */
     public val heldJobStallMs: Long? = null,
@@ -24,9 +22,7 @@ public data class ClaimOptions(
     public val markCommitAgainMs: Long? = null,
 ) {
     /** How Java makes a `ClaimOptions`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
-    public class Builder internal constructor(
-        private val accepts: kotlin.collections.List<JobFilter>,
-    ) {
+    public class Builder internal constructor() {
         private var jobClaimTimeoutMs: Long? = null
         private var heldJobStallMs: Long? = null
         private var heldJobStallCheckMs: Long? = null
@@ -39,12 +35,12 @@ public data class ClaimOptions(
         public fun markCommitTimeoutMs(markCommitTimeoutMs: Long?): Builder = apply { this.markCommitTimeoutMs = markCommitTimeoutMs }
         public fun markCommitAgainMs(markCommitAgainMs: Long?): Builder = apply { this.markCommitAgainMs = markCommitAgainMs }
 
-        public fun build(): ClaimOptions = ClaimOptions(accepts = accepts, jobClaimTimeoutMs = jobClaimTimeoutMs, heldJobStallMs = heldJobStallMs, heldJobStallCheckMs = heldJobStallCheckMs, markCommitTimeoutMs = markCommitTimeoutMs, markCommitAgainMs = markCommitAgainMs)
+        public fun build(): ClaimOptions = ClaimOptions(jobClaimTimeoutMs = jobClaimTimeoutMs, heldJobStallMs = heldJobStallMs, heldJobStallCheckMs = heldJobStallCheckMs, markCommitTimeoutMs = markCommitTimeoutMs, markCommitAgainMs = markCommitAgainMs)
     }
 
     public companion object {
         /** A builder of a `ClaimOptions` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(accepts: kotlin.collections.List<JobFilter>): Builder = Builder(accepts)
+        public fun builder(): Builder = Builder()
     }
 }

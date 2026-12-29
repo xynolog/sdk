@@ -83,10 +83,8 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
         mark={undefined}
         resourceId={resourceId('res-1')}
         annotations={[referenceAnnotation()]}
-        isDelegating={false}
-        progress={null}
-        jobId={null}
-        cancelled={false}
+        job={null}
+        failure={null}
         pendingAnnotation={null}
         allEntityTypes={[]}
         Link={TestLink}
@@ -113,10 +111,8 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
         mark: undefined,
         resourceId: resourceId('res-1' as const),
         annotations: [],
-        isDelegating: false,
-        progress: null,
-        jobId: null,
-        cancelled: false,
+        job: null,
+        failure: null,
         pendingAnnotation: null,
         allEntityTypes: [],
         Link: TestLink,
@@ -234,10 +230,8 @@ describe('ReferencesPanel — headless (session prop, no session provider)', () 
           mark={undefined}
           resourceId={resourceId('res-1')}
           annotations={[]}
-          isDelegating={false}
-          progress={null}
-          jobId={null}
-          cancelled={false}
+          job={null}
+          failure={null}
           pendingAnnotation={null}
           allEntityTypes={[]}
           entityTypesError={new Error('boom')}

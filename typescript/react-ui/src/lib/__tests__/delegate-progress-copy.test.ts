@@ -16,11 +16,14 @@ import { describe, it, expect } from 'vitest';
 import { MARK_MOTIVATIONS } from '@xynolog/core';
 import {
   delegateProgressCopy,
+  delegateProgressTranslations,
   delegateSubjectCopy,
-  delegateParamLabel,
+  requestParamsOf,
 } from '../delegate-progress-copy';
 import en from '../../../translations/en.json';
-import type { JobProgressMessage } from '@xynolog/core';
+import { JobAttempt, JobError, type JobProgressMessage } from '@xynolog/core';
+import type { JobRequest } from '@xynolog/sdk';
+import { A_SUMMARY, queuedJob } from '../../__tests__/queued-job';
 
 /** Records the key + params each call asks for, instead of translating. */
 const spy = () => {
@@ -197,32 +200,73 @@ describe('delegateSubjectCopy', () => {
   });
 });
 
-describe('delegateParamLabel', () => {
-  /** Every label code the schema's enum permits. */
-  const CODES = ['entity-types', 'instructions', 'tone', 'density'] as const;
+describe('requestParamsOf', () => {
+  const asked = (params: Extract<JobRequest, { jobType: 'mark' }>['params']) =>
+    requestParamsOf(queuedJob('job-1', { jobType: 'mark', params }).pending());
 
-  it.each(CODES)('names a real en.json key for %s', (code) => {
-    const { t, calls } = spy();
-    delegateParamLabel(t)(code);
-    const key = calls[0]?.key;
-    expect(key).toBeDefined();
-    expect(key! in NAMESPACE).toBe(true);
-  });
-
-  it('never renders the wire code itself for a known label', () => {
-    // The codes are wire tokens — kebab-case and English. A user reading a
-    // Japanese UI must never see "entity-types".
-    const { t } = spy();
-    for (const code of CODES)
-      expect(delegateParamLabel(t)(code)).not.toBe(code);
-  });
-
-  it('falls back to the code for an unknown label rather than rendering nothing', () => {
-    const { t } = spy();
-    // The wire is not validated against the spec, so it can deliver a code
-    // the label's type does not name.
+  it('gives what a job was asked to go by, in the words it was asked in', () => {
     expect(
-      Reflect.apply(delegateParamLabel(t), undefined, ['future-param']),
-    ).toBe('future-param');
+      asked({
+        motivation: 'commenting',
+        instructions: 'Führungsverhalten',
+        tone: 'scholarly',
+        density: 5,
+      }),
+    ).toEqual([
+      { name: 'instructions', value: 'Führungsverhalten' },
+      { name: 'tone', value: 'scholarly' },
+      { name: 'density', value: '5' },
+    ]);
+  });
+
+  it('gives nothing for what nobody asked for', () => {
+    expect(asked({ motivation: 'highlighting' })).toEqual([]);
+  });
+
+  it('gives the entity types where there are several: a single one is what the subject line names', () => {
+    expect(
+      asked({ motivation: 'linking', entityTypes: ['Person', 'Place'] }),
+    ).toEqual([{ name: 'entityTypes', value: 'Person, Place' }]);
+    expect(asked({ motivation: 'linking', entityTypes: ['Person'] })).toEqual(
+      [],
+    );
+  });
+
+  it('gives nothing of a job whose progress says what it is at', () => {
+    expect(
+      asked({ motivation: 'tagging', schemaId: 'mood', categories: ['calm'] }),
+    ).toEqual([]);
+    expect(requestParamsOf(queuedJob('job-1', A_SUMMARY).pending())).toEqual(
+      [],
+    );
+  });
+});
+
+describe('delegateProgressTranslations', () => {
+  it('every key it can name exists in en.json, and takes what the sentence has a place for', () => {
+    const { t, calls } = spy();
+    const tr = delegateProgressTranslations(t);
+    tr.askedOf('Bob');
+    tr.since('noon');
+    tr.heldBy('Bob');
+    tr.heardAt('noon');
+    tr.stopAskedBy('Alice', 'noon');
+    tr.attemptFailed(JobAttempt(1), JobError('overloaded'));
+    tr.attemptGivenBack('Bob');
+    for (const name of [
+      'entityTypes',
+      'instructions',
+      'tone',
+      'density',
+    ] as const)
+      tr.paramLabel(name);
+
+    for (const { key, params } of calls) {
+      const places = [...(NAMESPACE[key] ?? key).matchAll(/\{\{(\w+)\}\}/g)];
+      expect(key in NAMESPACE, key).toBe(true);
+      expect(places.map(([, place]) => place).sort(), key).toEqual(
+        Object.keys(params ?? {}).sort(),
+      );
+    }
   });
 });

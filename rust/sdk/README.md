@@ -3,10 +3,10 @@
 [![crates.io](https://img.shields.io/crates/v/xynolog.svg)](https://crates.io/crates/xynolog)
 [![docs.rs](https://img.shields.io/docsrs/xynolog)](https://docs.rs/xynolog)
 [![CI](https://github.com/xynolog/sdk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xynolog/sdk/actions/workflows/ci.yml?query=branch%3Amain)
-[![License](https://img.shields.io/crates/l/xynolog.svg)](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE)
+[![License](https://img.shields.io/crates/l/xynolog.svg)](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE)
 [![codecov](https://codecov.io/gh/xynolog/sdk/graph/badge.svg?component=rust-sdk)](https://app.codecov.io/gh/xynolog/sdk/components)
 
-The Rust SDK for [Xynolog](https://github.com/xynolog/sdk/blob/v0.8.5/README.md), an open platform for building
+The Rust SDK for [Xynolog](https://github.com/xynolog/sdk/blob/v0.8.6/README.md), an open platform for building
 trusted AI knowledge bases: a shared workspace where humans and AI agents
 annotate, connect and govern a corpus of documents.
 
@@ -17,8 +17,8 @@ A person's application and an AI agent use the same client. The SDK does not
 tell them apart.
 
 It has the same namespaces, methods and behaviour as the
-[TypeScript SDK](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/sdk/README.md), the [Python SDK](https://github.com/xynolog/sdk/blob/v0.8.5/python/sdk/README.md)
-the [Go SDK](https://github.com/xynolog/sdk/blob/v0.8.5/go/README.md) and the [Kotlin SDK](https://github.com/xynolog/sdk/blob/v0.8.5/kotlin/sdk/README.md), and the five are held to the same
+[TypeScript SDK](https://github.com/xynolog/sdk/blob/v0.8.6/typescript/sdk/README.md), the [Python SDK](https://github.com/xynolog/sdk/blob/v0.8.6/python/sdk/README.md)
+the [Go SDK](https://github.com/xynolog/sdk/blob/v0.8.6/go/README.md) and the [Kotlin SDK](https://github.com/xynolog/sdk/blob/v0.8.6/kotlin/sdk/README.md), and the five are held to the same
 [conformance suite](https://github.com/xynolog/protocol/blob/main/conformance/sdk/README.md). New to Xynolog?
 The [Introduction](https://github.com/xynolog/docs/blob/main/builder/INTRODUCTION.md) explains the domain
 and the ideas the API falls out of. Its code is TypeScript, and the ideas
@@ -39,7 +39,7 @@ Two crates, because the client does no networking of its own:
 
 - **`xynolog`** is the client, the protocol's types, and what an application
   holds: sessions, state, storage. It links no HTTP library.
-- **[`xynolog-http-transport`](https://github.com/xynolog/sdk/blob/v0.8.5/rust/http-transport/README.md)** carries
+- **[`xynolog-http-transport`](https://github.com/xynolog/sdk/blob/v0.8.6/rust/http-transport/README.md)** carries
   it to a knowledge base's gateway and signs people and services in. Its
   README covers TLS and each way to sign in.
 
@@ -83,6 +83,7 @@ client
     .delegate(
         &paper_id,
         LinkingJobParams::new(vec!["Concept".to_owned()]).into(),
+        None,
     )
     .await?;
 
@@ -106,10 +107,10 @@ let done = client
         None,
     )
     .await?;
-// The completion is a yield job's: the resource it made, or a decline.
-let summary = match done.result {
-    Some(YieldJobResult::YieldJobDone(generated)) => Some(generated.resource_id),
-    Some(YieldJobResult::JobDeclined(_)) | None => None,
+// The job says what was made for it, by the record: here, a resource.
+let summary = match done.made {
+    Some(JobMade::ResourceMade(made)) => Some(made.resource_id),
+    _ => None,
 };
 ```
 
@@ -136,6 +137,17 @@ upload, and `yield_.representation` adds one to a resource that is there.
 `browse.resource_representation` reads the display when given `None`, and
 any file of the resource when given the `checksum` its `Representation`
 states.
+
+The text of some files, such as a PDF, is not their bytes: it has to be read out
+of them. It is kept with the place of each word as one of the resource's files,
+its anchored text.
+`browse.resource_anchored_text` reads it and unpacks it. What
+it gives is the text, a decline that says why there is none to read, or that
+nobody has added one yet. It never waits for one:
+`yield_.delegate_anchored_text` asks a worker to read the file, and its
+follower says when the text is there. A program that has read a file itself adds
+its text with `yield_.anchored_text`. A resource whose bytes are its text, such
+as a Markdown file, has no anchored text and needs none.
 
 An image, a media player or a download link is given an address and nothing
 else, so it sends no credential. `auth.media_url(resource_id, checksum)` gives
@@ -173,7 +185,7 @@ is the transport crate's:
 | A daemon | `AgentToken::sign_in` | A service account. It needs no `sign-in` feature. |
 
 Each is shown, compiled and run, in
-[the transport's README](https://github.com/xynolog/sdk/blob/v0.8.5/rust/http-transport/README.md#signing-in).
+[the transport's README](https://github.com/xynolog/sdk/blob/v0.8.6/rust/http-transport/README.md#signing-in).
 A script's sign-in gives an `OpenedSession`: `opened.session()` is its
 `XynologSession`, and `session.client()` is the `XynologClient` the examples
 on this page start from. A daemon builds its client
@@ -187,7 +199,7 @@ attention. Each is a namespace of the client.
 
 | | Verb | What it does | Among its methods |
 |---|---|---|---|
-| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield_.resource`, `yield_.representation`, `yield_.message`, `yield_.delegate` |
+| Writing | `yield_` | Introduce a resource, uploaded or generated from gathered context, add a file to one, and add a turn to a conversation | `yield_.resource`, `yield_.representation`, `yield_.message`, `yield_.delegate`, `yield_.delegate_anchored_text` |
 | | `mark` | Annotate a resource, and name a conversation | `mark.annotation`, `mark.delegate`, `mark.update_entity_types`, `mark.archive` |
 | | `bind` | Resolve an ambiguous reference to a specific resource | `bind.body`, `bind.initiate` |
 | | `frame` | Define and grow the schema vocabulary | `frame.add_entity_types`, `frame.add_tag_schema` |
@@ -294,7 +306,7 @@ println!("{}", resource.name);
 // A job another party does, awaited for its completion.
 let done = client
     .mark
-    .delegate(&resource_id, HighlightingJobParams::new().into())
+    .delegate(&resource_id, HighlightingJobParams::new().into(), None)
     .await?;
 ```
 
@@ -303,10 +315,15 @@ taken, and ends when the client closes.
 
 ```rust
 // Every job that completes, from now on, until the client closes.
-let mut completed = client.job.complete();
-while let Some(event) = completed.next().await {
+let mut announced = client.job.announce();
+while let Some(event) = announced.next().await {
     match event {
-        Ok(job) => done(job.payload),
+        // An announcement has the job as it stands.
+        Ok(said) => {
+            if let Some(Job::JobComplete(job)) = said.payload.job {
+                done(job);
+            }
+        }
         // A reader that fell behind is told how far, and reads on.
         Err(behind) => eprintln!("{behind}"),
     }
@@ -342,15 +359,22 @@ if let Some(session) = session {
 ## A worker
 
 A worker claims jobs from a knowledge base's queue, does each one, and says
-what became of it. `client.job.claim` is its side of the queue. It is given
-what the worker accepts, each a `JobFilter`: the `mark` jobs of one
-motivation, or the `yield` jobs. The `Claims` it returns hand out the jobs
-the worker comes to hold, one at a time, and a held job says its own
-lifecycle.
+what became of it. A program makes a `Worker` for each of its loops when it
+starts. A `Worker` is what it accepts, each a `JobFilter`: the `mark` jobs of
+one motivation, or the `yield` jobs of one kind. It has the engine it does them
+with, where it has one, and that engine's limits once they are known.
+`client.job.claim(&worker, None)` is its side of the queue. The `Claims` it
+returns hand out the jobs the worker comes to hold, one at a time, and a held
+job says how it goes and how it ends.
+
+A `Worker` outlives the client it was given to. The job in hand is the
+worker's, so a program that makes a new client, as after a new sign-in, gives
+it the same `Worker`: an end that was not answered is said again before the
+worker claims.
 
 A worker signs in as an agent, which is the transport crate's to do, so a
 whole worker is shown, compiled and run, in
-[the transport's README](https://github.com/xynolog/sdk/blob/v0.8.5/rust/http-transport/README.md#a-daemon).
+[the transport's README](https://github.com/xynolog/sdk/blob/v0.8.6/rust/http-transport/README.md#a-daemon).
 
 What a worker does with a job it holds is its own. One that marks a text
 asks a model what to mark, and the model quotes the text. `annotations` turns
@@ -364,7 +388,6 @@ let used = vec![Instrument {
     provider: Some("ollama".to_owned()),
     ..Instrument::new("gemma3:4b")
 }];
-job.start(Some(used.clone())).await?;
 let resource_id = job.resource_id().clone();
 
 // The words a model quoted are found in the text, or they are not in it:
@@ -386,9 +409,9 @@ for quote in quoted {
 
 // The job commits what was built, and says what became of the work. Each
 // call says for itself what it was done with.
-let result = MarkJobDone::new(quoted.len() as u64, highlights.len() as u64);
 job.commit(&resource_id, highlights, Some(used.clone()))
     .await?;
+let result = MarkJobDone::new(quoted.len() as u64);
 job.complete(result.into(), Some(used)).await?;
 ```
 
@@ -420,55 +443,65 @@ builders to the same answers.
   whatever else it awaits. The announcements that wake an idle worker reach
   only a stream that names them, so a client whose stream does not is handed
   one refusal, `Unsubscribed`, and claims nothing.
-- **It claims when it is idle**: when its claims are first read, each time a
-  job settles, when a job it accepts is announced, and when its stream opens
-  again. A claim answered with nothing pending is no refusal, and the worker
-  waits. `claims.next().await` gives the next held job, or the next claim
-  the dispatcher refused or did not answer.
+- **It says who works here first.** Before any of its workers claims, a client
+  tells the queue which workers its program runs: each by the id it was made
+  with, what it accepts, and its engine and limits. It says so again when its
+  stream opens again, when a worker is given to it or stopped, and when
+  `worker.set_limits(..)` states a limit. The answer is what those workers hold.
+  A job a killed run of the program left is ended then, as a failure that may
+  be tried again.
+- **It claims when it is idle**: once the queue has that list, each time the
+  end of a job is answered, and when a job it accepts is announced as waiting. A
+  claim answered with nothing pending is no refusal, and the worker waits.
+  `claims.next().await` gives the next held job, or the next refusal: of a
+  claim, of the list, or an answer that did not come.
 - **A held job is its verb's**: `HeldJob::Mark` or `HeldJob::Yield`, matched
   before `complete`, since a completion carries what its verb reports.
-  `start` comes first, and `progress` and `checkpoint` as often as there is
-  something to say.
+  `progress` and `checkpoint` are said as often as there is something to say.
 - **A job whose params are not its verb's is never held.** Its params are
-  read as `MarkJobParams` or `GenerationJobParams`, and one with a fault is
-  failed at once as `Deterministic`, its fault as the error, and the worker
-  claims again. A held job keeps what was read as its `description()`, a
-  `MarkJobParams` or a `GenerationJobParams`, so its params are never
-  decoded again. A held `yield` job's `annotation_id` is the annotation its
-  description's context is focused on.
+  read as `MarkJobParams` or `YieldJobParams`, and one with a fault is failed
+  at once as `Deterministic`, its fault as the error, and the worker claims
+  again. A held job keeps what was read as its `description()`, so its params
+  are never decoded again.
 - **A held job commits for itself.**
   `job.commit(&resource_id, annotations, instrument)` sends the batch as
-  `mark:commit`, citing the job, and returns once the record says it has it. When no answer
-  comes, it sends the same batch again, for up to two minutes: an annotation is
-  recorded once, by its `id`. A commit that fails after that returns the
-  failure of its last sending, and the record may hold the batch all the same.
-  One still waiting when the worker stops fails as `bus.closed`. A batch of no
-  annotations sends nothing. A worker that commits names `JOB_COMMIT_CHANNELS`
-  in its stream as well.
-- **Each act says what it was done with.** `start`, `commit`, `complete` and
-  `fail` take an `instrument`, `None` for none. A worker states it on `start`,
-  on each `commit`, on the upload of what a `yield` job made, and on
-  `complete`, or on `fail` when its own work failed. The job keeps none from
-  one call for the next, and a failure the SDK says of itself carries none. A
-  worker never says who did the work: the knowledge base names it, from the
-  account it signed in with.
-- **A held job settles once.** `complete`, `fail` and `cancel` each take the
-  job by value, say the outcome and let it go, so settling twice does not
-  compile.
-- **A job is never left.** One dropped unsettled is failed, and
-  `claims.stop().await` fails the job the worker still holds. The queue then
-  runs it again at once, where a job whose worker was killed waits for the
-  dispatcher's sweep.
-- **`fail` says whether the queue will run the job again**
-  (`will_retry_after`), from the budget on the record the worker claimed and
-  the failure's class: `FailureClass::Deterministic` is a failure no second
-  attempt can change, and `FailureClass::Withheld` an answer the model's
-  provider withheld. The queue retries neither.
-- **A cancellation is signalled.** `job.cancelled()` turns true when a
-  cancellation names the held job: the work stops where it can, and says
-  `job.cancel(..)`.
+  `mark:commit`, citing the job and the attempt, and returns once the record
+  says it has it. When no answer comes, it sends the same batch again, for up
+  to two minutes: an annotation is recorded once, by its `id`. A commit that
+  fails after that returns the failure of its last sending, and the record may
+  hold the batch all the same. One still waiting when the worker stops fails as
+  `bus.closed`. A batch of no annotations sends nothing. A worker that commits
+  names `JOB_COMMIT_CHANNELS` in its stream as well.
+- **Each act says what it was done with.** `commit`, `complete`, `fail` and
+  `release` take an `instrument`, `None` for none. A worker states it on each
+  `commit`, on the upload of what a `yield` job made, and on the end. The job
+  keeps none from one call for the next, and an end the SDK says of itself
+  carries none. A worker never says who did the work: the knowledge base names
+  it, from the account it signed in with.
+- **A held job ends once.** `complete`, `fail` and `release` each take the job
+  by value and let it go, so ending it twice does not compile. `release` gives
+  the job back: it waits for somebody again, with the units `reached`, and no
+  try is spent.
+- **An end is said until it is answered.** The call returns a `JobReply`:
+  `accepted`, whether the attempt ended as was said, and the `job` as it
+  stands. `accepted` is false when the job was no longer this worker's to end.
+  An end the queue refuses for what it says, such as a result that is not the
+  job's, is said once more as a failure, and the call fails with that refusal.
+- **A job is never left.** One dropped with no end said is failed, and
+  `claims.stop().await` gives back the job the worker still holds. An end that
+  is being said when the worker stops is waited for.
+- **`fail` says what went wrong, and the queue decides what follows.** It takes
+  the error, the failure's class where it is known, and the units finished.
+  `FailureClass::Deterministic` is a failure no second attempt can change, and
+  `FailureClass::Withheld` an answer the model's provider withheld. The queue
+  tries neither again. The `job` of the answer shows which it was: it waits
+  again, or it has failed.
+- **A stop is signalled.** `job.cancelled()` turns true when somebody asks for
+  the held job to stop, and when the queue no longer has it held in this
+  attempt. The work stops where it can, and says `job.release(..)`: the job is
+  cancelled then, where that was asked. Work that is done already is completed.
 - **Each job has a trace of its own.** A claim is made on the claiming's own
-  task, in no trace, whatever span the job before it was settled in.
+  task, in no trace, whatever span the job before it was ended in.
   `job.trace()` is the trace the job's reply arrived in, which is its
   claim's: a `TraceCarrier` (`traceparent`, and `tracestate` when there is
   one). A reply that arrived in none is given a trace of its own, begun as
@@ -481,17 +514,27 @@ builders to the same answers.
   `xynolog::trace::continuing(Some(job.trace()), work).await`, and the
   spans `work` opens, and what the job sends from inside it, continue that
   trace. What the job sends from code in no trace is sent in its trace too,
-  and so are the failures `Claims` sends for the job itself, when its params
+  and so is what `Claims` sends for the job itself: how it ends when its params
   are not its job type's, when the worker stops while holding it, or when it
-  is dropped unsettled, not the stopper's or the dropper's.
+  is dropped, and the question how it stands.
   The carrier is a value: it can be handed to whatever else the worker
   starts for the job.
 - **`claims.vitals()`** is what the worker can say of itself: when it last
-  heard an announcement, claimed, was active and settled, the job it holds,
-  and how many it has completed. **`claims.stalled()`** is a stream of each
-  held job that has shown no activity for fifteen minutes. Its first reader
-  is given the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT` stalls found
-  before it came, in order; it ends when the claiming does.
+  heard of a job that waits, was last given one, was active and ended one, the
+  job it holds, and how many it has completed. `claims.health()` is that with
+  its engine and what it accepts, as a worker's health page gives it.
+  **`claims.stalled()`** is a stream of each held job that has shown no
+  activity for fifteen minutes: no progress, no checkpoint and no commit. Its
+  first reader is given the latest `ERRORS_KEPT_FOR_FIRST_READER_COUNT` stalls
+  found before it came, in order; it ends when the claiming does.
+
+A person can hold a job too, or a program that takes one by hand.
+`client.job.take(job, instrument)` takes a job that waits, and
+`complete` and `release` of `client.job` end it. Somebody who comes too late is
+answered, not failed: `accepted` is false, and the `job` beside it says who has
+it. What they make for the job names it: a `MarkAnnotationRequest` and an
+upload each have a `job_id` and an `attempt`, the `id` in the job's `metadata`
+and its `attempt`.
 
 What a worker promises the dispatcher is the
 [worker contract](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md), and
@@ -506,13 +549,13 @@ A method's return type says how to use it.
 |---|---|---|
 | `async fn … -> Result<T, XynologError>` | asked once, answered once | `.await?` |
 | `Running<T, E>` | a long-running operation that fails with an `E` | `.await` for its final value; `.next()` for each report and then the final value; `.run(f)` for both |
-| `Delegation<C>` | a job another party does | `.await` for its completion, a `C`: its verb's, `MarkJobCompleteCommand` or `YieldJobCompleteCommand`; `.next()` for each of the job's events: the queue's answer that names the job first (its id is what `job.cancel` takes), the completion last. A job that does not complete is a `DelegationFailure` where its completion would be |
+| `Delegation` | a job another party does | `.await` for the job once it is complete, a `JobComplete`: its `made` says what was made for it, by the record. `.next()` for the job at each change, a `Job`: as it was asked for first (its id is what `job.cancel` takes), as it completed last. A job that fails or is cancelled is given too, and then a `DelegationFailure` |
 | `Upload<T>` | an upload in flight | `.await` for what it is answered with, a `T`: the resource created (`CreateResourceResponse`) or the representation added (`AddRepresentationResponse`); as a stream, each `UploadProgress`: `Started`, `Progress` as the bytes are sent, and `Finished`; dropped, cancelled |
 | `Cached<T>` | a query, built without touching the wire | `.watch()` for its state now and as it changes; `.fresh().await?` for one read; `.invalidate()` to ask again |
 | `Result<(), XynologError>`, from a plain `fn` | a signal to the client's own parts | called, `?` for a payload that cannot be written, which is neither published nor sent |
 | `async fn … -> Result<Option<u64>, XynologError>` | a drive at the other participants | `.await?`: how many the gateway reached, `None` when it kept no count |
 | `Typed<C, BusFrames>` | one channel's events, from now on | `.next()` |
-| `Claims` | a worker's claims, from `job.claim` | `.next().await` for the next job the worker holds, or the next claim it was refused; a held job says its own lifecycle, and `complete`, `fail` and `cancel` take it by value |
+| `Claims` | a worker's claims, from `job.claim` | `.next().await` for the next job the worker holds, or the next claim it was refused; a held job says how it goes, and `complete`, `fail` and `release` take it by value |
 
 A `Running` and an `Upload` are consumed by value, so one operation is never
 started twice. Nothing is sent until one is first polled, and dropping one
@@ -622,10 +665,10 @@ so does dropping it.
 
 | Unit | holds | hears, or is told |
 |---|---|---|
-| `MarkStateUnit` (one resource) | the annotation being composed; the motivation, id and progress of the delegated job running, the motivation that progress is of, and why the last job ended without completing | `client.mark.request` and `submit`, which name its resource; `request_delegate`, `cancel_pending`, `dismiss_progress` |
+| `MarkStateUnit` (one resource) | the annotation being composed; the motivation being delegated, the job it asked for as it stands, and why that ended without completing | `client.mark.request` and `submit`, which name its resource; `request_delegate`, `cancel_pending`, `dismiss_job` |
 | `GatherStateUnit` (one resource) | an annotation's context, and a resource's, each with its loading and its failure | `gather_annotation`, `gather_resource` |
 | `MatchStateUnit` | nothing: it answers on the bus, under the asker's correlation id | `client.match_.request_search` |
-| `YieldStateUnit` | whether a generation runs, its job's id, its progress, what it produced, and why it ended without a result | `generate`, `dismiss_progress` |
+| `YieldStateUnit` | whether a generation runs, its job as it stands, and why it ended without completing | `generate`, `dismiss_job` |
 | `JobsStateUnit` (a knowledge base, or one of its resources) | the jobs, whoever asked for them, the open ones and each that ended, for as long as the queue keeps it; whether they have been listed yet; and why the last listing failed | the dispatcher's word of each job, once it has listed them |
 | `BeckonStateUnit` (one resource) | the annotation hovered | `client.beckon.hover`; an annotation opened, here or by another participant; `focus` |
 | `HoverDwell` | nothing: it says an annotation is hovered once the pointer has rested on it for a delay, and none the moment the pointer leaves | `enter`, `leave` |
@@ -645,7 +688,7 @@ dropping cannot do: wait.
 | `OpenedSession` | Its client is closed, then its session ends. | Its session ends. The client is dropped with it, not closed. |
 | `XynologBrowser` | The active session's client is closed, then the session ends, and everything it holds ends. The first failure of what it ran in the background is its error. | Everything it holds ends. The active session is dropped, and its client with it, not closed. |
 | a state unit | `dispose()`, which is not async: it is inert and its readers have ended. | The same. |
-| `Running<T, E>`, `Delegation<C>`, `Upload<T>` | | The operation is abandoned; an upload is cancelled. |
+| `Running<T, E>`, `Delegation`, `Upload<T>` | | The operation is abandoned; an upload is cancelled. |
 | a watcher of a query | | The resource's scope it held is let go. |
 
 A process that is ending calls `close` on what it built, so that what is in
@@ -684,7 +727,9 @@ assert!(refused.is_err());
   theirs that. A reply that names what it answers for, as a gathered context
   names its resource, takes that from the request, so a test queues the
   response alone. `InMemoryContent` keeps what is uploaded, reads each of a
-  resource's files by its checksum, and fails a read of what nobody stored.
+  resource's files by its checksum, and fails a read of what nobody stored. Its
+  `representations` gives what a resource holds, for a test to answer the
+  resource's description with.
   `StubGateway` answers only what it was told to.
 - `ScriptedSessions` is a `SessionFactory` for a `XynologBrowser`: each
   session is real, over a transport of its own, and a test scripts what each
@@ -728,8 +773,8 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 | `types` | The protocol's types, generated from the spec when the crate is built: the ids, and every request, response and event |
 | `channels` | The bus's channels, one type each, naming its payload. A channel the protocol does not have, or a payload that is not that channel's, does not compile. Each is `Scoped`, carried by a resource's scope, or `Unscoped`. `CHANNEL_FACTS` holds each channel's `ChannelFacts` by its name, and `facts` gives those of one: what its payload is and is validated against, its kind, audience and effect, whether it never crosses the wire, who may emit it and whether they may say what they did it with, how it is delivered, and the stamps its payload declares. `PERSISTED_EVENT_TYPES` names the channels of the events of the record, in the registry's order: each one a follower of the record subscribes to. |
 | `errors`, `timing`, `retry` | The failure codes, the deadlines and the retry rules every Xynolog SDK shares |
-| `annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is. Its target is an id or an object, its selector one or a list, its body absent, one item or a list, and these read each. [`reader_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/reader_cases.ml) holds every SDK's readers to the same answers. And the builders of one, which [a worker](#a-worker) uses: `reconcile`, `annotation_of_span` and `annotation_of_resource`, held by [`reconcile_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/reconcile_cases.ml) and [`builder_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/builder_cases.ml). |
-| `claims`, `job_filter` | A worker's side of the job queue: its claims, the jobs it holds, whether a failed job is retried, and whether a job is one a claim takes. What a worker promises is the [worker contract](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md) |
+| `annotations` | The readers of an annotation: the resource it is on and the one it links to, the text it quotes, its entity types, its tag, and what kind it is. Its target is an id or an object, its selector one or a list, its body absent, one item or a list, and these read each. [`reader_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/reader_cases.ml) holds every SDK's readers to the same answers. The builders of one, which [a worker](#a-worker) uses: `reconcile`, `annotation_of_span` and `annotation_of_resource`, held by [`reconcile_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/reconcile_cases.ml) and [`builder_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/builder_cases.ml). And a rectangle on a page of a PDF as the `FragmentSelector` that holds it, and back: `pdf_fragment` and `pdf_rectangle` ([`pdf_fragment_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/pdf_fragment_cases.ml)). |
+| `claims`, `job_filter` | A worker's side of the job queue: the `Worker`, its claims, the jobs it holds, and whether a job is one a worker takes. What a worker promises is the [worker contract](https://github.com/xynolog/protocol/blob/main/contract/WORKER-CONTRACT.md) |
 | `session` | `XynologSession`, `XynologBrowser`, `SessionFactory`, `SessionSignals`, and where a session's sign-in is kept: `SignInKept`, `MemorySignIn`, `kept_in` |
 | `storage`, `sign_in_store` | Where a client keeps what must outlive it, and the sign-ins `xynolog login` keeps, each an entry (`SignInStore::entry`) |
 | `state`, `state_unit` | The state units, and what every unit commits to |
@@ -738,10 +783,10 @@ Each module is documented on [docs.rs](https://docs.rs/xynolog).
 | `bus`, `event_bus` | The typed client of the bus over a transport, and a client's own in-process bus. A client hands out its bus over its transport as `client.wire()`. `bus.request::<R>(&payload, None)` waits the client's `bus_request_timeout`, and `Some(within)` waits `within`. `bus.frames::<C>()` reads a channel of no scope. A resource's channel is read for the resource, `bus.frames_of::<MarkAdded>(&resource)`, which holds that resource's scope until it is dropped; read with no resource, it does not compile. A service answers a request of the operation `R` it reads with `bus.answer::<R, _>(asked, handle)`, `asked` as `heard::<R>` gives it: `handle` is run in the request's trace, and what it answers with is sent on the result channel, what it fails with (a `HandlerError`: a `CommandError` as it is, any other error as its message) on the failure channel, under the request's correlation id. A refused request is never handled, and is answered with its fault when its asker can be told ([`answer_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/answer_cases.ml)). |
 | `media_types` | The media types a knowledge base admits, and what the system can do with each. Of any media type: where its text comes from (`text_source_of`), whether that text has places on a page (`yields_geometry_of`), and whether it is derived by reading the bytes, where a decoded text is the bytes themselves (`derives_text_of`). [`cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/media_types/cases.ml) holds every SDK's rules to the same answers. |
 | `locales` | The languages Xynolog supports, in the registry's order: `LOCALES`, each one's code, what it calls itself and its name in English |
+| `anchored_text` | `unpack_anchored_text(bytes)`, the text and the place of each word that an anchored text's file holds, or its decline. A file is taken whole or refused whole. [`unpack_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/text/unpack_cases.ml) holds every SDK to the same answers. And `text_under(&anchored, &rectangle)`, the text under a rectangle on a page, which the quote of an annotation drawn there is made of ([`text_under_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/annotations/text_under_cases.ml)). |
 | `resources` | The readers of a resource's description: its display (`primary_representation`), the representation whose `rel` says so, wherever it is among them, and `None` when none does; the display's media type (`primary_media_type`); and its entity types (`resource_entity_types`). Its representations are one or a list, and these read either. [`reader_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/resources/reader_cases.ml) holds every SDK's readers to the same answers. And `decode_representation(bytes, media_type)`, a representation's bytes as the text they are, which `browse.resource_content` reads with. It refuses by name a media type whose text is not its bytes, and a charset it does not decode. |
 | `knowledge_graph_views` | `derive_views`, the views of a knowledge graph's main resource: what it is connected to, what cites it and the entity types of the other annotations on it. [`derive_views_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/librarian/derive_views_cases.ml) holds every implementation to the same views. |
 | `text_offsets` | `Offsets`: where an offset into a text, which counts Unicode code points as the wire's do, meets the index of a `&str`, which counts bytes of UTF-8. Made once for a text (`Offsets::of`), it answers the text's length in code points, an offset's index and an index's offset, and the text between two offsets. [`offset_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/text/offset_cases.ml) holds every SDK's count to the same answers. |
-| `discovery` | The knowledge bases a launcher manages |
 | `identity`, `roles` | How a knowledge base names its principals, persons and agents, and its engines, and the realm's roles |
 | `bus_log` | With `XYNOLOG_BUS_LOG` set, one line on stderr per frame the process sends or receives, and per read or upload of content. A line shows the frame's payload, and never a credential in it: the value of a member whose name is one a credential goes by (`token`, `password`, `apiKey` and the rest of the list in [`protocol/definitions/tables/bus/log_cases.ml`](https://github.com/xynolog/protocol/blob/main/definitions/tables/bus/log_cases.ml)) is written as `[withheld]` |
 | `testing` | The doubles and harnesses, behind the `testing` feature |
@@ -754,11 +799,11 @@ environment and says what it found.
 
 | Crate | |
 |---|---|
-| [`xynolog-http-transport`](https://github.com/xynolog/sdk/blob/v0.8.5/rust/http-transport/README.md) | The transport over a gateway, and signing in. A program that reaches a knowledge base uses it. |
-| [`xynolog-telemetry`](https://github.com/xynolog/sdk/blob/v0.8.5/rust/telemetry/README.md) | The spans and counts the transport reports, to whatever OpenTelemetry an application installs. Its README says how to turn tracing on. |
+| [`xynolog-http-transport`](https://github.com/xynolog/sdk/blob/v0.8.6/rust/http-transport/README.md) | The transport over a gateway, and signing in. A program that reaches a knowledge base uses it. |
+| [`xynolog-telemetry`](https://github.com/xynolog/sdk/blob/v0.8.6/rust/telemetry/README.md) | The spans and counts the transport reports, to whatever OpenTelemetry an application installs. Its README says how to turn tracing on. |
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE).
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

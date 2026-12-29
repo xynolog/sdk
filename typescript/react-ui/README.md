@@ -4,7 +4,7 @@
 [![codecov](https://codecov.io/gh/xynolog/sdk/graph/badge.svg?component=typescript-react-ui)](https://app.codecov.io/gh/xynolog/sdk/components)
 [![npm version](https://img.shields.io/npm/v/@xynolog/react-ui.svg)](https://www.npmjs.com/package/@xynolog/react-ui)
 [![npm downloads](https://img.shields.io/npm/dm/@xynolog/react-ui.svg)](https://www.npmjs.com/package/@xynolog/react-ui)
-[![License](https://img.shields.io/npm/l/@xynolog/react-ui.svg)](https://github.com/xynolog/sdk/blob/v0.8.5/LICENSE)
+[![License](https://img.shields.io/npm/l/@xynolog/react-ui.svg)](https://github.com/xynolog/sdk/blob/v0.8.6/LICENSE)
 [![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1%20AA-blue.svg)](https://www.w3.org/WAI/WCAG2AA-Conformance)
 
 Framework-agnostic React component library for building Xynolog knowledge management applications.
@@ -62,9 +62,10 @@ Import the styles in your app's main CSS file:
 import {
   XynologProvider,
   TranslationProvider,
-  ProtectedErrorBoundary,
+  ErrorBoundary,
   SessionEndedModal,
   PermissionDeniedModal,
+  KbIdentityConflictModal,
   type TranslationManager,
 } from '@xynolog/react-ui';
 import { DEFAULT_CLIENT_TIMING, DEFAULT_TRANSPORT_TIMING } from '@xynolog/core';
@@ -78,11 +79,12 @@ function App({ translationManager, children }: { translationManager: Translation
           XynologClient) flow from there. Every request its sessions make
           waits the timing it is given. */}
       <XynologProvider clientTiming={DEFAULT_CLIENT_TIMING} transportTiming={DEFAULT_TRANSPORT_TIMING}>
-        <ProtectedErrorBoundary>
+        <ErrorBoundary>
           <SessionEndedModal />
           <PermissionDeniedModal />
+          <KbIdentityConflictModal />
           {children}
-        </ProtectedErrorBoundary>
+        </ErrorBoundary>
       </XynologProvider>
     </TranslationProvider>
   );
@@ -224,8 +226,7 @@ into any stack a host happens to use, and it is enforced, not merely intended:
 fail on a utility class or a non-`xynolog-` selector.
 
 The rule binds the library, not its hosts. An app is free to use whatever it
-likes — `images/browser` uses Tailwind — and consumes this package by whichever
-route fits:
+likes, Tailwind included, and consumes this package by whichever route fits:
 
 | Host stack | Consume via |
 |---|---|
@@ -263,16 +264,10 @@ See [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESS
 
 ### Page state machines
 
-`@xynolog/react-ui` houses the framework-neutral state machinery for the Xynolog Browser's specific pages and shell. These are RxJS-based factories (no React inside; pure observables and async functions) but they're shaped around the Browser's page taxonomy, so they belong with the components that render them rather than in `@xynolog/sdk`:
+`@xynolog/react-ui` houses the framework-neutral state machinery of its own pages and shell. These are RxJS-based factories (no React inside; pure observables and async functions) but they're shaped around those pages, so they belong with the components that render them rather than in `@xynolog/sdk`:
 
 - **Shell** — `createShellStateUnit` (toolbar panel state with `'knowledge-base' | 'common' | 'resource'` taxonomy)
-- **Pages** — `createComposePageStateUnit`, `createResourceViewerPageStateUnit`, `createResourceLoaderStateUnit`
-- **Discovery + moderation** — `createDiscoverStateUnit`, `createEntityTagsStateUnit`
-
-Adjacent to the state units: `useKBDiscovery` binds the sdk's
-launcher-KB discovery subscription (`subscribeDiscovery`) to React state,
-reading with the `DiscoveryTransport` or the `TransportTiming` it is given —
-see [SESSION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/SESSION.md#usekbdiscovery--launcher-published-kbs).
+- **Pages** — `createComposePageStateUnit`, `createResourceViewerPageStateUnit`
 
 Each lives in `src/features/<feature>/state/` (or `src/state/` for cross-feature ones) next to the components that consume it. The `useStateUnit` hook wires them into React lifecycles.
 
@@ -339,10 +334,10 @@ See [TESTING.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/TEST
 - [API-INTEGRATION.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/API-INTEGRATION.md) - Working with the Xynolog API
 - [EVENTS.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/EVENTS.md) - Subscribing and emitting from React, and reading the wire log
 - [COMPONENTS.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/COMPONENTS.md) - Component library reference
-- [navigation-components.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/navigation-components.md) - Navigation components (CollapsibleResourceNavigation, SimpleNavigation, NavigationMenu, ObservableLink)
+- [navigation-components.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/navigation-components.md) - Navigation components (CollapsibleResourceNavigation, NavigationMenu, ObservableLink)
 - [modal-components.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/modal-components.md) - Modal components (SearchModal)
 - [ROUTING.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/ROUTING.md) - Framework-agnostic routing
-- [ARCHITECTURE.md](https://github.com/xynolog/sdk/blob/v0.8.5/typescript/react-ui/docs/ARCHITECTURE.md) - Design principles and decisions
+- [ARCHITECTURE.md](https://github.com/xynolog/sdk/blob/v0.8.6/typescript/react-ui/docs/ARCHITECTURE.md) - Design principles and decisions
 - [STYLES.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/STYLES.md) - Using the styles, design tokens and classes
 - [ANNOTATIONS.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/ANNOTATIONS.md) - Annotation system
 - [ACCESSIBILITY.md](https://github.com/xynolog/docs/blob/main/builder/react-ui/ACCESSIBILITY.md) - Accessibility architecture and WCAG compliance
@@ -380,19 +375,14 @@ function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
-The Xynolog Browser (`images/browser`, Vite + React Router) is the full reference: its
-`images/browser/src/app/providers.tsx` mounts the whole provider stack, with a translation
-manager built over react-i18next.
-
 ## License
 
 [License information to be added]
 
 ## Related Packages
 
-- [@xynolog/sdk](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/sdk) - `XynologBrowser`, `XynologClient`, the read-through cache, and the state machinery. Its [**Developer Guide**](https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md) covers end-to-end use, including embedding this package's `ResourceViewer`.
-- [@xynolog/core](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/core) - Shared API types (`components`) generated from the OpenAPI spec
-- [@xynolog/http-transport](https://github.com/xynolog/sdk/tree/v0.8.5/typescript/http-transport) - HTTP transport (`HttpTransport`, `HttpContentTransport`, `APIError`)
-- [xynolog-browser](https://github.com/xynolog/images/tree/main/browser) - Reference implementation (Vite + React Router)
+- [@xynolog/sdk](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/sdk) - `XynologBrowser`, `XynologClient`, the read-through cache, and the state machinery. Its [**Developer Guide**](https://github.com/xynolog/docs/blob/main/builder/DEVELOPER-GUIDE.md) covers end-to-end use, including embedding this package's `ResourceViewer`.
+- [@xynolog/core](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/core) - Shared API types (`components`) generated from the OpenAPI spec
+- [@xynolog/http-transport](https://github.com/xynolog/sdk/tree/v0.8.6/typescript/http-transport) - HTTP transport (`HttpTransport`, `HttpContentTransport`, `APIError`)
 
 Working on the SDK itself? See [CONTRIBUTING.md](https://github.com/xynolog/sdk/blob/main/CONTRIBUTING.md).

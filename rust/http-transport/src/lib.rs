@@ -9,9 +9,8 @@
 //! signed with its key (`client_assertion`), and its bearer at the gateway
 //! as the agent it is (`agent`). For a person, behind the `sign-in` feature:
 //! the issuer's grants (`oauth`), sessions over a gateway and a registry's
-//! sign-in (`session`), the address an application with no web page is sent
-//! back to (`loopback`), and a launcher's discovery document over HTTP
-//! (`discovery`). A service links none of those.
+//! sign-in (`session`), and the address an application with no web page is
+//! sent back to (`loopback`). A service links none of those.
 
 // On docs.rs, each item a feature adds is labelled with the feature.
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -25,8 +24,6 @@ pub mod agent;
 pub mod client;
 pub mod client_assertion;
 pub mod content;
-#[cfg(feature = "sign-in")]
-pub mod discovery;
 #[cfg(feature = "sign-in")]
 pub mod loopback;
 #[cfg(feature = "sign-in")]

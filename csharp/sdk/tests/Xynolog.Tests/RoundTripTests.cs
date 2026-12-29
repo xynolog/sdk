@@ -57,8 +57,9 @@ public sealed class RoundTripTests
                 {
                     continue;
                 }
-                var payload = within.Length == 0 ? frame.Payload : frame.Payload[within];
-                if (payload is null)
+                var unstamped = JsonNode.Parse(Bus.Unstamped(frame.Channel, JsonSerializer.SerializeToElement(frame.Payload)).GetRawText());
+                var sent = within.Length == 0 ? unstamped : unstamped?[within];
+                if (sent is null)
                 {
                     continue;
                 }
@@ -73,7 +74,6 @@ public sealed class RoundTripTests
                 {
                     markedRead++;
                 }
-                var sent = Unstamped(schema, payload);
                 if (Required.FaultOf(schema, JsonSerializer.SerializeToElement(sent), out var element) is { } fault)
                 {
                     if (!refused)
@@ -180,21 +180,6 @@ public sealed class RoundTripTests
             => after.GetValueKind() == JsonValueKind.Number && before.ToJsonString() == after.ToJsonString(),
         _ => JsonNode.DeepEquals(read, written),
     };
-
-    /// <summary><paramref name="payload"/> without each member a gateway stamps that <paramref name="schema"/> does not
-    /// declare, as a bus leaves it out before it reads a payload.</summary>
-    private static JsonNode Unstamped(string schema, JsonNode payload)
-    {
-        var copy = payload.DeepClone();
-        if (copy is JsonObject members)
-        {
-            foreach (var name in members.Select(member => member.Key).Where(name => name.StartsWith('_') && !Required.Declares(schema, name)).ToArray())
-            {
-                members.Remove(name);
-            }
-        }
-        return copy;
-    }
 
     /// <summary>The members of <paramref name="read"/> that <paramref name="written"/> leaves out, each by the names of
     /// the members it is within, from <paramref name="path"/>'s, and its own, joined by dots.</summary>

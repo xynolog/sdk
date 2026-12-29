@@ -1,15 +1,7 @@
-import { Observable, Subject, share } from 'rxjs';
-import {
-  RETRY_RULES,
-  Refused,
-  XynologError,
-  requestFailureCode,
-} from '@xynolog/core';
+import { RETRY_RULES, XynologError, requestFailureCode } from '@xynolog/core';
 import type {
   Bus,
   ClientTiming,
-  EventBus,
-  EventMap,
   Job,
   JobErrorCode,
   JobId,
@@ -17,11 +9,9 @@ import type {
 } from '@xynolog/core';
 
 /**
- * A job its follower was following failed and will not be tried again: what
- * its worker reported on `job:fail`, what the dispatcher concluded of a silent
- * worker's job on `job:conclude`, or what the job as the queue has it states,
- * announced or asked for. A failure
- * the queue will retry is not this; the follower is told of it and keeps going.
+ * A job its follower was following failed, and is not tried again: the error
+ * the job states. An attempt that failed and is tried again is not this: the
+ * job waits again, and its follower goes on.
  *
  * `failureClass` is the failure's class where it has one, so that a caller
  * tells "the provider would not answer" (`withheld`) from "the job broke"
@@ -40,11 +30,7 @@ export class JobFailedError extends XynologError {
   }
 }
 
-/**
- * A job its follower was following was cancelled: what the dispatcher
- * announced on `job:conclude`, or the job as the queue has it, announced or
- * asked for.
- */
+/** A job its follower was following stopped before it was done, as somebody asked. */
 export class JobCancelledError extends XynologError {
   readonly code: JobErrorCode = 'job.cancelled';
 
@@ -69,7 +55,8 @@ export class JobStatusAsk {
   private jobId: JobId | null = null;
   private asking = false;
   private wanted = false;
-  private stopped = false;
+  /** That the follower stopped, which nobody then awaits an answer for. */
+  private readonly stopping = new AbortController();
   private waiting: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -87,7 +74,7 @@ export class JobStatusAsk {
 
   /** The follower may have missed something. */
   ask(): void {
-    if (this.stopped) return;
+    if (this.stopping.signal.aborted) return;
     if (this.jobId === null || this.asking) {
       this.wanted = true;
       return;
@@ -96,7 +83,12 @@ export class JobStatusAsk {
     this.wanted = false;
     this.asking = true;
     this.wire
-      .request('job:status-requested', { jobId: this.jobId })
+      .request(
+        'job:status-requested',
+        { jobId: this.jobId },
+        undefined,
+        this.stopping.signal,
+      )
       .then(({ response: job }) => this.onStatus(job), this.failed)
       .finally(() => {
         this.asking = false;
@@ -105,87 +97,20 @@ export class JobStatusAsk {
   }
 
   stop(): void {
-    this.stopped = true;
+    this.stopping.abort();
     this.giveUpWaiting();
   }
 
   private readonly failed = (error: unknown): void => {
+    if (this.stopping.signal.aborted) return;
     const code = requestFailureCode(error);
     if (!RETRY_RULES.follow.retryable({ code })) this.onFailure(error);
-    else if (!this.stopped && !this.wanted)
+    else if (!this.wanted)
       this.waiting = setTimeout(() => this.ask(), this.timing.jobAskAgainMs);
   };
 
   private giveUpWaiting(): void {
     if (this.waiting) clearTimeout(this.waiting);
     this.waiting = null;
-  }
-}
-
-type JobFrameChannel =
-  | 'job:report-progress'
-  | 'job:complete'
-  | 'job:fail'
-  | 'job:conclude'
-  | 'job:announce';
-
-/**
- * One job's frames, picked out of every job's, and the frames refused on
- * their channels. A follower subscribes before it creates its job, and learns
- * the job's id only when the reply to `job:create` settles, which is a few
- * turns after the reply's frame was handled: a frame of the job read from the
- * stream alongside that reply is handled first. Frames that arrive before the
- * id is known are therefore held, and those of the job, and the refusals,
- * delivered in the order they came, once it is.
- */
-export class JobFrames {
-  private jobId: string | null = null;
-  private held: Array<() => void> = [];
-  private readonly refusals = new Subject<Refused>();
-  private readonly channels: {
-    readonly [K in JobFrameChannel]: Observable<EventMap[K]>;
-  };
-
-  /** The frames refused, by their transport or as their channel's, on the job's channels while they are read: each names no job, so any may be this job's. */
-  readonly refused$: Observable<Refused> = this.refusals.asObservable();
-
-  constructor(private readonly bus: EventBus) {
-    this.channels = {
-      'job:report-progress': this.read('job:report-progress'),
-      'job:complete': this.read('job:complete'),
-      'job:fail': this.read('job:fail'),
-      'job:conclude': this.read('job:conclude'),
-      'job:announce': this.read('job:announce'),
-    };
-  }
-
-  /** The job's frames on `channel`. */
-  of<K extends JobFrameChannel>(channel: K): Observable<EventMap[K]> {
-    return this.channels[channel];
-  }
-
-  /** `channel` read once, however many read it: each frame of the job is given, and each frame refused on it is told to `refused$`. */
-  private read<K extends JobFrameChannel>(channel: K): Observable<EventMap[K]> {
-    return new Observable<EventMap[K]>((subscriber) =>
-      this.bus.on(channel).subscribe((frame) =>
-        this.inTurn(() => {
-          if (frame instanceof Refused) this.refusals.next(frame);
-          else if (frame.jobId === this.jobId) subscriber.next(frame);
-        }),
-      ),
-    ).pipe(share());
-  }
-
-  private inTurn(deliver: () => void): void {
-    if (this.jobId === null) this.held.push(deliver);
-    else deliver();
-  }
-
-  /** The job has its id: what was held is delivered, and frames pass as they come. */
-  started(jobId: string): void {
-    this.jobId = jobId;
-    const held = this.held;
-    this.held = [];
-    for (const deliver of held) deliver();
   }
 }

@@ -27,13 +27,14 @@ use crate::channels::JobAnnounce;
 use crate::client::XynologClient;
 use crate::errors::XynologError;
 use crate::event_bus::BusFrames;
+use crate::job_description::parts;
 use crate::prelude::JobNamespace;
 use crate::retry::{FOLLOW, RetryFacts};
 use crate::state_unit::StateUnit;
 use crate::transport::BoxFuture;
 use crate::types::{
-    ConnectionState, Job, JobAnnouncement, JobId, JobListRequest, JobListResponse, JobMetadata,
-    JobParams, JobPosition, JobsState, ResourceId,
+    ConnectionState, Job, JobAnnouncement, JobId, JobListRequest, JobListResponse, JobPosition,
+    JobsState, ResourceId,
 };
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
@@ -127,17 +128,6 @@ impl Listing {
                 Came::Due
             }
         }
-    }
-}
-
-/// What every job has, whatever its status.
-fn parts(job: &Job) -> (&JobMetadata, &JobParams) {
-    match job {
-        Job::JobPending(job) => (&job.metadata, &job.params),
-        Job::JobRunning(job) => (&job.metadata, &job.params),
-        Job::JobComplete(job) => (&job.metadata, &job.params),
-        Job::JobFailed(job) => (&job.metadata, &job.params),
-        Job::JobCancelled(job) => (&job.metadata, &job.params),
     }
 }
 

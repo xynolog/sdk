@@ -23,10 +23,12 @@ import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.ConversationId
 import xynolog.identifiers.ResourceId
 import xynolog.identifiers.RunId
+import xynolog.identifiers.UserId
 import xynolog.registry.WHOLE_KEY
 import xynolog.resources.decodeRepresentation
 import xynolog.transport.ContentTransport
 import xynolog.transport.ResourceHold
+import xynolog.types.Agent
 import xynolog.types.AnchorRect
 import xynolog.types.AnchoredTextAnswer
 import xynolog.types.Annotation
@@ -39,6 +41,7 @@ import xynolog.types.BrowseDirectoryRequestSort
 import xynolog.types.BrowseDirectoryResultResponse
 import xynolog.types.BrowseEventsRequest
 import xynolog.types.BrowseKbRequest
+import xynolog.types.BrowseProfilesRequest
 import xynolog.types.BrowseResourceOpenEvent
 import xynolog.types.BrowseResourceViewedEvent
 import xynolog.types.BrowseResourcesRequest
@@ -63,7 +66,7 @@ import java.util.concurrent.CompletableFuture
 /** The engines with each reported engine's limits on its entries. */
 private fun joined(engines: List<EngineEntry>, reported: List<EngineLimits>): EnginesWithLimits {
     val byEngine = reported.reversed().associate { it.engine to it.limits }
-    return EnginesWithLimits(engines.map { entry -> EngineWithLimits(engine = entry.engine, jobs = entry.jobs, limits = byEngine[entry.engine]) })
+    return EnginesWithLimits(engines.map { entry -> EngineWithLimits(engine = entry.engine, limits = byEngine[entry.engine]) })
 }
 
 /**
@@ -166,7 +169,15 @@ public class BrowseNamespaceImpl internal constructor(private val links: Links, 
     @JvmExposeBoxed
     override fun resourceGraphFuture(resourceId: ResourceId): CompletableFuture<GetResourceResponse> = links.future { resourceGraph(resourceId) }
 
-    /** A resource's anchored text: the text of its content with where each run is on a page, a stored decline, or why there is none. */
+    /**
+     * A resource's anchored text, of what it shows now: the text of a PDF, or
+     * of another file whose text is not its bytes, with where each word is; the
+     * decline that says why there is none; or that there is no such text here
+     * (`no-map`) or none yet (`not-yet`). It never waits for one.
+     *
+     * The text is one of the resource's files, and this is one request for it,
+     * by its media type: which file that is, the knowledge base says.
+     */
     override suspend fun resourceAnchoredText(resourceId: ResourceId): AnchoredTextAnswer = content.getAnchoredText(resourceId)
 
     /** `resourceAnchoredText`, for Java. */
@@ -230,6 +241,12 @@ public class BrowseNamespaceImpl internal constructor(private val links: Links, 
 
     /** `files`, for Java. */
     override fun filesFuture(dirPath: String?, sort: BrowseDirectoryRequestSort?): CompletableFuture<BrowseDirectoryResultResponse> = links.future { files(dirPath, sort) }
+
+    /** Everybody the knowledge base knows by name, or those of `dids`: whom a job can be asked of, and who somebody is that a job or an event names. */
+    override suspend fun profiles(dids: List<UserId>?): List<Agent> = links.request(Operations.BROWSE_PROFILES_REQUESTED, BrowseProfilesRequest(dids = dids)).response.profiles
+
+    /** `profiles`, for Java. */
+    override fun profilesFuture(dids: List<UserId>?): CompletableFuture<List<Agent>> = links.future { profiles(dids) }
 
     /** What the knowledge base says of itself: its name and domain, and its working tree's branch. Asked every time: a branch changes with no event to say so. */
     override suspend fun kb(): KbDescription = links.request(Operations.BROWSE_KB_REQUESTED, BrowseKbRequest).response

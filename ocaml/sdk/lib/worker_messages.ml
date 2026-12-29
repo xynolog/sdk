@@ -627,6 +627,40 @@ let table : t =
            : boot_item);
          (Own_boot_refusal
             ({
+               name = "text-by-a-model";
+               situation =
+                 "An engine with a model whose `jobs` name one that yields an \
+                  anchored text: `{knowledgeBase}` is the index of its \
+                  knowledge base in `knowledgeBases`, `{engine}` its index in \
+                  that one's `engines`, and `{filter}` that of the first such \
+                  filter in its `jobs`, each in decimal digits.";
+               refusal =
+                 "knowledgeBases[{knowledgeBase}].engines[{engine}].jobs[{filter}] \
+                  is for an anchored text, which is read from a file and not \
+                  asked of a model: an engine that `reads` that type of file \
+                  gives it";
+             }
+              : own_boot_refusal)
+           : boot_item);
+         (Own_boot_refusal
+            ({
+               name = "reader-unready";
+               situation =
+                 "An engine that reads files, where a process the service \
+                  opens them in cannot be started, or its program does not say \
+                  its version: `{knowledgeBase}` is the index of its knowledge \
+                  base in `knowledgeBases`, and `{engine}` its index in that \
+                  one's `engines`, each in decimal digits, `{program}` the \
+                  program's name, and `{why}` the system's reason, which \
+                  varies.";
+               refusal =
+                 "knowledgeBases[{knowledgeBase}].engines[{engine}] reads \
+                  files with {program}, which cannot be run: {why}";
+             }
+              : own_boot_refusal)
+           : boot_item);
+         (Own_boot_refusal
+            ({
                name = "none-admits";
                situation =
                  "Every knowledge base refused the service before any was \
@@ -649,7 +683,7 @@ let table : t =
               : own_boot_refusal)
            : boot_item);
        ];
-     job = ({ mark = "mark ({motivation})"; yield = "yield" } : job);
+     job = ({ mark = "mark ({motivation})"; yield = "yield ({yields})" } : job);
      errors =
        [
          ({
@@ -664,30 +698,101 @@ let table : t =
           }
            : errors_item);
          ({
-            name = "not-settled";
+            name = "text-not-yet";
             situation =
-              "A job on a resource whose anchored text the Smelter has not yet \
-               settled: `{resourceId}` is the resource.";
+              "A mark job on a resource whose text is derived, and that has no \
+               text read from its display's bytes: `{resourceId}` is the \
+               resource.";
             error =
-              "Anchored text not yet derived for resource {resourceId} \
-               \226\128\148 Smelter has not settled; retrying";
+              "Cannot run {job} on resource {resourceId}: it has no anchored \
+               text yet";
           }
            : errors_item);
          ({
-            name = "anchored-declined";
+            name = "text-not-made";
             situation =
-              "A job on a resource the anchored-text consult declines: \
-               `{resourceId}` is the resource, and `{declined}` what the \
-               consult answered, `no-map` or `unknown`.";
+              "Such a job, where the job for that text that ended last has \
+               failed (WORKER-SERVICE.md N4): `{resourceId}` is the resource, \
+               and `{why}` that job's `error`.";
             error =
-              "Cannot run {job} on resource {resourceId}: anchored-text \
-               consult returned '{declined}'";
+              "Cannot run {job} on resource {resourceId}: its text could not \
+               be made: {why}";
+          }
+           : errors_item);
+         ({
+            name = "job-stalled";
+            situation =
+              "A job a worker held that showed no activity for \
+               `heldJobStallMs` of definitions/tables/client/timing.ml \
+               (WORKER-SERVICE.md R3): `{minutes}` is that, in minutes, in \
+               decimal digits.";
+            error =
+              "The job stalled: nothing was heard of it for {minutes} minutes";
+          }
+           : errors_item);
+         ({
+            name = "base-in-trouble";
+            situation =
+              "A job a worker held when its work at the knowledge base ended \
+               for any other trouble (WORKER-SERVICE.md R3): `{why}` is what \
+               the trouble was.";
+            error = "The worker had to start again while it did the job: {why}";
+          }
+           : errors_item);
+         ({
+            name = "display-changed";
+            situation =
+              "A mark job on a resource whose text is derived by the \
+               description the job read, and that has no derived text \
+               (`no-map`) by the time the job asks for it: `{resourceId}` is \
+               the resource.";
+            error =
+              "Cannot run {job} on resource {resourceId}: its content was \
+               replaced while the job was reading it";
+          }
+           : errors_item);
+         ({
+            name = "reader-unstarted";
+            situation =
+              "A job for a resource's anchored text, where a process that \
+               reads the file cannot be started (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, `{program}` the program's name, \
+               and `{why}` the system's reason, which varies.";
+            error =
+              "Cannot run {job} on resource {resourceId}: {program} could not \
+               be started: {why}";
+          }
+           : errors_item);
+         ({
+            name = "reader-ended-again";
+            situation =
+              "A job for a resource's anchored text, where a process that \
+               reads the file ended before its answer was whole, or was ended, \
+               and so did the one started after it (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, `{program}` the program's name, \
+               and `{why}` how the second ended, which varies.";
+            error =
+              "Cannot run {job} on resource {resourceId}: {program} ended \
+               twice before its answer was whole: {why}";
+          }
+           : errors_item);
+         ({
+            name = "document-overdue";
+            situation =
+              "A job for a resource's anchored text, where the document was \
+               not read to its end in the time it has, which goes by its pages \
+               and by the size of its images (WORKER-SERVICE.md W6): \
+               `{resourceId}` is the resource, and `{pages}` how many pages it \
+               has, in decimal digits.";
+            error =
+              "Cannot run {job} on resource {resourceId}: it was not read to \
+               its end in the time that its {pages} pages have";
           }
            : errors_item);
          ({
             name = "not-served";
             situation =
-              "A job of a motivation the engine that took it does not serve.";
+              "A job the filters of the engine that took it do not take.";
             error = "Worker not configured for job: {job}";
           }
            : errors_item);
@@ -898,7 +1003,7 @@ let table : t =
               "A yield job to PDF whose model was cut off in a source that \
                does not compile (Y12): `{maxTokens}` is the tokens asked for, \
                in decimal digits, and `{said}` what the compiler said, which \
-               varies, or `said`'s `compile-timed-out`.";
+               varies, or `said`'s `compile-timed-out` or `compile-outgrew`.";
             error =
               "Generation stopped at the maxTokens ceiling ({maxTokens} \
                tokens) and the cut-off Typst source does not compile \
@@ -911,8 +1016,8 @@ let table : t =
             situation =
               "A yield job to PDF whose source did not compile, and neither \
                did either repair of it (Y12): `{said}` is what the compiler \
-               said of the last, which varies, or `said`'s \
-               `compile-timed-out`.";
+               said of the last, which varies, or `said`'s `compile-timed-out` \
+               or `compile-outgrew`.";
             error = "Typst compilation failed after 2 repair attempts: {said}";
           }
            : errors_item);
@@ -1107,14 +1212,27 @@ let table : t =
          ({
             name = "compile-timed-out";
             situation =
-              "A PDF's source whose compile was ended (Y19), in the place of \
-               what the compiler says of one it refuses, wherever that is \
-               said: `{seconds}` is `pdfCompileTimeoutMs` in \
+              "A PDF's source whose compile was ended for its time (Y19), in \
+               the place of what the compiler says of one it refuses, wherever \
+               that is said: `{seconds}` is `pdfCompileTimeoutMs` in \
                definitions/tables/client/timing.ml, in seconds, in decimal \
                digits.";
             said =
               "error: the source was still compiling after {seconds} seconds \
                and was stopped. Look for a loop that runs too long";
+          }
+           : said_item);
+         ({
+            name = "compile-outgrew";
+            situation =
+              "A PDF's source whose compile was ended for the memory it took \
+               or for how much it wrote, or that ended by itself before it had \
+               said whether the source compiles (Y19), in the place of what \
+               the compiler says of one it refuses, wherever that is said.";
+            said =
+              "error: compiling the source took more memory, or wrote more, \
+               than a compile may, and it was stopped. Look for a loop that \
+               builds too much";
           }
            : said_item);
        ];
@@ -1536,12 +1654,13 @@ let table : t =
             name = "limits-unlearned";
             level = (Debug : log_level);
             situation =
-              "An engine left out of a limits answer because its limits could \
-               not be learned (WORKER-SERVICE.md M3, LIBRARIAN.md \194\167 \
-               Limits): `{provider}` is its provider and `{model}` its model. \
-               `reason` is the failure's words.";
+              "An engine whose limits could not be learned, and are not stated \
+               (WORKER-SERVICE.md M3, LIBRARIAN.md \194\167 Limits): \
+               `{provider}` is its provider and `{model}` its model. `reason` \
+               is the failure's words.";
             message =
-              "Limits report: consult failed \226\128\148 engine left out";
+              "Limits could not be learned \226\128\148 the engine is without \
+               them";
             fields = [ ("engine", "{provider} {model}") ];
             carries = [ "reason" ];
           }
@@ -1551,9 +1670,9 @@ let table : t =
             level = (Debug : log_level);
             situation =
               "An engine left out of a limits answer because its limits were \
-               not learned in time (WORKER-SERVICE.md M4, LIBRARIAN.md \
-               \194\167 Limits): `{provider}` is its provider and `{model}` \
-               its model, and `{budgetMs}` is `inferenceLimitsTimeoutMs` of \
+               not learned in time (LIBRARIAN.md \194\167 Limits): \
+               `{provider}` is its provider and `{model}` its model, and \
+               `{budgetMs}` is `inferenceLimitsTimeoutMs` of \
                definitions/tables/client/timing.ml, in decimal digits.";
             message =
               "Limits report: consult exceeded budget \226\128\148 engine left \
@@ -1568,11 +1687,10 @@ let table : t =
             level = (Warn : log_level);
             situation =
               "Requests a service never read, because it fell behind the \
-               stream that carries them, where it answers limits \
-               (WORKER-SERVICE.md M3, LIBRARIAN.md \194\167 Limits): \
-               `{missed}` is how many, in decimal digits. Which they were is \
-               not known, so none is answered, and each asker's own wait ends \
-               its request.";
+               stream that carries them, where it answers limits (LIBRARIAN.md \
+               \194\167 Limits): `{missed}` is how many, in decimal digits. \
+               Which they were is not known, so none is answered, and each \
+               asker's own wait ends its request.";
             message = "Limits report fell behind the requests for limits";
             fields = [ ("missed", "{missed}") ];
             carries = [];
@@ -1584,8 +1702,8 @@ let table : t =
             situation =
               "A limits answer the bus did not take, after which the service \
                goes on answering: `{operation}` is the request's channel, \
-               `job:limits-requested`, `match:limits-requested` or \
-               `gather:limits-requested`. `error` is the failure's words.";
+               `match:limits-requested` or `gather:limits-requested`. `error` \
+               is the failure's words.";
             message = "Limits report could not be sent";
             fields = [ ("operation", "{operation}") ];
             carries = [ "error" ];
@@ -1642,9 +1760,9 @@ let table : t =
               "A PDF the job made whose text is not to be had, so that none of \
                its citations is made (Y15): `{jobId}` is the job, \
                `{resourceId}` the PDF's resource, and `{citations}` how many \
-               there were, in decimal digits. `reason` says why: the answer's \
-               `declined`, or its `kind` where it states none, or the \
-               failure's words where the asking failed.";
+               there were, in decimal digits. `reason` says why: the \
+               decline's, or `other-content`, or the failure's words where the \
+               text could not be made, added or read.";
             message =
               "PDF citations dropped \226\128\148 the generated artifact's \
                text is not to be had";
@@ -1655,6 +1773,25 @@ let table : t =
                 ("citations", "{citations}");
               ];
             carries = [ "reason" ];
+          }
+           : smelter_messages_logged_item);
+         ({
+            name = "reader-ended";
+            level = (Warn : log_level);
+            situation =
+              "A process that reads a file for its text ended before its \
+               answer was whole, or was ended, and is started again \
+               (WORKER-SERVICE.md W6): `{program}` is its program's name, \
+               `{jobId}` the job, and `{resourceId}` the resource. `error` is \
+               how it ended.";
+            message = "The process reading a file ended: it is started again";
+            fields =
+              [
+                ("program", "{program}");
+                ("jobId", "{jobId}");
+                ("resourceId", "{resourceId}");
+              ];
+            carries = [ "error" ];
           }
            : smelter_messages_logged_item);
          ({
@@ -1684,12 +1821,11 @@ let table : t =
             name = "claim-declined";
             level = (Warn : log_level);
             situation =
-              "A claim refused for any reason but `unauthorized`, after which \
-               the engine claims again at its next idle moment (P3): \
-               `{domain}` is the knowledge base's domain. `code` is the \
-               refusal's code as the SDK says it, or null where the refusal \
-               was the worker's own, and `refusal` what it said.";
-            message = "Claim declined; parked until the next wake-up";
+              "A claim, or a list of the workers, refused for any reason but \
+               `none-pending` (P3): `{domain}` is the knowledge base's domain. \
+               `code` is the refusal's code as the SDK says it, or null where \
+               the refusal was the worker's own, and `refusal` what it said.";
+            message = "Claim declined";
             fields = [ ("domain", "{domain}") ];
             carries = [ "code"; "refusal" ];
           }
@@ -1698,10 +1834,10 @@ let table : t =
             name = "cancel-requested";
             level = (Info : log_level);
             situation =
-              "A cancellation that names the job an engine holds, as it \
-               arrives (Q4): `{jobId}` is the job.";
+              "A stop asked for of the job an engine holds, as the engine \
+               hears of it (Q4): `{jobId}` is the job.";
             message =
-              "Cancel requested for active job \226\128\148 stopping at its \
+              "Stop asked for of the active job \226\128\148 stopping at its \
                next stopping place";
             fields = [ ("jobId", "{jobId}") ];
             carries = [];
@@ -1723,9 +1859,10 @@ let table : t =
             name = "failure-unsent";
             level = (Error : log_level);
             situation =
-              "A `job:fail` the bus did not take (F1): `{jobId}` is the job. \
-               `error` is why, in words.";
-            message = "Job failure could not be reported";
+              "An end of a job that the dispatcher did not take, or that \
+               nobody answered while the client was open (F1): `{jobId}` is \
+               the job. `error` is why, in words.";
+            message = "The end of a job could not be reported";
             fields = [ ("jobId", "{jobId}") ];
             carries = [ "error" ];
           }

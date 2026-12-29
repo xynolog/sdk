@@ -9,18 +9,16 @@ import Data.Aeson.KeyMap qualified as KM
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.Engine
 import Xynolog.Internal.Generated.Models.InferenceLimits
-import Xynolog.Internal.Generated.Models.JobFilter
 import Xynolog.Internal.Held (Held (..), HeldAs (..))
 
 data EngineWithLimits = EngineWithLimits
   { engineWithLimitsEngine :: Engine,
-    engineWithLimitsJobs :: Maybe [JobFilter],
     engineWithLimitsLimits :: Maybe InferenceLimits
   }
   deriving (Eq, Show)
 
-instance FromJSON EngineWithLimits where parseJSON = checked "EngineWithLimits" $ withObject "EngineWithLimits" (\fields -> EngineWithLimits <$> (fields .: "engine") <*> optional fields "jobs" <*> optional fields "limits")
+instance FromJSON EngineWithLimits where parseJSON = checked "EngineWithLimits" $ withObject "EngineWithLimits" (\fields -> EngineWithLimits <$> (fields .: "engine") <*> optional fields "limits")
 
-instance ToJSON EngineWithLimits where toJSON value = Object (KM.fromList (concat [[("engine", toJSON (engineWithLimitsEngine value))], optionalPair "jobs" (engineWithLimitsJobs value), optionalPair "limits" (engineWithLimitsLimits value)]))
+instance ToJSON EngineWithLimits where toJSON value = Object (KM.fromList (concat [[("engine", toJSON (engineWithLimitsEngine value))], optionalPair "limits" (engineWithLimitsLimits value)]))
 
 instance Held EngineWithLimits where heldAs _ = Component "EngineWithLimits"

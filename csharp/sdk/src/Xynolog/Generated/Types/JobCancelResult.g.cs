@@ -7,5 +7,5 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record JobCancelResult
 {
-    [global::Xynolog.Serialization.Wire("cancelled")] public required bool Cancelled { get; init; }
+    [global::Xynolog.Serialization.Wire("response")] public required global::Xynolog.Types.JobReply Response { get; init; }
 }

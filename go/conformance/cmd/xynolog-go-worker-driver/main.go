@@ -7,8 +7,7 @@
 //
 // As a worker's code does, it runs each job it is handed in a span of its own,
 // job:{jobType} carrying the job's id as job.id: opened in the trace the job
-// states, where the job is handed to it, and ended once it has settled the
-// job. Everything it does for the job it does in that span, but what a case
+// states, where the job is handed to it, and ended once its attempt is over. Everything it does for the job it does in that span, but what a case
 // gives continuing, a traceparent: that it does as a worker's code serving
 // something else does, in a span of its own, elsewhere, in that trace, which
 // carries no job.id. Started with OTEL_EXPORTER_OTLP_ENDPOINT in its
@@ -34,6 +33,19 @@ import (
 	"github.com/xynolog/sdk/go/conformance/internal/protocol"
 )
 
+// mayState is what a case states under name, as the SDK's type for it; nil when
+// it states none.
+func mayState[T any](args protocol.Arguments, name string) (*T, error) {
+	if _, given := args[name]; !given {
+		return nil, nil
+	}
+	value, err := asTheSuiteWroteIt[T](args, name)
+	if err != nil {
+		return nil, err
+	}
+	return &value, nil
+}
+
 // asTheSuiteWroteIt is what a case states as the wire carries it, as the
 // SDK's type for it. One the type refuses is the suite's mistake.
 func asTheSuiteWroteIt[T any](args protocol.Arguments, name string) (T, error) {
@@ -48,21 +60,16 @@ func asTheSuiteWroteIt[T any](args protocol.Arguments, name string) (T, error) {
 	return value, nil
 }
 
-// cursors is the cursors a case states for the units a job is part-way
-// through; nil when it states none.
-func cursors(args protocol.Arguments) (map[string]api.UnitCursor, error) {
-	if _, given := args["unitCursors"]; !given {
-		return nil, nil
+// reachedIn is how far a case says the job got: the units finished, and the
+// cursors of those it is part-way through, each nil when it states none.
+func reachedIn(args protocol.Arguments) (api.JobReached, error) {
+	var reached api.JobReached
+	var err error
+	if reached.CompletedUnits, err = mayState[[]string](args, "completedUnits"); err != nil {
+		return reached, err
 	}
-	return asTheSuiteWroteIt[map[string]api.UnitCursor](args, "unitCursors")
-}
-
-// units is the units a case states as finished; nil when it states none.
-func units(args protocol.Arguments) ([]string, error) {
-	if _, given := args["completedUnits"]; !given {
-		return nil, nil
-	}
-	return protocol.Texts(args, "completedUnits")
+	reached.UnitCursors, err = mayState[map[string]api.UnitCursor](args, "unitCursors")
+	return reached, err
 }
 
 // running is the held job, and the span it is run in.
@@ -71,8 +78,9 @@ type running struct {
 	span trace.Span
 }
 
-// worker is one worker, and what the suite asked it to report.
-type worker struct {
+// driver is one worker, the client it works at, and what the suite asked it to
+// report.
+type driver struct {
 	// life ends when the driver is done: what tells the suite of the
 	// claims stops with it.
 	life context.Context
@@ -82,7 +90,10 @@ type worker struct {
 	transport *xynolog.HTTPTransport
 	client    *xynolog.Client
 	closed    bool
-	claims    *xynolog.Claims
+	// worker is who works here, from the first claim on: a later client is
+	// given it too.
+	worker *xynolog.Worker
+	claims *xynolog.Claims
 	// options is the claims' waits, as the case's timing states them.
 	options api.ClaimOptions
 	// held is the job the worker last came to hold, as its claims handed it
@@ -94,36 +105,36 @@ type worker struct {
 	reporters sync.WaitGroup
 }
 
-func (w *worker) Operations() []string {
-	return []string{"open", "close", "subscribe-resource", "claim", "start", "progress", "checkpoint", "commit", "complete", "fail", "cancel", "vitals", "sync"}
+func (d *driver) Operations() []string {
+	return []string{"open", "close", "subscribe-resource", "claim", "limits", "progress", "checkpoint", "commit", "complete", "fail", "release", "vitals", "sync"}
 }
 
-func (w *worker) opened() (*xynolog.Client, error) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.client == nil {
+func (d *driver) opened() (*xynolog.Client, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.client == nil {
 		return nil, protocol.Misused("no transport is open")
 	}
-	return w.client, nil
+	return d.client, nil
 }
 
-func (w *worker) claiming() (*xynolog.Claims, error) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.claims == nil {
+func (d *driver) claiming() (*xynolog.Claims, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.claims == nil {
 		return nil, protocol.Misused("the worker is not claiming")
 	}
-	return w.claims, nil
+	return d.claims, nil
 }
 
 // working is the held job, for something done for it, and the context it is
 // done in: the job's span, or, when the case gives continuing, a span
 // elsewhere, whose parent is that traceparent. done says it is done, however
 // it went, and ends the span elsewhere.
-func (w *worker) working(ctx context.Context, args protocol.Arguments) (held *running, inSpan context.Context, done func(), err error) {
-	w.mu.Lock()
-	held = w.held
-	w.mu.Unlock()
+func (d *driver) working(ctx context.Context, args protocol.Arguments) (held *running, inSpan context.Context, done func(), err error) {
+	d.mu.Lock()
+	held = d.held
+	d.mu.Unlock()
 	if held == nil {
 		return nil, nil, nil, protocol.Misused("the worker has held no job")
 	}
@@ -137,9 +148,10 @@ func (w *worker) working(ctx context.Context, args protocol.Arguments) (held *ru
 	return held, elsewhere, done, nil
 }
 
-// settling is working, for the job's settle: done also ends the job's span.
-func (w *worker) settling(ctx context.Context, args protocol.Arguments) (*running, context.Context, func(), error) {
-	held, inSpan, done, err := w.working(ctx, args)
+// settling is working, for the end of the job's attempt: done also ends the
+// job's span.
+func (d *driver) settling(ctx context.Context, args protocol.Arguments) (*running, context.Context, func(), error) {
+	held, inSpan, done, err := d.working(ctx, args)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -151,41 +163,41 @@ func (w *worker) settling(ctx context.Context, args protocol.Arguments) (*runnin
 
 // report says the state the transport is in, unless it is the one last
 // said.
-func (w *worker) report(state api.ConnectionState) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.reported != state {
-		w.reported = state
+func (d *driver) report(state api.ConnectionState) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.reported != state {
+		d.reported = state
 		protocol.Say(api.ConformanceDriverLineState{State: string(state)})
 	}
 }
 
-func (w *worker) Run(ctx context.Context, _ uint64, op string, args protocol.Arguments) (any, error) {
+func (d *driver) Run(ctx context.Context, _ uint64, op string, args protocol.Arguments) (any, error) {
 	switch op {
 	case "open":
-		return nil, w.open(args)
+		return nil, d.open(args)
 	case "close":
-		return nil, w.close()
+		return nil, d.close()
 	case "subscribe-resource":
-		return nil, w.subscribeResource(args)
+		return nil, d.subscribeResource(args)
 	case "claim":
-		return nil, w.claim(args)
-	case "start":
-		return nil, w.start(ctx, args)
+		return nil, d.claim(args)
+	case "limits":
+		return nil, d.limits(args)
 	case "progress":
-		return nil, w.progress(ctx, args)
+		return nil, d.progress(ctx, args)
 	case "checkpoint":
-		return nil, w.checkpoint(ctx, args)
+		return nil, d.checkpoint(ctx, args)
 	case "commit":
-		return nil, w.commit(ctx, args)
+		return nil, d.commit(ctx, args)
 	case "complete":
-		return nil, w.complete(ctx, args)
+		return d.complete(ctx, args)
 	case "fail":
-		return nil, w.fail(ctx, args)
-	case "cancel":
-		return nil, w.cancel(ctx, args)
+		return d.fail(ctx, args)
+	case "release":
+		return d.release(ctx, args)
 	case "vitals":
-		return w.vitals()
+		return d.vitals()
 	case "sync":
 		// Answers after everything the worker reported before it.
 		return nil, nil
@@ -193,12 +205,17 @@ func (w *worker) Run(ctx context.Context, _ uint64, op string, args protocol.Arg
 	return nil, protocol.Misused("%s is not an operation of this driver", op)
 }
 
-func (w *worker) open(args protocol.Arguments) error {
-	w.mu.Lock()
-	open := w.client != nil
-	w.mu.Unlock()
-	if open {
-		return protocol.Misused("a transport is already open")
+// open opens a client. One that was open is closed first, as the client of a
+// worker whose token is gone: its claims go with it, and the worker, with the
+// job it holds, does not.
+func (d *driver) open(args protocol.Arguments) error {
+	d.mu.Lock()
+	before, beneath := d.client, d.transport
+	d.client, d.transport, d.claims = nil, nil, nil
+	d.mu.Unlock()
+	if before != nil {
+		before.Close()
+		beneath.Close()
 	}
 	clientTiming, transportTiming := xynolog.DefaultClientTiming(), xynolog.DefaultTransportTiming()
 	var options api.ClaimOptions
@@ -232,14 +249,14 @@ func (w *worker) open(args protocol.Arguments) error {
 		protocol.Say(api.ConformanceDriverLineErrorStream{Error: protocol.Failure(failed)})
 	})
 	c := xynolog.NewClient(xynolog.ClientConfig{Transport: transport, Content: xynolog.NewHTTPContentTransport(transport), Gateway: transport, Timing: clientTiming})
-	w.mu.Lock()
-	w.transport, w.client, w.options = transport, c, options
-	w.mu.Unlock()
-	w.reporters.Add(1)
+	d.mu.Lock()
+	d.transport, d.client, d.options, d.closed = transport, c, options, false
+	d.mu.Unlock()
+	d.reporters.Add(1)
 	go func() {
-		defer w.reporters.Done()
+		defer d.reporters.Done()
 		for state := range transport.State().Changes(context.Background()) {
-			w.report(state)
+			d.report(state)
 			if state == api.ConnectionStateClosed {
 				return
 			}
@@ -248,16 +265,16 @@ func (w *worker) open(args protocol.Arguments) error {
 	return nil
 }
 
-// close is a worker that stops: a job it still holds is failed first.
-func (w *worker) close() error {
-	c, err := w.opened()
+// close is a worker that stops: what it still holds is let go of first.
+func (d *driver) close() error {
+	c, err := d.opened()
 	if err != nil {
 		return err
 	}
-	w.mu.Lock()
-	claims, transport := w.claims, w.transport
-	w.closed = true
-	w.mu.Unlock()
+	d.mu.Lock()
+	claims, transport := d.claims, d.transport
+	d.closed = true
+	d.mu.Unlock()
 	if claims != nil {
 		claims.Close()
 	}
@@ -266,7 +283,7 @@ func (w *worker) close() error {
 	return nil
 }
 
-func (w *worker) subscribeResource(args protocol.Arguments) error {
+func (d *driver) subscribeResource(args protocol.Arguments) error {
 	text, err := protocol.Text(args, "resource")
 	if err != nil {
 		return err
@@ -275,43 +292,69 @@ func (w *worker) subscribeResource(args protocol.Arguments) error {
 	if err != nil {
 		return protocol.Misused("resource is not a resource's id: %v", err)
 	}
-	if _, err := w.opened(); err != nil {
+	if _, err := d.opened(); err != nil {
 		return err
 	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.releases = append(w.releases, w.transport.SubscribeToResource(resource))
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.releases = append(d.releases, d.transport.SubscribeToResource(resource))
 	return nil
 }
 
+// workerOf is who works here: a worker of what a case states, or, when it states
+// no filters, the one made before.
+func (d *driver) workerOf(args protocol.Arguments) (*xynolog.Worker, error) {
+	accepts, err := mayState[[]api.JobFilter](args, "accepts")
+	if err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if accepts == nil {
+		if d.worker == nil {
+			return nil, protocol.Misused("no worker was made")
+		}
+		return d.worker, nil
+	}
+	engine, err := mayState[api.Engine](args, "engine")
+	if err != nil {
+		return nil, err
+	}
+	limits, err := mayState[api.InferenceLimits](args, "limits")
+	if err != nil {
+		return nil, err
+	}
+	d.worker = xynolog.NewWorker(*accepts, engine, limits)
+	return d.worker, nil
+}
+
 // claim begins claiming, and says what the claims hand out.
-func (w *worker) claim(args protocol.Arguments) error {
-	c, err := w.opened()
+func (d *driver) claim(args protocol.Arguments) error {
+	c, err := d.opened()
 	if err != nil {
 		return err
 	}
-	accepts, err := asTheSuiteWroteIt[[]api.JobFilter](args, "accepts")
+	worker, err := d.workerOf(args)
 	if err != nil {
 		return err
 	}
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.claims != nil {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.claims != nil {
 		return protocol.Misused("the worker is already claiming")
 	}
-	options := w.options
-	options.Accepts = accepts
-	claims := c.Job.Claim(options)
-	w.claims = claims
-	w.reporters.Add(2)
+	claims := c.Job.Claim(worker, &d.options)
+	d.claims = claims
+	d.reporters.Add(2)
 	go func() {
-		defer w.reporters.Done()
-		w.reading(claims)
+		defer d.reporters.Done()
+		for d.read(claims) {
+		}
 	}()
 	go func() {
-		defer w.reporters.Done()
+		defer d.reporters.Done()
 		for stall := range claims.Stalled() {
-			if w.life.Err() != nil {
+			if d.life.Err() != nil {
 				return
 			}
 			protocol.Say(api.ConformanceDriverLineStalled{Stalled: stall.JobId.String()})
@@ -320,7 +363,25 @@ func (w *worker) claim(args protocol.Arguments) error {
 	return nil
 }
 
-func (w *worker) reading(claims *xynolog.Claims) {
+// limits gives the worker's engine its limits from here on.
+func (d *driver) limits(args protocol.Arguments) error {
+	limits, err := asTheSuiteWroteIt[api.InferenceLimits](args, "limits")
+	if err != nil {
+		return err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.worker == nil {
+		return protocol.Misused("no worker was made")
+	}
+	d.worker.SetLimits(limits)
+	return nil
+}
+
+// read says the refusals the claims hand out, up to the next job, and holds
+// that. The loop is left with the job, which the suite's operations end: it is
+// theirs then, and not the loop's. False once the claims are over.
+func (d *driver) read(claims *xynolog.Claims) (goesOn bool) {
 	for job, err := range claims.All() {
 		if err != nil {
 			var refusal *api.ClaimRefusal
@@ -336,11 +397,11 @@ func (w *worker) reading(claims *xynolog.Claims) {
 			protocol.Say(api.ConformanceDriverLineRefused{Refused: refused})
 			continue
 		}
-		w.hold(job)
-		w.reporters.Add(1)
+		d.hold(job)
+		d.reporters.Add(1)
 		go func() {
-			defer w.reporters.Done()
-			for cancelled := range job.Cancelled().Changes(w.life) {
+			defer d.reporters.Done()
+			for cancelled := range job.Cancelled().Changes(d.life) {
 				if cancelled {
 					protocol.Say(api.ConformanceDriverLineSignalled{Signalled: job.JobId().String()})
 					return
@@ -350,10 +411,12 @@ func (w *worker) reading(claims *xynolog.Claims) {
 		claimed, err := heldJobOf(job)
 		if err != nil {
 			protocol.Say(api.ConformanceDriverLineErrorStream{Error: api.ConformanceFailure{Detail: err.Error()}})
-			continue
+			return true
 		}
 		protocol.Say(api.ConformanceDriverLineClaimed{Claimed: claimed})
+		return true
 	}
+	return false
 }
 
 // heldJobOf is job as a claimed line reports it: its record, and its
@@ -378,6 +441,7 @@ func heldJobOf(job xynolog.HeldJob) (api.ConformanceHeldJob, error) {
 		JobType:        record.JobType,
 		ResourceId:     record.ResourceId,
 		Params:         record.Params,
+		Attempt:        record.Attempt,
 		CompletedUnits: record.CompletedUnits,
 		UnitCursors:    record.UnitCursors,
 		RetryCount:     record.RetryCount,
@@ -388,77 +452,54 @@ func heldJobOf(job xynolog.HeldJob) (api.ConformanceHeldJob, error) {
 
 // hold holds job, and opens the span it is run in: in the trace the job
 // states.
-func (w *worker) hold(job xynolog.HeldJob) {
+func (d *driver) hold(job xynolog.HeldJob) {
 	stated := job.Trace()
 	_, span := otel.Tracer(protocol.TracerName).Start(
 		xynolog.Continuing(context.Background(), &stated), "job:"+string(job.JobType()),
 		trace.WithSpanKind(trace.SpanKindConsumer), trace.WithAttributes(attribute.String("job.id", job.JobId().String())),
 	)
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.held = &running{job: job, span: span}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.held = &running{job: job, span: span}
 }
 
-func (w *worker) start(ctx context.Context, args protocol.Arguments) error {
-	instrument, err := protocol.Instrument(args)
+func (d *driver) progress(ctx context.Context, args protocol.Arguments) error {
+	percentage, err := asTheSuiteWroteIt[float64](args, "percentage")
 	if err != nil {
 		return err
 	}
-	held, inSpan, done, err := w.working(ctx, args)
+	message, err := mayState[api.JobProgressMessage](args, "message")
+	if err != nil {
+		return err
+	}
+	held, inSpan, done, err := d.working(ctx, args)
 	if err != nil {
 		return err
 	}
 	defer done()
-	return held.job.Start(inSpan, instrument)
+	return held.job.Progress(inSpan, api.JobProgress{Percentage: percentage, Message: message})
 }
 
-func (w *worker) progress(ctx context.Context, args protocol.Arguments) error {
-	stated := protocol.Arguments{}
-	for _, name := range []string{"percentage", "message"} {
-		if raw, given := args[name]; given {
-			stated[name] = raw
-		}
-	}
-	encoded, err := json.Marshal(stated)
-	if err != nil {
-		return protocol.Misused("progress: %v", err)
-	}
-	progress, err := asTheSuiteWroteIt[api.JobProgress](protocol.Arguments{"progress": encoded}, "progress")
-	if err != nil {
-		return err
-	}
-	held, inSpan, done, err := w.working(ctx, args)
-	if err != nil {
-		return err
-	}
-	defer done()
-	return held.job.Progress(inSpan, progress)
-}
-
-func (w *worker) checkpoint(ctx context.Context, args protocol.Arguments) error {
+func (d *driver) checkpoint(ctx context.Context, args protocol.Arguments) error {
 	completed, err := protocol.Texts(args, "completedUnits")
 	if err != nil {
 		return err
 	}
-	checkpoint := api.JobCheckpoint{CompletedUnits: completed}
-	unitCursors, err := cursors(args)
+	unitCursors, err := mayState[map[string]api.UnitCursor](args, "unitCursors")
 	if err != nil {
 		return err
 	}
-	if unitCursors != nil {
-		checkpoint.UnitCursors = &unitCursors
-	}
-	held, inSpan, done, err := w.working(ctx, args)
+	held, inSpan, done, err := d.working(ctx, args)
 	if err != nil {
 		return err
 	}
 	defer done()
-	return held.job.Checkpoint(inSpan, checkpoint)
+	return held.job.Checkpoint(inSpan, api.JobCheckpoint{CompletedUnits: completed, UnitCursors: unitCursors})
 }
 
 // commit is the held job committing for itself: it cites its own id. A case
 // states an annotation as the wire carries one.
-func (w *worker) commit(ctx context.Context, args protocol.Arguments) error {
+func (d *driver) commit(ctx context.Context, args protocol.Arguments) error {
 	text, err := protocol.Text(args, "resourceId")
 	if err != nil {
 		return err
@@ -475,7 +516,7 @@ func (w *worker) commit(ctx context.Context, args protocol.Arguments) error {
 	if err != nil {
 		return err
 	}
-	held, inSpan, done, err := w.working(ctx, args)
+	held, inSpan, done, err := d.working(ctx, args)
 	if err != nil {
 		return err
 	}
@@ -483,104 +524,94 @@ func (w *worker) commit(ctx context.Context, args protocol.Arguments) error {
 	return held.job.Commit(inSpan, resource, annotations, instrument)
 }
 
-// complete settles the held job with its verb's result: the verb is read
-// before the result is given. A case states a result as the wire carries
-// one, and the gateway refuses one that is the other verb's.
-func (w *worker) complete(ctx context.Context, args protocol.Arguments) error {
+// complete ends the held job's attempt with its verb's result: the verb is read
+// before the result is given. A case states a result as the wire carries one,
+// and the gateway refuses one that is the other verb's.
+func (d *driver) complete(ctx context.Context, args protocol.Arguments) (any, error) {
 	if _, err := protocol.Object(args, "result"); err != nil {
-		return err
+		return nil, err
 	}
 	instrument, err := protocol.Instrument(args)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	held, inSpan, done, err := w.settling(ctx, args)
+	held, inSpan, done, err := d.settling(ctx, args)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer done()
 	switch job := held.job.(type) {
 	case *xynolog.HeldMarkJob:
 		result, err := asTheSuiteWroteIt[api.MarkJobResult](args, "result")
 		if err != nil {
-			return err
+			return nil, err
 		}
-		return job.Complete(inSpan, result, instrument)
+		return answered(job.Complete(inSpan, result, instrument))
 	case *xynolog.HeldYieldJob:
 		result, err := asTheSuiteWroteIt[api.YieldJobResult](args, "result")
 		if err != nil {
-			return err
+			return nil, err
 		}
-		return job.Complete(inSpan, result, instrument)
+		return answered(job.Complete(inSpan, result, instrument))
 	}
-	return protocol.Misused("a held job of no verb this driver knows: %T", held.job)
+	return nil, protocol.Misused("a held job of no verb this driver knows: %T", held.job)
 }
 
-func (w *worker) fail(ctx context.Context, args protocol.Arguments) error {
-	message, err := protocol.Text(args, "error")
+// answered is what the queue answered an end, for the suite to read: none beside
+// the error of one it did not answer.
+func answered(reply api.JobReply, err error) (any, error) {
 	if err != nil {
-		return err
+		return nil, err
 	}
-	var failure api.JobFailure
-	if _, given := args["failureClass"]; given {
-		class, err := asTheSuiteWroteIt[api.FailureClass](args, "failureClass")
-		if err != nil {
-			return err
-		}
-		failure.FailureClass = &class
-	}
-	completed, err := units(args)
+	return reply, nil
+}
+
+func (d *driver) fail(ctx context.Context, args protocol.Arguments) (any, error) {
+	reason, err := protocol.Text(args, "error")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if completed != nil {
-		failure.CompletedUnits = &completed
-	}
-	unitCursors, err := cursors(args)
+	class, err := mayState[api.FailureClass](args, "failureClass")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if unitCursors != nil {
-		failure.UnitCursors = &unitCursors
+	reached, err := reachedIn(args)
+	if err != nil {
+		return nil, err
 	}
 	instrument, err := protocol.Instrument(args)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	held, inSpan, done, err := w.settling(ctx, args)
+	held, inSpan, done, err := d.settling(ctx, args)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer done()
-	return held.job.Fail(inSpan, message, failure, instrument)
+	return answered(held.job.Fail(inSpan, reason, api.JobFailure{
+		FailureClass: class, CompletedUnits: reached.CompletedUnits, UnitCursors: reached.UnitCursors,
+	}, instrument))
 }
 
-func (w *worker) cancel(ctx context.Context, args protocol.Arguments) error {
-	var reached api.JobReached
-	completed, err := units(args)
+func (d *driver) release(ctx context.Context, args protocol.Arguments) (any, error) {
+	reached, err := reachedIn(args)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if completed != nil {
-		reached.CompletedUnits = &completed
-	}
-	unitCursors, err := cursors(args)
+	instrument, err := protocol.Instrument(args)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if unitCursors != nil {
-		reached.UnitCursors = &unitCursors
-	}
-	held, inSpan, done, err := w.settling(ctx, args)
+	held, inSpan, done, err := d.settling(ctx, args)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer done()
-	return held.job.Cancel(inSpan, reached)
+	return answered(held.job.Release(inSpan, &reached, instrument))
 }
 
-func (w *worker) vitals() (any, error) {
-	claims, err := w.claiming()
+func (d *driver) vitals() (any, error) {
+	claims, err := d.claiming()
 	if err != nil {
 		return nil, err
 	}
@@ -589,26 +620,26 @@ func (w *worker) vitals() (any, error) {
 
 // Finish is the suite done with this worker, which ends as a worker that is
 // killed ends. It says nothing more, of a job it holds or of anything else:
-// only close stops the worker, and a job failed here would be one no case
+// only close stops the worker, and a job let go of here would be one no case
 // accounts for. So the claims are not closed: the client's closing ends
 // them, and what told the suite of them is ended here.
-func (w *worker) Finish() {
-	w.end()
-	w.mu.Lock()
-	c, transport, closed := w.client, w.transport, w.closed
-	w.mu.Unlock()
+func (d *driver) Finish() {
+	d.end()
+	d.mu.Lock()
+	c, transport, closed := d.client, d.transport, d.closed
+	d.mu.Unlock()
 	if c != nil && !closed {
 		c.Close()
 		transport.Close()
 	}
-	w.reporters.Wait()
+	d.reporters.Wait()
 }
 
 func main() {
 	flush, exporting := protocol.Exporting()
 	protocol.Serve(func(protocol.Abandoner) protocol.Driver {
 		life, end := context.WithCancel(context.Background())
-		return &worker{life: life, end: end}
+		return &driver{life: life, end: end}
 	})
 	if exporting {
 		flush()

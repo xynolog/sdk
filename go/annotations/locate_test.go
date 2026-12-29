@@ -40,7 +40,11 @@ func TestASpanIsLocatedAsTheTableSays(t *testing.T) {
 		}
 		fragments := make([]string, len(rectangles))
 		for i, at := range rectangles {
-			fragments[i] = fragmentOf(at)
+			fragment, err := PdfFragment(at)
+			if err != nil {
+				t.Fatalf("%s: a rectangle is not written: %v", stated.Why, err)
+			}
+			fragments[i] = fragment.Value
 		}
 		if !slices.Equal(rectangles, statedRects) {
 			t.Errorf("%s: the rectangles are %v, and the table says %v", stated.Why, rectangles, statedRects)
@@ -48,12 +52,5 @@ func TestASpanIsLocatedAsTheTableSays(t *testing.T) {
 		if !slices.Equal(fragments, stated.Fragments) {
 			t.Errorf("%s: the fragments are %v, and the table says %v", stated.Why, fragments, stated.Fragments)
 		}
-	}
-}
-
-func TestANumberIsWrittenAsTheShortestDecimalWithNoExponent(t *testing.T) {
-	hairline := api.PdfCoordinate{Page: 1, X: 72, Y: 700.25, Width: 0.00005, Height: 12}
-	if got := fragmentOf(hairline); got != "page=1&viewrect=72,700.25,0.00005,12" {
-		t.Errorf("a hairline is written %s", got)
 	}
 }

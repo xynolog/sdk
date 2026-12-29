@@ -27,7 +27,6 @@ import xynolog.http.Line
 import xynolog.http.lineOf
 import xynolog.identifiers.AnnotationId
 import xynolog.identifiers.JobId
-import xynolog.identifiers.ResourceId
 import xynolog.protocoldata.ProtocolData
 import xynolog.testing.TestClient
 import xynolog.transport.Frame
@@ -85,7 +84,7 @@ class NumberCasesTest {
             val payload = JsonObject(mapOf("at" to JsonArray(listOf(JsonPrimitive(number)))))
             CountingGateway { ANSWERED }.use { gateway ->
                 HttpTransport(gateway.origin, MutableStateFlow("token"), emptyList(), TransportTiming()).use { transport ->
-                    val progress = JobReportProgressCommand(resourceId = ResourceId("res-1"), jobId = JobId("job-1"), jobType = JobType.Mark, percentage = number)
+                    val progress = JobReportProgressCommand(jobId = JobId("job-1"), attempt = JobAttempt(1), progress = JobProgress(percentage = number))
                     val member = assertThrows(SerializationException::class.java) { runBlocking { Bus(transport, ClientTiming()).emit(Channels.JOB_REPORT_PROGRESS, progress) } }
                     assertEquals("$number is no JSON number", member.message)
                     assertThrows(SerializationException::class.java) { runBlocking { transport.emit(Channels.BECKON_FOCUS.name, payload, null, null) } }

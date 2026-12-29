@@ -6,15 +6,15 @@ package xynolog.types
 import kotlinx.serialization.Serializable
 import xynolog.Generated
 
-/** A rectangle on a page of a PDF, in PDF points, from the page's bottom-left corner with y increasing upward: what an RFC 3778 fragment selector names. */
+/** A rectangle on a page of a PDF, in PDF points from the page's bottom-left corner, y increasing upward: what the value of a PDF's FragmentSelector names. RFC 3778, whose parameters that value has, measures from the top left corner instead. */
 @Generated
 @Serializable
 public data class PdfCoordinate(
     /** The page the rectangle is on. */
     public val page: Long,
-    /** The rectangle's x. */
+    /** The rectangle's left edge. */
     public val x: WireNumber,
-    /** The rectangle's y. */
+    /** The rectangle's bottom edge. */
     public val y: WireNumber,
     /** The rectangle's width. */
     public val width: WireNumber,
