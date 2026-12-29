@@ -106,8 +106,8 @@ public class FaultyTransport @JvmOverloads constructor(
     private val log = mutableListOf<RequestLogEntry>()
     private val sent = mutableListOf<Frame>()
     private val held = mutableMapOf<ResourceId, Int>()
-    private val hub = FrameHub()
     private val router = ReplyRouter(context)
+    private val hub = FrameHub(router)
     private val connection = Variable(ConnectionState.Open)
     private val failing = Broadcast<TransportError>(keptForFirst = Timings.ERRORS_KEPT_FOR_FIRST_READER_COUNT)
     private val arriving = CoroutineScope(context + SupervisorJob(context[Job]))
@@ -150,7 +150,6 @@ public class FaultyTransport @JvmOverloads constructor(
             is Frame -> carried.copy(trace = Telemetry.received(carried.channel, carried.scope, carried.trace))
             is Refused -> carried
         }
-        router.route(arrived)
         hub.deliver(arrived, null)
     }
 

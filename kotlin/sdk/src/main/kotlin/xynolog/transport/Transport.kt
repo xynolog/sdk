@@ -371,11 +371,13 @@ internal class ReplyRouter(private val context: CoroutineContext) {
     @Synchronized
     fun awaited(): List<String> = awaited.keys.sorted()
 
-    @Synchronized
+    /** Tell every request that waits that no reply comes. One told may let its wait go at once. */
     fun close() {
-        closed = true
-        awaited.values.forEach { it.reply.complete(null) }
-        awaited.clear()
+        val waiting = synchronized(this) {
+            closed = true
+            awaited.values.toList().also { awaited.clear() }
+        }
+        waiting.forEach { it.reply.complete(null) }
     }
 }
 

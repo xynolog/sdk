@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -40,6 +41,7 @@ import xynolog.resources.checksumOf
 import xynolog.services.ServiceTexts
 import xynolog.transport.Carried
 import xynolog.transport.Frame
+import xynolog.transport.Refused
 import xynolog.types.AddedRepresentationRole
 import xynolog.types.Binary
 import xynolog.types.ByteSource
@@ -48,6 +50,8 @@ import xynolog.types.Conversation
 import xynolog.types.ConversationRunDetail
 import xynolog.types.ExtractionDeclined
 import xynolog.types.ExtractionDeclinedReason
+import xynolog.types.FrameRefusal
+import xynolog.types.FrameRefusalReason
 import xynolog.types.GivenTextKind
 import xynolog.types.Instrument
 import xynolog.types.MediaUrl
@@ -173,6 +177,25 @@ class DoublesTest {
         transport.close()
     }
 
+    /** A waiter no dispatcher carries runs on within the call that answers it, so it says what it has to before that call does anything more. */
+    @Test
+    fun aClientsBusIsGivenAReplyOrItsRefusalBeforeTheRequestThatAwaitsIt() = runTest(timeout = 10.seconds) {
+        val channel = "match:search-failed"
+        val refusal = FrameRefusal(channel = channel, member = "payload", reason = FrameRefusalReason.Malformed, correlationId = "asked-1")
+        for (given in listOf(Frame(channel, obj(), "asked-1"), Refused(refusal))) {
+            val transport = faulty(listOf(channel))
+            val order = mutableListOf<String>()
+            transport.bridgeInto { order += "the bus" }
+            launch(UnconfinedTestDispatcher(testScheduler)) {
+                assertEquals(given, transport.trackReply("asked-1", listOf(channel)).use { it.frame() })
+                order += "the request"
+            }
+            transport.deliver(given)
+            assertEquals(listOf("the bus", "the request"), order)
+            transport.close()
+        }
+    }
+
     @Test
     fun aRequestTheGatewayRefusesIsAnsweredOnItsFailureChannelBeforeAnythingQueued() = runTest(timeout = 10.seconds) {
         val transport = faulty(BRIDGED_CHANNELS)
@@ -280,6 +303,35 @@ class DoublesTest {
         assertEquals(ConnectionState.Closed, states.await().last())
         assertNull(transport.emit("beckon:sparkle", obj(), null, null))
         assertEquals(emptyList<Frame>(), transport.emitted)
+    }
+
+    @Test
+    fun aTransportThatClosesTellsEveryRequestThatWaitsWhateverTheFirstToldThenDoes() = runTest(timeout = 10.seconds) {
+        val transport = faulty(BRIDGED_CHANNELS)
+        val told = mutableListOf<Carried?>()
+        repeat(2) { n ->
+            launch(UnconfinedTestDispatcher(testScheduler)) {
+                told += transport.trackReply("asked-$n", listOf("browse:kb-result")).use { it.frame() }
+            }
+        }
+        transport.close()
+        assertEquals(listOf(null, null), told)
+    }
+
+    @Test
+    fun aTransportThatClosesEndsEveryListenersFramesWhateverTheFirstEndedThenDoes() = runTest(timeout = 10.seconds) {
+        val transport = faulty(BRIDGED_CHANNELS)
+        val (one, other, later) = BRIDGED_CHANNELS.toList()
+        val ended = mutableListOf<String>()
+        for (channel in listOf(one, other)) {
+            launch(UnconfinedTestDispatcher(testScheduler)) {
+                transport.frames(channel).collect {}
+                transport.frames(later).collect {}
+                ended += channel
+            }
+        }
+        transport.close()
+        assertEquals(listOf(one, other), ended)
     }
 
     @Test

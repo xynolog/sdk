@@ -1,7 +1,10 @@
 package xynolog.http
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
@@ -13,10 +16,11 @@ import xynolog.TransportTiming
 import xynolog.channels.TRACE_FIELD
 import xynolog.errors.TransportErrorCode
 import xynolog.frame
+import java.util.concurrent.CopyOnWriteArrayList
 
 private val QUICK = TransportTiming(reconnectMs = 10, lazyRemoveMs = 10, lingerMs = 10)
 
-/** The stream against a stand-in gateway: what it does with a line that is not a frame. */
+/** The stream against a stand-in gateway: what it does with a line that is not a frame, and who is given a reply first. */
 class StreamTest {
     @Test
     fun aLineThatNamesNoChannelIsToldToTheFailureReportAndTheStreamGoesOn() = runBlocking {
@@ -59,6 +63,31 @@ class StreamTest {
                 val frame = withTimeout(5_000) { heard.firstOf(1) }.single().frame()
                 assertEquals(JsonObject(mapOf("annotationId" to JsonPrimitive("a-1"))), frame.payload)
                 assertNull(frame.trace)
+            }
+        }
+    }
+
+    /** A waiter no dispatcher carries runs on within the call that answers it, so it says what it has to before that call does anything more. */
+    @Test
+    fun theClientsBusIsGivenAReplyOrItsRefusalBeforeTheRequestThatAwaitsIt() = runBlocking {
+        val channel = "match:search-failed"
+        StreamGateway().use { gateway ->
+            HttpTransport(gateway.origin, MutableStateFlow("t"), listOf(channel), QUICK).use { transport ->
+                val order = CopyOnWriteArrayList<String>()
+                transport.bridgeInto { order += "the bus, ${it.correlationId}" }
+                val requests = listOf("replied", "refused").map { id ->
+                    launch(Dispatchers.Unconfined) {
+                        transport.trackReply(id, listOf(channel)).use { it.frame() }
+                        order += "the request, $id"
+                    }
+                }
+                withTimeout(5_000) { while (gateway.subscriptions.isEmpty()) delay(5) }
+
+                gateway.send("e-1", """{"channel": "$channel", "correlationId": "replied", "payload": {}}""")
+                gateway.send("e-2", """{"channel": "$channel", "correlationId": "refused", "payload": 7}""")
+
+                withTimeout(5_000) { requests.joinAll() }
+                assertEquals(listOf("the bus, replied", "the request, replied", "the bus, refused", "the request, refused"), order)
             }
         }
     }
