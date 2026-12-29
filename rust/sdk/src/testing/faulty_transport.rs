@@ -95,7 +95,6 @@ struct Inner {
     state: watch::Sender<ConnectionState>,
     /// `None` once closed.
     failures: Mutex<Option<FailureStream>>,
-    bridges: Mutex<Vec<Arc<EventBus>>>,
     closed: AtomicBool,
 }
 
@@ -109,8 +108,7 @@ impl Inner {
     }
 
     /// A frame, or the refusal a transport delivers in its place, when the
-    /// stream carries it: to the request that awaits it, to the client's own
-    /// bus, and to its channel's readers, as a wire transport does. A frame's
+    /// stream carries it, as a wire transport does (`FrameHub`). A frame's
     /// `trace` is the one it was sent under: its arrival is marked as a wire
     /// transport marks it, and it is delivered in the trace that answers.
     fn deliver(&self, carried: Result<Frame, FrameRefusal>) {
@@ -135,33 +133,7 @@ impl Inner {
             ),
             ..frame
         });
-        self.router.route(carried.as_ref());
-        self.bridge(&carried);
         self.hub.deliver(carried);
-    }
-
-    /// Publish into each bus the transport is bridged into, globally: a
-    /// frame keeps its trace and where on the stream it was delivered.
-    fn bridge(&self, carried: &Result<Frame, FrameRefusal>) {
-        for bus in locked(&self.bridges).iter() {
-            match carried {
-                Ok(frame) => {
-                    bus.emit_frame(Frame {
-                        bus_frame: BusFrame {
-                            scope: None,
-                            ..frame.bus_frame.clone()
-                        },
-                        ..frame.clone()
-                    });
-                }
-                Err(refusal) => {
-                    bus.emit_refusal(FrameRefusal {
-                        scope: None,
-                        ..refusal.clone()
-                    });
-                }
-            }
-        }
     }
 }
 
@@ -194,6 +166,7 @@ impl FaultyTransport {
         + Sync
         + 'static,
     ) -> FaultyTransport {
+        let router = ReplyRouter::new();
         FaultyTransport {
             inner: Arc::new(Inner {
                 channels: channels.iter().map(ToString::to_string).collect(),
@@ -205,11 +178,10 @@ impl FaultyTransport {
                 emitted: Mutex::new(Vec::new()),
                 held: Mutex::new(HashMap::new()),
                 requests: AtomicUsize::new(0),
-                hub: FrameHub::new(),
-                router: ReplyRouter::new(),
+                hub: FrameHub::new(router.clone()),
+                router,
                 state: watch::channel(ConnectionState::Open).0,
                 failures: Mutex::new(Some(FailureStream::new())),
-                bridges: Mutex::new(Vec::new()),
                 closed: AtomicBool::new(false),
             }),
         }
@@ -507,7 +479,7 @@ impl Transport for FaultyTransport {
     }
 
     fn bridge_into(&self, bus: Arc<EventBus>) {
-        locked(&self.inner.bridges).push(bus);
+        self.inner.hub.bridge_into(bus);
     }
 
     fn close(&self) -> BoxFuture<'_, ()> {

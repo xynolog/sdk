@@ -383,7 +383,7 @@ impl Actor {
         let mut bus_frame = match carried(data) {
             Line::Frame(frame) => frame,
             Line::Told(refusal) => {
-                self.tell(refusal);
+                self.shared.hub.deliver(Err(refusal));
                 return;
             }
             Line::Unread(said) => {
@@ -426,22 +426,6 @@ impl Actor {
             stream_id,
         };
 
-        self.shared.router.route(Ok(&frame));
-        // The client's own bus is given the frame globally, in the trace it
-        // is delivered in and with where on the stream it was delivered: its
-        // client notes the place once it has taken the frame in
-        // (`xynolog::resume`).
-        if self.bridged(&frame.bus_frame.channel) {
-            for bus in locked(&self.shared.bridges).iter() {
-                bus.emit_frame(Frame {
-                    bus_frame: BusFrame {
-                        scope: None,
-                        ..frame.bus_frame.clone()
-                    },
-                    ..frame.clone()
-                });
-            }
-        }
         // A scope's position is the last recorded event delivered on it:
         // only an id `LastEventIds` holds in its scope is one.
         if let Some(at) = &frame.stream_id
@@ -451,30 +435,6 @@ impl Actor {
                 .insert(at.scope.clone(), at.event_id.clone());
         }
         self.shared.hub.deliver(Ok(frame));
-    }
-
-    /// Whether frames of `channel` are published into the client's own bus:
-    /// those of its global channels and of every resource's scope.
-    fn bridged(&self, channel: &str) -> bool {
-        self.shared.global.iter().any(|global| global == channel)
-            || RESOURCE_SCOPED_CHANNELS.contains(&channel)
-    }
-
-    /// A frame refused that names its readers: the request its correlation
-    /// id names is told of it, as of the frame, and its refusal is delivered
-    /// in its place and published into the client's own bus as the frame
-    /// would have been.
-    fn tell(&self, refusal: FrameRefusal) {
-        self.shared.router.route(Err(&refusal));
-        if self.bridged(&refusal.channel) {
-            for bus in locked(&self.shared.bridges).iter() {
-                bus.emit_refusal(FrameRefusal {
-                    scope: None,
-                    ..refusal.clone()
-                });
-            }
-        }
-        self.shared.hub.deliver(Err(refusal));
     }
 
     fn refused(&mut self, conn: u64, error: TransportError) {
@@ -1008,6 +968,7 @@ mod tests {
     use crate::transport::{HttpTransportConfig, TransportTiming};
     use futures::{FutureExt, Stream};
     use serde_json::json;
+    use std::sync::Mutex;
     use xynolog::bus::StreamError;
     use xynolog::channels::{
         BRIDGED_CHANNELS, BeckonFocus, BrowseResourceFailed, BrowseResourceRequested, Channel,
@@ -1186,6 +1147,39 @@ mod tests {
         actor
     }
 
+    /// The test's one thread runs its tasks in the order they were woken, so
+    /// each says when it was given what it waits for.
+    #[tokio::test]
+    async fn the_clients_bus_is_given_a_reply_or_its_refusal_before_the_request_that_awaits_it() {
+        let on = BrowseResourceFailed::NAME;
+        let shared = shared();
+        let own = Arc::new(EventBus::new());
+        shared.hub.bridge_into(own.clone());
+        let mut actor = reading(shared.clone());
+        for payload in [json!({}), json!(7)] {
+            let order = Arc::new(Mutex::new(Vec::new()));
+            let mut published = own.frames(on);
+            let mut pending = shared.router.track(AWAITED, &[on]);
+            let (told, then) = (order.clone(), order.clone());
+            let bus = tokio::spawn(async move {
+                published.next().await;
+                locked(&told).push("the bus");
+            });
+            let request = tokio::spawn(async move {
+                pending.frame().await;
+                locked(&then).push("the request");
+            });
+            tokio::task::yield_now().await;
+
+            let line = json!({ "channel": on, "correlationId": AWAITED, "payload": payload });
+            actor.frame(0, None, &line.to_string());
+
+            bus.await.expect("the bus is read");
+            request.await.expect("the request is answered");
+            assert_eq!(*locked(&order), ["the bus", "the request"], "{line}");
+        }
+    }
+
     /// Each line of protocol/specs/src/bus/frame-cases.json, the table every
     /// SDK's stream reader runs, carried on the stream with a frame of
     /// `beckon:focus` after it: what the transport delivers, what a typed
@@ -1208,7 +1202,7 @@ mod tests {
             tokio::task::yield_now().await;
             let shared = shared();
             let own = Arc::new(EventBus::new());
-            locked(&shared.bridges).push(own.clone());
+            shared.hub.bridge_into(own.clone());
             let mut failures = locked(&shared.failures)
                 .as_ref()
                 .expect("the error stream is open")

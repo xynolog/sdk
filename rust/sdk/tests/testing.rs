@@ -19,6 +19,7 @@ use xynolog::client::{ClientOptions, ClientTiming};
 use xynolog::errors::{
     SessionError, SessionErrorCode, SessionSaid, TransportError, TransportErrorCode, XynologError,
 };
+use xynolog::event_bus::EventBus;
 use xynolog::prelude::*;
 use xynolog::service_texts::{
     archivist_messages_http_representation_text_not_derived,
@@ -34,16 +35,17 @@ use xynolog::testing::{
     TestClientOptions, TestSessionOptions, create_test_client, create_test_session,
 };
 use xynolog::timing::{ERRORS_KEPT_FOR_FIRST_READER_COUNT, TransportTiming};
-use xynolog::transport::{ContentTransport, Events, Failures, GatewayOperations, Transport};
+use xynolog::transport::{ContentTransport, Events, Failures, Frame, GatewayOperations, Transport};
 use xynolog::types::ConnectionState;
 use xynolog::types::{AccessToken, Binary, ResourceRepresentation, StoredSession};
 use xynolog::types::{
-    AddedRepresentationRole, AnchoredTextAnswer, ByteSource, Conversation, ConversationRunDetail,
-    GivenTextKind, HttpEndpoint, HttpEndpointProtocol, Instrument, KbEndpoint, KbTarget,
-    KnowledgeBase, MediaUrl, PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest,
-    PutMessageRequest, PutRepresentationRequest, Representation, RepresentationRel, ResourceId,
-    UploadProgress, UploadProgressFinished, UploadProgressProgress, UploadProgressStarted,
-    UserResponse, byte_source_of,
+    AddedRepresentationRole, AnchoredTextAnswer, BusFrame, ByteSource, Conversation,
+    ConversationRunDetail, FrameRefusal, FrameRefusalReason, GivenTextKind, HttpEndpoint,
+    HttpEndpointProtocol, Instrument, KbEndpoint, KbTarget, KnowledgeBase, MediaUrl,
+    PutAnchoredTextRequest, PutBinaryRequest, PutGivenTextRequest, PutMessageRequest,
+    PutRepresentationRequest, Representation, RepresentationRel, ResourceId, UploadProgress,
+    UploadProgressFinished, UploadProgressProgress, UploadProgressStarted, UserResponse,
+    byte_source_of,
 };
 
 fn message(error: XynologError) -> String {
@@ -1483,6 +1485,63 @@ async fn an_upload_to_the_content_double_fails_as_its_source_fails() {
             assert!(unopened.cause.is_none(), "{:?}", unopened.cause);
         }
         assert!(content.calls().is_empty());
+    }
+}
+
+// ── A transport's replies ───────────────────────────────────────────────
+
+/// The test's one thread runs its tasks in the order they were woken, so each
+/// says when it was given what it waits for.
+#[tokio::test]
+async fn a_faulty_transport_gives_the_clients_bus_a_reply_or_its_refusal_before_the_request() {
+    let on = "match:search-failed";
+    let transport = FaultyTransport::new(&[on], vec![]);
+    let own = Arc::new(EventBus::new());
+    transport.bridge_into(own.clone());
+    let reply = Frame {
+        bus_frame: BusFrame {
+            channel: on.to_owned(),
+            payload: serde_json::Map::new(),
+            correlation_id: Some("c-1".to_owned()),
+            scope: None,
+        },
+        trace: None,
+        stream_id: None,
+    };
+    let refusal = FrameRefusal {
+        channel: on.to_owned(),
+        member: "payload".to_owned(),
+        reason: FrameRefusalReason::Malformed,
+        payload: None,
+        scope: None,
+        correlation_id: Some("c-1".to_owned()),
+    };
+    for carried in [Ok(reply), Err(refusal)] {
+        let order = Arc::new(Mutex::new(Vec::new()));
+        let mut published = own.frames(on);
+        let mut pending = transport.track_reply("c-1", &[on]);
+        let (told, then) = (order.clone(), order.clone());
+        let bus = tokio::spawn(async move {
+            published.next().await;
+            told.lock().expect("the order").push("the bus");
+        });
+        let request = tokio::spawn(async move {
+            pending.frame().await;
+            then.lock().expect("the order").push("the request");
+        });
+        tokio::task::yield_now().await;
+
+        match carried {
+            Ok(reply) => transport.deliver(reply),
+            Err(refusal) => transport.deliver_refusal(refusal),
+        }
+
+        bus.await.expect("the bus is read");
+        request.await.expect("the request is answered");
+        assert_eq!(
+            *order.lock().expect("the order"),
+            ["the bus", "the request"]
+        );
     }
 }
 
