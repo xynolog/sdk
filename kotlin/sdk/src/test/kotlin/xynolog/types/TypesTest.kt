@@ -33,7 +33,7 @@ class TypesTest {
         // and what an open object does not name is kept and written back.
         val described = kotlinx.serialization.json.Json.parseToJsonElement(
             """{"@context":"https://schema.org/","@id":"res-1","name":"Described",""" +
-                """"representations":[{"mediaType":"text/plain","created":"2026-10-06T05:04:06.111Z","modified":"2026-10-06T05:04:06.123456789+02:00","x-checksum":"abc"}],""" +
+                """"representations":[{"mediaType":"text/plain","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","created":"2026-10-06T05:04:06.111Z","modified":"2026-10-06T05:04:06.123456789+02:00","x-checksum":"abc"}],""" +
                 """"license":"https://example.org","isPartOf":["HTTPS://Example.org/a b"],"dateCreated":"2026-10-06T05:04:06+00:00","sameAs":["https://example.org/r"]}""",
         )
         val written = wireJson.encodeToJsonElement(ResourceDescriptor.serializer(), wireJson.decodeFromJsonElement(ResourceDescriptor.serializer(), described))
