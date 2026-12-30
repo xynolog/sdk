@@ -9,3 +9,7 @@ reason = "base's Numeric.readFloat, and read of a fractional type, take time and
 [[ignore]]
 id = "HSEC-2026-0006"
 reason = "Cabal's configure deletes a source header when the build directory holds a header of the same name. No Cabal release fixes it. It acts only while the Haskell SDK is built, never in what it ships, and only on such a duplicate: the package is build-type Simple, names its generated headers through include-dirs alone, with no install-includes, and nothing writes a header into dist-newstyle."
+
+[[ignore]]
+id = "GHSA-fjhj-hvgg-j937"
+reason = "A collector's answer can make an OTLP exporter wait without end before it sends again. 1.48.0 fixes the exporters, and is the release of both that go/conformance has; no module the Go SDK ships requires one. The finding is of otlptrace, which held the code before 1.3.0 only. OSV's record of it names no release that ends the range, so it matches every later one, and there is none to move to."
