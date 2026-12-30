@@ -129,8 +129,8 @@ final class ModulesTest {
 
     @Test
     void aResourcesDisplayIsReadFromJava() {
-        Representation source = Representation.builder("application/vnd.apple.drawing").rel(RepresentationRel.Source).build();
-        Representation display = Representation.builder("image/png").rel(RepresentationRel.Display).build();
+        Representation source = Representation.builder("application/vnd.apple.drawing", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08").rel(RepresentationRel.Source).build();
+        Representation display = Representation.builder("image/png", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08").rel(RepresentationRel.Display).build();
         ResourceDescriptorContext context = new ResourceDescriptorContext.Text("https://schema.org");
         ResourceDescriptor resource = ResourceDescriptor.builder(context, RESOURCE, "A picture", new ResourceDescriptorRepresentations.List(List.of(source, display))).build();
         assertEquals(display, Resources.primaryRepresentation(resource));
