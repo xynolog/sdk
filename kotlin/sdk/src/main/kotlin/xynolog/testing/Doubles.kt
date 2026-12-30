@@ -110,14 +110,15 @@ private fun badRequest(why: String): TransportError = TransportError(TransportEr
 /** One of a resource's files: the representation its description would hold of it, and its bytes. */
 private class HeldFile(val representation: Representation, val data: Binary)
 
-/** `bytes`, as a file whose representation is `stated` with their size and their checksum. */
+/** `bytes`, as a file whose representation is `stated` with their size. */
 private fun heldFile(bytes: ByteArray, stated: Representation): HeldFile =
-    HeldFile(stated.copy(byteSize = bytes.size.toLong(), checksum = checksumOf(bytes)), Binary(bytes))
+    HeldFile(stated.copy(byteSize = bytes.size.toLong()), Binary(bytes))
 
 /** `bytes`, as the file `request` adds to a resource. */
 private fun addedFile(request: PutRepresentationRequest, bytes: ByteArray): HeldFile {
     val stated = Representation(
         mediaType = request.format,
+        checksum = checksumOf(bytes),
         storageUri = request.storageUri,
         language = request.language?.takeIf { it.isNotEmpty() },
         rel = RepresentationRel.entries.single { it.value == request.rel.value },
@@ -165,7 +166,7 @@ public class InMemoryContent : ContentTransport {
     /** Store `content` as the bytes of `resourceId`'s display. */
     @JvmExposeBoxed
     public fun seed(resourceId: ResourceId, content: ResourceRepresentation): Unit = synchronized(this) {
-        val display = heldFile(content.data.value, Representation(mediaType = content.contentType, rel = RepresentationRel.Display))
+        val display = heldFile(content.data.value, Representation(mediaType = content.contentType, checksum = checksumOf(content.data.value), rel = RepresentationRel.Display))
         val beside = resources[resourceId].orEmpty().filter { it.representation.rel != RepresentationRel.Display && it.representation.checksum != display.representation.checksum }
         resources[resourceId] = listOf(display) + beside
     }
@@ -210,6 +211,7 @@ public class InMemoryContent : ContentTransport {
             made += PutBinary(request)
             val display = Representation(
                 mediaType = request.format,
+                checksum = checksumOf(files.first()),
                 storageUri = request.storageUri,
                 language = request.language?.takeIf { it.isNotEmpty() },
                 rel = RepresentationRel.Display,
@@ -263,6 +265,7 @@ public class InMemoryContent : ContentTransport {
             if (display.checksum != request.contentChecksum) throw badRequest(ServiceTexts.archivistMessagesHttpRepresentationTextOfOtherContent())
             val stated = Representation(
                 mediaType = AnchoredTextFieldsFormat.ApplicationVndXynologAnchoredTextPlusJson.value,
+                checksum = checksumOf(files.single()),
                 rel = RepresentationRel.AnchoredText,
                 contentChecksum = request.contentChecksum,
                 language = request.language?.takeIf { it.isNotEmpty() },
@@ -284,7 +287,7 @@ public class InMemoryContent : ContentTransport {
     override fun putMessage(conversationId: ConversationId, turnId: TurnId, request: PutMessageRequest): Upload<CreateResourceResponse> =
         uploaded(listOf(request.file), { it.resourceId }) { files ->
             made += PutMessage(conversationId, turnId, request)
-            val display = Representation(mediaType = request.format, rel = RepresentationRel.Display, instrument = request.instrument)
+            val display = Representation(mediaType = request.format, checksum = checksumOf(files.single()), rel = RepresentationRel.Display, instrument = request.instrument)
             CreateResourceResponse(resourceId = messages.getOrPut(conversationId to turnId) { newResource(listOf(heldFile(files.single(), display))) })
         }
 
@@ -292,7 +295,7 @@ public class InMemoryContent : ContentTransport {
     override fun putGivenText(request: PutGivenTextRequest): Upload<CreateResourceResponse> =
         uploaded(listOf(request.file), { it.resourceId }) { files ->
             made += PutGivenText(request)
-            val display = Representation(mediaType = givenTextFormat(request.madeAs), rel = RepresentationRel.Display)
+            val display = Representation(mediaType = givenTextFormat(request.madeAs), checksum = checksumOf(files.single()), rel = RepresentationRel.Display)
             CreateResourceResponse(resourceId = givenTexts.getOrPut(Binary(files.single())) { newResource(listOf(heldFile(files.single(), display))) })
         }
 

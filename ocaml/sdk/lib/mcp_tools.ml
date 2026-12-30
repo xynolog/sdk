@@ -200,9 +200,9 @@ let tools : tool list =
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-           SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
-           nothing before them. Whatever compares the checksums of two \
-           representations compares this \
+           SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+           hexadecimal digits with nothing before them. Whatever compares the \
+           checksums of two representations compares this \
            text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
            applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
@@ -240,7 +240,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -443,9 +443,9 @@ let tools : tool list =
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-           SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
-           nothing before them. Whatever compares the checksums of two \
-           representations compares this \
+           SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+           hexadecimal digits with nothing before them. Whatever compares the \
+           checksums of two representations compares this \
            text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
            applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
@@ -483,7 +483,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -690,9 +690,9 @@ let tools : tool list =
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-           SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
-           nothing before them. Whatever compares the checksums of two \
-           representations compares this \
+           SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+           hexadecimal digits with nothing before them. Whatever compares the \
+           checksums of two representations compares this \
            text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
            applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
@@ -730,7 +730,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1368,9 +1368,9 @@ let tools : tool list =
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-           SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
-           nothing before them. Whatever compares the checksums of two \
-           representations compares this \
+           SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+           hexadecimal digits with nothing before them. Whatever compares the \
+           checksums of two representations compares this \
            text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
            applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
@@ -1408,7 +1408,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -1872,9 +1872,9 @@ let tools : tool list =
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-           SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
-           nothing before them. Whatever compares the checksums of two \
-           representations compares this \
+           SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+           hexadecimal digits with nothing before them. Whatever compares the \
+           checksums of two representations compares this \
            text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
            applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
@@ -1912,7 +1912,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -2300,9 +2300,9 @@ let tools : tool list =
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-           SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
-           nothing before them. Whatever compares the checksums of two \
-           representations compares this \
+           SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+           hexadecimal digits with nothing before them. Whatever compares the \
+           checksums of two representations compares this \
            text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
            applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
@@ -2340,7 +2340,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \
@@ -3260,9 +3260,9 @@ let tools : tool list =
            bytes.\",\"type\":\"string\"},\"filename\":{\"type\":\"string\"},\"byteSize\":{\"description\":\"Size \
            of the payload in \
            bytes.\",\"type\":\"integer\",\"minimum\":0,\"maximum\":9007199254740991},\"checksum\":{\"description\":\"The \
-           SHA-256 of the bytes, as 64 lower-case hexadecimal digits with \
-           nothing before them. Whatever compares the checksums of two \
-           representations compares this \
+           SHA-256 of the bytes, as the Archivist computes it: 64 lower-case \
+           hexadecimal digits with nothing before them. Whatever compares the \
+           checksums of two representations compares this \
            text.\",\"type\":\"string\"},\"encoding\":{\"description\":\"Compression/transfer \
            encoding if \
            applicable.\",\"type\":\"string\"},\"language\":{\"description\":\"IETF \
@@ -3300,7 +3300,7 @@ let tools : tool list =
            display carries what they were made with, or nothing where nothing \
            was stated. A rendition read from the graph, as a search's may be, \
            does not carry \
-           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
+           it.\",\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/Instrument\"},\"minItems\":1,\"maxItems\":16}},\"required\":[\"mediaType\",\"checksum\"],\"additionalProperties\":true},\"ResourceDescriptor\":{\"description\":\"Metadata \
            about a resource (1:1 with its URI). JSON-LD subject is @id. Link \
            to concrete bytes via \
            representations.\",\"type\":\"object\",\"properties\":{\"@context\":{\"description\":\"JSON-LD \

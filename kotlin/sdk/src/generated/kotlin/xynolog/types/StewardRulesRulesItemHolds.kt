@@ -10,13 +10,14 @@ import xynolog.Generated
 @Generated
 @Serializable
 public data class StewardRulesRulesItemHolds(
-    public val word: StewardRulesRulesItemHoldsWord,
+    /** A fact of definitions/tables/steward/words.ml, or a word that is defined. */
+    public val word: String,
     /** Its variables, in order. */
     public val of: kotlin.collections.List<String>,
 ) {
     /** How Java makes a `StewardRulesRulesItemHolds`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
-        private val word: StewardRulesRulesItemHoldsWord,
+        private val word: String,
         private val of: kotlin.collections.List<String>,
     ) {
         public fun build(): StewardRulesRulesItemHolds = StewardRulesRulesItemHolds(word = word, of = of)
@@ -25,6 +26,6 @@ public data class StewardRulesRulesItemHolds(
     public companion object {
         /** A builder of a `StewardRulesRulesItemHolds` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(word: StewardRulesRulesItemHoldsWord, of: kotlin.collections.List<String>): Builder = Builder(word, of)
+        public fun builder(word: String, of: kotlin.collections.List<String>): Builder = Builder(word, of)
     }
 }

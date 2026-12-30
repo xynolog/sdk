@@ -51,7 +51,7 @@ public sealed partial class TransportTests
     {
         var packed = Encoding.UTF8.GetBytes(NoTextLayer);
         var least = new PutAnchoredTextRequest { File = ByteSources.ByteSourceOf(packed), ContentChecksum = "9f86d081", Language = language };
-        const string answer = "{\"representation\":{\"mediaType\":\"application/vnd.xynolog.anchored-text+json\"}}";
+        const string answer = "{\"representation\":{\"mediaType\":\"application/vnd.xynolog.anchored-text+json\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"}}";
         (string, string)[] stated = [("format", AnchoredTextFormat), ("rel", "anchored-text"), ("contentChecksum", "9f86d081")];
         (string, string)[] spoken = language.Length == 0 ? [] : [("language", language)];
 
@@ -95,7 +95,7 @@ public sealed partial class TransportTests
         Assert.Equal([Headed("file", "image/png"), Headed("representation", "text/plain; charset=utf-8")], sent.Select(file => file.Headers));
         Assert.Equal([SampleBytes, strokes], sent.Select(file => file.Bytes));
 
-        var added = Assert.Single(await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), further), "{\"representation\":{\"mediaType\":\"text/plain\"}}", ReadFilesWrittenAsync));
+        var added = Assert.Single(await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), further), "{\"representation\":{\"mediaType\":\"text/plain\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"}}", ReadFilesWrittenAsync));
         Assert.Equal(Headed("file", "text/plain; charset=utf-8"), added.Headers);
         Assert.Equal(strokes, added.Bytes);
     }
@@ -199,7 +199,7 @@ public sealed partial class TransportTests
         Assert.Equal("[]", Assert.Single(sent, part => part.Name == "instrument").Text);
         using var described = JsonDocument.Parse(Assert.Single(sent, part => part.Name == "representationFields").Text);
         Assert.Equal("[]", Text(described.RootElement[0], "instrument"));
-        var sentAdded = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), added), "{\"representation\":{\"mediaType\":\"image/png\"}}");
+        var sentAdded = await SentAsync(content => content.PutRepresentationAsync(ResourceId.Parse("r1"), added), "{\"representation\":{\"mediaType\":\"image/png\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"}}");
         Assert.Equal("[]", Assert.Single(sentAdded, part => part.Name == "instrument").Text);
     }
 
@@ -313,7 +313,7 @@ public sealed partial class TransportTests
     public async Task AFileAddedToAResourceIsSentToItAndAnsweredWithTheRepresentation()
     {
         // What the resource holds already is answered as it is held, which may not be as this file states it.
-        const string held = """{"representation":{"mediaType":"application/vnd.apple.drawing","rel":"other","storageUri":"file://held/before.drawing","byteSize":5}}""";
+        const string held = """{"representation":{"mediaType":"application/vnd.apple.drawing","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","rel":"other","storageUri":"file://held/before.drawing","byteSize":5}}""";
         var clock = new TestClock();
         var source = new CountedSource(SampleBytes, sized: true);
         var sent = new List<(string? Path, string? Bearer, string Key, List<SentPart> Parts)>();

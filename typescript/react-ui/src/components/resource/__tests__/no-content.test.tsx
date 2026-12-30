@@ -51,7 +51,10 @@ function testSession() {
   return { session, getMediaUrl };
 }
 
-/** The viewer of a resource whose display states no checksum. */
+/** The checksum of the resource's display. */
+const CHECKSUM = 'a'.repeat(64);
+
+/** The viewer of a resource. */
 const viewer = (
   mediaType: string,
   content: string | undefined,
@@ -65,7 +68,7 @@ const viewer = (
       '@id': RESOURCE,
       name: 'Fixture',
       archived: false,
-      representations: [{ mediaType, rel: 'display' }],
+      representations: [{ mediaType, checksum: CHECKSUM, rel: 'display' }],
       content,
     }}
     annotations={NO_ANNOTATIONS}
@@ -90,7 +93,7 @@ describe.each([false, true])('with annotating on: %s', (annotateMode) => {
     'video/mp4',
     'text/plain',
   ])(
-    '%s with no content gives way to its type and a disabled download, with no toolbar',
+    '%s with no content gives way to its type and a download, with no toolbar',
     async (mediaType) => {
       const { session, getMediaUrl } = testSession();
       renderInEnglish(viewer(mediaType, undefined, session, annotateMode));
@@ -98,10 +101,10 @@ describe.each([false, true])('with annotating on: %s', (annotateMode) => {
 
       expect(saysNotShown(mediaType)).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Download File' }),
-      ).toBeDisabled();
+        screen.getByRole('link', { name: 'Download File' }),
+      ).toHaveAttribute('href', ADDRESS);
       expect(toolbar()).not.toBeInTheDocument();
-      expect(getMediaUrl).not.toHaveBeenCalled();
+      expect(getMediaUrl).toHaveBeenCalledWith(RESOURCE, CHECKSUM);
     },
   );
 

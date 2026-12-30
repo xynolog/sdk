@@ -21,7 +21,7 @@ let constant () =
 let path () =
   Alcotest.(check string)
     "a path is filled" "resources/2b/bb/res-1.json"
-    (T.archivist_layout_view_path ~shard:"2b/bb" ~resource_id:"res-1");
+    (T.archivist_derived_files_view_path ~shard:"2b/bb" ~resource_id:"res-1");
   Alcotest.(check string)
     "an event file's number is written in its digits" "events-000007.jsonl"
     (T.archivist_layout_event_file_name ~number:7);

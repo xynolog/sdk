@@ -111,7 +111,7 @@ func newFactory() *factory {
 			}
 			representations := []map[string]string{}
 			if mediaType, ok := held.mediaTypes[id]; ok {
-				representations = append(representations, map[string]string{"mediaType": mediaType, "rel": "display"})
+				representations = append(representations, map[string]string{"mediaType": mediaType, "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "rel": "display"})
 			}
 			return marshal(map[string]any{
 				"resource":     map[string]any{"@context": "https://schema.org", "@id": id, "name": "name-" + id, "representations": representations},

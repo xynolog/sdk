@@ -69,7 +69,9 @@ const originalResource: ResourceDescriptor = {
   '@context': 'https://schema.org/',
   '@id': resourceId('1'),
   name: 'Original Resource',
-  representations: [{ mediaType: 'text/plain', rel: 'display' }],
+  representations: [
+    { mediaType: 'text/plain', checksum: 'a'.repeat(64), rel: 'display' },
+  ],
 };
 
 const createMockProps = (

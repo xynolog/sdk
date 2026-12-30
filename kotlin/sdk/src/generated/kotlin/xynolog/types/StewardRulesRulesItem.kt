@@ -13,7 +13,7 @@ public data class StewardRulesRulesItem(
     /** The rule's name, which each job it asks for carries as its `rule`. */
     public val name: String,
     /** Which cases it is about: all of these are so. Their order says nothing. */
-    public val where: kotlin.collections.List<StewardRulesRulesItemWhereItem>,
+    public val where: kotlin.collections.List<StewardRulePart>,
     /** What must be so in each case. */
     public val holds: StewardRulesRulesItemHolds,
     /** The job that makes it so, of the values the variables have. */
@@ -26,7 +26,7 @@ public data class StewardRulesRulesItem(
     /** How Java makes a `StewardRulesRulesItem`: `builder` takes what it must state, a setter each thing it may, and `build` makes it. */
     public class Builder internal constructor(
         private val name: String,
-        private val where: kotlin.collections.List<StewardRulesRulesItemWhereItem>,
+        private val where: kotlin.collections.List<StewardRulePart>,
         private val holds: StewardRulesRulesItemHolds,
         private val make: StewardRulesRulesItemMake,
         private val `for`: StewardRulesRulesItemFor,
@@ -38,6 +38,6 @@ public data class StewardRulesRulesItem(
     public companion object {
         /** A builder of a `StewardRulesRulesItem` that states these, and what its setters add. */
         @JvmStatic
-        public fun builder(name: String, where: kotlin.collections.List<StewardRulesRulesItemWhereItem>, holds: StewardRulesRulesItemHolds, make: StewardRulesRulesItemMake, `for`: StewardRulesRulesItemFor, retry: StewardRulesRulesItemRetry): Builder = Builder(name, where, holds, make, `for`, retry)
+        public fun builder(name: String, where: kotlin.collections.List<StewardRulePart>, holds: StewardRulesRulesItemHolds, make: StewardRulesRulesItemMake, `for`: StewardRulesRulesItemFor, retry: StewardRulesRulesItemRetry): Builder = Builder(name, where, holds, make, `for`, retry)
     }
 }

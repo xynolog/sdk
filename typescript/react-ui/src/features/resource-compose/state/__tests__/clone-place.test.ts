@@ -13,7 +13,9 @@ const cloneOf = (
     '@context': 'https://schema.org/',
     '@id': resourceId('src-1'),
     name: 'My Document',
-    representations: [{ mediaType, rel: 'display', storageUri }],
+    representations: [
+      { mediaType, checksum: 'a'.repeat(64), rel: 'display', storageUri },
+    ],
   },
   sourceContent: '',
   sourceFolderNames,

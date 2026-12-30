@@ -500,6 +500,13 @@ module Job_worker_id : sig
   val to_json : t -> Yojson.Safe.t
 end
 
+module Lean_axioms : sig
+  type t = Lean_axioms of string list
+
+  val of_json : Yojson.Safe.t -> (t, Fault.t) result
+  val to_json : t -> Yojson.Safe.t
+end
+
 module Memory_limit : sig
   type t = Memory_limit of string
 
@@ -2882,6 +2889,81 @@ module Archivist_stream : sig
     t -> ([ `ArchivistStream ] Models.t, Models.decode_error) result
 end
 
+module Derived_file : sig
+  module Sharded_by : sig
+    type t = ResourceId | Uri
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    what : string;
+    path : string;
+    sharded_by : Sharded_by.t option;
+    schema : Yojson.Raw.t;
+  }
+
+  val of_model : [ `DerivedFile ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `DerivedFile ] Models.t, Models.decode_error) result
+end
+
+module Knowledge_base_file : sig
+  module Sharded_by : sig
+    type t = ResourceId | ConversationId | PrincipalDid
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Encoding : sig
+    type t = Yaml | Json | JsonLines | Text | Bytes
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Written_by : sig
+    type t = Archivist | Person
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  module Change : sig
+    type t = Appended | WrittenOver | Never
+
+    val to_string : t -> string
+    val of_string : string -> t option
+  end
+
+  type t = {
+    what : string;
+    path : string;
+    sharded_by : Sharded_by.t option;
+    encoding : Encoding.t;
+    schema : Yojson.Raw.t Types.presence;
+    written_by : Written_by.t;
+    change : Change.t;
+    required : bool;
+  }
+
+  val of_model : [ `KnowledgeBaseFile ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `KnowledgeBaseFile ] Models.t, Models.decode_error) result
+end
+
+module Path_hole : sig
+  type t = { name : string; what : string; schema : Yojson.Raw.t }
+
+  val of_model : [ `PathHole ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+  val to_model : t -> ([ `PathHole ] Models.t, Models.decode_error) result
+end
+
 module Retry_budget : sig
   type t = { attempts : int; initial_delay_ms : int; max_delay_ms : int }
 
@@ -3704,6 +3786,16 @@ module Secret_ref : sig
   val of_model : [ `SecretRef ] Models.t -> t
   val to_json : t -> Yojson.Raw.t
   val to_model : t -> ([ `SecretRef ] Models.t, Models.decode_error) result
+end
+
+module Steward_rule_part : sig
+  type t = { not : bool option; word : string; of_ : string list }
+
+  val of_model : [ `StewardRulePart ] Models.t -> t
+  val to_json : t -> Yojson.Raw.t
+
+  val to_model :
+    t -> ([ `StewardRulePart ] Models.t, Models.decode_error) result
 end
 
 module Memory_vectors_config : sig
@@ -7140,7 +7232,7 @@ module Representation : sig
     storage_uri : string option;
     filename : string option;
     byte_size : int option;
-    checksum : string option;
+    checksum : string;
     encoding : string option;
     language : string option;
     width : int option;

@@ -2020,6 +2020,27 @@ export interface components {
      */
     CursorsPath: string & { readonly __brand: 'CursorsPath' };
     /**
+     * One kind of file the Archivist makes of the record and can make again, as
+     * definitions/tables/archivist/derived.ml lists them. Each is JSON indented
+     * by two spaces.
+     */
+    DerivedFile: {
+      /** What a file of the kind is, in prose. */
+      what: string;
+      /**
+       * Its whole path from the state directory, `/`-separated. What fills each
+       * part in braces is in the table's `holes`.
+       */
+      path: string;
+      /**
+       * The key whose shard is in the path: a resource's id, or a storage-uri
+       * entry's `uri`. Absent where the path has no shard.
+       */
+      shardedBy?: DerivedFileShardedBy;
+      /** The schema its value is. */
+      schema: unknown;
+    };
+    /**
      * A media type whose text is derived: not its bytes decoded, but read from
      * them and added to the resource as an anchored text. Each type whose
      * `textSource` in definitions/tables/media_types/registry.ml is `derived`,
@@ -2207,8 +2228,8 @@ export interface components {
       entityType: string;
     };
     /**
-     * The knowledge base's entity-type vocabulary: the file
-     * `projections/entitytypes.json` under the state directory, the sum of the
+     * The knowledge base's entity-type vocabulary: `entityTypes` of
+     * definitions/tables/archivist/derived.ml, the sum of the
      * `frame:entity-type-added` events. Written as JSON indented by two spaces.
      */
     EntityTypesProjection: {
@@ -4746,6 +4767,52 @@ export interface components {
     KnowledgeBase: components['schemas']['KbTarget'] &
       components['schemas']['NewKnowledgeBase'];
     /**
+     * One kind of file in a knowledge base's folder, as `files` in
+     * definitions/tables/archivist/layout.ml lists them: where a file of the
+     * kind is, what it holds, who writes it, and whether it may change.
+     */
+    KnowledgeBaseFile: {
+      /** What a file of the kind is, in prose. */
+      what: string;
+      /**
+       * Its whole path from the root of the working tree, `/`-separated. What
+       * fills each part in braces is in the table's `holes`.
+       */
+      path: string;
+      /**
+       * The key whose shard is in the path: the id of the resource or of the
+       * conversation it is filed by, or a principal's DID. Absent where the
+       * path has no shard.
+       */
+      shardedBy?: KnowledgeBaseFileShardedBy;
+      /**
+       * How its bytes are read. `yaml` and `json`: one value. `jsonLines`: one
+       * value to a line, compact JSON, each line ended by a single newline.
+       * `text`: UTF-8. `bytes`: as the event that records the file says, by its
+       * media type.
+       */
+      encoding: KnowledgeBaseFileEncoding;
+      /**
+       * The schema its value is, or each line's. Absent where it holds no
+       * value: where it is `text` or `bytes`.
+       */
+      schema?: unknown;
+      /**
+       * `archivist`: the Archivist, and nobody else. `person`: a person, by
+       * hand or with a tool of theirs.
+       */
+      writtenBy: KnowledgeBaseFileWrittenBy;
+      /**
+       * Whether a file that is there may change. `appended`: it grows, and what
+       * is in it stays. `writtenOver`: a later one takes its place. `never`:
+       * what is recorded of it is so for good, and other bytes in its place are
+       * a crash's or a hand's.
+       */
+      change: KnowledgeBaseFileChange;
+      /** Whether a folder without one is no knowledge base's. */
+      required: boolean;
+    };
+    /**
      * One knowledge base's stack as xynolog status reads it: what it is, where
      * it runs, and each of its own services. The services every knowledge base
      * shares are reported once, in the snapshot's shared list.
@@ -4903,6 +4970,12 @@ export interface components {
        */
       spec: KnowledgeIndexSpec;
     };
+    /**
+     * What of Lean's a case that Lean writes is there for: declarations of
+     * lean/, by their names. An implementation that fails the case has one of
+     * these wrong. Each case of a table that Lean writes states them.
+     */
+    LeanAxioms: string[] & { readonly __brand: 'LeanAxioms' };
     /**
      * Everything a Librarian reads at boot: nothing in it is defaulted by the
      * Librarian. Whoever starts a Librarian writes it, from the knowledge
@@ -5921,6 +5994,18 @@ export interface components {
       unreadPages?: number[];
     };
     /**
+     * A part of a path that a table writes in braces, by its name, and what
+     * fills it.
+     */
+    PathHole: {
+      /** Its name, as it is in the braces. */
+      name: string;
+      /** What fills it, in prose. */
+      what: string;
+      /** The schema of the text that fills it. */
+      schema: unknown;
+    };
+    /**
      * The class a PDF is sorted into, which decides how its text is read.
      * definitions/tables/worker/extraction_cases.ml states what each class is.
      */
@@ -5996,10 +6081,10 @@ export interface components {
      * issuer's verified `name` claim said, recorded once per change in that
      * principal's own stream. The event's `userId` is the principal's DID; this
      * payload is the fact about it. Provenance never reads it: every artifact
-     * joins on the DID alone, and this is projected into profiles.json for
-     * readers to resolve against. Two lines for one DID mean the name changed,
-     * and the timestamps say when — which is why no artifact ever had to freeze
-     * a copy.
+     * joins on the DID alone, and this is projected into `profiles` of
+     * definitions/tables/archivist/derived.ml for readers to resolve against.
+     * Two lines for one DID mean the name changed, and the timestamps say when
+     * — which is why no artifact ever had to freeze a copy.
      */
     PrincipalProfiledPayload: {
       /**
@@ -6037,8 +6122,8 @@ export interface components {
       since: string;
     };
     /**
-     * What the principals of a knowledge base are called: the file
-     * `projections/profiles.json` under the state directory, the sum of the
+     * What the principals of a knowledge base are called: `profiles` of
+     * definitions/tables/archivist/derived.ml, the sum of the
      * `principal:profiled` events. The Archivist writes it, and reads it to
      * name the principals a reply mentions. Written as JSON indented by two
      * spaces.
@@ -6208,11 +6293,11 @@ export interface components {
       /** Size of the payload in bytes. */
       byteSize?: number;
       /**
-       * The SHA-256 of the bytes, as 64 lower-case hexadecimal digits with
-       * nothing before them. Whatever compares the checksums of two
-       * representations compares this text.
+       * The SHA-256 of the bytes, as the Archivist computes it: 64 lower-case
+       * hexadecimal digits with nothing before them. Whatever compares the
+       * checksums of two representations compares this text.
        */
-      checksum?: string;
+      checksum: string;
       /** Compression/transfer encoding if applicable. */
       encoding?: string;
       /** IETF BCP 47 language tag (e.g., en, es-ES). */
@@ -6719,13 +6804,12 @@ export interface components {
       archiveOriginal?: string;
     };
     /**
-     * A resource's materialized view: the file the Archivist writes at
-     * `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state
-     * directory, and every reader of that file reads. It is what the resource's
-     * events add up to, and is rebuilt from the event log whenever it is
-     * missing. Written as JSON indented by two spaces, by writing a sibling
-     * temporary file and renaming it onto the path, so a reader sees a whole
-     * document or none.
+     * A resource's materialized view: `view` of
+     * definitions/tables/archivist/derived.ml, which the Archivist writes and
+     * every reader of that file reads. It is what the resource's events add up
+     * to, and is rebuilt from the event log whenever it is missing. Written as
+     * JSON indented by two spaces, by writing a sibling temporary file and
+     * renaming it onto the path, so a reader sees a whole document or none.
      */
     ResourceView: {
       resource: components['schemas']['ResourceDescriptor'];
@@ -7948,12 +8032,26 @@ export interface components {
       shared: components['schemas']['ServiceStatus'][];
     };
     /**
-     * One entry of the storage-uri index: the file
-     * `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory,
-     * where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex.
-     * It answers which resource holds the file at a place in the working tree,
-     * as its display or as another of its representations. Written as JSON
-     * indented by two spaces, `uri` first.
+     * One part of the left side of a rule of the Steward's, or of a way for a
+     * word of the rules to be so: that a word is so of some variables, or that
+     * it is not.
+     */
+    StewardRulePart: {
+      /** Stated where the word must not be so. */
+      not?: true;
+      /**
+       * A fact of definitions/tables/steward/words.ml, or a word that is
+       * defined.
+       */
+      word: string;
+      /** Its variables, in order. */
+      of: string[];
+    };
+    /**
+     * One entry of the storage-uri index: `storageUri` of
+     * definitions/tables/archivist/derived.ml. It answers which resource holds
+     * the file at a place in the working tree, as its display or as another of
+     * its representations. Written as JSON indented by two spaces, `uri` first.
      */
     StorageUriEntry: {
       /**
@@ -8117,9 +8215,9 @@ export interface components {
       schema: components['schemas']['TagSchema'];
     };
     /**
-     * The knowledge base's tag schemas: the file `projections/tagschemas.json`
-     * under the state directory, the sum of the `frame:tag-schema-added`
-     * events. Written as JSON indented by two spaces.
+     * The knowledge base's tag schemas: `tagSchemas` of
+     * definitions/tables/archivist/derived.ml, the sum of the
+     * `frame:tag-schema-added` events. Written as JSON indented by two spaces.
      */
     TagSchemasProjection: {
       /**
@@ -10608,9 +10706,20 @@ export interface tables {
     entityTypes: string[];
   };
   /**
+   * definitions/tables/archivist/derived.ml: each kind of file the Archivist
+   * makes of the record, in its state directory, and can make again.
+   */
+  ArchivistDerived: {
+    /** The rule the table states, in prose. */
+    $comment: string;
+    /** Each kind of derived file, by its name. */
+    files: ArchivistDerivedFiles;
+    /** What fills each part of a path that is in braces. */
+    holes: components['schemas']['PathHole'][];
+  };
+  /**
    * definitions/tables/archivist/layout.ml: what a knowledge base's folder is
-   * called, where each thing in it is, and where the Archivist keeps the record
-   * on disk.
+   * called, and every kind of file in it.
    */
   ArchivistLayout: {
     /** The rule the table states, in prose. */
@@ -10621,43 +10730,25 @@ export interface tables {
      */
     folder: string;
     /**
-     * The project file's path in the working tree, `/`-separated, as each path
-     * here is.
+     * Every kind of file in the folder, by its name. A file there that is of
+     * none of them is no part of a knowledge base.
      */
-    projectFile: string;
+    files: ArchivistLayoutFiles;
+    /** What fills each part of a path that is in braces. */
+    holes: components['schemas']['PathHole'][];
     /**
-     * Where the stack's documents are in the working tree: the launcher reads
-     * them, and the Archivist does not.
+     * The directory the stack's documents are in, from the root of the working
+     * tree. The launcher reads them, and the Archivist does not.
      */
-    stack: ArchivistLayoutStack;
+    stackDirectory: string;
     /**
      * Each kind of stream the record has, as definitions/tables/bus/registry.ml
      * says which kind an event is in: what a stream of it is called, and its
      * directory.
      */
     streams: ArchivistLayoutStreams;
-    /**
-     * Where the file of a resource is, when the Archivist chooses its place and
-     * no sender names one.
-     */
-    chosenFiles: ArchivistLayoutChosenFiles;
     /** The files of a stream. */
     eventFile: ArchivistLayoutEventFile;
-    /** The schema a stored event, one line of an event file, is. */
-    storedEvent: unknown;
-    /** A resource's view, in the state directory. */
-    view: ArchivistLayoutView;
-    /**
-     * The projections of what the vocabulary's stream and the principals' add
-     * up to, in the state directory.
-     */
-    projections: ArchivistLayoutProjections;
-    /**
-     * An entry of the storage-uri index, which names the resource that holds
-     * the file at a storage URI, as its display or as another of its
-     * representations.
-     */
-    storageUriIndex: ArchivistLayoutStorageUriIndex;
   };
   /**
    * definitions/tables/archivist/messages.ml: the words of the Archivist's own
@@ -11072,11 +11163,16 @@ export interface tables {
   };
   /**
    * definitions/tables/steward/rules.ml: the rules by which the Steward asks
-   * for jobs.
+   * for jobs, and what the words of them say.
    */
   StewardRules: {
     /** The rule the table states, in prose. */
     $comment: string;
+    /**
+     * The words that the rules use and that are no facts, each after those it
+     * is made of.
+     */
+    definitions: StewardRulesDefinitionsItem[];
     rules: StewardRulesRulesItem[];
     /**
      * After how many of a rule's jobs in a row have failed for a passing
@@ -11085,14 +11181,17 @@ export interface tables {
     pauseAfterCount: number;
   };
   /**
-   * definitions/tables/steward/words.ml: the words a rule of the Steward's may
-   * use, and what each says.
+   * definitions/tables/steward/words.ml: the words that the Steward's rules are
+   * made of in the end, and what each says.
    */
   StewardWords: {
     /** The rule the table states, in prose. */
     $comment: string;
-    /** What may be said of a resource, and be so or not. */
-    predicates: StewardWordsPredicatesItem[];
+    /**
+     * What a Steward reads, of the record or of the registry of media types,
+     * and is so or not.
+     */
+    facts: StewardWordsFactsItem[];
     /** Who may be named by what they are to a resource. */
     people: StewardWordsPeopleItem[];
   };
@@ -12075,6 +12174,13 @@ export type CreateResourceResponse =
   components['schemas']['CreateResourceResponse'];
 
 /**
+ * One kind of file the Archivist makes of the record and can make again, as
+ * definitions/tables/archivist/derived.ml lists them. Each is JSON indented by
+ * two spaces.
+ */
+export type DerivedFile = components['schemas']['DerivedFile'];
+
+/**
  * A media type whose text is derived: not its bytes decoded, but read from them
  * and added to the resource as an anchored text. Each type whose `textSource`
  * in definitions/tables/media_types/registry.ml is `derived`, and no other.
@@ -12174,8 +12280,8 @@ export type EntityTypeAddedPayload =
   components['schemas']['EntityTypeAddedPayload'];
 
 /**
- * The knowledge base's entity-type vocabulary: the file
- * `projections/entitytypes.json` under the state directory, the sum of the
+ * The knowledge base's entity-type vocabulary: `entityTypes` of
+ * definitions/tables/archivist/derived.ml, the sum of the
  * `frame:entity-type-added` events. Written as JSON indented by two spaces.
  */
 export type EntityTypesProjection =
@@ -13220,6 +13326,13 @@ export type KbTarget = components['schemas']['KbTarget'];
 export type KnowledgeBase = components['schemas']['KnowledgeBase'];
 
 /**
+ * One kind of file in a knowledge base's folder, as `files` in
+ * definitions/tables/archivist/layout.ml lists them: where a file of the kind
+ * is, what it holds, who writes it, and whether it may change.
+ */
+export type KnowledgeBaseFile = components['schemas']['KnowledgeBaseFile'];
+
+/**
  * One knowledge base's stack as xynolog status reads it: what it is, where it
  * runs, and each of its own services. The services every knowledge base shares
  * are reported once, in the snapshot's shared list.
@@ -13631,6 +13744,12 @@ export type PageAnchoredTextExtracted =
   components['schemas']['PageAnchoredTextExtracted'];
 
 /**
+ * A part of a path that a table writes in braces, by its name, and what fills
+ * it.
+ */
+export type PathHole = components['schemas']['PathHole'];
+
+/**
  * The class a PDF is sorted into, which decides how its text is read.
  * definitions/tables/worker/extraction_cases.ml states what each class is.
  */
@@ -13673,9 +13792,10 @@ export type PrincipalProfileCommand =
  * issuer's verified `name` claim said, recorded once per change in that
  * principal's own stream. The event's `userId` is the principal's DID; this
  * payload is the fact about it. Provenance never reads it: every artifact joins
- * on the DID alone, and this is projected into profiles.json for readers to
- * resolve against. Two lines for one DID mean the name changed, and the
- * timestamps say when — which is why no artifact ever had to freeze a copy.
+ * on the DID alone, and this is projected into `profiles` of
+ * definitions/tables/archivist/derived.ml for readers to resolve against. Two
+ * lines for one DID mean the name changed, and the timestamps say when — which
+ * is why no artifact ever had to freeze a copy.
  */
 export type PrincipalProfiledPayload =
   components['schemas']['PrincipalProfiledPayload'];
@@ -13693,10 +13813,10 @@ export type PrincipalsRoles = components['schemas']['PrincipalsRoles'];
 export type Profile = components['schemas']['Profile'];
 
 /**
- * What the principals of a knowledge base are called: the file
- * `projections/profiles.json` under the state directory, the sum of the
- * `principal:profiled` events. The Archivist writes it, and reads it to name
- * the principals a reply mentions. Written as JSON indented by two spaces.
+ * What the principals of a knowledge base are called: `profiles` of
+ * definitions/tables/archivist/derived.ml, the sum of the `principal:profiled`
+ * events. The Archivist writes it, and reads it to name the principals a reply
+ * mentions. Written as JSON indented by two spaces.
  */
 export type ProfilesProjection = components['schemas']['ProfilesProjection'];
 
@@ -13879,12 +13999,12 @@ export type ResourceUpdatedPayload =
 export type ResourceUpload = components['schemas']['ResourceUpload'];
 
 /**
- * A resource's materialized view: the file the Archivist writes at
- * `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state
- * directory, and every reader of that file reads. It is what the resource's
- * events add up to, and is rebuilt from the event log whenever it is missing.
- * Written as JSON indented by two spaces, by writing a sibling temporary file
- * and renaming it onto the path, so a reader sees a whole document or none.
+ * A resource's materialized view: `view` of
+ * definitions/tables/archivist/derived.ml, which the Archivist writes and every
+ * reader of that file reads. It is what the resource's events add up to, and is
+ * rebuilt from the event log whenever it is missing. Written as JSON indented
+ * by two spaces, by writing a sibling temporary file and renaming it onto the
+ * path, so a reader sees a whole document or none.
  */
 export type ResourceView = components['schemas']['ResourceView'];
 
@@ -14323,12 +14443,17 @@ export type StatusSnapshotResult =
   components['schemas']['StatusSnapshotResult'];
 
 /**
- * One entry of the storage-uri index: the file
- * `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where
- * `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers
- * which resource holds the file at a place in the working tree, as its display
- * or as another of its representations. Written as JSON indented by two spaces,
- * `uri` first.
+ * One part of the left side of a rule of the Steward's, or of a way for a word
+ * of the rules to be so: that a word is so of some variables, or that it is
+ * not.
+ */
+export type StewardRulePart = components['schemas']['StewardRulePart'];
+
+/**
+ * One entry of the storage-uri index: `storageUri` of
+ * definitions/tables/archivist/derived.ml. It answers which resource holds the
+ * file at a place in the working tree, as its display or as another of its
+ * representations. Written as JSON indented by two spaces, `uri` first.
  */
 export type StorageUriEntry = components['schemas']['StorageUriEntry'];
 
@@ -14379,9 +14504,9 @@ export type TagSchemaAddedPayload =
   components['schemas']['TagSchemaAddedPayload'];
 
 /**
- * The knowledge base's tag schemas: the file `projections/tagschemas.json`
- * under the state directory, the sum of the `frame:tag-schema-added` events.
- * Written as JSON indented by two spaces.
+ * The knowledge base's tag schemas: `tagSchemas` of
+ * definitions/tables/archivist/derived.ml, the sum of the
+ * `frame:tag-schema-added` events. Written as JSON indented by two spaces.
  */
 export type TagSchemasProjection =
   components['schemas']['TagSchemasProjection'];
@@ -15534,19 +15659,31 @@ export type CacheStateFailed = {
   error: Error;
 };
 
+/** Each kind of derived file, by its name. */
+export type ArchivistDerivedFiles = {
+  view: components['schemas']['DerivedFile'];
+  entityTypes: components['schemas']['DerivedFile'];
+  tagSchemas: components['schemas']['DerivedFile'];
+  profiles: components['schemas']['DerivedFile'];
+  storageUri: components['schemas']['DerivedFile'];
+};
+
 /**
- * Where the stack's documents are in the working tree: the launcher reads them,
- * and the Archivist does not.
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base.
  */
-export type ArchivistLayoutStack = {
-  /** The directory they are in. */
-  directory: string;
-  /** The KnowledgeBase document. */
-  knowledgeBase: string;
-  /** The KnowledgeIndex document. */
-  knowledgeIndex: string;
-  /** An Inference document, by its `metadata.name`. */
-  inference: string;
+export type ArchivistLayoutFiles = {
+  projectFile: components['schemas']['KnowledgeBaseFile'];
+  knowledgeBase: components['schemas']['KnowledgeBaseFile'];
+  knowledgeIndex: components['schemas']['KnowledgeBaseFile'];
+  inference: components['schemas']['KnowledgeBaseFile'];
+  resourceEvents: components['schemas']['KnowledgeBaseFile'];
+  vocabularyEvents: components['schemas']['KnowledgeBaseFile'];
+  principalEvents: components['schemas']['KnowledgeBaseFile'];
+  conversationEvents: components['schemas']['KnowledgeBaseFile'];
+  message: components['schemas']['KnowledgeBaseFile'];
+  givenText: components['schemas']['KnowledgeBaseFile'];
+  anchoredText: components['schemas']['KnowledgeBaseFile'];
 };
 
 /**
@@ -15555,11 +15692,7 @@ export type ArchivistLayoutStack = {
  * directory.
  */
 export type ArchivistLayoutStreams = {
-  /**
-   * A resource's stream. Its directory also holds the resource's anchored
-   * texts, each named by the content it was read from, which is no event file's
-   * name.
-   */
+  /** A resource's stream. */
   resource: ArchivistLayoutStreamsResource;
   /** The vocabulary's stream. There is one, so it is not sharded. */
   vocabulary: ArchivistLayoutStreamsVocabulary;
@@ -15573,55 +15706,31 @@ export type ArchivistLayoutStreams = {
   conversation: ArchivistLayoutStreamsConversation;
 };
 
-/**
- * A resource's stream. Its directory also holds the resource's anchored texts,
- * each named by the content it was read from, which is no event file's name.
- */
+/** A resource's stream. */
 export type ArchivistLayoutStreamsResource = {
   /**
    * The stream's name: what follows the knowledge base's DID and a `/` in a
    * link to what it is of.
    */
   name: string;
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
+  /** Its directory, from the root of the working tree. */
+  directory: string;
 };
-
-/**
- * The tree the file is in: `root`, the working tree, or `stateHome`, the state
- * directory.
- */
-export type ArchivistLayoutStreamsResourceTree = 'root' | 'stateHome';
 
 /** The vocabulary's stream. There is one, so it is not sharded. */
 export type ArchivistLayoutStreamsVocabulary = {
   /** The stream's name, as a resource's is. */
   name: string;
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
+  /** Its directory, from the root of the working tree. */
+  directory: string;
 };
 
 /** A person's stream, or an agent's. */
 export type ArchivistLayoutStreamsPrincipal = {
   /** The stream's name, as a resource's is. */
   name: string;
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
+  /** Its directory, from the root of the working tree. */
+  directory: string;
 };
 
 /**
@@ -15632,65 +15741,8 @@ export type ArchivistLayoutStreamsPrincipal = {
 export type ArchivistLayoutStreamsConversation = {
   /** The stream's name, as a resource's is. */
   name: string;
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
-};
-
-/**
- * Where the file of a resource is, when the Archivist chooses its place and no
- * sender names one.
- */
-export type ArchivistLayoutChosenFiles = {
-  /** A message of a conversation, in the conversation's directory. */
-  message: ArchivistLayoutChosenFilesMessage;
-  /** A text given to a model: its instructions, or its tool definitions. */
-  givenText: ArchivistLayoutChosenFilesGivenText;
-  /**
-   * The anchored text of one content of a resource, which has at most one: it
-   * is in the resource's directory, named by that content's checksum.
-   */
-  anchoredText: ArchivistLayoutChosenFilesAnchoredText;
-};
-
-/** A message of a conversation, in the conversation's directory. */
-export type ArchivistLayoutChosenFilesMessage = {
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
-};
-
-/** A text given to a model: its instructions, or its tool definitions. */
-export type ArchivistLayoutChosenFilesGivenText = {
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
-};
-
-/**
- * The anchored text of one content of a resource, which has at most one: it is
- * in the resource's directory, named by that content's checksum.
- */
-export type ArchivistLayoutChosenFilesAnchoredText = {
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
+  /** Its directory, from the root of the working tree. */
+  directory: string;
 };
 
 /** The files of a stream. */
@@ -15707,58 +15759,6 @@ export type ArchivistLayoutEventFile = {
   first: number;
   /** The most events a file holds. */
   maxEvents: number;
-};
-
-/** A resource's view, in the state directory. */
-export type ArchivistLayoutView = {
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
-  /** The schema a view is. */
-  schema: unknown;
-};
-
-/**
- * The projections of what the vocabulary's stream and the principals' add up
- * to, in the state directory.
- */
-export type ArchivistLayoutProjections = {
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** The directory that holds them, in its tree, `/`-separated. */
-  path: string;
-  /** Each projection's file. */
-  files: ArchivistLayoutProjectionsFilesItem[];
-};
-
-export type ArchivistLayoutProjectionsFilesItem = {
-  /** The file's name. */
-  name: string;
-  /** The schema the projection is. */
-  schema: unknown;
-};
-
-/**
- * An entry of the storage-uri index, which names the resource that holds the
- * file at a storage URI, as its display or as another of its representations.
- */
-export type ArchivistLayoutStorageUriIndex = {
-  /**
-   * The tree the file is in: `root`, the working tree, or `stateHome`, the
-   * state directory.
-   */
-  tree: ArchivistLayoutStreamsResourceTree;
-  /** Its path in its tree, `/`-separated. */
-  path: string;
-  /** The schema an entry is. */
-  schema: unknown;
 };
 
 export type ArchivistMessagesBootItem = {
@@ -16685,6 +16685,29 @@ export type SmelterAppliedFollowsItem =
   'resource' | 'vocabulary' | 'principal' | 'conversation';
 
 /**
+ * One word that is no fact, and the ways for it to be so. It is made of facts,
+ * and of the words that are defined before it.
+ */
+export type StewardRulesDefinitionsItem = {
+  /** What it is called. No fact and no other word is called so. */
+  word: string;
+  /** Its variables, in order. */
+  of: string[];
+  /**
+   * It is so where all of `where` is so in one of these, of whatever its
+   * variables stand for, and nowhere else.
+   */
+  ways: StewardRulesDefinitionsItemWaysItem[];
+};
+
+export type StewardRulesDefinitionsItemWaysItem = {
+  /** What this way is called. */
+  name: string;
+  /** All of these are so. Each is of variables that the word is of. */
+  where: components['schemas']['StewardRulePart'][];
+};
+
+/**
  * One rule: for each way to give its variables values that makes all of `where`
  * so, `holds` must be so. Where it is not, the Steward asks for `make`.
  */
@@ -16692,7 +16715,7 @@ export type StewardRulesRulesItem = {
   /** The rule's name, which each job it asks for carries as its `rule`. */
   name: string;
   /** Which cases it is about: all of these are so. Their order says nothing. */
-  where: StewardRulesRulesItemWhereItem[];
+  where: components['schemas']['StewardRulePart'][];
   /** What must be so in each case. */
   holds: StewardRulesRulesItemHolds;
   /** The job that makes it so, of the values the variables have. */
@@ -16706,26 +16729,15 @@ export type StewardRulesRulesItem = {
   retry: StewardRulesRulesItemRetry;
 };
 
-export type StewardRulesRulesItemWhereItem = {
-  /** Stated where the word must not be so. */
-  not?: true;
-  word: StewardRulesRulesItemWhereItemWord;
-  /** Its variables, in order. */
-  of: string[];
-};
-
-export type StewardRulesRulesItemWhereItemWord =
-  'resource' | 'archived' | 'content' | 'textual' | 'text';
-
 /** What must be so in each case. */
 export type StewardRulesRulesItemHolds = {
-  word: StewardRulesRulesItemHoldsWord;
+  /**
+   * A fact of definitions/tables/steward/words.ml, or a word that is defined.
+   */
+  word: string;
   /** Its variables, in order. */
   of: string[];
 };
-
-export type StewardRulesRulesItemHoldsWord =
-  'resource' | 'archived' | 'content' | 'textual' | 'text';
 
 /** The job that makes it so, of the values the variables have. */
 export type StewardRulesRulesItemMake = {
@@ -16757,29 +16769,29 @@ export type StewardRulesRulesItemRetry = {
   everyMs: number;
 };
 
-export type StewardWordsPredicatesItem = {
-  word: StewardWordsPredicatesItemWord;
+export type StewardWordsFactsItem = {
+  word: StewardWordsFactsItemWord;
   /** What each of its variables stands for, in order. */
-  of: StewardWordsPredicatesItemOfItem[];
+  of: StewardWordsFactsItemOfItem[];
   /** What it says, of the variables `r`, a resource, and `c`, a content. */
   means: string;
   /**
    * The kind of job that makes it so, of the same variables. Absent where no
-   * job does: a rule cannot ask for it.
+   * job does.
    */
-  madeBy?: StewardWordsPredicatesItemMadeBy;
+  madeBy?: StewardWordsFactsItemMadeBy;
 };
 
-export type StewardWordsPredicatesItemWord =
-  'resource' | 'archived' | 'content' | 'textual' | 'text';
+export type StewardWordsFactsItemWord =
+  'resource' | 'archived' | 'content' | 'decoded' | 'derived' | 'anchored';
 
-export type StewardWordsPredicatesItemOfItem = 'resource' | 'content';
+export type StewardWordsFactsItemOfItem = 'resource' | 'content';
 
 /**
  * The kind of job that makes it so, of the same variables. Absent where no job
- * does: a rule cannot ask for it.
+ * does.
  */
-export type StewardWordsPredicatesItemMadeBy = {
+export type StewardWordsFactsItemMadeBy = {
   jobType: components['schemas']['JobType'];
   /** What the job yields. On a `yield` job, and on no other. */
   yields?: components['schemas']['JobYield'];
@@ -18362,6 +18374,12 @@ export type ControlRpcCodesCodesItem = {
 };
 
 /**
+ * The key whose shard is in the path: a resource's id, or a storage-uri entry's
+ * `uri`. Absent where the path has no shard.
+ */
+export type DerivedFileShardedBy = 'resourceId' | 'uri';
+
+/**
  * The JetStream broker holding the job queue, whose layout is
  * definitions/tables/jobs/storage.ml.
  */
@@ -19032,6 +19050,36 @@ export type JobRegisterWorkersResultResponse = {
 export type JobWorkersResultResponse = {
   accounts: components['schemas']['JobWorkersOfAccount'][];
 };
+
+/**
+ * The key whose shard is in the path: the id of the resource or of the
+ * conversation it is filed by, or a principal's DID. Absent where the path has
+ * no shard.
+ */
+export type KnowledgeBaseFileShardedBy =
+  'resourceId' | 'conversationId' | 'principalDid';
+
+/**
+ * How its bytes are read. `yaml` and `json`: one value. `jsonLines`: one value
+ * to a line, compact JSON, each line ended by a single newline. `text`: UTF-8.
+ * `bytes`: as the event that records the file says, by its media type.
+ */
+export type KnowledgeBaseFileEncoding =
+  'yaml' | 'json' | 'jsonLines' | 'text' | 'bytes';
+
+/**
+ * `archivist`: the Archivist, and nobody else. `person`: a person, by hand or
+ * with a tool of theirs.
+ */
+export type KnowledgeBaseFileWrittenBy = 'archivist' | 'person';
+
+/**
+ * Whether a file that is there may change. `appended`: it grows, and what is in
+ * it stays. `writtenOver`: a later one takes its place. `never`: what is
+ * recorded of it is so for good, and other bytes in its place are a crash's or
+ * a hand's.
+ */
+export type KnowledgeBaseFileChange = 'appended' | 'writtenOver' | 'never';
 
 export type KnowledgeGraphNodesItem =
   | components['schemas']['GraphResourceNode']

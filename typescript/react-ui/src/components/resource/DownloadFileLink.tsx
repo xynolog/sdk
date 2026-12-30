@@ -7,7 +7,7 @@ import { useMediaUrl } from '../../hooks/useMediaUrl';
 interface Props {
   /** The '@id' of the resource whose bytes to offer. */
   resourceUri: ResourceId;
-  /** The checksum of the file to offer, its representation's; `undefined` when that states none, and then there is no address to offer. */
+  /** The checksum of the file to offer, its representation's; `undefined` when the resource has no display, and then there is no address to offer. */
   checksum: string | undefined;
   /** Session for that resource. Its client is asked for the file's address. */
   session: XynologSession | null;
@@ -23,8 +23,8 @@ interface Props {
  * never use.
  *
  * While there is no address the link is a disabled button: one that silently
- * fails is worse than one visibly not ready yet. It stays that for a file with
- * no checksum, and for a client with no `auth` namespace (a host on a bare
+ * fails is worse than one visibly not ready yet. It stays that for a resource
+ * with no display, and for a client with no `auth` namespace (a host on a bare
  * transport), since neither can have an address.
  */
 export function DownloadFileLink({ resourceUri, checksum, session }: Props) {

@@ -18,6 +18,7 @@ from pydantic import Field, JsonValue
 from xynolog.model import WireModel
 from xynolog.types import (
     ArchivistDefaultEntityTypes,
+    ArchivistDerived,
     ArchivistLayout,
     ArchivistMessages,
     BusReplyBounds,
@@ -139,6 +140,26 @@ __all__ = [
     "ArchivistConversationFileCasesGivenTextKind",
     "ArchivistConversationFileCasesMessagesItem",
     "ArchivistConversationFileCasesTable",
+    "ArchivistEventRuleCasesCasesItem",
+    "ArchivistEventRuleCasesComesTo",
+    "ArchivistEventRuleCasesConversation",
+    "ArchivistEventRuleCasesMisfit",
+    "ArchivistEventRuleCasesTable",
+    "ArchivistEventRuleCasesView",
+    "ArchivistEventRuleCasesVocabulary",
+    "ArchivistExampleCasesCasesItem",
+    "ArchivistExampleCasesContentItem",
+    "ArchivistExampleCasesConversationsItem",
+    "ArchivistExampleCasesDerivedItem",
+    "ArchivistExampleCasesFilesItem",
+    "ArchivistExampleCasesTable",
+    "ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo",
+    "ArchivistLeanEventRuleCasesCasesItem",
+    "ArchivistLeanEventRuleCasesConversation",
+    "ArchivistLeanEventRuleCasesMisfit",
+    "ArchivistLeanEventRuleCasesTable",
+    "ArchivistLeanEventRuleCasesView",
+    "ArchivistLeanEventRuleCasesVocabulary",
     "ArchivistShardCasesCasesItem",
     "ArchivistShardCasesTable",
     "BusAnswerCasesAnswers",
@@ -770,13 +791,14 @@ __all__ = [
     "StewardRuleCasesJobYield",
     "StewardRuleCasesLacksItem",
     "StewardRuleCasesRecordItem",
+    "StewardRuleCasesStewardRulePart",
+    "StewardRuleCasesStewardRulesDefinitionsItem",
     "StewardRuleCasesStewardRulesFor",
     "StewardRuleCasesStewardRulesHolds",
     "StewardRuleCasesStewardRulesMake",
     "StewardRuleCasesStewardRulesRetry",
     "StewardRuleCasesStewardRulesRulesItem",
-    "StewardRuleCasesStewardRulesWhereItem",
-    "StewardRuleCasesStewardRulesWord",
+    "StewardRuleCasesStewardRulesWaysItem",
     "StewardRuleCasesTable",
     "TABLES",
     "TextAnchoredTextCasesAbsent",
@@ -975,7 +997,11 @@ __all__ = [
     "archivist_accept_cases",
     "archivist_conversation_file_cases",
     "archivist_default_entity_types",
+    "archivist_derived",
+    "archivist_event_rule_cases",
+    "archivist_example_cases",
     "archivist_layout",
+    "archivist_lean_event_rule_cases",
     "archivist_messages",
     "archivist_openapi",
     "archivist_shard_cases",
@@ -1537,6 +1563,112 @@ class ArchivistConversationFileCasesTable(WireModel, frozen=True, extra="forbid"
     comment: Annotated[str, Field(alias="$comment")]
     messages: list[ArchivistConversationFileCasesMessagesItem]
     given: list[ArchivistConversationFileCasesGivenItem]
+
+
+class ArchivistEventRuleCasesView(WireModel, frozen=True, extra="forbid"):
+    view: JsonValue
+
+
+class ArchivistEventRuleCasesVocabulary(WireModel, frozen=True, extra="forbid"):
+    entity_types: Annotated[JsonValue, Field(alias="entityTypes")]
+    tag_schemas: Annotated[JsonValue, Field(alias="tagSchemas")]
+
+
+class ArchivistEventRuleCasesConversation(WireModel, frozen=True, extra="forbid"):
+    conversation: JsonValue
+    runs: list[JsonValue]
+
+
+class ArchivistEventRuleCasesMisfit(WireModel, frozen=True, extra="forbid"):
+    does_not_fit: Annotated[Literal[True], Field(alias="doesNotFit")]
+
+
+type ArchivistEventRuleCasesComesTo = (
+    ArchivistEventRuleCasesView | ArchivistEventRuleCasesVocabulary | ArchivistEventRuleCasesConversation | ArchivistEventRuleCasesMisfit
+)
+
+
+class ArchivistEventRuleCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    events: list[JsonValue]
+    comes_to: Annotated[ArchivistEventRuleCasesComesTo, Field(alias="comesTo")]
+
+
+class ArchivistEventRuleCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ArchivistEventRuleCasesCasesItem]
+
+
+class ArchivistExampleCasesContentItem(WireModel, frozen=True, extra="forbid"):
+    path: str
+    text: str
+
+
+class ArchivistExampleCasesFilesItem(WireModel, frozen=True, extra="forbid"):
+    path: str
+    text: str
+    value: JsonValue | None = None
+
+
+class ArchivistExampleCasesDerivedItem(WireModel, frozen=True, extra="forbid"):
+    path: str
+    value: JsonValue
+
+
+class ArchivistExampleCasesConversationsItem(WireModel, frozen=True, extra="forbid"):
+    conversation: JsonValue
+    runs: list[JsonValue]
+
+
+class ArchivistExampleCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    content: list[ArchivistExampleCasesContentItem]
+    files: list[ArchivistExampleCasesFilesItem]
+    derived: list[ArchivistExampleCasesDerivedItem]
+    conversations: list[ArchivistExampleCasesConversationsItem]
+
+
+class ArchivistExampleCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ArchivistExampleCasesCasesItem]
+
+
+class ArchivistLeanEventRuleCasesView(WireModel, frozen=True, extra="forbid"):
+    view: JsonValue
+
+
+class ArchivistLeanEventRuleCasesVocabulary(WireModel, frozen=True, extra="forbid"):
+    entity_types: Annotated[JsonValue, Field(alias="entityTypes")]
+    tag_schemas: Annotated[JsonValue, Field(alias="tagSchemas")]
+
+
+class ArchivistLeanEventRuleCasesConversation(WireModel, frozen=True, extra="forbid"):
+    conversation: JsonValue
+    runs: list[JsonValue]
+
+
+class ArchivistLeanEventRuleCasesMisfit(WireModel, frozen=True, extra="forbid"):
+    does_not_fit: Annotated[Literal[True], Field(alias="doesNotFit")]
+
+
+type ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo = (
+    ArchivistLeanEventRuleCasesView
+    | ArchivistLeanEventRuleCasesVocabulary
+    | ArchivistLeanEventRuleCasesConversation
+    | ArchivistLeanEventRuleCasesMisfit
+)
+
+
+class ArchivistLeanEventRuleCasesCasesItem(WireModel, frozen=True, extra="forbid"):
+    why: str
+    axioms: list[str]
+    events: list[JsonValue]
+    comes_to: Annotated[ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo, Field(alias="comesTo")]
+
+
+class ArchivistLeanEventRuleCasesTable(WireModel, frozen=True, extra="forbid"):
+    comment: Annotated[str, Field(alias="$comment")]
+    cases: list[ArchivistLeanEventRuleCasesCasesItem]
 
 
 class ArchivistShardCasesCasesItem(WireModel, frozen=True, extra="forbid"):
@@ -5275,17 +5407,25 @@ class StewardPauseCasesTable(WireModel, frozen=True, extra="forbid"):
     cases: list[StewardPauseCasesCasesItem]
 
 
-type StewardRuleCasesStewardRulesWord = Literal["resource", "archived", "content", "textual", "text"]
-
-
-class StewardRuleCasesStewardRulesWhereItem(WireModel, frozen=True, extra="forbid"):
+class StewardRuleCasesStewardRulePart(WireModel, frozen=True, extra="forbid"):
     not_: Annotated[Literal[True] | None, Field(alias="not")] = None
-    word: StewardRuleCasesStewardRulesWord
+    word: str
     of: list[str]
 
 
+class StewardRuleCasesStewardRulesWaysItem(WireModel, frozen=True, extra="forbid"):
+    name: str
+    where: list[StewardRuleCasesStewardRulePart]
+
+
+class StewardRuleCasesStewardRulesDefinitionsItem(WireModel, frozen=True, extra="forbid"):
+    word: str
+    of: list[str]
+    ways: list[StewardRuleCasesStewardRulesWaysItem]
+
+
 class StewardRuleCasesStewardRulesHolds(WireModel, frozen=True, extra="forbid"):
-    word: StewardRuleCasesStewardRulesWord
+    word: str
     of: list[str]
 
 
@@ -5312,7 +5452,7 @@ class StewardRuleCasesStewardRulesRetry(WireModel, frozen=True, extra="forbid"):
 
 class StewardRuleCasesStewardRulesRulesItem(WireModel, frozen=True, extra="forbid"):
     name: str
-    where: list[StewardRuleCasesStewardRulesWhereItem]
+    where: list[StewardRuleCasesStewardRulePart]
     holds: StewardRuleCasesStewardRulesHolds
     make: StewardRuleCasesStewardRulesMake
     for_: Annotated[StewardRuleCasesStewardRulesFor, Field(alias="for")]
@@ -5347,6 +5487,7 @@ class StewardRuleCasesCasesItem(WireModel, frozen=True, extra="forbid"):
 
 class StewardRuleCasesTable(WireModel, frozen=True, extra="forbid"):
     comment: Annotated[str, Field(alias="$comment")]
+    definitions: list[StewardRuleCasesStewardRulesDefinitionsItem]
     rules: list[StewardRuleCasesStewardRulesRulesItem]
     cases: list[StewardRuleCasesCasesItem]
 
@@ -6522,6 +6663,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/CaseTable.json": "specs/src/CaseTable.json",
         "https://xynolog.org/protocol/HttpStatus.json": "specs/src/HttpStatus.json",
         "https://xynolog.org/protocol/JsonSchema.json": "specs/src/JsonSchema.json",
+        "https://xynolog.org/protocol/LeanAxioms.json": "specs/src/LeanAxioms.json",
         "https://xynolog.org/protocol/AnnotationsBuilderCases.json": "specs/src/annotations/AnnotationsBuilderCases.json",
         "https://xynolog.org/protocol/AnnotationsIdCases.json": "specs/src/annotations/AnnotationsIdCases.json",
         "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json": "specs/src/annotations/AnnotationsMediaFragmentCases.json",
@@ -6536,14 +6678,21 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/ArchivistConfig.json": "specs/src/archivist/ArchivistConfig.json",
         "https://xynolog.org/protocol/ArchivistConversationFileCases.json": "specs/src/archivist/ArchivistConversationFileCases.json",
         "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json": "specs/src/archivist/ArchivistDefaultEntityTypes.json",
+        "https://xynolog.org/protocol/ArchivistDerived.json": "specs/src/archivist/ArchivistDerived.json",
+        "https://xynolog.org/protocol/ArchivistEventRuleCases.json": "specs/src/archivist/ArchivistEventRuleCases.json",
         "https://xynolog.org/protocol/ArchivistEventsResponse.json": "specs/src/archivist/ArchivistEventsResponse.json",
+        "https://xynolog.org/protocol/ArchivistExampleCases.json": "specs/src/archivist/ArchivistExampleCases.json",
         "https://xynolog.org/protocol/ArchivistHealth.json": "specs/src/archivist/ArchivistHealth.json",
         "https://xynolog.org/protocol/ArchivistLayout.json": "specs/src/archivist/ArchivistLayout.json",
+        "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json": "specs/src/archivist/ArchivistLeanEventRuleCases.json",
         "https://xynolog.org/protocol/ArchivistMessages.json": "specs/src/archivist/ArchivistMessages.json",
         "https://xynolog.org/protocol/ArchivistShardCases.json": "specs/src/archivist/ArchivistShardCases.json",
         "https://xynolog.org/protocol/ArchivistStream.json": "specs/src/archivist/ArchivistStream.json",
         "https://xynolog.org/protocol/ArchivistStreamName.json": "specs/src/archivist/ArchivistStreamName.json",
         "https://xynolog.org/protocol/ArchivistStreamsResponse.json": "specs/src/archivist/ArchivistStreamsResponse.json",
+        "https://xynolog.org/protocol/DerivedFile.json": "specs/src/archivist/DerivedFile.json",
+        "https://xynolog.org/protocol/KnowledgeBaseFile.json": "specs/src/archivist/KnowledgeBaseFile.json",
+        "https://xynolog.org/protocol/PathHole.json": "specs/src/archivist/PathHole.json",
         "https://xynolog.org/protocol/BusAnswerCases.json": "specs/src/bus/BusAnswerCases.json",
         "https://xynolog.org/protocol/BusEventIdCases.json": "specs/src/bus/BusEventIdCases.json",
         "https://xynolog.org/protocol/BusFrameCases.json": "specs/src/bus/BusFrameCases.json",
@@ -7255,6 +7404,7 @@ _SCHEMAS: Final[Mapping[str, str]] = MappingProxyType(
         "https://xynolog.org/protocol/StewardLookCases.json": "specs/src/steward/StewardLookCases.json",
         "https://xynolog.org/protocol/StewardPauseCases.json": "specs/src/steward/StewardPauseCases.json",
         "https://xynolog.org/protocol/StewardRuleCases.json": "specs/src/steward/StewardRuleCases.json",
+        "https://xynolog.org/protocol/StewardRulePart.json": "specs/src/steward/StewardRulePart.json",
         "https://xynolog.org/protocol/StewardRules.json": "specs/src/steward/StewardRules.json",
         "https://xynolog.org/protocol/StewardWords.json": "specs/src/steward/StewardWords.json",
         "https://xynolog.org/protocol/TextAnchoredTextCases.json": "specs/src/text/TextAnchoredTextCases.json",
@@ -7548,9 +7698,29 @@ def archivist_default_entity_types(root: Path) -> ArchivistDefaultEntityTypes:
     return read_model(root, "specs/src/archivist/default-entity-types.json", ArchivistDefaultEntityTypes)
 
 
+def archivist_derived(root: Path) -> ArchivistDerived:
+    """`archivist/derived.json`, read as `ArchivistDerived`."""
+    return read_model(root, "specs/src/archivist/derived.json", ArchivistDerived)
+
+
+def archivist_event_rule_cases(root: Path) -> ArchivistEventRuleCasesTable:
+    """`archivist/event-rule-cases.json`, read as `ArchivistEventRuleCasesTable`."""
+    return read_model(root, "specs/src/archivist/event-rule-cases.json", ArchivistEventRuleCasesTable)
+
+
+def archivist_example_cases(root: Path) -> ArchivistExampleCasesTable:
+    """`archivist/example-cases.json`, read as `ArchivistExampleCasesTable`."""
+    return read_model(root, "specs/src/archivist/example-cases.json", ArchivistExampleCasesTable)
+
+
 def archivist_layout(root: Path) -> ArchivistLayout:
     """`archivist/layout.json`, read as `ArchivistLayout`."""
     return read_model(root, "specs/src/archivist/layout.json", ArchivistLayout)
+
+
+def archivist_lean_event_rule_cases(root: Path) -> ArchivistLeanEventRuleCasesTable:
+    """`archivist/lean-event-rule-cases.json`, read as `ArchivistLeanEventRuleCasesTable`."""
+    return read_model(root, "specs/src/archivist/lean-event-rule-cases.json", ArchivistLeanEventRuleCasesTable)
 
 
 def archivist_messages(root: Path) -> ArchivistMessages:
@@ -8198,7 +8368,11 @@ TABLES: Final[Mapping[str, Callable[[Path], WireModel]]] = MappingProxyType(
         "archivist_accept_cases": archivist_accept_cases,
         "archivist_conversation_file_cases": archivist_conversation_file_cases,
         "archivist_default_entity_types": archivist_default_entity_types,
+        "archivist_derived": archivist_derived,
+        "archivist_event_rule_cases": archivist_event_rule_cases,
+        "archivist_example_cases": archivist_example_cases,
         "archivist_layout": archivist_layout,
+        "archivist_lean_event_rule_cases": archivist_lean_event_rule_cases,
         "archivist_messages": archivist_messages,
         "archivist_shard_cases": archivist_shard_cases,
         "bus_answer_cases": bus_answer_cases,

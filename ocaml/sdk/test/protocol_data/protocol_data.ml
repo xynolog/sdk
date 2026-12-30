@@ -2597,6 +2597,607 @@ module Archivist_conversation_file_cases = struct
     | _ -> malformed ""
 end
 
+module Archivist_event_rule_cases = struct
+  type view = { view : Yojson.Safe.t }
+
+  let view_json (r : view) =
+    `Assoc (List.filter_map Fun.id [ Option.Some ("view", Fun.id r.view) ])
+
+  let view_of_json : Yojson.Safe.t -> (view, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "view" ] members in
+        let* v_view = required any "view" members in
+        Ok ({ view = v_view } : view)
+    | _ -> malformed ""
+
+  type vocabulary = {
+    entity_types : Yojson.Safe.t;
+    tag_schemas : Yojson.Safe.t;
+  }
+
+  let vocabulary_json (r : vocabulary) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("entityTypes", Fun.id r.entity_types);
+           Option.Some ("tagSchemas", Fun.id r.tag_schemas);
+         ])
+
+  let vocabulary_of_json : Yojson.Safe.t -> (vocabulary, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "entityTypes"; "tagSchemas" ] members in
+        let* v_entity_types = required any "entityTypes" members in
+        let* v_tag_schemas = required any "tagSchemas" members in
+        Ok
+          ({ entity_types = v_entity_types; tag_schemas = v_tag_schemas }
+            : vocabulary)
+    | _ -> malformed ""
+
+  type conversation = {
+    conversation : Yojson.Safe.t;
+    runs : Yojson.Safe.t list;
+  }
+
+  let conversation_json (r : conversation) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("conversation", Fun.id r.conversation);
+           Option.Some ("runs", (fun l -> `List (List.map Fun.id l)) r.runs);
+         ])
+
+  let conversation_of_json :
+      Yojson.Safe.t -> (conversation, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "conversation"; "runs" ] members in
+        let* v_conversation = required any "conversation" members in
+        let* v_runs = required (list any) "runs" members in
+        Ok ({ conversation = v_conversation; runs = v_runs } : conversation)
+    | _ -> malformed ""
+
+  type misfit = { does_not_fit : bool }
+
+  let misfit_json (r : misfit) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("doesNotFit", (fun b -> `Bool b) r.does_not_fit) ])
+
+  let misfit_of_json : Yojson.Safe.t -> (misfit, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "doesNotFit" ] members in
+        let* v_does_not_fit =
+          required (constant (`Bool true) bool) "doesNotFit" members
+        in
+        Ok ({ does_not_fit = v_does_not_fit } : misfit)
+    | _ -> malformed ""
+
+  type comes_to =
+    | View of view
+    | Vocabulary of vocabulary
+    | Conversation of conversation
+    | Misfit of misfit
+
+  let comes_to_json = function
+    | (View v : comes_to) -> view_json v
+    | (Vocabulary v : comes_to) -> vocabulary_json v
+    | (Conversation v : comes_to) -> conversation_json v
+    | (Misfit v : comes_to) -> misfit_json v
+
+  let comes_to_of_json : Yojson.Safe.t -> (comes_to, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "view" ];
+            stated = [ "view" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (View v : comes_to))
+                  ((record view_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "entityTypes"; "tagSchemas" ];
+            stated = [ "entityTypes"; "tagSchemas" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Vocabulary v : comes_to))
+                  ((record vocabulary_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "conversation"; "runs" ];
+            stated = [ "conversation"; "runs" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Conversation v : comes_to))
+                  ((record conversation_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "doesNotFit" ];
+            stated = [ "doesNotFit" ];
+            fixed = [ ("doesNotFit", `Bool true) ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Misfit v : comes_to))
+                  ((record misfit_of_json) "" json));
+          };
+      ]
+      ""
+
+  type cases_item = {
+    why : string;
+    events : Yojson.Safe.t list;
+    comes_to : comes_to;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some ("events", (fun l -> `List (List.map Fun.id l)) r.events);
+           Option.Some ("comesTo", comes_to_json r.comes_to);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "events"; "comesTo" ] members in
+        let* v_why = required string "why" members in
+        let* v_events = required (list any) "events" members in
+        let* v_comes_to =
+          required (record comes_to_of_json) "comesTo" members
+        in
+        Ok
+          ({ why = v_why; events = v_events; comes_to = v_comes_to }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Archivist_example_cases = struct
+  type content_item = { path : string; text : string }
+
+  let content_item_json (r : content_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("path", (fun s -> `String s) r.path);
+           Option.Some ("text", (fun s -> `String s) r.text);
+         ])
+
+  let content_item_of_json :
+      Yojson.Safe.t -> (content_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "path"; "text" ] members in
+        let* v_path = required string "path" members in
+        let* v_text = required string "text" members in
+        Ok ({ path = v_path; text = v_text } : content_item)
+    | _ -> malformed ""
+
+  type files_item = {
+    path : string;
+    text : string;
+    value : Yojson.Safe.t option;
+  }
+
+  let files_item_json (r : files_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("path", (fun s -> `String s) r.path);
+           Option.Some ("text", (fun s -> `String s) r.text);
+           Option.map (fun v -> ("value", Fun.id v)) r.value;
+         ])
+
+  let files_item_of_json : Yojson.Safe.t -> (files_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "path"; "text"; "value" ] members in
+        let* v_path = required string "path" members in
+        let* v_text = required string "text" members in
+        let* v_value = optional any "value" members in
+        Ok ({ path = v_path; text = v_text; value = v_value } : files_item)
+    | _ -> malformed ""
+
+  type derived_item = { path : string; value : Yojson.Safe.t }
+
+  let derived_item_json (r : derived_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("path", (fun s -> `String s) r.path);
+           Option.Some ("value", Fun.id r.value);
+         ])
+
+  let derived_item_of_json :
+      Yojson.Safe.t -> (derived_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "path"; "value" ] members in
+        let* v_path = required string "path" members in
+        let* v_value = required any "value" members in
+        Ok ({ path = v_path; value = v_value } : derived_item)
+    | _ -> malformed ""
+
+  type conversations_item = {
+    conversation : Yojson.Safe.t;
+    runs : Yojson.Safe.t list;
+  }
+
+  let conversations_item_json (r : conversations_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("conversation", Fun.id r.conversation);
+           Option.Some ("runs", (fun l -> `List (List.map Fun.id l)) r.runs);
+         ])
+
+  let conversations_item_of_json :
+      Yojson.Safe.t -> (conversations_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "conversation"; "runs" ] members in
+        let* v_conversation = required any "conversation" members in
+        let* v_runs = required (list any) "runs" members in
+        Ok
+          ({ conversation = v_conversation; runs = v_runs }
+            : conversations_item)
+    | _ -> malformed ""
+
+  type cases_item = {
+    why : string;
+    content : content_item list;
+    files : files_item list;
+    derived : derived_item list;
+    conversations : conversations_item list;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "content",
+               (fun l -> `List (List.map content_item_json l)) r.content );
+           Option.Some
+             ("files", (fun l -> `List (List.map files_item_json l)) r.files);
+           Option.Some
+             ( "derived",
+               (fun l -> `List (List.map derived_item_json l)) r.derived );
+           Option.Some
+             ( "conversations",
+               (fun l -> `List (List.map conversations_item_json l))
+                 r.conversations );
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () =
+          only [ "why"; "content"; "files"; "derived"; "conversations" ] members
+        in
+        let* v_why = required string "why" members in
+        let* v_content =
+          required (list (record content_item_of_json)) "content" members
+        in
+        let* v_files =
+          required (list (record files_item_of_json)) "files" members
+        in
+        let* v_derived =
+          required (list (record derived_item_of_json)) "derived" members
+        in
+        let* v_conversations =
+          required
+            (list (record conversations_item_of_json))
+            "conversations" members
+        in
+        Ok
+          ({
+             why = v_why;
+             content = v_content;
+             files = v_files;
+             derived = v_derived;
+             conversations = v_conversations;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
+module Archivist_lean_event_rule_cases = struct
+  type view = { view : Yojson.Safe.t }
+
+  let view_json (r : view) =
+    `Assoc (List.filter_map Fun.id [ Option.Some ("view", Fun.id r.view) ])
+
+  let view_of_json : Yojson.Safe.t -> (view, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "view" ] members in
+        let* v_view = required any "view" members in
+        Ok ({ view = v_view } : view)
+    | _ -> malformed ""
+
+  type vocabulary = {
+    entity_types : Yojson.Safe.t;
+    tag_schemas : Yojson.Safe.t;
+  }
+
+  let vocabulary_json (r : vocabulary) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("entityTypes", Fun.id r.entity_types);
+           Option.Some ("tagSchemas", Fun.id r.tag_schemas);
+         ])
+
+  let vocabulary_of_json : Yojson.Safe.t -> (vocabulary, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "entityTypes"; "tagSchemas" ] members in
+        let* v_entity_types = required any "entityTypes" members in
+        let* v_tag_schemas = required any "tagSchemas" members in
+        Ok
+          ({ entity_types = v_entity_types; tag_schemas = v_tag_schemas }
+            : vocabulary)
+    | _ -> malformed ""
+
+  type conversation = {
+    conversation : Yojson.Safe.t;
+    runs : Yojson.Safe.t list;
+  }
+
+  let conversation_json (r : conversation) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("conversation", Fun.id r.conversation);
+           Option.Some ("runs", (fun l -> `List (List.map Fun.id l)) r.runs);
+         ])
+
+  let conversation_of_json :
+      Yojson.Safe.t -> (conversation, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "conversation"; "runs" ] members in
+        let* v_conversation = required any "conversation" members in
+        let* v_runs = required (list any) "runs" members in
+        Ok ({ conversation = v_conversation; runs = v_runs } : conversation)
+    | _ -> malformed ""
+
+  type misfit = { does_not_fit : bool }
+
+  let misfit_json (r : misfit) =
+    `Assoc
+      (List.filter_map Fun.id
+         [ Option.Some ("doesNotFit", (fun b -> `Bool b) r.does_not_fit) ])
+
+  let misfit_of_json : Yojson.Safe.t -> (misfit, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "doesNotFit" ] members in
+        let* v_does_not_fit =
+          required (constant (`Bool true) bool) "doesNotFit" members
+        in
+        Ok ({ does_not_fit = v_does_not_fit } : misfit)
+    | _ -> malformed ""
+
+  type archivist_event_rule_cases_comes_to =
+    | View of view
+    | Vocabulary of vocabulary
+    | Conversation of conversation
+    | Misfit of misfit
+
+  let archivist_event_rule_cases_comes_to_json = function
+    | (View v : archivist_event_rule_cases_comes_to) -> view_json v
+    | (Vocabulary v : archivist_event_rule_cases_comes_to) -> vocabulary_json v
+    | (Conversation v : archivist_event_rule_cases_comes_to) ->
+        conversation_json v
+    | (Misfit v : archivist_event_rule_cases_comes_to) -> misfit_json v
+
+  let archivist_event_rule_cases_comes_to_of_json :
+      Yojson.Safe.t ->
+      (archivist_event_rule_cases_comes_to, Fault.t) Stdlib.result =
+    let open Table_codec in
+    one_of
+      [
+        Members
+          {
+            required = [ "view" ];
+            stated = [ "view" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (View v : archivist_event_rule_cases_comes_to))
+                  ((record view_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "entityTypes"; "tagSchemas" ];
+            stated = [ "entityTypes"; "tagSchemas" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v ->
+                    (Vocabulary v : archivist_event_rule_cases_comes_to))
+                  ((record vocabulary_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "conversation"; "runs" ];
+            stated = [ "conversation"; "runs" ];
+            fixed = [];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v ->
+                    (Conversation v : archivist_event_rule_cases_comes_to))
+                  ((record conversation_of_json) "" json));
+          };
+        Members
+          {
+            required = [ "doesNotFit" ];
+            stated = [ "doesNotFit" ];
+            fixed = [ ("doesNotFit", `Bool true) ];
+            read =
+              (fun json ->
+                Result.map
+                  (fun v -> (Misfit v : archivist_event_rule_cases_comes_to))
+                  ((record misfit_of_json) "" json));
+          };
+      ]
+      ""
+
+  type cases_item = {
+    why : string;
+    axioms : string list;
+    events : Yojson.Safe.t list;
+    comes_to : archivist_event_rule_cases_comes_to;
+  }
+
+  let cases_item_json (r : cases_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("why", (fun s -> `String s) r.why);
+           Option.Some
+             ( "axioms",
+               (fun l -> `List (List.map (fun s -> `String s) l)) r.axioms );
+           Option.Some ("events", (fun l -> `List (List.map Fun.id l)) r.events);
+           Option.Some
+             ("comesTo", archivist_event_rule_cases_comes_to_json r.comes_to);
+         ])
+
+  let cases_item_of_json : Yojson.Safe.t -> (cases_item, Fault.t) Stdlib.result
+      =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "why"; "axioms"; "events"; "comesTo" ] members in
+        let* v_why = required string "why" members in
+        let* v_axioms = required (list string) "axioms" members in
+        let* v_events = required (list any) "events" members in
+        let* v_comes_to =
+          required
+            (record archivist_event_rule_cases_comes_to_of_json)
+            "comesTo" members
+        in
+        Ok
+          ({
+             why = v_why;
+             axioms = v_axioms;
+             events = v_events;
+             comes_to = v_comes_to;
+           }
+            : cases_item)
+    | _ -> malformed ""
+
+  type t = { comment : string; cases : cases_item list }
+
+  let t_json (r : t) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ("cases", (fun l -> `List (List.map cases_item_json l)) r.cases);
+         ])
+
+  let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "$comment"; "cases" ] members in
+        let* v_comment = required string "$comment" members in
+        let* v_cases =
+          required (list (record cases_item_of_json)) "cases" members
+        in
+        Ok ({ comment = v_comment; cases = v_cases } : t)
+    | _ -> malformed ""
+end
+
 module Archivist_shard_cases = struct
   type cases_item = { why : string; key : string; shard : string }
 
@@ -25837,64 +26438,106 @@ module Steward_pause_cases = struct
 end
 
 module Steward_rule_cases = struct
-  type steward_rules_word = Resource | Archived | Content | Textual | Text
-
-  let steward_rules_word_value = function
-    | (Resource : steward_rules_word) -> "resource"
-    | (Archived : steward_rules_word) -> "archived"
-    | (Content : steward_rules_word) -> "content"
-    | (Textual : steward_rules_word) -> "textual"
-    | (Text : steward_rules_word) -> "text"
-
-  let steward_rules_word_json v = `String (steward_rules_word_value v)
-
-  let steward_rules_word_of_value = function
-    | "resource" -> Some (Resource : steward_rules_word)
-    | "archived" -> Some (Archived : steward_rules_word)
-    | "content" -> Some (Content : steward_rules_word)
-    | "textual" -> Some (Textual : steward_rules_word)
-    | "text" -> Some (Text : steward_rules_word)
-    | _ -> None
-
-  type steward_rules_where_item = {
+  type steward_rule_part = {
     not : bool option;
-    word : steward_rules_word;
+    word : string;
     of_ : string list;
   }
 
-  let steward_rules_where_item_json (r : steward_rules_where_item) =
+  let steward_rule_part_json (r : steward_rule_part) =
     `Assoc
       (List.filter_map Fun.id
          [
            Option.map (fun v -> ("not", (fun b -> `Bool b) v)) r.not;
-           Option.Some ("word", steward_rules_word_json r.word);
+           Option.Some ("word", (fun s -> `String s) r.word);
            Option.Some
              ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
          ])
 
-  let steward_rules_where_item_of_json :
-      Yojson.Safe.t -> (steward_rules_where_item, Fault.t) Stdlib.result =
+  let steward_rule_part_of_json :
+      Yojson.Safe.t -> (steward_rule_part, Fault.t) Stdlib.result =
     let open Table_codec in
     function
     | `Assoc members ->
         let* () = only [ "not"; "word"; "of" ] members in
         let* v_not = optional (constant (`Bool true) bool) "not" members in
-        let* v_word =
-          required (enum steward_rules_word_of_value) "word" members
-        in
+        let* v_word = required string "word" members in
         let* v_of_ = required (list string) "of" members in
-        Ok
-          ({ not = v_not; word = v_word; of_ = v_of_ }
-            : steward_rules_where_item)
+        Ok ({ not = v_not; word = v_word; of_ = v_of_ } : steward_rule_part)
     | _ -> malformed ""
 
-  type steward_rules_holds = { word : steward_rules_word; of_ : string list }
+  type steward_rules_ways_item = {
+    name : string;
+    where : steward_rule_part list;
+  }
+
+  let steward_rules_ways_item_json (r : steward_rules_ways_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("name", (fun s -> `String s) r.name);
+           Option.Some
+             ( "where",
+               (fun l -> `List (List.map steward_rule_part_json l)) r.where );
+         ])
+
+  let steward_rules_ways_item_of_json :
+      Yojson.Safe.t -> (steward_rules_ways_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "name"; "where" ] members in
+        let* v_name = required string "name" members in
+        let* v_where =
+          required (list (record steward_rule_part_of_json)) "where" members
+        in
+        Ok ({ name = v_name; where = v_where } : steward_rules_ways_item)
+    | _ -> malformed ""
+
+  type steward_rules_definitions_item = {
+    word : string;
+    of_ : string list;
+    ways : steward_rules_ways_item list;
+  }
+
+  let steward_rules_definitions_item_json (r : steward_rules_definitions_item) =
+    `Assoc
+      (List.filter_map Fun.id
+         [
+           Option.Some ("word", (fun s -> `String s) r.word);
+           Option.Some
+             ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
+           Option.Some
+             ( "ways",
+               (fun l -> `List (List.map steward_rules_ways_item_json l)) r.ways
+             );
+         ])
+
+  let steward_rules_definitions_item_of_json :
+      Yojson.Safe.t -> (steward_rules_definitions_item, Fault.t) Stdlib.result =
+    let open Table_codec in
+    function
+    | `Assoc members ->
+        let* () = only [ "word"; "of"; "ways" ] members in
+        let* v_word = required string "word" members in
+        let* v_of_ = required (list string) "of" members in
+        let* v_ways =
+          required
+            (list (record steward_rules_ways_item_of_json))
+            "ways" members
+        in
+        Ok
+          ({ word = v_word; of_ = v_of_; ways = v_ways }
+            : steward_rules_definitions_item)
+    | _ -> malformed ""
+
+  type steward_rules_holds = { word : string; of_ : string list }
 
   let steward_rules_holds_json (r : steward_rules_holds) =
     `Assoc
       (List.filter_map Fun.id
          [
-           Option.Some ("word", steward_rules_word_json r.word);
+           Option.Some ("word", (fun s -> `String s) r.word);
            Option.Some
              ("of", (fun l -> `List (List.map (fun s -> `String s) l)) r.of_);
          ])
@@ -25905,9 +26548,7 @@ module Steward_rule_cases = struct
     function
     | `Assoc members ->
         let* () = only [ "word"; "of" ] members in
-        let* v_word =
-          required (enum steward_rules_word_of_value) "word" members
-        in
+        let* v_word = required string "word" members in
         let* v_of_ = required (list string) "of" members in
         Ok ({ word = v_word; of_ = v_of_ } : steward_rules_holds)
     | _ -> malformed ""
@@ -26015,7 +26656,7 @@ module Steward_rule_cases = struct
 
   type steward_rules_rules_item = {
     name : string;
-    where : steward_rules_where_item list;
+    where : steward_rule_part list;
     holds : steward_rules_holds;
     make : steward_rules_make;
     for_ : steward_rules_for;
@@ -26029,8 +26670,7 @@ module Steward_rule_cases = struct
            Option.Some ("name", (fun s -> `String s) r.name);
            Option.Some
              ( "where",
-               (fun l -> `List (List.map steward_rules_where_item_json l))
-                 r.where );
+               (fun l -> `List (List.map steward_rule_part_json l)) r.where );
            Option.Some ("holds", steward_rules_holds_json r.holds);
            Option.Some ("make", steward_rules_make_json r.make);
            Option.Some ("for", steward_rules_for_json r.for_);
@@ -26047,9 +26687,7 @@ module Steward_rule_cases = struct
         in
         let* v_name = required string "name" members in
         let* v_where =
-          required
-            (list (record steward_rules_where_item_of_json))
-            "where" members
+          required (list (record steward_rule_part_of_json)) "where" members
         in
         let* v_holds =
           required (record steward_rules_holds_of_json) "holds" members
@@ -26217,6 +26855,7 @@ module Steward_rule_cases = struct
 
   type t = {
     comment : string;
+    definitions : steward_rules_definitions_item list;
     rules : steward_rules_rules_item list;
     cases : cases_item list;
   }
@@ -26226,6 +26865,10 @@ module Steward_rule_cases = struct
       (List.filter_map Fun.id
          [
            Option.Some ("$comment", (fun s -> `String s) r.comment);
+           Option.Some
+             ( "definitions",
+               (fun l -> `List (List.map steward_rules_definitions_item_json l))
+                 r.definitions );
            Option.Some
              ( "rules",
                (fun l -> `List (List.map steward_rules_rules_item_json l))
@@ -26238,8 +26881,15 @@ module Steward_rule_cases = struct
     let open Table_codec in
     function
     | `Assoc members ->
-        let* () = only [ "$comment"; "rules"; "cases" ] members in
+        let* () =
+          only [ "$comment"; "definitions"; "rules"; "cases" ] members
+        in
         let* v_comment = required string "$comment" members in
+        let* v_definitions =
+          required
+            (list (record steward_rules_definitions_item_of_json))
+            "definitions" members
+        in
         let* v_rules =
           required
             (list (record steward_rules_rules_item_of_json))
@@ -26248,7 +26898,14 @@ module Steward_rule_cases = struct
         let* v_cases =
           required (list (record cases_item_of_json)) "cases" members
         in
-        Ok ({ comment = v_comment; rules = v_rules; cases = v_cases } : t)
+        Ok
+          ({
+             comment = v_comment;
+             definitions = v_definitions;
+             rules = v_rules;
+             cases = v_cases;
+           }
+            : t)
     | _ -> malformed ""
 end
 
@@ -34139,9 +34796,25 @@ let archivist_default_entity_types root =
   Printed_tree.decoded root "specs/src/archivist/default-entity-types.json"
     Service_tables.Archivist_default_entity_types.t_of_json
 
+let archivist_derived root =
+  Printed_tree.decoded root "specs/src/archivist/derived.json"
+    Service_tables.Archivist_derived.t_of_json
+
+let archivist_event_rule_cases root =
+  Printed_tree.decoded root "specs/src/archivist/event-rule-cases.json"
+    Archivist_event_rule_cases.t_of_json
+
+let archivist_example_cases root =
+  Printed_tree.decoded root "specs/src/archivist/example-cases.json"
+    Archivist_example_cases.t_of_json
+
 let archivist_layout root =
   Printed_tree.decoded root "specs/src/archivist/layout.json"
     Service_tables.Archivist_layout.t_of_json
+
+let archivist_lean_event_rule_cases root =
+  Printed_tree.decoded root "specs/src/archivist/lean-event-rule-cases.json"
+    Archivist_lean_event_rule_cases.t_of_json
 
 let archivist_messages root =
   Printed_tree.decoded root "specs/src/archivist/messages.json"
@@ -34769,12 +35442,49 @@ let tables : table list =
           Printed_tree.json root "specs/src/archivist/default-entity-types.json");
     };
     {
+      path = "specs/src/archivist/derived.json";
+      read =
+        (fun root ->
+          Service_tables.Archivist_derived.t_json (archivist_derived root));
+      stated =
+        (fun root -> Printed_tree.json root "specs/src/archivist/derived.json");
+    };
+    {
+      path = "specs/src/archivist/event-rule-cases.json";
+      read =
+        (fun root ->
+          Archivist_event_rule_cases.t_json (archivist_event_rule_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/archivist/event-rule-cases.json");
+    };
+    {
+      path = "specs/src/archivist/example-cases.json";
+      read =
+        (fun root ->
+          Archivist_example_cases.t_json (archivist_example_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root "specs/src/archivist/example-cases.json");
+    };
+    {
       path = "specs/src/archivist/layout.json";
       read =
         (fun root ->
           Service_tables.Archivist_layout.t_json (archivist_layout root));
       stated =
         (fun root -> Printed_tree.json root "specs/src/archivist/layout.json");
+    };
+    {
+      path = "specs/src/archivist/lean-event-rule-cases.json";
+      read =
+        (fun root ->
+          Archivist_lean_event_rule_cases.t_json
+            (archivist_lean_event_rule_cases root));
+      stated =
+        (fun root ->
+          Printed_tree.json root
+            "specs/src/archivist/lean-event-rule-cases.json");
     };
     {
       path = "specs/src/archivist/messages.json";
@@ -35746,6 +36456,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/CaseTable.json";
     "https://xynolog.org/protocol/HttpStatus.json";
     "https://xynolog.org/protocol/JsonSchema.json";
+    "https://xynolog.org/protocol/LeanAxioms.json";
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json";
     "https://xynolog.org/protocol/AnnotationsIdCases.json";
     "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json";
@@ -35760,14 +36471,21 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/ArchivistConfig.json";
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json";
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json";
+    "https://xynolog.org/protocol/ArchivistDerived.json";
+    "https://xynolog.org/protocol/ArchivistEventRuleCases.json";
     "https://xynolog.org/protocol/ArchivistEventsResponse.json";
+    "https://xynolog.org/protocol/ArchivistExampleCases.json";
     "https://xynolog.org/protocol/ArchivistHealth.json";
     "https://xynolog.org/protocol/ArchivistLayout.json";
+    "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json";
     "https://xynolog.org/protocol/ArchivistMessages.json";
     "https://xynolog.org/protocol/ArchivistShardCases.json";
     "https://xynolog.org/protocol/ArchivistStream.json";
     "https://xynolog.org/protocol/ArchivistStreamName.json";
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json";
+    "https://xynolog.org/protocol/DerivedFile.json";
+    "https://xynolog.org/protocol/KnowledgeBaseFile.json";
+    "https://xynolog.org/protocol/PathHole.json";
     "https://xynolog.org/protocol/BusAnswerCases.json";
     "https://xynolog.org/protocol/BusEventIdCases.json";
     "https://xynolog.org/protocol/BusFrameCases.json";
@@ -36479,6 +37197,7 @@ let schema_ids : string list =
     "https://xynolog.org/protocol/StewardLookCases.json";
     "https://xynolog.org/protocol/StewardPauseCases.json";
     "https://xynolog.org/protocol/StewardRuleCases.json";
+    "https://xynolog.org/protocol/StewardRulePart.json";
     "https://xynolog.org/protocol/StewardRules.json";
     "https://xynolog.org/protocol/StewardWords.json";
     "https://xynolog.org/protocol/TextAnchoredTextCases.json";
@@ -36528,6 +37247,8 @@ let schema root id =
         "specs/src/HttpStatus.json"
     | "https://xynolog.org/protocol/JsonSchema.json" ->
         "specs/src/JsonSchema.json"
+    | "https://xynolog.org/protocol/LeanAxioms.json" ->
+        "specs/src/LeanAxioms.json"
     | "https://xynolog.org/protocol/AnnotationsBuilderCases.json" ->
         "specs/src/annotations/AnnotationsBuilderCases.json"
     | "https://xynolog.org/protocol/AnnotationsIdCases.json" ->
@@ -36556,12 +37277,20 @@ let schema root id =
         "specs/src/archivist/ArchivistConversationFileCases.json"
     | "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json" ->
         "specs/src/archivist/ArchivistDefaultEntityTypes.json"
+    | "https://xynolog.org/protocol/ArchivistDerived.json" ->
+        "specs/src/archivist/ArchivistDerived.json"
+    | "https://xynolog.org/protocol/ArchivistEventRuleCases.json" ->
+        "specs/src/archivist/ArchivistEventRuleCases.json"
     | "https://xynolog.org/protocol/ArchivistEventsResponse.json" ->
         "specs/src/archivist/ArchivistEventsResponse.json"
+    | "https://xynolog.org/protocol/ArchivistExampleCases.json" ->
+        "specs/src/archivist/ArchivistExampleCases.json"
     | "https://xynolog.org/protocol/ArchivistHealth.json" ->
         "specs/src/archivist/ArchivistHealth.json"
     | "https://xynolog.org/protocol/ArchivistLayout.json" ->
         "specs/src/archivist/ArchivistLayout.json"
+    | "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json" ->
+        "specs/src/archivist/ArchivistLeanEventRuleCases.json"
     | "https://xynolog.org/protocol/ArchivistMessages.json" ->
         "specs/src/archivist/ArchivistMessages.json"
     | "https://xynolog.org/protocol/ArchivistShardCases.json" ->
@@ -36572,6 +37301,12 @@ let schema root id =
         "specs/src/archivist/ArchivistStreamName.json"
     | "https://xynolog.org/protocol/ArchivistStreamsResponse.json" ->
         "specs/src/archivist/ArchivistStreamsResponse.json"
+    | "https://xynolog.org/protocol/DerivedFile.json" ->
+        "specs/src/archivist/DerivedFile.json"
+    | "https://xynolog.org/protocol/KnowledgeBaseFile.json" ->
+        "specs/src/archivist/KnowledgeBaseFile.json"
+    | "https://xynolog.org/protocol/PathHole.json" ->
+        "specs/src/archivist/PathHole.json"
     | "https://xynolog.org/protocol/BusAnswerCases.json" ->
         "specs/src/bus/BusAnswerCases.json"
     | "https://xynolog.org/protocol/BusEventIdCases.json" ->
@@ -37992,6 +38727,8 @@ let schema root id =
         "specs/src/steward/StewardPauseCases.json"
     | "https://xynolog.org/protocol/StewardRuleCases.json" ->
         "specs/src/steward/StewardRuleCases.json"
+    | "https://xynolog.org/protocol/StewardRulePart.json" ->
+        "specs/src/steward/StewardRulePart.json"
     | "https://xynolog.org/protocol/StewardRules.json" ->
         "specs/src/steward/StewardRules.json"
     | "https://xynolog.org/protocol/StewardWords.json" ->

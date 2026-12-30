@@ -99,7 +99,7 @@ func (f storedFile) isAnchoredText() bool {
 // sends none.
 func fileOf(stated api.Representation, data []byte) storedFile {
 	sum := sha256.Sum256(data)
-	stated.Checksum, stated.ByteSize, stated.Language = new(hex.EncodeToString(sum[:])), new(len(data)), optional.Text(optional.Said(stated.Language))
+	stated.Checksum, stated.ByteSize, stated.Language = hex.EncodeToString(sum[:]), new(len(data)), optional.Text(optional.Said(stated.Language))
 	return storedFile{representation: stated, data: data}
 }
 
@@ -283,7 +283,7 @@ func madeOnce[K comparable](c *InMemoryContent, resources map[K]api.ResourceId, 
 // placeTaken's words. The caller holds c.mu.
 func (c *InMemoryContent) hold(files []storedFile, file storedFile, placeTaken func(uri string) string) ([]storedFile, api.Representation, error) {
 	for _, held := range files {
-		if *held.representation.Checksum == *file.representation.Checksum {
+		if held.representation.Checksum == file.representation.Checksum {
 			return files, held.representation, nil
 		}
 	}
@@ -315,7 +315,7 @@ func holdText(files []storedFile, request api.PutAnchoredTextRequest, data []byt
 	if !mediatypes.DerivesTextOf(display.MediaType) {
 		return nil, none, badRequest(servicetexts.ArchivistMessagesHttpRepresentationTextNotDerived(display.MediaType))
 	}
-	if *display.Checksum != request.ContentChecksum {
+	if display.Checksum != request.ContentChecksum {
 		return nil, none, badRequest(servicetexts.ArchivistMessagesHttpRepresentationTextOfOtherContent())
 	}
 	text := fileOf(api.Representation{
@@ -329,7 +329,7 @@ func holdText(files []storedFile, request api.PutAnchoredTextRequest, data []byt
 		if reflect.DeepEqual(files[had].representation, text.representation) {
 			return files, text.representation, nil
 		}
-		named = *files[had].representation.Checksum
+		named = files[had].representation.Checksum
 	}
 	if (had >= 0) != (request.Replaces != nil) || request.Replaces != nil && *request.Replaces != named {
 		return nil, none, xynolog.TransportErrorOfStatus(servicetexts.ArchivistMessagesHttpRepresentationTextReplaced(named), http.StatusConflict, 0, false)
@@ -513,7 +513,7 @@ func (c *InMemoryContent) content(resource api.ResourceId, checksum *string) (ap
 	defer c.mu.Unlock()
 	named := storedFile.isDisplay
 	if checksum != nil {
-		named = func(file storedFile) bool { return *file.representation.Checksum == *checksum }
+		named = func(file storedFile) bool { return file.representation.Checksum == *checksum }
 	}
 	at := slices.IndexFunc(c.stored[resource], named)
 	if at < 0 {

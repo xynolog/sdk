@@ -6074,6 +6074,39 @@ export const REQUIRED_SCHEMAS: {
     },
     closed: ['correlationId', 'payload', 'scope', 'trace', 'userId'],
   },
+  DerivedFile: {
+    kinds: ['object'],
+    required: ['what', 'path', 'schema'],
+    members: {
+      path: { kinds: ['string'], minLength: 1 },
+      shardedBy: { kinds: ['string'], enum: ['resourceId', 'uri'] },
+      what: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[0, 1114111]], min: 0 },
+          {
+            of: [
+              [0, 8],
+              [14, 31],
+              [33, 159],
+              [161, 5759],
+              [5761, 8191],
+              [8203, 8231],
+              [8234, 8238],
+              [8240, 8286],
+              [8288, 12287],
+              [12289, 65278],
+              [65280, 1114111],
+            ],
+            min: 1,
+            max: 1,
+          },
+          { of: [[0, 1114111]], min: 0 },
+        ],
+      },
+    },
+    closed: ['path', 'schema', 'shardedBy', 'what'],
+  },
   DerivedTextMediaType: { kinds: ['string'], enum: ['application/pdf'] },
   DeviceCode: {
     kinds: ['object'],
@@ -10741,6 +10774,58 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     allOf: [{ ref: 'KbTarget' }, { ref: 'NewKnowledgeBase' }],
   },
+  KnowledgeBaseFile: {
+    kinds: ['object'],
+    required: ['what', 'path', 'encoding', 'writtenBy', 'change', 'required'],
+    members: {
+      change: { kinds: ['string'], enum: ['appended', 'writtenOver', 'never'] },
+      encoding: {
+        kinds: ['string'],
+        enum: ['yaml', 'json', 'jsonLines', 'text', 'bytes'],
+      },
+      path: { kinds: ['string'], minLength: 1 },
+      required: { kinds: ['boolean'] },
+      shardedBy: {
+        kinds: ['string'],
+        enum: ['resourceId', 'conversationId', 'principalDid'],
+      },
+      what: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[0, 1114111]], min: 0 },
+          {
+            of: [
+              [0, 8],
+              [14, 31],
+              [33, 159],
+              [161, 5759],
+              [5761, 8191],
+              [8203, 8231],
+              [8234, 8238],
+              [8240, 8286],
+              [8288, 12287],
+              [12289, 65278],
+              [65280, 1114111],
+            ],
+            min: 1,
+            max: 1,
+          },
+          { of: [[0, 1114111]], min: 0 },
+        ],
+      },
+      writtenBy: { kinds: ['string'], enum: ['archivist', 'person'] },
+    },
+    closed: [
+      'change',
+      'encoding',
+      'path',
+      'required',
+      'schema',
+      'shardedBy',
+      'what',
+      'writtenBy',
+    ],
+  },
   KnowledgeBaseStatus: {
     kinds: ['object'],
     required: [
@@ -11060,6 +11145,34 @@ export const REQUIRED_SCHEMAS: {
     kinds: ['object'],
     values: { ref: 'PersistedEventId' },
     names: { ref: 'ResourceId' },
+  },
+  LeanAxioms: {
+    kinds: ['array'],
+    minItems: 1,
+    items: {
+      kinds: ['string'],
+      pattern: [
+        { of: [[0, 1114111]], min: 0 },
+        {
+          of: [
+            [0, 8],
+            [14, 31],
+            [33, 159],
+            [161, 5759],
+            [5761, 8191],
+            [8203, 8231],
+            [8234, 8238],
+            [8240, 8286],
+            [8288, 12287],
+            [12289, 65278],
+            [65280, 1114111],
+          ],
+          min: 1,
+          max: 1,
+        },
+        { of: [[0, 1114111]], min: 0 },
+      ],
+    },
   },
   LibrarianConfig: {
     kinds: ['object'],
@@ -13001,6 +13114,50 @@ export const REQUIRED_SCHEMAS: {
       'unreadPages',
     ],
   },
+  PathHole: {
+    kinds: ['object'],
+    required: ['name', 'what', 'schema'],
+    members: {
+      name: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[97, 122]], min: 1, max: 1 },
+          {
+            of: [
+              [65, 90],
+              [97, 122],
+            ],
+            min: 0,
+          },
+        ],
+      },
+      what: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[0, 1114111]], min: 0 },
+          {
+            of: [
+              [0, 8],
+              [14, 31],
+              [33, 159],
+              [161, 5759],
+              [5761, 8191],
+              [8203, 8231],
+              [8234, 8238],
+              [8240, 8286],
+              [8288, 12287],
+              [12289, 65278],
+              [65280, 1114111],
+            ],
+            min: 1,
+            max: 1,
+          },
+          { of: [[0, 1114111]], min: 0 },
+        ],
+      },
+    },
+    closed: ['name', 'schema', 'what'],
+  },
   PdfClass: { kinds: ['string'], enum: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] },
   PdfCoordinate: {
     kinds: ['object'],
@@ -14246,7 +14403,7 @@ export const REQUIRED_SCHEMAS: {
   },
   Representation: {
     kinds: ['object'],
-    required: ['mediaType'],
+    required: ['mediaType', 'checksum'],
     members: {
       '@id': { kinds: ['string'] },
       '@type': { ref: 'OneOrMoreStrings' },
@@ -17128,6 +17285,37 @@ export const REQUIRED_SCHEMAS: {
       shared: { kinds: ['array'], items: { ref: 'ServiceStatus' } },
     },
     closed: ['knowledgeBases', 'shared'],
+  },
+  StewardRulePart: {
+    kinds: ['object'],
+    required: ['word', 'of'],
+    members: {
+      not: { kinds: ['boolean'], enum: [true] },
+      of: {
+        kinds: ['array'],
+        minItems: 1,
+        items: {
+          kinds: ['string'],
+          pattern: [{ of: [[97, 122]], min: 1, max: 1 }],
+        },
+      },
+      word: {
+        kinds: ['string'],
+        pattern: [
+          { of: [[97, 122]], min: 1 },
+          {
+            either: [
+              [
+                { of: [[45, 45]], min: 1, max: 1 },
+                { of: [[97, 122]], min: 1 },
+              ],
+            ],
+            min: 0,
+          },
+        ],
+      },
+    },
+    closed: ['not', 'of', 'word'],
   },
   StorageUriEntry: {
     kinds: ['object'],

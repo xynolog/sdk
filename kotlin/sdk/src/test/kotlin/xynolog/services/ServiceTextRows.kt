@@ -34,10 +34,64 @@ internal object ServiceTextRows {
     /** Each that takes no number. */
     val ROWS: List<ServiceTextRow> = listOf(
         ServiceTextRow(
-            function = "archivistLayoutStackInference",
+            function = "archivistDerivedFilesViewPath",
+            table = "archivist/derived.json",
+            place = listOf("files", "view", "path"),
+            filled = ServiceTexts.archivistDerivedFilesViewPath(shard = "{shard}", resourceId = "{resourceId}"),
+        ),
+        ServiceTextRow(
+            function = "archivistDerivedFilesStorageUriPath",
+            table = "archivist/derived.json",
+            place = listOf("files", "storageUri", "path"),
+            filled = ServiceTexts.archivistDerivedFilesStorageUriPath(shard = "{shard}", uriHash = "{uriHash}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesInferencePath",
             table = "archivist/layout.json",
-            place = listOf("stack", "inference"),
-            filled = ServiceTexts.archivistLayoutStackInference(inferenceName = "{inferenceName}"),
+            place = listOf("files", "inference", "path"),
+            filled = ServiceTexts.archivistLayoutFilesInferencePath(inferenceName = "{inferenceName}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesResourceEventsPath",
+            table = "archivist/layout.json",
+            place = listOf("files", "resourceEvents", "path"),
+            filled = ServiceTexts.archivistLayoutFilesResourceEventsPath(shard = "{shard}", resourceId = "{resourceId}", eventFile = "{eventFile}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesVocabularyEventsPath",
+            table = "archivist/layout.json",
+            place = listOf("files", "vocabularyEvents", "path"),
+            filled = ServiceTexts.archivistLayoutFilesVocabularyEventsPath(eventFile = "{eventFile}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesPrincipalEventsPath",
+            table = "archivist/layout.json",
+            place = listOf("files", "principalEvents", "path"),
+            filled = ServiceTexts.archivistLayoutFilesPrincipalEventsPath(shard = "{shard}", didHash = "{didHash}", eventFile = "{eventFile}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesConversationEventsPath",
+            table = "archivist/layout.json",
+            place = listOf("files", "conversationEvents", "path"),
+            filled = ServiceTexts.archivistLayoutFilesConversationEventsPath(shard = "{shard}", conversationId = "{conversationId}", eventFile = "{eventFile}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesMessagePath",
+            table = "archivist/layout.json",
+            place = listOf("files", "message", "path"),
+            filled = ServiceTexts.archivistLayoutFilesMessagePath(shard = "{shard}", conversationId = "{conversationId}", resourceId = "{resourceId}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesGivenTextPath",
+            table = "archivist/layout.json",
+            place = listOf("files", "givenText", "path"),
+            filled = ServiceTexts.archivistLayoutFilesGivenTextPath(contentChecksum = "{contentChecksum}"),
+        ),
+        ServiceTextRow(
+            function = "archivistLayoutFilesAnchoredTextPath",
+            table = "archivist/layout.json",
+            place = listOf("files", "anchoredText", "path"),
+            filled = ServiceTexts.archivistLayoutFilesAnchoredTextPath(shard = "{shard}", resourceId = "{resourceId}", contentChecksum = "{contentChecksum}"),
         ),
         ServiceTextRow(
             function = "archivistLayoutStreamsResourceName",
@@ -46,10 +100,10 @@ internal object ServiceTextRows {
             filled = ServiceTexts.archivistLayoutStreamsResourceName(resourceId = "{resourceId}"),
         ),
         ServiceTextRow(
-            function = "archivistLayoutStreamsResourcePath",
+            function = "archivistLayoutStreamsResourceDirectory",
             table = "archivist/layout.json",
-            place = listOf("streams", "resource", "path"),
-            filled = ServiceTexts.archivistLayoutStreamsResourcePath(shard = "{shard}", resourceId = "{resourceId}"),
+            place = listOf("streams", "resource", "directory"),
+            filled = ServiceTexts.archivistLayoutStreamsResourceDirectory(shard = "{shard}", resourceId = "{resourceId}"),
         ),
         ServiceTextRow(
             function = "archivistLayoutStreamsPrincipalName",
@@ -58,10 +112,10 @@ internal object ServiceTextRows {
             filled = ServiceTexts.archivistLayoutStreamsPrincipalName(principalDid = "{principalDid}"),
         ),
         ServiceTextRow(
-            function = "archivistLayoutStreamsPrincipalPath",
+            function = "archivistLayoutStreamsPrincipalDirectory",
             table = "archivist/layout.json",
-            place = listOf("streams", "principal", "path"),
-            filled = ServiceTexts.archivistLayoutStreamsPrincipalPath(shard = "{shard}", didHash = "{didHash}"),
+            place = listOf("streams", "principal", "directory"),
+            filled = ServiceTexts.archivistLayoutStreamsPrincipalDirectory(shard = "{shard}", didHash = "{didHash}"),
         ),
         ServiceTextRow(
             function = "archivistLayoutStreamsConversationName",
@@ -70,40 +124,10 @@ internal object ServiceTextRows {
             filled = ServiceTexts.archivistLayoutStreamsConversationName(conversationId = "{conversationId}"),
         ),
         ServiceTextRow(
-            function = "archivistLayoutStreamsConversationPath",
+            function = "archivistLayoutStreamsConversationDirectory",
             table = "archivist/layout.json",
-            place = listOf("streams", "conversation", "path"),
-            filled = ServiceTexts.archivistLayoutStreamsConversationPath(shard = "{shard}", conversationId = "{conversationId}"),
-        ),
-        ServiceTextRow(
-            function = "archivistLayoutChosenFilesMessagePath",
-            table = "archivist/layout.json",
-            place = listOf("chosenFiles", "message", "path"),
-            filled = ServiceTexts.archivistLayoutChosenFilesMessagePath(shard = "{shard}", conversationId = "{conversationId}", resourceId = "{resourceId}"),
-        ),
-        ServiceTextRow(
-            function = "archivistLayoutChosenFilesGivenTextPath",
-            table = "archivist/layout.json",
-            place = listOf("chosenFiles", "givenText", "path"),
-            filled = ServiceTexts.archivistLayoutChosenFilesGivenTextPath(contentChecksum = "{contentChecksum}"),
-        ),
-        ServiceTextRow(
-            function = "archivistLayoutChosenFilesAnchoredTextPath",
-            table = "archivist/layout.json",
-            place = listOf("chosenFiles", "anchoredText", "path"),
-            filled = ServiceTexts.archivistLayoutChosenFilesAnchoredTextPath(shard = "{shard}", resourceId = "{resourceId}", contentChecksum = "{contentChecksum}"),
-        ),
-        ServiceTextRow(
-            function = "archivistLayoutViewPath",
-            table = "archivist/layout.json",
-            place = listOf("view", "path"),
-            filled = ServiceTexts.archivistLayoutViewPath(shard = "{shard}", resourceId = "{resourceId}"),
-        ),
-        ServiceTextRow(
-            function = "archivistLayoutStorageUriIndexPath",
-            table = "archivist/layout.json",
-            place = listOf("storageUriIndex", "path"),
-            filled = ServiceTexts.archivistLayoutStorageUriIndexPath(shard = "{shard}", uriHash = "{uriHash}"),
+            place = listOf("streams", "conversation", "directory"),
+            filled = ServiceTexts.archivistLayoutStreamsConversationDirectory(shard = "{shard}", conversationId = "{conversationId}"),
         ),
         ServiceTextRow(
             function = "archivistMessagesBootNoProjectFile",

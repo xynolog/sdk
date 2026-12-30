@@ -545,6 +545,7 @@ describe('HttpContentTransport.putBinary — XHR path', () => {
     const answer = {
       representation: {
         mediaType: 'image/png',
+        checksum: 'a'.repeat(64),
         rel: 'preview',
         storageUri: 'file://small/a.png',
       },

@@ -152,7 +152,12 @@ describe('usePendingCreation — the exported creation seam', () => {
       entityTypes: [],
       archived: false,
       representations: [
-        { mediaType: 'text/plain', byteSize: 10, rel: 'display' },
+        {
+          mediaType: 'text/plain',
+          checksum: 'a'.repeat(64),
+          byteSize: 10,
+          rel: 'display',
+        },
       ],
       content: CONTENT,
     };

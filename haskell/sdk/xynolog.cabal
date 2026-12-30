@@ -265,6 +265,7 @@ library internal
     Xynolog.Internal.Generated.Models.ApiVersion
     Xynolog.Internal.Generated.Models.ArchivistConfig
     Xynolog.Internal.Generated.Models.ArchivistDefaultEntityTypes
+    Xynolog.Internal.Generated.Models.ArchivistDerived
     Xynolog.Internal.Generated.Models.ArchivistEngines
     Xynolog.Internal.Generated.Models.ArchivistEventsResponse
     Xynolog.Internal.Generated.Models.ArchivistHealth
@@ -400,6 +401,7 @@ library internal
     Xynolog.Internal.Generated.Models.CursorsPath
     Xynolog.Internal.Generated.Models.DelegationFailureCode
     Xynolog.Internal.Generated.Models.Delivered
+    Xynolog.Internal.Generated.Models.DerivedFile
     Xynolog.Internal.Generated.Models.DerivedTextMediaType
     Xynolog.Internal.Generated.Models.DeviceCode
     Xynolog.Internal.Generated.Models.DirEntry
@@ -611,11 +613,13 @@ library internal
     Xynolog.Internal.Generated.Models.KbSessionStatus
     Xynolog.Internal.Generated.Models.KbTarget
     Xynolog.Internal.Generated.Models.KnowledgeBase
+    Xynolog.Internal.Generated.Models.KnowledgeBaseFile
     Xynolog.Internal.Generated.Models.KnowledgeBaseStatus
     Xynolog.Internal.Generated.Models.KnowledgeGraph
     Xynolog.Internal.Generated.Models.KnowledgeGraphViews
     Xynolog.Internal.Generated.Models.KnowledgeIndex
     Xynolog.Internal.Generated.Models.LastEventIds
+    Xynolog.Internal.Generated.Models.LeanAxioms
     Xynolog.Internal.Generated.Models.LibrarianAnswerFormats
     Xynolog.Internal.Generated.Models.LibrarianConfig
     Xynolog.Internal.Generated.Models.LibrarianEngineConfig
@@ -696,6 +700,7 @@ library internal
     Xynolog.Internal.Generated.Models.PageAnchoredText
     Xynolog.Internal.Generated.Models.PageAnchoredTextDeclined
     Xynolog.Internal.Generated.Models.PageAnchoredTextExtracted
+    Xynolog.Internal.Generated.Models.PathHole
     Xynolog.Internal.Generated.Models.PdfClass
     Xynolog.Internal.Generated.Models.PdfCoordinate
     Xynolog.Internal.Generated.Models.PdfTextItem
@@ -844,6 +849,7 @@ library internal
     Xynolog.Internal.Generated.Models.StatusSnapshotParams
     Xynolog.Internal.Generated.Models.StatusSnapshotResult
     Xynolog.Internal.Generated.Models.StewardFollowed
+    Xynolog.Internal.Generated.Models.StewardRulePart
     Xynolog.Internal.Generated.Models.StewardRules
     Xynolog.Internal.Generated.Models.StewardWords
     Xynolog.Internal.Generated.Models.StorageUriEntry

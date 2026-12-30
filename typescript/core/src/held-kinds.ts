@@ -151,6 +151,16 @@ export const LastEventIds = heldKind<
 >();
 
 /**
+ * What of Lean's a case that Lean writes is there for: declarations of lean/,
+ * by their names. An implementation that fails the case has one of these wrong.
+ * Each case of a table that Lean writes states them.
+ */
+export type LeanAxioms = components['schemas']['LeanAxioms'];
+
+/** `value` held as the type `LeanAxioms`, unchecked: a value is held to its schema where it is read. */
+export const LeanAxioms = heldKind<LeanAxioms, string[]>();
+
+/**
  * The memory ceiling: a whole number of gigabytes or megabytes, `8G` or `512M`.
  */
 export type MemoryLimit = components['schemas']['MemoryLimit'];

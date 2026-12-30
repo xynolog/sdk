@@ -8,6 +8,6 @@ namespace Xynolog.Types;
 public sealed record StewardWords
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
-    [global::Xynolog.Serialization.Wire("predicates")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.StewardWordsPredicatesItem> Predicates { get; init; }
+    [global::Xynolog.Serialization.Wire("facts")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.StewardWordsFactsItem> Facts { get; init; }
     [global::Xynolog.Serialization.Wire("people")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.StewardWordsPeopleItem> People { get; init; }
 }

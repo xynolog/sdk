@@ -70,7 +70,12 @@ def test_what_a_model_reads_it_writes_back_as_it_came() -> None:
         "@id": "res-1",
         "name": "Described",
         "representations": [
-            {"mediaType": "text/plain", "created": "2026-10-06T05:04:06.111Z", "modified": "2026-10-06T05:04:06.123456789+02:00"}
+            {
+                "mediaType": "text/plain",
+                "checksum": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+                "created": "2026-10-06T05:04:06.111Z",
+                "modified": "2026-10-06T05:04:06.123456789+02:00",
+            }
         ],
         "license": "https://example.org",
         "isPartOf": ["HTTPS://Example.org/a b"],

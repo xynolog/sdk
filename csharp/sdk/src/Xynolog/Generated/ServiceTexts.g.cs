@@ -5,44 +5,56 @@ namespace Xynolog.Services;
 
 public static class ServiceTexts
 {
-    /// <summary>Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not. An Inference document, by its `metadata.name`. protocol/specs/src/archivist/layout.json, /stack/inference.</summary>
-    public static string ArchivistLayoutStackInference(string inferenceName) => global::System.String.Concat(".xyno/stack/inference/", inferenceName, ".yaml");
+    /// <summary>Each kind of derived file, by its name. One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces. Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/derived.json, /files/view/path.</summary>
+    public static string ArchivistDerivedFilesViewPath(string shard, string resourceId) => global::System.String.Concat("resources/", shard, "/", resourceId, ".json");
 
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name.</summary>
+    /// <summary>Each kind of derived file, by its name. One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces. Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/derived.json, /files/storageUri/path.</summary>
+    public static string ArchivistDerivedFilesStorageUriPath(string shard, string uriHash) => global::System.String.Concat("projections/storage-uri/", shard, "/", uriHash, ".json");
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/inference/path.</summary>
+    public static string ArchivistLayoutFilesInferencePath(string inferenceName) => global::System.String.Concat(".xyno/stack/inference/", inferenceName, ".yaml");
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/resourceEvents/path.</summary>
+    public static string ArchivistLayoutFilesResourceEventsPath(string shard, string resourceId, string eventFile) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId, "/", eventFile);
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/vocabularyEvents/path.</summary>
+    public static string ArchivistLayoutFilesVocabularyEventsPath(string eventFile) => global::System.String.Concat(".xyno/vocabulary/", eventFile);
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/principalEvents/path.</summary>
+    public static string ArchivistLayoutFilesPrincipalEventsPath(string shard, string didHash, string eventFile) => global::System.String.Concat(".xyno/principals/", shard, "/", didHash, "/", eventFile);
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/conversationEvents/path.</summary>
+    public static string ArchivistLayoutFilesConversationEventsPath(string shard, string conversationId, string eventFile) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId, "/", eventFile);
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/message/path.</summary>
+    public static string ArchivistLayoutFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId, "/", resourceId);
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/givenText/path.</summary>
+    public static string ArchivistLayoutFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xyno/conversations/given/", contentChecksum);
+
+    /// <summary>Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base. One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change. Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`. protocol/specs/src/archivist/layout.json, /files/anchoredText/path.</summary>
+    public static string ArchivistLayoutFilesAnchoredTextPath(string shard, string resourceId, string contentChecksum) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json");
+
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of. protocol/specs/src/archivist/layout.json, /streams/resource/name.</summary>
     public static string ArchivistLayoutStreamsResourceName(string resourceId) => global::System.String.Concat("resources/", resourceId);
 
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/resource/path.</summary>
-    public static string ArchivistLayoutStreamsResourcePath(string shard, string resourceId) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId);
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A resource's stream. Its directory, from the root of the working tree. protocol/specs/src/archivist/layout.json, /streams/resource/directory.</summary>
+    public static string ArchivistLayoutStreamsResourceDirectory(string shard, string resourceId) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/principal/name.</summary>
     public static string ArchivistLayoutStreamsPrincipalName(string principalDid) => global::System.String.Concat("principals/", principalDid);
 
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/principal/path.</summary>
-    public static string ArchivistLayoutStreamsPrincipalPath(string shard, string didHash) => global::System.String.Concat(".xyno/principals/", shard, "/", didHash);
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A person's stream, or an agent's. Its directory, from the root of the working tree. protocol/specs/src/archivist/layout.json, /streams/principal/directory.</summary>
+    public static string ArchivistLayoutStreamsPrincipalDirectory(string shard, string didHash) => global::System.String.Concat(".xyno/principals/", shard, "/", didHash);
 
     /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. The stream's name, as a resource's is. protocol/specs/src/archivist/layout.json, /streams/conversation/name.</summary>
     public static string ArchivistLayoutStreamsConversationName(string conversationId) => global::System.String.Concat("conversations/", conversationId);
 
-    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /streams/conversation/path.</summary>
-    public static string ArchivistLayoutStreamsConversationPath(string shard, string conversationId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId);
-
-    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A message of a conversation, in the conversation's directory. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.</summary>
-    public static string ArchivistLayoutChosenFilesMessagePath(string shard, string conversationId, string resourceId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId, "/", resourceId);
-
-    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. A text given to a model: its instructions, or its tool definitions. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.</summary>
-    public static string ArchivistLayoutChosenFilesGivenTextPath(string contentChecksum) => global::System.String.Concat(".xyno/conversations/given/", contentChecksum);
-
-    /// <summary>Where the file of a resource is, when the Archivist chooses its place and no sender names one. The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.</summary>
-    public static string ArchivistLayoutChosenFilesAnchoredTextPath(string shard, string resourceId, string contentChecksum) => global::System.String.Concat(".xyno/resources/", shard, "/", resourceId, "/", contentChecksum, ".json");
+    /// <summary>Each kind of stream the record has, as definitions/tables/bus/registry.ml says which kind an event is in: what a stream of it is called, and its directory. A conversation's stream. Its directory also holds the files of the conversation's messages, each named by its resource's id, which is no event file's name. Its directory, from the root of the working tree. protocol/specs/src/archivist/layout.json, /streams/conversation/directory.</summary>
+    public static string ArchivistLayoutStreamsConversationDirectory(string shard, string conversationId) => global::System.String.Concat(".xyno/conversations/", shard, "/", conversationId);
 
     /// <summary>The files of a stream. A file's name, `{number}` its number in `digits` decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name.</summary>
     public static string ArchivistLayoutEventFileName(ulong number) => global::System.String.Concat("events-", number.ToString("D6", global::System.Globalization.CultureInfo.InvariantCulture), ".jsonl");
-
-    /// <summary>A resource's view, in the state directory. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /view/path.</summary>
-    public static string ArchivistLayoutViewPath(string shard, string resourceId) => global::System.String.Concat("resources/", shard, "/", resourceId, ".json");
-
-    /// <summary>An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations. Its path in its tree, `/`-separated. protocol/specs/src/archivist/layout.json, /storageUriIndex/path.</summary>
-    public static string ArchivistLayoutStorageUriIndexPath(string shard, string uriHash) => global::System.String.Concat("projections/storage-uri/", shard, "/", uriHash, ".json");
 
     /// <summary>The working tree commits no project file, so it declares no `site.domain` (step 3). protocol/specs/src/archivist/messages.json, /boot/0/refusal.</summary>
     public static string ArchivistMessagesBootNoProjectFile() => "The knowledge base commits no .xyno/config.yaml, so declares no site.domain: it is the identity this knowledge base acts under, and the audience it accepts tokens for";

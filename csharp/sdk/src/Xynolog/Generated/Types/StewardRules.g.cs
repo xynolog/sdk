@@ -8,6 +8,7 @@ namespace Xynolog.Types;
 public sealed record StewardRules
 {
     [global::Xynolog.Serialization.Wire("$comment")] public required string Comment { get; init; }
+    [global::Xynolog.Serialization.Wire("definitions")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.StewardRulesDefinitionsItem> Definitions { get; init; }
     [global::Xynolog.Serialization.Wire("rules")] public required global::System.Collections.Generic.IReadOnlyList<global::Xynolog.Types.StewardRulesRulesItem> Rules { get; init; }
     [global::Xynolog.Serialization.Wire("pauseAfterCount")] public required long PauseAfterCount { get; init; }
 }

@@ -129,13 +129,16 @@ async function mountPageFor(
   const [held] = content.representations(resourceId);
   const { rel, checksum: shown } = stated ?? held!;
   const getBinary = vi.spyOn(content, 'getBinary');
-  if (read === 'refused') getBinary.mockRejectedValue(new Error('refused'));
   const getMediaUrl = vi.fn<IGatewayOperations['getMediaUrl']>(
     async (id, checksum) => ({
       url: addressOf(id, checksum),
       expiresInSeconds: 3600,
     }),
   );
+  if (read === 'refused') {
+    getBinary.mockRejectedValue(new Error('refused'));
+    getMediaUrl.mockRejectedValue(new Error('refused'));
+  }
 
   const { session, client, storage } = createTestSession({
     ...testTiming,
@@ -156,7 +159,7 @@ async function mountPageFor(
     client.dispose();
   });
 
-  const described = (checksum: string | undefined): ResourceDescriptor => {
+  const described = (checksum: string): ResourceDescriptor => {
     const file: Representation = {
       '@type': 'schema:MediaObject',
       mediaType,
@@ -174,7 +177,7 @@ async function mountPageFor(
     };
   };
 
-  const page = (checksum: string | undefined) => (
+  const page = (checksum: string) => (
     <ThemeProvider>
       <ResourceViewerPage
         resource={described(checksum)}
@@ -334,19 +337,20 @@ describe('ResourceViewerPage — an empty document is a loaded document', () => 
 // preview. So what could not be had is never handed over as an empty string.
 describe('ResourceViewerPage: content that could not be had is none, and not an empty document', () => {
   it.each(['image/png', 'application/pdf', 'audio/mpeg', 'video/mp4'])(
-    '%s whose display states no checksum, and so has no address',
+    '%s whose address could not be had',
     async (mediaType) => {
       const { getMediaUrl, resourceViewed } = await mountPageFor(
         mediaType,
         'fixture bytes',
-        { rel: 'display' },
+        { rel: 'display', checksum: UNREAD },
+        'refused',
       );
 
       await screen.findByTestId('resource-viewer');
       await settle();
 
       expect(new Set(viewerRenders)).toEqual(new Set([undefined]));
-      expect(getMediaUrl).not.toHaveBeenCalled();
+      expect(getMediaUrl).toHaveBeenCalled();
       expect(resourceViewed).not.toHaveBeenCalled();
       expect(announcements.announceResourceLoaded).not.toHaveBeenCalled();
     },

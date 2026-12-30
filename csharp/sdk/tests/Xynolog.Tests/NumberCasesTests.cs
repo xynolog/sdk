@@ -44,8 +44,8 @@ public sealed partial class TransportTests
             await transport.EmitAsync(frame.Channel, frame.Payload, cancellation: deadline.Token);
             var sent = (await server.Emits.Reader.ReadAsync(deadline.Token)).Body.GetProperty("payload").GetRawText();
             Assert.True(sent == "{\"carried\":" + written + ",\"within\":[" + written + "]}", why + ": " + read + " carried in an emitted payload is sent " + sent);
-            var representation = JsonSerializer.Serialize(JsonSerializer.Deserialize<Representation>("{\"mediaType\":\"text/plain\",\"carried\":" + read + "}"));
-            Assert.True(representation == "{\"mediaType\":\"text/plain\",\"carried\":" + written + "}", why + ": " + read + " among an open model's other members is written " + representation);
+            var representation = JsonSerializer.Serialize(JsonSerializer.Deserialize<Representation>("{\"mediaType\":\"text/plain\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"carried\":" + read + "}"));
+            Assert.True(representation == "{\"mediaType\":\"text/plain\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"carried\":" + written + "}", why + ": " + read + " among an open model's other members is written " + representation);
         }
     }
 

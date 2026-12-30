@@ -2,24 +2,180 @@
 // Regenerate: make generate (codegen/lib/service_texts/typescript.ml)
 
 /**
- * Where the stack's documents are in the working tree: the launcher reads them,
- * and the Archivist does not. An Inference document, by its `metadata.name`.
+ * Each kind of derived file, by its name. One kind of file the Archivist makes
+ * of the record and can make again, as definitions/tables/archivist/derived.ml
+ * lists them. Each is JSON indented by two spaces. Its whole path from the
+ * state directory, `/`-separated. What fills each part in braces is in the
+ * table's `holes`.
  *
- * protocol/specs/src/archivist/layout.json, /stack/inference.
+ * protocol/specs/src/archivist/derived.json, /files/view/path.
  */
-export function archivistLayoutStackInference(placeholders: {
+export function archivistDerivedFilesViewPath(placeholders: {
+  readonly shard: string;
+  readonly resourceId: string;
+}): string {
+  return `resources/${placeholders.shard}/${placeholders.resourceId}.json`;
+}
+
+/**
+ * Each kind of derived file, by its name. One kind of file the Archivist makes
+ * of the record and can make again, as definitions/tables/archivist/derived.ml
+ * lists them. Each is JSON indented by two spaces. Its whole path from the
+ * state directory, `/`-separated. What fills each part in braces is in the
+ * table's `holes`.
+ *
+ * protocol/specs/src/archivist/derived.json, /files/storageUri/path.
+ */
+export function archivistDerivedFilesStorageUriPath(placeholders: {
+  readonly shard: string;
+  readonly uriHash: string;
+}): string {
+  return `projections/storage-uri/${placeholders.shard}/${placeholders.uriHash}.json`;
+}
+
+/**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/inference/path.
+ */
+export function archivistLayoutFilesInferencePath(placeholders: {
   readonly inferenceName: string;
 }): string {
   return `.xyno/stack/inference/${placeholders.inferenceName}.yaml`;
 }
 
 /**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/resourceEvents/path.
+ */
+export function archivistLayoutFilesResourceEventsPath(placeholders: {
+  readonly shard: string;
+  readonly resourceId: string;
+  readonly eventFile: string;
+}): string {
+  return `.xyno/resources/${placeholders.shard}/${placeholders.resourceId}/${placeholders.eventFile}`;
+}
+
+/**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/vocabularyEvents/path.
+ */
+export function archivistLayoutFilesVocabularyEventsPath(placeholders: {
+  readonly eventFile: string;
+}): string {
+  return `.xyno/vocabulary/${placeholders.eventFile}`;
+}
+
+/**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/principalEvents/path.
+ */
+export function archivistLayoutFilesPrincipalEventsPath(placeholders: {
+  readonly shard: string;
+  readonly didHash: string;
+  readonly eventFile: string;
+}): string {
+  return `.xyno/principals/${placeholders.shard}/${placeholders.didHash}/${placeholders.eventFile}`;
+}
+
+/**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/conversationEvents/path.
+ */
+export function archivistLayoutFilesConversationEventsPath(placeholders: {
+  readonly shard: string;
+  readonly conversationId: string;
+  readonly eventFile: string;
+}): string {
+  return `.xyno/conversations/${placeholders.shard}/${placeholders.conversationId}/${placeholders.eventFile}`;
+}
+
+/**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/message/path.
+ */
+export function archivistLayoutFilesMessagePath(placeholders: {
+  readonly shard: string;
+  readonly conversationId: string;
+  readonly resourceId: string;
+}): string {
+  return `.xyno/conversations/${placeholders.shard}/${placeholders.conversationId}/${placeholders.resourceId}`;
+}
+
+/**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/givenText/path.
+ */
+export function archivistLayoutFilesGivenTextPath(placeholders: {
+  readonly contentChecksum: string;
+}): string {
+  return `.xyno/conversations/given/${placeholders.contentChecksum}`;
+}
+
+/**
+ * Every kind of file in the folder, by its name. A file there that is of none
+ * of them is no part of a knowledge base. One kind of file in a knowledge
+ * base's folder, as `files` in definitions/tables/archivist/layout.ml lists
+ * them: where a file of the kind is, what it holds, who writes it, and whether
+ * it may change. Its whole path from the root of the working tree,
+ * `/`-separated. What fills each part in braces is in the table's `holes`.
+ *
+ * protocol/specs/src/archivist/layout.json, /files/anchoredText/path.
+ */
+export function archivistLayoutFilesAnchoredTextPath(placeholders: {
+  readonly shard: string;
+  readonly resourceId: string;
+  readonly contentChecksum: string;
+}): string {
+  return `.xyno/resources/${placeholders.shard}/${placeholders.resourceId}/${placeholders.contentChecksum}.json`;
+}
+
+/**
  * Each kind of stream the record has, as definitions/tables/bus/registry.ml
  * says which kind an event is in: what a stream of it is called, and its
- * directory. A resource's stream. Its directory also holds the resource's
- * anchored texts, each named by the content it was read from, which is no event
- * file's name. The stream's name: what follows the knowledge base's DID and a
- * `/` in a link to what it is of.
+ * directory. A resource's stream. The stream's name: what follows the knowledge
+ * base's DID and a `/` in a link to what it is of.
  *
  * protocol/specs/src/archivist/layout.json, /streams/resource/name.
  */
@@ -32,13 +188,12 @@ export function archivistLayoutStreamsResourceName(placeholders: {
 /**
  * Each kind of stream the record has, as definitions/tables/bus/registry.ml
  * says which kind an event is in: what a stream of it is called, and its
- * directory. A resource's stream. Its directory also holds the resource's
- * anchored texts, each named by the content it was read from, which is no event
- * file's name. Its path in its tree, `/`-separated.
+ * directory. A resource's stream. Its directory, from the root of the working
+ * tree.
  *
- * protocol/specs/src/archivist/layout.json, /streams/resource/path.
+ * protocol/specs/src/archivist/layout.json, /streams/resource/directory.
  */
-export function archivistLayoutStreamsResourcePath(placeholders: {
+export function archivistLayoutStreamsResourceDirectory(placeholders: {
   readonly shard: string;
   readonly resourceId: string;
 }): string {
@@ -62,12 +217,12 @@ export function archivistLayoutStreamsPrincipalName(placeholders: {
 /**
  * Each kind of stream the record has, as definitions/tables/bus/registry.ml
  * says which kind an event is in: what a stream of it is called, and its
- * directory. A person's stream, or an agent's. Its path in its tree,
- * `/`-separated.
+ * directory. A person's stream, or an agent's. Its directory, from the root of
+ * the working tree.
  *
- * protocol/specs/src/archivist/layout.json, /streams/principal/path.
+ * protocol/specs/src/archivist/layout.json, /streams/principal/directory.
  */
-export function archivistLayoutStreamsPrincipalPath(placeholders: {
+export function archivistLayoutStreamsPrincipalDirectory(placeholders: {
   readonly shard: string;
   readonly didHash: string;
 }): string {
@@ -94,59 +249,15 @@ export function archivistLayoutStreamsConversationName(placeholders: {
  * says which kind an event is in: what a stream of it is called, and its
  * directory. A conversation's stream. Its directory also holds the files of the
  * conversation's messages, each named by its resource's id, which is no event
- * file's name. Its path in its tree, `/`-separated.
+ * file's name. Its directory, from the root of the working tree.
  *
- * protocol/specs/src/archivist/layout.json, /streams/conversation/path.
+ * protocol/specs/src/archivist/layout.json, /streams/conversation/directory.
  */
-export function archivistLayoutStreamsConversationPath(placeholders: {
+export function archivistLayoutStreamsConversationDirectory(placeholders: {
   readonly shard: string;
   readonly conversationId: string;
 }): string {
   return `.xyno/conversations/${placeholders.shard}/${placeholders.conversationId}`;
-}
-
-/**
- * Where the file of a resource is, when the Archivist chooses its place and no
- * sender names one. A message of a conversation, in the conversation's
- * directory. Its path in its tree, `/`-separated.
- *
- * protocol/specs/src/archivist/layout.json, /chosenFiles/message/path.
- */
-export function archivistLayoutChosenFilesMessagePath(placeholders: {
-  readonly shard: string;
-  readonly conversationId: string;
-  readonly resourceId: string;
-}): string {
-  return `.xyno/conversations/${placeholders.shard}/${placeholders.conversationId}/${placeholders.resourceId}`;
-}
-
-/**
- * Where the file of a resource is, when the Archivist chooses its place and no
- * sender names one. A text given to a model: its instructions, or its tool
- * definitions. Its path in its tree, `/`-separated.
- *
- * protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path.
- */
-export function archivistLayoutChosenFilesGivenTextPath(placeholders: {
-  readonly contentChecksum: string;
-}): string {
-  return `.xyno/conversations/given/${placeholders.contentChecksum}`;
-}
-
-/**
- * Where the file of a resource is, when the Archivist chooses its place and no
- * sender names one. The anchored text of one content of a resource, which has
- * at most one: it is in the resource's directory, named by that content's
- * checksum. Its path in its tree, `/`-separated.
- *
- * protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path.
- */
-export function archivistLayoutChosenFilesAnchoredTextPath(placeholders: {
-  readonly shard: string;
-  readonly resourceId: string;
-  readonly contentChecksum: string;
-}): string {
-  return `.xyno/resources/${placeholders.shard}/${placeholders.resourceId}/${placeholders.contentChecksum}.json`;
 }
 
 /**
@@ -159,33 +270,6 @@ export function archivistLayoutEventFileName(placeholders: {
   readonly number: number;
 }): string {
   return `events-${String(placeholders.number).padStart(6, '0')}.jsonl`;
-}
-
-/**
- * A resource's view, in the state directory. Its path in its tree,
- * `/`-separated.
- *
- * protocol/specs/src/archivist/layout.json, /view/path.
- */
-export function archivistLayoutViewPath(placeholders: {
-  readonly shard: string;
-  readonly resourceId: string;
-}): string {
-  return `resources/${placeholders.shard}/${placeholders.resourceId}.json`;
-}
-
-/**
- * An entry of the storage-uri index, which names the resource that holds the
- * file at a storage URI, as its display or as another of its representations.
- * Its path in its tree, `/`-separated.
- *
- * protocol/specs/src/archivist/layout.json, /storageUriIndex/path.
- */
-export function archivistLayoutStorageUriIndexPath(placeholders: {
-  readonly shard: string;
-  readonly uriHash: string;
-}): string {
-  return `projections/storage-uri/${placeholders.shard}/${placeholders.uriHash}.json`;
 }
 
 /**

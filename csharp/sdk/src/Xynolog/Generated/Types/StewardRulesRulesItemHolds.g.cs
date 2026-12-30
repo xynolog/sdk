@@ -7,6 +7,6 @@ namespace Xynolog.Types;
 [global::Xynolog.Serialization.WireObject]
 public sealed record StewardRulesRulesItemHolds
 {
-    [global::Xynolog.Serialization.Wire("word")] public required global::Xynolog.Types.StewardRulesRulesItemHoldsWord Word { get; init; }
+    [global::Xynolog.Serialization.Wire("word")] public required string Word { get; init; }
     [global::Xynolog.Serialization.Wire("of")] public required global::System.Collections.Generic.IReadOnlyList<string> Of { get; init; }
 }

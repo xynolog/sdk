@@ -31,13 +31,87 @@ pub struct Numbered {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills.
 ///
 /// Each that takes no number.
-pub fn rows() -> [Row; 438] {
+pub fn rows() -> [Row; 442] {
     [
         Row {
-            function: "archivist_layout_stack_inference",
+            function: "archivist_derived_files_view_path",
+            table: "archivist/derived.json",
+            place: &["files", "view", "path"],
+            filled: archivist_derived_files_view_path("{shard}", "{resourceId}"),
+        },
+        Row {
+            function: "archivist_derived_files_storage_uri_path",
+            table: "archivist/derived.json",
+            place: &["files", "storageUri", "path"],
+            filled: archivist_derived_files_storage_uri_path("{shard}", "{uriHash}"),
+        },
+        Row {
+            function: "archivist_layout_files_inference_path",
             table: "archivist/layout.json",
-            place: &["stack", "inference"],
-            filled: archivist_layout_stack_inference("{inferenceName}"),
+            place: &["files", "inference", "path"],
+            filled: archivist_layout_files_inference_path("{inferenceName}"),
+        },
+        Row {
+            function: "archivist_layout_files_resource_events_path",
+            table: "archivist/layout.json",
+            place: &["files", "resourceEvents", "path"],
+            filled: archivist_layout_files_resource_events_path(
+                "{shard}",
+                "{resourceId}",
+                "{eventFile}",
+            ),
+        },
+        Row {
+            function: "archivist_layout_files_vocabulary_events_path",
+            table: "archivist/layout.json",
+            place: &["files", "vocabularyEvents", "path"],
+            filled: archivist_layout_files_vocabulary_events_path("{eventFile}"),
+        },
+        Row {
+            function: "archivist_layout_files_principal_events_path",
+            table: "archivist/layout.json",
+            place: &["files", "principalEvents", "path"],
+            filled: archivist_layout_files_principal_events_path(
+                "{shard}",
+                "{didHash}",
+                "{eventFile}",
+            ),
+        },
+        Row {
+            function: "archivist_layout_files_conversation_events_path",
+            table: "archivist/layout.json",
+            place: &["files", "conversationEvents", "path"],
+            filled: archivist_layout_files_conversation_events_path(
+                "{shard}",
+                "{conversationId}",
+                "{eventFile}",
+            ),
+        },
+        Row {
+            function: "archivist_layout_files_message_path",
+            table: "archivist/layout.json",
+            place: &["files", "message", "path"],
+            filled: archivist_layout_files_message_path(
+                "{shard}",
+                "{conversationId}",
+                "{resourceId}",
+            ),
+        },
+        Row {
+            function: "archivist_layout_files_given_text_path",
+            table: "archivist/layout.json",
+            place: &["files", "givenText", "path"],
+            filled: archivist_layout_files_given_text_path("{contentChecksum}"),
+        },
+        Row {
+            function: "archivist_layout_files_anchored_text_path",
+            table: "archivist/layout.json",
+            place: &["files", "anchoredText", "path"],
+            filled: archivist_layout_files_anchored_text_path(
+                "{shard}",
+                "{resourceId}",
+                "{contentChecksum}",
+            ),
         },
         Row {
             function: "archivist_layout_streams_resource_name",
@@ -46,10 +120,10 @@ pub fn rows() -> [Row; 438] {
             filled: archivist_layout_streams_resource_name("{resourceId}"),
         },
         Row {
-            function: "archivist_layout_streams_resource_path",
+            function: "archivist_layout_streams_resource_directory",
             table: "archivist/layout.json",
-            place: &["streams", "resource", "path"],
-            filled: archivist_layout_streams_resource_path("{shard}", "{resourceId}"),
+            place: &["streams", "resource", "directory"],
+            filled: archivist_layout_streams_resource_directory("{shard}", "{resourceId}"),
         },
         Row {
             function: "archivist_layout_streams_principal_name",
@@ -58,10 +132,10 @@ pub fn rows() -> [Row; 438] {
             filled: archivist_layout_streams_principal_name("{principalDid}"),
         },
         Row {
-            function: "archivist_layout_streams_principal_path",
+            function: "archivist_layout_streams_principal_directory",
             table: "archivist/layout.json",
-            place: &["streams", "principal", "path"],
-            filled: archivist_layout_streams_principal_path("{shard}", "{didHash}"),
+            place: &["streams", "principal", "directory"],
+            filled: archivist_layout_streams_principal_directory("{shard}", "{didHash}"),
         },
         Row {
             function: "archivist_layout_streams_conversation_name",
@@ -70,48 +144,10 @@ pub fn rows() -> [Row; 438] {
             filled: archivist_layout_streams_conversation_name("{conversationId}"),
         },
         Row {
-            function: "archivist_layout_streams_conversation_path",
+            function: "archivist_layout_streams_conversation_directory",
             table: "archivist/layout.json",
-            place: &["streams", "conversation", "path"],
-            filled: archivist_layout_streams_conversation_path("{shard}", "{conversationId}"),
-        },
-        Row {
-            function: "archivist_layout_chosen_files_message_path",
-            table: "archivist/layout.json",
-            place: &["chosenFiles", "message", "path"],
-            filled: archivist_layout_chosen_files_message_path(
-                "{shard}",
-                "{conversationId}",
-                "{resourceId}",
-            ),
-        },
-        Row {
-            function: "archivist_layout_chosen_files_given_text_path",
-            table: "archivist/layout.json",
-            place: &["chosenFiles", "givenText", "path"],
-            filled: archivist_layout_chosen_files_given_text_path("{contentChecksum}"),
-        },
-        Row {
-            function: "archivist_layout_chosen_files_anchored_text_path",
-            table: "archivist/layout.json",
-            place: &["chosenFiles", "anchoredText", "path"],
-            filled: archivist_layout_chosen_files_anchored_text_path(
-                "{shard}",
-                "{resourceId}",
-                "{contentChecksum}",
-            ),
-        },
-        Row {
-            function: "archivist_layout_view_path",
-            table: "archivist/layout.json",
-            place: &["view", "path"],
-            filled: archivist_layout_view_path("{shard}", "{resourceId}"),
-        },
-        Row {
-            function: "archivist_layout_storage_uri_index_path",
-            table: "archivist/layout.json",
-            place: &["storageUriIndex", "path"],
-            filled: archivist_layout_storage_uri_index_path("{shard}", "{uriHash}"),
+            place: &["streams", "conversation", "directory"],
+            filled: archivist_layout_streams_conversation_directory("{shard}", "{conversationId}"),
         },
         Row {
             function: "archivist_messages_boot_no_project_file",

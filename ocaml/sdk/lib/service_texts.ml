@@ -1,92 +1,110 @@
 (* Generated from the services' tables of protocol/specs/src; do not edit.
    Regenerate: make generate (codegen/lib/service_texts/ocaml.ml) *)
 
-let archivist_layout_stack_inference ~inference_name =
+let archivist_derived_files_view_path ~shard ~resource_id =
+  String.concat "" [ "resources/"; shard; "/"; resource_id; ".json" ]
+[@@ocaml.doc
+  "Each kind of derived file, by its name. One kind of file the Archivist \
+   makes of the record and can make again, as \
+   definitions/tables/archivist/derived.ml lists them. Each is JSON indented \
+   by two spaces. Its whole path from the state directory, `/`-separated. What \
+   fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/derived.json, /files/view/path."]
+
+let archivist_derived_files_storage_uri_path ~shard ~uri_hash =
+  String.concat "" [ "projections/storage-uri/"; shard; "/"; uri_hash; ".json" ]
+[@@ocaml.doc
+  "Each kind of derived file, by its name. One kind of file the Archivist \
+   makes of the record and can make again, as \
+   definitions/tables/archivist/derived.ml lists them. Each is JSON indented \
+   by two spaces. Its whole path from the state directory, `/`-separated. What \
+   fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/derived.json, /files/storageUri/path."]
+
+let archivist_layout_files_inference_path ~inference_name =
   String.concat "" [ ".xyno/stack/inference/"; inference_name; ".yaml" ]
 [@@ocaml.doc
-  "Where the stack's documents are in the working tree: the launcher reads \
-   them, and the Archivist does not. An Inference document, by its \
-   `metadata.name`. protocol/specs/src/archivist/layout.json, \
-   /stack/inference."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/inference/path."]
 
-let archivist_layout_streams_resource_name ~resource_id =
-  String.concat "" [ "resources/"; resource_id ]
+let archivist_layout_files_resource_events_path ~shard ~resource_id ~event_file
+    =
+  String.concat ""
+    [ ".xyno/resources/"; shard; "/"; resource_id; "/"; event_file ]
 [@@ocaml.doc
-  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
-   says which kind an event is in: what a stream of it is called, and its \
-   directory. A resource's stream. Its directory also holds the resource's \
-   anchored texts, each named by the content it was read from, which is no \
-   event file's name. The stream's name: what follows the knowledge base's DID \
-   and a `/` in a link to what it is of. \
-   protocol/specs/src/archivist/layout.json, /streams/resource/name."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/resourceEvents/path."]
 
-let archivist_layout_streams_resource_path ~shard ~resource_id =
-  String.concat "" [ ".xyno/resources/"; shard; "/"; resource_id ]
+let archivist_layout_files_vocabulary_events_path ~event_file =
+  String.concat "" [ ".xyno/vocabulary/"; event_file ]
 [@@ocaml.doc
-  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
-   says which kind an event is in: what a stream of it is called, and its \
-   directory. A resource's stream. Its directory also holds the resource's \
-   anchored texts, each named by the content it was read from, which is no \
-   event file's name. Its path in its tree, `/`-separated. \
-   protocol/specs/src/archivist/layout.json, /streams/resource/path."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/vocabularyEvents/path."]
 
-let archivist_layout_streams_principal_name ~principal_did =
-  String.concat "" [ "principals/"; principal_did ]
+let archivist_layout_files_principal_events_path ~shard ~did_hash ~event_file =
+  String.concat ""
+    [ ".xyno/principals/"; shard; "/"; did_hash; "/"; event_file ]
 [@@ocaml.doc
-  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
-   says which kind an event is in: what a stream of it is called, and its \
-   directory. A person's stream, or an agent's. The stream's name, as a \
-   resource's is. protocol/specs/src/archivist/layout.json, \
-   /streams/principal/name."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/principalEvents/path."]
 
-let archivist_layout_streams_principal_path ~shard ~did_hash =
-  String.concat "" [ ".xyno/principals/"; shard; "/"; did_hash ]
+let archivist_layout_files_conversation_events_path ~shard ~conversation_id
+    ~event_file =
+  String.concat ""
+    [ ".xyno/conversations/"; shard; "/"; conversation_id; "/"; event_file ]
 [@@ocaml.doc
-  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
-   says which kind an event is in: what a stream of it is called, and its \
-   directory. A person's stream, or an agent's. Its path in its tree, \
-   `/`-separated. protocol/specs/src/archivist/layout.json, \
-   /streams/principal/path."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/conversationEvents/path."]
 
-let archivist_layout_streams_conversation_name ~conversation_id =
-  String.concat "" [ "conversations/"; conversation_id ]
-[@@ocaml.doc
-  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
-   says which kind an event is in: what a stream of it is called, and its \
-   directory. A conversation's stream. Its directory also holds the files of \
-   the conversation's messages, each named by its resource's id, which is no \
-   event file's name. The stream's name, as a resource's is. \
-   protocol/specs/src/archivist/layout.json, /streams/conversation/name."]
-
-let archivist_layout_streams_conversation_path ~shard ~conversation_id =
-  String.concat "" [ ".xyno/conversations/"; shard; "/"; conversation_id ]
-[@@ocaml.doc
-  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
-   says which kind an event is in: what a stream of it is called, and its \
-   directory. A conversation's stream. Its directory also holds the files of \
-   the conversation's messages, each named by its resource's id, which is no \
-   event file's name. Its path in its tree, `/`-separated. \
-   protocol/specs/src/archivist/layout.json, /streams/conversation/path."]
-
-let archivist_layout_chosen_files_message_path ~shard ~conversation_id
-    ~resource_id =
+let archivist_layout_files_message_path ~shard ~conversation_id ~resource_id =
   String.concat ""
     [ ".xyno/conversations/"; shard; "/"; conversation_id; "/"; resource_id ]
 [@@ocaml.doc
-  "Where the file of a resource is, when the Archivist chooses its place and \
-   no sender names one. A message of a conversation, in the conversation's \
-   directory. Its path in its tree, `/`-separated. \
-   protocol/specs/src/archivist/layout.json, /chosenFiles/message/path."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/message/path."]
 
-let archivist_layout_chosen_files_given_text_path ~content_checksum =
+let archivist_layout_files_given_text_path ~content_checksum =
   String.concat "" [ ".xyno/conversations/given/"; content_checksum ]
 [@@ocaml.doc
-  "Where the file of a resource is, when the Archivist chooses its place and \
-   no sender names one. A text given to a model: its instructions, or its tool \
-   definitions. Its path in its tree, `/`-separated. \
-   protocol/specs/src/archivist/layout.json, /chosenFiles/givenText/path."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/givenText/path."]
 
-let archivist_layout_chosen_files_anchored_text_path ~shard ~resource_id
+let archivist_layout_files_anchored_text_path ~shard ~resource_id
     ~content_checksum =
   String.concat ""
     [
@@ -99,31 +117,75 @@ let archivist_layout_chosen_files_anchored_text_path ~shard ~resource_id
       ".json";
     ]
 [@@ocaml.doc
-  "Where the file of a resource is, when the Archivist chooses its place and \
-   no sender names one. The anchored text of one content of a resource, which \
-   has at most one: it is in the resource's directory, named by that content's \
-   checksum. Its path in its tree, `/`-separated. \
-   protocol/specs/src/archivist/layout.json, /chosenFiles/anchoredText/path."]
+  "Every kind of file in the folder, by its name. A file there that is of none \
+   of them is no part of a knowledge base. One kind of file in a knowledge \
+   base's folder, as `files` in definitions/tables/archivist/layout.ml lists \
+   them: where a file of the kind is, what it holds, who writes it, and \
+   whether it may change. Its whole path from the root of the working tree, \
+   `/`-separated. What fills each part in braces is in the table's `holes`. \
+   protocol/specs/src/archivist/layout.json, /files/anchoredText/path."]
+
+let archivist_layout_streams_resource_name ~resource_id =
+  String.concat "" [ "resources/"; resource_id ]
+[@@ocaml.doc
+  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
+   says which kind an event is in: what a stream of it is called, and its \
+   directory. A resource's stream. The stream's name: what follows the \
+   knowledge base's DID and a `/` in a link to what it is of. \
+   protocol/specs/src/archivist/layout.json, /streams/resource/name."]
+
+let archivist_layout_streams_resource_directory ~shard ~resource_id =
+  String.concat "" [ ".xyno/resources/"; shard; "/"; resource_id ]
+[@@ocaml.doc
+  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
+   says which kind an event is in: what a stream of it is called, and its \
+   directory. A resource's stream. Its directory, from the root of the working \
+   tree. protocol/specs/src/archivist/layout.json, \
+   /streams/resource/directory."]
+
+let archivist_layout_streams_principal_name ~principal_did =
+  String.concat "" [ "principals/"; principal_did ]
+[@@ocaml.doc
+  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
+   says which kind an event is in: what a stream of it is called, and its \
+   directory. A person's stream, or an agent's. The stream's name, as a \
+   resource's is. protocol/specs/src/archivist/layout.json, \
+   /streams/principal/name."]
+
+let archivist_layout_streams_principal_directory ~shard ~did_hash =
+  String.concat "" [ ".xyno/principals/"; shard; "/"; did_hash ]
+[@@ocaml.doc
+  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
+   says which kind an event is in: what a stream of it is called, and its \
+   directory. A person's stream, or an agent's. Its directory, from the root \
+   of the working tree. protocol/specs/src/archivist/layout.json, \
+   /streams/principal/directory."]
+
+let archivist_layout_streams_conversation_name ~conversation_id =
+  String.concat "" [ "conversations/"; conversation_id ]
+[@@ocaml.doc
+  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
+   says which kind an event is in: what a stream of it is called, and its \
+   directory. A conversation's stream. Its directory also holds the files of \
+   the conversation's messages, each named by its resource's id, which is no \
+   event file's name. The stream's name, as a resource's is. \
+   protocol/specs/src/archivist/layout.json, /streams/conversation/name."]
+
+let archivist_layout_streams_conversation_directory ~shard ~conversation_id =
+  String.concat "" [ ".xyno/conversations/"; shard; "/"; conversation_id ]
+[@@ocaml.doc
+  "Each kind of stream the record has, as definitions/tables/bus/registry.ml \
+   says which kind an event is in: what a stream of it is called, and its \
+   directory. A conversation's stream. Its directory also holds the files of \
+   the conversation's messages, each named by its resource's id, which is no \
+   event file's name. Its directory, from the root of the working tree. \
+   protocol/specs/src/archivist/layout.json, /streams/conversation/directory."]
 
 let archivist_layout_event_file_name ~number =
   String.concat "" [ "events-"; Printf.sprintf "%06d" number; ".jsonl" ]
 [@@ocaml.doc
   "The files of a stream. A file's name, `\\{number\\}` its number in `digits` \
    decimal digits. protocol/specs/src/archivist/layout.json, /eventFile/name."]
-
-let archivist_layout_view_path ~shard ~resource_id =
-  String.concat "" [ "resources/"; shard; "/"; resource_id; ".json" ]
-[@@ocaml.doc
-  "A resource's view, in the state directory. Its path in its tree, \
-   `/`-separated. protocol/specs/src/archivist/layout.json, /view/path."]
-
-let archivist_layout_storage_uri_index_path ~shard ~uri_hash =
-  String.concat "" [ "projections/storage-uri/"; shard; "/"; uri_hash; ".json" ]
-[@@ocaml.doc
-  "An entry of the storage-uri index, which names the resource that holds the \
-   file at a storage URI, as its display or as another of its representations. \
-   Its path in its tree, `/`-separated. \
-   protocol/specs/src/archivist/layout.json, /storageUriIndex/path."]
 
 let archivist_messages_boot_no_project_file () =
   "The knowledge base commits no .xyno/config.yaml, so declares no \

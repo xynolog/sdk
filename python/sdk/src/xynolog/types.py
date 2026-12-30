@@ -57,6 +57,8 @@ __all__ = [
     "ArchivistConfig",
     "ArchivistConfigStaging",
     "ArchivistDefaultEntityTypes",
+    "ArchivistDerived",
+    "ArchivistDerivedFiles",
     "ArchivistEngines",
     "ArchivistEnginesActors",
     "ArchivistEnginesJobs",
@@ -67,22 +69,13 @@ __all__ = [
     "ArchivistHealthActorsItem",
     "ArchivistHealthStatus",
     "ArchivistLayout",
-    "ArchivistLayoutChosenFiles",
-    "ArchivistLayoutChosenFilesAnchoredText",
-    "ArchivistLayoutChosenFilesGivenText",
-    "ArchivistLayoutChosenFilesMessage",
     "ArchivistLayoutEventFile",
-    "ArchivistLayoutProjections",
-    "ArchivistLayoutProjectionsFilesItem",
-    "ArchivistLayoutStack",
-    "ArchivistLayoutStorageUriIndex",
+    "ArchivistLayoutFiles",
     "ArchivistLayoutStreams",
     "ArchivistLayoutStreamsConversation",
     "ArchivistLayoutStreamsPrincipal",
     "ArchivistLayoutStreamsResource",
-    "ArchivistLayoutStreamsResourceTree",
     "ArchivistLayoutStreamsVocabulary",
-    "ArchivistLayoutView",
     "ArchivistMessages",
     "ArchivistMessagesBootItem",
     "ArchivistMessagesHttpItem",
@@ -349,6 +342,8 @@ __all__ = [
     "CursorsPath",
     "DelegationFailureCode",
     "Delivered",
+    "DerivedFile",
+    "DerivedFileShardedBy",
     "DerivedTextMediaType",
     "DeviceCode",
     "DirEntry",
@@ -640,6 +635,11 @@ __all__ = [
     "KbSessionStatus",
     "KbTarget",
     "KnowledgeBase",
+    "KnowledgeBaseFile",
+    "KnowledgeBaseFileChange",
+    "KnowledgeBaseFileEncoding",
+    "KnowledgeBaseFileShardedBy",
+    "KnowledgeBaseFileWrittenBy",
     "KnowledgeBaseStatus",
     "KnowledgeGraph",
     "KnowledgeGraphEdgesItem",
@@ -661,6 +661,7 @@ __all__ = [
     "KnowledgeIndexSpecVectorsShared",
     "KnowledgeIndexSpecWeaver",
     "LastEventIds",
+    "LeanAxioms",
     "LibrarianAnswerFormats",
     "LibrarianAnswerFormatsFormatsItem",
     "LibrarianConfig",
@@ -772,6 +773,7 @@ __all__ = [
     "PageAnchoredTextDeclined",
     "PageAnchoredTextExtracted",
     "PageAnchoredTextExtractedLinesItem",
+    "PathHole",
     "PdfClass",
     "PdfCoordinate",
     "PdfTextItem",
@@ -1008,24 +1010,24 @@ __all__ = [
     "StatusSnapshotParams",
     "StatusSnapshotResult",
     "StewardFollowed",
+    "StewardRulePart",
     "StewardRules",
+    "StewardRulesDefinitionsItem",
+    "StewardRulesDefinitionsItemWaysItem",
     "StewardRulesRulesItem",
     "StewardRulesRulesItemFor",
     "StewardRulesRulesItemForWord",
     "StewardRulesRulesItemHolds",
-    "StewardRulesRulesItemHoldsWord",
     "StewardRulesRulesItemMake",
     "StewardRulesRulesItemRetry",
-    "StewardRulesRulesItemWhereItem",
-    "StewardRulesRulesItemWhereItemWord",
     "StewardWords",
+    "StewardWordsFactsItem",
+    "StewardWordsFactsItemMadeBy",
+    "StewardWordsFactsItemOfItem",
+    "StewardWordsFactsItemWord",
     "StewardWordsPeopleItem",
     "StewardWordsPeopleItemOfItem",
     "StewardWordsPeopleItemWord",
-    "StewardWordsPredicatesItem",
-    "StewardWordsPredicatesItemMadeBy",
-    "StewardWordsPredicatesItemOfItem",
-    "StewardWordsPredicatesItemWord",
     "StorageUriEntry",
     "StoredEventResponse",
     "StoredSession",
@@ -1288,11 +1290,11 @@ class Representation(WireModel, frozen=True, extra="allow"):
     filename: str | None = None
     byte_size: Annotated[int | None, Field(alias="byteSize", description="Size of the payload in bytes.")] = None
     checksum: Annotated[
-        str | None,
+        str,
         Field(
-            description="The SHA-256 of the bytes, as 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text."
+            description="The SHA-256 of the bytes, as the Archivist computes it: 64 lower-case hexadecimal digits with nothing before them. Whatever compares the checksums of two representations compares this text."
         ),
-    ] = None
+    ]
     encoding: Annotated[str | None, Field(description="Compression/transfer encoding if applicable.")] = None
     language: Annotated[str | None, Field(description="IETF BCP 47 language tag (e.g., en, es-ES).")] = None
     width: Annotated[int | None, Field(description="Pixels (images/video).")] = None
@@ -2073,6 +2075,62 @@ class ArchivistDefaultEntityTypes(WireModel, frozen=True, extra="forbid"):
     entity_types: Annotated[list[str], Field(alias="entityTypes", description="The default entity types, in seed order.")]
 
 
+type DerivedFileShardedBy = Annotated[
+    Literal["resourceId", "uri"],
+    Field(
+        description="The key whose shard is in the path: a resource's id, or a storage-uri entry's `uri`. Absent where the path has no shard."
+    ),
+]
+
+
+class DerivedFile(WireModel, frozen=True, extra="forbid"):
+    """
+    One kind of file the Archivist makes of the record and can make again, as definitions/tables/archivist/derived.ml lists them. Each is JSON indented by two spaces.
+    """
+
+    what: Annotated[str, Field(description="What a file of the kind is, in prose.")]
+    path: Annotated[
+        str,
+        Field(
+            description="Its whole path from the state directory, `/`-separated. What fills each part in braces is in the table's `holes`."
+        ),
+    ]
+    sharded_by: Annotated[DerivedFileShardedBy | None, Field(alias="shardedBy")] = None
+    schema_: Annotated[JsonValue, Field(alias="schema", description="The schema its value is.")]
+
+
+class ArchivistDerivedFiles(WireModel, frozen=True, extra="forbid"):
+    """
+    Each kind of derived file, by its name.
+    """
+
+    view: DerivedFile
+    entity_types: Annotated[DerivedFile, Field(alias="entityTypes")]
+    tag_schemas: Annotated[DerivedFile, Field(alias="tagSchemas")]
+    profiles: DerivedFile
+    storage_uri: Annotated[DerivedFile, Field(alias="storageUri")]
+
+
+class PathHole(WireModel, frozen=True, extra="forbid"):
+    """
+    A part of a path that a table writes in braces, by its name, and what fills it.
+    """
+
+    name: Annotated[str, Field(description="Its name, as it is in the braces.")]
+    what: Annotated[str, Field(description="What fills it, in prose.")]
+    schema_: Annotated[JsonValue, Field(alias="schema", description="The schema of the text that fills it.")]
+
+
+class ArchivistDerived(WireModel, frozen=True, extra="forbid"):
+    """
+    definitions/tables/archivist/derived.ml: each kind of file the Archivist makes of the record, in its state directory, and can make again.
+    """
+
+    comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    files: ArchivistDerivedFiles
+    holes: Annotated[list[PathHole], Field(description="What fills each part of a path that is in braces.")]
+
+
 class EventMetadata(WireModel, frozen=True):
     """
     Metadata added at persistence time. Part of every StoredEvent. Integrity is provided by git at the commit level (when gitSync is enabled), not by in-event metadata fields.
@@ -2137,33 +2195,86 @@ class ArchivistHealth(WireModel, frozen=True):
     ]
 
 
-class ArchivistLayoutStack(WireModel, frozen=True, extra="forbid"):
-    """
-    Where the stack's documents are in the working tree: the launcher reads them, and the Archivist does not.
-    """
-
-    directory: Annotated[str, Field(description="The directory they are in.")]
-    knowledge_base: Annotated[str, Field(alias="knowledgeBase", description="The KnowledgeBase document.")]
-    knowledge_index: Annotated[str, Field(alias="knowledgeIndex", description="The KnowledgeIndex document.")]
-    inference: Annotated[str, Field(description="An Inference document, by its `metadata.name`.")]
-
-
-type ArchivistLayoutStreamsResourceTree = Annotated[
-    Literal["root", "stateHome"],
-    Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
+type KnowledgeBaseFileShardedBy = Annotated[
+    Literal["resourceId", "conversationId", "principalDid"],
+    Field(
+        description="The key whose shard is in the path: the id of the resource or of the conversation it is filed by, or a principal's DID. Absent where the path has no shard."
+    ),
 ]
+
+type KnowledgeBaseFileEncoding = Annotated[
+    Literal["yaml", "json", "jsonLines", "text", "bytes"],
+    Field(
+        description="How its bytes are read. `yaml` and `json`: one value. `jsonLines`: one value to a line, compact JSON, each line ended by a single newline. `text`: UTF-8. `bytes`: as the event that records the file says, by its media type."
+    ),
+]
+
+type KnowledgeBaseFileWrittenBy = Annotated[
+    Literal["archivist", "person"],
+    Field(description="`archivist`: the Archivist, and nobody else. `person`: a person, by hand or with a tool of theirs."),
+]
+
+type KnowledgeBaseFileChange = Annotated[
+    Literal["appended", "writtenOver", "never"],
+    Field(
+        description="Whether a file that is there may change. `appended`: it grows, and what is in it stays. `writtenOver`: a later one takes its place. `never`: what is recorded of it is so for good, and other bytes in its place are a crash's or a hand's."
+    ),
+]
+
+
+class KnowledgeBaseFile(WireModel, frozen=True, extra="forbid"):
+    """
+    One kind of file in a knowledge base's folder, as `files` in definitions/tables/archivist/layout.ml lists them: where a file of the kind is, what it holds, who writes it, and whether it may change.
+    """
+
+    what: Annotated[str, Field(description="What a file of the kind is, in prose.")]
+    path: Annotated[
+        str,
+        Field(
+            description="Its whole path from the root of the working tree, `/`-separated. What fills each part in braces is in the table's `holes`."
+        ),
+    ]
+    sharded_by: Annotated[KnowledgeBaseFileShardedBy | None, Field(alias="shardedBy")] = None
+    encoding: KnowledgeBaseFileEncoding
+    schema_: Annotated[
+        JsonValue | None,
+        Field(
+            alias="schema",
+            description="The schema its value is, or each line's. Absent where it holds no value: where it is `text` or `bytes`.",
+        ),
+    ] = None
+    written_by: Annotated[KnowledgeBaseFileWrittenBy, Field(alias="writtenBy")]
+    change: KnowledgeBaseFileChange
+    required: Annotated[bool, Field(description="Whether a folder without one is no knowledge base's.")]
+
+
+class ArchivistLayoutFiles(WireModel, frozen=True, extra="forbid"):
+    """
+    Every kind of file in the folder, by its name. A file there that is of none of them is no part of a knowledge base.
+    """
+
+    project_file: Annotated[KnowledgeBaseFile, Field(alias="projectFile")]
+    knowledge_base: Annotated[KnowledgeBaseFile, Field(alias="knowledgeBase")]
+    knowledge_index: Annotated[KnowledgeBaseFile, Field(alias="knowledgeIndex")]
+    inference: KnowledgeBaseFile
+    resource_events: Annotated[KnowledgeBaseFile, Field(alias="resourceEvents")]
+    vocabulary_events: Annotated[KnowledgeBaseFile, Field(alias="vocabularyEvents")]
+    principal_events: Annotated[KnowledgeBaseFile, Field(alias="principalEvents")]
+    conversation_events: Annotated[KnowledgeBaseFile, Field(alias="conversationEvents")]
+    message: KnowledgeBaseFile
+    given_text: Annotated[KnowledgeBaseFile, Field(alias="givenText")]
+    anchored_text: Annotated[KnowledgeBaseFile, Field(alias="anchoredText")]
 
 
 class ArchivistLayoutStreamsResource(WireModel, frozen=True, extra="forbid"):
     """
-    A resource's stream. Its directory also holds the resource's anchored texts, each named by the content it was read from, which is no event file's name.
+    A resource's stream.
     """
 
     name: Annotated[
         str, Field(description="The stream's name: what follows the knowledge base's DID and a `/` in a link to what it is of.")
     ]
-    tree: ArchivistLayoutStreamsResourceTree
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+    directory: Annotated[str, Field(description="Its directory, from the root of the working tree.")]
 
 
 class ArchivistLayoutStreamsVocabulary(WireModel, frozen=True, extra="forbid"):
@@ -2172,11 +2283,7 @@ class ArchivistLayoutStreamsVocabulary(WireModel, frozen=True, extra="forbid"):
     """
 
     name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+    directory: Annotated[str, Field(description="Its directory, from the root of the working tree.")]
 
 
 class ArchivistLayoutStreamsPrincipal(WireModel, frozen=True, extra="forbid"):
@@ -2185,11 +2292,7 @@ class ArchivistLayoutStreamsPrincipal(WireModel, frozen=True, extra="forbid"):
     """
 
     name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+    directory: Annotated[str, Field(description="Its directory, from the root of the working tree.")]
 
 
 class ArchivistLayoutStreamsConversation(WireModel, frozen=True, extra="forbid"):
@@ -2198,11 +2301,7 @@ class ArchivistLayoutStreamsConversation(WireModel, frozen=True, extra="forbid")
     """
 
     name: Annotated[str, Field(description="The stream's name, as a resource's is.")]
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
+    directory: Annotated[str, Field(description="Its directory, from the root of the working tree.")]
 
 
 class ArchivistLayoutStreams(WireModel, frozen=True, extra="forbid"):
@@ -2216,52 +2315,6 @@ class ArchivistLayoutStreams(WireModel, frozen=True, extra="forbid"):
     conversation: ArchivistLayoutStreamsConversation
 
 
-class ArchivistLayoutChosenFilesMessage(WireModel, frozen=True, extra="forbid"):
-    """
-    A message of a conversation, in the conversation's directory.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
-
-
-class ArchivistLayoutChosenFilesGivenText(WireModel, frozen=True, extra="forbid"):
-    """
-    A text given to a model: its instructions, or its tool definitions.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
-
-
-class ArchivistLayoutChosenFilesAnchoredText(WireModel, frozen=True, extra="forbid"):
-    """
-    The anchored text of one content of a resource, which has at most one: it is in the resource's directory, named by that content's checksum.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
-
-
-class ArchivistLayoutChosenFiles(WireModel, frozen=True, extra="forbid"):
-    """
-    Where the file of a resource is, when the Archivist chooses its place and no sender names one.
-    """
-
-    message: ArchivistLayoutChosenFilesMessage
-    given_text: Annotated[ArchivistLayoutChosenFilesGivenText, Field(alias="givenText")]
-    anchored_text: Annotated[ArchivistLayoutChosenFilesAnchoredText, Field(alias="anchoredText")]
-
-
 class ArchivistLayoutEventFile(WireModel, frozen=True, extra="forbid"):
     """
     The files of a stream.
@@ -2273,68 +2326,24 @@ class ArchivistLayoutEventFile(WireModel, frozen=True, extra="forbid"):
     max_events: Annotated[int, Field(alias="maxEvents", description="The most events a file holds.")]
 
 
-class ArchivistLayoutView(WireModel, frozen=True, extra="forbid"):
-    """
-    A resource's view, in the state directory.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
-    schema_: Annotated[JsonValue, Field(alias="schema", description="The schema a view is.")]
-
-
-class ArchivistLayoutProjectionsFilesItem(WireModel, frozen=True, extra="forbid"):
-    name: Annotated[str, Field(description="The file's name.")]
-    schema_: Annotated[JsonValue, Field(alias="schema", description="The schema the projection is.")]
-
-
-class ArchivistLayoutProjections(WireModel, frozen=True, extra="forbid"):
-    """
-    The projections of what the vocabulary's stream and the principals' add up to, in the state directory.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="The directory that holds them, in its tree, `/`-separated.")]
-    files: Annotated[list[ArchivistLayoutProjectionsFilesItem], Field(description="Each projection's file.")]
-
-
-class ArchivistLayoutStorageUriIndex(WireModel, frozen=True, extra="forbid"):
-    """
-    An entry of the storage-uri index, which names the resource that holds the file at a storage URI, as its display or as another of its representations.
-    """
-
-    tree: Annotated[
-        ArchivistLayoutStreamsResourceTree,
-        Field(description="The tree the file is in: `root`, the working tree, or `stateHome`, the state directory."),
-    ]
-    path: Annotated[str, Field(description="Its path in its tree, `/`-separated.")]
-    schema_: Annotated[JsonValue, Field(alias="schema", description="The schema an entry is.")]
-
-
 class ArchivistLayout(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, where each thing in it is, and where the Archivist keeps the record on disk.
+    definitions/tables/archivist/layout.ml: what a knowledge base's folder is called, and every kind of file in it.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
     folder: Annotated[str, Field(description="What a knowledge base's folder is called. It is at the top of the working tree.")]
-    project_file: Annotated[
-        str, Field(alias="projectFile", description="The project file's path in the working tree, `/`-separated, as each path here is.")
+    files: ArchivistLayoutFiles
+    holes: Annotated[list[PathHole], Field(description="What fills each part of a path that is in braces.")]
+    stack_directory: Annotated[
+        str,
+        Field(
+            alias="stackDirectory",
+            description="The directory the stack's documents are in, from the root of the working tree. The launcher reads them, and the Archivist does not.",
+        ),
     ]
-    stack: ArchivistLayoutStack
     streams: ArchivistLayoutStreams
-    chosen_files: Annotated[ArchivistLayoutChosenFiles, Field(alias="chosenFiles")]
     event_file: Annotated[ArchivistLayoutEventFile, Field(alias="eventFile")]
-    stored_event: Annotated[JsonValue, Field(alias="storedEvent", description="The schema a stored event, one line of an event file, is.")]
-    view: ArchivistLayoutView
-    projections: ArchivistLayoutProjections
-    storage_uri_index: Annotated[ArchivistLayoutStorageUriIndex, Field(alias="storageUriIndex")]
 
 
 class ArchivistMessagesBootItem(WireModel, frozen=True, extra="forbid"):
@@ -7097,7 +7106,7 @@ class EntityTypeAddedPayload(WireModel, frozen=True):
 
 class EntityTypesProjection(WireModel, frozen=True, extra="forbid"):
     """
-    The knowledge base's entity-type vocabulary: the file `projections/entitytypes.json` under the state directory, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
+    The knowledge base's entity-type vocabulary: `entityTypes` of definitions/tables/archivist/derived.ml, the sum of the `frame:entity-type-added` events. Written as JSON indented by two spaces.
     """
 
     entity_types: Annotated[list[str], Field(alias="entityTypes", description="Every entity type added, each once, sorted.")]
@@ -10413,6 +10422,11 @@ LastEventIds = NewType("LastEventIds", dict[ResourceId, PersistedEventId])
 Where a knowledge base's stream was: for each scope, a resource's id, the id of the last recorded event delivered on it.
 """
 
+LeanAxioms = NewType("LeanAxioms", list[str])
+"""
+What of Lean's a case that Lean writes is there for: declarations of lean/, by their names. An implementation that fails the case has one of these wrong. Each case of a table that Lean writes states them.
+"""
+
 
 class LibrarianAnswerFormatsFormatsItem(WireModel, frozen=True, extra="forbid"):
     name: Annotated[
@@ -11793,7 +11807,7 @@ class PrincipalProfileCommand(WireModel, frozen=True):
 
 class PrincipalProfiledPayload(WireModel, frozen=True):
     """
-    Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change in that principal's own stream. The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into profiles.json for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
+    Payload for principal:profiled — what this principal is called, as the issuer's verified `name` claim said, recorded once per change in that principal's own stream. The event's `userId` is the principal's DID; this payload is the fact about it. Provenance never reads it: every artifact joins on the DID alone, and this is projected into `profiles` of definitions/tables/archivist/derived.ml for readers to resolve against. Two lines for one DID mean the name changed, and the timestamps say when — which is why no artifact ever had to freeze a copy.
     """
 
     name: Annotated[str, Field(description="The display name as of this event: the issuer's verified `name` claim.")]
@@ -11833,7 +11847,7 @@ class Profile(WireModel, frozen=True, extra="forbid"):
 
 class ProfilesProjection(WireModel, frozen=True, extra="forbid"):
     """
-    What the principals of a knowledge base are called: the file `projections/profiles.json` under the state directory, the sum of the `principal:profiled` events. The Archivist writes it, and reads it to name the principals a reply mentions. Written as JSON indented by two spaces.
+    What the principals of a knowledge base are called: `profiles` of definitions/tables/archivist/derived.ml, the sum of the `principal:profiled` events. The Archivist writes it, and reads it to name the principals a reply mentions. Written as JSON indented by two spaces.
     """
 
     profiles: Annotated[
@@ -12522,7 +12536,7 @@ class ResourceUpload(WireModel, frozen=True):
 
 class ResourceView(WireModel, frozen=True, extra="forbid"):
     """
-    A resource's materialized view: the file the Archivist writes at `resources/<ab>/<cd>/<resourceId>.json` under the knowledge base's state directory, and every reader of that file reads. It is what the resource's events add up to, and is rebuilt from the event log whenever it is missing. Written as JSON indented by two spaces, by writing a sibling temporary file and renaming it onto the path, so a reader sees a whole document or none.
+    A resource's materialized view: `view` of definitions/tables/archivist/derived.ml, which the Archivist writes and every reader of that file reads. It is what the resource's events add up to, and is rebuilt from the event log whenever it is missing. Written as JSON indented by two spaces, by writing a sibling temporary file and renaming it onto the path, so a reader sees a whole document or none.
     """
 
     resource: ResourceDescriptor
@@ -14265,16 +14279,32 @@ class StewardFollowed(WireModel, frozen=True, extra="forbid"):
     events: list[str]
 
 
-type StewardRulesRulesItemWhereItemWord = Literal["resource", "archived", "content", "textual", "text"]
+class StewardRulePart(WireModel, frozen=True, extra="forbid"):
+    """
+    One part of the left side of a rule of the Steward's, or of a way for a word of the rules to be so: that a word is so of some variables, or that it is not.
+    """
 
-
-class StewardRulesRulesItemWhereItem(WireModel, frozen=True, extra="forbid"):
     not_: Annotated[Literal[True] | None, Field(alias="not", description="Stated where the word must not be so.")] = None
-    word: StewardRulesRulesItemWhereItemWord
+    word: Annotated[str, Field(description="A fact of definitions/tables/steward/words.ml, or a word that is defined.")]
     of: Annotated[list[str], Field(description="Its variables, in order.")]
 
 
-type StewardRulesRulesItemHoldsWord = Literal["resource", "archived", "content", "textual", "text"]
+class StewardRulesDefinitionsItemWaysItem(WireModel, frozen=True, extra="forbid"):
+    name: Annotated[str, Field(description="What this way is called.")]
+    where: Annotated[list[StewardRulePart], Field(description="All of these are so. Each is of variables that the word is of.")]
+
+
+class StewardRulesDefinitionsItem(WireModel, frozen=True, extra="forbid"):
+    """
+    One word that is no fact, and the ways for it to be so. It is made of facts, and of the words that are defined before it.
+    """
+
+    word: Annotated[str, Field(description="What it is called. No fact and no other word is called so.")]
+    of: Annotated[list[str], Field(description="Its variables, in order.")]
+    ways: Annotated[
+        list[StewardRulesDefinitionsItemWaysItem],
+        Field(description="It is so where all of `where` is so in one of these, of whatever its variables stand for, and nowhere else."),
+    ]
 
 
 class StewardRulesRulesItemHolds(WireModel, frozen=True, extra="forbid"):
@@ -14282,7 +14312,7 @@ class StewardRulesRulesItemHolds(WireModel, frozen=True, extra="forbid"):
     What must be so in each case.
     """
 
-    word: StewardRulesRulesItemHoldsWord
+    word: Annotated[str, Field(description="A fact of definitions/tables/steward/words.ml, or a word that is defined.")]
     of: Annotated[list[str], Field(description="Its variables, in order.")]
 
 
@@ -14323,9 +14353,7 @@ class StewardRulesRulesItem(WireModel, frozen=True, extra="forbid"):
     """
 
     name: Annotated[str, Field(description="The rule's name, which each job it asks for carries as its `rule`.")]
-    where: Annotated[
-        list[StewardRulesRulesItemWhereItem], Field(description="Which cases it is about: all of these are so. Their order says nothing.")
-    ]
+    where: Annotated[list[StewardRulePart], Field(description="Which cases it is about: all of these are so. Their order says nothing.")]
     holds: StewardRulesRulesItemHolds
     make: StewardRulesRulesItemMake
     for_: Annotated[StewardRulesRulesItemFor, Field(alias="for")]
@@ -14334,10 +14362,14 @@ class StewardRulesRulesItem(WireModel, frozen=True, extra="forbid"):
 
 class StewardRules(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/steward/rules.ml: the rules by which the Steward asks for jobs.
+    definitions/tables/steward/rules.ml: the rules by which the Steward asks for jobs, and what the words of them say.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
+    definitions: Annotated[
+        list[StewardRulesDefinitionsItem],
+        Field(description="The words that the rules use and that are no facts, each after those it is made of."),
+    ]
     rules: list[StewardRulesRulesItem]
     pause_after_count: Annotated[
         int,
@@ -14348,25 +14380,25 @@ class StewardRules(WireModel, frozen=True, extra="forbid"):
     ]
 
 
-type StewardWordsPredicatesItemWord = Literal["resource", "archived", "content", "textual", "text"]
+type StewardWordsFactsItemWord = Literal["resource", "archived", "content", "decoded", "derived", "anchored"]
 
-type StewardWordsPredicatesItemOfItem = Literal["resource", "content"]
+type StewardWordsFactsItemOfItem = Literal["resource", "content"]
 
 
-class StewardWordsPredicatesItemMadeBy(WireModel, frozen=True, extra="forbid"):
+class StewardWordsFactsItemMadeBy(WireModel, frozen=True, extra="forbid"):
     """
-    The kind of job that makes it so, of the same variables. Absent where no job does: a rule cannot ask for it.
+    The kind of job that makes it so, of the same variables. Absent where no job does.
     """
 
     job_type: Annotated[JobType, Field(alias="jobType")]
     yields: Annotated[JobYield | None, Field(description="What the job yields. On a `yield` job, and on no other.")] = None
 
 
-class StewardWordsPredicatesItem(WireModel, frozen=True, extra="forbid"):
-    word: StewardWordsPredicatesItemWord
-    of: Annotated[list[StewardWordsPredicatesItemOfItem], Field(description="What each of its variables stands for, in order.")]
+class StewardWordsFactsItem(WireModel, frozen=True, extra="forbid"):
+    word: StewardWordsFactsItemWord
+    of: Annotated[list[StewardWordsFactsItemOfItem], Field(description="What each of its variables stands for, in order.")]
     means: Annotated[str, Field(description="What it says, of the variables `r`, a resource, and `c`, a content.")]
-    made_by: Annotated[StewardWordsPredicatesItemMadeBy | None, Field(alias="madeBy")] = None
+    made_by: Annotated[StewardWordsFactsItemMadeBy | None, Field(alias="madeBy")] = None
 
 
 type StewardWordsPeopleItemWord = Literal["creator"]
@@ -14382,17 +14414,20 @@ class StewardWordsPeopleItem(WireModel, frozen=True, extra="forbid"):
 
 class StewardWords(WireModel, frozen=True, extra="forbid"):
     """
-    definitions/tables/steward/words.ml: the words a rule of the Steward's may use, and what each says.
+    definitions/tables/steward/words.ml: the words that the Steward's rules are made of in the end, and what each says.
     """
 
     comment: Annotated[str, Field(alias="$comment", description="The rule the table states, in prose.")]
-    predicates: Annotated[list[StewardWordsPredicatesItem], Field(description="What may be said of a resource, and be so or not.")]
+    facts: Annotated[
+        list[StewardWordsFactsItem],
+        Field(description="What a Steward reads, of the record or of the registry of media types, and is so or not."),
+    ]
     people: Annotated[list[StewardWordsPeopleItem], Field(description="Who may be named by what they are to a resource.")]
 
 
 class StorageUriEntry(WireModel, frozen=True, extra="forbid"):
     """
-    One entry of the storage-uri index: the file `projections/storage-uri/<ab>/<cd>/<h>.json` under the state directory, where `<h>` is the SHA-256 of `uri`, its UTF-8 bytes, in lowercase hex. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
+    One entry of the storage-uri index: `storageUri` of definitions/tables/archivist/derived.ml. It answers which resource holds the file at a place in the working tree, as its display or as another of its representations. Written as JSON indented by two spaces, `uri` first.
     """
 
     uri: Annotated[
@@ -14463,7 +14498,7 @@ class TagSchemaAddedPayload(WireModel, frozen=True):
 
 class TagSchemasProjection(WireModel, frozen=True, extra="forbid"):
     """
-    The knowledge base's tag schemas: the file `projections/tagschemas.json` under the state directory, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
+    The knowledge base's tag schemas: `tagSchemas` of definitions/tables/archivist/derived.ml, the sum of the `frame:tag-schema-added` events. Written as JSON indented by two spaces.
     """
 
     tag_schemas: Annotated[

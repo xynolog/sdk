@@ -568,11 +568,11 @@ func TestAClientAddsAFileToAResourceAndReadsItByItsChecksum(t *testing.T) {
 		t.Errorf("the upload added %+v, want a source", added.Representation)
 	}
 
-	read, err := made.Client.Browse.ResourceRepresentation(ctx, created.ResourceId, added.Representation.Checksum)
+	read, err := made.Client.Browse.ResourceRepresentation(ctx, created.ResourceId, &added.Representation.Checksum)
 	if err != nil || !bytes.Equal(read.Data, strokes) || read.ContentType != "application/vnd.apple.drawing" {
 		t.Errorf("read by its checksum, the file is %q of %q (%v)", read.Data, read.ContentType, err)
 	}
-	stream, err := made.Client.Browse.ResourceRepresentationStream(ctx, created.ResourceId, added.Representation.Checksum)
+	stream, err := made.Client.Browse.ResourceRepresentationStream(ctx, created.ResourceId, &added.Representation.Checksum)
 	if err != nil {
 		t.Fatal(err)
 	}

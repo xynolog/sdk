@@ -8,6 +8,33 @@ the coming release's, and gathers its changes as they land.
 
 ### Changed
 
+- **Breaking:** a file of a resource always has its checksum (protocol#350). Of
+  a `api.Representation`, its `Checksum` is a `string`, where it was a
+  `*string`.
+- **Breaking:** `servicetables.ArchivistLayout` states every kind of file there
+  is in a knowledge base's folder, as `Files`: where it is, how it is written,
+  the schema it keeps to, and who writes it (protocol#343). Its project file
+  and the files that had a table of their own, `ChosenFiles`, are among them. A
+  log's place is its `Directory`, where it was its `Path`, and `StackDirectory`
+  is where the stack's documents are. What the Archivist makes again from the
+  record is a table of its own, `servicetables.ArchivistDerived`.
+- **Breaking:** of the functions of `servicetexts`,
+  `ArchivistLayoutFilesInferencePath` takes the place of
+  `ArchivistLayoutStackInference`, `ArchivistLayoutStreamsResourceDirectory`
+  that of `ArchivistLayoutStreamsResourcePath`, and so of a principal's and a
+  conversation's, `ArchivistLayoutFilesAnchoredTextPath` that of
+  `ArchivistLayoutChosenFilesAnchoredTextPath`, and so of a message's and a
+  given text's, `ArchivistDerivedFilesViewPath` that of
+  `ArchivistLayoutViewPath`, and `ArchivistDerivedFilesStorageUriPath` that of
+  `ArchivistLayoutStorageUriIndexPath`.
+  `ArchivistLayoutFilesResourceEventsPath` and three more give the place of a
+  file of events.
+- **Breaking:** what a word of the Steward's rules means is stated with the
+  rules (protocol#351). `servicetables.StewardRules` has `Definitions`: each
+  word that is defined, and each way for it to be so.
+  `servicetables.StewardWords` has `Facts`, the words that need code of their
+  own, where it had `Predicates`. A part of a rule is a `api.StewardRulePart`,
+  whose word is any there is.
 - Seventeen more tests that waited for set times on the wall clock, which a
   loaded host could outlast, run on testing/synctest's clock: of live queries,
   the cache and its refreshes, the client's surface, a session's start, a

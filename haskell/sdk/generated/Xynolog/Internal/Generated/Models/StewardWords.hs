@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.StewardWords (StewardWords (..), StewardWordsPeopleItem (..), StewardWordsPeopleItemOfItem (..), stewardWordsPeopleItemOfItemText, StewardWordsPeopleItemWord (..), stewardWordsPeopleItemWordText, StewardWordsPredicatesItem (..), StewardWordsPredicatesItemMadeBy (..), StewardWordsPredicatesItemOfItem (..), stewardWordsPredicatesItemOfItemText, StewardWordsPredicatesItemWord (..), stewardWordsPredicatesItemWordText) where
+module Xynolog.Internal.Generated.Models.StewardWords (StewardWords (..), StewardWordsFactsItem (..), StewardWordsFactsItemMadeBy (..), StewardWordsFactsItemOfItem (..), stewardWordsFactsItemOfItemText, StewardWordsFactsItemWord (..), stewardWordsFactsItemWordText, StewardWordsPeopleItem (..), StewardWordsPeopleItemOfItem (..), stewardWordsPeopleItemOfItemText, StewardWordsPeopleItemWord (..), stewardWordsPeopleItemWordText) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -13,14 +13,68 @@ import Xynolog.Internal.Generated.Models.JobYield
 
 data StewardWords = StewardWords
   { stewardWordsComment :: Text,
-    stewardWordsPredicates :: [StewardWordsPredicatesItem],
+    stewardWordsFacts :: [StewardWordsFactsItem],
     stewardWordsPeople :: [StewardWordsPeopleItem]
   }
   deriving (Eq, Show)
 
-instance FromJSON StewardWords where parseJSON = withObject "StewardWords" (\fields -> StewardWords <$> (fields .: "$comment") <*> (fields .: "predicates") <*> (fields .: "people"))
+instance FromJSON StewardWords where parseJSON = withObject "StewardWords" (\fields -> StewardWords <$> (fields .: "$comment") <*> (fields .: "facts") <*> (fields .: "people"))
 
-instance ToJSON StewardWords where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (stewardWordsComment value))], [("predicates", toJSON (stewardWordsPredicates value))], [("people", toJSON (stewardWordsPeople value))]]))
+instance ToJSON StewardWords where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (stewardWordsComment value))], [("facts", toJSON (stewardWordsFacts value))], [("people", toJSON (stewardWordsPeople value))]]))
+
+data StewardWordsFactsItem = StewardWordsFactsItem
+  { stewardWordsFactsItemWord :: StewardWordsFactsItemWord,
+    stewardWordsFactsItemOf :: [StewardWordsFactsItemOfItem],
+    stewardWordsFactsItemMeans :: Text,
+    stewardWordsFactsItemMadeBy :: Maybe StewardWordsFactsItemMadeBy
+  }
+  deriving (Eq, Show)
+
+instance FromJSON StewardWordsFactsItem where parseJSON = withObject "StewardWordsFactsItem" (\fields -> StewardWordsFactsItem <$> (fields .: "word") <*> (fields .: "of") <*> (fields .: "means") <*> optional fields "madeBy")
+
+instance ToJSON StewardWordsFactsItem where toJSON value = Object (KM.fromList (concat [[("word", toJSON (stewardWordsFactsItemWord value))], [("of", toJSON (stewardWordsFactsItemOf value))], [("means", toJSON (stewardWordsFactsItemMeans value))], optionalPair "madeBy" (stewardWordsFactsItemMadeBy value)]))
+
+data StewardWordsFactsItemMadeBy = StewardWordsFactsItemMadeBy
+  { stewardWordsFactsItemMadeByJobType :: JobType,
+    stewardWordsFactsItemMadeByYields :: Maybe JobYield
+  }
+  deriving (Eq, Show)
+
+instance FromJSON StewardWordsFactsItemMadeBy where parseJSON = withObject "StewardWordsFactsItemMadeBy" (\fields -> StewardWordsFactsItemMadeBy <$> (fields .: "jobType") <*> optional fields "yields")
+
+instance ToJSON StewardWordsFactsItemMadeBy where toJSON value = Object (KM.fromList (concat [[("jobType", toJSON (stewardWordsFactsItemMadeByJobType value))], optionalPair "yields" (stewardWordsFactsItemMadeByYields value)]))
+
+data StewardWordsFactsItemOfItem = StewardWordsFactsItemOfItemResource | StewardWordsFactsItemOfItemContent deriving (Eq, Show)
+
+instance FromJSON StewardWordsFactsItemOfItem where parseJSON = \value -> if value == String "resource" then pure StewardWordsFactsItemOfItemResource else if value == String "content" then pure StewardWordsFactsItemOfItemContent else fail "unknown enumeration member"
+
+instance ToJSON StewardWordsFactsItemOfItem where
+  toJSON StewardWordsFactsItemOfItemResource = String "resource"
+  toJSON StewardWordsFactsItemOfItemContent = String "content"
+
+stewardWordsFactsItemOfItemText :: StewardWordsFactsItemOfItem -> Text
+stewardWordsFactsItemOfItemText StewardWordsFactsItemOfItemResource = "resource"
+stewardWordsFactsItemOfItemText StewardWordsFactsItemOfItemContent = "content"
+
+data StewardWordsFactsItemWord = StewardWordsFactsItemWordResource | StewardWordsFactsItemWordArchived | StewardWordsFactsItemWordContent | StewardWordsFactsItemWordDecoded | StewardWordsFactsItemWordDerived | StewardWordsFactsItemWordAnchored deriving (Eq, Show)
+
+instance FromJSON StewardWordsFactsItemWord where parseJSON = \value -> if value == String "resource" then pure StewardWordsFactsItemWordResource else if value == String "archived" then pure StewardWordsFactsItemWordArchived else if value == String "content" then pure StewardWordsFactsItemWordContent else if value == String "decoded" then pure StewardWordsFactsItemWordDecoded else if value == String "derived" then pure StewardWordsFactsItemWordDerived else if value == String "anchored" then pure StewardWordsFactsItemWordAnchored else fail "unknown enumeration member"
+
+instance ToJSON StewardWordsFactsItemWord where
+  toJSON StewardWordsFactsItemWordResource = String "resource"
+  toJSON StewardWordsFactsItemWordArchived = String "archived"
+  toJSON StewardWordsFactsItemWordContent = String "content"
+  toJSON StewardWordsFactsItemWordDecoded = String "decoded"
+  toJSON StewardWordsFactsItemWordDerived = String "derived"
+  toJSON StewardWordsFactsItemWordAnchored = String "anchored"
+
+stewardWordsFactsItemWordText :: StewardWordsFactsItemWord -> Text
+stewardWordsFactsItemWordText StewardWordsFactsItemWordResource = "resource"
+stewardWordsFactsItemWordText StewardWordsFactsItemWordArchived = "archived"
+stewardWordsFactsItemWordText StewardWordsFactsItemWordContent = "content"
+stewardWordsFactsItemWordText StewardWordsFactsItemWordDecoded = "decoded"
+stewardWordsFactsItemWordText StewardWordsFactsItemWordDerived = "derived"
+stewardWordsFactsItemWordText StewardWordsFactsItemWordAnchored = "anchored"
 
 data StewardWordsPeopleItem = StewardWordsPeopleItem
   { stewardWordsPeopleItemWord :: StewardWordsPeopleItemWord,
@@ -53,55 +107,3 @@ instance ToJSON StewardWordsPeopleItemWord where toJSON StewardWordsPeopleItemWo
 
 stewardWordsPeopleItemWordText :: StewardWordsPeopleItemWord -> Text
 stewardWordsPeopleItemWordText StewardWordsPeopleItemWordCreator = "creator"
-
-data StewardWordsPredicatesItem = StewardWordsPredicatesItem
-  { stewardWordsPredicatesItemWord :: StewardWordsPredicatesItemWord,
-    stewardWordsPredicatesItemOf :: [StewardWordsPredicatesItemOfItem],
-    stewardWordsPredicatesItemMeans :: Text,
-    stewardWordsPredicatesItemMadeBy :: Maybe StewardWordsPredicatesItemMadeBy
-  }
-  deriving (Eq, Show)
-
-instance FromJSON StewardWordsPredicatesItem where parseJSON = withObject "StewardWordsPredicatesItem" (\fields -> StewardWordsPredicatesItem <$> (fields .: "word") <*> (fields .: "of") <*> (fields .: "means") <*> optional fields "madeBy")
-
-instance ToJSON StewardWordsPredicatesItem where toJSON value = Object (KM.fromList (concat [[("word", toJSON (stewardWordsPredicatesItemWord value))], [("of", toJSON (stewardWordsPredicatesItemOf value))], [("means", toJSON (stewardWordsPredicatesItemMeans value))], optionalPair "madeBy" (stewardWordsPredicatesItemMadeBy value)]))
-
-data StewardWordsPredicatesItemMadeBy = StewardWordsPredicatesItemMadeBy
-  { stewardWordsPredicatesItemMadeByJobType :: JobType,
-    stewardWordsPredicatesItemMadeByYields :: Maybe JobYield
-  }
-  deriving (Eq, Show)
-
-instance FromJSON StewardWordsPredicatesItemMadeBy where parseJSON = withObject "StewardWordsPredicatesItemMadeBy" (\fields -> StewardWordsPredicatesItemMadeBy <$> (fields .: "jobType") <*> optional fields "yields")
-
-instance ToJSON StewardWordsPredicatesItemMadeBy where toJSON value = Object (KM.fromList (concat [[("jobType", toJSON (stewardWordsPredicatesItemMadeByJobType value))], optionalPair "yields" (stewardWordsPredicatesItemMadeByYields value)]))
-
-data StewardWordsPredicatesItemOfItem = StewardWordsPredicatesItemOfItemResource | StewardWordsPredicatesItemOfItemContent deriving (Eq, Show)
-
-instance FromJSON StewardWordsPredicatesItemOfItem where parseJSON = \value -> if value == String "resource" then pure StewardWordsPredicatesItemOfItemResource else if value == String "content" then pure StewardWordsPredicatesItemOfItemContent else fail "unknown enumeration member"
-
-instance ToJSON StewardWordsPredicatesItemOfItem where
-  toJSON StewardWordsPredicatesItemOfItemResource = String "resource"
-  toJSON StewardWordsPredicatesItemOfItemContent = String "content"
-
-stewardWordsPredicatesItemOfItemText :: StewardWordsPredicatesItemOfItem -> Text
-stewardWordsPredicatesItemOfItemText StewardWordsPredicatesItemOfItemResource = "resource"
-stewardWordsPredicatesItemOfItemText StewardWordsPredicatesItemOfItemContent = "content"
-
-data StewardWordsPredicatesItemWord = StewardWordsPredicatesItemWordResource | StewardWordsPredicatesItemWordArchived | StewardWordsPredicatesItemWordContent | StewardWordsPredicatesItemWordTextual | StewardWordsPredicatesItemWordText deriving (Eq, Show)
-
-instance FromJSON StewardWordsPredicatesItemWord where parseJSON = \value -> if value == String "resource" then pure StewardWordsPredicatesItemWordResource else if value == String "archived" then pure StewardWordsPredicatesItemWordArchived else if value == String "content" then pure StewardWordsPredicatesItemWordContent else if value == String "textual" then pure StewardWordsPredicatesItemWordTextual else if value == String "text" then pure StewardWordsPredicatesItemWordText else fail "unknown enumeration member"
-
-instance ToJSON StewardWordsPredicatesItemWord where
-  toJSON StewardWordsPredicatesItemWordResource = String "resource"
-  toJSON StewardWordsPredicatesItemWordArchived = String "archived"
-  toJSON StewardWordsPredicatesItemWordContent = String "content"
-  toJSON StewardWordsPredicatesItemWordTextual = String "textual"
-  toJSON StewardWordsPredicatesItemWordText = String "text"
-
-stewardWordsPredicatesItemWordText :: StewardWordsPredicatesItemWord -> Text
-stewardWordsPredicatesItemWordText StewardWordsPredicatesItemWordResource = "resource"
-stewardWordsPredicatesItemWordText StewardWordsPredicatesItemWordArchived = "archived"
-stewardWordsPredicatesItemWordText StewardWordsPredicatesItemWordContent = "content"
-stewardWordsPredicatesItemWordText StewardWordsPredicatesItemWordTextual = "textual"
-stewardWordsPredicatesItemWordText StewardWordsPredicatesItemWordText = "text"

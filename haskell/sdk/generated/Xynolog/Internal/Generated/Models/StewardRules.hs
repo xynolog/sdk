@@ -2,7 +2,7 @@
 -- Regenerate: make generate (codegen/lib/haskell_sdk/haskell_sdk.ml)
 {-# LANGUAGE OverloadedStrings #-}
 
-module Xynolog.Internal.Generated.Models.StewardRules (StewardRules (..), StewardRulesRulesItem (..), StewardRulesRulesItemFor (..), StewardRulesRulesItemForWord (..), stewardRulesRulesItemForWordText, StewardRulesRulesItemHolds (..), StewardRulesRulesItemHoldsWord (..), stewardRulesRulesItemHoldsWordText, StewardRulesRulesItemMake (..), StewardRulesRulesItemRetry (..), StewardRulesRulesItemWhereItem (..), StewardRulesRulesItemWhereItemNot (..), StewardRulesRulesItemWhereItemWord (..), stewardRulesRulesItemWhereItemWordText) where
+module Xynolog.Internal.Generated.Models.StewardRules (StewardRules (..), StewardRulesDefinitionsItem (..), StewardRulesDefinitionsItemWaysItem (..), StewardRulesRulesItem (..), StewardRulesRulesItemFor (..), StewardRulesRulesItemForWord (..), stewardRulesRulesItemForWordText, StewardRulesRulesItemHolds (..), StewardRulesRulesItemMake (..), StewardRulesRulesItemRetry (..)) where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), Value (..), withObject, (.:))
 import Data.Aeson.KeyMap qualified as KM
@@ -10,21 +10,44 @@ import Data.Text (Text)
 import Xynolog.Internal.Codec
 import Xynolog.Internal.Generated.Models.JobType
 import Xynolog.Internal.Generated.Models.JobYield
+import Xynolog.Internal.Generated.Models.StewardRulePart
 
 data StewardRules = StewardRules
   { stewardRulesComment :: Text,
+    stewardRulesDefinitions :: [StewardRulesDefinitionsItem],
     stewardRulesRules :: [StewardRulesRulesItem],
     stewardRulesPauseAfterCount :: Integer
   }
   deriving (Eq, Show)
 
-instance FromJSON StewardRules where parseJSON = withObject "StewardRules" (\fields -> StewardRules <$> (fields .: "$comment") <*> (fields .: "rules") <*> (fields .: "pauseAfterCount"))
+instance FromJSON StewardRules where parseJSON = withObject "StewardRules" (\fields -> StewardRules <$> (fields .: "$comment") <*> (fields .: "definitions") <*> (fields .: "rules") <*> (fields .: "pauseAfterCount"))
 
-instance ToJSON StewardRules where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (stewardRulesComment value))], [("rules", toJSON (stewardRulesRules value))], [("pauseAfterCount", toJSON (stewardRulesPauseAfterCount value))]]))
+instance ToJSON StewardRules where toJSON value = Object (KM.fromList (concat [[("$comment", toJSON (stewardRulesComment value))], [("definitions", toJSON (stewardRulesDefinitions value))], [("rules", toJSON (stewardRulesRules value))], [("pauseAfterCount", toJSON (stewardRulesPauseAfterCount value))]]))
+
+data StewardRulesDefinitionsItem = StewardRulesDefinitionsItem
+  { stewardRulesDefinitionsItemWord :: Text,
+    stewardRulesDefinitionsItemOf :: [Text],
+    stewardRulesDefinitionsItemWays :: [StewardRulesDefinitionsItemWaysItem]
+  }
+  deriving (Eq, Show)
+
+instance FromJSON StewardRulesDefinitionsItem where parseJSON = withObject "StewardRulesDefinitionsItem" (\fields -> StewardRulesDefinitionsItem <$> (fields .: "word") <*> (fields .: "of") <*> (fields .: "ways"))
+
+instance ToJSON StewardRulesDefinitionsItem where toJSON value = Object (KM.fromList (concat [[("word", toJSON (stewardRulesDefinitionsItemWord value))], [("of", toJSON (stewardRulesDefinitionsItemOf value))], [("ways", toJSON (stewardRulesDefinitionsItemWays value))]]))
+
+data StewardRulesDefinitionsItemWaysItem = StewardRulesDefinitionsItemWaysItem
+  { stewardRulesDefinitionsItemWaysItemName :: Text,
+    stewardRulesDefinitionsItemWaysItemWhere :: [StewardRulePart]
+  }
+  deriving (Eq, Show)
+
+instance FromJSON StewardRulesDefinitionsItemWaysItem where parseJSON = withObject "StewardRulesDefinitionsItemWaysItem" (\fields -> StewardRulesDefinitionsItemWaysItem <$> (fields .: "name") <*> (fields .: "where"))
+
+instance ToJSON StewardRulesDefinitionsItemWaysItem where toJSON value = Object (KM.fromList (concat [[("name", toJSON (stewardRulesDefinitionsItemWaysItemName value))], [("where", toJSON (stewardRulesDefinitionsItemWaysItemWhere value))]]))
 
 data StewardRulesRulesItem = StewardRulesRulesItem
   { stewardRulesRulesItemName :: Text,
-    stewardRulesRulesItemWhere :: [StewardRulesRulesItemWhereItem],
+    stewardRulesRulesItemWhere :: [StewardRulePart],
     stewardRulesRulesItemHolds :: StewardRulesRulesItemHolds,
     stewardRulesRulesItemMake :: StewardRulesRulesItemMake,
     stewardRulesRulesItemFor :: StewardRulesRulesItemFor,
@@ -56,7 +79,7 @@ stewardRulesRulesItemForWordText :: StewardRulesRulesItemForWord -> Text
 stewardRulesRulesItemForWordText StewardRulesRulesItemForWordCreator = "creator"
 
 data StewardRulesRulesItemHolds = StewardRulesRulesItemHolds
-  { stewardRulesRulesItemHoldsWord :: StewardRulesRulesItemHoldsWord,
+  { stewardRulesRulesItemHoldsWord :: Text,
     stewardRulesRulesItemHoldsOf :: [Text]
   }
   deriving (Eq, Show)
@@ -64,24 +87,6 @@ data StewardRulesRulesItemHolds = StewardRulesRulesItemHolds
 instance FromJSON StewardRulesRulesItemHolds where parseJSON = withObject "StewardRulesRulesItemHolds" (\fields -> StewardRulesRulesItemHolds <$> (fields .: "word") <*> (fields .: "of"))
 
 instance ToJSON StewardRulesRulesItemHolds where toJSON value = Object (KM.fromList (concat [[("word", toJSON (stewardRulesRulesItemHoldsWord value))], [("of", toJSON (stewardRulesRulesItemHoldsOf value))]]))
-
-data StewardRulesRulesItemHoldsWord = StewardRulesRulesItemHoldsWordResource | StewardRulesRulesItemHoldsWordArchived | StewardRulesRulesItemHoldsWordContent | StewardRulesRulesItemHoldsWordTextual | StewardRulesRulesItemHoldsWordText deriving (Eq, Show)
-
-instance FromJSON StewardRulesRulesItemHoldsWord where parseJSON = \value -> if value == String "resource" then pure StewardRulesRulesItemHoldsWordResource else if value == String "archived" then pure StewardRulesRulesItemHoldsWordArchived else if value == String "content" then pure StewardRulesRulesItemHoldsWordContent else if value == String "textual" then pure StewardRulesRulesItemHoldsWordTextual else if value == String "text" then pure StewardRulesRulesItemHoldsWordText else fail "unknown enumeration member"
-
-instance ToJSON StewardRulesRulesItemHoldsWord where
-  toJSON StewardRulesRulesItemHoldsWordResource = String "resource"
-  toJSON StewardRulesRulesItemHoldsWordArchived = String "archived"
-  toJSON StewardRulesRulesItemHoldsWordContent = String "content"
-  toJSON StewardRulesRulesItemHoldsWordTextual = String "textual"
-  toJSON StewardRulesRulesItemHoldsWordText = String "text"
-
-stewardRulesRulesItemHoldsWordText :: StewardRulesRulesItemHoldsWord -> Text
-stewardRulesRulesItemHoldsWordText StewardRulesRulesItemHoldsWordResource = "resource"
-stewardRulesRulesItemHoldsWordText StewardRulesRulesItemHoldsWordArchived = "archived"
-stewardRulesRulesItemHoldsWordText StewardRulesRulesItemHoldsWordContent = "content"
-stewardRulesRulesItemHoldsWordText StewardRulesRulesItemHoldsWordTextual = "textual"
-stewardRulesRulesItemHoldsWordText StewardRulesRulesItemHoldsWordText = "text"
 
 data StewardRulesRulesItemMake = StewardRulesRulesItemMake
   { stewardRulesRulesItemMakeJobType :: JobType,
@@ -103,38 +108,3 @@ data StewardRulesRulesItemRetry = StewardRulesRulesItemRetry
 instance FromJSON StewardRulesRulesItemRetry where parseJSON = withObject "StewardRulesRulesItemRetry" (\fields -> StewardRulesRulesItemRetry <$> (fields .: "count") <*> (fields .: "everyMs"))
 
 instance ToJSON StewardRulesRulesItemRetry where toJSON value = Object (KM.fromList (concat [[("count", toJSON (stewardRulesRulesItemRetryCount value))], [("everyMs", toJSON (stewardRulesRulesItemRetryEveryMs value))]]))
-
-data StewardRulesRulesItemWhereItem = StewardRulesRulesItemWhereItem
-  { stewardRulesRulesItemWhereItemNot :: Maybe StewardRulesRulesItemWhereItemNot,
-    stewardRulesRulesItemWhereItemWord :: StewardRulesRulesItemWhereItemWord,
-    stewardRulesRulesItemWhereItemOf :: [Text]
-  }
-  deriving (Eq, Show)
-
-instance FromJSON StewardRulesRulesItemWhereItem where parseJSON = withObject "StewardRulesRulesItemWhereItem" (\fields -> StewardRulesRulesItemWhereItem <$> optional fields "not" <*> (fields .: "word") <*> (fields .: "of"))
-
-instance ToJSON StewardRulesRulesItemWhereItem where toJSON value = Object (KM.fromList (concat [optionalPair "not" (stewardRulesRulesItemWhereItemNot value), [("word", toJSON (stewardRulesRulesItemWhereItemWord value))], [("of", toJSON (stewardRulesRulesItemWhereItemOf value))]]))
-
-data StewardRulesRulesItemWhereItemNot = StewardRulesRulesItemWhereItemNotTrue deriving (Eq, Show)
-
-instance FromJSON StewardRulesRulesItemWhereItemNot where parseJSON = \value -> if value == Bool True then pure StewardRulesRulesItemWhereItemNotTrue else fail "unknown enumeration member"
-
-instance ToJSON StewardRulesRulesItemWhereItemNot where toJSON StewardRulesRulesItemWhereItemNotTrue = Bool True
-
-data StewardRulesRulesItemWhereItemWord = StewardRulesRulesItemWhereItemWordResource | StewardRulesRulesItemWhereItemWordArchived | StewardRulesRulesItemWhereItemWordContent | StewardRulesRulesItemWhereItemWordTextual | StewardRulesRulesItemWhereItemWordText deriving (Eq, Show)
-
-instance FromJSON StewardRulesRulesItemWhereItemWord where parseJSON = \value -> if value == String "resource" then pure StewardRulesRulesItemWhereItemWordResource else if value == String "archived" then pure StewardRulesRulesItemWhereItemWordArchived else if value == String "content" then pure StewardRulesRulesItemWhereItemWordContent else if value == String "textual" then pure StewardRulesRulesItemWhereItemWordTextual else if value == String "text" then pure StewardRulesRulesItemWhereItemWordText else fail "unknown enumeration member"
-
-instance ToJSON StewardRulesRulesItemWhereItemWord where
-  toJSON StewardRulesRulesItemWhereItemWordResource = String "resource"
-  toJSON StewardRulesRulesItemWhereItemWordArchived = String "archived"
-  toJSON StewardRulesRulesItemWhereItemWordContent = String "content"
-  toJSON StewardRulesRulesItemWhereItemWordTextual = String "textual"
-  toJSON StewardRulesRulesItemWhereItemWordText = String "text"
-
-stewardRulesRulesItemWhereItemWordText :: StewardRulesRulesItemWhereItemWord -> Text
-stewardRulesRulesItemWhereItemWordText StewardRulesRulesItemWhereItemWordResource = "resource"
-stewardRulesRulesItemWhereItemWordText StewardRulesRulesItemWhereItemWordArchived = "archived"
-stewardRulesRulesItemWhereItemWordText StewardRulesRulesItemWhereItemWordContent = "content"
-stewardRulesRulesItemWhereItemWordText StewardRulesRulesItemWhereItemWordTextual = "textual"
-stewardRulesRulesItemWhereItemWordText StewardRulesRulesItemWhereItemWordText = "text"

@@ -31,55 +31,75 @@ struct NumberedServiceTextRow: Sendable {
 /// Every text's function, called with each placeholder its own name and a number in the digits its table states, beside the table and the place of the text it fills. Each that takes no number.
 let serviceTextRows: [ServiceTextRow] = [
   ServiceTextRow(
-    function: "archivistLayoutStackInference", table: "archivist/layout.json",
-    place: ["stack", "inference"],
-    filled: archivistLayoutStackInference(inferenceName: "{inferenceName}")),
+    function: "archivistDerivedFilesViewPath", table: "archivist/derived.json",
+    place: ["files", "view", "path"],
+    filled: archivistDerivedFilesViewPath(shard: "{shard}", resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "archivistDerivedFilesStorageUriPath", table: "archivist/derived.json",
+    place: ["files", "storageUri", "path"],
+    filled: archivistDerivedFilesStorageUriPath(shard: "{shard}", uriHash: "{uriHash}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesInferencePath", table: "archivist/layout.json",
+    place: ["files", "inference", "path"],
+    filled: archivistLayoutFilesInferencePath(inferenceName: "{inferenceName}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesResourceEventsPath", table: "archivist/layout.json",
+    place: ["files", "resourceEvents", "path"],
+    filled: archivistLayoutFilesResourceEventsPath(
+      shard: "{shard}", resourceId: "{resourceId}", eventFile: "{eventFile}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesVocabularyEventsPath", table: "archivist/layout.json",
+    place: ["files", "vocabularyEvents", "path"],
+    filled: archivistLayoutFilesVocabularyEventsPath(eventFile: "{eventFile}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesPrincipalEventsPath", table: "archivist/layout.json",
+    place: ["files", "principalEvents", "path"],
+    filled: archivistLayoutFilesPrincipalEventsPath(
+      shard: "{shard}", didHash: "{didHash}", eventFile: "{eventFile}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesConversationEventsPath", table: "archivist/layout.json",
+    place: ["files", "conversationEvents", "path"],
+    filled: archivistLayoutFilesConversationEventsPath(
+      shard: "{shard}", conversationId: "{conversationId}", eventFile: "{eventFile}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesMessagePath", table: "archivist/layout.json",
+    place: ["files", "message", "path"],
+    filled: archivistLayoutFilesMessagePath(
+      shard: "{shard}", conversationId: "{conversationId}", resourceId: "{resourceId}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesGivenTextPath", table: "archivist/layout.json",
+    place: ["files", "givenText", "path"],
+    filled: archivistLayoutFilesGivenTextPath(contentChecksum: "{contentChecksum}")),
+  ServiceTextRow(
+    function: "archivistLayoutFilesAnchoredTextPath", table: "archivist/layout.json",
+    place: ["files", "anchoredText", "path"],
+    filled: archivistLayoutFilesAnchoredTextPath(
+      shard: "{shard}", resourceId: "{resourceId}", contentChecksum: "{contentChecksum}")),
   ServiceTextRow(
     function: "archivistLayoutStreamsResourceName", table: "archivist/layout.json",
     place: ["streams", "resource", "name"],
     filled: archivistLayoutStreamsResourceName(resourceId: "{resourceId}")),
   ServiceTextRow(
-    function: "archivistLayoutStreamsResourcePath", table: "archivist/layout.json",
-    place: ["streams", "resource", "path"],
-    filled: archivistLayoutStreamsResourcePath(shard: "{shard}", resourceId: "{resourceId}")),
+    function: "archivistLayoutStreamsResourceDirectory", table: "archivist/layout.json",
+    place: ["streams", "resource", "directory"],
+    filled: archivistLayoutStreamsResourceDirectory(shard: "{shard}", resourceId: "{resourceId}")),
   ServiceTextRow(
     function: "archivistLayoutStreamsPrincipalName", table: "archivist/layout.json",
     place: ["streams", "principal", "name"],
     filled: archivistLayoutStreamsPrincipalName(principalDid: "{principalDid}")),
   ServiceTextRow(
-    function: "archivistLayoutStreamsPrincipalPath", table: "archivist/layout.json",
-    place: ["streams", "principal", "path"],
-    filled: archivistLayoutStreamsPrincipalPath(shard: "{shard}", didHash: "{didHash}")),
+    function: "archivistLayoutStreamsPrincipalDirectory", table: "archivist/layout.json",
+    place: ["streams", "principal", "directory"],
+    filled: archivistLayoutStreamsPrincipalDirectory(shard: "{shard}", didHash: "{didHash}")),
   ServiceTextRow(
     function: "archivistLayoutStreamsConversationName", table: "archivist/layout.json",
     place: ["streams", "conversation", "name"],
     filled: archivistLayoutStreamsConversationName(conversationId: "{conversationId}")),
   ServiceTextRow(
-    function: "archivistLayoutStreamsConversationPath", table: "archivist/layout.json",
-    place: ["streams", "conversation", "path"],
-    filled: archivistLayoutStreamsConversationPath(
+    function: "archivistLayoutStreamsConversationDirectory", table: "archivist/layout.json",
+    place: ["streams", "conversation", "directory"],
+    filled: archivistLayoutStreamsConversationDirectory(
       shard: "{shard}", conversationId: "{conversationId}")),
-  ServiceTextRow(
-    function: "archivistLayoutChosenFilesMessagePath", table: "archivist/layout.json",
-    place: ["chosenFiles", "message", "path"],
-    filled: archivistLayoutChosenFilesMessagePath(
-      shard: "{shard}", conversationId: "{conversationId}", resourceId: "{resourceId}")),
-  ServiceTextRow(
-    function: "archivistLayoutChosenFilesGivenTextPath", table: "archivist/layout.json",
-    place: ["chosenFiles", "givenText", "path"],
-    filled: archivistLayoutChosenFilesGivenTextPath(contentChecksum: "{contentChecksum}")),
-  ServiceTextRow(
-    function: "archivistLayoutChosenFilesAnchoredTextPath", table: "archivist/layout.json",
-    place: ["chosenFiles", "anchoredText", "path"],
-    filled: archivistLayoutChosenFilesAnchoredTextPath(
-      shard: "{shard}", resourceId: "{resourceId}", contentChecksum: "{contentChecksum}")),
-  ServiceTextRow(
-    function: "archivistLayoutViewPath", table: "archivist/layout.json", place: ["view", "path"],
-    filled: archivistLayoutViewPath(shard: "{shard}", resourceId: "{resourceId}")),
-  ServiceTextRow(
-    function: "archivistLayoutStorageUriIndexPath", table: "archivist/layout.json",
-    place: ["storageUriIndex", "path"],
-    filled: archivistLayoutStorageUriIndexPath(shard: "{shard}", uriHash: "{uriHash}")),
   ServiceTextRow(
     function: "archivistMessagesBootNoProjectFile", table: "archivist/messages.json",
     place: ["boot", "0", "refusal"], filled: archivistMessagesBootNoProjectFile()),

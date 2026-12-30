@@ -716,6 +716,169 @@ type ArchivistConversationFileCases struct {
 	Given    []ArchivistConversationFileCasesGivenItem    `json:"given"`
 }
 
+// ArchivistEventRuleCasesView is view of ArchivistEventRuleCases's model.
+type ArchivistEventRuleCasesView struct {
+	View json.RawMessage `json:"view"`
+}
+
+// ArchivistEventRuleCasesVocabulary is vocabulary of
+// ArchivistEventRuleCases's model.
+type ArchivistEventRuleCasesVocabulary struct {
+	EntityTypes json.RawMessage `json:"entityTypes"`
+	TagSchemas  json.RawMessage `json:"tagSchemas"`
+}
+
+// ArchivistEventRuleCasesConversation is conversation of
+// ArchivistEventRuleCases's model.
+type ArchivistEventRuleCasesConversation struct {
+	Conversation json.RawMessage   `json:"conversation"`
+	Runs         []json.RawMessage `json:"runs"`
+}
+
+// ArchivistEventRuleCasesMisfit is misfit of ArchivistEventRuleCases's model.
+type ArchivistEventRuleCasesMisfit struct {
+	DoesNotFit bool `json:"doesNotFit"`
+}
+
+// ArchivistEventRuleCasesComesTo is comes_to of ArchivistEventRuleCases's
+// model: one of its members, the field of the one it is set.
+type ArchivistEventRuleCasesComesTo struct {
+	View         *ArchivistEventRuleCasesView
+	Vocabulary   *ArchivistEventRuleCasesVocabulary
+	Conversation *ArchivistEventRuleCasesConversation
+	Misfit       *ArchivistEventRuleCasesMisfit
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ArchivistEventRuleCasesComesTo) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"view"}, stated: []string{"view"}, into: &v.View},
+		{kind: kindObject, required: []string{"entityTypes", "tagSchemas"}, stated: []string{"entityTypes", "tagSchemas"}, into: &v.Vocabulary},
+		{kind: kindObject, required: []string{"conversation", "runs"}, stated: []string{"conversation", "runs"}, into: &v.Conversation},
+		{kind: kindObject, required: []string{"doesNotFit"}, stated: []string{"doesNotFit"}, fixed: map[string]string{"doesNotFit": "true"}, into: &v.Misfit},
+	})
+}
+
+// ArchivistEventRuleCasesCasesItem is cases_item of ArchivistEventRuleCases's
+// model.
+type ArchivistEventRuleCasesCasesItem struct {
+	Why     string                         `json:"why"`
+	Events  []json.RawMessage              `json:"events"`
+	ComesTo ArchivistEventRuleCasesComesTo `json:"comesTo"`
+}
+
+// ArchivistEventRuleCases is the table, as its schema's model states it.
+type ArchivistEventRuleCases struct {
+	Comment string                             `json:"$comment"`
+	Cases   []ArchivistEventRuleCasesCasesItem `json:"cases"`
+}
+
+// ArchivistExampleCasesContentItem is content_item of ArchivistExampleCases's
+// model.
+type ArchivistExampleCasesContentItem struct {
+	Path string `json:"path"`
+	Text string `json:"text"`
+}
+
+// ArchivistExampleCasesFilesItem is files_item of ArchivistExampleCases's
+// model.
+type ArchivistExampleCasesFilesItem struct {
+	Path  string          `json:"path"`
+	Text  string          `json:"text"`
+	Value json.RawMessage `json:"value,omitempty"`
+}
+
+// ArchivistExampleCasesDerivedItem is derived_item of ArchivistExampleCases's
+// model.
+type ArchivistExampleCasesDerivedItem struct {
+	Path  string          `json:"path"`
+	Value json.RawMessage `json:"value"`
+}
+
+// ArchivistExampleCasesConversationsItem is conversations_item of
+// ArchivistExampleCases's model.
+type ArchivistExampleCasesConversationsItem struct {
+	Conversation json.RawMessage   `json:"conversation"`
+	Runs         []json.RawMessage `json:"runs"`
+}
+
+// ArchivistExampleCasesCasesItem is cases_item of ArchivistExampleCases's
+// model.
+type ArchivistExampleCasesCasesItem struct {
+	Why           string                                   `json:"why"`
+	Content       []ArchivistExampleCasesContentItem       `json:"content"`
+	Files         []ArchivistExampleCasesFilesItem         `json:"files"`
+	Derived       []ArchivistExampleCasesDerivedItem       `json:"derived"`
+	Conversations []ArchivistExampleCasesConversationsItem `json:"conversations"`
+}
+
+// ArchivistExampleCases is the table, as its schema's model states it.
+type ArchivistExampleCases struct {
+	Comment string                           `json:"$comment"`
+	Cases   []ArchivistExampleCasesCasesItem `json:"cases"`
+}
+
+// ArchivistLeanEventRuleCasesView is view of ArchivistLeanEventRuleCases's
+// model.
+type ArchivistLeanEventRuleCasesView struct {
+	View json.RawMessage `json:"view"`
+}
+
+// ArchivistLeanEventRuleCasesVocabulary is vocabulary of
+// ArchivistLeanEventRuleCases's model.
+type ArchivistLeanEventRuleCasesVocabulary struct {
+	EntityTypes json.RawMessage `json:"entityTypes"`
+	TagSchemas  json.RawMessage `json:"tagSchemas"`
+}
+
+// ArchivistLeanEventRuleCasesConversation is conversation of
+// ArchivistLeanEventRuleCases's model.
+type ArchivistLeanEventRuleCasesConversation struct {
+	Conversation json.RawMessage   `json:"conversation"`
+	Runs         []json.RawMessage `json:"runs"`
+}
+
+// ArchivistLeanEventRuleCasesMisfit is misfit of
+// ArchivistLeanEventRuleCases's model.
+type ArchivistLeanEventRuleCasesMisfit struct {
+	DoesNotFit bool `json:"doesNotFit"`
+}
+
+// ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo is
+// archivist_event_rule_cases_comes_to of ArchivistLeanEventRuleCases's model:
+// one of its members, the field of the one it is set.
+type ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo struct {
+	View         *ArchivistLeanEventRuleCasesView
+	Vocabulary   *ArchivistLeanEventRuleCasesVocabulary
+	Conversation *ArchivistLeanEventRuleCasesConversation
+	Misfit       *ArchivistLeanEventRuleCasesMisfit
+}
+
+// UnmarshalJSON reads v as the one of its members raw is.
+func (v *ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo) UnmarshalJSON(raw []byte) error {
+	return oneOf(raw, []member{
+		{kind: kindObject, required: []string{"view"}, stated: []string{"view"}, into: &v.View},
+		{kind: kindObject, required: []string{"entityTypes", "tagSchemas"}, stated: []string{"entityTypes", "tagSchemas"}, into: &v.Vocabulary},
+		{kind: kindObject, required: []string{"conversation", "runs"}, stated: []string{"conversation", "runs"}, into: &v.Conversation},
+		{kind: kindObject, required: []string{"doesNotFit"}, stated: []string{"doesNotFit"}, fixed: map[string]string{"doesNotFit": "true"}, into: &v.Misfit},
+	})
+}
+
+// ArchivistLeanEventRuleCasesCasesItem is cases_item of
+// ArchivistLeanEventRuleCases's model.
+type ArchivistLeanEventRuleCasesCasesItem struct {
+	Why     string                                                    `json:"why"`
+	Axioms  []string                                                  `json:"axioms"`
+	Events  []json.RawMessage                                         `json:"events"`
+	ComesTo ArchivistLeanEventRuleCasesArchivistEventRuleCasesComesTo `json:"comesTo"`
+}
+
+// ArchivistLeanEventRuleCases is the table, as its schema's model states it.
+type ArchivistLeanEventRuleCases struct {
+	Comment string                                 `json:"$comment"`
+	Cases   []ArchivistLeanEventRuleCasesCasesItem `json:"cases"`
+}
+
 // ArchivistShardCasesCasesItem is cases_item of ArchivistShardCases's model.
 type ArchivistShardCasesCasesItem struct {
 	Why   string `json:"why"`
@@ -7059,41 +7222,34 @@ type StewardPauseCases struct {
 	Cases   []StewardPauseCasesCasesItem `json:"cases"`
 }
 
-// StewardRuleCasesStewardRulesWord is steward_rules_word of
-// StewardRuleCases's model.
-type StewardRuleCasesStewardRulesWord string
-
-// The values of StewardRuleCasesStewardRulesWord.
-const (
-	StewardRuleCasesStewardRulesWordResource StewardRuleCasesStewardRulesWord = "resource"
-	StewardRuleCasesStewardRulesWordArchived StewardRuleCasesStewardRulesWord = "archived"
-	StewardRuleCasesStewardRulesWordContent  StewardRuleCasesStewardRulesWord = "content"
-	StewardRuleCasesStewardRulesWordTextual  StewardRuleCasesStewardRulesWord = "textual"
-	StewardRuleCasesStewardRulesWordText     StewardRuleCasesStewardRulesWord = "text"
-)
-
-// Valid is whether e is one of StewardRuleCasesStewardRulesWord's values.
-func (e StewardRuleCasesStewardRulesWord) Valid() bool {
-	switch e {
-	case StewardRuleCasesStewardRulesWordResource, StewardRuleCasesStewardRulesWordArchived, StewardRuleCasesStewardRulesWordContent, StewardRuleCasesStewardRulesWordTextual, StewardRuleCasesStewardRulesWordText:
-		return true
-	}
-	return false
+// StewardRuleCasesStewardRulePart is steward_rule_part of StewardRuleCases's
+// model.
+type StewardRuleCasesStewardRulePart struct {
+	Not  *bool    `json:"not,omitempty"`
+	Word string   `json:"word"`
+	Of   []string `json:"of"`
 }
 
-// StewardRuleCasesStewardRulesWhereItem is steward_rules_where_item of
+// StewardRuleCasesStewardRulesWaysItem is steward_rules_ways_item of
 // StewardRuleCases's model.
-type StewardRuleCasesStewardRulesWhereItem struct {
-	Not  *bool                            `json:"not,omitempty"`
-	Word StewardRuleCasesStewardRulesWord `json:"word"`
-	Of   []string                         `json:"of"`
+type StewardRuleCasesStewardRulesWaysItem struct {
+	Name  string                            `json:"name"`
+	Where []StewardRuleCasesStewardRulePart `json:"where"`
+}
+
+// StewardRuleCasesStewardRulesDefinitionsItem is
+// steward_rules_definitions_item of StewardRuleCases's model.
+type StewardRuleCasesStewardRulesDefinitionsItem struct {
+	Word string                                 `json:"word"`
+	Of   []string                               `json:"of"`
+	Ways []StewardRuleCasesStewardRulesWaysItem `json:"ways"`
 }
 
 // StewardRuleCasesStewardRulesHolds is steward_rules_holds of
 // StewardRuleCases's model.
 type StewardRuleCasesStewardRulesHolds struct {
-	Word StewardRuleCasesStewardRulesWord `json:"word"`
-	Of   []string                         `json:"of"`
+	Word string   `json:"word"`
+	Of   []string `json:"of"`
 }
 
 // StewardRuleCasesJobType is job_type of StewardRuleCases's model.
@@ -7157,12 +7313,12 @@ type StewardRuleCasesStewardRulesRetry struct {
 // StewardRuleCasesStewardRulesRulesItem is steward_rules_rules_item of
 // StewardRuleCases's model.
 type StewardRuleCasesStewardRulesRulesItem struct {
-	Name  string                                  `json:"name"`
-	Where []StewardRuleCasesStewardRulesWhereItem `json:"where"`
-	Holds StewardRuleCasesStewardRulesHolds       `json:"holds"`
-	Make  StewardRuleCasesStewardRulesMake        `json:"make"`
-	For   StewardRuleCasesStewardRulesFor         `json:"for"`
-	Retry StewardRuleCasesStewardRulesRetry       `json:"retry"`
+	Name  string                            `json:"name"`
+	Where []StewardRuleCasesStewardRulePart `json:"where"`
+	Holds StewardRuleCasesStewardRulesHolds `json:"holds"`
+	Make  StewardRuleCasesStewardRulesMake  `json:"make"`
+	For   StewardRuleCasesStewardRulesFor   `json:"for"`
+	Retry StewardRuleCasesStewardRulesRetry `json:"retry"`
 }
 
 // StewardRuleCasesDisplay is display of StewardRuleCases's model.
@@ -7197,9 +7353,10 @@ type StewardRuleCasesCasesItem struct {
 
 // StewardRuleCases is the table, as its schema's model states it.
 type StewardRuleCases struct {
-	Comment string                                  `json:"$comment"`
-	Rules   []StewardRuleCasesStewardRulesRulesItem `json:"rules"`
-	Cases   []StewardRuleCasesCasesItem             `json:"cases"`
+	Comment     string                                        `json:"$comment"`
+	Definitions []StewardRuleCasesStewardRulesDefinitionsItem `json:"definitions"`
+	Rules       []StewardRuleCasesStewardRulesRulesItem       `json:"rules"`
+	Cases       []StewardRuleCasesCasesItem                   `json:"cases"`
 }
 
 // TextAnchoredTextCasesTaken is taken of TextAnchoredTextCases's model.

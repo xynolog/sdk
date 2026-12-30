@@ -30,7 +30,14 @@ const resource: ResourceDescriptor & { content: string } = {
   created: '2024-01-01T00:00:00Z',
   entityTypes: [],
   archived: false,
-  representations: [{ mediaType: 'text/plain', byteSize: 10, rel: 'display' }],
+  representations: [
+    {
+      mediaType: 'text/plain',
+      checksum: 'a'.repeat(64),
+      byteSize: 10,
+      rel: 'display',
+    },
+  ],
   content: 'Policy content.',
 };
 const annotations = {

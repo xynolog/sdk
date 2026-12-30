@@ -222,6 +222,27 @@ let tables : (string * (Coverage_sdk.t -> coverage)) list =
           Absent
             "The Archivist chooses where a message's file and a given text's \
              go; no SDK names or reads either place." );
+    ( "archivist/event-rule-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist's own: no SDK adds up what the events of a record \
+             change." );
+    ( "archivist/example-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist's own: no SDK writes or reads a knowledge base's \
+             folder." );
+    ( "archivist/lean-event-rule-cases.json",
+      function
+      | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml
+      | Swift ->
+          Absent
+            "The Archivist's own: no SDK adds up what the events of a record \
+             change." );
     ( "archivist/shard-cases.json",
       function
       | Typescript | Python | Rust | Go | Csharp | Haskell | Kotlin | Ocaml

@@ -247,8 +247,8 @@ internal object TracedSending {
         val answers = listOf(
             EMIT_ON_BUS.path to "{}",
             UPLOAD_RESOURCE.path to """{"resourceId":"res-2"}""",
-            ADDED_TO to """{"representation":{"mediaType":"application/vnd.apple.drawing"}}""",
-            TEXT_ADDED_TO to """{"representation":{"mediaType":"application/vnd.xynolog.anchored-text+json"}}""",
+            ADDED_TO to """{"representation":{"mediaType":"application/vnd.apple.drawing","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}}""",
+            TEXT_ADDED_TO to """{"representation":{"mediaType":"application/vnd.xynolog.anchored-text+json","checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}}""",
             READ_FROM to "strokes",
             TEXT_READ_FROM to """{"declined":"encrypted"}""",
             PUT_TO to """{"resourceId":"res-3"}""",

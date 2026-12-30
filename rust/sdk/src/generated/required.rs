@@ -8977,6 +8977,69 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "DerivedFile",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["what", "path", "schema"],
+            members: &[
+                (
+                    "path",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                (
+                    "shardedBy",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("resourceId"), Listed::Text("uri")]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "what",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                            Term::Step(Step {
+                                of: &[
+                                    (0, 8),
+                                    (14, 31),
+                                    (33, 159),
+                                    (161, 5759),
+                                    (5761, 8191),
+                                    (8203, 8231),
+                                    (8234, 8238),
+                                    (8240, 8286),
+                                    (8288, 12287),
+                                    (12289, 65278),
+                                    (65280, 1114111),
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["path", "schema", "shardedBy", "what"]),
+            ..NONE
+        },
+    ),
+    (
         "DerivedTextMediaType",
         Shape {
             kinds: Some(&[Kind::String]),
@@ -16787,6 +16850,124 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "KnowledgeBaseFile",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &[
+                "what",
+                "path",
+                "encoding",
+                "writtenBy",
+                "change",
+                "required",
+            ],
+            members: &[
+                (
+                    "change",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[
+                            Listed::Text("appended"),
+                            Listed::Text("writtenOver"),
+                            Listed::Text("never"),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "encoding",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[
+                            Listed::Text("yaml"),
+                            Listed::Text("json"),
+                            Listed::Text("jsonLines"),
+                            Listed::Text("text"),
+                            Listed::Text("bytes"),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "path",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        min_length: Some(1),
+                        ..NONE
+                    },
+                ),
+                ("required", of(&[Kind::Boolean])),
+                (
+                    "shardedBy",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[
+                            Listed::Text("resourceId"),
+                            Listed::Text("conversationId"),
+                            Listed::Text("principalDid"),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "what",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                            Term::Step(Step {
+                                of: &[
+                                    (0, 8),
+                                    (14, 31),
+                                    (33, 159),
+                                    (161, 5759),
+                                    (5761, 8191),
+                                    (8203, 8231),
+                                    (8234, 8238),
+                                    (8240, 8286),
+                                    (8288, 12287),
+                                    (12289, 65278),
+                                    (65280, 1114111),
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "writtenBy",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        enumeration: Some(&[Listed::Text("archivist"), Listed::Text("person")]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&[
+                "change",
+                "encoding",
+                "path",
+                "required",
+                "schema",
+                "shardedBy",
+                "what",
+                "writtenBy",
+            ]),
+            ..NONE
+        },
+    ),
+    (
         "KnowledgeBaseStatus",
         Shape {
             kinds: Some(&[Kind::Object]),
@@ -17331,6 +17512,47 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
             kinds: Some(&[Kind::Object]),
             values: Some(&reference("PersistedEventId")),
             names: Some(&reference("ResourceId")),
+            ..NONE
+        },
+    ),
+    (
+        "LeanAxioms",
+        Shape {
+            kinds: Some(&[Kind::Array]),
+            min_items: Some(1),
+            items: Some(&Shape {
+                kinds: Some(&[Kind::String]),
+                pattern: Some(&[
+                    Term::Step(Step {
+                        of: &[(0, 1114111)],
+                        min: 0,
+                        max: None,
+                    }),
+                    Term::Step(Step {
+                        of: &[
+                            (0, 8),
+                            (14, 31),
+                            (33, 159),
+                            (161, 5759),
+                            (5761, 8191),
+                            (8203, 8231),
+                            (8234, 8238),
+                            (8240, 8286),
+                            (8288, 12287),
+                            (12289, 65278),
+                            (65280, 1114111),
+                        ],
+                        min: 1,
+                        max: Some(1),
+                    }),
+                    Term::Step(Step {
+                        of: &[(0, 1114111)],
+                        min: 0,
+                        max: None,
+                    }),
+                ]),
+                ..NONE
+            }),
             ..NONE
         },
     ),
@@ -19888,6 +20110,72 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         },
     ),
     (
+        "PathHole",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["name", "what", "schema"],
+            members: &[
+                (
+                    "name",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(97, 122)],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(65, 90), (97, 122)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "what",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                            Term::Step(Step {
+                                of: &[
+                                    (0, 8),
+                                    (14, 31),
+                                    (33, 159),
+                                    (161, 5759),
+                                    (5761, 8191),
+                                    (8203, 8231),
+                                    (8234, 8238),
+                                    (8240, 8286),
+                                    (8288, 12287),
+                                    (12289, 65278),
+                                    (65280, 1114111),
+                                ],
+                                min: 1,
+                                max: Some(1),
+                            }),
+                            Term::Step(Step {
+                                of: &[(0, 1114111)],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["name", "schema", "what"]),
+            ..NONE
+        },
+    ),
+    (
         "PdfClass",
         Shape {
             kinds: Some(&[Kind::String]),
@@ -21345,7 +21633,7 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
         "Representation",
         Shape {
             kinds: Some(&[Kind::Object]),
-            required: &["mediaType"],
+            required: &["mediaType", "checksum"],
             members: &[
                 ("@id", of(&[Kind::String])),
                 ("@type", reference("OneOrMoreStrings")),
@@ -26227,6 +26515,72 @@ pub(crate) const SCHEMAS: &[(&str, Shape)] = &[
                 ),
             ],
             closed: Some(&["knowledgeBases", "shared"]),
+            ..NONE
+        },
+    ),
+    (
+        "StewardRulePart",
+        Shape {
+            kinds: Some(&[Kind::Object]),
+            required: &["word", "of"],
+            members: &[
+                (
+                    "not",
+                    Shape {
+                        kinds: Some(&[Kind::Boolean]),
+                        enumeration: Some(&[Listed::Boolean(true)]),
+                        ..NONE
+                    },
+                ),
+                (
+                    "of",
+                    Shape {
+                        kinds: Some(&[Kind::Array]),
+                        min_items: Some(1),
+                        items: Some(&Shape {
+                            kinds: Some(&[Kind::String]),
+                            pattern: Some(&[Term::Step(Step {
+                                of: &[(97, 122)],
+                                min: 1,
+                                max: Some(1),
+                            })]),
+                            ..NONE
+                        }),
+                        ..NONE
+                    },
+                ),
+                (
+                    "word",
+                    Shape {
+                        kinds: Some(&[Kind::String]),
+                        pattern: Some(&[
+                            Term::Step(Step {
+                                of: &[(97, 122)],
+                                min: 1,
+                                max: None,
+                            }),
+                            Term::Group(Group {
+                                either: &[&[
+                                    Term::Step(Step {
+                                        of: &[(45, 45)],
+                                        min: 1,
+                                        max: Some(1),
+                                    }),
+                                    Term::Step(Step {
+                                        of: &[(97, 122)],
+                                        min: 1,
+                                        max: None,
+                                    }),
+                                ]],
+                                min: 0,
+                                max: None,
+                            }),
+                        ]),
+                        ..NONE
+                    },
+                ),
+            ],
+            closed: Some(&["not", "of", "word"]),
             ..NONE
         },
     ),

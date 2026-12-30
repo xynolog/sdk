@@ -81,8 +81,10 @@ fn every_number_a_union_holds_is_written_as_the_table_says() {
 
 #[test]
 fn every_number_an_open_member_carries_is_written_as_the_table_says() {
-    let failed =
-        every_case_written_back_as::<Representation>(r#"{"mediaType":"text/plain","seen":"#, "}");
+    let failed = every_case_written_back_as::<Representation>(
+        r#"{"checksum":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","mediaType":"text/plain","seen":"#,
+        "}",
+    );
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 

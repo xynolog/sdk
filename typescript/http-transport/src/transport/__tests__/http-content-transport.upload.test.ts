@@ -1688,6 +1688,7 @@ describe("a file's anchored text added to its resource, outside a browser", () =
   const ANSWER = {
     representation: {
       mediaType: PACKED,
+      checksum: 'a'.repeat(64),
       rel: 'anchored-text',
       contentChecksum: READ_FROM,
     },

@@ -51,7 +51,7 @@ interface Props {
   content: string | undefined;
   /** The media type of the resource's display; `undefined` when it has none, and then nothing is previewed. */
   mimeType: string | undefined;
-  /** The checksum of the resource's display, the file its download link offers; `undefined` when it states none, and then the link stays disabled. */
+  /** The checksum of the resource's display, the file its download link offers; `undefined` when it has none, and then the link stays disabled. */
   checksum: string | undefined;
   resourceUri: ResourceId;
   annotations: AnnotationsCollection;

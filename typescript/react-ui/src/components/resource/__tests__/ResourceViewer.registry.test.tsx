@@ -59,7 +59,9 @@ const base = (): ViewerProps =>
       '@id': 'res-1',
       name: 'Doc',
       content: 'the-body',
-      representations: [{ mediaType: 'text/plain', rel: 'display' }],
+      representations: [
+        { mediaType: 'text/plain', checksum: 'a'.repeat(64), rel: 'display' },
+      ],
     },
     annotations: emptyAnnotations,
     session: fakeSession(),
@@ -72,7 +74,9 @@ describe('ResourceViewer — a resource with no display', () => {
       ...props,
       resource: {
         ...props.resource,
-        representations: [{ mediaType: 'text/plain', rel: 'source' }],
+        representations: [
+          { mediaType: 'text/plain', checksum: 'a'.repeat(64), rel: 'source' },
+        ],
       },
     };
   };

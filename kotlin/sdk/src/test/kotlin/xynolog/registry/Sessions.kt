@@ -61,6 +61,7 @@ private fun resourceOf(payload: JsonObject): String = payload.getValue("resource
 /** A resource's display, in `mediaType`. */
 private fun displayIn(mediaType: String): JsonObject = buildJsonObject {
     put("mediaType", mediaType)
+    put("checksum", "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
     put("rel", RepresentationRel.Display.value)
 }
 

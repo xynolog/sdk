@@ -76,7 +76,7 @@ describe('useMediaUrl', () => {
     expect(result.current).toEqual({ url: undefined, loading: false });
   });
 
-  it('asks nothing for a file with no checksum', () => {
+  it('asks nothing for a resource with no display', () => {
     const mediaUrl = vi.fn<Ask>(never);
     const client = clientOf(mediaUrl);
     const { result } = renderHook(() =>
@@ -148,7 +148,7 @@ describe('useMediaUrl: every render answers for its own inputs', () => {
 
   it.each([
     ['a client with no gateway', { client: BARE }],
-    ['a file with no checksum', { checksum: undefined }],
+    ['a resource with no display', { checksum: undefined }],
   ])('never returns an address for %s', async (_what, next) => {
     const { given } = await heldOne(
       vi.fn<Ask>().mockResolvedValue(made('one')),

@@ -176,7 +176,10 @@ private func registryResource(_ id: ResourceId) throws -> ResourceDescriptor {
       "@context": .string("https://schema.org"), "@id": .string(id.value),
       "name": .string("Resource"),
       "representations": .array([
-        .object(["mediaType": .string("text/plain"), "rel": .string("display")])
+        .object([
+          "mediaType": .string("text/plain"), "checksum": .string("9f86d081"),
+          "rel": .string("display"),
+        ])
       ]),
     ]))
 }

@@ -230,7 +230,7 @@ final class ClientTest {
     @Test
     void aCloneIsMadeFromItsTokenFromJava() throws Exception {
         try (Opened opened = new Opened()) {
-            String source = "{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\",\"representations\":[{\"mediaType\":\"text/markdown\",\"rel\":\"display\"}]}";
+            String source = "{\"@context\":\"https://schema.org\",\"@id\":\"res-1\",\"name\":\"A resource\",\"representations\":[{\"mediaType\":\"text/markdown\",\"checksum\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"rel\":\"display\"}]}";
             opened.gateway.answer = body -> reply("yield:clone-resource-result", "{\"response\":{\"sourceResource\":" + source + ",\"expiresAt\":\"2030-01-01T00:00:00.000Z\"}}", body);
             String place = "file://drafts/" + MediaTypes.storageFileName("Second", MediaTypes.cloneFormat("text/markdown"));
             assertEquals(new ResourceId("res-2"), opened.client.getYield().createFromTokenFuture(CreateFromTokenOptions.builder("tok-1", "A Copy", "hello", place).build()).get(10, SECONDS).getResourceId());

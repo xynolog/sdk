@@ -28,6 +28,7 @@ function makeResource(
 function makeRep(overrides?: Partial<Representation>): Representation {
   return {
     mediaType: 'text/plain',
+    checksum: 'a'.repeat(64),
     rel: 'display',
     ...overrides,
   };

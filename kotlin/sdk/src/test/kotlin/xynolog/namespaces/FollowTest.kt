@@ -84,7 +84,9 @@ private val GENERATION = obj(
                 "@context" to "https://schema.org",
                 "@id" to "res-1",
                 "name" to "A resource",
-                "representations" to listOf(obj("mediaType" to "text/plain", "rel" to "display")),
+                "representations" to listOf(
+                    obj("mediaType" to "text/plain", "checksum" to "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "rel" to "display"),
+                ),
             ),
         ),
         "graph" to obj("nodes" to emptyList<String>(), "edges" to emptyList<String>()),

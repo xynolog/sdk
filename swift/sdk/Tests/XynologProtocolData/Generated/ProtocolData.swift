@@ -80,9 +80,27 @@ public enum ProtocolData: Sendable {
   {
     return try readPrinted(root, "specs/src/archivist/default-entity-types.json")
   }
+  /// specs/src/archivist/derived.json of the tree laid at `root`.
+  public static func archivistDerived(_ root: URL) throws -> ArchivistDerived {
+    return try readPrinted(root, "specs/src/archivist/derived.json")
+  }
+  /// specs/src/archivist/event-rule-cases.json of the tree laid at `root`.
+  public static func archivistEventRuleCases(_ root: URL) throws -> ArchivistEventRuleCasesTable {
+    return try readPrinted(root, "specs/src/archivist/event-rule-cases.json")
+  }
+  /// specs/src/archivist/example-cases.json of the tree laid at `root`.
+  public static func archivistExampleCases(_ root: URL) throws -> ArchivistExampleCasesTable {
+    return try readPrinted(root, "specs/src/archivist/example-cases.json")
+  }
   /// specs/src/archivist/layout.json of the tree laid at `root`.
   public static func archivistLayout(_ root: URL) throws -> ArchivistLayout {
     return try readPrinted(root, "specs/src/archivist/layout.json")
+  }
+  /// specs/src/archivist/lean-event-rule-cases.json of the tree laid at `root`.
+  public static func archivistLeanEventRuleCases(_ root: URL) throws
+    -> ArchivistLeanEventRuleCasesTable
+  {
+    return try readPrinted(root, "specs/src/archivist/lean-event-rule-cases.json")
   }
   /// specs/src/archivist/messages.json of the tree laid at `root`.
   public static func archivistMessages(_ root: URL) throws -> ArchivistMessages {
@@ -611,7 +629,14 @@ public enum ProtocolData: Sendable {
     Table(
       file: "specs/src/archivist/default-entity-types.json",
       load: ProtocolData.archivistDefaultEntityTypes),
+    Table(file: "specs/src/archivist/derived.json", load: ProtocolData.archivistDerived),
+    Table(
+      file: "specs/src/archivist/event-rule-cases.json", load: ProtocolData.archivistEventRuleCases),
+    Table(file: "specs/src/archivist/example-cases.json", load: ProtocolData.archivistExampleCases),
     Table(file: "specs/src/archivist/layout.json", load: ProtocolData.archivistLayout),
+    Table(
+      file: "specs/src/archivist/lean-event-rule-cases.json",
+      load: ProtocolData.archivistLeanEventRuleCases),
     Table(file: "specs/src/archivist/messages.json", load: ProtocolData.archivistMessages),
     Table(file: "specs/src/archivist/shard-cases.json", load: ProtocolData.archivistShardCases),
     Table(file: "specs/src/bus/answer-cases.json", load: ProtocolData.busAnswerCases),
@@ -766,6 +791,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/CaseTable.json",
     "https://xynolog.org/protocol/HttpStatus.json",
     "https://xynolog.org/protocol/JsonSchema.json",
+    "https://xynolog.org/protocol/LeanAxioms.json",
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json",
     "https://xynolog.org/protocol/AnnotationsIdCases.json",
     "https://xynolog.org/protocol/AnnotationsMediaFragmentCases.json",
@@ -780,14 +806,21 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/ArchivistConfig.json",
     "https://xynolog.org/protocol/ArchivistConversationFileCases.json",
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json",
+    "https://xynolog.org/protocol/ArchivistDerived.json",
+    "https://xynolog.org/protocol/ArchivistEventRuleCases.json",
     "https://xynolog.org/protocol/ArchivistEventsResponse.json",
+    "https://xynolog.org/protocol/ArchivistExampleCases.json",
     "https://xynolog.org/protocol/ArchivistHealth.json",
     "https://xynolog.org/protocol/ArchivistLayout.json",
+    "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json",
     "https://xynolog.org/protocol/ArchivistMessages.json",
     "https://xynolog.org/protocol/ArchivistShardCases.json",
     "https://xynolog.org/protocol/ArchivistStream.json",
     "https://xynolog.org/protocol/ArchivistStreamName.json",
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json",
+    "https://xynolog.org/protocol/DerivedFile.json",
+    "https://xynolog.org/protocol/KnowledgeBaseFile.json",
+    "https://xynolog.org/protocol/PathHole.json",
     "https://xynolog.org/protocol/BusAnswerCases.json",
     "https://xynolog.org/protocol/BusEventIdCases.json",
     "https://xynolog.org/protocol/BusFrameCases.json",
@@ -1499,6 +1532,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/StewardLookCases.json",
     "https://xynolog.org/protocol/StewardPauseCases.json",
     "https://xynolog.org/protocol/StewardRuleCases.json",
+    "https://xynolog.org/protocol/StewardRulePart.json",
     "https://xynolog.org/protocol/StewardRules.json",
     "https://xynolog.org/protocol/StewardWords.json",
     "https://xynolog.org/protocol/TextAnchoredTextCases.json",
@@ -1542,6 +1576,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/CaseTable.json": "specs/src/CaseTable.json",
     "https://xynolog.org/protocol/HttpStatus.json": "specs/src/HttpStatus.json",
     "https://xynolog.org/protocol/JsonSchema.json": "specs/src/JsonSchema.json",
+    "https://xynolog.org/protocol/LeanAxioms.json": "specs/src/LeanAxioms.json",
     "https://xynolog.org/protocol/AnnotationsBuilderCases.json":
       "specs/src/annotations/AnnotationsBuilderCases.json",
     "https://xynolog.org/protocol/AnnotationsIdCases.json":
@@ -1569,10 +1604,18 @@ public enum ProtocolData: Sendable {
       "specs/src/archivist/ArchivistConversationFileCases.json",
     "https://xynolog.org/protocol/ArchivistDefaultEntityTypes.json":
       "specs/src/archivist/ArchivistDefaultEntityTypes.json",
+    "https://xynolog.org/protocol/ArchivistDerived.json":
+      "specs/src/archivist/ArchivistDerived.json",
+    "https://xynolog.org/protocol/ArchivistEventRuleCases.json":
+      "specs/src/archivist/ArchivistEventRuleCases.json",
     "https://xynolog.org/protocol/ArchivistEventsResponse.json":
       "specs/src/archivist/ArchivistEventsResponse.json",
+    "https://xynolog.org/protocol/ArchivistExampleCases.json":
+      "specs/src/archivist/ArchivistExampleCases.json",
     "https://xynolog.org/protocol/ArchivistHealth.json": "specs/src/archivist/ArchivistHealth.json",
     "https://xynolog.org/protocol/ArchivistLayout.json": "specs/src/archivist/ArchivistLayout.json",
+    "https://xynolog.org/protocol/ArchivistLeanEventRuleCases.json":
+      "specs/src/archivist/ArchivistLeanEventRuleCases.json",
     "https://xynolog.org/protocol/ArchivistMessages.json":
       "specs/src/archivist/ArchivistMessages.json",
     "https://xynolog.org/protocol/ArchivistShardCases.json":
@@ -1582,6 +1625,10 @@ public enum ProtocolData: Sendable {
       "specs/src/archivist/ArchivistStreamName.json",
     "https://xynolog.org/protocol/ArchivistStreamsResponse.json":
       "specs/src/archivist/ArchivistStreamsResponse.json",
+    "https://xynolog.org/protocol/DerivedFile.json": "specs/src/archivist/DerivedFile.json",
+    "https://xynolog.org/protocol/KnowledgeBaseFile.json":
+      "specs/src/archivist/KnowledgeBaseFile.json",
+    "https://xynolog.org/protocol/PathHole.json": "specs/src/archivist/PathHole.json",
     "https://xynolog.org/protocol/BusAnswerCases.json": "specs/src/bus/BusAnswerCases.json",
     "https://xynolog.org/protocol/BusEventIdCases.json": "specs/src/bus/BusEventIdCases.json",
     "https://xynolog.org/protocol/BusFrameCases.json": "specs/src/bus/BusFrameCases.json",
@@ -2783,6 +2830,7 @@ public enum ProtocolData: Sendable {
     "https://xynolog.org/protocol/StewardPauseCases.json":
       "specs/src/steward/StewardPauseCases.json",
     "https://xynolog.org/protocol/StewardRuleCases.json": "specs/src/steward/StewardRuleCases.json",
+    "https://xynolog.org/protocol/StewardRulePart.json": "specs/src/steward/StewardRulePart.json",
     "https://xynolog.org/protocol/StewardRules.json": "specs/src/steward/StewardRules.json",
     "https://xynolog.org/protocol/StewardWords.json": "specs/src/steward/StewardWords.json",
     "https://xynolog.org/protocol/TextAnchoredTextCases.json":

@@ -1,14 +1,15 @@
 (* Generated from protocol/specs/src/steward/words.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
-type word = Resource | Archived | Content | Textual | Text
+type word = Resource | Archived | Content | Decoded | Derived | Anchored
 
 let word_value = function
   | (Resource : word) -> "resource"
   | (Archived : word) -> "archived"
   | (Content : word) -> "content"
-  | (Textual : word) -> "textual"
-  | (Text : word) -> "text"
+  | (Decoded : word) -> "decoded"
+  | (Derived : word) -> "derived"
+  | (Anchored : word) -> "anchored"
 
 let word_json v = `String (word_value v)
 
@@ -16,8 +17,9 @@ let word_of_value = function
   | "resource" -> Some (Resource : word)
   | "archived" -> Some (Archived : word)
   | "content" -> Some (Content : word)
-  | "textual" -> Some (Textual : word)
-  | "text" -> Some (Text : word)
+  | "decoded" -> Some (Decoded : word)
+  | "derived" -> Some (Derived : word)
+  | "anchored" -> Some (Anchored : word)
   | _ -> None
 
 type of_item = Resource | Content
@@ -79,14 +81,14 @@ let made_by_of_json : Yojson.Safe.t -> (made_by, Fault.t) Stdlib.result =
       Ok ({ job_type = v_job_type; yields = v_yields } : made_by)
   | _ -> malformed ""
 
-type predicates_item = {
+type facts_item = {
   word : word;
   of_ : of_item list;
   means : string;
   made_by : made_by option;
 }
 
-let predicates_item_json (r : predicates_item) =
+let facts_item_json (r : facts_item) =
   `Assoc
     (List.filter_map Fun.id
        [
@@ -96,8 +98,7 @@ let predicates_item_json (r : predicates_item) =
          Option.map (fun v -> ("madeBy", made_by_json v)) r.made_by;
        ])
 
-let predicates_item_of_json :
-    Yojson.Safe.t -> (predicates_item, Fault.t) Stdlib.result =
+let facts_item_of_json : Yojson.Safe.t -> (facts_item, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
@@ -108,7 +109,7 @@ let predicates_item_of_json :
       let* v_made_by = optional (record made_by_of_json) "madeBy" members in
       Ok
         ({ word = v_word; of_ = v_of_; means = v_means; made_by = v_made_by }
-          : predicates_item)
+          : facts_item)
   | _ -> malformed ""
 
 type people_item = { word : string; of_ : of_item list; means : string }
@@ -138,7 +139,7 @@ let people_item_of_json : Yojson.Safe.t -> (people_item, Fault.t) Stdlib.result
 
 type t = {
   comment : string;
-  predicates : predicates_item list;
+  facts : facts_item list;
   people : people_item list;
 }
 
@@ -148,8 +149,7 @@ let t_json (r : t) =
        [
          Option.Some ("$comment", (fun s -> `String s) r.comment);
          Option.Some
-           ( "predicates",
-             (fun l -> `List (List.map predicates_item_json l)) r.predicates );
+           ("facts", (fun l -> `List (List.map facts_item_json l)) r.facts);
          Option.Some
            ("people", (fun l -> `List (List.map people_item_json l)) r.people);
        ])
@@ -158,31 +158,30 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "$comment"; "predicates"; "people" ] members in
+      let* () = only [ "$comment"; "facts"; "people" ] members in
       let* v_comment = required string "$comment" members in
-      let* v_predicates =
-        required (list (record predicates_item_of_json)) "predicates" members
+      let* v_facts =
+        required (list (record facts_item_of_json)) "facts" members
       in
       let* v_people =
         required (list (record people_item_of_json)) "people" members
       in
-      Ok
-        ({ comment = v_comment; predicates = v_predicates; people = v_people }
-          : t)
+      Ok ({ comment = v_comment; facts = v_facts; people = v_people } : t)
   | _ -> malformed ""
 
 let table : t =
   ({
      comment =
-       "The words a rule of the Steward's may use, and what each says \
-        (STEWARD.md \194\167 The words). The list is closed: a rule made of \
-        these words is no code, and a new word is a change of Protocol, with \
-        cases in definitions/tables/steward/rule_cases.ml. A resource is one \
-        the record has. A content is what a file holds: its bytes, by their \
-        checksum, and the media type they are read as, which is taken without \
-        its parameters and in lower case, since the record has it as it was \
-        given.";
-     predicates =
+       "The facts: what a Steward reads, and what each says (STEWARD.md \
+        \194\167 The words). Any other word of a rule's is defined, of these, \
+        in definitions/tables/steward/rules.ml. This list is closed: a new \
+        rule of these, and a new definition, is no code, and a new fact is a \
+        change of Protocol, with cases in \
+        definitions/tables/steward/rule_cases.ml. A resource is one the record \
+        has. A content is what a file holds: its bytes, by their checksum, and \
+        the media type they are read as, which is taken without its parameters \
+        and in lower case, since the record has it as it was given.";
+     facts =
        [
          ({
             word = (Resource : word);
@@ -190,14 +189,14 @@ let table : t =
             means = "The record has the resource r.";
             made_by = None;
           }
-           : predicates_item);
+           : facts_item);
          ({
             word = (Archived : word);
             of_ = [ (Resource : of_item) ];
             means = "r is archived.";
             made_by = None;
           }
-           : predicates_item);
+           : facts_item);
          ({
             word = (Content : word);
             of_ = [ (Resource : of_item); (Content : of_item) ];
@@ -206,27 +205,33 @@ let table : t =
                none.";
             made_by = None;
           }
-           : predicates_item);
+           : facts_item);
          ({
-            word = (Textual : word);
+            word = (Decoded : word);
             of_ = [ (Content : of_item) ];
             means =
-              "A file of c's media type has a text: its `textSource` in \
-               definitions/tables/media_types/registry.ml is `decode` or \
-               `derived`. A `text/` type that has no row there is decoded, and \
-               any other that has none has no text.";
+              "A file of c's media type is its own text: its `textSource` in \
+               definitions/tables/media_types/registry.ml is `decode`, or it \
+               is a `text/` type that has no row there.";
             made_by = None;
           }
-           : predicates_item);
+           : facts_item);
          ({
-            word = (Text : word);
+            word = (Derived : word);
+            of_ = [ (Content : of_item) ];
+            means =
+              "The text of a file of c's media type has to be read out of it: \
+               its `textSource` there is `derived`.";
+            made_by = None;
+          }
+           : facts_item);
+         ({
+            word = (Anchored : word);
             of_ = [ (Resource : of_item); (Content : of_item) ];
             means =
-              "r has the text of c. Where the `textSource` of c's media type \
-               is `decode`, c is its own text. Where it is `derived`, r has an \
-               anchored text whose `contentChecksum` is c's, whoever added it \
-               and with whatever it was read. A decline is one: it says why \
-               there are no words.";
+              "r has an anchored text whose `contentChecksum` is c's, whoever \
+               added it and with whatever it was read. A decline is one: it \
+               says why there are no words.";
             made_by =
               Some
                 ({
@@ -235,7 +240,7 @@ let table : t =
                  }
                   : made_by);
           }
-           : predicates_item);
+           : facts_item);
        ];
      people =
        [

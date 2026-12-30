@@ -687,6 +687,7 @@ describe('XynologBrowser — open resources (KB-scoped)', () => {
       representations: [
         {
           mediaType: 'application/pdf',
+          checksum: 'a'.repeat(64),
           storageUri: 'file://r1.pdf',
           rel: 'display',
         },

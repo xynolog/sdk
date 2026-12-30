@@ -1,134 +1,355 @@
 (* Generated from protocol/specs/src/archivist/layout.json; do not edit.
    Regenerate: make generate (codegen/lib/ocaml_sdk/table_module.ml) *)
 
-type stack = {
-  directory : string;
-  knowledge_base : string;
-  knowledge_index : string;
-  inference : string;
+type knowledge_base_file_sharded_by =
+  | Resource_id
+  | Conversation_id
+  | Principal_did
+
+let knowledge_base_file_sharded_by_value = function
+  | (Resource_id : knowledge_base_file_sharded_by) -> "resourceId"
+  | (Conversation_id : knowledge_base_file_sharded_by) -> "conversationId"
+  | (Principal_did : knowledge_base_file_sharded_by) -> "principalDid"
+
+let knowledge_base_file_sharded_by_json v =
+  `String (knowledge_base_file_sharded_by_value v)
+
+let knowledge_base_file_sharded_by_of_value = function
+  | "resourceId" -> Some (Resource_id : knowledge_base_file_sharded_by)
+  | "conversationId" -> Some (Conversation_id : knowledge_base_file_sharded_by)
+  | "principalDid" -> Some (Principal_did : knowledge_base_file_sharded_by)
+  | _ -> None
+
+type knowledge_base_file_encoding = Yaml | Json | Json_lines | Text | Bytes
+
+let knowledge_base_file_encoding_value = function
+  | (Yaml : knowledge_base_file_encoding) -> "yaml"
+  | (Json : knowledge_base_file_encoding) -> "json"
+  | (Json_lines : knowledge_base_file_encoding) -> "jsonLines"
+  | (Text : knowledge_base_file_encoding) -> "text"
+  | (Bytes : knowledge_base_file_encoding) -> "bytes"
+
+let knowledge_base_file_encoding_json v =
+  `String (knowledge_base_file_encoding_value v)
+
+let knowledge_base_file_encoding_of_value = function
+  | "yaml" -> Some (Yaml : knowledge_base_file_encoding)
+  | "json" -> Some (Json : knowledge_base_file_encoding)
+  | "jsonLines" -> Some (Json_lines : knowledge_base_file_encoding)
+  | "text" -> Some (Text : knowledge_base_file_encoding)
+  | "bytes" -> Some (Bytes : knowledge_base_file_encoding)
+  | _ -> None
+
+type knowledge_base_file_written_by = Archivist | Person
+
+let knowledge_base_file_written_by_value = function
+  | (Archivist : knowledge_base_file_written_by) -> "archivist"
+  | (Person : knowledge_base_file_written_by) -> "person"
+
+let knowledge_base_file_written_by_json v =
+  `String (knowledge_base_file_written_by_value v)
+
+let knowledge_base_file_written_by_of_value = function
+  | "archivist" -> Some (Archivist : knowledge_base_file_written_by)
+  | "person" -> Some (Person : knowledge_base_file_written_by)
+  | _ -> None
+
+type knowledge_base_file_change = Appended | Written_over | Never
+
+let knowledge_base_file_change_value = function
+  | (Appended : knowledge_base_file_change) -> "appended"
+  | (Written_over : knowledge_base_file_change) -> "writtenOver"
+  | (Never : knowledge_base_file_change) -> "never"
+
+let knowledge_base_file_change_json v =
+  `String (knowledge_base_file_change_value v)
+
+let knowledge_base_file_change_of_value = function
+  | "appended" -> Some (Appended : knowledge_base_file_change)
+  | "writtenOver" -> Some (Written_over : knowledge_base_file_change)
+  | "never" -> Some (Never : knowledge_base_file_change)
+  | _ -> None
+
+type knowledge_base_file = {
+  what : string;
+  path : string;
+  sharded_by : knowledge_base_file_sharded_by option;
+  encoding : knowledge_base_file_encoding;
+  schema : Yojson.Safe.t option;
+  written_by : knowledge_base_file_written_by;
+  change : knowledge_base_file_change;
+  required : bool;
 }
 
-let stack_json (r : stack) =
+let knowledge_base_file_json (r : knowledge_base_file) =
   `Assoc
     (List.filter_map Fun.id
        [
-         Option.Some ("directory", (fun s -> `String s) r.directory);
-         Option.Some ("knowledgeBase", (fun s -> `String s) r.knowledge_base);
-         Option.Some ("knowledgeIndex", (fun s -> `String s) r.knowledge_index);
-         Option.Some ("inference", (fun s -> `String s) r.inference);
+         Option.Some ("what", (fun s -> `String s) r.what);
+         Option.Some ("path", (fun s -> `String s) r.path);
+         Option.map
+           (fun v -> ("shardedBy", knowledge_base_file_sharded_by_json v))
+           r.sharded_by;
+         Option.Some ("encoding", knowledge_base_file_encoding_json r.encoding);
+         Option.map (fun v -> ("schema", Fun.id v)) r.schema;
+         Option.Some
+           ("writtenBy", knowledge_base_file_written_by_json r.written_by);
+         Option.Some ("change", knowledge_base_file_change_json r.change);
+         Option.Some ("required", (fun b -> `Bool b) r.required);
        ])
 
-let stack_of_json : Yojson.Safe.t -> (stack, Fault.t) Stdlib.result =
+let knowledge_base_file_of_json :
+    Yojson.Safe.t -> (knowledge_base_file, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
       let* () =
         only
-          [ "directory"; "knowledgeBase"; "knowledgeIndex"; "inference" ]
+          [
+            "what";
+            "path";
+            "shardedBy";
+            "encoding";
+            "schema";
+            "writtenBy";
+            "change";
+            "required";
+          ]
           members
       in
-      let* v_directory = required string "directory" members in
-      let* v_knowledge_base = required string "knowledgeBase" members in
-      let* v_knowledge_index = required string "knowledgeIndex" members in
-      let* v_inference = required string "inference" members in
+      let* v_what = required string "what" members in
+      let* v_path = required string "path" members in
+      let* v_sharded_by =
+        optional
+          (enum knowledge_base_file_sharded_by_of_value)
+          "shardedBy" members
+      in
+      let* v_encoding =
+        required (enum knowledge_base_file_encoding_of_value) "encoding" members
+      in
+      let* v_schema = optional any "schema" members in
+      let* v_written_by =
+        required
+          (enum knowledge_base_file_written_by_of_value)
+          "writtenBy" members
+      in
+      let* v_change =
+        required (enum knowledge_base_file_change_of_value) "change" members
+      in
+      let* v_required = required bool "required" members in
       Ok
         ({
-           directory = v_directory;
+           what = v_what;
+           path = v_path;
+           sharded_by = v_sharded_by;
+           encoding = v_encoding;
+           schema = v_schema;
+           written_by = v_written_by;
+           change = v_change;
+           required = v_required;
+         }
+          : knowledge_base_file)
+  | _ -> malformed ""
+
+type files = {
+  project_file : knowledge_base_file;
+  knowledge_base : knowledge_base_file;
+  knowledge_index : knowledge_base_file;
+  inference : knowledge_base_file;
+  resource_events : knowledge_base_file;
+  vocabulary_events : knowledge_base_file;
+  principal_events : knowledge_base_file;
+  conversation_events : knowledge_base_file;
+  message : knowledge_base_file;
+  given_text : knowledge_base_file;
+  anchored_text : knowledge_base_file;
+}
+
+let files_json (r : files) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("projectFile", knowledge_base_file_json r.project_file);
+         Option.Some ("knowledgeBase", knowledge_base_file_json r.knowledge_base);
+         Option.Some
+           ("knowledgeIndex", knowledge_base_file_json r.knowledge_index);
+         Option.Some ("inference", knowledge_base_file_json r.inference);
+         Option.Some
+           ("resourceEvents", knowledge_base_file_json r.resource_events);
+         Option.Some
+           ("vocabularyEvents", knowledge_base_file_json r.vocabulary_events);
+         Option.Some
+           ("principalEvents", knowledge_base_file_json r.principal_events);
+         Option.Some
+           ("conversationEvents", knowledge_base_file_json r.conversation_events);
+         Option.Some ("message", knowledge_base_file_json r.message);
+         Option.Some ("givenText", knowledge_base_file_json r.given_text);
+         Option.Some ("anchoredText", knowledge_base_file_json r.anchored_text);
+       ])
+
+let files_of_json : Yojson.Safe.t -> (files, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () =
+        only
+          [
+            "projectFile";
+            "knowledgeBase";
+            "knowledgeIndex";
+            "inference";
+            "resourceEvents";
+            "vocabularyEvents";
+            "principalEvents";
+            "conversationEvents";
+            "message";
+            "givenText";
+            "anchoredText";
+          ]
+          members
+      in
+      let* v_project_file =
+        required (record knowledge_base_file_of_json) "projectFile" members
+      in
+      let* v_knowledge_base =
+        required (record knowledge_base_file_of_json) "knowledgeBase" members
+      in
+      let* v_knowledge_index =
+        required (record knowledge_base_file_of_json) "knowledgeIndex" members
+      in
+      let* v_inference =
+        required (record knowledge_base_file_of_json) "inference" members
+      in
+      let* v_resource_events =
+        required (record knowledge_base_file_of_json) "resourceEvents" members
+      in
+      let* v_vocabulary_events =
+        required (record knowledge_base_file_of_json) "vocabularyEvents" members
+      in
+      let* v_principal_events =
+        required (record knowledge_base_file_of_json) "principalEvents" members
+      in
+      let* v_conversation_events =
+        required
+          (record knowledge_base_file_of_json)
+          "conversationEvents" members
+      in
+      let* v_message =
+        required (record knowledge_base_file_of_json) "message" members
+      in
+      let* v_given_text =
+        required (record knowledge_base_file_of_json) "givenText" members
+      in
+      let* v_anchored_text =
+        required (record knowledge_base_file_of_json) "anchoredText" members
+      in
+      Ok
+        ({
+           project_file = v_project_file;
            knowledge_base = v_knowledge_base;
            knowledge_index = v_knowledge_index;
            inference = v_inference;
+           resource_events = v_resource_events;
+           vocabulary_events = v_vocabulary_events;
+           principal_events = v_principal_events;
+           conversation_events = v_conversation_events;
+           message = v_message;
+           given_text = v_given_text;
+           anchored_text = v_anchored_text;
          }
-          : stack)
+          : files)
   | _ -> malformed ""
 
-type tree = Root | State_home
+type path_hole = { name : string; what : string; schema : Yojson.Safe.t }
 
-let tree_value = function
-  | (Root : tree) -> "root"
-  | (State_home : tree) -> "stateHome"
+let path_hole_json (r : path_hole) =
+  `Assoc
+    (List.filter_map Fun.id
+       [
+         Option.Some ("name", (fun s -> `String s) r.name);
+         Option.Some ("what", (fun s -> `String s) r.what);
+         Option.Some ("schema", Fun.id r.schema);
+       ])
 
-let tree_json v = `String (tree_value v)
+let path_hole_of_json : Yojson.Safe.t -> (path_hole, Fault.t) Stdlib.result =
+  let open Table_codec in
+  function
+  | `Assoc members ->
+      let* () = only [ "name"; "what"; "schema" ] members in
+      let* v_name = required string "name" members in
+      let* v_what = required string "what" members in
+      let* v_schema = required any "schema" members in
+      Ok ({ name = v_name; what = v_what; schema = v_schema } : path_hole)
+  | _ -> malformed ""
 
-let tree_of_value = function
-  | "root" -> Some (Root : tree)
-  | "stateHome" -> Some (State_home : tree)
-  | _ -> None
-
-type resource = { name : string; tree : tree; path : string }
+type resource = { name : string; directory : string }
 
 let resource_json (r : resource) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
+         Option.Some ("directory", (fun s -> `String s) r.directory);
        ])
 
 let resource_of_json : Yojson.Safe.t -> (resource, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "name"; "tree"; "path" ] members in
+      let* () = only [ "name"; "directory" ] members in
       let* v_name = required string "name" members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      Ok ({ name = v_name; tree = v_tree; path = v_path } : resource)
+      let* v_directory = required string "directory" members in
+      Ok ({ name = v_name; directory = v_directory } : resource)
   | _ -> malformed ""
 
-type vocabulary = { name : string; tree : tree; path : string }
+type vocabulary = { name : string; directory : string }
 
 let vocabulary_json (r : vocabulary) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
+         Option.Some ("directory", (fun s -> `String s) r.directory);
        ])
 
 let vocabulary_of_json : Yojson.Safe.t -> (vocabulary, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "name"; "tree"; "path" ] members in
+      let* () = only [ "name"; "directory" ] members in
       let* v_name = required string "name" members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      Ok ({ name = v_name; tree = v_tree; path = v_path } : vocabulary)
+      let* v_directory = required string "directory" members in
+      Ok ({ name = v_name; directory = v_directory } : vocabulary)
   | _ -> malformed ""
 
-type principal = { name : string; tree : tree; path : string }
+type principal = { name : string; directory : string }
 
 let principal_json (r : principal) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
+         Option.Some ("directory", (fun s -> `String s) r.directory);
        ])
 
 let principal_of_json : Yojson.Safe.t -> (principal, Fault.t) Stdlib.result =
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "name"; "tree"; "path" ] members in
+      let* () = only [ "name"; "directory" ] members in
       let* v_name = required string "name" members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      Ok ({ name = v_name; tree = v_tree; path = v_path } : principal)
+      let* v_directory = required string "directory" members in
+      Ok ({ name = v_name; directory = v_directory } : principal)
   | _ -> malformed ""
 
-type conversation = { name : string; tree : tree; path : string }
+type conversation = { name : string; directory : string }
 
 let conversation_json (r : conversation) =
   `Assoc
     (List.filter_map Fun.id
        [
          Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
+         Option.Some ("directory", (fun s -> `String s) r.directory);
        ])
 
 let conversation_of_json :
@@ -136,11 +357,10 @@ let conversation_of_json :
   let open Table_codec in
   function
   | `Assoc members ->
-      let* () = only [ "name"; "tree"; "path" ] members in
+      let* () = only [ "name"; "directory" ] members in
       let* v_name = required string "name" members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      Ok ({ name = v_name; tree = v_tree; path = v_path } : conversation)
+      let* v_directory = required string "directory" members in
+      Ok ({ name = v_name; directory = v_directory } : conversation)
   | _ -> malformed ""
 
 type streams = {
@@ -187,104 +407,6 @@ let streams_of_json : Yojson.Safe.t -> (streams, Fault.t) Stdlib.result =
           : streams)
   | _ -> malformed ""
 
-type message = { tree : tree; path : string }
-
-let message_json (r : message) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
-       ])
-
-let message_of_json : Yojson.Safe.t -> (message, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "tree"; "path" ] members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      Ok ({ tree = v_tree; path = v_path } : message)
-  | _ -> malformed ""
-
-type given_text = { tree : tree; path : string }
-
-let given_text_json (r : given_text) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
-       ])
-
-let given_text_of_json : Yojson.Safe.t -> (given_text, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "tree"; "path" ] members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      Ok ({ tree = v_tree; path = v_path } : given_text)
-  | _ -> malformed ""
-
-type anchored_text = { tree : tree; path : string }
-
-let anchored_text_json (r : anchored_text) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
-       ])
-
-let anchored_text_of_json :
-    Yojson.Safe.t -> (anchored_text, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "tree"; "path" ] members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      Ok ({ tree = v_tree; path = v_path } : anchored_text)
-  | _ -> malformed ""
-
-type chosen_files = {
-  message : message;
-  given_text : given_text;
-  anchored_text : anchored_text;
-}
-
-let chosen_files_json (r : chosen_files) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("message", message_json r.message);
-         Option.Some ("givenText", given_text_json r.given_text);
-         Option.Some ("anchoredText", anchored_text_json r.anchored_text);
-       ])
-
-let chosen_files_of_json :
-    Yojson.Safe.t -> (chosen_files, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "message"; "givenText"; "anchoredText" ] members in
-      let* v_message = required (record message_of_json) "message" members in
-      let* v_given_text =
-        required (record given_text_of_json) "givenText" members
-      in
-      let* v_anchored_text =
-        required (record anchored_text_of_json) "anchoredText" members
-      in
-      Ok
-        ({
-           message = v_message;
-           given_text = v_given_text;
-           anchored_text = v_anchored_text;
-         }
-          : chosen_files)
-  | _ -> malformed ""
-
 type event_file = { name : string; digits : int; first : int; max_events : int }
 
 let event_file_json (r : event_file) =
@@ -316,111 +438,14 @@ let event_file_of_json : Yojson.Safe.t -> (event_file, Fault.t) Stdlib.result =
           : event_file)
   | _ -> malformed ""
 
-type view = { tree : tree; path : string; schema : Yojson.Safe.t }
-
-let view_json (r : view) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
-         Option.Some ("schema", Fun.id r.schema);
-       ])
-
-let view_of_json : Yojson.Safe.t -> (view, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "tree"; "path"; "schema" ] members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      let* v_schema = required any "schema" members in
-      Ok ({ tree = v_tree; path = v_path; schema = v_schema } : view)
-  | _ -> malformed ""
-
-type files_item = { name : string; schema : Yojson.Safe.t }
-
-let files_item_json (r : files_item) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("name", (fun s -> `String s) r.name);
-         Option.Some ("schema", Fun.id r.schema);
-       ])
-
-let files_item_of_json : Yojson.Safe.t -> (files_item, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "name"; "schema" ] members in
-      let* v_name = required string "name" members in
-      let* v_schema = required any "schema" members in
-      Ok ({ name = v_name; schema = v_schema } : files_item)
-  | _ -> malformed ""
-
-type projections = { tree : tree; path : string; files : files_item list }
-
-let projections_json (r : projections) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
-         Option.Some
-           ("files", (fun l -> `List (List.map files_item_json l)) r.files);
-       ])
-
-let projections_of_json : Yojson.Safe.t -> (projections, Fault.t) Stdlib.result
-    =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "tree"; "path"; "files" ] members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      let* v_files =
-        required (list (record files_item_of_json)) "files" members
-      in
-      Ok ({ tree = v_tree; path = v_path; files = v_files } : projections)
-  | _ -> malformed ""
-
-type storage_uri_index = { tree : tree; path : string; schema : Yojson.Safe.t }
-
-let storage_uri_index_json (r : storage_uri_index) =
-  `Assoc
-    (List.filter_map Fun.id
-       [
-         Option.Some ("tree", tree_json r.tree);
-         Option.Some ("path", (fun s -> `String s) r.path);
-         Option.Some ("schema", Fun.id r.schema);
-       ])
-
-let storage_uri_index_of_json :
-    Yojson.Safe.t -> (storage_uri_index, Fault.t) Stdlib.result =
-  let open Table_codec in
-  function
-  | `Assoc members ->
-      let* () = only [ "tree"; "path"; "schema" ] members in
-      let* v_tree = required (enum tree_of_value) "tree" members in
-      let* v_path = required string "path" members in
-      let* v_schema = required any "schema" members in
-      Ok
-        ({ tree = v_tree; path = v_path; schema = v_schema }
-          : storage_uri_index)
-  | _ -> malformed ""
-
 type t = {
   comment : string;
   folder : string;
-  project_file : string;
-  stack : stack;
+  files : files;
+  holes : path_hole list;
+  stack_directory : string;
   streams : streams;
-  chosen_files : chosen_files;
   event_file : event_file;
-  stored_event : Yojson.Safe.t;
-  view : view;
-  projections : projections;
-  storage_uri_index : storage_uri_index;
 }
 
 let t_json (r : t) =
@@ -429,16 +454,12 @@ let t_json (r : t) =
        [
          Option.Some ("$comment", (fun s -> `String s) r.comment);
          Option.Some ("folder", (fun s -> `String s) r.folder);
-         Option.Some ("projectFile", (fun s -> `String s) r.project_file);
-         Option.Some ("stack", stack_json r.stack);
-         Option.Some ("streams", streams_json r.streams);
-         Option.Some ("chosenFiles", chosen_files_json r.chosen_files);
-         Option.Some ("eventFile", event_file_json r.event_file);
-         Option.Some ("storedEvent", Fun.id r.stored_event);
-         Option.Some ("view", view_json r.view);
-         Option.Some ("projections", projections_json r.projections);
+         Option.Some ("files", files_json r.files);
          Option.Some
-           ("storageUriIndex", storage_uri_index_json r.storage_uri_index);
+           ("holes", (fun l -> `List (List.map path_hole_json l)) r.holes);
+         Option.Some ("stackDirectory", (fun s -> `String s) r.stack_directory);
+         Option.Some ("streams", streams_json r.streams);
+         Option.Some ("eventFile", event_file_json r.event_file);
        ])
 
 let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
@@ -450,50 +471,34 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
           [
             "$comment";
             "folder";
-            "projectFile";
-            "stack";
+            "files";
+            "holes";
+            "stackDirectory";
             "streams";
-            "chosenFiles";
             "eventFile";
-            "storedEvent";
-            "view";
-            "projections";
-            "storageUriIndex";
           ]
           members
       in
       let* v_comment = required string "$comment" members in
       let* v_folder = required string "folder" members in
-      let* v_project_file = required string "projectFile" members in
-      let* v_stack = required (record stack_of_json) "stack" members in
-      let* v_streams = required (record streams_of_json) "streams" members in
-      let* v_chosen_files =
-        required (record chosen_files_of_json) "chosenFiles" members
+      let* v_files = required (record files_of_json) "files" members in
+      let* v_holes =
+        required (list (record path_hole_of_json)) "holes" members
       in
+      let* v_stack_directory = required string "stackDirectory" members in
+      let* v_streams = required (record streams_of_json) "streams" members in
       let* v_event_file =
         required (record event_file_of_json) "eventFile" members
-      in
-      let* v_stored_event = required any "storedEvent" members in
-      let* v_view = required (record view_of_json) "view" members in
-      let* v_projections =
-        required (record projections_of_json) "projections" members
-      in
-      let* v_storage_uri_index =
-        required (record storage_uri_index_of_json) "storageUriIndex" members
       in
       Ok
         ({
            comment = v_comment;
            folder = v_folder;
-           project_file = v_project_file;
-           stack = v_stack;
+           files = v_files;
+           holes = v_holes;
+           stack_directory = v_stack_directory;
            streams = v_streams;
-           chosen_files = v_chosen_files;
            event_file = v_event_file;
-           stored_event = v_stored_event;
-           view = v_view;
-           projections = v_projections;
-           storage_uri_index = v_storage_uri_index;
          }
           : t)
   | _ -> malformed ""
@@ -501,112 +506,378 @@ let t_of_json : Yojson.Safe.t -> (t, Fault.t) Stdlib.result =
 let table : t =
   ({
      comment =
-       "What a knowledge base's folder is called, where each thing in it is, \
-        and where the Archivist keeps the record on disk (ARCHIVIST.md \
-        \194\167 The record on disk), as far as a reader of its files needs \
-        it. `folder` is the folder's name: it is at the top of the working \
-        tree, and a directory that holds it is a knowledge base's root. \
-        `projectFile` and `stack` are in the working tree too: the project \
-        file, which definitions/schemas/kb_identity/project_config.ml holds, \
-        and the stack's `directory` with its documents \
-        (definitions/schemas/stack/README.md), which the launcher reads and \
-        the Archivist does not. An `inference` document's `{inferenceName}` is \
-        its `metadata.name`. The rest is the record's: each file's tree, \
-        `root` (the working tree) or `stateHome` (the state directory), and \
-        its path in that tree. A path's `{resourceId}` is the resource's id, \
-        `{conversationId}` the conversation's, `{didHash}` the SHA-256 of a \
-        principal's DID, and `{uriHash}` of a storage-uri entry's `uri`, each \
-        of its UTF-8 bytes and in lowercase hex, and its `{shard}` the \
-        two-level shard, `<ab>/<cd>`, of the key the file is filed by (the \
-        resource id, the conversation's, the DID, or the entry's `uri`), as \
-        definitions/tables/archivist/shard_cases.ml states the arithmetic. \
-        `streams` is each kind of stream: its `name`, whose `{resourceId}` is \
-        the resource's id, whose `{principalDid}` is the principal's DID, as \
-        it is spelled, and whose `{conversationId}` is the conversation's id, \
-        and its directory, at `path`. A stream is the event files of its \
-        directory, named by `eventFile`, numbered from `first` in `digits` \
-        decimal digits, each holding at most `maxEvents` events, the next \
-        event opening the next file; each line of one is a stored event, \
-        compact JSON ended by a single newline, as `storedEvent` names it. \
-        `chosenFiles` is where the file of a resource is when the Archivist \
-        chooses its place: a `message`'s, in its conversation's directory, a \
-        `givenText`'s, which is not sharded, and an `anchoredText`'s, in the \
-        directory of the resource it is of and named by the content it was \
-        read from, whose checksum is its `{contentChecksum}`. A given text's \
-        is its own. Beside its events a conversation's directory holds its \
-        messages' files, and a resource's its anchored texts; no other \
-        stream's holds anything else. A resource's view is JSON indented by \
-        two spaces, as `view.schema` names it, and so is each of \
-        `projections`, what the vocabulary's stream and the principals' add up \
-        to, as its `schema` names it, and each entry of the storage-uri index, \
-        as `storageUriIndex.schema` names it; a projection file that is absent \
-        reads as empty.";
+       "What a knowledge base's folder is called, and every kind of file in \
+        it. `folder` is at the top of the working tree, and a directory that \
+        holds it is a knowledge base's root. `files` is the whole list: a file \
+        in the folder that is of no kind there is no part of a knowledge base, \
+        and whoever reads the folder passes over it, but for an event file \
+        where no stream is, which the Archivist refuses to start on \
+        (ARCHIVIST.md \194\167 Boot and shutdown). `holes` says what fills \
+        each part of a path that is in braces: `{shard}`, `{resourceId}`, \
+        `{conversationId}`, `{didHash}`, `{contentChecksum}`, \
+        `{inferenceName}` and `{eventFile}`. `streams` is each kind of stream: \
+        its `name`, whose `{resourceId}` is the resource's id, whose \
+        `{principalDid}` is the principal's DID, as it is spelled, and whose \
+        `{conversationId}` is the conversation's id, and the `directory` its \
+        event files are in. An event file is named as `eventFile` says, its \
+        `{number}` counted from `first` in `digits` decimal digits. It holds \
+        at most `maxEvents` events, and the next event opens the next file. \
+        Beside a resource's event files are its anchored texts, and beside a \
+        conversation's its messages: neither is ever named as an event file \
+        is. What the Archivist makes of the record is in no knowledge base's \
+        folder: definitions/tables/archivist/derived.ml lists it.";
      folder = ".xyno";
-     project_file = ".xyno/config.yaml";
-     stack =
+     files =
        ({
-          directory = ".xyno/stack";
-          knowledge_base = ".xyno/stack/knowledge-base.yaml";
-          knowledge_index = ".xyno/stack/index.yaml";
-          inference = ".xyno/stack/inference/{inferenceName}.yaml";
+          project_file =
+            ({
+               what =
+                 "The project file: the knowledge base's name, its identity, \
+                  and whether its changes are staged in git. The Archivist \
+                  starts on a folder that holds this alone.";
+               path = ".xyno/config.yaml";
+               sharded_by = None;
+               encoding = (Yaml : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/ProjectConfig.json" );
+                      ]);
+               written_by = (Person : knowledge_base_file_written_by);
+               change = (Written_over : knowledge_base_file_change);
+               required = true;
+             }
+              : knowledge_base_file);
+          knowledge_base =
+            ({
+               what =
+                 "The stack's KnowledgeBase document. The launcher starts no \
+                  stack without this one, the KnowledgeIndex and an Inference.";
+               path = ".xyno/stack/knowledge-base.yaml";
+               sharded_by = None;
+               encoding = (Yaml : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/StackKnowledgeBase.json"
+                        );
+                      ]);
+               written_by = (Person : knowledge_base_file_written_by);
+               change = (Written_over : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          knowledge_index =
+            ({
+               what = "The stack's KnowledgeIndex document.";
+               path = ".xyno/stack/index.yaml";
+               sharded_by = None;
+               encoding = (Yaml : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/KnowledgeIndex.json"
+                        );
+                      ]);
+               written_by = (Person : knowledge_base_file_written_by);
+               change = (Written_over : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          inference =
+            ({
+               what =
+                 "An Inference document of the stack's. There may be several, \
+                  each named by its `metadata.name`.";
+               path = ".xyno/stack/inference/{inferenceName}.yaml";
+               sharded_by = None;
+               encoding = (Yaml : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String "https://xynolog.org/protocol/Inference.json"
+                        );
+                      ]);
+               written_by = (Person : knowledge_base_file_written_by);
+               change = (Written_over : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          resource_events =
+            ({
+               what =
+                 "The events of one resource: what was made, marked and done \
+                  of it.";
+               path = ".xyno/resources/{shard}/{resourceId}/{eventFile}";
+               sharded_by = Some (Resource_id : knowledge_base_file_sharded_by);
+               encoding = (Json_lines : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/StoredEventResponse.json"
+                        );
+                      ]);
+               written_by = (Archivist : knowledge_base_file_written_by);
+               change = (Appended : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          vocabulary_events =
+            ({
+               what =
+                 "The events of the knowledge base's vocabulary: its entity \
+                  types and its tag schemas.";
+               path = ".xyno/vocabulary/{eventFile}";
+               sharded_by = None;
+               encoding = (Json_lines : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/StoredEventResponse.json"
+                        );
+                      ]);
+               written_by = (Archivist : knowledge_base_file_written_by);
+               change = (Appended : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          principal_events =
+            ({
+               what =
+                 "The events of one principal, a person or an agent: what they \
+                  are called. The events say whose they are.";
+               path = ".xyno/principals/{shard}/{didHash}/{eventFile}";
+               sharded_by =
+                 Some (Principal_did : knowledge_base_file_sharded_by);
+               encoding = (Json_lines : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/StoredEventResponse.json"
+                        );
+                      ]);
+               written_by = (Archivist : knowledge_base_file_written_by);
+               change = (Appended : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          conversation_events =
+            ({
+               what = "The events of one conversation: its turns and its runs.";
+               path = ".xyno/conversations/{shard}/{conversationId}/{eventFile}";
+               sharded_by =
+                 Some (Conversation_id : knowledge_base_file_sharded_by);
+               encoding = (Json_lines : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/StoredEventResponse.json"
+                        );
+                      ]);
+               written_by = (Archivist : knowledge_base_file_written_by);
+               change = (Appended : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          message =
+            ({
+               what =
+                 "A message of a conversation, in the conversation's \
+                  directory: its name is the id of the resource it is.";
+               path =
+                 ".xyno/conversations/{shard}/{conversationId}/{resourceId}";
+               sharded_by =
+                 Some (Conversation_id : knowledge_base_file_sharded_by);
+               encoding = (Bytes : knowledge_base_file_encoding);
+               schema = None;
+               written_by = (Archivist : knowledge_base_file_written_by);
+               change = (Never : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          given_text =
+            ({
+               what =
+                 "A text given to a model: its instructions, byte for byte as \
+                  they were sent, or its tool definitions, as canonical JSON. \
+                  It is named by its own checksum.";
+               path = ".xyno/conversations/given/{contentChecksum}";
+               sharded_by = None;
+               encoding = (Text : knowledge_base_file_encoding);
+               schema = None;
+               written_by = (Archivist : knowledge_base_file_written_by);
+               change = (Never : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
+          anchored_text =
+            ({
+               what =
+                 "The anchored text of one content of a resource, which has at \
+                  most one: it is in the resource's directory, named by that \
+                  content's checksum.";
+               path =
+                 ".xyno/resources/{shard}/{resourceId}/{contentChecksum}.json";
+               sharded_by = Some (Resource_id : knowledge_base_file_sharded_by);
+               encoding = (Json : knowledge_base_file_encoding);
+               schema =
+                 Some
+                   (`Assoc
+                      [
+                        ( "$ref",
+                          `String
+                            "https://xynolog.org/protocol/PageAnchoredText.json"
+                        );
+                      ]);
+               written_by = (Archivist : knowledge_base_file_written_by);
+               change = (Written_over : knowledge_base_file_change);
+               required = false;
+             }
+              : knowledge_base_file);
         }
-         : stack);
+         : files);
+     holes =
+       [
+         ({
+            name = "shard";
+            what =
+              "The two-level shard, `<ab>/<cd>`, of the key the file is filed \
+               by, as definitions/tables/archivist/shard_cases.ml states the \
+               arithmetic.";
+            schema =
+              `Assoc
+                [
+                  ("type", `String "string");
+                  ("pattern", `String "^[0-9a-f][0-9a-f]/[0-9a-f][0-9a-f]$");
+                ];
+          }
+           : path_hole);
+         ({
+            name = "resourceId";
+            what = "The resource's id.";
+            schema =
+              `Assoc
+                [
+                  ( "$ref",
+                    `String "https://xynolog.org/protocol/ResourceId.json" );
+                ];
+          }
+           : path_hole);
+         ({
+            name = "conversationId";
+            what = "The conversation's id.";
+            schema =
+              `Assoc
+                [
+                  ( "$ref",
+                    `String "https://xynolog.org/protocol/ConversationId.json"
+                  );
+                ];
+          }
+           : path_hole);
+         ({
+            name = "didHash";
+            what =
+              "The SHA-256 of the UTF-8 bytes of the principal's DID, in \
+               lowercase hex.";
+            schema =
+              `Assoc
+                [
+                  ("type", `String "string");
+                  ("minLength", `Int 64);
+                  ("maxLength", `Int 64);
+                  ("pattern", `String "^[0-9a-f]+$");
+                ];
+          }
+           : path_hole);
+         ({
+            name = "contentChecksum";
+            what = "The SHA-256 of the content's bytes, in lowercase hex.";
+            schema =
+              `Assoc
+                [
+                  ("type", `String "string");
+                  ("minLength", `Int 64);
+                  ("maxLength", `Int 64);
+                  ("pattern", `String "^[0-9a-f]+$");
+                ];
+          }
+           : path_hole);
+         ({
+            name = "inferenceName";
+            what = "The document's `metadata.name`.";
+            schema =
+              `Assoc
+                [
+                  ( "$ref",
+                    `String
+                      "https://xynolog.org/protocol/Metadata.json#/properties/name"
+                  );
+                ];
+          }
+           : path_hole);
+         ({
+            name = "eventFile";
+            what = "An event file's name, as `eventFile` says.";
+            schema =
+              `Assoc
+                [
+                  ("type", `String "string");
+                  ( "pattern",
+                    `String "^events-[0-9][0-9][0-9][0-9][0-9][0-9]\\.jsonl$" );
+                ];
+          }
+           : path_hole);
+       ];
+     stack_directory = ".xyno/stack";
      streams =
        ({
           resource =
             ({
                name = "resources/{resourceId}";
-               tree = (Root : tree);
-               path = ".xyno/resources/{shard}/{resourceId}";
+               directory = ".xyno/resources/{shard}/{resourceId}";
              }
               : resource);
           vocabulary =
-            ({
-               name = "vocabulary";
-               tree = (Root : tree);
-               path = ".xyno/vocabulary";
-             }
+            ({ name = "vocabulary"; directory = ".xyno/vocabulary" }
               : vocabulary);
           principal =
             ({
                name = "principals/{principalDid}";
-               tree = (Root : tree);
-               path = ".xyno/principals/{shard}/{didHash}";
+               directory = ".xyno/principals/{shard}/{didHash}";
              }
               : principal);
           conversation =
             ({
                name = "conversations/{conversationId}";
-               tree = (Root : tree);
-               path = ".xyno/conversations/{shard}/{conversationId}";
+               directory = ".xyno/conversations/{shard}/{conversationId}";
              }
               : conversation);
         }
          : streams);
-     chosen_files =
-       ({
-          message =
-            ({
-               tree = (Root : tree);
-               path =
-                 ".xyno/conversations/{shard}/{conversationId}/{resourceId}";
-             }
-              : message);
-          given_text =
-            ({
-               tree = (Root : tree);
-               path = ".xyno/conversations/given/{contentChecksum}";
-             }
-              : given_text);
-          anchored_text =
-            ({
-               tree = (Root : tree);
-               path =
-                 ".xyno/resources/{shard}/{resourceId}/{contentChecksum}.json";
-             }
-              : anchored_text);
-        }
-         : chosen_files);
      event_file =
        ({
           name = "events-{number}.jsonl";
@@ -615,80 +886,5 @@ let table : t =
           max_events = 10000;
         }
          : event_file);
-     stored_event =
-       `Assoc
-         [
-           ( "$ref",
-             `String "https://xynolog.org/protocol/StoredEventResponse.json" );
-         ];
-     view =
-       ({
-          tree = (State_home : tree);
-          path = "resources/{shard}/{resourceId}.json";
-          schema =
-            `Assoc
-              [
-                ( "$ref",
-                  `String "https://xynolog.org/protocol/ResourceView.json" );
-              ];
-        }
-         : view);
-     projections =
-       ({
-          tree = (State_home : tree);
-          path = "projections";
-          files =
-            [
-              ({
-                 name = "entitytypes.json";
-                 schema =
-                   `Assoc
-                     [
-                       ( "$ref",
-                         `String
-                           "https://xynolog.org/protocol/EntityTypesProjection.json"
-                       );
-                     ];
-               }
-                : files_item);
-              ({
-                 name = "tagschemas.json";
-                 schema =
-                   `Assoc
-                     [
-                       ( "$ref",
-                         `String
-                           "https://xynolog.org/protocol/TagSchemasProjection.json"
-                       );
-                     ];
-               }
-                : files_item);
-              ({
-                 name = "profiles.json";
-                 schema =
-                   `Assoc
-                     [
-                       ( "$ref",
-                         `String
-                           "https://xynolog.org/protocol/ProfilesProjection.json"
-                       );
-                     ];
-               }
-                : files_item);
-            ];
-        }
-         : projections);
-     storage_uri_index =
-       ({
-          tree = (State_home : tree);
-          path = "projections/storage-uri/{shard}/{uriHash}.json";
-          schema =
-            `Assoc
-              [
-                ( "$ref",
-                  `String "https://xynolog.org/protocol/StorageUriEntry.json" );
-              ];
-        }
-         : storage_uri_index);
    }
     : t)
